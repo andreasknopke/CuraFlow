@@ -41,8 +41,7 @@ router.post('/transcribe', upload.single('audio'), async (req: CuraRequest, res:
       return;
     }
     
-    // Placeholder for audio transcription
-    // Would use Whisper API or similar
+    // Placeholder for audio transcription (no external service connected)
     
     console.log('Audio transcription requested, file size:', req.file.size);
     

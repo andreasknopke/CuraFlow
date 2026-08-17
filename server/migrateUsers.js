@@ -17,7 +17,7 @@ const users = [
     name: 'Dreamspell Publishing',
     email: 'andreasknopke@gmail.com',
     role: 'admin',
-    password: 'CuraFlow2026!', // Neues sicheres Passwort
+    password: process.env.CURAFLOW_MIGRATE_DEFAULT_PASSWORD, // Neues sicheres Passwort
     theme: 'coffee',
     is_active: true,
     collapsed_sections: '[]',
@@ -27,7 +27,7 @@ const users = [
     name: 'a.bebersdorf',
     email: 'a.bebersdorf@gmx.de',
     role: 'user',
-    password: 'CuraFlow2026!',
+    password: process.env.CURAFLOW_MIGRATE_DEFAULT_PASSWORD,
     theme: 'teal',
     is_active: true,
     collapsed_sections: '["Anwesenheiten"]',
@@ -37,7 +37,7 @@ const users = [
     name: 'andreas.knopke',
     email: 'andreas.knopke@kliniksued-rostock.de',
     role: 'admin',
-    password: 'CuraFlow2026!',
+    password: process.env.CURAFLOW_MIGRATE_DEFAULT_PASSWORD,
     theme: 'default',
     is_active: true,
     collapsed_sections: '[]',
@@ -47,7 +47,7 @@ const users = [
     name: 'andreas',
     email: 'andreas@k-pacs.de',
     role: 'user',
-    password: 'CuraFlow2026!',
+    password: process.env.CURAFLOW_MIGRATE_DEFAULT_PASSWORD,
     theme: 'default',
     is_active: true,
     collapsed_sections: '["Abwesenheiten"]',
@@ -57,7 +57,7 @@ const users = [
     name: 'anna.keipke',
     email: 'anna.keipke@gmx.de',
     role: 'user',
-    password: 'CuraFlow2026!',
+    password: process.env.CURAFLOW_MIGRATE_DEFAULT_PASSWORD,
     theme: 'default',
     is_active: true,
     collapsed_sections: '[]',
@@ -67,7 +67,7 @@ const users = [
     name: 'annipanski',
     email: 'annipanski@googlemail.com',
     role: 'user',
-    password: 'CuraFlow2026!',
+    password: process.env.CURAFLOW_MIGRATE_DEFAULT_PASSWORD,
     theme: 'default',
     is_active: true,
     collapsed_sections: '[]',
@@ -77,7 +77,7 @@ const users = [
     name: 'armang21',
     email: 'armang21@icloud.com',
     role: 'user',
-    password: 'CuraFlow2026!',
+    password: process.env.CURAFLOW_MIGRATE_DEFAULT_PASSWORD,
     theme: 'default',
     is_active: true,
     collapsed_sections: '[]',
@@ -87,7 +87,7 @@ const users = [
     name: 'demo.radiologie',
     email: 'demo.radiologie@kliniksued-rostock.de',
     role: 'user',
-    password: 'CuraFlow2026!',
+    password: process.env.CURAFLOW_MIGRATE_DEFAULT_PASSWORD,
     theme: 'default',
     is_active: true,
     collapsed_sections: '[]',
@@ -97,7 +97,7 @@ const users = [
     name: 'gescheschultek',
     email: 'gescheschultek@icloud.com',
     role: 'user',
-    password: 'CuraFlow2026!',
+    password: process.env.CURAFLOW_MIGRATE_DEFAULT_PASSWORD,
     theme: 'default',
     is_active: true,
     collapsed_sections: '[]',
@@ -107,7 +107,7 @@ const users = [
     name: 'hansen174',
     email: 'hansen174@gmx.de',
     role: 'user',
-    password: 'CuraFlow2026!',
+    password: process.env.CURAFLOW_MIGRATE_DEFAULT_PASSWORD,
     theme: 'default',
     is_active: true,
     collapsed_sections: '[]',
@@ -117,7 +117,7 @@ const users = [
     name: 'hasanarishe',
     email: 'hasanarishe@gmail.com',
     role: 'user',
-    password: 'CuraFlow2026!',
+    password: process.env.CURAFLOW_MIGRATE_DEFAULT_PASSWORD,
     theme: 'default',
     is_active: true,
     collapsed_sections: '[]',
@@ -127,7 +127,7 @@ const users = [
     name: 'idrisdahmani5',
     email: 'idrisdahmani5@gmail.com',
     role: 'user',
-    password: 'CuraFlow2026!',
+    password: process.env.CURAFLOW_MIGRATE_DEFAULT_PASSWORD,
     theme: 'default',
     is_active: true,
     collapsed_sections: '["Demonstrationen & Konsile"]',
@@ -137,7 +137,7 @@ const users = [
     name: 'julia',
     email: 'julia@schirrwagen.info',
     role: 'user',
-    password: 'CuraFlow2026!',
+    password: process.env.CURAFLOW_MIGRATE_DEFAULT_PASSWORD,
     theme: 'forest',
     is_active: true,
     collapsed_sections: '[]',
@@ -147,7 +147,7 @@ const users = [
     name: 'lenard.strecke',
     email: 'lenard.strecke@web.de',
     role: 'user',
-    password: 'CuraFlow2026!',
+    password: process.env.CURAFLOW_MIGRATE_DEFAULT_PASSWORD,
     theme: 'default',
     is_active: true,
     collapsed_sections: '[]',
@@ -157,7 +157,7 @@ const users = [
     name: 'parviz.rikhtehgar',
     email: 'parviz.rikhtehgar@web.de',
     role: 'user',
-    password: 'CuraFlow2026!',
+    password: process.env.CURAFLOW_MIGRATE_DEFAULT_PASSWORD,
     theme: 'default',
     is_active: true,
     collapsed_sections: '[]',
@@ -167,7 +167,7 @@ const users = [
     name: 'radiologie',
     email: 'radiologie@kliniksued-rostock.de',
     role: 'admin',
-    password: 'CuraFlow2026!',
+    password: process.env.CURAFLOW_MIGRATE_DEFAULT_PASSWORD,
     theme: 'default',
     is_active: true,
     collapsed_sections: '[]'
@@ -176,7 +176,7 @@ const users = [
     name: 'sebastianrocher',
     email: 'sebastianrocher@hotmail.com',
     role: 'user',
-    password: 'CuraFlow2026!',
+    password: process.env.CURAFLOW_MIGRATE_DEFAULT_PASSWORD,
     theme: 'default',
     is_active: true,
     collapsed_sections: '[]',
@@ -186,7 +186,7 @@ const users = [
     name: 't-loe',
     email: 't-loe@gmx.de',
     role: 'user',
-    password: 'CuraFlow2026!',
+    password: process.env.CURAFLOW_MIGRATE_DEFAULT_PASSWORD,
     theme: 'default',
     is_active: true,
     collapsed_sections: '["Abwesenheiten","Anwesenheiten"]',
@@ -196,7 +196,7 @@ const users = [
     name: 'teresa.loebsin',
     email: 'teresa.loebsin@kliniksued-rostock.de',
     role: 'admin',
-    password: 'CuraFlow2026!',
+    password: process.env.CURAFLOW_MIGRATE_DEFAULT_PASSWORD,
     theme: 'default',
     is_active: true,
     collapsed_sections: '["Sonstiges"]',
@@ -244,6 +244,14 @@ async function migrate() {
     `);
     console.log('✅ User table ready\n');
 
+    // Kein hartcodiertes Default-Passwort: Pflicht aus der Umgebung lesen.
+    const defaultPassword = process.env.CURAFLOW_MIGRATE_DEFAULT_PASSWORD;
+    if (!defaultPassword || defaultPassword.length < 12) {
+      console.error('❌ Umgebungsvariable CURAFLOW_MIGRATE_DEFAULT_PASSWORD erforderlich (mind. 12 Zeichen) — kein hartcodiertes Default-Passwort');
+      await pool.end();
+      process.exit(1);
+    }
+
     let inserted = 0;
     let skipped = 0;
     let errors = 0;
@@ -262,8 +270,8 @@ async function migrate() {
           continue;
         }
 
-        // Hash das Passwort
-        const password_hash = await bcrypt.hash(user.password, 10);
+        // Hash das Passwort (aus Umgebungsvariable, nicht hartcodiert)
+        const password_hash = await bcrypt.hash(defaultPassword, 10);
 
         // Insert Benutzer
         await pool.execute(`

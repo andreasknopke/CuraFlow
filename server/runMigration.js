@@ -38,7 +38,11 @@ async function migrate() {
     `);
     console.log('✅ User table ready\n');
 
-    const defaultPassword = 'CuraFlow2026!';
+    const defaultPassword = process.env.CURAFLOW_MIGRATE_DEFAULT_PASSWORD;
+    if (!defaultPassword || defaultPassword.length < 12) {
+      console.error('❌ Umgebungsvariable CURAFLOW_MIGRATE_DEFAULT_PASSWORD erforderlich (mind. 12 Zeichen) — kein hartcodiertes Default-Passwort');
+      process.exit(1);
+    }
     const password_hash = await bcrypt.hash(defaultPassword, 10);
 
     let inserted = 0;
@@ -75,10 +79,10 @@ async function migrate() {
       }
     }
 
-    console.log('\n📊 Migration Summary:');
+    console.log(`\n📊 Migration Summary:`);
     console.log(`   ✅ Inserted: ${inserted}`);
     console.log(`   ⏭️  Skipped: ${skipped}`);
-    console.log(`\n🔐 Default password: CuraFlow2026!`);
+    console.log(`\n🔐 Default password aus CURAFLOW_MIGRATE_DEFAULT_PASSWORD verwendet (nicht ausgeben).`);
 
   } finally {
     await pool.end();

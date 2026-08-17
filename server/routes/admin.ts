@@ -584,7 +584,11 @@ router.post('/migrate-users', async (req: Request, res: Response, next: NextFunc
       { name: 'teresa.loebsin', email: 'teresa.loebsin@kliniksued-rostock.de', role: 'admin', theme: 'default', collapsed_sections: '["Sonstiges"]', settings: '{"sections":[{"id":"misc","defaultName":"Sonstiges","order":0},{"id":"absences","defaultName":"Abwesenheiten","order":1},{"id":"services","defaultName":"Dienste","order":2},{"id":"rotations","defaultName":"Rotationen","order":3},{"id":"available","defaultName":"Anwesenheiten","order":4},{"id":"demos","defaultName":"Demonstrationen & Konsile","order":5}]}' }
     ];
 
-    const defaultPassword = 'CuraFlow2026!';
+    const defaultPassword = process.env.CURAFLOW_MIGRATE_DEFAULT_PASSWORD;
+    if (!defaultPassword || defaultPassword.length < 12) {
+      res.status(400).json({ error: 'Umgebungsvariable CURAFLOW_MIGRATE_DEFAULT_PASSWORD erforderlich (mind. 12 Zeichen) — kein hartcodiertes Default-Passwort' });
+      return;
+    }
     const password_hash = await bcrypt.hash(defaultPassword, 10);
 
     let inserted = 0;
