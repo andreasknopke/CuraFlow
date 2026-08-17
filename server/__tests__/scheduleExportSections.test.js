@@ -2,11 +2,42 @@ import { describe, expect, it } from 'vitest';
 import {
   buildScheduleSections,
   parseWorkplaceCategories,
+  calculateScheduleRowHeight,
   STATIC_ABSENCES,
   BUILT_IN_CATEGORIES,
 } from '../utils/scheduleExportSections.js';
 
 const wp = (name, category) => ({ name, category });
+
+describe('calculateScheduleRowHeight', () => {
+  it('keeps the base height when no cell contains line breaks', () => {
+    expect(calculateScheduleRowHeight(['Müller', 'Schmidt, Bäcker'], 20)).toBe(20);
+  });
+
+  it('grows the height for stacked names', () => {
+    expect(calculateScheduleRowHeight(['Müller\nSchmidt\nBäcker'], 20)).toBe(60);
+  });
+
+  it('uses the maximum line count across all cells', () => {
+    expect(calculateScheduleRowHeight(['Müller', 'Schmidt\nBäcker\nFrei\nKrank'], 20)).toBe(80);
+  });
+
+  it('keeps an undefined base height when nothing is multi-line', () => {
+    expect(calculateScheduleRowHeight(['Einzeilig'], undefined)).toBeUndefined();
+  });
+
+  it('applies a default height when multi-line content exists without a base', () => {
+    expect(calculateScheduleRowHeight(['A\nB'], undefined)).toBe(40);
+  });
+
+  it('handles empty cell lists', () => {
+    expect(calculateScheduleRowHeight([], 20)).toBe(20);
+  });
+
+  it('ignores non-string cell values', () => {
+    expect(calculateScheduleRowHeight([123, null, 'Müller'], 20)).toBe(20);
+  });
+});
 
 describe('parseWorkplaceCategories', () => {
   it('returns an empty array for missing values', () => {

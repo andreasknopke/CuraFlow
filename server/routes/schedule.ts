@@ -8,7 +8,7 @@ import { format, addDays, parseISO } from 'date-fns';
 import { de } from 'date-fns/locale';
 import { listShiftEntriesWithCentralAbsences } from '../utils/centralAbsences.js';
 import { getScheduleNameLabel, isScheduleNameMode } from '../utils/scheduleNameLabels.js';
-import { buildScheduleSections, parseWorkplaceCategories } from '../utils/scheduleExportSections.js';
+import { buildScheduleSections, parseWorkplaceCategories, calculateScheduleRowHeight } from '../utils/scheduleExportSections.js';
 
 const router = express.Router();
 router.use(authMiddleware);
@@ -280,10 +280,12 @@ router.post('/export', async (req: Request, res: Response, next: NextFunction): 
         .sort((a, b) => (a.order || 0) - (b.order || 0));
 
       if (cellShifts.length === 0) return "";
+      // One name per line so multi-staff cells stack vertically and the
+      // row height can be auto-fitted (see calculateScheduleRowHeight).
       return cellShifts.map(s => {
         const doc = doctorRows.find(d => String(d.id) === String(s.doctor_id));
         return doc ? getScheduleNameLabel(doc, effectiveNameMode) : "?";
-      }).join(", ");
+      }).join("\n");
     };
 
     // Add Rows for each section
@@ -345,12 +347,14 @@ router.post('/export', async (req: Request, res: Response, next: NextFunction): 
         firstCell.alignment = { vertical: 'middle', wrapText: false };
 
         // Style Data Cells
+        const cellValues: string[] = [];
         r.eachCell({ includeEmpty: true }, (cell, colNumber) => {
           cell.border = {
             top: { style: 'thin' }, left: { style: 'thin' }, bottom: { style: 'thin' }, right: { style: 'thin' }
           };
           if (colNumber > 1) {
             cell.alignment = { vertical: 'middle', horizontal: 'center', wrapText: true };
+            if (typeof cell.value === 'string') cellValues.push(cell.value);
             const dayIndex = colNumber - 2;
             if (dayIndex >= 0 && dayIndex < days.length) {
               const dateStr = format(days[dayIndex], 'yyyy-MM-dd');
@@ -370,6 +374,13 @@ router.post('/export', async (req: Request, res: Response, next: NextFunction): 
             }
           }
         });
+
+        // Auto-fit the row height so stacked names (one per line) stay
+        // fully visible instead of being clipped.
+        const rowHeight = calculateScheduleRowHeight(cellValues, Number(r.height) || undefined);
+        if (rowHeight !== undefined) {
+          r.height = rowHeight;
+        }
       });
     });
 

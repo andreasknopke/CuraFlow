@@ -13,6 +13,34 @@ export const STATIC_ABSENCES = ['Frei', 'Krank', 'Urlaub', 'Dienstreise', 'Nicht
 /** Built-in workplace categories, in display order. */
 export const BUILT_IN_CATEGORIES = ['Dienste', 'Rotationen', 'Demonstrationen & Konsile'];
 
+/** Row height per wrapped line in the Excel export (px). */
+export const ROW_HEIGHT_PER_LINE = 20;
+
+/**
+ * Compute the Excel row height for a schedule row.
+ *
+ * Cells may contain stacked names separated by "\n" (multi-staff positions).
+ * The row height grows to `line count × ROW_HEIGHT_PER_LINE` so that wrapped
+ * content stays fully visible instead of being clipped.
+ *
+ * @param {unknown[]} cellValues Values of the data cells (day columns only).
+ * @param {number | undefined} baseHeight Explicit height already set on the
+ *   row (e.g. 20 for workplace rows); `undefined` for rows that currently
+ *   rely on the Excel default (e.g. "Sonstiges").
+ * @returns {number | undefined} The height to apply — `baseHeight` unchanged
+ *   when nothing is multi-line, otherwise the grown height.
+ */
+export const calculateScheduleRowHeight = (cellValues, baseHeight) => {
+  let maxLines = 1;
+  for (const value of cellValues) {
+    if (typeof value === 'string' && value.includes('\n')) {
+      maxLines = Math.max(maxLines, value.split('\n').length);
+    }
+  }
+  if (maxLines <= 1) return baseHeight;
+  return Math.max(Number(baseHeight) || ROW_HEIGHT_PER_LINE, maxLines * ROW_HEIGHT_PER_LINE);
+};
+
 /**
  * Parse the `workplace_categories` SystemSetting JSON value.
  * Handles both the legacy string-array format and the object format
