@@ -7,6 +7,7 @@ import { authMiddleware } from './auth.js';
 import { format, addDays, parseISO } from 'date-fns';
 import { de } from 'date-fns/locale';
 import { listShiftEntriesWithCentralAbsences } from '../utils/centralAbsences.js';
+import { getScheduleNameLabel, isScheduleNameMode } from '../utils/scheduleNameLabels.js';
 
 const router = express.Router();
 router.use(authMiddleware);
@@ -103,12 +104,16 @@ const formatDateHeader = (date: Date): string => {
 router.post('/export', async (req: Request, res: Response, next: NextFunction): Promise<void> => {
   try {
     const body = req.body as Record<string, unknown>;
-    const { startDate, endDate, hiddenRows = [] } = body;
+    const { startDate, endDate, hiddenRows = [], nameMode } = body;
 
     if (!startDate || !endDate) {
       res.status(400).json({ error: 'Missing required parameters: startDate and endDate' });
       return;
     }
+
+    // Which staff-name representation should appear in the exported cells?
+    // Unknown/absent values keep the legacy behavior (Kürzel).
+    const effectiveNameMode = isScheduleNameMode(nameMode) ? String(nameMode) : 'initials';
 
     const start = parseISO(String(startDate));
     const end = parseISO(String(endDate));
@@ -264,7 +269,7 @@ router.post('/export', async (req: Request, res: Response, next: NextFunction): 
       if (cellShifts.length === 0) return "";
       return cellShifts.map(s => {
         const doc = doctorRows.find(d => String(d.id) === String(s.doctor_id));
-        return doc ? (doc.initials || doc.name || '') : "?";
+        return doc ? getScheduleNameLabel(doc, effectiveNameMode) : "?";
       }).join(", ");
     };
 

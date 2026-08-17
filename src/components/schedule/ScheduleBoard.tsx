@@ -1986,7 +1986,8 @@ export default function ScheduleBoard() {
           const data = await api.exportScheduleToExcel(
               format(startDate, 'yyyy-MM-dd'),
               format(endDate, 'yyyy-MM-dd'),
-              hiddenRows
+              hiddenRows,
+              effectiveNameMode
           ) as any;
           
           // Decode base64
