@@ -1,0 +1,87 @@
+{
+  "ticket_id": "ce697176-a7a0-4701-98a8-815dc86096bc",
+  "title": "Scrollen im Popup nicht möglich",
+  "type": "bug",
+  "urgency": "normal",
+  "system": {
+    "id": 1,
+    "name": "CuraFlow",
+    "repo": "andreasknopke/CuraFlow"
+  },
+  "run": {
+    "id": 287,
+    "started_at": "2026-08-14 08:16:58",
+    "current_stage": "planning",
+    "recommended_executor": null
+  },
+  "steps": [
+    {
+      "id": 1423,
+      "stage": "triage",
+      "status": "done",
+      "executor_kind": "ai",
+      "staff_id": 5,
+      "staff_name": "Triage-Bot",
+      "provider": "openai_local",
+      "model": "gemma-4",
+      "duration_ms": 3186
+    },
+    {
+      "id": 1424,
+      "stage": "security",
+      "status": "done",
+      "executor_kind": "ai",
+      "staff_id": 7,
+      "staff_name": "Security-Bot",
+      "provider": "openai_local",
+      "model": "gemma-4",
+      "duration_ms": 11012
+    },
+    {
+      "id": 1425,
+      "stage": "approval",
+      "status": "done",
+      "executor_kind": "human",
+      "staff_id": 2,
+      "staff_name": "Andreas",
+      "provider": null,
+      "model": null,
+      "duration_ms": null
+    },
+    {
+      "id": 1438,
+      "stage": "planning",
+      "status": "done",
+      "executor_kind": "ai",
+      "staff_id": 6,
+      "staff_name": "Architect-Bot",
+      "provider": "deepseek",
+      "model": "deepseek-v4-pro",
+      "duration_ms": 452
+    },
+    {
+      "id": 1439,
+      "stage": "integration",
+      "status": "done",
+      "executor_kind": "ai",
+      "staff_id": 8,
+      "staff_name": "Integration-Bot",
+      "provider": "mistral",
+      "model": "mistral-large-latest",
+      "duration_ms": 14181
+    },
+    {
+      "id": 1440,
+      "stage": "approval",
+      "status": "waiting_human",
+      "executor_kind": "human",
+      "staff_id": 2,
+      "staff_name": "Andreas",
+      "provider": null,
+      "model": null,
+      "duration_ms": null
+    }
+  ],
+  "exported_at": "2026-08-17T07:29:25.792Z",
+  "dispatch_note": null
+}
