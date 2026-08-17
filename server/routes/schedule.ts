@@ -8,6 +8,7 @@ import { format, addDays, parseISO } from 'date-fns';
 import { de } from 'date-fns/locale';
 import { listShiftEntriesWithCentralAbsences } from '../utils/centralAbsences.js';
 import { getScheduleNameLabel, isScheduleNameMode } from '../utils/scheduleNameLabels.js';
+import { buildScheduleSections, parseWorkplaceCategories } from '../utils/scheduleExportSections.js';
 
 const router = express.Router();
 router.use(authMiddleware);
@@ -207,16 +208,28 @@ router.post('/export', async (req: Request, res: Response, next: NextFunction): 
     };
 
     // Setup Rows - static absences and workplaces by category
-    const staticAbsences = ["Frei", "Krank", "Urlaub", "Dienstreise", "Nicht verfügbar"];
     const sortedWorkplaces = workplaceRows.sort((a, b) => (a.order || 0) - (b.order || 0));
 
-    const sections = [
-      { title: "Abwesenheiten", rows: staticAbsences },
-      { title: "Dienste", rows: sortedWorkplaces.filter(w => w.category === "Dienste").map(w => w.name) },
-      { title: "Rotationen", rows: sortedWorkplaces.filter(w => w.category === "Rotationen").map(w => w.name) },
-      { title: "Demonstrationen & Konsile", rows: sortedWorkplaces.filter(w => w.category === "Demonstrationen & Konsile").map(w => w.name) },
-      { title: "Sonstiges", rows: ["Sonstiges"] }
-    ];
+    // User-defined workplace categories from the workplace_categories SystemSetting
+    let customCategoryNames: string[] = [];
+    try {
+      const [settingRows] = await dbPool.execute(
+        `SELECT value FROM SystemSetting WHERE \`key\` = 'workplace_categories' LIMIT 1`
+      ) as [Array<{ value?: string | null }>, unknown];
+      if (settingRows.length > 0) {
+        customCategoryNames = parseWorkplaceCategories(settingRows[0].value);
+      }
+    } catch (e) {
+      // SystemSetting table may not exist in all setups
+    }
+
+    // Build sections dynamically so user-defined categories and orphaned
+    // positions are exported too (mirrors the frontend section logic).
+    const sections = buildScheduleSections({
+      workplaces: sortedWorkplaces,
+      customCategoryNames,
+      shiftPositions: shiftRows.map((s) => String(s.position || '')),
+    });
 
     // Prepare Days array
     const days: Date[] = [];
