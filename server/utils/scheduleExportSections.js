@@ -17,9 +17,40 @@ export const BUILT_IN_CATEGORIES = ['Dienste', 'Rotationen', 'Demonstrationen & 
 export const ROW_HEIGHT_PER_LINE = 20;
 
 /**
+ * Number of characters that fit into one line of a day column before Excel
+ * wraps the text. Day columns are `EXPORT_DAY_COLUMN_WIDTH` wide; two
+ * characters are reserved for cell padding.
+ */
+export const EXPORT_DAY_COLUMN_WIDTH = 20;
+export const EXPORT_DAY_CELL_CHARS_PER_LINE = EXPORT_DAY_COLUMN_WIDTH - 2;
+
+/**
+ * Estimate how many lines a cell value occupies in the Excel sheet,
+ * counting explicit "\n" line breaks AND text that wraps because it is
+ * longer than the column width (long names).
+ *
+ * @param {unknown} value
+ * @param {number} [charsPerLine] Characters fitting on one line.
+ * @returns {number} Estimated line count (0 for non-strings).
+ */
+export const estimateCellLineCount = (value, charsPerLine = EXPORT_DAY_CELL_CHARS_PER_LINE) => {
+  if (typeof value !== 'string') return 0;
+  const perLine = Math.max(8, charsPerLine);
+  let lines = 0;
+  for (const segment of value.split('\n')) {
+    if (segment.length === 0) {
+      lines += 1;
+      continue;
+    }
+    lines += Math.max(1, Math.ceil(segment.length / perLine));
+  }
+  return lines;
+};
+
+/**
  * Compute the Excel row height for a schedule row.
  *
- * Cells may contain stacked names separated by "\n" (multi-staff positions).
+ * Cells may contain stacked names (one per line) and long names that wrap.
  * The row height grows to `line count × ROW_HEIGHT_PER_LINE` so that wrapped
  * content stays fully visible instead of being clipped.
  *
@@ -27,15 +58,15 @@ export const ROW_HEIGHT_PER_LINE = 20;
  * @param {number | undefined} baseHeight Explicit height already set on the
  *   row (e.g. 20 for workplace rows); `undefined` for rows that currently
  *   rely on the Excel default (e.g. "Sonstiges").
+ * @param {number} [charsPerLine] Characters fitting on one Excel line.
  * @returns {number | undefined} The height to apply — `baseHeight` unchanged
  *   when nothing is multi-line, otherwise the grown height.
  */
-export const calculateScheduleRowHeight = (cellValues, baseHeight) => {
+export const calculateScheduleRowHeight = (cellValues, baseHeight, charsPerLine = EXPORT_DAY_CELL_CHARS_PER_LINE) => {
   let maxLines = 1;
   for (const value of cellValues) {
-    if (typeof value === 'string' && value.includes('\n')) {
-      maxLines = Math.max(maxLines, value.split('\n').length);
-    }
+    const lines = estimateCellLineCount(value, charsPerLine);
+    if (lines > 0) maxLines = Math.max(maxLines, lines);
   }
   if (maxLines <= 1) return baseHeight;
   return Math.max(Number(baseHeight) || ROW_HEIGHT_PER_LINE, maxLines * ROW_HEIGHT_PER_LINE);

@@ -3,11 +3,42 @@ import {
   buildScheduleSections,
   parseWorkplaceCategories,
   calculateScheduleRowHeight,
+  estimateCellLineCount,
   STATIC_ABSENCES,
   BUILT_IN_CATEGORIES,
+  EXPORT_DAY_CELL_CHARS_PER_LINE,
 } from '../utils/scheduleExportSections.js';
 
 const wp = (name, category) => ({ name, category });
+
+describe('estimateCellLineCount', () => {
+  it('counts a single short line as one', () => {
+    expect(estimateCellLineCount('Müller', EXPORT_DAY_CELL_CHARS_PER_LINE)).toBe(1);
+  });
+
+  it('counts explicit line breaks', () => {
+    expect(estimateCellLineCount('Müller\nSchmidt', EXPORT_DAY_CELL_CHARS_PER_LINE)).toBe(2);
+  });
+
+  it('counts wrapped lines for long names', () => {
+    // 26 chars, 18 chars per line → 2 wrapped lines
+    expect(estimateCellLineCount('Sandra Müller-Baumgartner', EXPORT_DAY_CELL_CHARS_PER_LINE)).toBe(2);
+  });
+
+  it('combines explicit breaks and wrapping', () => {
+    // 'Sandra Müller-Baumgartner' (2 lines) + '08:00-16:00' (1 line)
+    expect(estimateCellLineCount('Sandra Müller-Baumgartner\n08:00-16:00', EXPORT_DAY_CELL_CHARS_PER_LINE)).toBe(3);
+  });
+
+  it('returns 0 for non-strings', () => {
+    expect(estimateCellLineCount(123, EXPORT_DAY_CELL_CHARS_PER_LINE)).toBe(0);
+    expect(estimateCellLineCount(null, EXPORT_DAY_CELL_CHARS_PER_LINE)).toBe(0);
+  });
+
+  it('counts an empty string as one line', () => {
+    expect(estimateCellLineCount('', EXPORT_DAY_CELL_CHARS_PER_LINE)).toBe(1);
+  });
+});
 
 describe('calculateScheduleRowHeight', () => {
   it('keeps the base height when no cell contains line breaks', () => {
@@ -36,6 +67,14 @@ describe('calculateScheduleRowHeight', () => {
 
   it('ignores non-string cell values', () => {
     expect(calculateScheduleRowHeight([123, null, 'Müller'], 20)).toBe(20);
+  });
+
+  it('grows the height for a long name that wraps inside the cell', () => {
+    expect(calculateScheduleRowHeight(['Sandra Müller-Baumgartner'], 20)).toBe(40);
+  });
+
+  it('grows the height for a name plus its time label', () => {
+    expect(calculateScheduleRowHeight(['Sandra Müller\n08:00-16:00'], 20)).toBe(40);
   });
 });
 

@@ -7,8 +7,8 @@ import { authMiddleware } from './auth.js';
 import { format, addDays, parseISO } from 'date-fns';
 import { de } from 'date-fns/locale';
 import { listShiftEntriesWithCentralAbsences } from '../utils/centralAbsences.js';
-import { getScheduleNameLabel, isScheduleNameMode } from '../utils/scheduleNameLabels.js';
-import { buildScheduleSections, parseWorkplaceCategories, calculateScheduleRowHeight } from '../utils/scheduleExportSections.js';
+import { getScheduleNameLabel, isScheduleNameMode, getShiftTimeLabel } from '../utils/scheduleNameLabels.js';
+import { buildScheduleSections, parseWorkplaceCategories, calculateScheduleRowHeight, EXPORT_DAY_COLUMN_WIDTH } from '../utils/scheduleExportSections.js';
 
 const router = express.Router();
 router.use(authMiddleware);
@@ -141,6 +141,23 @@ router.post('/export', async (req: Request, res: Response, next: NextFunction): 
 
     const [doctorRows] = await dbPool.execute(`SELECT * FROM Doctor`) as [DoctorRow[], unknown];
     const [workplaceRows] = await dbPool.execute(`SELECT * FROM Workplace ORDER BY \`order\``) as [WorkplaceRow[], unknown];
+
+    // Timeslots — used to export the shift time under the staff name
+    // (mirrors the week-plan time display). Table may not exist in old setups.
+    let timeslotRows: Array<{ id: string; workplace_id?: string; start_time?: string; end_time?: string }> = [];
+    try {
+      const [rows] = await dbPool.execute(
+        `SELECT id, workplace_id, start_time, end_time FROM WorkplaceTimeslot`
+      ) as [Array<Record<string, unknown>>, unknown];
+      timeslotRows = rows as unknown as Array<{ id: string; workplace_id?: string; start_time?: string; end_time?: string }>;
+    } catch (e) {
+      // WorkplaceTimeslot table may not exist in all setups
+    }
+    const timeslotById = new Map<string, { workplace_id?: string; start_time?: string; end_time?: string }>();
+    for (const timeslot of timeslotRows) {
+      if (timeslot.id) timeslotById.set(String(timeslot.id), timeslot);
+    }
+
     const [noteRows] = await dbPool.execute(
       `SELECT * FROM ScheduleNote WHERE date >= ? AND date <= ?`,
       [String(startDate), String(endDate)]
@@ -209,6 +226,10 @@ router.post('/export', async (req: Request, res: Response, next: NextFunction): 
 
     // Setup Rows - static absences and workplaces by category
     const sortedWorkplaces = workplaceRows.sort((a, b) => (a.order || 0) - (b.order || 0));
+    const workplaceByName = new Map<string, WorkplaceRow>();
+    for (const wp of sortedWorkplaces) {
+      if (wp.name) workplaceByName.set(String(wp.name), wp);
+    }
 
     // User-defined workplace categories from the workplace_categories SystemSetting
     let customCategoryNames: string[] = [];
@@ -246,7 +267,7 @@ router.post('/export', async (req: Request, res: Response, next: NextFunction): 
     // Setup Columns
     sheet.columns = [
       { header: 'Position / Datum', key: 'pos', width: 35 },
-      ...days.map((d, i) => ({ header: formatDateHeader(d), key: `day_${i}`, width: 20 }))
+      ...days.map((d, i) => ({ header: formatDateHeader(d), key: `day_${i}`, width: EXPORT_DAY_COLUMN_WIDTH }))
     ];
 
     // Style Header Row
@@ -280,12 +301,17 @@ router.post('/export', async (req: Request, res: Response, next: NextFunction): 
         .sort((a, b) => (a.order || 0) - (b.order || 0));
 
       if (cellShifts.length === 0) return "";
-      // One name per line so multi-staff cells stack vertically and the
-      // row height can be auto-fitted (see calculateScheduleRowHeight).
-      return cellShifts.map(s => {
+      // One line per staff member; the shift time (when displayed in the
+      // week plan) is exported on its own line right under the name.
+      const workplace = workplaceByName.get(posName);
+      const cellLines: string[] = [];
+      for (const s of cellShifts) {
         const doc = doctorRows.find(d => String(d.id) === String(s.doctor_id));
-        return doc ? getScheduleNameLabel(doc, effectiveNameMode) : "?";
-      }).join("\n");
+        cellLines.push(doc ? getScheduleNameLabel(doc, effectiveNameMode) : "?");
+        const timeLabel = getShiftTimeLabel(s, timeslotById, workplace);
+        if (timeLabel) cellLines.push(timeLabel);
+      }
+      return cellLines.join("\n");
     };
 
     // Add Rows for each section
@@ -375,8 +401,8 @@ router.post('/export', async (req: Request, res: Response, next: NextFunction): 
           }
         });
 
-        // Auto-fit the row height so stacked names (one per line) stay
-        // fully visible instead of being clipped.
+        // Auto-fit the row height so stacked names and wrapped long names
+        // (one line per entry) stay fully visible instead of being clipped.
         const rowHeight = calculateScheduleRowHeight(cellValues, Number(r.height) || undefined);
         if (rowHeight !== undefined) {
           r.height = rowHeight;

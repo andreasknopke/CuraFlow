@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import {
   getScheduleNameLabel,
+  getShiftTimeLabel,
   isScheduleNameMode,
   SCHEDULE_NAME_MODES,
 } from '../utils/scheduleNameLabels.js';
@@ -70,5 +71,44 @@ describe('getScheduleNameLabel', () => {
 
   it('falls back to the Kürzel when the name is missing in full modes', () => {
     expect(getScheduleNameLabel({ initials: 'SM' }, 'fullName')).toBe('SM');
+  });
+});
+
+describe('getShiftTimeLabel', () => {
+  const timeslotById = new Map([
+    ['ts-1', { id: 'ts-1', workplace_id: 'wp-1', start_time: '08:00:00', end_time: '16:00:00' }],
+    ['ts-2', { id: 'ts-2', workplace_id: 'wp-2', start_time: '08:30:00', end_time: '13:00:00' }],
+  ]);
+
+  it('formats explicit start/end times on the shift', () => {
+    const shift = { start_time: '08:00:00', end_time: '16:00:00' };
+    expect(getShiftTimeLabel(shift, timeslotById, null)).toBe('08:00-16:00');
+  });
+
+  it('formats times from the assigned timeslot', () => {
+    const shift = { timeslot_id: 'ts-2' };
+    expect(getShiftTimeLabel(shift, timeslotById, null)).toBe('08:30-13:00');
+  });
+
+  it('uses the workplace default timeslot when timeslots are enabled', () => {
+    const shift = { position: 'Gyn 1' };
+    const workplace = { id: 'wp-2', timeslots_enabled: true };
+    expect(getShiftTimeLabel(shift, timeslotById, workplace)).toBe('08:30-13:00');
+  });
+
+  it('returns null when the workplace does not enable timeslots', () => {
+    const shift = { position: 'Gyn 1' };
+    const workplace = { id: 'wp-2', timeslots_enabled: false };
+    expect(getShiftTimeLabel(shift, timeslotById, workplace)).toBeNull();
+  });
+
+  it('returns null without any time information', () => {
+    expect(getShiftTimeLabel({}, timeslotById, null)).toBeNull();
+    expect(getShiftTimeLabel(null, timeslotById, null)).toBeNull();
+  });
+
+  it('returns null for a missing timeslot id', () => {
+    const shift = { timeslot_id: 'does-not-exist' };
+    expect(getShiftTimeLabel(shift, timeslotById, null)).toBeNull();
   });
 });

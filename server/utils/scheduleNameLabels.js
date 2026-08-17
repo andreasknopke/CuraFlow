@@ -69,3 +69,46 @@ export const getScheduleNameLabel = (doc, mode) => {
  */
 export const isScheduleNameMode = (value) =>
   typeof value === 'string' && SCHEDULE_NAME_MODES.includes(value);
+
+/**
+ * Format "HH:MM:SS" / "HH:MM" times as a compact range "HH:MM-HH:MM"
+ * (mirrors `formatTimeslotTimeRange` in the frontend).
+ */
+const formatTimeRange = (startTime, endTime) => {
+  if (!startTime || !endTime) return null;
+  return `${String(startTime).substring(0, 5)}-${String(endTime).substring(0, 5)}`;
+};
+
+/**
+ * Build the time label for a shift, mirroring the frontend
+ * `getShiftTimeRangeLabel` (without the part-time work-time-model
+ * derivation — the raw timeslot times are exported):
+ *
+ * 1. explicit `start_time`/`end_time` on the shift,
+ * 2. the assigned timeslot,
+ * 3. the workplace's default/first timeslot when the workplace enables
+ *    timeslots but the shift has no `timeslot_id`.
+ *
+ * @param {object | null | undefined} shift
+ * @param {Map<string, { start_time?: string; end_time?: string }>} timeslotById
+ * @param {object | null | undefined} workplace Workplace row (for the
+ *   `timeslots_enabled` fallback).
+ * @returns {string | null}
+ */
+export const getShiftTimeLabel = (shift, timeslotById = new Map(), workplace = null) => {
+  if (shift?.start_time && shift?.end_time) {
+    return formatTimeRange(shift.start_time, shift.end_time);
+  }
+  if (shift?.timeslot_id) {
+    const timeslot = timeslotById.get(String(shift.timeslot_id));
+    if (timeslot) return formatTimeRange(timeslot.start_time, timeslot.end_time);
+  }
+  if (workplace?.timeslots_enabled && workplace?.id) {
+    for (const timeslot of timeslotById.values()) {
+      if (String(timeslot.workplace_id) === String(workplace.id)) {
+        return formatTimeRange(timeslot.start_time, timeslot.end_time);
+      }
+    }
+  }
+  return null;
+};
