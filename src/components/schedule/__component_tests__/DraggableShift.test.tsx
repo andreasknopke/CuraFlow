@@ -89,4 +89,17 @@ describe('DraggableShift', () => {
     expect(bar.style.height).not.toBe('100%');
     expect(bar.style.minHeight).not.toBe('');
   });
+
+  it('shares the row width in flexible full mode (multi-staff side-by-side)', () => {
+    renderShift({ displayMode: 'full', compactLabel: 'SM', nameLabel: 'Sandra Müller', flexibleWidth: true });
+    const bar = screen.getByTestId('schedule-shift-sh-1');
+    expect(bar.style.flex).toBe('1 1 0px');
+    expect(bar.style.minWidth).toBe('0');
+  });
+
+  it('keeps full-width layout when flexibleWidth is off', () => {
+    renderShift({ displayMode: 'full', compactLabel: 'SM', nameLabel: 'Sandra Müller' });
+    const bar = screen.getByTestId('schedule-shift-sh-1');
+    expect(bar.style.width).toBe('100%');
+  });
 });

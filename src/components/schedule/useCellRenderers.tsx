@@ -19,6 +19,10 @@ import { LateAvailabilityBadge } from './scheduleBoardHelpers';
 import {
   getShiftTimeRangeLabel,
   getShiftNameDisplay,
+  getMultiStaffLayout,
+  getMultiStaffNameDisplay,
+  getDoctorNameLabel,
+  MULTI_STAFF_BAR_GAP,
   normalizeDraggableId,
   stripPanelPrefix,
 } from './scheduleBoardHelpers';
@@ -816,6 +820,25 @@ export function useCellRenderers(deps: CellRenderersDeps) {
     const isSplitModeActive = isEmbeddedSchedule || isSplitViewEnabled;
     const boxSize = shiftBoxSize;
 
+    // Mehrfachbesetzung in breiten Zellen (z. B. Tagesansicht): Wenn genügend
+    // horizontaler Platz vorhanden ist, werden die Einträge nebeneinander mit
+    // Namen (statt Kürzel-Chips) angezeigt — gemessen an der tatsächlichen
+    // Zellbreite (cellWidth).
+    const isSideBySideMultiStaff = (() => {
+        if (isMonthView || isEmbeddedSchedule || isSingleShift || nameMode === 'initials') return false;
+        const labels = shifts.map((s: any) => {
+            const doc = doctorById.get(s.doctor_id) || springerDoctorById.get(s.doctor_id);
+            if (!doc) return '';
+            return getDoctorNameLabel(doc, nameMode);
+        });
+        return getMultiStaffLayout({
+            labels,
+            cellWidth,
+            gridFontSize: effectiveGridFontSize,
+            boxSize,
+        }) === 'side-by-side';
+    })();
+
     // Qualifikations-Status für diese Position ermitteln
     const wpRequiredQuals = workplace ? getWpRequiredQualIds((workplace).id) : [];
     const wpExcludedQuals = workplace ? getWpExcludedQualIds((workplace).id) : [];
@@ -830,7 +853,7 @@ export function useCellRenderers(deps: CellRenderersDeps) {
         });
     }
 
-    return shifts.map((shift: any, index: any) => {
+    const items = shifts.map((shift: any, index: any) => {
         const baseDoctor = doctorById.get(shift.doctor_id)
             || springerDoctorById.get(shift.doctor_id);
         const doctor = baseDoctor && !baseDoctor._isSpringer
@@ -862,16 +885,25 @@ export function useCellRenderers(deps: CellRenderersDeps) {
         const roleColor = getRoleColor(doctor.role);
         const isDraggingThis = draggingShiftId === shift.id;
         const showCopyGhost = isCtrlPressed && isDraggingThis;
-        const nameDisplay = getShiftNameDisplay({
-            doctor,
-            mode: nameMode,
-            compactLabel,
-            isSplitModeActive,
-            isSingleShift,
-            cellWidth,
-            gridFontSize: effectiveGridFontSize,
-            boxSize
-        });
+        const nameDisplay = isSideBySideMultiStaff
+            ? getMultiStaffNameDisplay({
+                doctor,
+                mode: nameMode,
+                cellWidth,
+                gridFontSize: effectiveGridFontSize,
+                boxSize,
+                count: shifts.length,
+            })
+            : getShiftNameDisplay({
+                doctor,
+                mode: nameMode,
+                compactLabel,
+                isSplitModeActive,
+                isSingleShift,
+                cellWidth,
+                gridFontSize: effectiveGridFontSize,
+                boxSize
+            });
         const isFullWidth = nameDisplay.displayMode === 'full';
 
         return (
@@ -883,10 +915,11 @@ export function useCellRenderers(deps: CellRenderersDeps) {
                             fontSize: `${effectiveGridFontSize}px`,
                             backgroundColor: roleColor.backgroundColor,
                             color: roleColor.color,
-                            width: isFullWidth ? '100%' : `${boxSize}px`,
+                            width: isFullWidth ? (isSideBySideMultiStaff ? undefined : '100%') : `${boxSize}px`,
                             height: isFullWidth ? (nameMode === 'adaptive' ? '100%' : 'auto') : `${boxSize}px`,
                             minHeight: isFullWidth ? `${boxSize * 0.8}px` : undefined,
-                            marginBottom: '4px'
+                            marginBottom: '4px',
+                            ...(isFullWidth && isSideBySideMultiStaff ? { flex: '1 1 0px', minWidth: 0 } : {}),
                         }}
                     >
                         <span className={`${isMonthView ? 'whitespace-nowrap leading-none' : 'truncate'} px-1`}>
@@ -904,6 +937,7 @@ export function useCellRenderers(deps: CellRenderersDeps) {
                     compactLabel={compactLabel}
                     nameLabel={nameDisplay.label}
                     nameFontSize={nameDisplay.fontSize}
+                    flexibleWidth={isSideBySideMultiStaff}
                     hideHandle={isFullWidth && nameMode !== 'adaptive'}
                     fillHeight={nameMode === 'adaptive'}
                     isDragDisabled={isReadOnly}
@@ -927,6 +961,12 @@ export function useCellRenderers(deps: CellRenderersDeps) {
             </div>
         );
     });
+    if (!isSideBySideMultiStaff) return items;
+    return (
+        <div className="flex w-full flex-row" style={{ gap: MULTI_STAFF_BAR_GAP }}>
+            {items}
+        </div>
+    );
     }, [currentWeekShiftLookup, doctorById, springerDoctorById, draggingShiftId, isCtrlPressed, shiftBoxSize, effectiveGridFontSize, isReadOnly, user, highlightMyName, selectedDoctorId, nameMode, showSidebarTimeAccount, colorSettings, isLoadingColors, getRoleColor, workplaceByName, workplaceTimeslots, getDoctorQualIds, getWpRequiredQualIds, getWpExcludedQualIds, getFairnessInfo, getShiftWishMarker, isEmbeddedSchedule, isSplitViewEnabled, isMonthView, getDoctorChipLabel, lateRotationIndicatorByDoctorDay, currentWeekShifts, systemSettings, updateShiftMutation, workTimeModelMap]);
 
   // Render clone for shift drags from cells - matches sidebar behavior

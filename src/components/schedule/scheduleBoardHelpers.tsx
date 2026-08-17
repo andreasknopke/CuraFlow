@@ -405,6 +405,60 @@ export const getShiftNameDisplay = ({ doctor, mode, compactLabel, isSplitModeAct
     return { displayMode: 'full', label, fontSize };
 };
 
+/** Horizontal gap between side-by-side name bars in a multi-staff cell (px). */
+export const MULTI_STAFF_BAR_GAP = 4;
+
+/** Minimum width of a single side-by-side name bar (px). */
+export const MIN_MULTI_STAFF_BAR_WIDTH = 64;
+
+/**
+ * Decide how multiple staff entries in a single cell are laid out when the
+ * cell is wide (typically the day view):
+ *
+ * - `side-by-side` — enough room to render every staff member as a name bar in
+ *   one horizontal row (every label still fits at MIN_NAME_FONT_SIZE at worst).
+ * - `stacked` — not enough room; fall back to compact chips.
+ */
+export const getMultiStaffLayout = ({ labels, cellWidth, gridFontSize, boxSize }: {
+    labels: string[];
+    cellWidth: number | null;
+    gridFontSize: number;
+    boxSize: number;
+}): 'stacked' | 'side-by-side' => {
+    if (labels.length <= 1 || !cellWidth) return 'stacked';
+    const count = labels.length;
+    const gaps = (count - 1) * MULTI_STAFF_BAR_GAP;
+    const perBar = Math.max((cellWidth - gaps) / count, 0);
+    const minBar = Math.max(MIN_MULTI_STAFF_BAR_WIDTH, boxSize * 0.8);
+    if (perBar < minBar) return 'stacked';
+    const availablePerBar = perBar - NAME_LABEL_PADDING;
+    if (availablePerBar <= 0) return 'stacked';
+    return labels.every((label) =>
+        !label || measureTextWidth(label, MIN_NAME_FONT_SIZE) <= availablePerBar
+    ) ? 'side-by-side' : 'stacked';
+};
+
+/**
+ * Name display for one staff member in a multi-staff cell that is wide enough
+ * for side-by-side name bars. Each bar shares the row width equally and its
+ * label font is fitted to that share.
+ */
+export const getMultiStaffNameDisplay = ({ doctor, mode, cellWidth, gridFontSize, boxSize, count }: {
+    doctor: Doctor | undefined;
+    mode: ScheduleNameMode;
+    cellWidth: number | null;
+    gridFontSize: number;
+    boxSize: number;
+    count: number;
+}): ShiftNameDisplayResult => {
+    const label = getDoctorNameLabel(doctor, mode);
+    const share = cellWidth && count > 1
+        ? Math.max((cellWidth - (count - 1) * MULTI_STAFF_BAR_GAP) / count, 0)
+        : cellWidth;
+    const fontSize = fitNameFontSize(label, share, gridFontSize, NAME_LABEL_PADDING);
+    return { displayMode: 'full', label, fontSize };
+};
+
 /**
  * Resolve the initial per-view name mode when the schedule board mounts:
  * user profile → localStorage → legacy "Nur Kürzel" flag → 'adaptive'.

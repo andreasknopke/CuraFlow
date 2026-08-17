@@ -37,6 +37,8 @@ interface DraggableShiftProps extends DraggableShiftStyleProps {
   compactLabel?: string | null;
   nameLabel?: string | null;
   nameFontSize?: number;
+  /** Share the cell row with other full-width bars (multi-staff side-by-side). */
+  flexibleWidth?: boolean;
   hideHandle?: boolean;
   /** Fill the whole cell height (adaptive single-shift bars). Name-mode
    *  stacks are content-sized so the cell can grow with each entry. */
@@ -115,7 +117,7 @@ function LateStartIndicator({ tooltip, compact = false }: LateStartIndicatorProp
 
 // ── Main component ─────────────────────────────────────────────────────────
 
-export default function DraggableShift({ shift, doctor, index, onRemove: _onRemove, displayMode = 'compact', compactLabel = null, nameLabel = null, nameFontSize, hideHandle = false, fillHeight = true, isDragDisabled, fontSize = 14, boxSize = 48, currentUserDoctorId, highlightMyName = true, selectedDoctorId = null, isBeingDragged = false, qualificationStatus = null, fairnessInfo = null, wishMarker = null, draggableIdPrefix = '', timeslotLabel = null, timeslotLabelTone = 'default', timeLabelOverride = null, onTimeLabelClick = null, onDoubleClick = null, showLateStartIndicator = false, lateStartTooltip = 'Später Dienst mit Rotationsmöglichkeit', hideTimeLabel = false, ...props }: DraggableShiftProps) {
+export default function DraggableShift({ shift, doctor, index, onRemove: _onRemove, displayMode = 'compact', compactLabel = null, nameLabel = null, nameFontSize, flexibleWidth = false, hideHandle = false, fillHeight = true, isDragDisabled, fontSize = 14, boxSize = 48, currentUserDoctorId, highlightMyName = true, selectedDoctorId = null, isBeingDragged = false, qualificationStatus = null, fairnessInfo = null, wishMarker = null, draggableIdPrefix = '', timeslotLabel = null, timeslotLabelTone = 'default', timeLabelOverride = null, onTimeLabelClick = null, onDoubleClick = null, showLateStartIndicator = false, lateStartTooltip = 'Später Dienst mit Rotationsmöglichkeit', hideTimeLabel = false, ...props }: DraggableShiftProps) {
   const isPreview = shift.isPreview;
   const isCurrentUser = currentUserDoctorId != null && doctor.id === currentUserDoctorId;
   const isSelectedDoctor = selectedDoctorId != null && doctor.id === selectedDoctorId;
@@ -178,7 +180,9 @@ export default function DraggableShift({ shift, doctor, index, onRemove: _onRemo
   const dynamicStyle: CSSProperties = {
       fontSize: `${fontSize}px`,
       ...(isFullWidth 
-          ? { width: '100%', minHeight: `${boxSize * 0.8}px`, ...(fillHeight ? { height: '100%' } : {}) } 
+          ? flexibleWidth
+              ? { flex: '1 1 0px', minWidth: 0, minHeight: `${boxSize * 0.8}px`, ...(fillHeight ? { height: '100%' } : {}) }
+              : { width: '100%', minHeight: `${boxSize * 0.8}px`, ...(fillHeight ? { height: '100%' } : {}) } 
           : { width: `${boxSize}px`, height: `${boxSize}px` }
       )
   };

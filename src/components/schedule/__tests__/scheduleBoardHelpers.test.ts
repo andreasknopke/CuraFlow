@@ -7,6 +7,8 @@ import {
   fitNameFontSize,
   getShiftNameDisplay,
   getInitialNameMode,
+  getMultiStaffLayout,
+  getMultiStaffNameDisplay,
   MIN_NAME_FONT_SIZE,
 } from '../scheduleBoardHelpers';
 
@@ -157,6 +159,68 @@ describe('getShiftNameDisplay', () => {
 
   it('keeps the base font size when the cell width is unknown', () => {
     expect(getShiftNameDisplay({ ...base, mode: 'fullName', cellWidth: null }).fontSize).toBe(14);
+  });
+});
+
+describe('getMultiStaffLayout', () => {
+  const gridFontSize = 14;
+  const boxSize = 49;
+
+  it('returns stacked for a single label', () => {
+    expect(getMultiStaffLayout({ labels: ['Müller'], cellWidth: 800, gridFontSize, boxSize })).toBe('stacked');
+  });
+
+  it('returns stacked when the cell width is unknown', () => {
+    expect(getMultiStaffLayout({ labels: ['Müller', 'Schmidt'], cellWidth: null, gridFontSize, boxSize })).toBe('stacked');
+  });
+
+  it('returns stacked when the cell is too narrow for side-by-side bars', () => {
+    expect(getMultiStaffLayout({ labels: ['Müller', 'Schmidt'], cellWidth: 120, gridFontSize, boxSize })).toBe('stacked');
+  });
+
+  it('returns side-by-side when the cell is wide enough for all labels', () => {
+    expect(getMultiStaffLayout({ labels: ['Müller', 'Schmidt', 'Bäcker'], cellWidth: 800, gridFontSize, boxSize })).toBe('side-by-side');
+  });
+
+  it('returns stacked when a long label cannot fit at the minimum font size', () => {
+    expect(getMultiStaffLayout({
+      labels: ['Sandra Müller-Baumgartner', 'Schmidt'],
+      cellWidth: 200,
+      gridFontSize,
+      boxSize,
+    })).toBe('stacked');
+  });
+
+  it('tolerates empty labels (missing doctor) when checking the width', () => {
+    expect(getMultiStaffLayout({ labels: ['Müller', ''], cellWidth: 200, gridFontSize, boxSize })).toBe('side-by-side');
+  });
+});
+
+describe('getMultiStaffNameDisplay', () => {
+  const doctor = makeDoctor('Sandra Müller', 'SM');
+
+  it('renders a full name bar with a fitted font size for wide cells', () => {
+    const result = getMultiStaffNameDisplay({ doctor, mode: 'fullName', cellWidth: 800, gridFontSize: 14, boxSize: 49, count: 2 });
+    expect(result.displayMode).toBe('full');
+    expect(result.label).toBe('Sandra Müller');
+    expect(result.fontSize).toBeLessThanOrEqual(14);
+    expect(result.fontSize).toBeGreaterThanOrEqual(MIN_NAME_FONT_SIZE);
+  });
+
+  it('builds the label per name mode', () => {
+    expect(getMultiStaffNameDisplay({ doctor, mode: 'lastName', cellWidth: 800, gridFontSize: 14, boxSize: 49, count: 2 }).label).toBe('Müller');
+    expect(getMultiStaffNameDisplay({ doctor, mode: 'lastNameWithInitial', cellWidth: 800, gridFontSize: 14, boxSize: 49, count: 2 }).label).toBe('S. Müller');
+  });
+
+  it('fits the font to the per-bar share of the row width', () => {
+    const result = getMultiStaffNameDisplay({ doctor, mode: 'fullName', cellWidth: 160, gridFontSize: 14, boxSize: 49, count: 2 });
+    expect(result.displayMode).toBe('full');
+    expect(result.fontSize).toBeGreaterThanOrEqual(MIN_NAME_FONT_SIZE);
+    expect(result.fontSize).toBeLessThanOrEqual(14);
+  });
+
+  it('keeps the base font size when the cell width is unknown', () => {
+    expect(getMultiStaffNameDisplay({ doctor, mode: 'fullName', cellWidth: null, gridFontSize: 14, boxSize: 49, count: 2 }).fontSize).toBe(14);
   });
 });
 
