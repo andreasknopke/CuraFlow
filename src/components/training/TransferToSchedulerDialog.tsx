@@ -276,7 +276,7 @@ export default function TransferToSchedulerDialog({
     return (
         <Dialog open={open} onOpenChange={handleOpenChange}>
             <DialogContent className="max-w-4xl max-sm:max-w-[95vw] max-h-[90vh] overflow-hidden flex flex-col" data-testid="training-transfer-dialog">
-                <DialogHeader>
+                <DialogHeader className="shrink-0">
                     <DialogTitle className="flex items-center gap-2">
                         <CalendarDays className="w-5 h-5 text-emerald-600" />
                         Ausbildung in Wochenplan übertragen
@@ -287,7 +287,7 @@ export default function TransferToSchedulerDialog({
                 </DialogHeader>
 
                 {!showPreview ? (
-                    <div className="space-y-6 py-4">
+                    <div className="flex-1 min-h-0 overflow-y-auto space-y-6 py-4">
                         <div className="space-y-3">
                             <Label className="text-sm font-medium text-slate-700">Übertragungsmodus</Label>
                             <RadioGroup value={transferMode} onValueChange={(v) => { setTransferMode(v as 'day' | 'week' | 'from_date'); }} className="space-y-2">
@@ -382,7 +382,7 @@ export default function TransferToSchedulerDialog({
                         </div>
                     </div>
                 ) : (
-                    <div className="flex-1 overflow-hidden flex flex-col gap-4 py-2">
+                    <div className="flex-1 min-h-0 overflow-y-auto flex flex-col gap-4 py-2">
                         <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 p-4 bg-slate-50 rounded-lg">
                             <div className="text-center">
                                 <div className="text-2xl font-bold text-emerald-600">{transferPreview.entries.length}</div>
@@ -520,7 +520,7 @@ export default function TransferToSchedulerDialog({
                     </div>
                 )}
 
-                <DialogFooter className="border-t pt-4">
+                <DialogFooter className="border-t pt-4 shrink-0">
                     {showPreview && (
                         <Button data-testid="training-transfer-back" variant="ghost" onClick={() => { setShowPreview(false); }} className="mr-auto">
                             ← Zurück
