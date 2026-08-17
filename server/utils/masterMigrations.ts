@@ -94,6 +94,16 @@ export async function runMasterMigrations(dbPool: Pool): Promise<Array<{migratio
     return changed || SKIPPED;
   }, { duplicateCodes: ['ER_DUP_FIELDNAME'], duplicateReason: 'Spalte bereits vorhanden', skippedReason: 'Spalte bereits vorhanden' });
 
+  await run('add_schedule_name_mode_week', async () => {
+    const changed = await addColumnIfMissing('app_users', 'schedule_name_mode_week', "VARCHAR(30) DEFAULT 'adaptive'");
+    return changed || SKIPPED;
+  }, { duplicateCodes: ['ER_DUP_FIELDNAME'], duplicateReason: 'Spalte bereits vorhanden', skippedReason: 'Spalte bereits vorhanden' });
+
+  await run('add_schedule_name_mode_day', async () => {
+    const changed = await addColumnIfMissing('app_users', 'schedule_name_mode_day', "VARCHAR(30) DEFAULT 'adaptive'");
+    return changed || SKIPPED;
+  }, { duplicateCodes: ['ER_DUP_FIELDNAME'], duplicateReason: 'Spalte bereits vorhanden', skippedReason: 'Spalte bereits vorhanden' });
+
   await run('add_wish_default_position', async () => {
     const changed = await addColumnIfMissing('app_users', 'wish_default_position', 'VARCHAR(255) DEFAULT NULL');
     return changed || SKIPPED;

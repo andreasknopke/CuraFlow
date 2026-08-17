@@ -31,7 +31,7 @@ import {
 } from "@/components/ui/dropdown-menu";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import { db, api } from "@/api/client";
-import type { Doctor, ShiftEntry, Workplace, WorkplaceTimeslot, WorkTimeModel, ScheduleBlock, WishRequest } from '@/types';
+import type { Doctor, ShiftEntry, Workplace, WorkplaceTimeslot, WorkTimeModel, ScheduleBlock, WishRequest, ScheduleNameMode } from '@/types';
 import type { CentralEmployee } from '@/types/master';
 import { cn } from '@/lib/utils';
 import { useQuery, useQueryClient, keepPreviousData } from '@tanstack/react-query';
@@ -95,8 +95,10 @@ import {
   getLateRotationIndicator,
   LateAvailabilityBadge,
   TimeslotSummaryHint,
+  getInitialNameMode,
 } from './scheduleBoardHelpers';
 import type { ScheduleViewMode, SectionTab } from './scheduleBoardHelpers';
+import { RadioGroup, RadioGroupItem } from '@/components/ui/radio-group';
 import { useScheduleMutations } from './useScheduleMutations';
 import { useDragHandlers } from './useDragHandlers';
 import { useCellRenderers } from './useCellRenderers';
@@ -310,6 +312,32 @@ interface AugmentedDoctor extends Doctor {
   availabilityReason?: string;
 }
 
+/** Options shown in the per-view name display selectors. */
+const NAME_MODE_OPTIONS: Array<{ value: ScheduleNameMode; label: string }> = [
+    { value: 'adaptive', label: 'Adaptiv' },
+    { value: 'initials', label: 'Nur Kürzel' },
+    { value: 'fullName', label: 'Volle Namen' },
+    { value: 'lastName', label: 'Nur Nachname' },
+    { value: 'lastNameWithInitial', label: 'Nachname + Vorname (A. Köhler)' },
+];
+
+/**
+ * Read a per-view name mode on mount: stored value (JSON) from localStorage,
+ * falling back to the legacy global "Nur Kürzel" flag, then the default.
+ */
+const readNameModePreference = (userValue: unknown, storageKey: string): ScheduleNameMode => {
+    let stored: unknown = null;
+    let legacyInitialsOnly = false;
+    try {
+        const saved = localStorage.getItem(storageKey);
+        if (saved) stored = JSON.parse(saved);
+        legacyInitialsOnly = localStorage.getItem('radioplan_showInitialsOnly') === 'true';
+    } catch {
+        // Invalid stored value — fall back to defaults below.
+    }
+    return getInitialNameMode(userValue, stored, legacyInitialsOnly);
+};
+
 export default function ScheduleBoard() {
     const [searchParams] = useSearchParams();
     const initialState = useMemo(() => getInitialScheduleState(searchParams), [searchParams]);
@@ -438,13 +466,15 @@ export default function ScheduleBoard() {
     } catch { return true; }
   });
 
-  const [showInitialsOnly, setShowInitialsOnly] = useState(() => {
-      if (user?.schedule_initials_only !== undefined) return user.schedule_initials_only;
-      try {
-          const saved = localStorage.getItem('radioplan_showInitialsOnly');
-          return saved ? JSON.parse(saved) : false;
-    } catch { return false; }
-  });
+  // Per-view name display mode (week / day). Migrates from the legacy global
+  // "Nur Kürzel" flag and the per-view localStorage values.
+  const [nameModeWeek, setNameModeWeek] = useState<ScheduleNameMode>(() =>
+      readNameModePreference(user?.schedule_name_mode_week, 'radioplan_nameModeWeek')
+  );
+
+  const [nameModeDay, setNameModeDay] = useState<ScheduleNameMode>(() =>
+      readNameModePreference(user?.schedule_name_mode_day, 'radioplan_nameModeDay')
+  );
 
   const [sortDoctorsAlphabetically, setSortDoctorsAlphabetically] = useState(() => {
       if (user?.schedule_sort_doctors_alphabetically !== undefined) return user.schedule_sort_doctors_alphabetically;
@@ -490,8 +520,11 @@ export default function ScheduleBoard() {
       if (user?.highlight_my_name !== undefined) {
           setHighlightMyName(user.highlight_my_name);
       }
-      if (user?.schedule_initials_only !== undefined) {
-          setShowInitialsOnly(user.schedule_initials_only);
+      if (user?.schedule_name_mode_week !== undefined) {
+          setNameModeWeek(user.schedule_name_mode_week as ScheduleNameMode);
+      }
+      if (user?.schedule_name_mode_day !== undefined) {
+          setNameModeDay(user.schedule_name_mode_day as ScheduleNameMode);
       }
       if (user?.schedule_sort_doctors_alphabetically !== undefined) {
           setSortDoctorsAlphabetically(user.schedule_sort_doctors_alphabetically);
@@ -509,11 +542,17 @@ export default function ScheduleBoard() {
   }, [highlightMyName, updateMe, user]);
 
   useEffect(() => {
-      localStorage.setItem('radioplan_showInitialsOnly', JSON.stringify(showInitialsOnly));
-      if (user && user.schedule_initials_only !== showInitialsOnly) {
-          updateMe({ schedule_initials_only: showInitialsOnly }).catch((e) => { console.error("Pref save failed", e); });
+      localStorage.setItem('radioplan_nameModeWeek', JSON.stringify(nameModeWeek));
+      localStorage.setItem('radioplan_nameModeDay', JSON.stringify(nameModeDay));
+      if (user) {
+          if (user.schedule_name_mode_week !== nameModeWeek) {
+              updateMe({ schedule_name_mode_week: nameModeWeek }).catch((e) => { console.error("Pref save failed", e); });
+          }
+          if (user.schedule_name_mode_day !== nameModeDay) {
+              updateMe({ schedule_name_mode_day: nameModeDay }).catch((e) => { console.error("Pref save failed", e); });
+          }
       }
-  }, [showInitialsOnly, updateMe, user]);
+  }, [nameModeWeek, nameModeDay, updateMe, user]);
 
   useEffect(() => {
       localStorage.setItem('radioplan_sortDoctorsAlphabetically', JSON.stringify(sortDoctorsAlphabetically));
@@ -609,6 +648,8 @@ export default function ScheduleBoard() {
   }, [gridFontSize]);
     const effectiveGridFontSize = isMonthView ? Math.min(gridFontSize, 11) : gridFontSize;
     const shiftBoxSize = isMonthView ? Math.max(effectiveGridFontSize * 2.8, 30) : effectiveGridFontSize * 3.5;
+    // Month view always stays compact (initials); day/week can differ per user preference.
+    const effectiveNameMode: ScheduleNameMode = isMonthView ? 'initials' : viewMode === 'day' ? nameModeDay : nameModeWeek;
   const [previewShifts, setPreviewShifts] = useState<ShiftEntry[] | null>(null);
     const [, setPreviewCategories] = useState<string[] | null>(null); // welche Kategorien im Vorschau
   const [draggingDoctorId, setDraggingDoctorId] = useState<string | null>(null);
@@ -3152,7 +3193,7 @@ export default function ScheduleBoard() {
     draggingShiftId,
     highlightMyName,
     selectedDoctorId,
-    showInitialsOnly,
+    nameMode: effectiveNameMode,
     isSplitViewEnabled,
     isMonthView,
     isEmbeddedSchedule,
@@ -3827,12 +3868,30 @@ export default function ScheduleBoard() {
                        >
                            Eigenen Namen hervorheben
                        </DropdownMenuCheckboxItem>
-                       <DropdownMenuCheckboxItem 
-                           checked={showInitialsOnly}
-                           onCheckedChange={setShowInitialsOnly}
-                       >
-                           Nur Kürzel
-                       </DropdownMenuCheckboxItem>
+                       <DropdownMenuSeparator />
+                       <DropdownMenuLabel className="text-xs font-normal text-slate-500">Namensdarstellung – Wochenansicht</DropdownMenuLabel>
+                       <div className="px-2 py-1.5" onClick={(e) => { e.stopPropagation(); }}>
+                           <RadioGroup value={nameModeWeek} onValueChange={(value) => setNameModeWeek(value as ScheduleNameMode)} className="gap-1">
+                               {NAME_MODE_OPTIONS.map((option) => (
+                                   <label key={`nameModeWeek-${option.value}`} className="flex items-center gap-2 text-sm cursor-pointer">
+                                       <RadioGroupItem value={option.value} />
+                                       {option.label}
+                                   </label>
+                               ))}
+                           </RadioGroup>
+                       </div>
+                       <DropdownMenuLabel className="text-xs font-normal text-slate-500">Namensdarstellung – Tagesansicht</DropdownMenuLabel>
+                       <div className="px-2 py-1.5" onClick={(e) => { e.stopPropagation(); }}>
+                           <RadioGroup value={nameModeDay} onValueChange={(value) => setNameModeDay(value as ScheduleNameMode)} className="gap-1">
+                               {NAME_MODE_OPTIONS.map((option) => (
+                                   <label key={`nameModeDay-${option.value}`} className="flex items-center gap-2 text-sm cursor-pointer">
+                                       <RadioGroupItem value={option.value} />
+                                       {option.label}
+                                   </label>
+                               ))}
+                           </RadioGroup>
+                       </div>
+                       <DropdownMenuSeparator />
                        <DropdownMenuCheckboxItem 
                            checked={sortDoctorsAlphabetically}
                            onCheckedChange={setSortDoctorsAlphabetically}

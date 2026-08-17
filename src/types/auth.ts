@@ -2,6 +2,8 @@
 // Auth & user types — derived from app_users table and API responses.
 // ---------------------------------------------------------------------------
 
+import type { ScheduleNameMode } from './schedule';
+
 export interface AppUser {
   id: string;
   email: string;
@@ -18,6 +20,8 @@ export interface AppUser {
   schedule_show_sidebar: boolean;
   schedule_initials_only: boolean;
   schedule_sort_doctors_alphabetically: boolean;
+  schedule_name_mode_week?: ScheduleNameMode;
+  schedule_name_mode_day?: ScheduleNameMode;
   highlight_my_name: boolean;
   grid_font_size?: string | null;
   wish_hidden_doctors?: string[];
@@ -55,6 +59,8 @@ export interface AuthUser {
   // UI preferences
   section_config?: unknown;
   collapsed_sections?: string[];
+  schedule_name_mode_week?: ScheduleNameMode;
+  schedule_name_mode_day?: ScheduleNameMode;
   schedule_hidden_rows?: string[];
   schedule_show_sidebar: boolean;
   schedule_initials_only: boolean;

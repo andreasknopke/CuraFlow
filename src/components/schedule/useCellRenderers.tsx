@@ -18,10 +18,11 @@ import DroppableCell from './DroppableCell';
 import { LateAvailabilityBadge } from './scheduleBoardHelpers';
 import {
   getShiftTimeRangeLabel,
-  getShiftDisplayMode,
+  getShiftNameDisplay,
   normalizeDraggableId,
   stripPanelPrefix,
 } from './scheduleBoardHelpers';
+import type { ScheduleNameMode } from '@/types/schedule';
 import { getShiftsForScheduleCell } from '@/components/schedule/scheduleShiftLookup';
 
 export interface CellRenderersDeps {
@@ -32,7 +33,7 @@ export interface CellRenderersDeps {
   draggingShiftId: string | null;
   highlightMyName: boolean;
   selectedDoctorId: string | null;
-  showInitialsOnly: boolean;
+  nameMode: ScheduleNameMode;
   isSplitViewEnabled: boolean;
   isMonthView: boolean;
   isEmbeddedSchedule: boolean;
@@ -90,7 +91,7 @@ export function useCellRenderers(deps: CellRenderersDeps) {
     draggingShiftId,
     highlightMyName,
     selectedDoctorId,
-    showInitialsOnly,
+    nameMode,
     isSplitViewEnabled,
     isMonthView,
     isEmbeddedSchedule,
@@ -140,7 +141,7 @@ export function useCellRenderers(deps: CellRenderersDeps) {
   void draggingShiftId;
   void highlightMyName;
   void selectedDoctorId;
-  void showInitialsOnly;
+  void nameMode;
   void isSplitViewEnabled;
   void isMonthView;
   void isEmbeddedSchedule;
@@ -861,16 +862,17 @@ export function useCellRenderers(deps: CellRenderersDeps) {
         const roleColor = getRoleColor(doctor.role);
         const isDraggingThis = draggingShiftId === shift.id;
         const showCopyGhost = isCtrlPressed && isDraggingThis;
-        const displayMode = getShiftDisplayMode({
+        const nameDisplay = getShiftNameDisplay({
             doctor,
+            mode: nameMode,
+            compactLabel,
             isSplitModeActive,
             isSingleShift,
-            forceInitialsOnly: showInitialsOnly || isMonthView,
             cellWidth,
             gridFontSize: effectiveGridFontSize,
             boxSize
         });
-        const isFullWidth = displayMode === 'full';
+        const isFullWidth = nameDisplay.displayMode === 'full';
 
         return (
             <div key={shift.id} style={{ display: 'contents' }}>
@@ -888,7 +890,7 @@ export function useCellRenderers(deps: CellRenderersDeps) {
                         }}
                     >
                         <span className={`${isMonthView ? 'whitespace-nowrap leading-none' : 'truncate'} px-1`}>
-                            {isFullWidth ? doctor.name : compactLabel}
+                            {nameDisplay.label}
                         </span>
                     </div>
                 )}
@@ -898,8 +900,11 @@ export function useCellRenderers(deps: CellRenderersDeps) {
                     index={index}
                     draggableIdPrefix={dragIdPrefix}
                     style={roleColor}
-                    displayMode={displayMode}
+                    displayMode={nameDisplay.displayMode}
                     compactLabel={compactLabel}
+                    nameLabel={nameDisplay.label}
+                    nameFontSize={nameDisplay.fontSize}
+                    hideHandle={isFullWidth && nameMode !== 'adaptive'}
                     isDragDisabled={isReadOnly}
                     fontSize={effectiveGridFontSize}
                     boxSize={boxSize}
@@ -921,7 +926,7 @@ export function useCellRenderers(deps: CellRenderersDeps) {
             </div>
         );
     });
-    }, [currentWeekShiftLookup, doctorById, springerDoctorById, draggingShiftId, isCtrlPressed, shiftBoxSize, effectiveGridFontSize, isReadOnly, user, highlightMyName, selectedDoctorId, showInitialsOnly, showSidebarTimeAccount, colorSettings, isLoadingColors, getRoleColor, workplaceByName, workplaceTimeslots, getDoctorQualIds, getWpRequiredQualIds, getWpExcludedQualIds, getFairnessInfo, getShiftWishMarker, isEmbeddedSchedule, isSplitViewEnabled, isMonthView, getDoctorChipLabel, lateRotationIndicatorByDoctorDay, currentWeekShifts, systemSettings, updateShiftMutation, workTimeModelMap]);
+    }, [currentWeekShiftLookup, doctorById, springerDoctorById, draggingShiftId, isCtrlPressed, shiftBoxSize, effectiveGridFontSize, isReadOnly, user, highlightMyName, selectedDoctorId, nameMode, showSidebarTimeAccount, colorSettings, isLoadingColors, getRoleColor, workplaceByName, workplaceTimeslots, getDoctorQualIds, getWpRequiredQualIds, getWpExcludedQualIds, getFairnessInfo, getShiftWishMarker, isEmbeddedSchedule, isSplitViewEnabled, isMonthView, getDoctorChipLabel, lateRotationIndicatorByDoctorDay, currentWeekShifts, systemSettings, updateShiftMutation, workTimeModelMap]);
 
   // Render clone for shift drags from cells - matches sidebar behavior
   const renderShiftClone = useMemo(() => (provided: DraggableProvided, snapshot: DraggableStateSnapshot, rubric: DraggableRubric): ReactNode => {

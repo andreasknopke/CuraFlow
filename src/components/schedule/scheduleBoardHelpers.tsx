@@ -3,6 +3,7 @@ import { isValid, startOfWeek } from 'date-fns';
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@/components/ui/tooltip';
 import type { Doctor, ShiftEntry, Workplace, WorkplaceTimeslot, WorkTimeModel } from '@/types';
 import type { CentralEmployee } from '@/types/master';
+import { isScheduleNameMode, type ScheduleNameMode } from '@/types/schedule';
 import { resolveDoctorTargetDailyHours } from '@/components/schedule/doctorWorkTime';
 
 // ── Types used by helpers ──────────────────────────────────────────
@@ -299,6 +300,124 @@ export const getShiftDisplayMode = ({ doctor, isSplitModeActive, isSingleShift, 
 
     const requiredWidth = boxSize + measureTextWidth(doctor.name, gridFontSize) + 40;
     return cellWidth >= requiredWidth ? 'full' : 'compact';
+};
+
+// ── Name display modes (per-view user preference) ──────────────────
+
+/** Smallest font size used for fitted name labels. */
+export const MIN_NAME_FONT_SIZE = 9;
+
+/** Horizontal padding reserved inside a full-width name bar (px). */
+const NAME_LABEL_PADDING = 16;
+
+/**
+ * Split a "Vorname Nachname" string into first name (first word) and
+ * last name (last word). Single-word names are treated as last names only.
+ */
+export const splitDoctorName = (name: string = ''): { firstName?: string; lastName: string } => {
+    const trimmed = String(name).trim();
+    if (!trimmed) return { lastName: '' };
+    const parts = trimmed.split(/\s+/).filter(Boolean);
+    if (parts.length === 1) return { lastName: parts[0] };
+    return { firstName: parts[0], lastName: parts[parts.length - 1] };
+};
+
+/**
+ * Build the display label for a doctor according to the requested name mode.
+ * Only used for the name modes (fullName/lastName/lastNameWithInitial);
+ * 'adaptive' and 'initials' fall back to the full name defensively.
+ */
+export const getDoctorNameLabel = (doctor: Doctor | undefined, mode: ScheduleNameMode): string => {
+    const name = doctor?.name || '';
+    if (mode === 'lastName') {
+        return splitDoctorName(name).lastName;
+    }
+    if (mode === 'lastNameWithInitial') {
+        const { firstName, lastName } = splitDoctorName(name);
+        if (firstName && lastName) return `${firstName.charAt(0).toUpperCase()}. ${lastName}`;
+        return name;
+    }
+    return name;
+};
+
+/**
+ * Shrink a name's font size until it fits the available cell width
+ * (one name per line, no wrapping). Never goes below MIN_NAME_FONT_SIZE.
+ */
+export const fitNameFontSize = (label: string, cellWidth: number | null, baseFontSize: number, reservedWidth: number = 0): number => {
+    if (!cellWidth || !label) return baseFontSize;
+    const availableWidth = Math.max(cellWidth - reservedWidth, MIN_NAME_FONT_SIZE);
+    let fontSize = baseFontSize;
+    while (fontSize > MIN_NAME_FONT_SIZE && measureTextWidth(label, fontSize) > availableWidth) {
+        fontSize -= 1;
+    }
+    return Math.max(fontSize, MIN_NAME_FONT_SIZE);
+};
+
+export interface ShiftNameDisplayResult {
+    displayMode: 'full' | 'compact';
+    label: string;
+    fontSize: number;
+}
+
+/**
+ * Decide how a single shift is rendered in a schedule cell based on the
+ * user's per-view name mode:
+ *
+ * - `initials` / split views → always compact chips (Kürzel).
+ * - `adaptive` → current behavior: full name bar when the cell is wide
+ *   enough and the shift is the only one in the cell, otherwise a chip.
+ * - `fullName` / `lastName` / `lastNameWithInitial` → always a full-width
+ *   name bar (one name per line, font fitted to the cell width).
+ */
+export const getShiftNameDisplay = ({ doctor, mode, compactLabel, isSplitModeActive, isSingleShift, cellWidth, gridFontSize, boxSize }: {
+    doctor: Doctor | undefined;
+    mode: ScheduleNameMode;
+    compactLabel: string;
+    isSplitModeActive: boolean;
+    isSingleShift: boolean;
+    cellWidth: number | null;
+    gridFontSize: number;
+    boxSize: number;
+}): ShiftNameDisplayResult => {
+    if (isSplitModeActive || mode === 'initials') {
+        return { displayMode: 'compact', label: compactLabel, fontSize: gridFontSize };
+    }
+
+    if (mode === 'adaptive') {
+        const displayMode = getShiftDisplayMode({
+            doctor,
+            isSplitModeActive,
+            isSingleShift,
+            forceInitialsOnly: false,
+            cellWidth,
+            gridFontSize,
+            boxSize,
+        });
+        if (displayMode === 'full') {
+            return { displayMode: 'full', label: doctor?.name || '', fontSize: gridFontSize };
+        }
+        return { displayMode: 'compact', label: compactLabel, fontSize: gridFontSize };
+    }
+
+    const label = getDoctorNameLabel(doctor, mode);
+    const fontSize = fitNameFontSize(label, cellWidth, gridFontSize, NAME_LABEL_PADDING);
+    return { displayMode: 'full', label, fontSize };
+};
+
+/**
+ * Resolve the initial per-view name mode when the schedule board mounts:
+ * user profile → localStorage → legacy "Nur Kürzel" flag → 'adaptive'.
+ */
+export const getInitialNameMode = (
+    userValue: unknown,
+    localStorageValue: unknown,
+    legacyInitialsOnly: unknown,
+): ScheduleNameMode => {
+    if (isScheduleNameMode(userValue)) return userValue;
+    if (isScheduleNameMode(localStorageValue)) return localStorageValue;
+    if (legacyInitialsOnly === true || legacyInitialsOnly === 'true') return 'initials';
+    return 'adaptive';
 };
 
 // ── Time formatting helpers ─────────────────────────────────────────

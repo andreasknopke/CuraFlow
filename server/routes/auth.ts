@@ -469,8 +469,20 @@ router.patch('/me', authMiddleware, async (req: Request, res: Response, next: Ne
     const allowedFields = [
       'full_name', 'theme', 'section_config', 'collapsed_sections',
       'schedule_hidden_rows', 'schedule_show_sidebar', 'schedule_show_time_account', 'highlight_my_name',
-      'grid_font_size', 'wish_show_occupied', 'wish_show_absences', 'wish_hidden_doctors', 'wish_default_position'
+      'grid_font_size', 'wish_show_occupied', 'wish_show_absences', 'wish_hidden_doctors', 'wish_default_position',
+      'schedule_initials_only', 'schedule_sort_doctors_alphabetically',
+      'schedule_name_mode_week', 'schedule_name_mode_day'
     ];
+
+    // Validate name-mode values before persisting
+    const validNameModes = ['adaptive', 'initials', 'fullName', 'lastName', 'lastNameWithInitial'];
+    for (const key of ['schedule_name_mode_week', 'schedule_name_mode_day']) {
+      const value = (data as Record<string, unknown>)[key];
+      if (value !== undefined && !validNameModes.includes(value as string)) {
+        res.status(400).json({ error: `Ungültiger Wert für ${key}` });
+        return;
+      }
+    }
     
     const updates: string[] = [];
     const values: unknown[] = [];
@@ -603,10 +615,22 @@ router.patch('/users/:userId', authMiddleware, requirePermission('can_manage_use
     const allowedFields = [
       'full_name', 'email', 'role', 'doctor_id', 'is_active', 'allowed_tenants', 'allowed_groups', 'group_admin_groups',
       'theme', 'section_config', 'collapsed_sections',
-      'schedule_hidden_rows', 'schedule_show_sidebar', 'highlight_my_name',
+      'schedule_hidden_rows', 'schedule_show_sidebar', 'schedule_show_time_account', 'highlight_my_name',
       'grid_font_size', 'wish_show_occupied', 'wish_show_absences', 'wish_hidden_doctors', 'wish_default_position',
+      'schedule_initials_only', 'schedule_sort_doctors_alphabetically',
+      'schedule_name_mode_week', 'schedule_name_mode_day',
       'permissions',
     ];
+
+    // Validate name-mode values before persisting
+    const validNameModes = ['adaptive', 'initials', 'fullName', 'lastName', 'lastNameWithInitial'];
+    for (const key of ['schedule_name_mode_week', 'schedule_name_mode_day']) {
+      const value = (data as Record<string, unknown>)[key];
+      if (value !== undefined && !validNameModes.includes(value as string)) {
+        res.status(400).json({ error: `Ungültiger Wert für ${key}` });
+        return;
+      }
+    }
     
     const updates: string[] = [];
     const values: unknown[] = [];

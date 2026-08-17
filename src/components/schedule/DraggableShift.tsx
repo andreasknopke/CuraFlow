@@ -35,6 +35,9 @@ interface DraggableShiftProps extends DraggableShiftStyleProps {
   onRemove?: unknown;
   displayMode?: 'compact' | 'full';
   compactLabel?: string | null;
+  nameLabel?: string | null;
+  nameFontSize?: number;
+  hideHandle?: boolean;
   isDragDisabled?: boolean;
   fontSize?: number;
   boxSize?: number;
@@ -109,14 +112,14 @@ function LateStartIndicator({ tooltip, compact = false }: LateStartIndicatorProp
 
 // ── Main component ─────────────────────────────────────────────────────────
 
-export default function DraggableShift({ shift, doctor, index, onRemove: _onRemove, displayMode = 'compact', compactLabel = null, isDragDisabled, fontSize = 14, boxSize = 48, currentUserDoctorId, highlightMyName = true, selectedDoctorId = null, isBeingDragged = false, qualificationStatus = null, fairnessInfo = null, wishMarker = null, draggableIdPrefix = '', timeslotLabel = null, timeslotLabelTone = 'default', timeLabelOverride = null, onTimeLabelClick = null, onDoubleClick = null, showLateStartIndicator = false, lateStartTooltip = 'Später Dienst mit Rotationsmöglichkeit', hideTimeLabel = false, ...props }: DraggableShiftProps) {
+export default function DraggableShift({ shift, doctor, index, onRemove: _onRemove, displayMode = 'compact', compactLabel = null, nameLabel = null, nameFontSize, hideHandle = false, isDragDisabled, fontSize = 14, boxSize = 48, currentUserDoctorId, highlightMyName = true, selectedDoctorId = null, isBeingDragged = false, qualificationStatus = null, fairnessInfo = null, wishMarker = null, draggableIdPrefix = '', timeslotLabel = null, timeslotLabelTone = 'default', timeLabelOverride = null, onTimeLabelClick = null, onDoubleClick = null, showLateStartIndicator = false, lateStartTooltip = 'Später Dienst mit Rotationsmöglichkeit', hideTimeLabel = false, ...props }: DraggableShiftProps) {
   const isPreview = shift.isPreview;
   const isCurrentUser = currentUserDoctorId != null && doctor.id === currentUserDoctorId;
   const isSelectedDoctor = selectedDoctorId != null && doctor.id === selectedDoctorId;
   const isFullWidth = displayMode === 'full';
   const chipLabel = compactLabel || getDoctorShortLabel(doctor);
-  const displayText = isFullWidth ? doctor.name : chipLabel;
-  const displayFontSize = fontSize;
+  const displayText = isFullWidth ? (nameLabel ?? doctor.name) : chipLabel;
+  const displayFontSize = isFullWidth ? (nameFontSize ?? fontSize) : fontSize;
   const timeLabel = (timeLabelOverride || getTimeLabel(shift));
   const effectiveTimeLabel = hideTimeLabel ? null : timeLabel;
   const timeslotBadgeClasses = timeslotLabelTone === 'warning'
@@ -256,7 +259,7 @@ export default function DraggableShift({ shift, doctor, index, onRemove: _onRemo
           <div
             ref={provided.innerRef}
             {...provided.draggableProps}
-            {...(isFullWidth ? {} : provided.dragHandleProps)}
+            {...(isFullWidth && !hideHandle ? {} : provided.dragHandleProps)}
             data-testid={`schedule-shift-${shift.id}`}
             className={containerClass}
             style={containerStyle}
@@ -284,14 +287,16 @@ export default function DraggableShift({ shift, doctor, index, onRemove: _onRemo
             ) : isFullWidth ? (
                 <>
                     {QualWarning}
-                    <div 
-                        {...provided.dragHandleProps}
-                        className="flex-shrink-0 font-bold flex items-center justify-center cursor-grab active:cursor-grabbing rounded-l-md h-full bg-white/50 hover:bg-black/10 transition-colors"
-                        style={{ width: `${boxSize}px`, fontSize: `${fontSize}px` }}
-                        title={combinedTooltip || "Ziehen zum Verschieben"}
-                    >
-                      {chipLabel}
-                    </div>
+                    {!hideHandle && (
+                        <div 
+                            {...provided.dragHandleProps}
+                            className="flex-shrink-0 font-bold flex items-center justify-center cursor-grab active:cursor-grabbing rounded-l-md h-full bg-white/50 hover:bg-black/10 transition-colors"
+                            style={{ width: `${boxSize}px`, fontSize: `${fontSize}px` }}
+                            title={combinedTooltip || "Ziehen zum Verschieben"}
+                        >
+                          {chipLabel}
+                        </div>
+                    )}
                     <div className="relative flex flex-col items-center min-w-0 basis-0 flex-1 h-full leading-tight py-0.5">
                       <span 
                         className="absolute inset-x-0 top-1/2 -translate-y-1/2 block min-w-0 px-1 text-center truncate" 
