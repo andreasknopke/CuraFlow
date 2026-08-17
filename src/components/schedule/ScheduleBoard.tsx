@@ -28,6 +28,11 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
   DropdownMenuCheckboxItem,
+  DropdownMenuSub,
+  DropdownMenuSubTrigger,
+  DropdownMenuSubContent,
+  DropdownMenuRadioGroup,
+  DropdownMenuRadioItem,
 } from "@/components/ui/dropdown-menu";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import { db, api } from "@/api/client";
@@ -98,7 +103,6 @@ import {
   getInitialNameMode,
 } from './scheduleBoardHelpers';
 import type { ScheduleViewMode, SectionTab } from './scheduleBoardHelpers';
-import { RadioGroup, RadioGroupItem } from '@/components/ui/radio-group';
 import { useScheduleMutations } from './useScheduleMutations';
 import { useDragHandlers } from './useDragHandlers';
 import { useCellRenderers } from './useCellRenderers';
@@ -3869,28 +3873,30 @@ export default function ScheduleBoard() {
                            Eigenen Namen hervorheben
                        </DropdownMenuCheckboxItem>
                        <DropdownMenuSeparator />
-                       <DropdownMenuLabel className="text-xs font-normal text-slate-500">Namensdarstellung – Wochenansicht</DropdownMenuLabel>
-                       <div className="px-2 py-1.5" onClick={(e) => { e.stopPropagation(); }}>
-                           <RadioGroup value={nameModeWeek} onValueChange={(value) => setNameModeWeek(value as ScheduleNameMode)} className="gap-1">
-                               {NAME_MODE_OPTIONS.map((option) => (
-                                   <label key={`nameModeWeek-${option.value}`} className="flex items-center gap-2 text-sm cursor-pointer">
-                                       <RadioGroupItem value={option.value} />
-                                       {option.label}
-                                   </label>
-                               ))}
-                           </RadioGroup>
-                       </div>
-                       <DropdownMenuLabel className="text-xs font-normal text-slate-500">Namensdarstellung – Tagesansicht</DropdownMenuLabel>
-                       <div className="px-2 py-1.5" onClick={(e) => { e.stopPropagation(); }}>
-                           <RadioGroup value={nameModeDay} onValueChange={(value) => setNameModeDay(value as ScheduleNameMode)} className="gap-1">
-                               {NAME_MODE_OPTIONS.map((option) => (
-                                   <label key={`nameModeDay-${option.value}`} className="flex items-center gap-2 text-sm cursor-pointer">
-                                       <RadioGroupItem value={option.value} />
-                                       {option.label}
-                                   </label>
-                               ))}
-                           </RadioGroup>
-                       </div>
+                       <DropdownMenuSub>
+                           <DropdownMenuSubTrigger>
+                               <span>Namensdarstellung</span>
+                               <span className="ml-auto text-xs font-normal text-slate-500">
+                                   {NAME_MODE_OPTIONS.find((o) => o.value === (viewMode === 'day' ? nameModeDay : nameModeWeek))?.label}
+                               </span>
+                           </DropdownMenuSubTrigger>
+                           <DropdownMenuSubContent>
+                               <DropdownMenuRadioGroup
+                                   value={viewMode === 'day' ? nameModeDay : nameModeWeek}
+                                   onValueChange={(value) => {
+                                       const mode = value as ScheduleNameMode;
+                                       if (viewMode === 'day') setNameModeDay(mode);
+                                       else setNameModeWeek(mode);
+                                   }}
+                               >
+                                   {NAME_MODE_OPTIONS.map((option) => (
+                                       <DropdownMenuRadioItem key={option.value} value={option.value}>
+                                           {option.label}
+                                       </DropdownMenuRadioItem>
+                                   ))}
+                               </DropdownMenuRadioGroup>
+                           </DropdownMenuSubContent>
+                       </DropdownMenuSub>
                        <DropdownMenuSeparator />
                        <DropdownMenuCheckboxItem 
                            checked={sortDoctorsAlphabetically}
