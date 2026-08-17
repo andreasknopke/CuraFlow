@@ -884,7 +884,7 @@ export function useCellRenderers(deps: CellRenderersDeps) {
                             backgroundColor: roleColor.backgroundColor,
                             color: roleColor.color,
                             width: isFullWidth ? '100%' : `${boxSize}px`,
-                            height: isFullWidth ? '100%' : `${boxSize}px`,
+                            height: isFullWidth ? (nameMode === 'adaptive' ? '100%' : 'auto') : `${boxSize}px`,
                             minHeight: isFullWidth ? `${boxSize * 0.8}px` : undefined,
                             marginBottom: '4px'
                         }}
@@ -905,6 +905,7 @@ export function useCellRenderers(deps: CellRenderersDeps) {
                     nameLabel={nameDisplay.label}
                     nameFontSize={nameDisplay.fontSize}
                     hideHandle={isFullWidth && nameMode !== 'adaptive'}
+                    fillHeight={nameMode === 'adaptive'}
                     isDragDisabled={isReadOnly}
                     fontSize={effectiveGridFontSize}
                     boxSize={boxSize}

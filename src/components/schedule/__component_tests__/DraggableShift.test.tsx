@@ -77,4 +77,16 @@ describe('DraggableShift', () => {
     expect(screen.getByText('Sandra Müller')).toBeInTheDocument();
     expect(screen.queryByText('SM')).not.toBeInTheDocument();
   });
+
+  it('fills the cell height in adaptive single-shift mode (fillHeight)', () => {
+    renderShift({ displayMode: 'full', compactLabel: 'SM', fillHeight: true });
+    expect(screen.getByTestId('schedule-shift-sh-1').style.height).toBe('100%');
+  });
+
+  it('is content-sized when fillHeight is off so stacked name bars grow the cell', () => {
+    renderShift({ displayMode: 'full', compactLabel: 'SM', nameLabel: 'Sandra Müller', fillHeight: false });
+    const bar = screen.getByTestId('schedule-shift-sh-1');
+    expect(bar.style.height).not.toBe('100%');
+    expect(bar.style.minHeight).not.toBe('');
+  });
 });
