@@ -18,7 +18,7 @@ export class QualificationRule extends ValidationRule {
     }
 
     check(ctx: RuleContext): RuleViolation[] | null {
-        const { doctorId, dateStr, position, excludeShiftId, validator: v } = ctx;
+        const { doctorId, position, validator: v } = ctx;
 
         const workplace = v.workplaces.find(w => w.name === position);
         if (!workplace) return null;
@@ -54,29 +54,9 @@ export class QualificationRule extends ValidationRule {
         const mandatoryQuals = wpQuals.filter(wq => wq.is_mandatory && !wq.is_excluded);
         const preferredQuals = wpQuals.filter(wq => !wq.is_mandatory && !wq.is_excluded);
 
-        // Training mode: if another qualified colleague is already assigned, skip checks
-        const allowsMultiple = v._workplaceAllowsMultiple(workplace);
-        if (dateStr && allowsMultiple) {
-            const otherAssignments = v.shifts.filter(s =>
-                s.position === position &&
-                s.date === dateStr &&
-                s.doctor_id !== doctorId &&
-                s.id !== excludeShiftId
-            );
-
-            if (otherAssignments.length > 0) {
-                // Only mandatory quals are required for the "qualified colleague" check
-                const mandatoryQualIds = mandatoryQuals.map(wq => wq.qualification_id);
-                const hasQualifiedColleague = otherAssignments.some(s => {
-                    const colleagueQuals = v.getDoctorQualIds(s.doctor_id || '');
-                    return mandatoryQualIds.every(qid => colleagueQuals.includes(qid));
-                });
-
-                if (hasQualifiedColleague) {
-                    return null;
-                }
-            }
-        }
+        // NOTE: Qualification checks are person-specific. A doctor missing the
+        // mandatory qualifications is blocked regardless of whether another
+        // already-assigned colleague is qualified (multiple occupancy).
 
         // Mandatory qualifications: blocker if missing
         const missingMandatory = mandatoryQuals.filter(wq => !docQualIds.includes(wq.qualification_id));

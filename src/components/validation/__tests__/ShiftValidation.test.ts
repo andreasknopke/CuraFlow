@@ -545,3 +545,116 @@ describe('ShiftValidator shouldCreateAutoFrei', () => {
     expect(validator.shouldCreateAutoFrei('Bereitschaftsdienst', '2026-05-19', () => false)).toBeNull();
   });
 });
+
+// ---------------------------------------------------------------------------
+// Qualification rule (person-specific, incl. multiple occupancy)
+// ---------------------------------------------------------------------------
+
+/**
+ * Workplace "CT" requires "Radiologie" (is_mandatory=true).
+ * doc-qualified holds "Radiologie", doc-unqualified does not.
+ * doc-qualified is already assigned to CT on the validated day.
+ */
+function createQualificationValidator() {
+  return createShiftValidator({
+    doctors: [
+      { id: 'doc-qualified', role: 'Facharzt', fte: 1 },
+      { id: 'doc-unqualified', role: 'Assistenzarzt', fte: 1 },
+    ] as any,
+    shifts: [
+      {
+        id: 'shift-qualified',
+        doctor_id: 'doc-qualified',
+        date: '2026-05-19',
+        position: 'CT',
+      },
+    ] as any,
+    workplaces: [
+      { id: 'wp-ct', name: 'CT', category: 'Dienste', allows_multiple: true, min_staff: 1, optimal_staff: 2 },
+    ] as any,
+    wishes: [],
+    systemSettings: [],
+    staffingEntries: [],
+    timeslots: [],
+    qualificationMap: { 'qual-rad': { id: 'qual-rad', name: 'Radiologie' } },
+    getDoctorQualIds: (id: string) => (id === 'doc-qualified' ? ['qual-rad'] : []),
+    wpQualsByWorkplace: {
+      'wp-ct': [
+        { id: 'wq-1', workplace_id: 'wp-ct', qualification_id: 'qual-rad', is_mandatory: true, is_excluded: false },
+      ],
+    } as any,
+  });
+}
+
+describe('ShiftValidator qualification rule (multiple occupancy)', () => {
+  it('blocks an unqualified doctor even when a qualified colleague is already assigned', () => {
+    const validator = createQualificationValidator();
+
+    const result = validator.validate('doc-unqualified', '2026-05-19', 'CT');
+
+    expect(result.canProceed).toBe(false);
+    expect(result.blockers).toContain('Fehlende Pflicht-Qualifikation: Radiologie');
+  });
+
+  it('allows a qualified doctor when an unqualified colleague is already assigned', () => {
+    const validator = createShiftValidator({
+      doctors: [
+        { id: 'doc-qualified', role: 'Facharzt', fte: 1 },
+        { id: 'doc-unqualified', role: 'Assistenzarzt', fte: 1 },
+      ] as any,
+      shifts: [
+        {
+          id: 'shift-unqualified',
+          doctor_id: 'doc-unqualified',
+          date: '2026-05-19',
+          position: 'CT',
+        },
+      ] as any,
+      workplaces: [
+        { id: 'wp-ct', name: 'CT', category: 'Dienste', allows_multiple: true, min_staff: 1, optimal_staff: 2 },
+      ] as any,
+      wishes: [],
+      systemSettings: [],
+      staffingEntries: [],
+      timeslots: [],
+      qualificationMap: { 'qual-rad': { id: 'qual-rad', name: 'Radiologie' } },
+      getDoctorQualIds: (id: string) => (id === 'doc-qualified' ? ['qual-rad'] : []),
+      wpQualsByWorkplace: {
+        'wp-ct': [
+          { id: 'wq-1', workplace_id: 'wp-ct', qualification_id: 'qual-rad', is_mandatory: true, is_excluded: false },
+        ],
+      } as any,
+    });
+
+    const result = validator.validate('doc-qualified', '2026-05-19', 'CT');
+
+    expect(result.canProceed).toBe(true);
+    expect(result.blockers).toEqual([]);
+  });
+
+  it('blocks an unqualified doctor as the only occupant', () => {
+    const validator = createShiftValidator({
+      doctors: [{ id: 'doc-unqualified', role: 'Assistenzarzt', fte: 1 }] as any,
+      shifts: [] as any,
+      workplaces: [
+        { id: 'wp-ct', name: 'CT', category: 'Dienste', allows_multiple: true, min_staff: 1, optimal_staff: 2 },
+      ] as any,
+      wishes: [],
+      systemSettings: [],
+      staffingEntries: [],
+      timeslots: [],
+      qualificationMap: { 'qual-rad': { id: 'qual-rad', name: 'Radiologie' } },
+      getDoctorQualIds: () => [],
+      wpQualsByWorkplace: {
+        'wp-ct': [
+          { id: 'wq-1', workplace_id: 'wp-ct', qualification_id: 'qual-rad', is_mandatory: true, is_excluded: false },
+        ],
+      } as any,
+    });
+
+    const result = validator.validate('doc-unqualified', '2026-05-19', 'CT');
+
+    expect(result.canProceed).toBe(false);
+    expect(result.blockers).toContain('Fehlende Pflicht-Qualifikation: Radiologie');
+  });
+});
