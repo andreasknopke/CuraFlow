@@ -35,6 +35,67 @@ describe('ShiftValidator absence overlap setting', () => {
     expect(result.blockers).toContain('Mitarbeiter ist bereits als "Frei" eingetragen (blockiert).');
   });
 
+  it('blocks an assignment when the doctor is marked "Nicht verfügbar" (treated like Frei by default)', () => {
+    const validator = createShiftValidator({
+      doctors: [{ id: 'doctor-1', role: 'Facharzt', fte: 1 }] as any,
+      shifts: [
+        {
+          id: 'shift-2',
+          doctor_id: 'doctor-1',
+          date: '2026-05-19',
+          position: 'Nicht verfügbar',
+        },
+      ] as any,
+      workplaces: [
+        { id: 'workplace-1', name: 'Bereitschaftsdienst', category: 'Dienste' },
+      ] as any,
+      wishes: [],
+      systemSettings: [],
+      staffingEntries: [],
+      timeslots: [],
+      qualificationMap: {},
+      getDoctorQualIds: () => [],
+      wpQualsByWorkplace: {},
+    });
+
+    const result = validator.validate('doctor-1', '2026-05-19', 'Bereitschaftsdienst');
+
+    expect(result.canProceed).toBe(false);
+    expect(result.blockers).toContain('Mitarbeiter ist bereits als "Nicht verfügbar" eingetragen (blockiert).');
+  });
+
+  it('inherits the blocking default for stored absence rules that lack the "Nicht verfügbar" key', () => {
+    const validator = createShiftValidator({
+      doctors: [{ id: 'doctor-1', role: 'Facharzt', fte: 1 }] as any,
+      shifts: [
+        {
+          id: 'shift-3',
+          doctor_id: 'doctor-1',
+          date: '2026-05-19',
+          position: 'Nicht verfügbar',
+        },
+      ] as any,
+      workplaces: [
+        { id: 'workplace-1', name: 'Bereitschaftsdienst', category: 'Dienste' },
+      ] as any,
+      wishes: [],
+      systemSettings: [
+        // Legacy setting without the "Nicht verfügbar" key
+        { id: 's1', key: 'absence_blocking_rules', value: '{"Urlaub":true,"Krank":true,"Frei":true,"Dienstreise":false}', created_date: '2026-01-01', updated_date: '2026-01-01' },
+      ],
+      staffingEntries: [],
+      timeslots: [],
+      qualificationMap: {},
+      getDoctorQualIds: () => [],
+      wpQualsByWorkplace: {},
+    });
+
+    const result = validator.validate('doctor-1', '2026-05-19', 'Bereitschaftsdienst');
+
+    expect(result.canProceed).toBe(false);
+    expect(result.blockers).toContain('Mitarbeiter ist bereits als "Nicht verfügbar" eingetragen (blockiert).');
+  });
+
   it('allows overlapping absence and duty when the workplace setting is enabled', () => {
     const validator = createValidator([
       { id: 'workplace-1', name: 'Bereitschaftsdienst', category: 'Dienste', allows_absence_overlap: true },
@@ -406,5 +467,194 @@ describe('ShiftValidator employee relationship conflicts', () => {
     expect(result.canProceed).toBe(true);
     // Keine Dienstkonflikt-Warnung, da doctor-2 nicht am gleichen Tag eingeteilt ist
     expect(result.warnings.filter((w: string) => w.includes('Dienstkonflikt'))).toEqual([]);
+  });
+});
+
+/**
+ * Auto-Frei regression (2026-08): shouldCreateAutoFrei received the holiday
+ * check as a FUNCTION (from useHolidays), but wrapped it in `() => …` before
+ * passing it to getAutoFreiDate. getAutoFreiDate then resolved the callback
+ * to a function (truthy) and treated EVERY day as a holiday — auto-frei was
+ * silently disabled in the scheduler. The callback must be passed through
+ * unchanged.
+ */
+describe('ShiftValidator shouldCreateAutoFrei', () => {
+  function build(overrides: any = {}) {
+    return createShiftValidator({
+      doctors: [{ id: 'doctor-1', role: 'Facharzt', fte: 1 }] as any,
+      shifts: [],
+      workplaces: [],
+      wishes: [],
+      systemSettings: [],
+      staffingEntries: [],
+      timeslots: [],
+      qualificationMap: {},
+      getDoctorQualIds: () => [],
+      wpQualsByWorkplace: {},
+      ...overrides,
+    });
+  }
+
+  it('returns the next workday when the workplace has auto_off and the holiday callback returns false', () => {
+    const validator = build({
+      workplaces: [
+        { id: 'workplace-1', name: 'Dienst Vordergrund', category: 'Dienste', auto_off: true },
+      ] as any,
+    });
+
+    // 2026-05-19 = Dienstag → Folgetag 2026-05-20 = Mittwoch (Werktag).
+    // Regression: with `() => isPublicHoliday` wrapping, this returned null.
+    const result = validator.shouldCreateAutoFrei('Dienst Vordergrund', '2026-05-19', () => false);
+    expect(result).toBe('2026-05-20');
+  });
+
+  it('accepts a PublicHolidayResult-style callback that returns null for workdays', () => {
+    const validator = build({
+      workplaces: [
+        { id: 'workplace-1', name: 'Dienst Vordergrund', category: 'Dienste', auto_off: true },
+      ] as any,
+    });
+
+    // Mirrors useHolidays: (date) => { name, date } | null.
+    const isHoliday = (date: Date) => {
+      const iso = `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}-${String(date.getDate()).padStart(2, '0')}`;
+      return iso === '2026-05-20' ? { name: 'Test-Feiertag', date: iso } : null;
+    };
+    expect(validator.shouldCreateAutoFrei('Dienst Vordergrund', '2026-05-19', isHoliday)).toBeNull();
+    expect(validator.shouldCreateAutoFrei('Dienst Vordergrund', '2026-05-21', isHoliday)).toBe('2026-05-22');
+  });
+
+  it('returns null when the next day is a weekend', () => {
+    const validator = build({
+      workplaces: [
+        { id: 'workplace-1', name: 'Dienst Vordergrund', category: 'Dienste', auto_off: true },
+      ] as any,
+    });
+
+    // 2026-05-22 = Freitag → Folgetag 2026-05-23 = Samstag.
+    expect(validator.shouldCreateAutoFrei('Dienst Vordergrund', '2026-05-22', () => false)).toBeNull();
+  });
+
+  it('returns null when the workplace has no auto_off flag', () => {
+    const validator = build({
+      workplaces: [
+        { id: 'workplace-1', name: 'Bereitschaftsdienst', category: 'Dienste' },
+      ] as any,
+    });
+
+    expect(validator.shouldCreateAutoFrei('Bereitschaftsdienst', '2026-05-19', () => false)).toBeNull();
+  });
+});
+
+// ---------------------------------------------------------------------------
+// Qualification rule (person-specific, incl. multiple occupancy)
+// ---------------------------------------------------------------------------
+
+/**
+ * Workplace "CT" requires "Radiologie" (is_mandatory=true).
+ * doc-qualified holds "Radiologie", doc-unqualified does not.
+ * doc-qualified is already assigned to CT on the validated day.
+ */
+function createQualificationValidator() {
+  return createShiftValidator({
+    doctors: [
+      { id: 'doc-qualified', role: 'Facharzt', fte: 1 },
+      { id: 'doc-unqualified', role: 'Assistenzarzt', fte: 1 },
+    ] as any,
+    shifts: [
+      {
+        id: 'shift-qualified',
+        doctor_id: 'doc-qualified',
+        date: '2026-05-19',
+        position: 'CT',
+      },
+    ] as any,
+    workplaces: [
+      { id: 'wp-ct', name: 'CT', category: 'Dienste', allows_multiple: true, min_staff: 1, optimal_staff: 2 },
+    ] as any,
+    wishes: [],
+    systemSettings: [],
+    staffingEntries: [],
+    timeslots: [],
+    qualificationMap: { 'qual-rad': { id: 'qual-rad', name: 'Radiologie' } },
+    getDoctorQualIds: (id: string) => (id === 'doc-qualified' ? ['qual-rad'] : []),
+    wpQualsByWorkplace: {
+      'wp-ct': [
+        { id: 'wq-1', workplace_id: 'wp-ct', qualification_id: 'qual-rad', is_mandatory: true, is_excluded: false },
+      ],
+    } as any,
+  });
+}
+
+describe('ShiftValidator qualification rule (multiple occupancy)', () => {
+  it('blocks an unqualified doctor even when a qualified colleague is already assigned', () => {
+    const validator = createQualificationValidator();
+
+    const result = validator.validate('doc-unqualified', '2026-05-19', 'CT');
+
+    expect(result.canProceed).toBe(false);
+    expect(result.blockers).toContain('Fehlende Pflicht-Qualifikation: Radiologie');
+  });
+
+  it('allows a qualified doctor when an unqualified colleague is already assigned', () => {
+    const validator = createShiftValidator({
+      doctors: [
+        { id: 'doc-qualified', role: 'Facharzt', fte: 1 },
+        { id: 'doc-unqualified', role: 'Assistenzarzt', fte: 1 },
+      ] as any,
+      shifts: [
+        {
+          id: 'shift-unqualified',
+          doctor_id: 'doc-unqualified',
+          date: '2026-05-19',
+          position: 'CT',
+        },
+      ] as any,
+      workplaces: [
+        { id: 'wp-ct', name: 'CT', category: 'Dienste', allows_multiple: true, min_staff: 1, optimal_staff: 2 },
+      ] as any,
+      wishes: [],
+      systemSettings: [],
+      staffingEntries: [],
+      timeslots: [],
+      qualificationMap: { 'qual-rad': { id: 'qual-rad', name: 'Radiologie' } },
+      getDoctorQualIds: (id: string) => (id === 'doc-qualified' ? ['qual-rad'] : []),
+      wpQualsByWorkplace: {
+        'wp-ct': [
+          { id: 'wq-1', workplace_id: 'wp-ct', qualification_id: 'qual-rad', is_mandatory: true, is_excluded: false },
+        ],
+      } as any,
+    });
+
+    const result = validator.validate('doc-qualified', '2026-05-19', 'CT');
+
+    expect(result.canProceed).toBe(true);
+    expect(result.blockers).toEqual([]);
+  });
+
+  it('blocks an unqualified doctor as the only occupant', () => {
+    const validator = createShiftValidator({
+      doctors: [{ id: 'doc-unqualified', role: 'Assistenzarzt', fte: 1 }] as any,
+      shifts: [] as any,
+      workplaces: [
+        { id: 'wp-ct', name: 'CT', category: 'Dienste', allows_multiple: true, min_staff: 1, optimal_staff: 2 },
+      ] as any,
+      wishes: [],
+      systemSettings: [],
+      staffingEntries: [],
+      timeslots: [],
+      qualificationMap: { 'qual-rad': { id: 'qual-rad', name: 'Radiologie' } },
+      getDoctorQualIds: () => [],
+      wpQualsByWorkplace: {
+        'wp-ct': [
+          { id: 'wq-1', workplace_id: 'wp-ct', qualification_id: 'qual-rad', is_mandatory: true, is_excluded: false },
+        ],
+      } as any,
+    });
+
+    const result = validator.validate('doc-unqualified', '2026-05-19', 'CT');
+
+    expect(result.canProceed).toBe(false);
+    expect(result.blockers).toContain('Fehlende Pflicht-Qualifikation: Radiologie');
   });
 });

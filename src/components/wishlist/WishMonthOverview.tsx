@@ -8,6 +8,7 @@ import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/comp
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from "@/components/ui/dialog";
 import { api } from "@/api/client";
 import { isWishOnDate } from '@/utils/wishRange';
+import { resolveWishForCell } from '@/components/wishlist/wishCellResolution';
 import { isDateWithinContract } from '@/components/training/trainingContractUtils';
 import type { ContractInfo } from '@/components/training/trainingContractUtils';
 import type { Doctor, WishRequest, ShiftEntry } from '@/types';
@@ -98,22 +99,7 @@ export default function WishMonthOverview({
     const visibleDoctors = doctors.filter((d: Doctor) => !hiddenDoctorIds.includes(d.id));
     const areAllDoctorsVisible = doctors.length > 0 && hiddenDoctorIds.length === 0;
 
-    const getWish = (doctor: Doctor, date: Date) => {
-        const dateStr = format(date, 'yyyy-MM-dd');
-        const doctorDateWishes = wishes.filter((w: WishRequest) =>
-            w.doctor_id === doctor.id &&
-            isWishOnDate(w, dateStr)
-        );
-
-        if (!activeType) {
-            return doctorDateWishes.find((w: WishRequest) => w.type === 'service') || doctorDateWishes[0];
-        }
-
-        const serviceWish = doctorDateWishes.find((w: WishRequest) => w.type === 'service' && w.position === activeType);
-        if (serviceWish) return serviceWish;
-
-        return doctorDateWishes.find((w: WishRequest) => w.type === 'no_service' && (!w.position || w.position === activeType));
-    };
+    const getWish = (doctor: Doctor, date: Date) => resolveWishForCell(wishes, doctor.id, date, activeType);
 
     const hasAnyWish = (date: Date) => {
         const dateStr = format(date, 'yyyy-MM-dd');

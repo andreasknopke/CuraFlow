@@ -40,7 +40,8 @@ export default function AutoFillSettingsDialog({ trigger }: AutoFillSettingsDial
     const limitBG = getSetting('limit_back_services', '12');
     const limitWeekend = getSetting('limit_weekend_services', '1');
     const strictRotationMode = getSettingBool('rotation_restricts_other_assignments');
-    const autoFillDebugEnabled = getSettingBool('autofill_debug_enabled');
+    const autofillTrainingMode = getSettingBool('autofill_training_mode');
+    const autoFillDebugEnabled = getSettingBool('autofill_debug_enabled') || getSettingBool('ai_autofill_debug_enabled');
 
     return (
         <Dialog>
@@ -116,6 +117,30 @@ export default function AutoFillSettingsDialog({ trigger }: AutoFillSettingsDial
                                 checked={strictRotationMode}
                                 onCheckedChange={(checked) => { updateSettingMutation.mutate({
                                     key: 'rotation_restricts_other_assignments',
+                                    value: checked ? 'true' : 'false'
+                                }); }}
+                            />
+                        </div>
+                    </div>
+
+                    {/* Training mode */}
+                    <div className="border p-4 rounded-lg bg-slate-50 space-y-3">
+                        <div className="space-y-0.5">
+                            <Label htmlFor="afs-training-mode" className="text-sm font-semibold text-slate-700">Ausbildungsmodus</Label>
+                            <p className="text-xs text-slate-500">
+                                Erlaubt AutoFill, Mitarbeiter ohne Pflicht-Qualifikation auf einen
+                                Arbeitsplatz zu setzen, wenn bereits ein qualifizierter Kollege eingeteilt ist
+                                (z.B. Ausbildung unter Aufsicht). Standardmäßig deaktiviert —
+                                unqualifizierte Mitarbeiter werden dann nicht von AutoFill eingeplant.
+                            </p>
+                        </div>
+                        <div className="flex items-center justify-between">
+                            <span className="text-sm text-slate-700">Unqualifizierte als zweite Person zulassen</span>
+                            <Switch
+                                id="afs-training-mode"
+                                checked={autofillTrainingMode}
+                                onCheckedChange={(checked) => { updateSettingMutation.mutate({
+                                    key: 'autofill_training_mode',
                                     value: checked ? 'true' : 'false'
                                 }); }}
                             />

@@ -370,6 +370,76 @@ describe('generateSuggestions', () => {
     expect(ctAssignments.every((s: any) => s.doctor_id === 'doc-qual')).toBe(true);
   });
 
+  it('does not assign an unqualified doctor as second occupancy on a Pflicht-workplace without training mode', () => {
+    const docQualified: any = doctor({ id: 'doc-qual', name: 'Dr. Qualified' });
+    const docUnqualified: any = doctor({ id: 'doc-unqual', name: 'Dr. Unqualified' });
+    const station: any = workplace({
+      id: 'wp-station',
+      name: 'Station A',
+      category: 'Stationen',
+      affects_availability: true,
+      allows_multiple: true,
+      optimal_staff: 2,
+      min_staff: 1,
+    });
+
+    const result = generateSuggestions({
+      weekDays: [new Date(2026, 5, 15)],
+      doctors: [docQualified, docUnqualified],
+      workplaces: [station],
+      existingShifts: [],
+      trainingRotations: [],
+      categoriesToFill: ['Stationen'],
+      systemSettings: [],
+      getDoctorQualIds: (id: any) => (id === 'doc-qual' ? ['qual-station'] : []),
+      getWpRequiredQualIds: () => ['qual-station'],
+      getWpOptionalQualIds: () => [],
+      getWpExcludedQualIds: () => [],
+      getWpDiscouragedQualIds: () => [],
+      isPublicHoliday: () => false,
+    });
+
+    const assignments = result.filter((s: any) => s.position === 'Station A');
+    // The qualified doctor covers the workplace; the unqualified doctor must
+    // NOT be added as second occupancy unless training mode is enabled.
+    expect(assignments.length).toBe(1);
+    expect(assignments.every((s: any) => s.doctor_id === 'doc-qual')).toBe(true);
+  });
+
+  it('allows an unqualified doctor as second occupancy when autofill training mode is enabled', () => {
+    const docQualified: any = doctor({ id: 'doc-qual', name: 'Dr. Qualified' });
+    const docUnqualified: any = doctor({ id: 'doc-unqual', name: 'Dr. Unqualified' });
+    const station: any = workplace({
+      id: 'wp-station',
+      name: 'Station A',
+      category: 'Stationen',
+      affects_availability: true,
+      allows_multiple: true,
+      optimal_staff: 2,
+      min_staff: 1,
+    });
+
+    const result = generateSuggestions({
+      weekDays: [new Date(2026, 5, 15)],
+      doctors: [docQualified, docUnqualified],
+      workplaces: [station],
+      existingShifts: [],
+      trainingRotations: [],
+      categoriesToFill: ['Stationen'],
+      systemSettings: [{ key: 'autofill_training_mode', value: 'true' }] as any,
+      getDoctorQualIds: (id: any) => (id === 'doc-qual' ? ['qual-station'] : []),
+      getWpRequiredQualIds: () => ['qual-station'],
+      getWpOptionalQualIds: () => [],
+      getWpExcludedQualIds: () => [],
+      getWpDiscouragedQualIds: () => [],
+      isPublicHoliday: () => false,
+    });
+
+    const assignments = result.filter((s: any) => s.position === 'Station A');
+    expect(assignments.length).toBe(2);
+    expect(assignments.map((s: any) => s.doctor_id).sort()).toEqual(['doc-qual', 'doc-unqual']);
+  });
+
   it('respects NOT-qualification (exclusion)', () => {
     const docNormal: any = doctor({ id: 'doc-normal', name: 'Dr. Normal' });
     const docExcluded: any = doctor({ id: 'doc-excl', name: 'Dr. Excluded' });

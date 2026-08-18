@@ -10,12 +10,18 @@ import {
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
 import { Label } from "@/components/ui/label";
+import { Checkbox } from "@/components/ui/checkbox";
 import { AlertTriangle, ShieldAlert } from 'lucide-react';
 
 interface OverrideContext {
     doctorName?: string;
     date?: string;
     position?: string;
+    unavailableConflict?: boolean;
+    /** Name of the qualified colleague already assigned to the target workplace.
+     *  When set, the dialog requires explicit confirmation that the doctor is
+     *  being trained by that colleague (Ausbildungsmodus). */
+    trainingSupervisor?: string;
 }
 
 interface OverrideConfirmDialogProps {
@@ -24,7 +30,7 @@ interface OverrideConfirmDialogProps {
     blockers?: string[];
     warnings?: string[];
     context?: OverrideContext;
-    onConfirm?: (reason: string) => void | Promise<void>;
+    onConfirm?: (reason: string, removeUnavailable?: boolean, trainingMode?: boolean) => void | Promise<void>;
     onCancel?: () => void;
 }
 
@@ -54,25 +60,37 @@ export default function OverrideConfirmDialog({
     const [step, setStep] = useState(1); // 1 = Warnung, 2 = Override-Begründung
     const [reason, setReason] = useState('');
     const [isSubmitting, setIsSubmitting] = useState(false);
+    const [removeUnavailable, setRemoveUnavailable] = useState(true);
+    const [trainingMode, setTrainingMode] = useState(false);
 
     const hasBlockers = blockers.length > 0;
     const hasWarnings = warnings.length > 0;
     const allMessages = [...blockers, ...warnings];
+    const trainingSupervisor = context.trainingSupervisor;
 
     const handleConfirm = async () => {
         setIsSubmitting(true);
         try {
-            await onConfirm?.(reason.trim() || 'Keine Begründung angegeben');
+            const reasonText = reason.trim() || 'Keine Begründung angegeben';
+            if (trainingSupervisor) {
+                await onConfirm?.(reasonText, removeUnavailable, trainingMode);
+            } else {
+                await onConfirm?.(reasonText, removeUnavailable);
+            }
         } finally {
             setIsSubmitting(false);
             setReason('');
             setStep(1);
+            setRemoveUnavailable(true);
+            setTrainingMode(false);
         }
     };
 
     const handleCancel = () => {
         setReason('');
         setStep(1);
+        setRemoveUnavailable(true);
+        setTrainingMode(false);
         onCancel?.();
         onOpenChange(false);
     };
@@ -90,6 +108,8 @@ export default function OverrideConfirmDialog({
         if (!newOpen) {
             setReason('');
             setStep(1);
+            setRemoveUnavailable(true);
+            setTrainingMode(false);
         }
         onOpenChange(newOpen);
     };
@@ -179,6 +199,40 @@ export default function OverrideConfirmDialog({
                                     rows={2}
                                 />
                             </div>
+
+                            {/* Frage bei 'Nicht verfügbar'-Blockade: Abwesenheit entfernen? */}
+                            {context.unavailableConflict && (
+                                <div className="flex items-center gap-2 rounded-lg border border-amber-200 bg-amber-50 p-3">
+                                    <Checkbox
+                                        id="override-remove-unavailable"
+                                        checked={removeUnavailable}
+                                        onCheckedChange={(checked) => { setRemoveUnavailable(checked === true); }}
+                                    />
+                                    <Label
+                                        htmlFor="override-remove-unavailable"
+                                        className="text-sm font-medium text-amber-800 cursor-pointer"
+                                    >
+                                        Mitarbeiter aus „Nicht verfügbar" entfernen
+                                    </Label>
+                                </div>
+                            )}
+
+                            {/* Ausbildungsmodus: unqualifizierter Mitarbeiter wird vom qualifizierten Kollegen angeleitet */}
+                            {trainingSupervisor && (
+                                <div className="flex items-center gap-2 rounded-lg border border-indigo-200 bg-indigo-50 p-3">
+                                    <Checkbox
+                                        id="override-training-mode"
+                                        checked={trainingMode}
+                                        onCheckedChange={(checked) => { setTrainingMode(checked === true); }}
+                                    />
+                                    <Label
+                                        htmlFor="override-training-mode"
+                                        className="text-sm font-medium text-indigo-800 cursor-pointer"
+                                    >
+                                        {trainingSupervisor} übernimmt Ausbildung von {context.doctorName || 'Mitarbeiter'}
+                                    </Label>
+                                </div>
+                            )}
                         </div>
                         
                         <DialogFooter className="gap-2 sm:gap-2">
@@ -191,7 +245,7 @@ export default function OverrideConfirmDialog({
                             </Button>
                             <Button 
                                 onClick={handleConfirm}
-                                disabled={isSubmitting}
+                                disabled={isSubmitting || (trainingSupervisor ? !trainingMode : false)}
                                 className="bg-red-600 hover:bg-red-700"
                             >
                                 {isSubmitting ? 'Wird gespeichert...' : 'Bestätigen'}

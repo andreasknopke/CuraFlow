@@ -140,10 +140,19 @@ export class ShiftValidator {
     }
 
     _parseAbsenceRules(): Record<string, boolean> {
-        const setting = this.systemSettings.find(s => s.key === 'absence_blocking_rules');
-        return setting ? JSON.parse(setting.value || '{}') : {
-            "Urlaub": true, "Schichturlaub": true, "Krank": true, "Frei": true, "Dienstreise": false, "Nicht verfügbar": false
+        // "Nicht verfügbar" blockiert wie "Frei" (Blocker, per Override überschreibbar).
+        // Fehlende Keys in gespeicherten Settings erben den Default, damit
+        // Altdaten ohne den Key nicht unbeabsichtigt freigeschaltet bleiben.
+        const defaults: Record<string, boolean> = {
+            "Urlaub": true, "Schichturlaub": true, "Krank": true, "Frei": true, "Dienstreise": false, "Nicht verfügbar": true
         };
+        const setting = this.systemSettings.find(s => s.key === 'absence_blocking_rules');
+        if (!setting) return defaults;
+        try {
+            return { ...defaults, ...JSON.parse(setting.value || '{}') };
+        } catch {
+            return defaults;
+        }
     }
 
     _parseLimits(): { foreground: number; background: number; weekend: number } {
@@ -732,11 +741,15 @@ export class ShiftValidator {
      * Samstage, Sonntage und Feiertage lösen kein verschobenes Auto-Frei aus.
      * @returns {string|null} - Datum für Auto-Frei oder null
      */
-    shouldCreateAutoFrei(position: string, dateStr: string, isPublicHoliday: boolean): string | null {
+    shouldCreateAutoFrei(position: string, dateStr: string, isPublicHoliday?: (date: Date) => unknown): string | null {
         const workplace = this.workplaces.find(w => w.name === position);
         if (!(workplace as Workplace & { auto_off?: boolean }).auto_off) return null;
 
-        return getAutoFreiDate(dateStr, () => isPublicHoliday);
+        // Pass the holiday callback through unchanged. Wrapping it (e.g.
+        // `() => isPublicHoliday`) makes getAutoFreiDate treat every day as a
+        // holiday because the resolved value is a function (truthy) — auto-frei
+        // silently stops (regression 2026-08).
+        return getAutoFreiDate(dateStr, isPublicHoliday);
     }
 
     /**

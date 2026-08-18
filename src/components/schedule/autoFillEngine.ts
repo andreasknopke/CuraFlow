@@ -659,6 +659,11 @@ export function generateSuggestions(params: GenerateSuggestionsParams): Suggesti
     // Needed for departments like Anesthesia (KAI) where rotation trainees must stay on their rotation.
     const strictRotationMode = getSettingBool('rotation_restricts_other_assignments', false);
 
+    // Training mode: when enabled, doctors missing mandatory qualifications may be
+    // assigned to Pflicht-workplaces (as additional occupancy, e.g. supervised training).
+    // Default false: unqualified doctors are never placed on Pflicht-workplaces by AutoFill.
+    const autofillTrainingMode = getSettingBool('autofill_training_mode', false);
+
     /** Get consecutive days mode for a workplace: 'forbidden' | 'allowed' | 'preferred' */
     const getConsecutiveMode = (wp: Workplace) => {
         if (wp.consecutive_days_mode) return wp.consecutive_days_mode;
@@ -1146,6 +1151,13 @@ export function generateSuggestions(params: GenerateSuggestionsParams): Suggesti
                 // Progressive filtering: "Sollte nicht" + "Sollte" with fallback
                 let eligible = unassigned.filter((doc: Doctor) => !isExcluded(doc.id, targetWp.id));
 
+                // Pflicht-workplace: without training mode, only qualified doctors may fill
+                // additional occupancy (an unqualified doctor would rely on a qualified
+                // colleague being present = training mode, which must be explicitly enabled).
+                if (hasQualReq(targetWp) && !autofillTrainingMode) {
+                    eligible = eligible.filter((doc: Doctor) => isQualified(doc.id, targetWp.id));
+                }
+
                 // Rotation restriction (configurable per tenant):
                 if (isRotationWp(targetWp)) {
                     // For rotation workplaces: restrict 2nd+ slot to active trainees
@@ -1263,6 +1275,14 @@ export function generateSuggestions(params: GenerateSuggestionsParams): Suggesti
                 for (const doc of remaining) {
                     // Progressive filtering: "Sollte nicht" + "Sollte" with fallback
                     let eligibleWps = options.filter(o => !isExcluded(doc.id, o.wp.id));
+
+                    // Pflicht-workplace: without training mode, only qualified doctors may be
+                    // overfilled (unqualified overfill = training mode, must be explicit).
+                    if (!autofillTrainingMode) {
+                        eligibleWps = eligibleWps.filter(o =>
+                            !hasQualReq(o.wp) || isQualified(doc.id, o.wp.id)
+                        );
+                    }
 
                     // Strict rotation mode: doctors with active rotations should only go to their rotation wp
                     if (strictRotationMode && hasActiveRotation(doc.id, dateStr)) {

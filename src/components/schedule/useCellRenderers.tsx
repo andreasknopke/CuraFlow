@@ -28,6 +28,8 @@ import {
 } from './scheduleBoardHelpers';
 import type { ScheduleNameMode } from '@/types/schedule';
 import { getShiftsForScheduleCell } from '@/components/schedule/scheduleShiftLookup';
+import { isNonWorkingShiftPosition } from '@/utils/shiftPositionUtils';
+import { getTisowareDescription } from '@/utils/tisowareNote';
 
 export interface CellRenderersDeps {
   // State values
@@ -844,12 +846,13 @@ export function useCellRenderers(deps: CellRenderersDeps) {
     const wpExcludedQuals = workplace ? getWpExcludedQualIds((workplace).id) : [];
     const hasQualRequirements = wpRequiredQuals.length > 0;
 
-    // Bei Mehrfachbesetzung: Warnung nur wenn KEINER der Eingetragenen qualifiziert ist
-    let anyoneQualified = false;
+    // Multiple occupancy: warn as soon as ANY assigned doctor is unqualified,
+    // not only when no assigned doctor is qualified.
+    let anyoneUnqualified = false;
     if (hasQualRequirements && shifts.length > 1) {
-        anyoneQualified = shifts.some((s: any) => {
+        anyoneUnqualified = shifts.some((s: any) => {
             const docQuals = getDoctorQualIds(s.doctor_id);
-            return wpRequiredQuals.every((qId: any) => docQuals.includes(qId));
+            return !wpRequiredQuals.every((qId: any) => docQuals.includes(qId));
         });
     }
 
@@ -867,17 +870,22 @@ export function useCellRenderers(deps: CellRenderersDeps) {
         const isOwnShift = user?.doctor_id && doctor.id === user?.doctor_id;
         const effectiveTimeLabel = isReadOnly && !isOwnShift ? null : shiftTimeLabel;
         const lateRotationTooltip = lateRotationIndicatorByDoctorDay.get(`${doctor.id}__${dateStr}`) || null;
+        // Tisoware absence description for the hover tooltip: only relevant on
+        // non-working (absence) rows, e.g. "[TISO:530] Krank ohne AU-Bescheinigung".
+        const tisowareDescription = isNonWorkingShiftPosition(shift.position)
+            ? getTisowareDescription(shift.note)
+            : null;
         
-        // Qualifikations-Indikator
-        // 'excluded' wenn Arzt eine NOT-Qualifikation hat (harter Fehler)
-        // 'unqualified' wenn Pflicht-Qualifikation fehlt und kein qualifizierter Kollege da ist
+        // Qualification indicator
+        // 'excluded' when the doctor holds a NOT-qualification (hard error)
+        // 'unqualified' when a mandatory qualification is missing (incl. multiple occupancy)
         let qualificationStatus = null;
         const docQuals = getDoctorQualIds(doctor.id);
         if (wpExcludedQuals.length > 0 && wpExcludedQuals.some((qId: any) => docQuals.includes(qId))) {
             qualificationStatus = 'excluded';
         } else if (hasQualRequirements) {
             const hasAll = wpRequiredQuals.every((qId: any) => docQuals.includes(qId));
-            if (!hasAll && (shifts.length === 1 || !anyoneQualified)) {
+            if (!hasAll && (shifts.length === 1 || anyoneUnqualified)) {
                 qualificationStatus = 'unqualified';
             }
         }
@@ -957,6 +965,7 @@ export function useCellRenderers(deps: CellRenderersDeps) {
                     hideTimeLabel={isReadOnly && !isOwnShift || !showSidebarTimeAccount}
                     showLateStartIndicator={Boolean(lateRotationTooltip)}
                     lateStartTooltip={lateRotationTooltip}
+                    tisowareDescription={tisowareDescription}
                 />
             </div>
         );

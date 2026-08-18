@@ -69,7 +69,7 @@ import MobileScheduleView from './MobileScheduleView';
 import { useIsMobile } from '../hooks/useIsMobile';
 import { useTeamRoles } from '@/components/settings/TeamRoleSettings';
 import { getWorkplaceCategoriesFromSettings, getWorkplaceCategoryNames, workplaceAllowsMultiple } from '@/utils/workplaceCategoryUtils';
-import { isNonWorkingShiftPosition } from '@/utils/shiftPositionUtils';
+import { isNonWorkingShiftPosition, isUnavailableShiftPosition } from '@/utils/shiftPositionUtils';
 import { applyAlwaysVisibleRowsToSections, parseAlwaysVisibleRows, ALWAYS_VISIBLE_ROWS_KEY } from '@/components/schedule/sectionVisibility';
 import { createScheduleShiftLookup, getShiftsForScheduleCell } from '@/components/schedule/scheduleShiftLookup';
 import { buildInitialCustomTimeslotEndMinutesByOption, buildInitialCustomTimeslotStartMinutesByOption, getDefaultCustomTimeslotEndMinutes, normalizeCustomTimeslotEndMinutes, normalizeCustomTimeslotStartMinutes } from '@/components/schedule/timeslotSelectionUtils';
@@ -1851,29 +1851,69 @@ export default function ScheduleBoard() {
       const isRotationConflict = result.blockers.some(
           (b) => typeof b === 'string' && b.includes('Rotation')
       );
+
+      // Ausbildungsmodus: Wenn der Arzt die Pflicht-Qualifikation des Ziel-Arbeitsplatzes
+      // nicht erfüllt, aber bereits ein qualifizierter Kollege am selben Tag eingeteilt ist,
+      // fordert der Override-Dialog eine explizite Bestätigung (Checkbox), dass der
+      // unqualifizierte Mitarbeiter die Ausbildung vom Kollegen übernimmt.
+      const hasQualificationBlocker = result.blockers.some(
+          (b) => typeof b === 'string' && b.includes('Fehlende Pflicht-Qualifikation')
+      );
+      let trainingSupervisor: string | undefined;
+      if (hasQualificationBlocker) {
+          const targetWorkplace = workplaces.find((w: any) => w.name === newPosition);
+          const requiredQualIds = targetWorkplace ? getWpRequiredQualIds((targetWorkplace as any).id) : [];
+          if (requiredQualIds.length > 0) {
+              const supervisorShift = currentWeekShifts.find(
+                  (s: any) =>
+                      s.position === newPosition &&
+                      String(s.date).slice(0, 10) === dateStr &&
+                      s.doctor_id !== doctorId &&
+                      s.id !== excludeShiftId &&
+                      requiredQualIds.every((qid: string) => getDoctorQualIds(s.doctor_id).includes(qid))
+              );
+              if (supervisorShift) {
+                  trainingSupervisor = doctors.find((d) => d.id === supervisorShift.doctor_id)?.name;
+              }
+          }
+      }
       
       // Bei Blockern: Override-Dialog anzeigen
       if (result.blockers.length > 0) {
+          // 'Nicht verfügbar'-Abwesenheit am Zieltag? Dann bietet der Dialog an,
+          // den Eintrag beim Override gleich zu entfernen (Workaround für
+          // variable Teilzeit: Mitarbeiter wird trotzdem flexibel eingesetzt).
+          const unavailableShift = currentWeekShifts.find(
+              (s: any) =>
+                  s.doctor_id === doctorId &&
+                  String(s.date).slice(0, 10) === dateStr &&
+                  isUnavailableShiftPosition(s.position)
+          );
+          const hasUnavailableConflict = !!unavailableShift;
+
           // Bei Rotationskonflikt: onProceed so wrappen, dass die Rotation vorher entfernt wird
-          const wrappedOnConfirm = isRotationConflict && onProceed
-              ? () => {
-                    const rotationPositions = new Set(
-                        workplaces
-                            .filter((w: any) => w.category === 'Rotationen')
-                            .map((w: any) => w.name)
-                    );
-                    const rotationShift = allShifts.find(
-                        (s: any) =>
-                            s.date === dateStr &&
-                            s.doctor_id === doctorId &&
-                            rotationPositions.has(s.position)
-                    );
-                    if (rotationShift) {
-                        deleteShiftMutation.mutate(rotationShift.id);
-                    }
-                    onProceed();
-                }
-              : onProceed;
+          const wrappedOnConfirm = async (removeUnavailable?: boolean) => {
+              if (removeUnavailable && unavailableShift) {
+                  await deleteShiftMutation.mutateAsync(unavailableShift.id);
+              }
+              if (isRotationConflict && onProceed) {
+                  const rotationPositions = new Set(
+                      workplaces
+                          .filter((w: any) => w.category === 'Rotationen')
+                          .map((w: any) => w.name)
+                  );
+                  const rotationShift = allShifts.find(
+                      (s: any) =>
+                          s.date === dateStr &&
+                          s.doctor_id === doctorId &&
+                          rotationPositions.has(s.position)
+                  );
+                  if (rotationShift) {
+                      deleteShiftMutation.mutate(rotationShift.id);
+                  }
+              }
+              onProceed?.();
+          };
           requestOverride({
               blockers: result.blockers,
               warnings: result.warnings,
@@ -1881,6 +1921,8 @@ export default function ScheduleBoard() {
               doctorName: doctor?.name,
               date: dateStr,
               position: newPosition,
+              unavailableConflict: hasUnavailableConflict,
+              trainingSupervisor,
               onConfirm: wrappedOnConfirm as any
           });
           return true; // Blockiert - warte auf Override-Bestätigung
@@ -2714,7 +2756,7 @@ export default function ScheduleBoard() {
      * Returns the updated preview array (or unchanged array if no auto-frei needed).
      */
   const addPreviewAutoFrei = (doctorId: string, dateStr: string, positionName: string, currentPreviews: ShiftEntry[]): ShiftEntry[] => {
-      const autoFreiDateStr = shouldCreateAutoFrei(positionName, dateStr, isPublicHoliday as any);
+      const autoFreiDateStr = shouldCreateAutoFrei(positionName, dateStr, isPublicHoliday);
       if (!autoFreiDateStr) return currentPreviews;
 
       // Check if doctor already has something on that date (in preview or DB)
@@ -2744,7 +2786,7 @@ export default function ScheduleBoard() {
    * Returns the updated preview array.
    */
   const removePreviewAutoFrei = (doctorId: string, dateStr: string, positionName: string, currentPreviews: ShiftEntry[]): ShiftEntry[] => {
-      const autoFreiDateStr = shouldCreateAutoFrei(positionName, dateStr, isPublicHoliday as any);
+      const autoFreiDateStr = shouldCreateAutoFrei(positionName, dateStr, isPublicHoliday);
       if (!autoFreiDateStr) return currentPreviews;
 
       // Remove from preview
