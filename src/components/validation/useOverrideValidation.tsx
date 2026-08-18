@@ -16,6 +16,10 @@ interface OverrideDialogState {
         // True when the conflict stems from a "Nicht verfügbar" absence — the
         // dialog then offers to remove the absence as part of the override.
         unavailableConflict?: boolean;
+        // Name of the qualified colleague already assigned to the target
+        // workplace — the dialog then requires explicit training-mode
+        // confirmation (Ausbildungsmodus).
+        trainingSupervisor?: string;
     };
     pendingAction: ((removeUnavailable?: boolean) => void | Promise<void>) | null;
     resolve: ((value: { confirmed: boolean; reason?: string }) => void) | null;
@@ -40,6 +44,7 @@ interface RequestOverrideParams {
     date?: string | Date;
     position?: string;
     unavailableConflict?: boolean;
+    trainingSupervisor?: string;
     onConfirm?: (removeUnavailable?: boolean) => void | Promise<void>;
 }
 
@@ -125,6 +130,7 @@ export function useOverrideValidation({ user, doctors = [] }: { user?: { email?:
         date,
         position,
         unavailableConflict = false,
+        trainingSupervisor,
         onConfirm
     }: RequestOverrideParams) => {
         return new Promise<{ confirmed: boolean; reason?: string }>((resolve) => {
@@ -141,7 +147,8 @@ export function useOverrideValidation({ user, doctors = [] }: { user?: { email?:
                     doctorName: doctorName || doctors.find(d => d.id === doctorId)?.name || 'Unbekannt',
                     date: formattedDate,
                     position,
-                    unavailableConflict
+                    unavailableConflict,
+                    trainingSupervisor
                 },
                 pendingAction: onConfirm || null,
                 resolve
@@ -152,7 +159,7 @@ export function useOverrideValidation({ user, doctors = [] }: { user?: { email?:
     /**
      * Bestätigt den Override
      */
-    const confirmOverride = useCallback(async (reason: string, removeUnavailable?: boolean) => {
+    const confirmOverride = useCallback(async (reason: string, removeUnavailable?: boolean, trainingMode?: boolean) => {
         const { context, blockers, warnings, pendingAction, resolve } = overrideDialog;
 
         // Log the override
@@ -163,7 +170,9 @@ export function useOverrideValidation({ user, doctors = [] }: { user?: { email?:
             position: context.position,
             blockers,
             warnings,
-            reason,
+            reason: trainingMode && context.trainingSupervisor
+                ? `${reason} (Ausbildungsmodus: übernimmt Ausbildung von ${context.trainingSupervisor})`
+                : reason,
             userName: user?.email || user?.name || 'Unbekannt'
         });
 

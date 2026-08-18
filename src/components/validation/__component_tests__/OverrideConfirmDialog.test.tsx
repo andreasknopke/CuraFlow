@@ -67,4 +67,42 @@ describe('OverrideConfirmDialog', () => {
       expect(onConfirm).toHaveBeenCalledWith('Keine Begründung angegeben', false);
     });
   });
+
+  it('requires the training-mode checkbox when a qualified supervisor is already assigned', async () => {
+    const onConfirm = vi.fn();
+    render(
+      <OverrideConfirmDialog
+        open
+        onOpenChange={() => {}}
+        blockers={['Fehlende Pflicht-Qualifikation: Radiologie']}
+        context={{
+          doctorName: 'Dr. Unqualified',
+          date: '05.08.2026',
+          position: 'CT',
+          trainingSupervisor: 'Dr. Qualified',
+        }}
+        onConfirm={onConfirm}
+      />
+    );
+
+    fireEvent.click(await screen.findByRole('button', { name: 'Fortfahren' }));
+
+    const checkbox = await screen.findByRole('checkbox', {
+      name: 'Dr. Unqualified übernimmt Ausbildung von Dr. Qualified',
+    });
+    expect(checkbox.getAttribute('aria-checked')).toBe('false');
+
+    // Bestätigen ist gesperrt, solange die Ausbildungs-Checkbox nicht gesetzt ist
+    const confirmButton = screen.getByRole('button', { name: 'Bestätigen' });
+    expect(confirmButton).toBeDisabled();
+
+    fireEvent.click(checkbox);
+    expect(confirmButton).not.toBeDisabled();
+
+    fireEvent.click(confirmButton);
+
+    await waitFor(() => {
+      expect(onConfirm).toHaveBeenCalledWith('Keine Begründung angegeben', true, true);
+    });
+  });
 });

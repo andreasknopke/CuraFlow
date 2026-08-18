@@ -1806,6 +1806,32 @@ export default function ScheduleBoard() {
       const isRotationConflict = result.blockers.some(
           (b) => typeof b === 'string' && b.includes('Rotation')
       );
+
+      // Ausbildungsmodus: Wenn der Arzt die Pflicht-Qualifikation des Ziel-Arbeitsplatzes
+      // nicht erfüllt, aber bereits ein qualifizierter Kollege am selben Tag eingeteilt ist,
+      // fordert der Override-Dialog eine explizite Bestätigung (Checkbox), dass der
+      // unqualifizierte Mitarbeiter die Ausbildung vom Kollegen übernimmt.
+      const hasQualificationBlocker = result.blockers.some(
+          (b) => typeof b === 'string' && b.includes('Fehlende Pflicht-Qualifikation')
+      );
+      let trainingSupervisor: string | undefined;
+      if (hasQualificationBlocker) {
+          const targetWorkplace = workplaces.find((w: any) => w.name === newPosition);
+          const requiredQualIds = targetWorkplace ? getWpRequiredQualIds((targetWorkplace as any).id) : [];
+          if (requiredQualIds.length > 0) {
+              const supervisorShift = currentWeekShifts.find(
+                  (s: any) =>
+                      s.position === newPosition &&
+                      String(s.date).slice(0, 10) === dateStr &&
+                      s.doctor_id !== doctorId &&
+                      s.id !== excludeShiftId &&
+                      requiredQualIds.every((qid: string) => getDoctorQualIds(s.doctor_id).includes(qid))
+              );
+              if (supervisorShift) {
+                  trainingSupervisor = doctors.find((d) => d.id === supervisorShift.doctor_id)?.name;
+              }
+          }
+      }
       
       // Bei Blockern: Override-Dialog anzeigen
       if (result.blockers.length > 0) {
@@ -1851,6 +1877,7 @@ export default function ScheduleBoard() {
               date: dateStr,
               position: newPosition,
               unavailableConflict: hasUnavailableConflict,
+              trainingSupervisor,
               onConfirm: wrappedOnConfirm as any
           });
           return true; // Blockiert - warte auf Override-Bestätigung

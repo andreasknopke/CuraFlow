@@ -18,6 +18,10 @@ interface OverrideContext {
     date?: string;
     position?: string;
     unavailableConflict?: boolean;
+    /** Name of the qualified colleague already assigned to the target workplace.
+     *  When set, the dialog requires explicit confirmation that the doctor is
+     *  being trained by that colleague (Ausbildungsmodus). */
+    trainingSupervisor?: string;
 }
 
 interface OverrideConfirmDialogProps {
@@ -26,7 +30,7 @@ interface OverrideConfirmDialogProps {
     blockers?: string[];
     warnings?: string[];
     context?: OverrideContext;
-    onConfirm?: (reason: string, removeUnavailable?: boolean) => void | Promise<void>;
+    onConfirm?: (reason: string, removeUnavailable?: boolean, trainingMode?: boolean) => void | Promise<void>;
     onCancel?: () => void;
 }
 
@@ -57,20 +61,28 @@ export default function OverrideConfirmDialog({
     const [reason, setReason] = useState('');
     const [isSubmitting, setIsSubmitting] = useState(false);
     const [removeUnavailable, setRemoveUnavailable] = useState(true);
+    const [trainingMode, setTrainingMode] = useState(false);
 
     const hasBlockers = blockers.length > 0;
     const hasWarnings = warnings.length > 0;
     const allMessages = [...blockers, ...warnings];
+    const trainingSupervisor = context.trainingSupervisor;
 
     const handleConfirm = async () => {
         setIsSubmitting(true);
         try {
-            await onConfirm?.(reason.trim() || 'Keine Begründung angegeben', removeUnavailable);
+            const reasonText = reason.trim() || 'Keine Begründung angegeben';
+            if (trainingSupervisor) {
+                await onConfirm?.(reasonText, removeUnavailable, trainingMode);
+            } else {
+                await onConfirm?.(reasonText, removeUnavailable);
+            }
         } finally {
             setIsSubmitting(false);
             setReason('');
             setStep(1);
             setRemoveUnavailable(true);
+            setTrainingMode(false);
         }
     };
 
@@ -78,6 +90,7 @@ export default function OverrideConfirmDialog({
         setReason('');
         setStep(1);
         setRemoveUnavailable(true);
+        setTrainingMode(false);
         onCancel?.();
         onOpenChange(false);
     };
@@ -96,6 +109,7 @@ export default function OverrideConfirmDialog({
             setReason('');
             setStep(1);
             setRemoveUnavailable(true);
+            setTrainingMode(false);
         }
         onOpenChange(newOpen);
     };
@@ -202,6 +216,23 @@ export default function OverrideConfirmDialog({
                                     </Label>
                                 </div>
                             )}
+
+                            {/* Ausbildungsmodus: unqualifizierter Mitarbeiter wird vom qualifizierten Kollegen angeleitet */}
+                            {trainingSupervisor && (
+                                <div className="flex items-center gap-2 rounded-lg border border-indigo-200 bg-indigo-50 p-3">
+                                    <Checkbox
+                                        id="override-training-mode"
+                                        checked={trainingMode}
+                                        onCheckedChange={(checked) => { setTrainingMode(checked === true); }}
+                                    />
+                                    <Label
+                                        htmlFor="override-training-mode"
+                                        className="text-sm font-medium text-indigo-800 cursor-pointer"
+                                    >
+                                        {context.doctorName || 'Mitarbeiter'} übernimmt Ausbildung von {trainingSupervisor}
+                                    </Label>
+                                </div>
+                            )}
                         </div>
                         
                         <DialogFooter className="gap-2 sm:gap-2">
@@ -214,7 +245,7 @@ export default function OverrideConfirmDialog({
                             </Button>
                             <Button 
                                 onClick={handleConfirm}
-                                disabled={isSubmitting}
+                                disabled={isSubmitting || (trainingSupervisor ? !trainingMode : false)}
                                 className="bg-red-600 hover:bg-red-700"
                             >
                                 {isSubmitting ? 'Wird gespeichert...' : 'Bestätigen'}
