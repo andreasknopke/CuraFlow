@@ -1,4 +1,4 @@
-import { useState, useEffect } from 'react';
+import { useState, useEffect, Fragment } from 'react';
 import {
     Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger,
     DialogFooter, DialogDescription
@@ -10,7 +10,7 @@ import { Badge } from '@/components/ui/badge';
 import { Card, CardContent } from '@/components/ui/card';
 import { Switch } from '@/components/ui/switch';
 import {
-    Award, Plus, Trash2, Pencil, Shield, ChevronDown, ChevronUp, FileCheck
+    Award, Plus, Trash2, Pencil, Shield, ChevronDown, FileCheck, GripVertical
 } from 'lucide-react';
 import {
   AlertDialog,
@@ -23,6 +23,7 @@ import {
   AlertDialogTitle,
   AlertDialogTrigger,
 } from "@/components/ui/alert-dialog";
+import { DragDropContext, Droppable, Draggable } from '@hello-pangea/dnd';
 import { useQualifications } from '@/hooks/useQualifications';
 import type { Qualification } from '@/hooks/useQualifications';
 import type { DropResult } from '@hello-pangea/dnd';
@@ -362,7 +363,6 @@ export default function QualificationManagement() {
     const {
         qualifications,
         qualificationsByCategory,
-        categories,
         isLoading,
         createQualification,
         updateQualification,
@@ -372,11 +372,6 @@ export default function QualificationManagement() {
     const [isDialogOpen, setIsDialogOpen] = useState(false);
     const [editDialogOpen, setEditDialogOpen] = useState(false);
     const [editingQual, setEditingQual] = useState<Qualification | null>(null);
-    const [expandedCategories, setExpandedCategories] = useState<Record<string, boolean>>({});
-
-    const toggleCategory = (cat: string) => {
-        setExpandedCategories(prev => ({ ...prev, [cat]: !prev[cat] }));
-    };
 
     const handleAddNew = () => {
         setEditingQual(null);
@@ -436,107 +431,128 @@ export default function QualificationManagement() {
                             <div className="text-center text-slate-500 py-8">Wird geladen...</div>
                         ) : (
                             <>
-                                {categories.map(cat => (
-                                    <div key={cat} className="mb-4">
-                                        <button
-                                            onClick={() => { toggleCategory(cat); }}
-                                            className="flex items-center gap-2 w-full text-left text-sm font-semibold text-slate-600 hover:text-slate-900 py-1"
-                                        >
-                                            {expandedCategories[cat] === false ? (
-                                                <ChevronDown className="w-4 h-4" />
-                                            ) : (
-                                                <ChevronUp className="w-4 h-4" />
-                                            )}
-                                            {cat}
-                                            <Badge variant="outline" className="text-[10px] ml-1">
-                                                {(qualificationsByCategory[cat] || []).length}
-                                            </Badge>
-                                        </button>
-                                        
-                                        {expandedCategories[cat] !== false && (
-                                            <div className="space-y-2 mt-2 ml-2">
-                                                {(qualificationsByCategory[cat] || []).map(qual => (
-                                                    <Card key={qual.id} className={qual.is_active === false ? 'opacity-50' : ''}>
-                                                        <CardContent className="p-3 flex items-center gap-3">
-                                                            <div className="flex-1">
-                                                                <div className="flex items-center flex-wrap gap-1.5">
-                                                                    <Badge 
-                                                                        style={{ 
-                                                                            backgroundColor: qual.color_bg || '#e0e7ff', 
-                                                                            color: qual.color_text || '#3730a3' 
-                                                                        }}
-                                                                        className="border-0 text-xs"
-                                                                    >
-                                                                        {qual.short_label || qual.name.substring(0, 3).toUpperCase()}
+                                <DragDropContext onDragEnd={_handleDragEnd}>
+                                    <Droppable droppableId="qualifications">
+                                        {(provided) => (
+                                            <div 
+                                                ref={provided.innerRef} 
+                                                {...provided.droppableProps}
+                                                className="space-y-2"
+                                            >
+                                                {qualifications.map((qual, index) => {
+                                                    // Kategorie-Header nur anzeigen, wenn die Kategorie wechselt
+                                                    const category = qual.category || 'Allgemein';
+                                                    const prevQual = index > 0 ? qualifications[index - 1] : null;
+                                                    const showHeader = !prevQual || (prevQual.category || 'Allgemein') !== category;
+                                                    return (
+                                                        <Fragment key={String(qual.id)}>
+                                                            {showHeader && (
+                                                                <div className="flex items-center gap-2 pt-3 first:pt-0 text-sm font-semibold text-slate-600">
+                                                                    <ChevronDown className="w-4 h-4 text-slate-400" />
+                                                                    {category}
+                                                                    <Badge variant="outline" className="text-[10px] ml-1">
+                                                                        {(qualificationsByCategory[category] || []).length}
                                                                     </Badge>
-                                                                    <span className="font-medium text-sm">{qual.name}</span>
-                                                                    {qual.is_active === false && (
-                                                                        <Badge variant="outline" className="text-[10px] text-slate-400">
-                                                                            inaktiv
-                                                                        </Badge>
-                                                                    )}
-                                                                    {qual.requires_certificate === true && (
-                                                                        <Badge variant="outline" className="text-[10px] text-amber-700 border-amber-300 bg-amber-50 flex items-center gap-1">
-                                                                            <FileCheck className="w-2.5 h-2.5" />
-                                                                            Nachweis
-                                                                        </Badge>
-                                                                    )}
-                                                                    {qual.requires_certificate === true && qual.certificate_requirement_mode === 'base_refresh' && (
-                                                                        <Badge variant="outline" className="text-[10px] text-sky-700 border-sky-300 bg-sky-50">
-                                                                            Grundnachweis + Verlängerung
-                                                                        </Badge>
-                                                                    )}
                                                                 </div>
-                                                                {qual.description && (
-                                                                    <p className="text-xs text-slate-500 mt-0.5">{qual.description}</p>
-                                                                )}
-                                                            </div>
-                                                            <div className="flex gap-1">
-                                                                <Button 
-                                                                    variant="ghost" 
-                                                                    size="icon" 
-                                                                    className="h-7 w-7 text-slate-400 hover:text-indigo-600"
-                                                                    onClick={() => { handleEdit(qual); }}
-                                                                >
-                                                                    <Pencil className="w-3 h-3" />
-                                                                </Button>
-                                                                <AlertDialog>
-                                                                    <AlertDialogTrigger asChild>
-                                                                        <Button 
-                                                                            variant="ghost" 
-                                                                            size="icon" 
-                                                                            className="h-7 w-7 text-slate-400 hover:text-red-600"
-                                                                        >
-                                                                            <Trash2 className="w-3 h-3" />
-                                                                        </Button>
-                                                                    </AlertDialogTrigger>
-                                                                    <AlertDialogContent>
-                                                                        <AlertDialogHeader>
-                                                                            <AlertDialogTitle>Qualifikation löschen?</AlertDialogTitle>
-                                                                            <AlertDialogDescription>
-                                                                                Die Qualifikation „{qual.name}" wird gelöscht. 
-                                                                                Alle Zuordnungen zu Mitarbeitern und Arbeitsplätzen werden ebenfalls entfernt.
-                                                                            </AlertDialogDescription>
-                                                                        </AlertDialogHeader>
-                                                                        <AlertDialogFooter>
-                                                                            <AlertDialogCancel>Abbrechen</AlertDialogCancel>
-                                                                            <AlertDialogAction
-                                                                                onClick={() => { deleteQualification(String(qual.id)); }}
-                                                                                className="bg-red-600 hover:bg-red-700"
+                                                            )}
+                                                            <Draggable draggableId={String(qual.id)} index={index}>
+                                                                {(provided, snapshot) => (
+                                                                    <Card 
+                                                                        ref={provided.innerRef}
+                                                                        {...provided.draggableProps}
+                                                                        className={`${qual.is_active === false ? 'opacity-50' : ''} ${snapshot.isDragging ? 'shadow-lg ring-2 ring-indigo-300' : ''}`}
+                                                                    >
+                                                                        <CardContent className="p-3 flex items-center gap-3">
+                                                                            <div 
+                                                                                {...provided.dragHandleProps}
+                                                                                className="text-slate-300 hover:text-slate-500 cursor-grab active:cursor-grabbing shrink-0"
                                                                             >
-                                                                                Löschen
-                                                                            </AlertDialogAction>
-                                                                        </AlertDialogFooter>
-                                                                    </AlertDialogContent>
-                                                                </AlertDialog>
-                                                            </div>
-                                                        </CardContent>
-                                                    </Card>
-                                                ))}
+                                                                                <GripVertical className="w-4 h-4" />
+                                                                            </div>
+                                                                            <div className="flex-1">
+                                                                                <div className="flex items-center flex-wrap gap-1.5">
+                                                                                    <Badge 
+                                                                                        style={{ 
+                                                                                            backgroundColor: qual.color_bg || '#e0e7ff', 
+                                                                                            color: qual.color_text || '#3730a3' 
+                                                                                        }}
+                                                                                        className="border-0 text-xs"
+                                                                                    >
+                                                                                        {qual.short_label || qual.name.substring(0, 3).toUpperCase()}
+                                                                                    </Badge>
+                                                                                    <span className="font-medium text-sm">{qual.name}</span>
+                                                                                    {qual.is_active === false && (
+                                                                                        <Badge variant="outline" className="text-[10px] text-slate-400">
+                                                                                            inaktiv
+                                                                                        </Badge>
+                                                                                    )}
+                                                                                    {qual.requires_certificate === true && (
+                                                                                        <Badge variant="outline" className="text-[10px] text-amber-700 border-amber-300 bg-amber-50 flex items-center gap-1">
+                                                                                            <FileCheck className="w-2.5 h-2.5" />
+                                                                                            Nachweis
+                                                                                        </Badge>
+                                                                                    )}
+                                                                                    {qual.requires_certificate === true && qual.certificate_requirement_mode === 'base_refresh' && (
+                                                                                        <Badge variant="outline" className="text-[10px] text-sky-700 border-sky-300 bg-sky-50">
+                                                                                            Grundnachweis + Verlängerung
+                                                                                        </Badge>
+                                                                                    )}
+                                                                                </div>
+                                                                                {qual.description && (
+                                                                                    <p className="text-xs text-slate-500 mt-0.5">{qual.description}</p>
+                                                                                )}
+                                                                            </div>
+                                                                            <div className="flex gap-1">
+                                                                                <Button 
+                                                                                    variant="ghost" 
+                                                                                    size="icon" 
+                                                                                    className="h-7 w-7 text-slate-400 hover:text-indigo-600"
+                                                                                    onClick={() => { handleEdit(qual); }}
+                                                                                >
+                                                                                    <Pencil className="w-3 h-3" />
+                                                                                </Button>
+                                                                                <AlertDialog>
+                                                                                    <AlertDialogTrigger asChild>
+                                                                                        <Button 
+                                                                                            variant="ghost" 
+                                                                                            size="icon" 
+                                                                                            className="h-7 w-7 text-slate-400 hover:text-red-600"
+                                                                                        >
+                                                                                            <Trash2 className="w-3 h-3" />
+                                                                                        </Button>
+                                                                                    </AlertDialogTrigger>
+                                                                                    <AlertDialogContent>
+                                                                                        <AlertDialogHeader>
+                                                                                            <AlertDialogTitle>Qualifikation löschen?</AlertDialogTitle>
+                                                                                            <AlertDialogDescription>
+                                                                                                Die Qualifikation „{qual.name}" wird gelöscht. 
+                                                                                                Alle Zuordnungen zu Mitarbeitern und Arbeitsplätzen werden ebenfalls entfernt.
+                                                                                            </AlertDialogDescription>
+                                                                                        </AlertDialogHeader>
+                                                                                        <AlertDialogFooter>
+                                                                                            <AlertDialogCancel>Abbrechen</AlertDialogCancel>
+                                                                                            <AlertDialogAction
+                                                                                                onClick={() => { deleteQualification(String(qual.id)); }}
+                                                                                                className="bg-red-600 hover:bg-red-700"
+                                                                                            >
+                                                                                                Löschen
+                                                                                            </AlertDialogAction>
+                                                                                        </AlertDialogFooter>
+                                                                                    </AlertDialogContent>
+                                                                                </AlertDialog>
+                                                                            </div>
+                                                                        </CardContent>
+                                                                    </Card>
+                                                                )}
+                                                            </Draggable>
+                                                        </Fragment>
+                                                    );
+                                                })}
+                                                {provided.placeholder}
                                             </div>
                                         )}
-                                    </div>
-                                ))}
+                                    </Droppable>
+                                </DragDropContext>
 
                                 <Button 
                                     onClick={handleAddNew} 
