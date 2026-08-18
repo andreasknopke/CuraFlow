@@ -229,7 +229,7 @@ export default function OverrideConfirmDialog({
                                         htmlFor="override-training-mode"
                                         className="text-sm font-medium text-indigo-800 cursor-pointer"
                                     >
-                                        {context.doctorName || 'Mitarbeiter'} übernimmt Ausbildung von {trainingSupervisor}
+                                        {trainingSupervisor} übernimmt Ausbildung von {context.doctorName || 'Mitarbeiter'}
                                     </Label>
                                 </div>
                             )}

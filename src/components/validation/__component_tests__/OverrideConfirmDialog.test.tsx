@@ -88,7 +88,7 @@ describe('OverrideConfirmDialog', () => {
     fireEvent.click(await screen.findByRole('button', { name: 'Fortfahren' }));
 
     const checkbox = await screen.findByRole('checkbox', {
-      name: 'Dr. Unqualified übernimmt Ausbildung von Dr. Qualified',
+      name: 'Dr. Qualified übernimmt Ausbildung von Dr. Unqualified',
     });
     expect(checkbox.getAttribute('aria-checked')).toBe('false');
 

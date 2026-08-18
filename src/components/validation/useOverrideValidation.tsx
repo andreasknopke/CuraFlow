@@ -171,7 +171,7 @@ export function useOverrideValidation({ user, doctors = [] }: { user?: { email?:
             blockers,
             warnings,
             reason: trainingMode && context.trainingSupervisor
-                ? `${reason} (Ausbildungsmodus: übernimmt Ausbildung von ${context.trainingSupervisor})`
+                ? `${reason} (Ausbildungsmodus: ${context.trainingSupervisor} übernimmt Ausbildung von ${context.doctorName || 'Mitarbeiter'})`
                 : reason,
             userName: user?.email || user?.name || 'Unbekannt'
         });
