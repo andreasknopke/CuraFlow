@@ -251,6 +251,34 @@ describe('SettingsDialogs smoke tests', () => {
     expect(screen.getByText('Neue Qualifikation hinzufügen')).toBeInTheDocument();
   });
 
+  it('QualificationManagement — toggling "Gruppieren in Kategorien" shows/hides category headers', async () => {
+    const user = userEvent.setup();
+    renderWithProviders(<QualificationManagement />, {
+      withAuthProvider: false,
+      withToaster: false,
+    });
+
+    await screen.findByText('Qualifikationen verwalten');
+
+    const checkbox = screen.getByRole('checkbox', { name: 'Gruppieren in Kategorien' });
+    expect(checkbox.getAttribute('aria-checked')).toBe('true');
+
+    // Gruppiert (Standard): Kategorie-Header sichtbar.
+    // "Medizinisch" erscheint im Header UND in den Kategorie-Optionen des
+    // (immer gerenderten) Edit-Dialogs → mindestens 2 Vorkommen.
+    expect(screen.getAllByText('Medizinisch').length).toBeGreaterThanOrEqual(2);
+
+    // Ungruppiert: Kategorie-Header verschwindet → nur noch die Edit-Dialog-Option.
+    await user.click(checkbox);
+    expect(checkbox.getAttribute('aria-checked')).toBe('false');
+    expect(screen.getAllByText('Medizinisch').length).toBe(1);
+
+    // Zurückgruppieren zeigt den Header wieder an.
+    await user.click(checkbox);
+    expect(checkbox.getAttribute('aria-checked')).toBe('true');
+    expect(screen.getAllByText('Medizinisch').length).toBeGreaterThanOrEqual(2);
+  });
+
   it('ColorSettingsDialog — renders with color rows and tab labels', async () => {
     renderWithProviders(<ColorSettingsDialog />, {
       withAuthProvider: false,
