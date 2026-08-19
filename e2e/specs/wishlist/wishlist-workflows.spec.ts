@@ -221,6 +221,118 @@ test.describe('wishlist workflows', () => {
     }
   });
 
+  test('a user can submit wishes for multiple services on one day', async ({ browser, request, browserName }) => {
+    test.skip(browserName !== 'chromium', 'This flow mutates shared seeded wishes and settings across browser projects.');
+
+    const doctorId = 'doctor-clara';
+    const positions = ['Dienst Vordergrund', 'Dienst Hintergrund'];
+    const wishDate = startOfMonth(addMonths(new Date(), 1));
+    const wishDateString = format(wishDate, 'yyyy-MM-dd');
+
+    let adminContext: BrowserContext | null = null;
+    let userContext: BrowserContext | null = null;
+    let adminHeaders: DbAuthHeaders | null = null;
+    let originalDeadlineSetting: SystemSetting | null = null;
+    let originalApprovalSetting: SystemSetting | null = null;
+    let adminPageErrors: string[] = [];
+    let userPageErrors: string[] = [];
+
+    try {
+      adminContext = await browser.newContext({ storageState: storageStatePaths.admin });
+      const adminPage = await adminContext.newPage();
+      adminPageErrors = capturePageErrors(adminPage);
+      // Navigate to the app origin first — getAuthHeaders reads localStorage,
+      // which is inaccessible on about:blank.
+      const dashboard = new DashboardPage(adminPage);
+      await dashboard.goto();
+      adminHeaders = await getAuthHeaders(adminPage);
+
+      [originalDeadlineSetting] = await dbFilter<SystemSetting>(request, adminHeaders, 'SystemSetting', {
+        key: 'wish_deadline_months',
+      });
+      [originalApprovalSetting] = await dbFilter<SystemSetting>(request, adminHeaders, 'SystemSetting', {
+        key: 'wish_approval_rules',
+      });
+
+      if (!originalDeadlineSetting || !originalApprovalSetting) {
+        throw new Error('Seeded wish settings were not found');
+      }
+
+      await dbUpdate(request, adminHeaders, 'SystemSetting', originalDeadlineSetting.id, { value: '' });
+      const updatedApprovalRules = {
+        ...JSON.parse(originalApprovalSetting.value || '{}'),
+        service_requires_approval: true,
+        auto_create_shift_on_approval: true,
+      };
+      await dbUpdate(request, adminHeaders, 'SystemSetting', originalApprovalSetting.id, {
+        value: JSON.stringify(updatedApprovalRules),
+      });
+
+      for (const position of positions) {
+        await deleteMatchingWishes(request, adminHeaders, doctorId, wishDateString, position);
+        await deleteMatchingShifts(request, adminHeaders, doctorId, wishDateString, position);
+      }
+
+      userContext = await browser.newContext({ storageState: storageStatePaths.user });
+      const userPage = await userContext.newPage();
+      userPageErrors = capturePageErrors(userPage);
+      const userWishListPage = new WishListPage(userPage);
+
+      await userWishListPage.goto();
+      await userWishListPage.setDisplayedYear(wishDate.getFullYear());
+      await userWishListPage.openWishForDate(wishDateString);
+
+      // The active service tab is pre-checked; select a second service.
+      await userWishListPage.selectService('Dienst Hintergrund');
+      await userWishListPage.submitWish('Playwright multi-service wish');
+
+      // Both wishes must exist for the date.
+      await expect
+        .poll(async () => {
+          const wishes = await dbFilter<WishRequest>(request, adminHeaders!, 'WishRequest', {
+            doctor_id: doctorId,
+            date: wishDateString,
+          });
+          const serviceWishes = wishes.filter((w) => positions.includes(w.position));
+          return {
+            count: serviceWishes.length,
+            positions: serviceWishes.map((w) => w.position).sort(),
+            allPending: serviceWishes.length > 0 && serviceWishes.every((w) => w.status === 'pending'),
+          };
+        })
+        .toEqual({
+          count: 2,
+          positions: [...positions].sort(),
+          allPending: true,
+        });
+
+      assertNoPageErrors(userPageErrors);
+      assertNoPageErrors(adminPageErrors);
+    } finally {
+      if (adminHeaders) {
+        for (const position of positions) {
+          await deleteMatchingShifts(request, adminHeaders, doctorId, wishDateString, position);
+          await deleteMatchingWishes(request, adminHeaders, doctorId, wishDateString, position);
+        }
+
+        if (originalDeadlineSetting) {
+          await dbUpdate(request, adminHeaders, 'SystemSetting', originalDeadlineSetting.id, {
+            value: originalDeadlineSetting.value,
+          });
+        }
+
+        if (originalApprovalSetting) {
+          await dbUpdate(request, adminHeaders, 'SystemSetting', originalApprovalSetting.id, {
+            value: originalApprovalSetting.value,
+          });
+        }
+      }
+
+      await userContext?.close();
+      await adminContext?.close();
+    }
+  });
+
   test('grouped admin tasks: bulk approve all wishes of one doctor', async ({ browser, request, browserName }) => {
     test.skip(browserName !== 'chromium', 'This flow mutates shared seeded wishes and settings across browser projects.');
 

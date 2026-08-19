@@ -73,6 +73,11 @@ export class WishListPage {
     await expect(this.dialog).toBeVisible();
   }
 
+  /** Selects (checks) a service option in the wish dialog by its display label. */
+  async selectService(label: string) {
+    await this.dialog.getByRole('checkbox', { name: label, exact: true }).check();
+  }
+
   async submitWish(reason: string) {
     await this.reasonInput.fill(reason);
     await this.saveButton.click();

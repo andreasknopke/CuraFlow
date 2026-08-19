@@ -4,6 +4,7 @@ import { Button } from "@/components/ui/button";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { Checkbox } from "@/components/ui/checkbox";
 import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
 import { Input } from "@/components/ui/input";
 import { format, addMonths, isBefore, startOfDay, startOfMonth } from "date-fns";
@@ -12,11 +13,12 @@ import { CheckCircle2, XCircle, Trash2, AlertCircle, AlertTriangle } from "lucid
 import { useQuery } from "@tanstack/react-query";
 import { db } from "@/api/client";
 import { clampRangeToContract, isDateWithinContract } from '@/components/training/trainingContractUtils';
+import type { WishPositionOption } from '@/components/wishlist/wishSubmission';
 import type { SystemSetting } from '@/types';
 
 interface WishFormData {
     type: string;
-    position: string;
+    positions: string[];
     priority: string;
     reason: string;
     status: string;
@@ -24,7 +26,6 @@ interface WishFormData {
     range_enabled: boolean;
     range_start: string;
     range_end: string;
-    _createShift?: boolean;
 }
 
 interface WishEntry {
@@ -59,7 +60,7 @@ interface WishRequestDialogProps {
     onSave: (data: WishFormData) => void;
     onDelete: () => void;
     activePosition?: string;
-    activePositionLabel?: string;
+    positions?: WishPositionOption[];
     initialDraft?: Partial<WishFormData>;
     rangeWishes?: WishEntry[];
 }
@@ -77,14 +78,14 @@ export default function WishRequestDialog({
     onSave, 
     onDelete,
     activePosition,
-    activePositionLabel,
+    positions = [],
     initialDraft,
     rangeWishes
 }: WishRequestDialogProps) {
     const dialogContentRef = useRef<HTMLDivElement | null>(null);
     const [formData, setFormData] = useState<WishFormData>({
         type: 'service',
-        position: '',
+        positions: [],
         priority: 'medium',
         reason: '',
         status: 'pending',
@@ -115,12 +116,23 @@ export default function WishRequestDialog({
     const contractEndInput = contractInfo?.contractEnd ? (contractInfo.contractEnd instanceof Date ? contractInfo.contractEnd.toISOString().slice(0, 10) : contractInfo.contractEnd) : undefined;
     const isBlockedByContract = !!date && !isDateWithinContract(date instanceof Date ? date : new Date(date), contractStartInput, contractEndInput);
 
+    // Anzahl Tage des gewählten Zeitraums (für die Zusammenfassung).
+    const rangeDayCount = (() => {
+        if (!formData.range_enabled || !formData.range_start || !formData.range_end) return 0;
+        const start = new Date(formData.range_start);
+        const end = new Date(formData.range_end);
+        if (Number.isNaN(start.getTime()) || Number.isNaN(end.getTime())) return 0;
+        return Math.max(0, Math.round((end.getTime() - start.getTime()) / 86400000) + 1);
+    })();
+
     useEffect(() => {
         if (isOpen) {
             if (wish) {
                 setFormData({
                     type: wish.type || 'service',
-                    position: wish.position || activePosition || '',
+                    positions: wish.type === 'service'
+                        ? (initialDraft?.positions?.length ? initialDraft.positions : (wish.position ? [wish.position] : (activePosition ? [activePosition] : [])))
+                        : [],
                     priority: wish.priority || 'medium',
                     reason: wish.reason || '',
                     status: wish.status || 'pending',
@@ -133,7 +145,7 @@ export default function WishRequestDialog({
                 const dateStr = date ? format(date, 'yyyy-MM-dd') : '';
                 setFormData({
                     type: initialDraft?.type || 'service',
-                    position: initialDraft?.position || activePosition || '',
+                    positions: initialDraft?.positions?.length ? initialDraft.positions : (activePosition ? [activePosition] : []),
                     priority: initialDraft?.priority || 'medium',
                     reason: initialDraft?.reason || '',
                     status: initialDraft?.status || 'pending',
@@ -153,41 +165,6 @@ export default function WishRequestDialog({
             dialogContentRef.current?.focus({ preventScroll: true });
         });
     }, [isOpen]);
-
-    const getRequiresApproval = () => {
-        const approvalSettingRaw = (settings).find((s: SystemSetting) => s.key === 'wish_approval_rules')?.value;
-        if (!approvalSettingRaw) return true;
-
-        try {
-            const rules = JSON.parse(approvalSettingRaw);
-            
-            if (formData.type === 'no_service') {
-                return rules.no_service_requires_approval ?? false;
-            }
-            
-            if (formData.type === 'service' && formData.position) {
-                const positionOverride = rules.position_overrides?.[formData.position];
-                if (positionOverride !== undefined) {
-                    return positionOverride;
-                }
-            }
-            
-            return rules.service_requires_approval ?? true;
-        } catch {
-            return true;
-        }
-    };
-
-    const getAutoCreateShiftOnApproval = () => {
-        const approvalSettingRaw = (settings).find((s: SystemSetting) => s.key === 'wish_approval_rules')?.value;
-        if (!approvalSettingRaw) return false;
-        try {
-            const rules = JSON.parse(approvalSettingRaw);
-            return rules.auto_create_shift_on_approval ?? false;
-        } catch {
-            return false;
-        }
-    };
 
     const handleSubmit = () => {
         if (isBlockedByContract) {
@@ -218,26 +195,18 @@ export default function WishRequestDialog({
             }
         }
 
-        const requiresApproval = getRequiresApproval();
+        if (formData.type === 'service' && formData.positions.length === 0) {
+            alert('Bitte mindestens einen Dienst auswählen.');
+            return;
+        }
+
         const dataToSave: WishFormData = { ...formData };
 
         if (!formData.range_enabled) {
             dataToSave.range_start = '';
             dataToSave.range_end = '';
         }
-        
-        if (!requiresApproval && !wish && !isAdmin) {
-            dataToSave.status = 'approved';
-        }
-        
-        const wasNotApproved = !wish || wish.status !== 'approved';
-        const isNowApproved = dataToSave.status === 'approved';
-        const autoCreateShift = getAutoCreateShiftOnApproval();
-        
-        if (wasNotApproved && isNowApproved && autoCreateShift && dataToSave.type === 'service' && dataToSave.position) {
-            dataToSave._createShift = true;
-        }
-        
+
         onSave(dataToSave);
         onClose();
     };
@@ -373,10 +342,36 @@ export default function WishRequestDialog({
                             )}
                         </div>
 
-                    {formData.type === 'service' && activePosition && (
-                        <div className="space-y-2 animate-in fade-in slide-in-from-top-2 bg-indigo-50 p-3 rounded border border-indigo-100 text-indigo-900 min-w-0">
-                            <Label className="text-xs uppercase tracking-wider font-semibold opacity-70">Dienst</Label>
-                            <div className="font-medium text-lg">{activePositionLabel || activePosition}</div>
+                    {formData.type === 'service' && positions.length > 0 && (
+                        <div className="space-y-2 min-w-0">
+                            <Label className="text-xs uppercase tracking-wider font-semibold text-slate-500">
+                                Dienste (Mehrfachauswahl möglich)
+                            </Label>
+                            <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                                {positions.map(option => (
+                                    <label
+                                        key={option.value}
+                                        className="flex items-center gap-2 cursor-pointer rounded-md border border-slate-200 bg-white px-2 py-1.5 text-sm text-slate-700 hover:bg-slate-50 select-none"
+                                    >
+                                        <Checkbox
+                                            checked={formData.positions.includes(option.value)}
+                                            onCheckedChange={(checked) => {
+                                                const next = checked === true
+                                                    ? [...formData.positions, option.value]
+                                                    : formData.positions.filter(p => p !== option.value);
+                                                setFormData({ ...formData, positions: next });
+                                            }}
+                                            disabled={(isReadOnly && !isAdmin) || isBlockedByDeadline || isBlockedByContract}
+                                        />
+                                        <span className="truncate">{option.label}</span>
+                                    </label>
+                                ))}
+                            </div>
+                            {formData.range_enabled && formData.positions.length > 0 && rangeDayCount > 0 && (
+                                <p className="text-xs text-slate-500">
+                                    {formData.positions.length} {formData.positions.length === 1 ? 'Dienst' : 'Dienste'} × {rangeDayCount} {rangeDayCount === 1 ? 'Tag' : 'Tage'} = {formData.positions.length * rangeDayCount} Einträge
+                                </p>
+                            )}
                         </div>
                     )}
 

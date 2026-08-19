@@ -3,7 +3,7 @@ import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { useQuery, useMutation, useQueryClient, useQueries } from '@tanstack/react-query';
 import { api, db } from "@/api/client";
 import { useAuth } from '@/components/AuthProvider';
-import { addDays, eachDayOfInterval, format, parseISO } from 'date-fns';
+import { addDays, format, parseISO } from 'date-fns';
 import { ChevronLeft, ChevronRight } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import EmployeeSelect from '@/components/staff/EmployeeSelect';
@@ -21,6 +21,7 @@ import { clampRangeToContract, getTrainingContractInfo, isDateWithinContract } f
 import { resolveWishDefaultPosition } from '@/components/wishlist/wishPreferences';
 import { useAllDoctorQualifications, useAllWorkplaceQualifications } from '@/hooks/useQualifications';
 import { filterQualifiedWishServiceTypes } from '@/components/wishlist/wishQualificationFilter';
+import { buildSubmissionDiff, getNoServiceWishStatus, getServiceWishStatus, parseApprovalRules } from '@/components/wishlist/wishSubmission';
 
 const getDateRangeDays = (startDate, endDate) => {
     if (!startDate || !endDate) return [];
@@ -643,35 +644,45 @@ export default function WishListPage() {
 
 
 
-  const deleteWishMutation = useMutation({
-    mutationFn: async (id) => {
-        // Check if wish was approved and delete corresponding shift if exists
-        const wishToDelete = allWishes.find(w => w.id === id);
-        if (wishToDelete && wishToDelete.status === 'approved' && wishToDelete.type === 'service') {
-            const shifts = await db.ShiftEntry.filter({ 
-                date: wishToDelete.date, 
-                doctor_id: wishToDelete.doctor_id 
-            });
-            
-            // Find shift that matches the wish position (or just the date if user has only one shift usually)
-            // To be safe, only delete if position matches or it's marked as auto-generated
-            const shift = shifts.find(s => 
-                (!wishToDelete.position || s.position === wishToDelete.position) &&
-                (s.note?.includes('Wunsch') || s.note?.includes('genehmigt'))
-            );
+  // Löscht einen lokalen Wunsch inkl. des zugehörigen, automatisch erzeugten
+  // Dienstes (falls genehmigt).
+  const deleteWishWithShift = async (wish) => {
+      if (wish.status === 'approved' && wish.type === 'service') {
+          const shifts = await db.ShiftEntry.filter({ 
+              date: wish.date, 
+              doctor_id: wish.doctor_id 
+          });
 
-            if (shift) {
-                await db.ShiftEntry.delete(shift.id);
-            }
-        }
-        return db.WishRequest.delete(id);
-    },
-    onSuccess: () => {
-        trackDbChange();
-        queryClient.invalidateQueries({ queryKey: ['wishes'] });
-        queryClient.invalidateQueries({ queryKey: ['shifts'] });
-    },
+          // Find shift that matches the wish position (or just the date if user has only one shift usually)
+          // To be safe, only delete if position matches or it's marked as auto-generated
+          const shift = shifts.find(s => 
+              (!wish.position || s.position === wish.position) &&
+              (s.note?.includes('Wunsch') || s.note?.includes('genehmigt'))
+          );
+
+          if (shift) {
+              await db.ShiftEntry.delete(shift.id);
+          }
+      }
+      await db.WishRequest.delete(wish.id);
+  };
+
+  // System-Einstellungen für Auto-Approval-Regeln (position_overrides etc.)
+  const { data: systemSettings = [] } = useQuery({
+      queryKey: ['systemSettings'],
+      queryFn: () => db.SystemSetting.list(),
   });
+  const approvalRules = parseApprovalRules(systemSettings);
+  const autoCreateShiftOnApproval = approvalRules?.auto_create_shift_on_approval === true;
+
+  // Auswählbare Dienste im Dialog (lokale + Verbund-Dienste mit Label).
+  const dialogPositionOptions = React.useMemo(() => {
+      const keys = viewMode === 'month' ? allServiceTypes : serviceTypes;
+      return keys.map(key => ({
+          value: key,
+          label: isCrossTenantTab(key) ? crossTenantTabLabel(key) : key,
+      }));
+  }, [viewMode, allServiceTypes, serviceTypes, crossTenantTabLabel]);
 
     const handleDateClick = (date, doctorIdOverride = null, dragDateKeys = null) => {
         const targetDoctorId = doctorIdOverride || selectedDoctorId;
@@ -704,27 +715,40 @@ export default function WishListPage() {
 
         const existingWish = relevantDoctorWishes.find(w => isWishOnDate(w, dateStr));
 
-    // Wenn ein Drag-Range mit mehreren Tagen vorliegt, initialDraft für den Dialog erstellen
-    const initialDraftFromDrag = dragDateKeys && dragDateKeys.length > 1
-        ? {
-            range_enabled: true,
-            range_start: dragDateKeys[0],
-            range_end: dragDateKeys[dragDateKeys.length - 1],
-          }
-        : null;
+        // Wenn ein Drag-Range mit mehreren Tagen vorliegt, initialDraft für den Dialog erstellen
+        const initialDraftFromDrag = dragDateKeys && dragDateKeys.length > 1
+            ? {
+                range_enabled: true,
+                range_start: dragDateKeys[0],
+                range_end: dragDateKeys[dragDateKeys.length - 1],
+              }
+            : null;
 
-    // Alle vorhandenen Wünsche im Drag-Range sammeln
-    const rangeWishesFromDrag = dragDateKeys && dragDateKeys.length > 1
-        ? relevantDoctorWishes.filter(w => dragDateKeys.some(key => isWishOnDate(w, key)))
-        : null;
-    
-    setDialogState({
-        isOpen: true,
-        date: date,
-        wish: existingWish || null,
-        initialDraft: initialDraftFromDrag,
-        rangeWishes: rangeWishesFromDrag?.length > 0 ? rangeWishesFromDrag : null,
-    });
+        // Alle Wünsche des Tages bzw. Drag-Ranges sammeln (Löschen + Vorbefüllung)
+        const targetDateKeys = dragDateKeys && dragDateKeys.length > 1 ? dragDateKeys : [dateStr];
+        const dateWishes = relevantDoctorWishes.filter(w => targetDateKeys.some(key => isWishOnDate(w, key)));
+
+        // Vorbefüllung der Dienst-Auswahl: aktiver Tab + bestehende service-Wünsche
+        // (nur beim Einzeltag; bei Drag-Range wäre die Auswahl mehrdeutig).
+        const precheckedPositions = new Set(activeTab ? [activeTab] : []);
+        if (targetDateKeys.length === 1) {
+            for (const w of dateWishes) {
+                if (w.type === 'service' && w.position) {
+                    precheckedPositions.add(w.position);
+                }
+            }
+        }
+
+        setDialogState({
+            isOpen: true,
+            date: date,
+            wish: existingWish || null,
+            initialDraft: {
+                ...(initialDraftFromDrag || {}),
+                positions: [...precheckedPositions],
+            },
+            rangeWishes: dateWishes.length > 0 ? dateWishes : null,
+        });
 
         // The dialog must work for the clicked doctor, but in the month
         // overview the grid must stay on "Alle" — otherwise it collapses to
@@ -754,120 +778,100 @@ export default function WishListPage() {
       queryClient.invalidateQueries({ queryKey: ['shifts'] });
   };
 
-  // Central (cross-tenant) wishes are stored in the master DB through
-  // /api/groups/:id/central-wishes. The body mimics WishRequest but swaps
-  // doctor_id for employee_id and adds shared_workplace_id. No local shift is
-  // created automatically — cross-tenant shifts are managed via the pool.
-  const handleCentralDialogSave = async (formData) => {
-      if (!dialogDoctorId) return;
+  // Zentrale (Verbund-)Wünsche: pro gewählter ct:-Position für alle Ziel-Tage.
+  // Gespeichert im Master-DB über /api/groups/central-wishes. Kein lokaler
+  // Shift wird automatisch erzeugt — Verbund-Dienste werden über den Pool
+  // verwaltet.
+  const saveCentralServiceWishes = async (dates, positions, formData) => {
       const employeeId = dialogDoctor?.central_employee_id;
       if (!employeeId) {
           alert('Dieser Arzt ist noch keiner zentralen Mitarbeiterkennung zugeordnet. Bitte wende dich an die Verwaltung.');
           return;
       }
-      const sharedWorkplaceId = activeTab.slice(3); // strip "ct:"
 
-      const {
-          _createShift,
-          range_enabled,
-          range_start,
-          range_end,
-          ...rest
-      } = formData;
-      const dataToSave = {
-          ...rest,
-          employee_id: employeeId,
-          shared_workplace_id: formData.type === 'service' ? sharedWorkplaceId : null,
-          position: activeTab,
-      };
-
-      const toCentralPayload = (date) => ({
-          ...dataToSave,
-          date,
-      });
-
-      if (range_enabled && range_start && range_end) {
-          const rangeDates = eachDayOfInterval({ start: new Date(range_start), end: new Date(range_end) })
-              .map((d) => format(d, 'yyyy-MM-dd'));
-
-          // Match existing central wishes for the dialog doctor — in the
-          // month overview this may differ from the currently selected one.
-          const existingByDate = new Map();
-          for (const w of allCentralWishes) {
-              if (
-                  String(w.employee_id) === String(employeeId)
-                  && w.type === dataToSave.type
-                  && rangeDates.includes(w.date)
-              ) {
-                  existingByDate.set(w.date, w);
-              }
-          }
-
-          for (const rangeDate of rangeDates) {
-              const existing = existingByDate.get(rangeDate)
-                  || (dialogState.wish?.date === rangeDate && dialogState.wish._isCentral ? dialogState.wish : null);
-              if (existing) {
-                  await api.updateGroupCentralWish(existing.centralId || existing.id, toCentralPayload(rangeDate));
-              } else {
-                  await api.createGroupCentralWish(toCentralPayload(rangeDate));
-              }
-          }
-          if (dialogState.wish?._isCentral && !rangeDates.includes(dialogState.wish.date)) {
-              await api.deleteGroupCentralWish(dialogState.wish.centralId || dialogState.wish.id);
-          }
-      } else {
-          const dateStr = format(dialogState.date, 'yyyy-MM-dd');
-          if (dialogState.wish?._isCentral) {
-              await api.updateGroupCentralWish(
-                  dialogState.wish.centralId || dialogState.wish.id,
-                  toCentralPayload(dateStr)
-              );
-          } else {
-              await api.createGroupCentralWish(toCentralPayload(dateStr));
+      const wantedKeys = new Set();
+      for (const date of dates) {
+          for (const posKey of positions) {
+              wantedKeys.add(`${date}|${posKey}`);
           }
       }
 
-      trackDbChange();
-      queryClient.invalidateQueries({ queryKey: ['pool', 'central-wishes'] });
-      if (dialogDoctor) {
-          logWishAction(
-              dialogState.wish?._isCentral ? 'Verbundswunsch aktualisiert' : 'Verbundswunsch erstellt',
-              dialogDoctor.name,
-              format(dialogState.date, 'yyyy-MM-dd'),
-              dataToSave.type
-          );
+      for (const date of dates) {
+          for (const posKey of positions) {
+              const sharedWorkplaceId = posKey.slice(3); // strip "ct:"
+              const existing = allCentralWishes.find(w =>
+                  String(w.employee_id) === String(employeeId)
+                  && w.date === date
+                  && String(w.shared_workplace_id) === String(sharedWorkplaceId)
+              );
+              const payload = {
+                  employee_id: employeeId,
+                  shared_workplace_id: sharedWorkplaceId,
+                  position: posKey,
+                  type: 'service',
+                  priority: formData.priority || 'medium',
+                  reason: formData.reason || '',
+                  status: formData.status || 'pending',
+              };
+              if (existing) {
+                  await api.updateGroupCentralWish(existing.centralId || existing.id, payload);
+              } else {
+                  await api.createGroupCentralWish(payload);
+              }
+          }
+      }
+
+      // Nicht mehr gewünschte zentrale service-Wünsche der Tage entfernen
+      // (Satz-Ersetzung pro Tag über alle gewählten Positionen).
+      for (const w of allCentralWishes) {
+          if (String(w.employee_id) !== String(employeeId) || w.type !== 'service' || !dates.includes(w.date)) continue;
+          const key = `${w.date}|ct:${w.shared_workplace_id}`;
+          if (!wantedKeys.has(key)) {
+              await api.deleteGroupCentralWish(w.centralId || w.id);
+          }
       }
   };
 
-  const handleCentralDialogDelete = async () => {
-      const rangeWishes = (dialogState.rangeWishes || []).filter((w) => w._isCentral);
-      if (rangeWishes.length > 1) {
-          for (const w of rangeWishes) {
-              await api.deleteGroupCentralWish(w.centralId || w.id);
-          }
-      } else if (dialogState.wish?._isCentral) {
-          await api.deleteGroupCentralWish(dialogState.wish.centralId || dialogState.wish.id);
+  // "Kein Dienst" auf einem Verbunddienst-Tab: globaler zentraler
+  // no_service-Wunsch (shared_workplace_id null), wie bisher.
+  const saveCentralNoServiceWishes = async (dates, formData) => {
+      const employeeId = dialogDoctor?.central_employee_id;
+      if (!employeeId) {
+          alert('Dieser Arzt ist noch keiner zentralen Mitarbeiterkennung zugeordnet. Bitte wende dich an die Verwaltung.');
+          return;
       }
-      trackDbChange();
-      queryClient.invalidateQueries({ queryKey: ['pool', 'central-wishes'] });
-      if (dialogDoctor) {
-          logWishAction(
-              'Verbundswunsch gelöscht',
-              dialogDoctor.name,
-              format(dialogState.date, 'yyyy-MM-dd'),
-              dialogState.wish?.type
+
+      for (const date of dates) {
+          const existing = allCentralWishes.find(w =>
+              String(w.employee_id) === String(employeeId)
+              && w.type === 'no_service'
+              && w.date === date
           );
+          const payload = {
+              employee_id: employeeId,
+              shared_workplace_id: null,
+              position: activeTab, // ct:key — wie bisher
+              type: 'no_service',
+              priority: formData.priority || 'medium',
+              reason: formData.reason || '',
+              status: formData.status || 'pending',
+          };
+          if (existing) {
+              await api.updateGroupCentralWish(existing.centralId || existing.id, payload);
+          } else {
+              await api.createGroupCentralWish(payload);
+          }
+      }
+
+      // Bestehende zentrale service-Wünsche der Tage entfernen (Satz-Ersetzung).
+      for (const w of allCentralWishes) {
+          if (String(w.employee_id) !== String(employeeId) || w.type !== 'service' || !dates.includes(w.date)) continue;
+          await api.deleteGroupCentralWish(w.centralId || w.id);
       }
   };
 
   const handleDialogSave = async (formData) => {
       if (!dialogDoctorId) return;
-
-      // Cross-tenant wishes live in the master DB (CentralWishRequest) and are
-      // routed through the dedicated API. Local wishes are unchanged.
-      if (isCrossTenantTab(activeTab) || dialogState.wish?._isCentral) {
-          return handleCentralDialogSave(formData);
-      }
 
       const contractInfo = getDoctorContractInfo(dialogDoctorId);
       if (!isDateWithinContract(dialogState.date, contractInfo?.contractStart, contractInfo?.contractEnd)) {
@@ -876,11 +880,13 @@ export default function WishListPage() {
       }
 
       const dateStr = format(dialogState.date, 'yyyy-MM-dd');
-      const { _createShift, ...dataToSave } = formData;
+      const { positions = [], ...dataToSave } = formData;
       const isRangeMode = dataToSave.range_enabled
           && dataToSave.range_start
           && dataToSave.range_end;
 
+      // Ziel-Tage bestimmen (Einzeltag oder Zeitraum, vertraglich begrenzt).
+      let dates;
       if (isRangeMode) {
           const clampedRange = clampRangeToContract(
               parseISO(dataToSave.range_start),
@@ -888,134 +894,154 @@ export default function WishListPage() {
               contractInfo?.contractStart,
               contractInfo?.contractEnd,
           );
-
           if (!clampedRange) {
               alert('Der ausgewählte Zeitraum liegt vollständig außerhalb der Vertragslaufzeit.');
               return;
           }
-
-          const rangeDates = getDateRangeDays(
+          dates = getDateRangeDays(
               format(clampedRange.startDate, 'yyyy-MM-dd'),
               format(clampedRange.endDate, 'yyyy-MM-dd')
           );
-          const existingWishesByDate = new Map(
-              allWishes
-                  .filter(w => w.doctor_id === dialogDoctorId && w.type === dataToSave.type && rangeDates.includes(w.date))
-                  .map(w => [w.date, w])
-          );
-          const baseWishData = {
-              ...dataToSave,
-              doctor_id: dialogDoctorId,
-              user_viewed: false,
-              range_start: null,
-              range_end: null,
-              range_enabled: false,
-          };
-
-          for (const rangeDate of rangeDates) {
-              const existingWish = existingWishesByDate.get(rangeDate)
-                  || (dialogState.wish?.date === rangeDate ? dialogState.wish : null);
-
-              if (existingWish) {
-                  await db.WishRequest.update(existingWish.id, {
-                      ...baseWishData,
-                      date: rangeDate,
-                  });
-              } else {
-                  await db.WishRequest.create({
-                      ...baseWishData,
-                      date: rangeDate,
-                  });
-              }
-          }
-
-          if (dialogState.wish && !rangeDates.includes(dialogState.wish.date)) {
-              await db.WishRequest.delete(dialogState.wish.id);
-          }
-
-          trackDbChange();
-          queryClient.invalidateQueries({ queryKey: ['wishes'] });
-          if (dialogDoctor) {
-              const logDate = `${rangeDates[0]} bis ${rangeDates[rangeDates.length - 1]}`;
-              const actionLabel = dialogState.wish
-                  ? `Eintrag aktualisiert (${rangeDates.length} Tage)`
-                  : `Eintrag erstellt (${rangeDates.length} Tage)`;
-              logWishAction(actionLabel, dialogDoctor.name, logDate, dataToSave.type);
-          }
-          return;
+      } else {
+          dates = [dateStr];
       }
-      
-      if (dialogState.wish) {
-          // Update
-          await db.WishRequest.update(dialogState.wish.id, {
-              ...dataToSave,
-              doctor_id: dialogDoctorId,
-              date: dateStr,
-              user_viewed: false
-          });
-          
-          // Create shift if flagged
-          if (_createShift && dataToSave.position) {
-              await createShiftFromWish(dialogDoctorId, dateStr, dataToSave.position);
-          }
-          
-          trackDbChange();
-          queryClient.invalidateQueries({ queryKey: ['wishes'] });
-          if (dialogDoctor) {
-              logWishAction(`Eintrag aktualisiert (${dataToSave.status})`, dialogDoctor.name, dateStr, dataToSave.type);
+
+      if (dataToSave.type === 'no_service') {
+          // "Kein Dienst" ist global pro Tag. Verbund-Tab → zentral, sonst lokal.
+          if (isCrossTenantTab(activeTab)) {
+              await saveCentralNoServiceWishes(dates, dataToSave);
+          } else {
+              const targets = dates.map(date => ({ date, position: null, type: 'no_service' }));
+              await applyLocalDiff(buildLocalDiff(dates, targets), dataToSave);
           }
       } else {
-          // Create
-          const wishData = {
-              doctor_id: dialogDoctorId,
-              date: dateStr,
-              ...dataToSave
-          };
-          await db.WishRequest.create(wishData);
-          
-          // Create shift if flagged (auto-approved)
-          if (_createShift && dataToSave.position) {
-              await createShiftFromWish(dialogDoctorId, dateStr, dataToSave.position);
+          // Dienstwunsch: pro gewählter Position — lokal oder Verbund (ct:).
+          const localPositions = positions.filter(p => !isCrossTenantTab(p));
+          const centralPositions = positions.filter(p => isCrossTenantTab(p));
+
+          if (localPositions.length > 0) {
+              const targets = [];
+              for (const date of dates) {
+                  for (const position of localPositions) {
+                      targets.push({ date, position, type: 'service' });
+                  }
+              }
+              await applyLocalDiff(buildLocalDiff(dates, targets), dataToSave);
           }
-          
-          trackDbChange();
-          queryClient.invalidateQueries({ queryKey: ['wishes'] });
-          if (dialogDoctor) {
-              logWishAction('Eintrag erstellt', dialogDoctor.name, dateStr, dataToSave.type);
+
+          if (centralPositions.length > 0) {
+              await saveCentralServiceWishes(dates, centralPositions, dataToSave);
+          }
+      }
+
+      trackDbChange();
+      queryClient.invalidateQueries({ queryKey: ['wishes'] });
+      queryClient.invalidateQueries({ queryKey: ['pool', 'central-wishes'] });
+      if (dialogDoctor) {
+          const logDate = dates.length === 1 ? dateStr : `${dates[0]} bis ${dates[dates.length - 1]}`;
+          const actionLabel = dialogState.wish
+              ? `Eintrag aktualisiert (${dates.length} Tag${dates.length > 1 ? 'e' : ''})`
+              : `Eintrag erstellt (${dates.length} Tag${dates.length > 1 ? 'e' : ''})`;
+          logWishAction(actionLabel, dialogDoctor.name, logDate, dataToSave.type);
+      }
+  };
+
+  // Diff für die lokalen Wünsche des Dialog-Arztes über die Ziel-Tage.
+  // Der beim Öffnen angeklickte Wunsch (dialogState.wish) wird als "orphan"
+  // behandelt, wenn er nach dem Speichern nicht mehr zum Ziel-Satz gehört.
+  const buildLocalDiff = (dates, targets) => {
+      const existingLocal = allWishes.filter(w =>
+          w.doctor_id === dialogDoctorId
+          && dates.includes(w.date)
+      );
+      const orphanIds = dialogState.wish && !dialogState.wish._isCentral
+          ? [dialogState.wish.id]
+          : [];
+      return buildSubmissionDiff(existingLocal, targets, orphanIds);
+  };
+
+  // Wendet den lokalen Diff an: Create/Update/Delete inkl. Auto-Approval-Shift.
+  const applyLocalDiff = async (diff, dataToSave) => {
+      for (const t of diff.create) {
+          const status = isAdmin
+              ? (dataToSave.status || 'pending')
+              : (t.type === 'no_service'
+                  ? getNoServiceWishStatus(approvalRules, isAdmin)
+                  : getServiceWishStatus(t.position || '', approvalRules, isAdmin));
+          await db.WishRequest.create({
+              doctor_id: dialogDoctorId,
+              date: t.date,
+              type: t.type,
+              position: t.type === 'service' ? t.position : null,
+              status,
+              priority: dataToSave.priority || 'medium',
+              reason: dataToSave.reason || '',
+              admin_comment: isAdmin ? (dataToSave.admin_comment || '') : '',
+              user_viewed: false,
+          });
+          if (status === 'approved' && autoCreateShiftOnApproval && t.type === 'service') {
+              await createShiftFromWish(dialogDoctorId, t.date, t.position);
+          }
+      }
+
+      for (const u of diff.update) {
+          const existing = allWishes.find(w => w.id === u.id);
+          const prevStatus = existing?.status || 'pending';
+          const nextStatus = isAdmin ? (dataToSave.status || prevStatus) : prevStatus;
+          await db.WishRequest.update(u.id, {
+              doctor_id: dialogDoctorId,
+              date: u.date,
+              type: u.type,
+              position: u.type === 'service' ? u.position : null,
+              status: nextStatus,
+              priority: dataToSave.priority || 'medium',
+              reason: dataToSave.reason || '',
+              admin_comment: isAdmin ? (dataToSave.admin_comment || '') : (existing?.admin_comment || ''),
+              user_viewed: false,
+          });
+          if (prevStatus !== 'approved' && nextStatus === 'approved' && autoCreateShiftOnApproval && u.type === 'service') {
+              await createShiftFromWish(dialogDoctorId, u.date, u.position);
+          }
+      }
+
+      for (const d of diff.delete) {
+          const w = allWishes.find(x => x.id === d.id);
+          if (w) {
+              await deleteWishWithShift(w);
+          } else {
+              await db.WishRequest.delete(d.id);
           }
       }
   };
 
   const handleDialogDelete = async () => {
-      // Cross-tenant wishes go through the master-DB API.
-      if (isCrossTenantTab(activeTab) || dialogState.wish?._isCentral) {
-          return handleCentralDialogDelete();
+      const wishesToDelete = (dialogState.rangeWishes && dialogState.rangeWishes.length > 0)
+          ? dialogState.rangeWishes
+          : (dialogState.wish ? [dialogState.wish] : []);
+      if (wishesToDelete.length === 0) return;
+
+      // Lokale Wünsche (inkl. Shift-Bereinigung) und Verbund-Wünsche getrennt.
+      const localWishes = wishesToDelete.filter(w => !w._isCentral);
+      const centralWishes = wishesToDelete.filter(w => w._isCentral);
+
+      for (const w of localWishes) {
+          await deleteWishWithShift(w);
       }
-      const rangeWishes = dialogState.rangeWishes;
-      if (rangeWishes?.length > 1) {
-          const dates = rangeWishes.map(w => w.date).sort();
-          for (const w of rangeWishes) {
-              await db.WishRequest.delete(w.id);
-          }
-          trackDbChange();
-          queryClient.invalidateQueries({ queryKey: ['wishes'] });
-          queryClient.invalidateQueries({ queryKey: ['shifts'] });
-          if (dialogDoctor) {
-              logWishAction(
-                  `${rangeWishes.length} Einträge gelöscht`,
-                  dialogDoctor.name,
-                  `${dates[0]} bis ${dates[dates.length - 1]}`,
-                  rangeWishes[0].type
-              );
-          }
-      } else if (dialogState.wish) {
-          deleteWishMutation.mutate(dialogState.wish.id, {
-              onSuccess: () => {
-                  if (dialogDoctor) {
-                      logWishAction('Eintrag gelöscht', dialogDoctor.name, format(dialogState.date, 'yyyy-MM-dd'), dialogState.wish.type);
-                  }
-              }
-          });
+      for (const w of centralWishes) {
+          await api.deleteGroupCentralWish(w.centralId || w.id);
+      }
+
+      trackDbChange();
+      queryClient.invalidateQueries({ queryKey: ['wishes'] });
+      queryClient.invalidateQueries({ queryKey: ['shifts'] });
+      queryClient.invalidateQueries({ queryKey: ['pool', 'central-wishes'] });
+      if (dialogDoctor) {
+          logWishAction(
+              `${wishesToDelete.length} Eintrag${wishesToDelete.length > 1 ? 'e' : ''} gelöscht`,
+              dialogDoctor.name,
+              format(dialogState.date, 'yyyy-MM-dd'),
+              wishesToDelete[0].type
+          );
       }
   };
 
@@ -1197,7 +1223,7 @@ export default function WishListPage() {
           doctorName={dialogDoctor?.name}
           contractInfo={dialogDoctorContractInfo}
           activePosition={activeTab}
-          activePositionLabel={isCrossTenantTab(activeTab) ? crossTenantTabLabel(activeTab) : null}
+          positions={dialogPositionOptions}
           isReadOnly={!canEdit}
           isAdmin={isAdmin}
           canApprove={canApproveWishes}
