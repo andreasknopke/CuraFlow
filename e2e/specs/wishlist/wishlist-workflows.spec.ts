@@ -349,4 +349,84 @@ test.describe('wishlist workflows', () => {
       await adminContext?.close();
     }
   });
+
+  test('grouped admin tasks: collapsed group shows only the first three wishes and can be expanded', async ({ browser, request, browserName }) => {
+    test.skip(browserName !== 'chromium', 'This flow mutates shared seeded wishes across browser projects.');
+
+    const doctorId = 'doctor-clara';
+    const positions = ['Dienst Vordergrund', 'Dienst Hintergrund'];
+    const baseDate = startOfMonth(addMonths(new Date(), 1));
+    const wishDates = [
+      format(baseDate, 'yyyy-MM-dd'),
+      format(addDays(baseDate, 1), 'yyyy-MM-dd'),
+    ];
+
+    let adminContext: BrowserContext | null = null;
+    let adminHeaders: DbAuthHeaders | null = null;
+    let adminPageErrors: string[] = [];
+
+    try {
+      adminContext = await browser.newContext({ storageState: storageStatePaths.admin });
+      const adminPage = await adminContext.newPage();
+      adminPageErrors = capturePageErrors(adminPage);
+      // Navigate to the app origin first — getAuthHeaders reads localStorage,
+      // which is inaccessible on about:blank.
+      const dashboard = new DashboardPage(adminPage);
+      await dashboard.goto();
+      adminHeaders = await getAuthHeaders(adminPage);
+
+      // Clean slate for this doctor on the test dates.
+      for (const date of wishDates) {
+        for (const position of positions) {
+          await deleteMatchingWishes(request, adminHeaders, doctorId, date, position);
+          await deleteMatchingShifts(request, adminHeaders, doctorId, date, position);
+        }
+      }
+
+      // Insert four pending wishes for the same doctor (2 dates × 2 positions)
+      // so the group exceeds the collapse threshold of three.
+      for (const date of wishDates) {
+        for (const position of positions) {
+          await dbRequest(request, adminHeaders, {
+            action: 'create',
+            table: 'WishRequest',
+            data: {
+              doctor_id: doctorId,
+              date,
+              position,
+              type: 'service',
+              status: 'pending',
+              priority: 'medium',
+            },
+          });
+        }
+      }
+
+      // Reload so the pending-wishes query reflects the inserts.
+      await dashboard.goto();
+
+      const groupCard = dashboard.groupCard(doctorId);
+      await expect(groupCard).toBeVisible();
+
+      // Only the first three wishes are rendered initially.
+      await expect(groupCard.getByTestId(/^admin-task-row-/)).toHaveCount(3);
+
+      // Expanding the group reveals all wishes.
+      await dashboard.expandGroup(doctorId).click();
+      await expect(groupCard.getByTestId(/^admin-task-row-/)).toHaveCount(4);
+
+      assertNoPageErrors(adminPageErrors);
+    } finally {
+      if (adminHeaders) {
+        for (const date of wishDates) {
+          for (const position of positions) {
+            await deleteMatchingWishes(request, adminHeaders, doctorId, date, position);
+            await deleteMatchingShifts(request, adminHeaders, doctorId, date, position);
+          }
+        }
+      }
+
+      await adminContext?.close();
+    }
+  });
 });

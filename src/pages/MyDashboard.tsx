@@ -69,6 +69,12 @@ const expandWishDates = (wish) => {
 function AdminTasksSection({ allPendingWishes, isLoadingPending, doctors, handleQuickDecision, handleBulkDecision, silentDeleteWishMutation, isUpdating }) {
     const [showAll, setShowAll] = useState(false);
     const MAX_VISIBLE = 6;
+    const MAX_WISHES_VISIBLE = 3;
+    // Aufklapp-Zustand pro Mitarbeiter-Gruppe (Schlüssel: doctor_id).
+    const [expandedGroups, setExpandedGroups] = useState({});
+    const toggleGroupExpand = (key) => {
+        setExpandedGroups(prev => ({ ...prev, [key]: !prev[key] }));
+    };
     
     // Nur Wünsche ab heute und Zukunft anzeigen
     const futureWishes = React.useMemo(() => {
@@ -126,124 +132,69 @@ function AdminTasksSection({ allPendingWishes, isLoadingPending, doctors, handle
                         <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 gap-3 sm:gap-4">
                             {visibleGroups.map(group => {
                                 const groupHasDecidable = group.wishes.some(w => w.status !== 'cancellation_requested');
+                                const doctorKey = group.doctor?.id || 'unknown';
+                                const isGroupExpanded = !!expandedGroups[doctorKey];
+                                // Viele Wünsche eines Mitarbeiters kürzen: nur die
+                                // ersten drei anzeigen, Rest über den Toggle aufklappbar.
+                                const visibleWishes = isGroupExpanded ? group.wishes : group.wishes.slice(0, MAX_WISHES_VISIBLE);
+                                const hasMoreWishes = group.wishes.length > MAX_WISHES_VISIBLE;
                                 return (
-                                    <div key={group.doctor?.id || 'unbekannt'} data-testid={`admin-task-group-${group.doctor?.id || 'unknown'}`} className="bg-white border border-slate-200 rounded-lg p-3 shadow-sm hover:shadow-md transition-shadow flex flex-col gap-2 min-w-0">
-                                        <div className="flex justify-between items-start gap-2">
-                                            <div className="flex items-center gap-2 min-w-0">
-                                                <span className="font-semibold text-slate-800 truncate">
-                                                    {group.doctor?.name || 'Unbekannte Person'}
-                                                </span>
-                                                <Badge variant="secondary" className="bg-indigo-100 text-indigo-700 shrink-0">
-                                                    {group.wishes.length}
-                                                </Badge>
-                                            </div>
-                                            {groupHasDecidable && (
-                                                <div className="flex gap-1.5 shrink-0">
-                                                    <Button 
-                                                        size="sm" 
-                                                        className="bg-green-600 hover:bg-green-700 text-white h-7 text-xs px-2"
-                                                        onClick={() => handleGroupDecision(group, 'approved')}
-                                                        disabled={isUpdating}
-                                                        title="Alle genehmigen"
-                                                        data-testid={`admin-task-group-approve-${group.doctor?.id || 'unknown'}`}
-                                                    >
-                                                        <Check className="w-3 h-3 mr-0.5" /> Alle
-                                                    </Button>
-                                                    <Button 
-                                                        size="sm" 
-                                                        variant="destructive" 
-                                                        className="h-7 text-xs px-2"
-                                                        onClick={() => handleGroupDecision(group, 'rejected')}
-                                                        disabled={isUpdating}
-                                                        title="Alle ablehnen"
-                                                        data-testid={`admin-task-group-reject-${group.doctor?.id || 'unknown'}`}
-                                                    >
-                                                        <X className="w-3 h-3 mr-0.5" /> Alle
-                                                    </Button>
-                                                </div>
-                                            )}
+                                    <div key={group.doctor?.id || 'unbekannt'} data-testid={`admin-task-group-${group.doctor?.id || 'unknown'}`} className="bg-white border border-slate-200 rounded-lg p-3 shadow-sm hover:shadow-md transition-shadow grid grid-cols-[minmax(0,1fr)_auto] items-start min-w-0">
+                                        <div className="flex items-center gap-2 min-w-0 pb-2 pr-2">
+                                            <span className="font-semibold text-slate-800 truncate">
+                                                {group.doctor?.name || 'Unbekannte Person'}
+                                            </span>
+                                            <Badge variant="secondary" className="bg-indigo-100 text-indigo-700 shrink-0">
+                                                {group.wishes.length}
+                                            </Badge>
                                         </div>
+                                        {groupHasDecidable && (
+                                            <div className="flex gap-1.5 pb-2">
+                                                <Button 
+                                                    size="sm" 
+                                                    className="bg-green-600 hover:bg-green-700 text-white h-7 text-xs px-2"
+                                                    onClick={() => handleGroupDecision(group, 'approved')}
+                                                    disabled={isUpdating}
+                                                    title="Alle genehmigen"
+                                                    data-testid={`admin-task-group-approve-${group.doctor?.id || 'unknown'}`}
+                                                >
+                                                    <Check className="w-3 h-3 mr-0.5" /> Alle
+                                                </Button>
+                                                <Button 
+                                                    size="sm" 
+                                                    variant="destructive" 
+                                                    className="h-7 text-xs px-2"
+                                                    onClick={() => handleGroupDecision(group, 'rejected')}
+                                                    disabled={isUpdating}
+                                                    title="Alle ablehnen"
+                                                    data-testid={`admin-task-group-reject-${group.doctor?.id || 'unknown'}`}
+                                                >
+                                                    <X className="w-3 h-3 mr-0.5" /> Alle
+                                                </Button>
+                                            </div>
+                                        )}
 
-                                        <div className="divide-y divide-slate-100 border-t border-slate-100">
-                                            {group.wishes.map(wish => (
-                                                <div key={wish.id} data-testid={`admin-task-row-${wish.id}`} className="py-2 flex flex-col gap-1.5 min-w-0">
+                                        {visibleWishes.map(wish => (
+                                            <React.Fragment key={wish.id}>
+                                                <div data-testid={`admin-task-row-${wish.id}`} className="min-w-0 pr-2 pt-2 pb-2 flex flex-col gap-1.5 border-t border-slate-100">
                                                     {wish.status === 'cancellation_requested' && (
                                                         <div className="bg-red-50 border border-red-100 text-red-700 text-xs p-1.5 rounded font-medium">
                                                             ⚠️ Möchte stornieren
                                                         </div>
                                                     )}
-                                                    <div className="flex items-start justify-between gap-2 min-w-0">
-                                                        <div className="text-sm text-slate-600 min-w-0">
-                                                            <span className="font-medium">
-                                                                {hasWishRange(wish)
-                                                                    ? `${safeFormatDate(getWishStartDate(wish), 'dd.MM.yyyy')} - ${safeFormatDate(getWishEndDate(wish), 'dd.MM.yyyy')}`
-                                                                    : (safeFormatDate(wish.date, 'dd.MM.yyyy') || 'Datum ungültig')}
-                                                            </span>
-                                                            <span className="mx-1">•</span>
-                                                            <span className={wish.type === 'service' ? "text-green-600" : "text-red-600"}>
-                                                                {wish.type === 'service' ? (wish.position ? `Dienst: ${wish.position}` : 'Dienstwunsch') : 'Kein Dienst'}
-                                                            </span>
-                                                            {wish.priority === 'high' && (
-                                                                <Badge variant="outline" className="ml-2 bg-red-50 text-red-700 border-red-200">Hohe Prio</Badge>
-                                                            )}
-                                                        </div>
-                                                        <div className="flex gap-1.5 shrink-0">
-                                                            {wish.status === 'cancellation_requested' ? (
-                                                                <>
-                                                                    <Button 
-                                                                        size="sm" 
-                                                                        className="bg-red-600 hover:bg-red-700 text-white h-7 text-xs px-2"
-                                                                        onClick={() => handleQuickDecision(wish, 'approve_cancellation')}
-                                                                        disabled={isUpdating}
-                                                                    >
-                                                                        <Check className="w-3 h-3 mr-0.5" /> OK
-                                                                    </Button>
-                                                                    <Button 
-                                                                        size="sm" 
-                                                                        variant="outline" 
-                                                                        className="h-7 text-xs px-2"
-                                                                        onClick={() => handleQuickDecision(wish, 'reject_cancellation')}
-                                                                        disabled={isUpdating}
-                                                                    >
-                                                                        <X className="w-3 h-3 mr-0.5" /> Behalten
-                                                                    </Button>
-                                                                </>
-                                                            ) : (
-                                                                <>
-                                                                    <Button 
-                                                                        size="sm" 
-                                                                        className="bg-green-600 hover:bg-green-700 text-white h-7 text-xs px-2"
-                                                                        onClick={() => handleQuickDecision(wish, 'approved')}
-                                                                        disabled={isUpdating}
-                                                                    >
-                                                                        <Check className="w-3 h-3 mr-0.5" /> OK
-                                                                    </Button>
-                                                                    <Button 
-                                                                        size="sm" 
-                                                                        variant="destructive" 
-                                                                        className="h-7 text-xs px-2"
-                                                                        onClick={() => handleQuickDecision(wish, 'rejected')}
-                                                                        disabled={isUpdating}
-                                                                    >
-                                                                        <X className="w-3 h-3 mr-0.5" /> Nein
-                                                                    </Button>
-                                                                    <Button 
-                                                                        size="sm" 
-                                                                        variant="ghost" 
-                                                                        className="h-7 w-7 p-0 text-slate-400 hover:text-red-600 hover:bg-red-50 flex-shrink-0"
-                                                                        onClick={() => {
-                                                                            if (confirm(`Wunsch löschen ohne Benachrichtigung?`)) {
-                                                                                silentDeleteWishMutation.mutate(wish.id);
-                                                                            }
-                                                                        }}
-                                                                        disabled={isUpdating}
-                                                                        title="Ohne Genehmigung löschen"
-                                                                    >
-                                                                        <Trash2 className="w-3.5 h-3.5" />
-                                                                    </Button>
-                                                                </>
-                                                            )}
-                                                        </div>
+                                                    <div className="text-sm text-slate-600 min-w-0">
+                                                        <span className="font-medium">
+                                                            {hasWishRange(wish)
+                                                                ? `${safeFormatDate(getWishStartDate(wish), 'dd.MM.yyyy')} - ${safeFormatDate(getWishEndDate(wish), 'dd.MM.yyyy')}`
+                                                                : (safeFormatDate(wish.date, 'dd.MM.yyyy') || 'Datum ungültig')}
+                                                        </span>
+                                                        <span className="mx-1">•</span>
+                                                        <span className={wish.type === 'service' ? "text-green-600" : "text-red-600"}>
+                                                            {wish.type === 'service' ? (wish.position ? `Dienst: ${wish.position}` : 'Dienstwunsch') : 'Kein Dienst'}
+                                                        </span>
+                                                        {wish.priority === 'high' && (
+                                                            <Badge variant="outline" className="ml-2 bg-red-50 text-red-700 border-red-200">Hohe Prio</Badge>
+                                                        )}
                                                     </div>
                                                     {wish.reason && (
                                                         <p className="text-xs text-slate-500 bg-slate-50 px-2 py-1 rounded italic truncate">
@@ -251,8 +202,80 @@ function AdminTasksSection({ allPendingWishes, isLoadingPending, doctors, handle
                                                         </p>
                                                     )}
                                                 </div>
-                                            ))}
-                                        </div>
+                                                <div className="flex gap-1.5 pt-2 pb-2 border-t border-slate-100">
+                                                    {wish.status === 'cancellation_requested' ? (
+                                                        <>
+                                                            <Button 
+                                                                size="sm" 
+                                                                className="bg-red-600 hover:bg-red-700 text-white h-7 text-xs px-2"
+                                                                onClick={() => handleQuickDecision(wish, 'approve_cancellation')}
+                                                                disabled={isUpdating}
+                                                            >
+                                                                <Check className="w-3 h-3 mr-0.5" /> OK
+                                                            </Button>
+                                                            <Button 
+                                                                size="sm" 
+                                                                variant="outline" 
+                                                                className="h-7 text-xs px-2"
+                                                                onClick={() => handleQuickDecision(wish, 'reject_cancellation')}
+                                                                disabled={isUpdating}
+                                                            >
+                                                                <X className="w-3 h-3 mr-0.5" /> Behalten
+                                                            </Button>
+                                                        </>
+                                                    ) : (
+                                                        <>
+                                                            <Button 
+                                                                size="sm" 
+                                                                className="bg-green-600 hover:bg-green-700 text-white h-7 text-xs px-2"
+                                                                onClick={() => handleQuickDecision(wish, 'approved')}
+                                                                disabled={isUpdating}
+                                                            >
+                                                                <Check className="w-3 h-3 mr-0.5" /> OK
+                                                            </Button>
+                                                            <Button 
+                                                                size="sm" 
+                                                                variant="destructive" 
+                                                                className="h-7 text-xs px-2"
+                                                                onClick={() => handleQuickDecision(wish, 'rejected')}
+                                                                disabled={isUpdating}
+                                                            >
+                                                                <X className="w-3 h-3 mr-0.5" /> Nein
+                                                            </Button>
+                                                            <Button 
+                                                                size="sm" 
+                                                                variant="ghost" 
+                                                                className="h-7 w-7 p-0 text-slate-400 hover:text-red-600 hover:bg-red-50 flex-shrink-0"
+                                                                onClick={() => {
+                                                                    if (confirm(`Wunsch löschen ohne Benachrichtigung?`)) {
+                                                                        silentDeleteWishMutation.mutate(wish.id);
+                                                                    }
+                                                                }}
+                                                                disabled={isUpdating}
+                                                                title="Ohne Genehmigung löschen"
+                                                            >
+                                                                <Trash2 className="w-3.5 h-3.5" />
+                                                            </Button>
+                                                        </>
+                                                    )}
+                                                </div>
+                                            </React.Fragment>
+                                        ))}
+
+                                        {hasMoreWishes && (
+                                            <div className="col-span-2 pt-2">
+                                                <Button
+                                                    variant="ghost"
+                                                    size="sm"
+                                                    onClick={() => toggleGroupExpand(doctorKey)}
+                                                    className="text-indigo-600 hover:bg-indigo-50 px-2"
+                                                    data-testid={`admin-task-group-toggle-${doctorKey}`}
+                                                >
+                                                    <ChevronDown className={`w-4 h-4 mr-1 transition-transform ${isGroupExpanded ? 'rotate-180' : ''}`} />
+                                                    {isGroupExpanded ? 'Weniger anzeigen' : `${group.wishes.length - MAX_WISHES_VISIBLE} weitere Einträge anzeigen`}
+                                                </Button>
+                                            </div>
+                                        )}
                                     </div>
                                 );
                             })}

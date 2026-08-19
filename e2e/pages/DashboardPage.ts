@@ -32,4 +32,8 @@ export class DashboardPage {
   groupReject(doctorId: string) {
     return this.page.getByTestId(`admin-task-group-reject-${doctorId}`);
   }
+
+  expandGroup(doctorId: string) {
+    return this.page.getByTestId(`admin-task-group-toggle-${doctorId}`);
+  }
 }
