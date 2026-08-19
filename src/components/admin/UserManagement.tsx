@@ -307,9 +307,9 @@ export default function UserManagement() {
                 </div>
             </div>
 
-            <div className="bg-white rounded-lg border shadow-sm overflow-x-auto">
-                <Table>
-                    <TableHeader>
+            <div className="bg-white rounded-lg border shadow-sm">
+                <Table wrapperClassName="max-h-[calc(100dvh-420px)] overflow-auto">
+                    <TableHeader className="sticky top-0 bg-white z-10">
                         <TableRow>
                             <TableHead>Name</TableHead>
                             <TableHead>Email</TableHead>

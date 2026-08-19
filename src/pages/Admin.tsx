@@ -23,7 +23,7 @@ export default function AdminPage() {
     }
 
     return (
-        <div className="container mx-auto max-w-6xl py-8" data-testid="admin-page">
+        <div className="w-full py-8" data-testid="admin-page">
             <div className="mb-8 flex items-center gap-3">
                 <div className="p-3 bg-indigo-600 rounded-lg shadow-lg">
                     <ShieldCheck className="w-8 h-8 text-white" />
@@ -36,7 +36,7 @@ export default function AdminPage() {
 
             <Tabs value={activeTab} onValueChange={setActiveTab} className="space-y-6">
                 <div className="overflow-x-auto pb-1">
-                    <TabsList className="grid w-full grid-cols-6 min-w-[600px] lg:w-[1200px]">
+                    <TabsList className="grid w-full grid-cols-6 min-w-[600px]">
                     <TabsTrigger value="users" data-testid="admin-tab-users">Benutzer & Rollen</TabsTrigger>
                     <TabsTrigger value="groups" data-testid="admin-tab-groups">Verbünde</TabsTrigger>
                     <TabsTrigger value="workplace-links" data-testid="admin-tab-workplace-links">Arbeitsplatz-Links</TabsTrigger>
