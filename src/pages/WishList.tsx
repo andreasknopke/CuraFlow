@@ -6,6 +6,7 @@ import { useAuth } from '@/components/AuthProvider';
 import { addDays, format, parseISO } from 'date-fns';
 import { ChevronLeft, ChevronRight } from 'lucide-react';
 import { Button } from '@/components/ui/button';
+import { Checkbox } from '@/components/ui/checkbox';
 import EmployeeSelect from '@/components/staff/EmployeeSelect';
 import WishYearView from '@/components/wishlist/WishYearView';
 import WishRequestDialog from '@/components/wishlist/WishRequestDialog';
@@ -79,7 +80,9 @@ export default function WishListPage() {
   const { isSchoolHoliday, isPublicHoliday } = useHolidays(selectedYear);
   const [selectedDoctorId, setSelectedDoctorId] = useState(null);
   const [dialogDoctorId, setDialogDoctorId] = useState(null);
-  const [activeTab, setActiveTab] = useState(null);
+  // Mehrfachauswahl der Dienste (Checkboxen über dem Kalender). Es bleibt
+  // immer mindestens ein Dienst aktiv.
+  const [activeTabs, setActiveTabs] = useState([]);
   
   const [dialogState, setDialogState] = useState({
     isOpen: false,
@@ -202,11 +205,27 @@ export default function WishListPage() {
       }
   };
 
-  const handleActiveTabChange = (position) => {
-      setActiveTab(position);
+  const handleToggleActiveTab = (position) => {
+      const isActive = activeTabs.includes(position);
+      let next;
+      if (isActive) {
+          next = activeTabs.filter(p => p !== position);
+          // Mindestens ein Dienst bleibt aktiv: bei Abwahl des letzten wird
+          // der bevorzugte Dienst (Default) wiederhergestellt.
+          if (next.length === 0) {
+              const types = viewMode === 'month' ? allServiceTypes : serviceTypes;
+              const fallback = resolveWishDefaultPosition(types, user?.wish_default_position);
+              if (!fallback) return;
+              next = [fallback];
+          }
+      } else {
+          next = [...activeTabs, position];
+      }
 
-      if (position && position !== user?.wish_default_position) {
-          saveWishDefaultPosition(position);
+      setActiveTabs(next);
+      // Beim einzelnen aktiven Dienst als neuen Default merken.
+      if (next.length === 1 && next[0] !== user?.wish_default_position) {
+          saveWishDefaultPosition(next[0]);
       }
   };
 
@@ -424,27 +443,33 @@ export default function WishListPage() {
       crossTenantEligibility,
   ]);
 
-  // Auto-select / keep in sync an active tab. Moved below serviceTypes to
-  // avoid a temporal-dead-zone reference in its dependency array.
+  // Auto-select / keep in sync active service tabs. Moved below serviceTypes
+  // to avoid a temporal-dead-zone reference in its dependency array.
   React.useEffect(() => {
       const types = viewMode === 'month' ? allServiceTypes : serviceTypes;
 
       if (types.length === 0) {
-          if (activeTab !== null) {
-              setActiveTab(null);
+          if (activeTabs.length > 0) {
+              setActiveTabs([]);
           }
           return;
       }
 
-      if (activeTab && types.includes(activeTab)) {
+      const validTabs = activeTabs.filter(t => types.includes(t));
+      if (validTabs.length === activeTabs.length && activeTabs.length > 0) {
+          return;
+      }
+
+      // Nicht mehr verfügbare Dienste (z.B. nach Arztwechsel/Qualifikation)
+      // entfernen; sonst bevorzugten Dienst als Startauswahl setzen.
+      if (validTabs.length > 0) {
+          setActiveTabs(validTabs);
           return;
       }
 
       const preferredPosition = resolveWishDefaultPosition(types, user?.wish_default_position);
-      if (preferredPosition && preferredPosition !== activeTab) {
-          setActiveTab(preferredPosition);
-      }
-  }, [allServiceTypes, serviceTypes, activeTab, viewMode, user?.wish_default_position]);
+      setActiveTabs(preferredPosition ? [preferredPosition] : [types[0]]);
+  }, [allServiceTypes, serviceTypes, activeTabs, viewMode, user?.wish_default_position]);
 
   const mappedDoctorCentralWishes = React.useMemo(() => {
       if (!selectedDoctorCentralEmployeeId) return [];
@@ -600,28 +625,29 @@ export default function WishListPage() {
   }, [allWishes, isAdmin, queryClient, user?.doctor_id]);
 
   const filteredDoctorWishes = React.useMemo(() => {
-      if (!activeTab) return [];
+      if (activeTabs.length === 0) return [];
       return mergedDoctorWishes.filter(w => {
           if (w.type === 'no_service') {
-              // For local no_service wishes we always show; for central ones
-              // only when they apply to the active cross-tenant workplace
-              // (shared_workplace_id === extracted id) or are global (null wp).
-              if (w._isCentral && isCrossTenantTab(activeTab)) {
-                  const wpId = activeTab.slice(3);
-                  return !w.shared_workplace_id || w.shared_workplace_id === wpId;
+              // Lokale no_service-Wünsche immer zeigen; zentrale nur, wenn sie
+              // zu einem aktiven Verbunddienst (ct:) gehören.
+              if (w._isCentral) {
+                  return activeTabs.some(tab => {
+                      if (!isCrossTenantTab(tab)) return false;
+                      const wpId = tab.slice(3);
+                      return !w.shared_workplace_id || w.shared_workplace_id === wpId;
+                  });
               }
-              if (w._isCentral) return false; // central no_service shown via its own tab
-              return true; // Always show 'Kein Dienst'
+              return true;
           }
-          return w.position === activeTab; // Only match specific position
+          return activeTabs.includes(w.position); // Match any selected position
       });
-  }, [mergedDoctorWishes, activeTab]);
+  }, [mergedDoctorWishes, activeTabs]);
 
-  // Identify days where ANY doctor has a 'service' wish (filtered by tab)
+  // Identify days where ANY doctor has a 'service' wish (for any selected tab)
   const occupiedWishDates = new Set(
       allWishes
         .filter(w => w.type === 'service')
-        .filter(w => w.position === activeTab)
+        .filter(w => activeTabs.includes(w.position))
         .map(w => w.date)
   );
 
@@ -699,7 +725,7 @@ export default function WishListPage() {
         const relevantDoctorWishes = (viewMode === 'month' ? mergedAllWishes : mergedDoctorWishes)
             .filter(w => w.doctor_id === targetDoctorId);
         const hasExistingWish = relevantDoctorWishes.some(w => isWishOnDate(w, dateStr));
-        if (!activeTab && !hasExistingWish) {
+        if (activeTabs.length === 0 && !hasExistingWish) {
             alert('Für diese Person sind keine qualifizierten Dienste hinterlegt. Es können keine Wünsche eingetragen werden.');
             return;
         }
@@ -728,9 +754,10 @@ export default function WishListPage() {
         const targetDateKeys = dragDateKeys && dragDateKeys.length > 1 ? dragDateKeys : [dateStr];
         const dateWishes = relevantDoctorWishes.filter(w => targetDateKeys.some(key => isWishOnDate(w, key)));
 
-        // Vorbefüllung der Dienst-Auswahl: aktiver Tab + bestehende service-Wünsche
-        // (nur beim Einzeltag; bei Drag-Range wäre die Auswahl mehrdeutig).
-        const precheckedPositions = new Set(activeTab ? [activeTab] : []);
+        // Vorbefüllung der Dienst-Auswahl: alle aktiven Dienste + bestehende
+        // service-Wünsche (nur beim Einzeltag; bei Drag-Range wäre die Auswahl
+        // mehrdeutig).
+        const precheckedPositions = new Set(activeTabs);
         if (targetDateKeys.length === 1) {
             for (const w of dateWishes) {
                 if (w.type === 'service' && w.position) {
@@ -850,7 +877,7 @@ export default function WishListPage() {
           const payload = {
               employee_id: employeeId,
               shared_workplace_id: null,
-              position: activeTab, // ct:key — wie bisher
+              position: activeTabs.find(isCrossTenantTab) || null, // ct:key — wie bisher
               type: 'no_service',
               priority: formData.priority || 'medium',
               reason: formData.reason || '',
@@ -907,8 +934,11 @@ export default function WishListPage() {
       }
 
       if (dataToSave.type === 'no_service') {
-          // "Kein Dienst" ist global pro Tag. Verbund-Tab → zentral, sonst lokal.
-          if (isCrossTenantTab(activeTab)) {
+          // "Kein Dienst" ist global pro Tag. Nur wenn ausschließlich
+          // Verbunddienste aktiv sind, wird der Wunsch zentral gespeichert;
+          // sonst lokal.
+          const allActiveCrossTenant = activeTabs.length > 0 && activeTabs.every(isCrossTenantTab);
+          if (allActiveCrossTenant) {
               await saveCentralNoServiceWishes(dates, dataToSave);
           } else {
               const targets = dates.map(date => ({ date, position: null, type: 'no_service' }));
@@ -1119,23 +1149,32 @@ export default function WishListPage() {
           </div>
       </div>
 
-      {/* Tabs for Service Types */}
+      {/* Service-Auswahl (Mehrfachauswahl über Checkboxen) */}
       <div className="mb-6 overflow-x-auto pb-2">
-          <div className="flex space-x-1">
-              {(isAdmin && viewMode === 'month' ? allServiceTypes : serviceTypes).map(type => (
-                   <Button
-                       key={type}
-                       data-testid={`wishlist-service-tab-${type.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '')}`}
-                       variant={activeTab === type ? "default" : "outline"}
-                      onClick={() => handleActiveTabChange(type)}
-                      className="whitespace-nowrap"
-                      size="sm"
-                  >
-                      {isCrossTenantTab(type)
-                          ? crossTenantTabLabel(type)
-                          : type.replace('Dienst ', '')}
-                  </Button>
-              ))}
+          <div className="flex flex-wrap gap-2">
+              {(isAdmin && viewMode === 'month' ? allServiceTypes : serviceTypes).map(type => {
+                  const isActive = activeTabs.includes(type);
+                  return (
+                      <label
+                          key={type}
+                          data-testid={`wishlist-service-chip-${type.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '')}`}
+                          className={`flex items-center gap-2 rounded-md border px-2.5 py-1.5 cursor-pointer select-none text-sm whitespace-nowrap transition-colors ${
+                              isActive
+                                  ? 'border-indigo-300 bg-indigo-50 text-indigo-700'
+                                  : 'border-slate-200 bg-white text-slate-600 hover:bg-slate-50'
+                          }`}
+                      >
+                          <Checkbox
+                              checked={isActive}
+                              onCheckedChange={() => handleToggleActiveTab(type)}
+                              className="h-4 w-4"
+                          />
+                          {isCrossTenantTab(type)
+                              ? crossTenantTabLabel(type)
+                              : type.replace('Dienst ', '')}
+                      </label>
+                  );
+              })}
           </div>
       </div>
 
@@ -1164,7 +1203,7 @@ export default function WishListPage() {
                         onToggle={handleDateClick}
                         isSchoolHoliday={isSchoolHoliday}
                         isPublicHoliday={isPublicHoliday}
-                         activeType={activeTab}
+                         activeType={activeTabs[0]}
                      />
                   ) : (
                     <div className="text-center py-12 text-slate-500">
@@ -1182,7 +1221,7 @@ export default function WishListPage() {
                       wishes={selectedDoctorId ? mergedDoctorWishes : mergedAllWishes}
                       shifts={selectedDoctorId ? allShifts.filter(s => s.doctor_id === selectedDoctorId) : allShifts}
                       onDateChange={setViewDate}
-                      activeType={activeTab}
+                      activeTypes={activeTabs}
                       onToggle={(date, docId) => {
                           handleDateClick(date, docId);
                       }}
@@ -1204,7 +1243,7 @@ export default function WishListPage() {
                 onToggle={handleDateClick}
                 isSchoolHoliday={isSchoolHoliday}
                 isPublicHoliday={isPublicHoliday}
-                 activeType={activeTab}
+                 activeType={activeTabs[0]}
              />
         ) : (
             <div className="text-center py-12 text-slate-500">
@@ -1222,7 +1261,7 @@ export default function WishListPage() {
           rangeWishes={dialogState.rangeWishes}
           doctorName={dialogDoctor?.name}
           contractInfo={dialogDoctorContractInfo}
-          activePosition={activeTab}
+          activePosition={activeTabs[0]}
           positions={dialogPositionOptions}
           isReadOnly={!canEdit}
           isAdmin={isAdmin}

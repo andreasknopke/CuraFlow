@@ -24,7 +24,7 @@ interface WishMonthOverviewProps {
     onToggle?: (date: Date, doctorId: string) => void;
     isSchoolHoliday?: (date: Date) => boolean;
     isPublicHoliday?: (date: Date) => boolean;
-    activeType?: string;
+    activeTypes?: string[];
 }
 
 export default function WishMonthOverview({ 
@@ -38,7 +38,7 @@ export default function WishMonthOverview({
     onToggle,
     isSchoolHoliday,
     isPublicHoliday,
-    activeType
+    activeTypes
 }: WishMonthOverviewProps) {
     const [hiddenDoctorIds, setHiddenDoctorIds] = useState<string[]>([]);
     const [isConfigOpen, setIsConfigOpen] = useState(false);
@@ -99,14 +99,15 @@ export default function WishMonthOverview({
     const visibleDoctors = doctors.filter((d: Doctor) => !hiddenDoctorIds.includes(d.id));
     const areAllDoctorsVisible = doctors.length > 0 && hiddenDoctorIds.length === 0;
 
-    const getWish = (doctor: Doctor, date: Date) => resolveWishForCell(wishes, doctor.id, date, activeType);
+    const getWish = (doctor: Doctor, date: Date) => resolveWishForCell(wishes, doctor.id, date, activeTypes);
 
     const hasAnyWish = (date: Date) => {
         const dateStr = format(date, 'yyyy-MM-dd');
         return wishes.some((w: WishRequest) => 
             isWishOnDate(w, dateStr) &&
             w.type === 'service' &&
-            w.position === activeType
+            !!w.position &&
+            activeTypes?.includes(w.position) === true
         );
     };
 
@@ -307,7 +308,11 @@ export default function WishMonthOverview({
                         Monatsübersicht
                     </h2>
                     <span className="text-xs text-slate-500 bg-slate-100 px-2 py-0.5 rounded-full">
-                        {activeType || 'Alle'}
+                        {activeTypes && activeTypes.length === 1
+                            ? activeTypes[0]
+                            : activeTypes && activeTypes.length > 1
+                                ? `${activeTypes.length} Dienste`
+                                : 'Alle'}
                     </span>
                 </div>
                 <div className="flex items-center gap-2">

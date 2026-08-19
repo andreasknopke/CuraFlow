@@ -65,4 +65,25 @@ describe('resolveWishForCell', () => {
         const second = makeWish({ id: 'w-2', position: 'Dienst Hintergrund' });
         expect(resolveWishForCell([first, second], 'd1', date, null)).toBe(first);
     });
+
+    it('matches a service wish of any selected position (multi-select)', () => {
+        const vordergrund = makeWish({ id: 'w-1', position: 'Dienst Vordergrund' });
+        const hintergrund = makeWish({ id: 'w-2', position: 'Dienst Hintergrund' });
+        const nacht = makeWish({ id: 'w-3', position: 'Dienst Nacht' });
+
+        expect(
+            resolveWishForCell([vordergrund, hintergrund, nacht], 'd1', date, ['Dienst Vordergrund', 'Dienst Nacht']),
+        ).toBe(vordergrund);
+        expect(
+            resolveWishForCell([vordergrund, hintergrund, nacht], 'd1', date, ['Dienst Hintergrund']),
+        ).toBe(hintergrund);
+    });
+
+    it('prefers no_service matching any selected position over service wishes', () => {
+        const noService = makeWish({ type: 'no_service', position: 'Dienst Nacht' });
+        const service = makeWish({ id: 'w-2', position: 'Dienst Vordergrund' });
+        expect(
+            resolveWishForCell([service, noService], 'd1', date, ['Dienst Vordergrund', 'Dienst Nacht']),
+        ).toBe(noService);
+    });
 });
