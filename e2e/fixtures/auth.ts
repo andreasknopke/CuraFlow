@@ -2,6 +2,7 @@ import { test as base, expect } from '@playwright/test';
 
 import { AdminPage } from '../pages/AdminPage';
 import { AppShellPage } from '../pages/AppShellPage';
+import { DashboardPage } from '../pages/DashboardPage';
 import { LoginPage } from '../pages/LoginPage';
 import { SchedulePage } from '../pages/SchedulePage';
 import { StaffPage } from '../pages/StaffPage';
@@ -13,6 +14,7 @@ import { WishListPage } from '../pages/WishListPage';
 type E2EFixtures = {
   appShell: AppShellPage;
   adminPage: AdminPage;
+  dashboardPage: DashboardPage;
   loginPage: LoginPage;
   schedulePage: SchedulePage;
   staffPage: StaffPage;
@@ -28,6 +30,9 @@ const e2eTest = base.extend<E2EFixtures>({
   },
   adminPage: async ({ page }, use) => {
     await use(new AdminPage(page));
+  },
+  dashboardPage: async ({ page }, use) => {
+    await use(new DashboardPage(page));
   },
   loginPage: async ({ page }, use) => {
     await use(new LoginPage(page));

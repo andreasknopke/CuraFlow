@@ -1,11 +1,13 @@
-import { addMonths, format, startOfMonth } from 'date-fns';
+import { addDays, addMonths, format, startOfMonth } from 'date-fns';
 import type { BrowserContext, Page } from '@playwright/test';
 
 import { expect, test } from '../../fixtures/auth';
+import { DashboardPage } from '../../pages/DashboardPage';
 import { WishListPage } from '../../pages/WishListPage';
 import {
   dbDelete,
   dbFilter,
+  dbRequest,
   dbUpdate,
   getAuthHeaders,
   type DbAuthHeaders,
@@ -215,6 +217,135 @@ test.describe('wishlist workflows', () => {
       }
 
       await userContext?.close();
+      await adminContext?.close();
+    }
+  });
+
+  test('grouped admin tasks: bulk approve all wishes of one doctor', async ({ browser, request, browserName }) => {
+    test.skip(browserName !== 'chromium', 'This flow mutates shared seeded wishes and settings across browser projects.');
+
+    const doctorId = 'doctor-clara';
+    const positions = ['Dienst Vordergrund', 'Dienst Hintergrund'];
+    // Two future dates (first two days of the month after the current month)
+    // so the wishes always land in the "future wishes" section of the dashboard.
+    const baseDate = startOfMonth(addMonths(new Date(), 1));
+    const wishDates = [format(baseDate, 'yyyy-MM-dd'), format(addDays(baseDate, 1), 'yyyy-MM-dd')];
+
+    let adminContext: BrowserContext | null = null;
+    let adminHeaders: DbAuthHeaders | null = null;
+    let originalDeadlineSetting: SystemSetting | null = null;
+    let originalApprovalSetting: SystemSetting | null = null;
+    let adminPageErrors: string[] = [];
+
+    try {
+      adminContext = await browser.newContext({ storageState: storageStatePaths.admin });
+      const adminPage = await adminContext.newPage();
+      adminPageErrors = capturePageErrors(adminPage);
+      // Navigate to the app origin first — getAuthHeaders reads localStorage,
+      // which is inaccessible on about:blank.
+      const dashboard = new DashboardPage(adminPage);
+      await dashboard.goto();
+      adminHeaders = await getAuthHeaders(adminPage);
+
+      [originalDeadlineSetting] = await dbFilter<SystemSetting>(request, adminHeaders, 'SystemSetting', {
+        key: 'wish_deadline_months',
+      });
+      [originalApprovalSetting] = await dbFilter<SystemSetting>(request, adminHeaders, 'SystemSetting', {
+        key: 'wish_approval_rules',
+      });
+
+      if (!originalDeadlineSetting || !originalApprovalSetting) {
+        throw new Error('Seeded wish settings were not found');
+      }
+
+      await dbUpdate(request, adminHeaders, 'SystemSetting', originalDeadlineSetting.id, { value: '' });
+      const updatedApprovalRules = {
+        ...JSON.parse(originalApprovalSetting.value || '{}'),
+        service_requires_approval: true,
+        auto_create_shift_on_approval: true,
+      };
+      await dbUpdate(request, adminHeaders, 'SystemSetting', originalApprovalSetting.id, {
+        value: JSON.stringify(updatedApprovalRules),
+      });
+
+      // Clean slate for this doctor on the test dates.
+      for (const date of wishDates) {
+        for (const position of positions) {
+          await deleteMatchingWishes(request, adminHeaders, doctorId, date, position);
+          await deleteMatchingShifts(request, adminHeaders, doctorId, date, position);
+        }
+      }
+
+      // Insert two pending wishes for the same doctor (simulating two separate
+      // submissions on different days/positions).
+      for (let i = 0; i < wishDates.length; i += 1) {
+        await dbRequest(request, adminHeaders, {
+          action: 'create',
+          table: 'WishRequest',
+          data: {
+            doctor_id: doctorId,
+            date: wishDates[i],
+            position: positions[i],
+            type: 'service',
+            status: 'pending',
+            priority: 'medium',
+            reason: 'Gruppentest',
+          },
+        });
+      }
+
+      // The dashboard must show ONE grouped card for the doctor. Reload after
+      // the DB inserts so the pending-wishes query reflects them.
+      await dashboard.goto();
+      await expect(dashboard.groupCard(doctorId)).toBeVisible();
+      await expect(dashboard.groupCard(doctorId)).toContainText('Clara Conrad');
+
+      // Bulk approve all wishes of the group.
+      await dashboard.groupApprove(doctorId).click();
+
+      await expect
+        .poll(async () => {
+          const wishes = await dbFilter<WishRequest>(request, adminHeaders!, 'WishRequest', {
+            doctor_id: doctorId,
+            status: 'approved',
+          });
+          return wishes.filter((w) => wishDates.includes(w.date) && positions.includes(w.position)).length;
+        })
+        .toBe(2);
+
+      // Auto-created shifts (one per approved service wish).
+      await expect
+        .poll(async () => {
+          const shifts = await dbFilter<ShiftEntry>(request, adminHeaders!, 'ShiftEntry', {
+            doctor_id: doctorId,
+          });
+          return shifts.filter((s) => wishDates.includes(s.date) && positions.includes(s.position)).length;
+        })
+        .toBe(2);
+
+      assertNoPageErrors(adminPageErrors);
+    } finally {
+      if (adminHeaders) {
+        for (const date of wishDates) {
+          for (const position of positions) {
+            await deleteMatchingShifts(request, adminHeaders, doctorId, date, position);
+            await deleteMatchingWishes(request, adminHeaders, doctorId, date, position);
+          }
+        }
+
+        if (originalDeadlineSetting) {
+          await dbUpdate(request, adminHeaders, 'SystemSetting', originalDeadlineSetting.id, {
+            value: originalDeadlineSetting.value,
+          });
+        }
+
+        if (originalApprovalSetting) {
+          await dbUpdate(request, adminHeaders, 'SystemSetting', originalApprovalSetting.id, {
+            value: originalApprovalSetting.value,
+          });
+        }
+      }
+
       await adminContext?.close();
     }
   });

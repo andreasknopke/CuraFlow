@@ -17,6 +17,7 @@ import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { useToast } from "@/components/ui/use-toast";
 import { getWishStartDate, getWishEndDate, hasWishRange } from '@/utils/wishRange';
 import { isAlphabeticalDoctorSortingEnabled, sortDoctorsAlphabetically } from '@/utils/doctorSorting';
+import { groupWishesByDoctor } from '@/utils/wishGrouping';
 import { HolidayCalculator } from '@/components/schedule/holidayUtils';
 import { getAutoFreiDate } from '@/utils/autoFrei';
 
@@ -65,7 +66,7 @@ const expandWishDates = (wish) => {
 };
 
 // Admin Tasks Component with "show more" functionality
-function AdminTasksSection({ allPendingWishes, isLoadingPending, doctors, handleQuickDecision, silentDeleteWishMutation, isUpdating }) {
+function AdminTasksSection({ allPendingWishes, isLoadingPending, doctors, handleQuickDecision, handleBulkDecision, silentDeleteWishMutation, isUpdating }) {
     const [showAll, setShowAll] = useState(false);
     const MAX_VISIBLE = 6;
     
@@ -79,9 +80,24 @@ function AdminTasksSection({ allPendingWishes, isLoadingPending, doctors, handle
             return d && d.getTime() >= todayStart.getTime();
         });
     }, [allPendingWishes]);
-    
-    const visibleWishes = showAll ? futureWishes : futureWishes.slice(0, MAX_VISIBLE);
-    const hasMore = futureWishes.length > MAX_VISIBLE;
+
+    // Eine Karte pro Mitarbeiter statt einer Karte pro Wunsch: Wünsche nach
+    // Arzt gruppieren (sortiert nach Name, "Unbekannte Person" zuletzt).
+    const wishGroups = React.useMemo(
+        () => groupWishesByDoctor(futureWishes, doctors),
+        [futureWishes, doctors],
+    );
+
+    const visibleGroups = showAll ? wishGroups : wishGroups.slice(0, MAX_VISIBLE);
+    const hasMore = wishGroups.length > MAX_VISIBLE;
+
+    // Gruppen-Aktion: alle entscheidbaren Wünsche (ohne Storno-Anfragen) mit
+    // demselben Status versehen. Storno-Anfragen behalten ihre eigenen Buttons.
+    const handleGroupDecision = (group, action) => {
+        const decidableWishes = group.wishes.filter(w => w.status !== 'cancellation_requested');
+        if (decidableWishes.length === 0) return;
+        handleBulkDecision(decidableWishes, action);
+    };
 
     return (
         <Card className="border-indigo-100 shadow-md">
@@ -108,102 +124,134 @@ function AdminTasksSection({ allPendingWishes, isLoadingPending, doctors, handle
                 ) : (
                     <>
                         <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 gap-3 sm:gap-4">
-                            {visibleWishes.map(wish => {
-                                let doc = doctors.find(d => d.id === wish.doctor_id);
-                                if (!doc && wish.doctor_id) {
-                                    doc = doctors.find(d => String(d.id) === String(wish.doctor_id));
-                                }
+                            {visibleGroups.map(group => {
+                                const groupHasDecidable = group.wishes.some(w => w.status !== 'cancellation_requested');
                                 return (
-                                    <div key={wish.id} className="bg-white border border-slate-200 rounded-lg p-3 shadow-sm hover:shadow-md transition-shadow flex flex-col justify-between gap-2 min-w-0">
-                                        <div>
-                                            <div className="flex justify-between items-start mb-1">
-                                                <span className="font-semibold text-slate-800 truncate pr-2">
-                                                    {doc?.name || 'Unbekannte Person'}
+                                    <div key={group.doctor?.id || 'unbekannt'} data-testid={`admin-task-group-${group.doctor?.id || 'unknown'}`} className="bg-white border border-slate-200 rounded-lg p-3 shadow-sm hover:shadow-md transition-shadow flex flex-col gap-2 min-w-0">
+                                        <div className="flex justify-between items-start gap-2">
+                                            <div className="flex items-center gap-2 min-w-0">
+                                                <span className="font-semibold text-slate-800 truncate">
+                                                    {group.doctor?.name || 'Unbekannte Person'}
                                                 </span>
-                                                <Badge variant="outline" className={wish.priority === 'high' ? "bg-red-50 text-red-700 border-red-200" : "bg-slate-50 text-slate-600"}>
-                                                    {wish.priority === 'high' ? 'Hohe Prio' : 'Normal'}
+                                                <Badge variant="secondary" className="bg-indigo-100 text-indigo-700 shrink-0">
+                                                    {group.wishes.length}
                                                 </Badge>
                                             </div>
-                                            
-                                            {wish.status === 'cancellation_requested' && (
-                                                <div className="bg-red-50 border border-red-100 text-red-700 text-xs p-2 rounded mb-2 font-medium">
-                                                    ⚠️ Möchte stornieren
-                                                </div>
-                                            )}
-
-                                            <div className="text-sm text-slate-600 mb-2">
-                                                <span className="font-medium">
-                                                    {hasWishRange(wish)
-                                                        ? `${safeFormatDate(getWishStartDate(wish), 'dd.MM.yyyy')} - ${safeFormatDate(getWishEndDate(wish), 'dd.MM.yyyy')}`
-                                                        : (safeFormatDate(wish.date, 'dd.MM.yyyy') || 'Datum ungültig')}
-                                                </span>
-                                                <span className="mx-1">•</span>
-                                                <span className={wish.type === 'service' ? "text-green-600" : "text-red-600"}>
-                                                    {wish.type === 'service' ? (wish.position ? `Dienst: ${wish.position}` : 'Dienstwunsch') : 'Kein Dienst'}
-                                                </span>
-                                            </div>
-                                            {wish.reason && (
-                                                <p className="text-xs text-slate-500 bg-slate-50 p-2 rounded italic mb-2">
-                                                    "{wish.reason}"
-                                                </p>
-                                            )}
-                                        </div>
-                                        <div className="flex flex-wrap gap-1.5 mt-auto pt-2 border-t border-slate-100">
-                                            {wish.status === 'cancellation_requested' ? (
-                                                <>
+                                            {groupHasDecidable && (
+                                                <div className="flex gap-1.5 shrink-0">
                                                     <Button 
                                                         size="sm" 
-                                                        className="flex-1 min-w-[80px] bg-red-600 hover:bg-red-700 text-white h-8 text-xs"
-                                                        onClick={() => handleQuickDecision(wish, 'approve_cancellation')}
+                                                        className="bg-green-600 hover:bg-green-700 text-white h-7 text-xs px-2"
+                                                        onClick={() => handleGroupDecision(group, 'approved')}
                                                         disabled={isUpdating}
+                                                        title="Alle genehmigen"
+                                                        data-testid={`admin-task-group-approve-${group.doctor?.id || 'unknown'}`}
                                                     >
-                                                        <Check className="w-3 h-3 mr-1" /> OK
-                                                    </Button>
-                                                    <Button 
-                                                        size="sm" 
-                                                        variant="outline" 
-                                                        className="flex-1 min-w-[80px] h-8 text-xs"
-                                                        onClick={() => handleQuickDecision(wish, 'reject_cancellation')}
-                                                        disabled={isUpdating}
-                                                    >
-                                                        <X className="w-3 h-3 mr-1" /> Behalten
-                                                    </Button>
-                                                </>
-                                            ) : (
-                                                <>
-                                                    <Button 
-                                                        size="sm" 
-                                                        className="flex-1 min-w-[70px] bg-green-600 hover:bg-green-700 text-white h-8 text-xs px-2"
-                                                        onClick={() => handleQuickDecision(wish, 'approved')}
-                                                        disabled={isUpdating}
-                                                    >
-                                                        <Check className="w-3 h-3 mr-0.5" /> OK
+                                                        <Check className="w-3 h-3 mr-0.5" /> Alle
                                                     </Button>
                                                     <Button 
                                                         size="sm" 
                                                         variant="destructive" 
-                                                        className="flex-1 min-w-[70px] h-8 text-xs px-2"
-                                                        onClick={() => handleQuickDecision(wish, 'rejected')}
+                                                        className="h-7 text-xs px-2"
+                                                        onClick={() => handleGroupDecision(group, 'rejected')}
                                                         disabled={isUpdating}
+                                                        title="Alle ablehnen"
+                                                        data-testid={`admin-task-group-reject-${group.doctor?.id || 'unknown'}`}
                                                     >
-                                                        <X className="w-3 h-3 mr-0.5" /> Nein
+                                                        <X className="w-3 h-3 mr-0.5" /> Alle
                                                     </Button>
-                                                    <Button 
-                                                        size="sm" 
-                                                        variant="ghost" 
-                                                        className="h-8 w-8 p-0 text-slate-400 hover:text-red-600 hover:bg-red-50 flex-shrink-0"
-                                                        onClick={() => {
-                                                            if (confirm(`Wunsch löschen ohne Benachrichtigung?`)) {
-                                                                silentDeleteWishMutation.mutate(wish.id);
-                                                            }
-                                                        }}
-                                                        disabled={isUpdating}
-                                                        title="Ohne Genehmigung löschen"
-                                                    >
-                                                        <Trash2 className="w-4 h-4" />
-                                                    </Button>
-                                                </>
+                                                </div>
                                             )}
+                                        </div>
+
+                                        <div className="divide-y divide-slate-100 border-t border-slate-100">
+                                            {group.wishes.map(wish => (
+                                                <div key={wish.id} data-testid={`admin-task-row-${wish.id}`} className="py-2 flex flex-col gap-1.5 min-w-0">
+                                                    {wish.status === 'cancellation_requested' && (
+                                                        <div className="bg-red-50 border border-red-100 text-red-700 text-xs p-1.5 rounded font-medium">
+                                                            ⚠️ Möchte stornieren
+                                                        </div>
+                                                    )}
+                                                    <div className="flex items-start justify-between gap-2 min-w-0">
+                                                        <div className="text-sm text-slate-600 min-w-0">
+                                                            <span className="font-medium">
+                                                                {hasWishRange(wish)
+                                                                    ? `${safeFormatDate(getWishStartDate(wish), 'dd.MM.yyyy')} - ${safeFormatDate(getWishEndDate(wish), 'dd.MM.yyyy')}`
+                                                                    : (safeFormatDate(wish.date, 'dd.MM.yyyy') || 'Datum ungültig')}
+                                                            </span>
+                                                            <span className="mx-1">•</span>
+                                                            <span className={wish.type === 'service' ? "text-green-600" : "text-red-600"}>
+                                                                {wish.type === 'service' ? (wish.position ? `Dienst: ${wish.position}` : 'Dienstwunsch') : 'Kein Dienst'}
+                                                            </span>
+                                                            {wish.priority === 'high' && (
+                                                                <Badge variant="outline" className="ml-2 bg-red-50 text-red-700 border-red-200">Hohe Prio</Badge>
+                                                            )}
+                                                        </div>
+                                                        <div className="flex gap-1.5 shrink-0">
+                                                            {wish.status === 'cancellation_requested' ? (
+                                                                <>
+                                                                    <Button 
+                                                                        size="sm" 
+                                                                        className="bg-red-600 hover:bg-red-700 text-white h-7 text-xs px-2"
+                                                                        onClick={() => handleQuickDecision(wish, 'approve_cancellation')}
+                                                                        disabled={isUpdating}
+                                                                    >
+                                                                        <Check className="w-3 h-3 mr-0.5" /> OK
+                                                                    </Button>
+                                                                    <Button 
+                                                                        size="sm" 
+                                                                        variant="outline" 
+                                                                        className="h-7 text-xs px-2"
+                                                                        onClick={() => handleQuickDecision(wish, 'reject_cancellation')}
+                                                                        disabled={isUpdating}
+                                                                    >
+                                                                        <X className="w-3 h-3 mr-0.5" /> Behalten
+                                                                    </Button>
+                                                                </>
+                                                            ) : (
+                                                                <>
+                                                                    <Button 
+                                                                        size="sm" 
+                                                                        className="bg-green-600 hover:bg-green-700 text-white h-7 text-xs px-2"
+                                                                        onClick={() => handleQuickDecision(wish, 'approved')}
+                                                                        disabled={isUpdating}
+                                                                    >
+                                                                        <Check className="w-3 h-3 mr-0.5" /> OK
+                                                                    </Button>
+                                                                    <Button 
+                                                                        size="sm" 
+                                                                        variant="destructive" 
+                                                                        className="h-7 text-xs px-2"
+                                                                        onClick={() => handleQuickDecision(wish, 'rejected')}
+                                                                        disabled={isUpdating}
+                                                                    >
+                                                                        <X className="w-3 h-3 mr-0.5" /> Nein
+                                                                    </Button>
+                                                                    <Button 
+                                                                        size="sm" 
+                                                                        variant="ghost" 
+                                                                        className="h-7 w-7 p-0 text-slate-400 hover:text-red-600 hover:bg-red-50 flex-shrink-0"
+                                                                        onClick={() => {
+                                                                            if (confirm(`Wunsch löschen ohne Benachrichtigung?`)) {
+                                                                                silentDeleteWishMutation.mutate(wish.id);
+                                                                            }
+                                                                        }}
+                                                                        disabled={isUpdating}
+                                                                        title="Ohne Genehmigung löschen"
+                                                                    >
+                                                                        <Trash2 className="w-3.5 h-3.5" />
+                                                                    </Button>
+                                                                </>
+                                                            )}
+                                                        </div>
+                                                    </div>
+                                                    {wish.reason && (
+                                                        <p className="text-xs text-slate-500 bg-slate-50 px-2 py-1 rounded italic truncate">
+                                                            "{wish.reason}"
+                                                        </p>
+                                                    )}
+                                                </div>
+                                            ))}
                                         </div>
                                     </div>
                                 );
@@ -223,7 +271,7 @@ function AdminTasksSection({ allPendingWishes, isLoadingPending, doctors, handle
                                     ) : (
                                         <>
                                             <ChevronDown className="w-4 h-4 mr-1" />
-                                            {futureWishes.length - MAX_VISIBLE} weitere anzeigen
+                                            {wishGroups.length - MAX_VISIBLE} weitere Mitarbeiter anzeigen
                                         </>
                                     )}
                                 </Button>
@@ -706,6 +754,15 @@ export default function MyDashboardPage() {
         }
     };
 
+    // Bulk decision for the grouped task list: decide all wishes of one
+    // doctor with the same status. Sequential awaits keep the shift
+    // auto-creation per wish deterministic (same as single decisions).
+    const handleBulkDecision = async (wishes, action) => {
+        for (const wish of wishes) {
+            await updateWishMutation.mutateAsync({ id: wish.id, status: action, wish });
+        }
+    };
+
     // Process Data
     const today = startOfDay(new Date());
     
@@ -814,6 +871,7 @@ export default function MyDashboardPage() {
                     isLoadingPending={isLoadingPending}
                     doctors={doctors}
                     handleQuickDecision={handleQuickDecision}
+                    handleBulkDecision={handleBulkDecision}
                     silentDeleteWishMutation={silentDeleteWishMutation}
                     isUpdating={updateWishMutation.isPending || deleteWishMutation.isPending || silentDeleteWishMutation.isPending}
                 />
