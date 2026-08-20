@@ -520,12 +520,24 @@ test.describe('wishlist workflows', () => {
       const groupCard = dashboard.groupCard(doctorId);
       await expect(groupCard).toBeVisible();
 
-      // Only the first three wishes are rendered initially.
-      await expect(groupCard.getByTestId(/^admin-task-row-/)).toHaveCount(3);
+      // Same-day wishes are grouped into colored sub-containers: each date
+      // renders its own box with the wishes of that day.
+      const firstDateBox = dashboard.dateBox(wishDates[0]);
+      const secondDateBox = dashboard.dateBox(wishDates[1]);
+      await expect(firstDateBox).toBeVisible();
+      await expect(secondDateBox).toBeVisible();
+      await expect(firstDateBox.getByTestId(/^admin-task-row-/)).toHaveCount(2);
 
-      // Expanding the group reveals all wishes.
+      // Only the first three wishes are rendered initially (the second date
+      // box is sliced to its first wish while collapsed).
+      await expect(groupCard.getByTestId(/^admin-task-row-/)).toHaveCount(3);
+      await expect(secondDateBox.getByTestId(/^admin-task-row-/)).toHaveCount(1);
+
+      // Expanding the group reveals all wishes, complete per date box.
       await dashboard.expandGroup(doctorId).click();
       await expect(groupCard.getByTestId(/^admin-task-row-/)).toHaveCount(4);
+      await expect(firstDateBox.getByTestId(/^admin-task-row-/)).toHaveCount(2);
+      await expect(secondDateBox.getByTestId(/^admin-task-row-/)).toHaveCount(2);
 
       assertNoPageErrors(adminPageErrors);
     } finally {

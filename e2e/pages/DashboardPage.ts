@@ -25,6 +25,11 @@ export class DashboardPage {
     return this.page.getByTestId(`admin-task-group-${doctorId}`);
   }
 
+  /** Colored sub-container for all wishes of one doctor on one date. */
+  dateBox(date: string) {
+    return this.page.getByTestId(`admin-task-datebox-${date}`);
+  }
+
   groupApprove(doctorId: string) {
     return this.page.getByTestId(`admin-task-group-approve-${doctorId}`);
   }
