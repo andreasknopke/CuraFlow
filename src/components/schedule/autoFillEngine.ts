@@ -659,10 +659,11 @@ export function generateSuggestions(params: GenerateSuggestionsParams): Suggesti
     // Needed for departments like Anesthesia (KAI) where rotation trainees must stay on their rotation.
     const strictRotationMode = getSettingBool('rotation_restricts_other_assignments', false);
 
-    // Training mode: when enabled, doctors missing mandatory qualifications may be
-    // assigned to Pflicht-workplaces (as additional occupancy, e.g. supervised training).
-    // Default false: unqualified doctors are never placed on Pflicht-workplaces by AutoFill.
-    const autofillTrainingMode = getSettingBool('autofill_training_mode', false);
+    // Training mode (legacy behavior, default ON): when enabled, doctors missing
+    // mandatory qualifications may be assigned to Pflicht-workplaces (as additional
+    // occupancy, e.g. supervised training). Tenants can disable this via the
+    // `qualification_training_mode` setting in the admin area.
+    const autofillTrainingMode = getSettingBool('qualification_training_mode', true);
 
     /** Get consecutive days mode for a workplace: 'forbidden' | 'allowed' | 'preferred' */
     const getConsecutiveMode = (wp: Workplace) => {

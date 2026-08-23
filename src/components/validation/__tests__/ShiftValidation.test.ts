@@ -587,8 +587,46 @@ function createQualificationValidator() {
 }
 
 describe('ShiftValidator qualification rule (multiple occupancy)', () => {
-  it('blocks an unqualified doctor even when a qualified colleague is already assigned', () => {
+  it('allows an unqualified doctor when a qualified colleague is already assigned (legacy training mode, default)', () => {
     const validator = createQualificationValidator();
+
+    const result = validator.validate('doc-unqualified', '2026-05-19', 'CT');
+
+    expect(result.canProceed).toBe(true);
+    expect(result.blockers).toEqual([]);
+  });
+
+  it('blocks an unqualified doctor when a qualified colleague is assigned and training mode is disabled', () => {
+    const validator = createShiftValidator({
+      doctors: [
+        { id: 'doc-qualified', role: 'Facharzt', fte: 1 },
+        { id: 'doc-unqualified', role: 'Assistenzarzt', fte: 1 },
+      ] as any,
+      shifts: [
+        {
+          id: 'shift-qualified',
+          doctor_id: 'doc-qualified',
+          date: '2026-05-19',
+          position: 'CT',
+        },
+      ] as any,
+      workplaces: [
+        { id: 'wp-ct', name: 'CT', category: 'Dienste', allows_multiple: true, min_staff: 1, optimal_staff: 2 },
+      ] as any,
+      wishes: [],
+      systemSettings: [
+        { id: 's-qual', key: 'qualification_training_mode', value: 'false', created_date: '2026-01-01', updated_date: '2026-01-01' },
+      ],
+      staffingEntries: [],
+      timeslots: [],
+      qualificationMap: { 'qual-rad': { id: 'qual-rad', name: 'Radiologie' } },
+      getDoctorQualIds: (id: string) => (id === 'doc-qualified' ? ['qual-rad'] : []),
+      wpQualsByWorkplace: {
+        'wp-ct': [
+          { id: 'wq-1', workplace_id: 'wp-ct', qualification_id: 'qual-rad', is_mandatory: true, is_excluded: false },
+        ],
+      } as any,
+    });
 
     const result = validator.validate('doc-unqualified', '2026-05-19', 'CT');
 

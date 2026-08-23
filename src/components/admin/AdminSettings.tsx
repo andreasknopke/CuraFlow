@@ -127,6 +127,32 @@ export default function AdminSettings() {
                         )}
 
                     </div>
+
+                    <div className="border p-4 rounded-lg bg-slate-50 space-y-3">
+                        <div className="space-y-0.5">
+                            <Label htmlFor="admin-settings-qualification-training-mode" className="text-sm font-semibold text-slate-700">
+                                Ausbildungsmodus (Qualifikationsprüfung)
+                            </Label>
+                            <p className="text-xs text-slate-500">
+                                Wenn aktiviert, dürfen Mitarbeiter ohne Pflicht-Qualifikation auf einen Arbeitsplatz
+                                eingeplant werden, wenn bereits ein qualifizierter Kollege am selben Tag dort eingeteilt ist
+                                (z.B. Ausbildung unter Aufsicht). Standardmäßig aktiviert.
+                                Wenn deaktiviert, müssen alle eingeteilten Mitarbeiter die Pflicht-Qualifikation besitzen.
+                            </p>
+                        </div>
+                        <div className="flex items-center justify-between">
+                            <span className="text-sm text-slate-700">Unqualifizierte als zweite Person zulassen</span>
+                            <Switch
+                                id="admin-settings-qualification-training-mode"
+                                data-testid="admin-settings-qualification-training-mode"
+                                checked={settings.find((s: SystemSetting) => s.key === 'qualification_training_mode')?.value !== 'false'}
+                                onCheckedChange={(checked: boolean | string) => { updateSettingMutation.mutate({
+                                    key: 'qualification_training_mode',
+                                    value: checked ? 'true' : 'false'
+                                }); }}
+                            />
+                        </div>
+                    </div>
                 </div>
             </div>
 
