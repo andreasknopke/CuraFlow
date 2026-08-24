@@ -13,7 +13,7 @@
  */
 
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { screen, waitFor } from '@testing-library/react';
+import { screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import React from 'react';
 
@@ -79,6 +79,24 @@ const catchAllPatch = createRouteHandler('patch', '*/api/*', () =>
 
 function seedAdminToken() {
   localStorage.setItem('radioplan_jwt_token', 'stored-test-token');
+}
+
+/**
+ * Override the element width measured by DroppableCell (happy-dom reports 0),
+ * so multi-staff cells are treated as wide enough for side-by-side name bars.
+ * Returns a restore function that puts the original descriptor back.
+ */
+function mockCellWidth(width: number) {
+  const original = Object.getOwnPropertyDescriptor(HTMLElement.prototype, 'clientWidth');
+  Object.defineProperty(HTMLElement.prototype, 'clientWidth', {
+    configurable: true,
+    get() { return width; },
+  });
+  return () => {
+    if (original) {
+      Object.defineProperty(HTMLElement.prototype, 'clientWidth', original);
+    }
+  };
 }
 
 // ---------------------------------------------------------------------------
@@ -321,6 +339,60 @@ describe('ScheduleBoard rendering (Pre-PR 3.0B)', () => {
     expect(await screen.findByTestId('schedule-toolbar')).toBeInTheDocument();
 
     expect(await screen.findByTestId('schedule-shift-qualification-warning-shift-ct-unqual')).toBeInTheDocument();
+  });
+
+  // ---- 2b. Multi-staff name display in adaptive mode ----
+
+  it('renders compact initial chips (no full names) for multiple staff in adaptive mode', async () => {
+    const restoreWidth = mockCellWidth(800);
+    try {
+      renderBoard({ entities: createSeedWithTrainingModePair() });
+
+      expect(await screen.findByTestId('schedule-toolbar')).toBeInTheDocument();
+      await screen.findByTestId('schedule-shift-shift-ct-qual');
+      await screen.findByTestId('schedule-shift-shift-ct-unqual');
+
+      // Give the cell-width measurement effect (DroppableCell) time to run and
+      // re-render, so the final layout state is asserted. Without the fix the
+      // cell would re-render into side-by-side name bars (initials handle +
+      // full name) once the measured width arrives.
+      await new Promise(resolve => setTimeout(resolve, 100));
+
+      // Legacy adaptive behavior: multiple occupants are always rendered as
+      // compact initial chips — never as full-name bars (with or without the
+      // initial-handle) — even when the cell would be wide enough for bars.
+      const qualChip = screen.getByTestId('schedule-shift-shift-ct-qual');
+      const unqualChip = screen.getByTestId('schedule-shift-shift-ct-unqual');
+      expect(within(qualChip).getByText('AA')).toBeInTheDocument();
+      expect(within(unqualChip).getByText('BB')).toBeInTheDocument();
+      expect(within(qualChip).queryByText('Dr. Anna Adler')).not.toBeInTheDocument();
+      expect(within(unqualChip).queryByText('Dr. Ben Braun')).not.toBeInTheDocument();
+    } finally {
+      restoreWidth();
+    }
+  });
+
+  it('renders full names for multiple staff when an explicit name mode is selected', async () => {
+    localStorage.setItem('radioplan_nameModeWeek', JSON.stringify('fullName'));
+    const restoreWidth = mockCellWidth(800);
+    try {
+      renderBoard({ entities: createSeedWithTrainingModePair() });
+
+      expect(await screen.findByTestId('schedule-toolbar')).toBeInTheDocument();
+      await screen.findByTestId('schedule-shift-shift-ct-qual');
+      await screen.findByTestId('schedule-shift-shift-ct-unqual');
+
+      await new Promise(resolve => setTimeout(resolve, 100));
+
+      // Explicit name modes keep the full-name bars for multi-staff cells.
+      const qualChip = screen.getByTestId('schedule-shift-shift-ct-qual');
+      const unqualChip = screen.getByTestId('schedule-shift-shift-ct-unqual');
+      expect(within(qualChip).queryByText('Dr. Anna Adler')).toBeInTheDocument();
+      expect(within(unqualChip).queryByText('Dr. Ben Braun')).toBeInTheDocument();
+    } finally {
+      restoreWidth();
+      localStorage.removeItem('radioplan_nameModeWeek');
+    }
   });
 
   // ---- 3. Section headers visible ----

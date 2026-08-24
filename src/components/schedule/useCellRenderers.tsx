@@ -825,9 +825,12 @@ export function useCellRenderers(deps: CellRenderersDeps) {
     // Mehrfachbesetzung in breiten Zellen (z. B. Tagesansicht): Wenn genügend
     // horizontaler Platz vorhanden ist, werden die Einträge nebeneinander mit
     // Namen (statt Kürzel-Chips) angezeigt — gemessen an der tatsächlichen
-    // Zellbreite (cellWidth).
+    // Zellbreite (cellWidth). Nur für explizite Namens-Modi (fullName,
+    // lastName, lastNameWithInitial). 'adaptive' behält das Legacy-Verhalten:
+    // Mehrfachbesetzung wird immer als kompakte Kürzel-Chips gerendert, volle
+    // Namen nur bei Einzelbesetzung in breiten Zellen.
     const isSideBySideMultiStaff = (() => {
-        if (isMonthView || isEmbeddedSchedule || isSingleShift || nameMode === 'initials') return false;
+        if (isMonthView || isEmbeddedSchedule || isSingleShift || nameMode === 'initials' || nameMode === 'adaptive') return false;
         const labels = shifts.map((s: any) => {
             const doc = doctorById.get(s.doctor_id) || springerDoctorById.get(s.doctor_id);
             if (!doc) return '';
