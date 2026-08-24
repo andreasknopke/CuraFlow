@@ -3243,6 +3243,7 @@ export default function ScheduleBoard() {
     nameMode: effectiveNameMode,
     isSplitViewEnabled,
     isMonthView,
+    isDayView: viewMode === 'day',
     isEmbeddedSchedule,
     effectiveGridFontSize,
     shiftBoxSize,

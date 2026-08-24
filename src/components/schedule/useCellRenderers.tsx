@@ -42,6 +42,7 @@ export interface CellRenderersDeps {
   nameMode: ScheduleNameMode;
   isSplitViewEnabled: boolean;
   isMonthView: boolean;
+  isDayView: boolean;
   isEmbeddedSchedule: boolean;
   effectiveGridFontSize: number;
   shiftBoxSize: number;
@@ -100,6 +101,7 @@ export function useCellRenderers(deps: CellRenderersDeps) {
     nameMode,
     isSplitViewEnabled,
     isMonthView,
+    isDayView,
     isEmbeddedSchedule,
     effectiveGridFontSize,
     shiftBoxSize,
@@ -150,6 +152,7 @@ export function useCellRenderers(deps: CellRenderersDeps) {
   void nameMode;
   void isSplitViewEnabled;
   void isMonthView;
+  void isDayView;
   void isEmbeddedSchedule;
 
     const renderCrossTenantCell = (workplace: any, dateStr: any) => {
@@ -822,15 +825,18 @@ export function useCellRenderers(deps: CellRenderersDeps) {
     const isSplitModeActive = isEmbeddedSchedule || isSplitViewEnabled;
     const boxSize = shiftBoxSize;
 
-    // Mehrfachbesetzung in breiten Zellen (z. B. Tagesansicht): Wenn genügend
-    // horizontaler Platz vorhanden ist, werden die Einträge nebeneinander mit
-    // Namen (statt Kürzel-Chips) angezeigt — gemessen an der tatsächlichen
-    // Zellbreite (cellWidth). Nur für explizite Namens-Modi (fullName,
-    // lastName, lastNameWithInitial). 'adaptive' behält das Legacy-Verhalten:
-    // Mehrfachbesetzung wird immer als kompakte Kürzel-Chips gerendert, volle
-    // Namen nur bei Einzelbesetzung in breiten Zellen.
+    // Mehrfachbesetzung in breiten Zellen: Wenn genügend horizontaler Platz
+    // vorhanden ist, werden die Einträge nebeneinander mit Namen (statt
+    // Kürzel-Chips) angezeigt — gemessen an der tatsächlichen Zellbreite
+    // (cellWidth).
+    // - Wochenübersicht: 'adaptive' behält das Legacy-Verhalten — Mehrfach-
+    //   besetzung wird immer als kompakte Kürzel-Chips gerendert, volle Namen
+    //   nur bei Einzelbesetzung in breiten Zellen.
+    // - Tagesübersicht: 'adaptive' rendert bei genügend Platz auch Mehrfach-
+    //   besetzung als große Namensbalken nebeneinander.
     const isSideBySideMultiStaff = (() => {
-        if (isMonthView || isEmbeddedSchedule || isSingleShift || nameMode === 'initials' || nameMode === 'adaptive') return false;
+        if (isMonthView || isEmbeddedSchedule || isSingleShift || nameMode === 'initials') return false;
+        if (nameMode === 'adaptive' && !isDayView) return false;
         const labels = shifts.map((s: any) => {
             const doc = doctorById.get(s.doctor_id) || springerDoctorById.get(s.doctor_id);
             if (!doc) return '';

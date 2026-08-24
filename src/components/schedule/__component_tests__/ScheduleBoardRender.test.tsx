@@ -153,6 +153,7 @@ function createSeedEntities() {
  */
 function renderBoard(overrides = {}) {
   const entities = (overrides as any).entities ?? createSeedEntities();
+  const route = (overrides as any).route ?? `/schedule?view=week&date=${FOCUS_DATE}`;
 
   server.use(
     ...createDbHandlers({ entities }),
@@ -168,7 +169,7 @@ function renderBoard(overrides = {}) {
   );
 
   return renderWithProviders(<ScheduleBoard />, {
-    route: `/schedule?view=week&date=${FOCUS_DATE}`,
+    route,
     withAuthProvider: true,
     withToaster: true,
   });
@@ -392,6 +393,33 @@ describe('ScheduleBoard rendering (Pre-PR 3.0B)', () => {
     } finally {
       restoreWidth();
       localStorage.removeItem('radioplan_nameModeWeek');
+    }
+  });
+
+  it('renders full-name bars for multiple staff in the day view in adaptive mode', async () => {
+    // Day view keeps the desired behavior: wide cells render multiple
+    // occupants side-by-side as big full-name bars even in adaptive mode.
+    localStorage.removeItem('radioplan_nameModeDay');
+    const restoreWidth = mockCellWidth(800);
+    try {
+      renderBoard({
+        entities: createSeedWithTrainingModePair(),
+        route: `/schedule?view=day&date=${FOCUS_DATE}`,
+      });
+
+      expect(await screen.findByTestId('schedule-toolbar')).toBeInTheDocument();
+      await screen.findByTestId('schedule-shift-shift-ct-qual');
+      await screen.findByTestId('schedule-shift-shift-ct-unqual');
+
+      await new Promise(resolve => setTimeout(resolve, 100));
+
+      const qualChip = screen.getByTestId('schedule-shift-shift-ct-qual');
+      const unqualChip = screen.getByTestId('schedule-shift-shift-ct-unqual');
+      expect(within(qualChip).queryByText('Dr. Anna Adler')).toBeInTheDocument();
+      expect(within(unqualChip).queryByText('Dr. Ben Braun')).toBeInTheDocument();
+    } finally {
+      restoreWidth();
+      localStorage.removeItem('radioplan_nameModeDay');
     }
   });
 
