@@ -12,7 +12,7 @@ CuraFlow is a production web application for hospital shift scheduling and staff
 
 ```
 src/              → React frontend (TypeScript .ts/.tsx, Vite, TanStack Query, Radix UI, Tailwind CSS)
-server/           → Express backend (JavaScript .js, REST API, JWT auth, mysql2)
+server/           → Express backend (TypeScript .ts, REST API, JWT auth, mysql2, Kysely)
 server/routes/    → Route handlers (auth, schedule, staff, admin, etc.)
 server/utils/     → Shared utilities (crypto, email, realtime, migrations)
 server/migrations/→ SQL migration files
@@ -24,7 +24,7 @@ docs/             → Architecture and feature documentation
 ### Language Boundaries
 
 - **`src/` is TypeScript only.** All new frontend code (components, hooks, utilities, pages, contexts, tests, types) MUST be written in TypeScript (`.ts` / `.tsx`). Never create `.js` or `.jsx` files under `src/`.
-- **`server/` is JavaScript.** The Express backend remains JavaScript. New server code (routes, utilities, migrations, scripts) uses `.js`. Type definitions for server-derived data shapes live in `src/types/`.
+- **`server/` is TypeScript.** The Express backend is TypeScript, compiled with `tsc` to `dist/` and started via `node dist/index.js`. New server code (routes, utilities, migrations, scripts) uses `.ts`. A small amount of legacy `.js` may still exist (`allowJs` is enabled in `server/tsconfig.json`) — do not add new `.js` files. Type definitions for server-derived data shapes live in `src/types/`.
 - **Root config files** (`vite.config.ts`, `tailwind.config.js`, `eslint.config.js`, `postcss.config.js`) follow their respective tooling conventions.
 
 ---
@@ -111,12 +111,13 @@ Strong success criteria let you loop independently. Weak criteria ("make it work
 - Event handlers must use React's synthetic event types: `React.FormEvent`, `React.ChangeEvent<HTMLInputElement>`, `React.MouseEvent<HTMLButtonElement>`, etc.
 - Use `useQuery<T>`, `useMutation<TVariables, TError, TData>` generics on TanStack Query hooks for inferred data types.
 
-### JavaScript / Backend
+### TypeScript / Backend
 
-- The `server/` directory remains JavaScript. Use **ES Modules** (`import`/`export`) — this project uses `"type": "module"`.
+- The `server/` directory is TypeScript. Use **ES Modules** (`import`/`export`) — this project uses `"type": "module"`.
+- Enable **strict mode** (enforced in `server/tsconfig.json`). No `@ts-ignore`, `@ts-expect-error`, or `as any` without a documented reason.
 - Prefer `const` over `let`; never use `var`.
 - Use **async/await** for asynchronous operations — never raw `.then()` chains.
-- Use **JSDoc type annotations** for public API functions in server code where practical.
+- Type public API functions and data shapes explicitly; prefer `unknown` over `any` and narrow explicitly.
 - Handle errors explicitly: always `try/catch` around async operations at API boundaries. Never swallow errors silently.
 - Use **early returns** to reduce nesting.
 - Validate function inputs at the boundary — use Zod schemas for request validation in API routes.
@@ -295,7 +296,7 @@ This application runs in hospital environments. Security failures can have regul
   - `npm run build` succeeds
   - `npm run test:all` passes (unit + component + server tests)
   - `npm run test:e2e` passes (full-stack E2E, requires Docker)
-  - No TypeScript/JSDoc type errors (`npm run typecheck`)
+  - No TypeScript type errors (root `npm run typecheck` and `server/` `npm run typecheck`)
 
 ---
 
@@ -314,7 +315,7 @@ npm run test:all      # Unit + component + server tests must pass
 npm run test:e2e      # E2E tests must pass (requires Docker)
 
 # Backend (from server/ directory)
-node --check index.js # Syntax check
+npm run typecheck     # tsc --noEmit must pass
 ```
 
 If any step fails, fix the issue before considering the task complete.
@@ -325,6 +326,6 @@ If any step fails, fix the issue before considering the task complete.
 
 - ❌ Do not store application state in global variables or module-level singletons (except connection pools).
 - ❌ Do not disable ESLint rules without a comment explaining the specific reason.
-- ❌ Do not use `any`-style loose patterns — use `unknown` with explicit narrowing in TypeScript, or JSDoc type annotations in JavaScript.
+- ❌ Do not use `any`-style loose patterns — use `unknown` with explicit narrowing in TypeScript (both `src/` and `server/`).
 - ❌ Do not create `.js` or `.jsx` files under `src/` — all new frontend code is TypeScript.
 - ❌ Do not generate German-language code (identifiers, comments). All code is in English. German is acceptable only in user-facing UI strings and documentation targeted at end users.
