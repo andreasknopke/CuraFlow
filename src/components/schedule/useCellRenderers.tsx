@@ -846,10 +846,22 @@ export function useCellRenderers(deps: CellRenderersDeps) {
     const wpExcludedQuals = workplace ? getWpExcludedQualIds((workplace).id) : [];
     const hasQualRequirements = wpRequiredQuals.length > 0;
 
+    // Ausbildungsmodus (Tenant-Einstellung `qualification_training_mode`, Default: aktiv):
+    // Bei Mehrfachbesetzung werden die Qualifikations-Warnungen für unqualifizierte
+    // Zusatz-Mitarbeiter ausgeblendet, sobald bereits mindestens ein qualifizierter
+    // Kollege eingeteilt ist. Warnungen erscheinen nur, wenn kein qualifizierter
+    // Mitarbeiter eingeteilt ist oder der Ausbildungsmodus deaktiviert wurde.
+    const trainingModeActive = systemSettings.find(s => s.key === 'qualification_training_mode')?.value !== 'false';
+    const hasQualifiedColleague = hasQualRequirements && shifts.some((s: any) => {
+        const docQuals = getDoctorQualIds(s.doctor_id);
+        return wpRequiredQuals.every((qId: any) => docQuals.includes(qId));
+    });
+    const warnForUnqualifiedOccupancy = !trainingModeActive || !hasQualifiedColleague;
+
     // Multiple occupancy: warn as soon as ANY assigned doctor is unqualified,
     // not only when no assigned doctor is qualified.
     let anyoneUnqualified = false;
-    if (hasQualRequirements && shifts.length > 1) {
+    if (hasQualRequirements && shifts.length > 1 && warnForUnqualifiedOccupancy) {
         anyoneUnqualified = shifts.some((s: any) => {
             const docQuals = getDoctorQualIds(s.doctor_id);
             return !wpRequiredQuals.every((qId: any) => docQuals.includes(qId));

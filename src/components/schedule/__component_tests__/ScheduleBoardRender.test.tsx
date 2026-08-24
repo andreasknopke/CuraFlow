@@ -198,6 +198,56 @@ function createSeedWithQualificationWarning() {
   };
 }
 
+/**
+ * Seed with a qualified + unqualified colleague on the same day/workplace
+ * (Mehrfachbesetzung) so the training-mode suppression of the warning icon
+ * can be tested.
+ *
+ * Workplace "CT" requires "Radiologie" (is_mandatory=true).
+ * doc-1 (Anna Adler) holds "Radiologie", doc-2 (Ben Braun) does not.
+ */
+function createSeedWithTrainingModePair() {
+  return {
+    Doctor: [
+      { id: 'doc-1', name: 'Dr. Anna Adler', initials: 'AA', active: true, role: 'Facharzt', fte: 1.0 },
+      { id: 'doc-2', name: 'Dr. Ben Braun', initials: 'BB', active: true, role: 'Assistenzarzt', fte: 1.0 },
+    ],
+    Workplace: [
+      { id: 'wp-na', name: 'Notaufnahme', category: 'Dienste', order: 1, canWrite: true, active_days: [1, 2, 3, 4, 5] },
+      { id: 'wp-ct', name: 'CT', category: 'Dienste', order: 2, canWrite: true, active_days: [1, 2, 3, 4, 5], allows_multiple: true },
+    ],
+    ShiftEntry: [
+      { id: 'shift-ct-qual', date: FOCUS_DATE, position: 'CT', doctor_id: 'doc-1', start_time: '08:00', end_time: '16:00' },
+      { id: 'shift-ct-unqual', date: FOCUS_DATE, position: 'CT', doctor_id: 'doc-2', start_time: '08:00', end_time: '16:00' },
+    ],
+    WorkplaceTimeslot: [],
+    SystemSetting: [] as Array<{ key: string; value?: string | null }>,
+    StaffingPlanEntry: [],
+    WishRequest: [],
+    TrainingRotation: [],
+    ColorSetting: [
+      { id: 'cs-1', name: 'Facharzt', background_color: '#dbeafe', text_color: '#1e40af' },
+      { id: 'cs-2', name: 'Assistenzarzt', background_color: '#dcfce7', text_color: '#166534' },
+    ],
+    ScheduleNote: [],
+    ScheduleBlock: [],
+    Qualification: [
+      { id: 'qual-rad', name: 'Radiologie', short_label: 'RAD', is_active: true },
+    ],
+    DoctorQualification: [
+      { id: 'dq-1', doctor_id: 'doc-1', qualification_id: 'qual-rad' },
+    ],
+    WorkplaceQualification: [
+      { id: 'wq-1', workplace_id: 'wp-ct', qualification_id: 'qual-rad', is_mandatory: true, is_excluded: false },
+    ],
+    TeamRole: [
+      { id: 'tr-1', name: 'Facharzt', priority: 1 },
+      { id: 'tr-2', name: 'Assistenzarzt', priority: 2 },
+    ],
+    Holiday: [],
+  };
+}
+
 // ---------------------------------------------------------------------------
 // Tests
 // ---------------------------------------------------------------------------
@@ -236,6 +286,41 @@ describe('ScheduleBoard rendering (Pre-PR 3.0B)', () => {
 
     // The CT shift should have a qualification warning because doc-1 lacks "Radiologie"
     expect(await screen.findByTestId('schedule-shift-qualification-warning-shift-ct')).toBeInTheDocument();
+  });
+
+  it('hides qualification warning for unqualified additional staff in training mode when a qualified colleague is assigned', async () => {
+    renderBoard({ entities: createSeedWithTrainingModePair() });
+
+    expect(await screen.findByTestId('schedule-toolbar')).toBeInTheDocument();
+
+    // Training mode is active by default. doc-2 lacks "Radiologie", but doc-1
+    // (qualified) is assigned on the same day/workplace → no warning icons.
+    await waitFor(() => {
+      expect(screen.queryByTestId('schedule-shift-qualification-warning-shift-ct-unqual')).not.toBeInTheDocument();
+      expect(screen.queryByTestId('schedule-shift-qualification-warning-shift-ct-qual')).not.toBeInTheDocument();
+    });
+  });
+
+  it('shows qualification warnings when no qualified colleague is assigned in training mode', async () => {
+    const entities = createSeedWithTrainingModePair();
+    // Neither doctor holds "Radiologie" → no qualified colleague → warn.
+    entities.DoctorQualification = [];
+    renderBoard({ entities });
+
+    expect(await screen.findByTestId('schedule-toolbar')).toBeInTheDocument();
+
+    expect(await screen.findByTestId('schedule-shift-qualification-warning-shift-ct-qual')).toBeInTheDocument();
+    expect(await screen.findByTestId('schedule-shift-qualification-warning-shift-ct-unqual')).toBeInTheDocument();
+  });
+
+  it('shows qualification warning for unqualified additional staff when training mode is disabled', async () => {
+    const entities = createSeedWithTrainingModePair();
+    entities.SystemSetting = [{ key: 'qualification_training_mode', value: 'false' }];
+    renderBoard({ entities });
+
+    expect(await screen.findByTestId('schedule-toolbar')).toBeInTheDocument();
+
+    expect(await screen.findByTestId('schedule-shift-qualification-warning-shift-ct-unqual')).toBeInTheDocument();
   });
 
   // ---- 3. Section headers visible ----
