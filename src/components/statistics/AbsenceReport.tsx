@@ -71,6 +71,17 @@ export default function AbsenceReport({ year, month }: { year: string; month: st
   const yearNum = parseInt(year, 10);
   const monthNum = month === 'all' ? 'all' : parseInt(month, 10);
 
+  // Number of months to normalize averages over:
+  // - specific month selected → 1
+  // - full year, current year → months elapsed so far (Jan=1 … Dec=12)
+  // - full year, past/future year → 12
+  const now = new Date();
+  const numMonths = monthNum !== 'all'
+    ? 1
+    : yearNum === now.getFullYear()
+      ? now.getMonth() + 1
+      : 12;
+
   // Team roles for filtering & sorting
   const { statisticsExcludedRoles, rolePriority } = useTeamRoles();
 
@@ -116,15 +127,16 @@ export default function AbsenceReport({ year, month }: { year: string; month: st
   // ── Aggregation ────────────────────────────────────────────────────────
 
   const stats: AbsenceStats = useMemo(() => {
-    if (isLoading) return { rows: [], tenantAvgSick: 0, tenantAvgTrip: 0, tenantAvgSickNoOutliers: 0, tenantAvgTripNoOutliers: 0, roleAverages: {} };
+    if (isLoading) return { rows: [], tenantAvgSick: 0, tenantAvgTrip: 0, tenantAvgSickNoOutliers: 0, tenantAvgTripNoOutliers: 0, tenantAvgSickPerMonth: 0, tenantAvgTripPerMonth: 0, roleAverages: {} };
     return computeAbsenceStats({
       doctors,
       shifts,
       year: yearNum,
       month: monthNum,
+      numMonths,
       isPublicHoliday,
     });
-  }, [doctors, shifts, yearNum, monthNum, isPublicHoliday, isLoading]);
+  }, [doctors, shifts, yearNum, monthNum, numMonths, isPublicHoliday, isLoading]);
 
   // ── Monthly chart data ─────────────────────────────────────────────────
 
@@ -214,24 +226,24 @@ export default function AbsenceReport({ year, month }: { year: string; month: st
             )}
           </div>
           <div className="p-4 bg-red-50/50 rounded-lg">
-            <div className="text-sm text-red-600/80">Ø Krank / Person</div>
+            <div className="text-sm text-red-600/80">Ø Krank / Person / Monat</div>
             <div className="text-2xl font-bold text-red-900/80">
-              {stats.tenantAvgSick.toFixed(1)}
+              {stats.tenantAvgSickPerMonth.toFixed(1)}
             </div>
             {hasOutliers && stats.tenantAvgSickNoOutliers !== stats.tenantAvgSick && (
               <div className="text-xs text-red-500/70 mt-0.5">
-                ohne Ausreißer: {stats.tenantAvgSickNoOutliers.toFixed(1)}
+                ohne Ausreißer: {(stats.tenantAvgSickNoOutliers / numMonths).toFixed(1)}
               </div>
             )}
           </div>
           <div className="p-4 bg-blue-50/50 rounded-lg">
-            <div className="text-sm text-blue-600/80">Ø Dienstreise / Person</div>
+            <div className="text-sm text-blue-600/80">Ø Dienstreise / Person / Monat</div>
             <div className="text-2xl font-bold text-blue-900/80">
-              {stats.tenantAvgTrip.toFixed(1)}
+              {stats.tenantAvgTripPerMonth.toFixed(1)}
             </div>
             {hasOutliers && stats.tenantAvgTripNoOutliers !== stats.tenantAvgTrip && (
               <div className="text-xs text-blue-500/70 mt-0.5">
-                ohne Ausreißer: {stats.tenantAvgTripNoOutliers.toFixed(1)}
+                ohne Ausreißer: {(stats.tenantAvgTripNoOutliers / numMonths).toFixed(1)}
               </div>
             )}
           </div>

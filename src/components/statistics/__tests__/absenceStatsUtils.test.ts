@@ -88,7 +88,7 @@ describe('computeAbsenceStats', () => {
       makeShift({ id: 's5', doctor_id: 'd1', position: 'Krank', date: '2026-03-08' }), // Sun ✗
     ];
 
-    const stats = computeAbsenceStats({ doctors, shifts, year: 2026, month: 2, isPublicHoliday });
+    const stats = computeAbsenceStats({ doctors, shifts, year: 2026, month: 2, numMonths: 1, isPublicHoliday });
 
     expect(stats.rows).toHaveLength(1);
     expect(stats.rows[0].sickDays).toBe(3);
@@ -105,7 +105,7 @@ describe('computeAbsenceStats', () => {
       makeShift({ id: 's3', doctor_id: 'd1', position: 'Krank', date: '2026-01-01' }), // Thu + holiday ✗
     ];
 
-    const stats = computeAbsenceStats({ doctors, shifts, year: 2026, month: 'all', isPublicHoliday });
+    const stats = computeAbsenceStats({ doctors, shifts, year: 2026, month: 'all', numMonths: 1, isPublicHoliday });
 
     expect(stats.rows[0].sickDays).toBe(1);
   });
@@ -119,7 +119,7 @@ describe('computeAbsenceStats', () => {
       makeShift({ id: 's4', doctor_id: 'd1', position: 'Dienstreise', date: '2026-03-02' }), // Mon ✓
     ];
 
-    const stats = computeAbsenceStats({ doctors, shifts, year: 2026, month: 'all', isPublicHoliday });
+    const stats = computeAbsenceStats({ doctors, shifts, year: 2026, month: 'all', numMonths: 1, isPublicHoliday });
 
     expect(stats.rows[0].businessTripDays).toBe(4);
     expect(stats.rows[0].sickDays).toBe(0);
@@ -134,7 +134,7 @@ describe('computeAbsenceStats', () => {
       makeShift({ id: 's4', doctor_id: 'd1', position: 'Dienstreise', date: '2026-03-07' }), // same day
     ];
 
-    const stats = computeAbsenceStats({ doctors, shifts, year: 2026, month: 2, isPublicHoliday });
+    const stats = computeAbsenceStats({ doctors, shifts, year: 2026, month: 2, numMonths: 1, isPublicHoliday });
 
     expect(stats.rows[0].sickDays).toBe(1);
     expect(stats.rows[0].businessTripDays).toBe(1); // Sat counts for Dienstreise
@@ -148,9 +148,9 @@ describe('computeAbsenceStats', () => {
       makeShift({ id: 's2', doctor_id: 'd1', position: 'Krank', date: '2026-04-02' }), // Apr → outside
     ];
 
-    const febStats = computeAbsenceStats({ doctors, shifts, year: 2026, month: 1, isPublicHoliday }); // Feb
-    const marStats = computeAbsenceStats({ doctors, shifts, year: 2026, month: 2, isPublicHoliday }); // Mar
-    const yearStats = computeAbsenceStats({ doctors, shifts, year: 2026, month: 'all', isPublicHoliday });
+    const febStats = computeAbsenceStats({ doctors, shifts, year: 2026, month: 1, numMonths: 1, isPublicHoliday }); // Feb
+    const marStats = computeAbsenceStats({ doctors, shifts, year: 2026, month: 2, numMonths: 1, isPublicHoliday }); // Mar
+    const yearStats = computeAbsenceStats({ doctors, shifts, year: 2026, month: 'all', numMonths: 1, isPublicHoliday });
 
     expect(febStats.rows[0].sickDays).toBe(0);
     expect(marStats.rows[0].sickDays).toBe(1);
@@ -173,7 +173,7 @@ describe('computeAbsenceStats', () => {
       makeShift({ id: 's6', doctor_id: 'd3', position: 'Krank', date: '2026-03-05' }),
     ];
 
-    const stats = computeAbsenceStats({ doctors, shifts, year: 2026, month: 2, isPublicHoliday });
+    const stats = computeAbsenceStats({ doctors, shifts, year: 2026, month: 2, numMonths: 1, isPublicHoliday });
 
     // Tenant avg: (2 + 0 + 4) / 3 = 2.0
     expect(stats.tenantAvgSick).toBe(2);
@@ -189,6 +189,7 @@ describe('computeAbsenceStats', () => {
       shifts: [makeShift()],
       year: 2026,
       month: 'all',
+      numMonths: 1,
       isPublicHoliday,
     });
 
@@ -205,6 +206,7 @@ describe('computeAbsenceStats', () => {
       shifts: [],
       year: 2026,
       month: 'all',
+      numMonths: 1,
       isPublicHoliday,
     });
 
@@ -222,7 +224,7 @@ describe('computeAbsenceStats', () => {
       makeShift({ id: 's3', doctor_id: 'd1', position: 'Urlaub', date: '2026-03-04' }), // Not counted (only Krank + Dienstreise)
     ];
 
-    const stats = computeAbsenceStats({ doctors, shifts, year: 2026, month: 2, isPublicHoliday });
+    const stats = computeAbsenceStats({ doctors, shifts, year: 2026, month: 2, numMonths: 1, isPublicHoliday });
 
     expect(stats.rows[0].sickDays).toBe(0);
     expect(stats.rows[0].businessTripDays).toBe(0);
@@ -242,7 +244,7 @@ describe('computeAbsenceStats', () => {
       makeShift({ id: 's2', doctor_id: 'd2', position: 'Krank', date: '2026-03-02' }),
     ];
 
-    const stats = computeAbsenceStats({ doctors, shifts, year: 2026, month: 2, isPublicHoliday });
+    const stats = computeAbsenceStats({ doctors, shifts, year: 2026, month: 2, numMonths: 1, isPublicHoliday });
 
     // Both grouped under '(ohne Funktion)' in roleAverages
     const roleAvg = stats.roleAverages['(ohne Funktion)'];
@@ -259,7 +261,7 @@ describe('computeAbsenceStats', () => {
       makeShift({ id: 's3', doctor_id: 'd1', position: 'Dienstreise', date: '2026-03-07' }), // Sat
     ];
 
-    const stats = computeAbsenceStats({ doctors, shifts, year: 2026, month: 2, isPublicHoliday });
+    const stats = computeAbsenceStats({ doctors, shifts, year: 2026, month: 2, numMonths: 1, isPublicHoliday });
 
     expect(stats.rows[0].totalDays).toBe(3);
   });
@@ -279,7 +281,7 @@ describe('computeAbsenceStats', () => {
       makeShift({ id: 's99', doctor_id: 'd2', position: 'Krank', date: '2026-03-02' }),
     ];
 
-    const stats = computeAbsenceStats({ doctors, shifts, year: 2026, month: 2, isPublicHoliday });
+    const stats = computeAbsenceStats({ doctors, shifts, year: 2026, month: 2, numMonths: 1, isPublicHoliday });
 
     const d1 = stats.rows.find((r) => r.doctorId === 'd1')!;
     const d2 = stats.rows.find((r) => r.doctorId === 'd2')!;
@@ -293,7 +295,7 @@ describe('computeAbsenceStats', () => {
       makeShift({ id: 's1', doctor_id: 'd1', position: 'Krank', date: '2026-03-02' }),
     ];
 
-    const stats = computeAbsenceStats({ doctors, shifts, year: 2026, month: 2, isPublicHoliday });
+    const stats = computeAbsenceStats({ doctors, shifts, year: 2026, month: 2, numMonths: 1, isPublicHoliday });
 
     expect(stats.rows[0].isSickOutlier).toBe(false);
     expect(stats.rows[1].isSickOutlier).toBe(false);
@@ -321,7 +323,7 @@ describe('computeAbsenceStats', () => {
       makeShift({ id: 's99', doctor_id: 'd2', position: 'Krank', date: '2026-03-12' }),
     ];
 
-    const stats = computeAbsenceStats({ doctors, shifts, year: 2026, month: 2, isPublicHoliday });
+    const stats = computeAbsenceStats({ doctors, shifts, year: 2026, month: 2, numMonths: 1, isPublicHoliday });
 
     expect(stats.tenantAvgSick).toBeCloseTo(1.833, 2);
     expect(stats.tenantAvgSickNoOutliers).toBeCloseTo(0.2, 2);
@@ -339,10 +341,40 @@ describe('computeAbsenceStats', () => {
       makeShift({ id: 's3', doctor_id: 'd3', position: 'Krank', date: '2026-03-04' }),
     ];
 
-    const stats = computeAbsenceStats({ doctors, shifts, year: 2026, month: 2, isPublicHoliday });
+    const stats = computeAbsenceStats({ doctors, shifts, year: 2026, month: 2, numMonths: 1, isPublicHoliday });
 
     expect(stats.tenantAvgSick).toBe(1);
     expect(stats.tenantAvgSickNoOutliers).toBe(1);
+  });
+
+  it('normalizes per-month averages by numMonths', () => {
+    const doctors = [
+      makeDoctor({ id: 'd1' }), makeDoctor({ id: 'd2' }),
+      makeDoctor({ id: 'd3' }),
+    ];
+    // 3 doctors, each with 2 sick days in March → total = 6, raw avg = 2
+    const shifts = [
+      makeShift({ id: 's1', doctor_id: 'd1', position: 'Krank', date: '2026-03-02' }),
+      makeShift({ id: 's2', doctor_id: 'd1', position: 'Krank', date: '2026-03-03' }),
+      makeShift({ id: 's3', doctor_id: 'd2', position: 'Krank', date: '2026-03-02' }),
+      makeShift({ id: 's4', doctor_id: 'd2', position: 'Krank', date: '2026-03-03' }),
+      makeShift({ id: 's5', doctor_id: 'd3', position: 'Krank', date: '2026-03-02' }),
+      makeShift({ id: 's6', doctor_id: 'd3', position: 'Krank', date: '2026-03-03' }),
+    ];
+
+    // numMonths = 1 → per-month = raw avg
+    const stats1 = computeAbsenceStats({ doctors, shifts, year: 2026, month: 2, numMonths: 1, isPublicHoliday });
+    expect(stats1.tenantAvgSick).toBe(2);
+    expect(stats1.tenantAvgSickPerMonth).toBe(2);
+
+    // numMonths = 6 → per-month = 2/6 ≈ 0.333
+    const stats6 = computeAbsenceStats({ doctors, shifts, year: 2026, month: 2, numMonths: 6, isPublicHoliday });
+    expect(stats6.tenantAvgSick).toBe(2); // raw avg unchanged
+    expect(stats6.tenantAvgSickPerMonth).toBeCloseTo(0.333, 2);
+
+    // numMonths = 12 → per-month = 2/12 ≈ 0.167
+    const stats12 = computeAbsenceStats({ doctors, shifts, year: 2026, month: 2, numMonths: 12, isPublicHoliday });
+    expect(stats12.tenantAvgSickPerMonth).toBeCloseTo(0.167, 2);
   });
 });
 

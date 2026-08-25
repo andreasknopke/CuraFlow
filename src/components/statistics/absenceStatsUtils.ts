@@ -27,10 +27,14 @@ export interface AbsenceRow {
 
 export interface AbsenceStats {
   rows: AbsenceRow[];
+  /** Raw average (total days / number of doctors) — used by deviation badges. */
   tenantAvgSick: number;
   tenantAvgTrip: number;
   tenantAvgSickNoOutliers: number;
   tenantAvgTripNoOutliers: number;
+  /** Average normalized per month (total days / doctors / numMonths) — used by summary cards. */
+  tenantAvgSickPerMonth: number;
+  tenantAvgTripPerMonth: number;
   roleAverages: Record<string, { sick: number; trip: number }>;
 }
 
@@ -39,6 +43,8 @@ export interface AbsenceStatsInput {
   shifts: ShiftEntry[];
   year: number;
   month: number | 'all';
+  /** Number of months to normalize the averages over (e.g. 8 for Jan–Aug, 12 for full year). */
+  numMonths: number;
   /** Returns truthy if the given date (ISO string YYYY-MM-DD) is a public holiday. */
   isPublicHoliday: (dateStr: string) => boolean;
 }
@@ -79,7 +85,7 @@ function isWeekend(dateStr: string): boolean {
  * and Dienstreise (business trip, all calendar days).
  */
 export function computeAbsenceStats(input: AbsenceStatsInput): AbsenceStats {
-  const { doctors, shifts, year, month, isPublicHoliday } = input;
+  const { doctors, shifts, year, month, numMonths, isPublicHoliday } = input;
   const { from, to } = dateRange(year, month);
 
   // Build a map of doctor_id → Doctor for quick lookup
@@ -141,7 +147,7 @@ export function computeAbsenceStats(input: AbsenceStatsInput): AbsenceStats {
     isTripOutlier: tripOutlier !== null && (r.businessTripDays < tripOutlier.lower || r.businessTripDays > tripOutlier.upper),
   }));
 
-  // Averages across all doctors (including zeros)
+  // Raw averages across all doctors (including zeros)
   const tenantAvgSick = rows.length > 0
     ? rows.reduce((sum, r) => sum + r.sickDays, 0) / rows.length
     : 0;
@@ -149,9 +155,13 @@ export function computeAbsenceStats(input: AbsenceStatsInput): AbsenceStats {
     ? rows.reduce((sum, r) => sum + r.businessTripDays, 0) / rows.length
     : 0;
 
-  // Outlier-excluded averages
+  // Outlier-excluded averages (raw)
   const tenantAvgSickNoOutliers = averageWithoutOutliers(sickValues);
   const tenantAvgTripNoOutliers = averageWithoutOutliers(tripValues);
+
+  // Per-month normalized averages (for summary cards)
+  const tenantAvgSickPerMonth = tenantAvgSick / numMonths;
+  const tenantAvgTripPerMonth = tenantAvgTrip / numMonths;
 
   // Averages per role
   const roleBuckets = new Map<string, AbsenceRow[]>();
@@ -170,7 +180,7 @@ export function computeAbsenceStats(input: AbsenceStatsInput): AbsenceStats {
     };
   }
 
-  return { rows, tenantAvgSick, tenantAvgTrip, tenantAvgSickNoOutliers, tenantAvgTripNoOutliers, roleAverages };
+  return { rows, tenantAvgSick, tenantAvgTrip, tenantAvgSickNoOutliers, tenantAvgTripNoOutliers, tenantAvgSickPerMonth, tenantAvgTripPerMonth, roleAverages };
 }
 
 // ── Outlier helpers (IQR method) ──────────────────────────────────────────
@@ -251,8 +261,8 @@ export function computeMonthlyStats(
   }
 
   return Array.from({ length: 12 }, (_, month) => {
-    // Reuse computeAbsenceStats per month
-    const stats = computeAbsenceStats({ doctors, shifts, year, month: month as number, isPublicHoliday });
+    // Reuse computeAbsenceStats per month (each month is exactly 1 month)
+    const stats = computeAbsenceStats({ doctors, shifts, year, month: month as number, numMonths: 1, isPublicHoliday });
     const sickValues = stats.rows.map((r) => r.sickDays);
     const tripValues = stats.rows.map((r) => r.businessTripDays);
 
