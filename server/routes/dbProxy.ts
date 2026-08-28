@@ -32,6 +32,7 @@ import { checkAdminPermission, PermissionKey } from '../utils/permissions.js';
 import crypto from 'crypto';
 import { broadcastPlanUpdate, buildRealtimeScope, isPlanSyncEntity } from '../utils/realtime.js';
 import { COLUMNS_CACHE, clearColumnsCache, ensureColumns, assertValidIdentifier } from '../utils/schema.js';
+import { approvalWriteRequiresPermission } from '../utils/approvalPermission.js';
 import { ensureTenantBaseTables } from '../scripts/seed-runtime-shared.js';
 import {
   isCentralAbsencePosition,
@@ -159,6 +160,9 @@ const TENANT_BASE_TABLES = [
 ];
 const TENANT_BASE_TABLE_SET = new Set(TENANT_BASE_TABLES);
 
+// approvalWriteRequiresPermission lives in utils/approvalPermission.ts (pure,
+// unit-testable without importing this route); re-exported here for callers
+// that imported it from the route.
 export { clearColumnsCache, approvalWriteRequiresPermission };
 
 
@@ -678,13 +682,6 @@ export async function resolveShiftEntryPositionsForGuard(dbPool: any, requestBod
   return positions;
 }
 
-// WishRequest/AbsenceRequest statuses that represent an approval decision.
-// Only writes that promote a record to one of these — or mutate an already
-// decided record — require the approval permission. Creating, editing, or
-// deleting your own *pending* request is a normal user action and must stay
-// open, otherwise no non-admin can submit wishes or absence requests at all.
-const APPROVAL_DECISION_STATUSES = ['approved', 'rejected'];
-
 async function loadStatusForId(dbPool: any, table: any, id: any) {
   if (!id) return null;
   try {
@@ -699,38 +696,7 @@ async function loadStatusForId(dbPool: any, table: any, id: any) {
   }
 }
 
-// Decide whether a WishRequest/AbsenceRequest write is an approval-affecting
-// change that must be gated by can_approve_wishes / can_approve_absence.
-function approvalWriteRequiresPermission({ action, data, existingStatus, noServiceRequiresApproval = true }: any) {
-  const newDataStatus = typeof data?.status === 'string' ? data.status.toLowerCase() : null;
-  if (action === 'create') {
-    // Creating an already-decided record (e.g. directly approved) needs the perm;
-    // a plain pending submission does not.
-    // Exception: if no_service wishes don't require approval, users may create
-    // them with status 'approved' directly (auto-approve).
-    if (!noServiceRequiresApproval && data?.type === 'no_service' && newDataStatus === 'approved') {
-      return false;
-    }
-    return APPROVAL_DECISION_STATUSES.includes(newDataStatus);
-  }
-  if (action === 'update') {
-    // Promoting to a decision, or editing a record that is already decided.
-    if (APPROVAL_DECISION_STATUSES.includes(newDataStatus)) return true;
-    return APPROVAL_DECISION_STATUSES.includes(existingStatus as string);
-  }
-  if (action === 'delete') {
-    // Users may cancel their own pending requests; only decided records are protected.
-    return APPROVAL_DECISION_STATUSES.includes(existingStatus as string);
-  }
-  if (action === 'bulkCreate') {
-    return (Array.isArray(data) ? data : []).some((d: any) =>
-      APPROVAL_DECISION_STATUSES.includes(
-        typeof d?.status === 'string' ? d.status.toLowerCase() : null,
-      ),
-    );
-  }
-  return true;
-}
+// approvalWriteRequiresPermission moved to utils/approvalPermission.ts
 
 // ============ UNIFIED DB PROXY ENDPOINT ============
 router.post('/', async (req: Request, res: Response, next: NextFunction) => {
