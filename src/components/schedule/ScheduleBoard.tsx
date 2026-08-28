@@ -64,6 +64,7 @@ import { useConflictScan } from '@/components/validation/useConflictScan';
 // trackDbChange removed - MySQL mode doesn't use auto-backup
 import { useHolidays } from '@/components/useHolidays';
 import { getAvailabilityBlockingDoctorIdsByDate, getDoctorEffectiveFte, isDoctorAvailable } from './staffingUtils';
+import { sortDoctorsForDisplay } from '@/utils/doctorSorting';
 import { resolveDoctorTargetHoursForWeekdays, resolveDoctorTargetWeeklyHours } from './doctorWorkTime';
 import { getAvailabilityWarnings } from '@/utils/staffingUtils';
 import SectionConfigDialog, { useSectionConfig } from '@/components/settings/SectionConfigDialog';
@@ -565,21 +566,6 @@ export default function ScheduleBoard() {
           updateMe({ schedule_show_time_account: showSidebarTimeAccount }).catch((e) => { console.error("Pref save failed", e); });
       }
   }, [showSidebarTimeAccount, updateMe, user]);
-
-  const sortDoctorsForDisplay = (doctorList: Doctor[] = []): Doctor[] => {
-      if (!sortDoctorsAlphabetically) {
-          return doctorList;
-      }
-
-      return [...doctorList].sort((a, b) => {
-          const nameDiff = (a?.name || '').localeCompare(b?.name || '', 'de', { sensitivity: 'base' });
-          if (nameDiff !== 0) return nameDiff;
-
-          return (a?.initials || '').localeCompare(b?.initials || '', 'de', { sensitivity: 'base' });
-      });
-  };
-
-
 
   const [gridFontSize, setGridFontSize] = useState(() => {
       try {
@@ -2092,7 +2078,8 @@ export default function ScheduleBoard() {
     if (!weekDays.length || !doctors.length) return doctors;
         const checkDate = viewMode === 'month' ? currentDate : weekDays[0];
         return sortDoctorsForDisplay(
-            doctors.filter((doc) => isDoctorAvailable(doc, checkDate, staffingPlanEntries))
+            doctors.filter((doc) => isDoctorAvailable(doc, checkDate, staffingPlanEntries)),
+            sortDoctorsAlphabetically
         );
         }, [currentDate, doctors, sortDoctorsAlphabetically, staffingPlanEntries, viewMode, weekDays]);
 
@@ -2396,7 +2383,8 @@ export default function ScheduleBoard() {
                     // acceptance invalidates the visible-rotations query,
                     // which would otherwise make the employee reappear.
                     !jokerFulfilledCentralIdsByDate.get(dateStr)?.has(String(doctor.central_employee_id || ''))
-                )
+                ),
+                sortDoctorsAlphabetically
             ));
         });
 

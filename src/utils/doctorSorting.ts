@@ -46,3 +46,18 @@ export const sortDoctorsAlphabetically = <T extends DoctorSortable>(doctorList: 
     return (a?.initials || '').localeCompare(b?.initials || '', 'de', { sensitivity: 'base' });
   });
 };
+
+/**
+ * Sorts a doctor list for display, honouring the alphabetical-sort preference.
+ * When disabled, returns the input unchanged. The flag is injected rather than
+ * read from state, so callers keep full control and the function stays pure.
+ */
+export const sortDoctorsForDisplay = <T extends DoctorSortable>(
+  doctorList: T[] = [],
+  alphabetical: boolean,
+): T[] => {
+  if (!alphabetical) {
+    return doctorList;
+  }
+  return sortDoctorsAlphabetically(doctorList);
+};
