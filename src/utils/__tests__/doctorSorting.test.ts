@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { sortDoctorsAlphabetically } from '../doctorSorting';
+import { sortDoctorsAlphabetically, sortDoctorsForDisplay } from '../doctorSorting';
 
 describe('sortDoctorsAlphabetically', () => {
   it('returns a new array without mutating input', () => {
@@ -44,5 +44,35 @@ describe('sortDoctorsAlphabetically', () => {
 
   it('handles undefined input (default parameter)', () => {
     expect(sortDoctorsAlphabetically()).toEqual([]);
+  });
+});
+
+describe('sortDoctorsForDisplay', () => {
+  it('returns the input unchanged when alphabetical sorting is disabled', () => {
+    const doctors = [{ name: 'Zimmermann', initials: 'Z' }, { name: 'Albrecht', initials: 'A' }];
+    const result = sortDoctorsForDisplay(doctors, false);
+    expect(result).toBe(doctors);
+    expect(result.map((d) => d.name)).toEqual(['Zimmermann', 'Albrecht']);
+  });
+
+  it('sorts alphabetically when the flag is enabled', () => {
+    const doctors = [
+      { name: 'Zimmermann', initials: 'Z' },
+      { name: 'Albrecht', initials: 'A' },
+      { name: 'Müller', initials: 'M' },
+    ];
+    const sorted = sortDoctorsForDisplay(doctors, true);
+    expect(sorted.map((d) => d.name)).toEqual(['Albrecht', 'Müller', 'Zimmermann']);
+  });
+
+  it('does not mutate the input when sorting', () => {
+    const doctors = [{ name: 'Zimmermann', initials: 'Z' }, { name: 'Albrecht', initials: 'A' }];
+    sortDoctorsForDisplay(doctors, true);
+    expect(doctors[0].name).toBe('Zimmermann');
+  });
+
+  it('handles undefined input (default parameter)', () => {
+    expect(sortDoctorsForDisplay(undefined, true)).toEqual([]);
+    expect(sortDoctorsForDisplay(undefined, false)).toEqual([]);
   });
 });
