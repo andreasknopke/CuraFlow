@@ -49,6 +49,8 @@ import RotationDemandDialog from './RotationDemandDialog';
 import WorkplaceConfigDialog from '@/components/settings/WorkplaceConfigDialog';
 import { generateSuggestions } from './autoFillEngine';
 import AutoFillSettingsDialog from './AutoFillSettingsDialog';
+import ExportSettingsDialog from './ExportSettingsDialog';
+import { getScheduleExportSettingsFromSettings } from './exportSettings';
 import ColorSettingsDialog, { DEFAULT_COLORS } from '@/components/settings/ColorSettingsDialog';
 import FreeTextCell from './FreeTextCell';
 import { isWishOnDate } from '@/utils/wishRange';
@@ -94,6 +96,7 @@ import {
   buildShiftInterval,
   getExpandedTimeslotRowLabel,
   getRowLabelPresentation,
+  NAME_MODE_OPTIONS,
   buildTimeslotSelectionOption,
   normalizeTimeslotSelection,
   applyTimeslotSelectionToUpdateData,
@@ -315,15 +318,6 @@ interface AugmentedDoctor extends Doctor {
   isAvailable?: boolean;
   availabilityReason?: string;
 }
-
-/** Options shown in the per-view name display selectors. */
-const NAME_MODE_OPTIONS: Array<{ value: ScheduleNameMode; label: string }> = [
-    { value: 'adaptive', label: 'Adaptiv' },
-    { value: 'initials', label: 'Nur Kürzel' },
-    { value: 'fullName', label: 'Volle Namen' },
-    { value: 'lastName', label: 'Nur Nachname' },
-    { value: 'lastNameWithInitial', label: 'Nachname + Vorname (A. Köhler)' },
-];
 
 /**
  * Read a per-view name mode on mount: stored value (JSON) from localStorage,
@@ -2024,12 +2018,17 @@ export default function ScheduleBoard() {
           // Determine date range based on viewMode
           const startDate = weekDays[0];
           const endDate = weekDays[weekDays.length - 1];
-          
+
+          // Tenant-wide export settings (name representation + shift times)
+          // take precedence; the request still passes them explicitly so the
+          // backend honors them per user action.
+          const exportSettings = getScheduleExportSettingsFromSettings(systemSettings as Array<{ key?: string | null; value?: string | null }>);
+
           const data = await api.exportScheduleToExcel(
               format(startDate, 'yyyy-MM-dd'),
               format(endDate, 'yyyy-MM-dd'),
               hiddenRows,
-              effectiveNameMode
+              exportSettings.nameMode
           ) as any;
           
           // Decode base64
@@ -3877,6 +3876,19 @@ export default function ScheduleBoard() {
                 {isExporting ? <Loader2 className="w-4 h-4 animate-spin" /> : <Download className="w-4 h-4" />}
                 <span className="hidden sm:inline ml-1">Export</span>
              </Button>
+              <ExportSettingsDialog
+                  trigger={
+                      <Button
+                          variant="outline"
+                          size="icon"
+                          title="Excel-Export Einstellungen"
+                          className="h-9 w-9"
+                          data-testid="schedule-export-settings"
+                      >
+                          <Settings2 className="h-4 w-4" />
+                      </Button>
+                  }
+              />
               {currentWeekShifts.length > 0 && !isReadOnly && (
                   <Button 
                      variant="ghost" 

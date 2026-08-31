@@ -907,3 +907,12 @@ export const TimeslotSummaryHint = ({ summary, details = [], count = 0 }: { summ
         </TooltipProvider>
     );
 };
+
+/** Options shown in the per-view name display selectors and the Excel export settings dialog. */
+export const NAME_MODE_OPTIONS: ReadonlyArray<{ value: ScheduleNameMode; label: string }> = [
+    { value: 'adaptive', label: 'Adaptiv' },
+    { value: 'initials', label: 'Nur Kürzel' },
+    { value: 'fullName', label: 'Volle Namen' },
+    { value: 'lastName', label: 'Nur Nachname' },
+    { value: 'lastNameWithInitial', label: 'Nachname + Vorname (A. Köhler)' },
+];

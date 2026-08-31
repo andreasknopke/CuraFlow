@@ -4,6 +4,12 @@ import {
   getShiftTimeLabel,
   isScheduleNameMode,
   SCHEDULE_NAME_MODES,
+  SCHEDULE_EXPORT_NAME_MODE_SETTING_KEY,
+  SCHEDULE_EXPORT_INCLUDE_TIMESLOTS_SETTING_KEY,
+  DEFAULT_SCHEDULE_EXPORT_NAME_MODE,
+  DEFAULT_SCHEDULE_EXPORT_INCLUDE_TIMESLOTS,
+  resolveScheduleExportNameMode,
+  resolveScheduleExportIncludeTimeslots,
 } from '../utils/scheduleNameLabels.js';
 
 describe('isScheduleNameMode', () => {
@@ -110,5 +116,37 @@ describe('getShiftTimeLabel', () => {
   it('returns null for a missing timeslot id', () => {
     const shift = { timeslot_id: 'does-not-exist' };
     expect(getShiftTimeLabel(shift, timeslotById, null)).toBeNull();
+  });
+});
+
+describe('tenant-wide Excel export settings helpers', () => {
+  it('exposes the expected SystemSetting keys and defaults', () => {
+    expect(SCHEDULE_EXPORT_NAME_MODE_SETTING_KEY).toBe('excel_export_name_mode');
+    expect(SCHEDULE_EXPORT_INCLUDE_TIMESLOTS_SETTING_KEY).toBe('excel_export_include_timeslots');
+    expect(SCHEDULE_NAME_MODES).toContain(DEFAULT_SCHEDULE_EXPORT_NAME_MODE);
+    expect(DEFAULT_SCHEDULE_EXPORT_NAME_MODE).toBe('initials');
+    expect(DEFAULT_SCHEDULE_EXPORT_INCLUDE_TIMESLOTS).toBe(true);
+  });
+
+  it('resolves valid stored name modes and rejects invalid ones', () => {
+    expect(resolveScheduleExportNameMode('fullName')).toBe('fullName');
+    expect(resolveScheduleExportNameMode('lastNameWithInitial')).toBe('lastNameWithInitial');
+    expect(resolveScheduleExportNameMode(undefined)).toBeNull();
+    expect(resolveScheduleExportNameMode(null)).toBeNull();
+    expect(resolveScheduleExportNameMode('')).toBeNull();
+    expect(resolveScheduleExportNameMode('surname')).toBeNull();
+    expect(resolveScheduleExportNameMode(42)).toBeNull();
+  });
+
+  it('parses include-timeslots flags accepting strings and booleans', () => {
+    expect(resolveScheduleExportIncludeTimeslots('true')).toBe(true);
+    expect(resolveScheduleExportIncludeTimeslots('false')).toBe(false);
+    expect(resolveScheduleExportIncludeTimeslots(true)).toBe(true);
+    expect(resolveScheduleExportIncludeTimeslots(false)).toBe(false);
+    expect(resolveScheduleExportIncludeTimeslots(undefined)).toBeNull();
+    expect(resolveScheduleExportIncludeTimeslots(null)).toBeNull();
+    expect(resolveScheduleExportIncludeTimeslots('')).toBeNull();
+    expect(resolveScheduleExportIncludeTimeslots('yes')).toBeNull();
+    expect(resolveScheduleExportIncludeTimeslots(1)).toBeNull();
   });
 });

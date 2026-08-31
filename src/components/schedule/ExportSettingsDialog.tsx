@@ -1,0 +1,115 @@
+import type { ReactNode } from 'react';
+import {
+    Dialog,
+    DialogContent,
+    DialogHeader,
+    DialogTitle,
+    DialogTrigger,
+} from '@/components/ui/dialog';
+import { Label } from '@/components/ui/label';
+import { Switch } from '@/components/ui/switch';
+import {
+    Select,
+    SelectContent,
+    SelectItem,
+    SelectTrigger,
+    SelectValue,
+} from '@/components/ui/select';
+import { FileSpreadsheet } from 'lucide-react';
+import { db } from '@/api/client';
+import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
+import { NAME_MODE_OPTIONS } from '@/components/schedule/scheduleBoardHelpers';
+import {
+    EXPORT_NAME_MODE_SETTING_KEY,
+    EXPORT_INCLUDE_TIMESLOTS_SETTING_KEY,
+    getScheduleExportSettingsFromSettings,
+} from '@/components/schedule/exportSettings';
+
+interface ExportSettingsDialogProps {
+    trigger: ReactNode;
+}
+
+/**
+ * Tenant-wide settings for the schedule Excel export, configured directly in
+ * the scheduler toolbar (not hidden in the admin area).
+ */
+export default function ExportSettingsDialog({ trigger }: ExportSettingsDialogProps) {
+    const queryClient = useQueryClient();
+
+    const { data: settings = [] } = useQuery({
+        queryKey: ['systemSettings'],
+        queryFn: () => db.SystemSetting.list(),
+        staleTime: 10 * 60 * 1000,
+        refetchOnWindowFocus: false,
+    });
+
+    const updateSettingMutation = useMutation({
+        mutationFn: async ({ key, value }: { key: string; value: string }) => {
+            const existing = (settings as Array<{ key: string; id: string }>).find((s) => s.key === key);
+            if (existing) {
+                return db.SystemSetting.update(existing.id, { value });
+            }
+            return db.SystemSetting.create({ key, value });
+        },
+        onSuccess: () => queryClient.invalidateQueries({ queryKey: ['systemSettings'] }),
+    });
+
+    const { nameMode, includeTimeslots } = getScheduleExportSettingsFromSettings(settings as Array<{ key?: string | null; value?: string | null }>);
+
+    return (
+        <Dialog>
+            <DialogTrigger asChild>
+                {trigger}
+            </DialogTrigger>
+            <DialogContent className="max-w-md">
+                <DialogHeader>
+                    <DialogTitle className="flex items-center gap-2">
+                        <FileSpreadsheet className="w-5 h-5 text-indigo-600" />
+                        Excel-Export Einstellungen
+                    </DialogTitle>
+                </DialogHeader>
+
+                <div className="space-y-5 py-2">
+                    <div className="border p-4 rounded-lg bg-slate-50 space-y-3">
+                        <Label className="text-sm font-semibold text-slate-700">Namensdarstellung</Label>
+                        <p className="text-xs text-slate-500">
+                            Legt fest, wie Mitarbeiternamen im Excel-Export geschrieben werden (gilt mandantenweit).
+                        </p>
+                        <Select
+                            value={nameMode}
+                            onValueChange={(value) => { updateSettingMutation.mutate({ key: EXPORT_NAME_MODE_SETTING_KEY, value }); }}
+                        >
+                            <SelectTrigger className="w-full h-8 bg-white" data-testid="export-name-mode-select">
+                                <SelectValue />
+                            </SelectTrigger>
+                            <SelectContent>
+                                {NAME_MODE_OPTIONS.map((option) => (
+                                    <SelectItem key={option.value} value={option.value}>
+                                        {option.label}
+                                    </SelectItem>
+                                ))}
+                            </SelectContent>
+                        </Select>
+                    </div>
+
+                    <div className="border p-4 rounded-lg bg-slate-50 space-y-3">
+                        <div className="space-y-0.5">
+                            <Label htmlFor="export-include-timeslots" className="text-sm font-semibold text-slate-700">Zeitangaben exportieren</Label>
+                            <p className="text-xs text-slate-500">
+                                Exportiert unter jedem Namen die Dienstzeit (von-bis), so wie im Wochenplan angezeigt.
+                            </p>
+                        </div>
+                        <div className="flex items-center justify-between">
+                            <span className="text-sm text-slate-700">Zeitangaben mit abbilden</span>
+                            <Switch
+                                id="export-include-timeslots"
+                                checked={includeTimeslots}
+                                onCheckedChange={(checked) => { updateSettingMutation.mutate({ key: EXPORT_INCLUDE_TIMESLOTS_SETTING_KEY, value: checked ? 'true' : 'false' }); }}
+                            />
+                        </div>
+                    </div>
+                </div>
+            </DialogContent>
+        </Dialog>
+    );
+}

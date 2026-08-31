@@ -70,6 +70,42 @@ export const getScheduleNameLabel = (doc, mode) => {
 export const isScheduleNameMode = (value) =>
   typeof value === 'string' && SCHEDULE_NAME_MODES.includes(value);
 
+// ── Tenant-wide Excel export settings (SystemSetting keys) ─────────
+
+/** SystemSetting key for the staff-name representation in exports. */
+export const SCHEDULE_EXPORT_NAME_MODE_SETTING_KEY = 'excel_export_name_mode';
+
+/** SystemSetting key for exporting shift times (von-bis) under the name. */
+export const SCHEDULE_EXPORT_INCLUDE_TIMESLOTS_SETTING_KEY = 'excel_export_include_timeslots';
+
+/** Name mode used when no tenant setting (and no request override) exists. */
+export const DEFAULT_SCHEDULE_EXPORT_NAME_MODE = 'initials';
+
+/** True when no tenant setting (and no request override) exists. */
+export const DEFAULT_SCHEDULE_EXPORT_INCLUDE_TIMESLOTS = true;
+
+/**
+ * Validate a stored name-mode SystemSetting value.
+ *
+ * @param {unknown} value Raw `SystemSetting.value` (e.g. "fullName").
+ * @returns {string | null} The valid mode, or null when unset/invalid.
+ */
+export const resolveScheduleExportNameMode = (value) =>
+  isScheduleNameMode(value) ? value : null;
+
+/**
+ * Validate a stored include-timeslots SystemSetting value. The value column
+ * stores booleans as strings ("true"/"false"); raw booleans are accepted too.
+ *
+ * @param {unknown} value
+ * @returns {boolean | null} The parsed flag, or null when unset/invalid.
+ */
+export const resolveScheduleExportIncludeTimeslots = (value) => {
+  if (value === true || value === 'true') return true;
+  if (value === false || value === 'false') return false;
+  return null;
+};
+
 /**
  * Format "HH:MM:SS" / "HH:MM" times as a compact range "HH:MM-HH:MM"
  * (mirrors `formatTimeslotTimeRange` in the frontend).

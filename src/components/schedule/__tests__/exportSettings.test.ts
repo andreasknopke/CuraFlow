@@ -1,0 +1,60 @@
+import { describe, expect, it } from 'vitest';
+import {
+    EXPORT_NAME_MODE_SETTING_KEY,
+    EXPORT_INCLUDE_TIMESLOTS_SETTING_KEY,
+    DEFAULT_EXPORT_NAME_MODE,
+    DEFAULT_EXPORT_INCLUDE_TIMESLOTS,
+    getScheduleExportSettingsFromSettings,
+} from '../exportSettings';
+
+describe('getScheduleExportSettingsFromSettings', () => {
+    it('returns legacy defaults for an empty settings list', () => {
+        expect(getScheduleExportSettingsFromSettings([])).toEqual({
+            nameMode: 'initials',
+            includeTimeslots: true,
+        });
+        expect(getScheduleExportSettingsFromSettings(null)).toEqual({
+            nameMode: DEFAULT_EXPORT_NAME_MODE,
+            includeTimeslots: DEFAULT_EXPORT_INCLUDE_TIMESLOTS,
+        });
+        expect(getScheduleExportSettingsFromSettings(undefined)).toEqual({
+            nameMode: DEFAULT_EXPORT_NAME_MODE,
+            includeTimeslots: DEFAULT_EXPORT_INCLUDE_TIMESLOTS,
+        });
+    });
+
+    it('reads both tenant settings', () => {
+        const settings = [
+            { key: EXPORT_NAME_MODE_SETTING_KEY, value: 'lastNameWithInitial' },
+            { key: EXPORT_INCLUDE_TIMESLOTS_SETTING_KEY, value: 'false' },
+        ];
+        expect(getScheduleExportSettingsFromSettings(settings)).toEqual({
+            nameMode: 'lastNameWithInitial',
+            includeTimeslots: false,
+        });
+    });
+
+    it('keeps the default when the stored name mode is invalid', () => {
+        const settings = [
+            { key: EXPORT_NAME_MODE_SETTING_KEY, value: 'surname' },
+            { key: EXPORT_NAME_MODE_SETTING_KEY, value: '' },
+        ];
+        expect(getScheduleExportSettingsFromSettings(settings).nameMode).toBe('initials');
+    });
+
+    it('keeps the default when the include-timeslots value is invalid', () => {
+        const settings = [{ key: EXPORT_INCLUDE_TIMESLOTS_SETTING_KEY, value: 'maybe' }];
+        expect(getScheduleExportSettingsFromSettings(settings).includeTimeslots).toBe(true);
+    });
+
+    it('ignores unrelated settings', () => {
+        const settings = [
+            { key: 'workplace_categories', value: '[]' },
+            { key: 'excel_export_other', value: 'true' },
+        ];
+        expect(getScheduleExportSettingsFromSettings(settings)).toEqual({
+            nameMode: 'initials',
+            includeTimeslots: true,
+        });
+    });
+});

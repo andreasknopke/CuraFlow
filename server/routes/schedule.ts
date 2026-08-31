@@ -7,7 +7,14 @@ import { authMiddleware } from './auth.js';
 import { format, addDays, parseISO } from 'date-fns';
 import { de } from 'date-fns/locale';
 import { listShiftEntriesWithCentralAbsences } from '../utils/centralAbsences.js';
-import { getScheduleNameLabel, isScheduleNameMode, getShiftTimeLabel } from '../utils/scheduleNameLabels.js';
+import { getScheduleNameLabel, isScheduleNameMode, getShiftTimeLabel,
+  SCHEDULE_EXPORT_NAME_MODE_SETTING_KEY,
+  SCHEDULE_EXPORT_INCLUDE_TIMESLOTS_SETTING_KEY,
+  DEFAULT_SCHEDULE_EXPORT_NAME_MODE,
+  DEFAULT_SCHEDULE_EXPORT_INCLUDE_TIMESLOTS,
+  resolveScheduleExportNameMode,
+  resolveScheduleExportIncludeTimeslots,
+} from '../utils/scheduleNameLabels.js';
 import { buildScheduleSections, parseWorkplaceCategories, calculateScheduleRowHeight, EXPORT_DAY_COLUMN_WIDTH } from '../utils/scheduleExportSections.js';
 
 const router = express.Router();
@@ -112,14 +119,35 @@ router.post('/export', async (req: Request, res: Response, next: NextFunction): 
       return;
     }
 
-    // Which staff-name representation should appear in the exported cells?
-    // Unknown/absent values keep the legacy behavior (Kürzel).
-    const effectiveNameMode = isScheduleNameMode(nameMode) ? String(nameMode) : 'initials';
-
     const start = parseISO(String(startDate));
     const end = parseISO(String(endDate));
     const extReq = req as ExtendedRequest;
     const dbPool = extReq.db || db;
+
+    // Which staff-name representation should appear in the exported cells?
+    // Priority: explicit request override → tenant-wide SystemSetting →
+    // legacy default ("Kürzel").
+    let tenantNameMode: string | null = null;
+    let tenantIncludeTimeslots: boolean = DEFAULT_SCHEDULE_EXPORT_INCLUDE_TIMESLOTS;
+    try {
+      const [settingRows] = await dbPool.execute(
+        `SELECT \`key\`, value FROM SystemSetting WHERE \`key\` IN (?, ?)`,
+        [SCHEDULE_EXPORT_NAME_MODE_SETTING_KEY, SCHEDULE_EXPORT_INCLUDE_TIMESLOTS_SETTING_KEY]
+      ) as [Array<{ key?: string; value?: string | null }>, unknown];
+      for (const row of settingRows) {
+        if (row.key === SCHEDULE_EXPORT_NAME_MODE_SETTING_KEY) {
+          tenantNameMode = resolveScheduleExportNameMode(row.value);
+        } else if (row.key === SCHEDULE_EXPORT_INCLUDE_TIMESLOTS_SETTING_KEY) {
+          const parsed = resolveScheduleExportIncludeTimeslots(row.value);
+          if (parsed !== null) tenantIncludeTimeslots = parsed;
+        }
+      }
+    } catch (e) {
+      // SystemSetting table may not exist in all setups — keep defaults.
+    }
+    const effectiveNameMode = isScheduleNameMode(nameMode)
+      ? String(nameMode)
+      : (tenantNameMode ?? DEFAULT_SCHEDULE_EXPORT_NAME_MODE);
 
     // Fetch all required data from database
     const shiftRows = (extReq.db
@@ -302,14 +330,17 @@ router.post('/export', async (req: Request, res: Response, next: NextFunction): 
 
       if (cellShifts.length === 0) return "";
       // One line per staff member; the shift time (when displayed in the
-      // week plan) is exported on its own line right under the name.
+      // week plan) is exported on its own line right under the name —
+      // only when the tenant-wide export setting enables timeslots.
       const workplace = workplaceByName.get(posName);
       const cellLines: string[] = [];
       for (const s of cellShifts) {
         const doc = doctorRows.find(d => String(d.id) === String(s.doctor_id));
         cellLines.push(doc ? getScheduleNameLabel(doc, effectiveNameMode) : "?");
-        const timeLabel = getShiftTimeLabel(s, timeslotById, workplace);
-        if (timeLabel) cellLines.push(timeLabel);
+        if (tenantIncludeTimeslots) {
+          const timeLabel = getShiftTimeLabel(s, timeslotById, workplace);
+          if (timeLabel) cellLines.push(timeLabel);
+        }
       }
       return cellLines.join("\n");
     };
