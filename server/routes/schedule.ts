@@ -7,13 +7,19 @@ import { authMiddleware } from './auth.js';
 import { format, addDays, parseISO } from 'date-fns';
 import { de } from 'date-fns/locale';
 import { listShiftEntriesWithCentralAbsences } from '../utils/centralAbsences.js';
-import { getScheduleNameLabel, isScheduleNameMode, getShiftTimeLabel,
+import {
+  getScheduleNameLabel,
+  isScheduleNameMode,
+  getShiftTimeLabel,
   SCHEDULE_EXPORT_NAME_MODE_SETTING_KEY,
   SCHEDULE_EXPORT_INCLUDE_TIMESLOTS_SETTING_KEY,
+  SCHEDULE_EXPORT_NAME_LAYOUT_SETTING_KEY,
   DEFAULT_SCHEDULE_EXPORT_NAME_MODE,
   DEFAULT_SCHEDULE_EXPORT_INCLUDE_TIMESLOTS,
+  DEFAULT_SCHEDULE_EXPORT_NAME_LAYOUT,
   resolveScheduleExportNameMode,
   resolveScheduleExportIncludeTimeslots,
+  resolveScheduleExportNameLayout,
 } from '../utils/scheduleNameLabels.js';
 import { buildScheduleSections, parseWorkplaceCategories, calculateScheduleRowHeight, EXPORT_DAY_COLUMN_WIDTH } from '../utils/scheduleExportSections.js';
 
@@ -129,10 +135,11 @@ router.post('/export', async (req: Request, res: Response, next: NextFunction): 
     // legacy default ("Kürzel").
     let tenantNameMode: string | null = null;
     let tenantIncludeTimeslots: boolean = DEFAULT_SCHEDULE_EXPORT_INCLUDE_TIMESLOTS;
+    let tenantNameLayout: string = DEFAULT_SCHEDULE_EXPORT_NAME_LAYOUT;
     try {
       const [settingRows] = await dbPool.execute(
-        `SELECT \`key\`, value FROM SystemSetting WHERE \`key\` IN (?, ?)`,
-        [SCHEDULE_EXPORT_NAME_MODE_SETTING_KEY, SCHEDULE_EXPORT_INCLUDE_TIMESLOTS_SETTING_KEY]
+        `SELECT \`key\`, value FROM SystemSetting WHERE \`key\` IN (?, ?, ?)`,
+        [SCHEDULE_EXPORT_NAME_MODE_SETTING_KEY, SCHEDULE_EXPORT_INCLUDE_TIMESLOTS_SETTING_KEY, SCHEDULE_EXPORT_NAME_LAYOUT_SETTING_KEY]
       ) as [Array<{ key?: string; value?: string | null }>, unknown];
       for (const row of settingRows) {
         if (row.key === SCHEDULE_EXPORT_NAME_MODE_SETTING_KEY) {
@@ -140,6 +147,9 @@ router.post('/export', async (req: Request, res: Response, next: NextFunction): 
         } else if (row.key === SCHEDULE_EXPORT_INCLUDE_TIMESLOTS_SETTING_KEY) {
           const parsed = resolveScheduleExportIncludeTimeslots(row.value);
           if (parsed !== null) tenantIncludeTimeslots = parsed;
+        } else if (row.key === SCHEDULE_EXPORT_NAME_LAYOUT_SETTING_KEY) {
+          const layout = resolveScheduleExportNameLayout(row.value);
+          if (layout !== null) tenantNameLayout = layout;
         }
       }
     } catch (e) {
@@ -329,20 +339,27 @@ router.post('/export', async (req: Request, res: Response, next: NextFunction): 
         .sort((a, b) => (a.order || 0) - (b.order || 0));
 
       if (cellShifts.length === 0) return "";
-      // One line per staff member; the shift time (when displayed in the
-      // week plan) is exported on its own line right under the name —
-      // only when the tenant-wide export setting enables timeslots.
+      // Entry text per staff member: the name, and — when the tenant-wide
+      // export setting enables it — the shift time (von-bis) from the
+      // week plan's timeslot display.
       const workplace = workplaceByName.get(posName);
+      const isInline = tenantNameLayout === 'inline';
       const cellLines: string[] = [];
       for (const s of cellShifts) {
         const doc = doctorRows.find(d => String(d.id) === String(s.doctor_id));
-        cellLines.push(doc ? getScheduleNameLabel(doc, effectiveNameMode) : "?");
-        if (tenantIncludeTimeslots) {
-          const timeLabel = getShiftTimeLabel(s, timeslotById, workplace);
+        const nameLabel = doc ? getScheduleNameLabel(doc, effectiveNameMode) : "?";
+        const timeLabel = tenantIncludeTimeslots ? getShiftTimeLabel(s, timeslotById, workplace) : null;
+        if (isInline) {
+          // "nebeneinander": all staff share one line.
+          cellLines.push(timeLabel ? `${nameLabel} ${timeLabel}` : nameLabel);
+        } else {
+          // "untereinander" (legacy default): name on its own line,
+          // the time below it.
+          cellLines.push(nameLabel);
           if (timeLabel) cellLines.push(timeLabel);
         }
       }
-      return cellLines.join("\n");
+      return cellLines.join(isInline ? ", " : "\n");
     };
 
     // Add Rows for each section

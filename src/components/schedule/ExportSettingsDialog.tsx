@@ -22,6 +22,8 @@ import { NAME_MODE_OPTIONS } from '@/components/schedule/scheduleBoardHelpers';
 import {
     EXPORT_NAME_MODE_SETTING_KEY,
     EXPORT_INCLUDE_TIMESLOTS_SETTING_KEY,
+    EXPORT_NAME_LAYOUT_SETTING_KEY,
+    EXPORT_NAME_LAYOUT_OPTIONS,
     getScheduleExportSettingsFromSettings,
 } from '@/components/schedule/exportSettings';
 
@@ -54,7 +56,7 @@ export default function ExportSettingsDialog({ trigger }: ExportSettingsDialogPr
         onSuccess: () => queryClient.invalidateQueries({ queryKey: ['systemSettings'] }),
     });
 
-    const { nameMode, includeTimeslots } = getScheduleExportSettingsFromSettings(settings as Array<{ key?: string | null; value?: string | null }>);
+    const { nameMode, includeTimeslots, nameLayout } = getScheduleExportSettingsFromSettings(settings);
 
     return (
         <Dialog>
@@ -84,6 +86,30 @@ export default function ExportSettingsDialog({ trigger }: ExportSettingsDialogPr
                             </SelectTrigger>
                             <SelectContent>
                                 {NAME_MODE_OPTIONS.map((option) => (
+                                    <SelectItem key={option.value} value={option.value}>
+                                        {option.label}
+                                    </SelectItem>
+                                ))}
+                            </SelectContent>
+                        </Select>
+                    </div>
+
+                    <div className="border p-4 rounded-lg bg-slate-50 space-y-3">
+                        <div className="space-y-0.5">
+                            <Label htmlFor="export-name-layout" className="text-sm font-semibold text-slate-700">Anordnung bei mehreren Mitarbeitern</Label>
+                            <p className="text-xs text-slate-500">
+                                Legt fest, ob mehrere Mitarbeiter pro Zelle unter- oder nebeneinander geschrieben werden.
+                            </p>
+                        </div>
+                        <Select
+                            value={nameLayout}
+                            onValueChange={(value) => { updateSettingMutation.mutate({ key: EXPORT_NAME_LAYOUT_SETTING_KEY, value }); }}
+                        >
+                            <SelectTrigger id="export-name-layout" className="w-full h-8 bg-white" data-testid="export-name-layout-select">
+                                <SelectValue />
+                            </SelectTrigger>
+                            <SelectContent>
+                                {EXPORT_NAME_LAYOUT_OPTIONS.map((option) => (
                                     <SelectItem key={option.value} value={option.value}>
                                         {option.label}
                                     </SelectItem>

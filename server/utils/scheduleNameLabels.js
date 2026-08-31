@@ -78,8 +78,17 @@ export const SCHEDULE_EXPORT_NAME_MODE_SETTING_KEY = 'excel_export_name_mode';
 /** SystemSetting key for exporting shift times (von-bis) under the name. */
 export const SCHEDULE_EXPORT_INCLUDE_TIMESLOTS_SETTING_KEY = 'excel_export_include_timeslots';
 
+/** SystemSetting key for the multi-staff cell layout (stacked vs inline). */
+export const SCHEDULE_EXPORT_NAME_LAYOUT_SETTING_KEY = 'excel_export_name_layout';
+
+/** Valid multi-staff cell layouts — must match `exportSettings.ts`. */
+export const SCHEDULE_EXPORT_NAME_LAYOUTS = ['stacked', 'inline'];
+
 /** Name mode used when no tenant setting (and no request override) exists. */
 export const DEFAULT_SCHEDULE_EXPORT_NAME_MODE = 'initials';
+
+/** Cell layout used when no tenant setting exists yet (legacy: stacked). */
+export const DEFAULT_SCHEDULE_EXPORT_NAME_LAYOUT = 'stacked';
 
 /** True when no tenant setting (and no request override) exists. */
 export const DEFAULT_SCHEDULE_EXPORT_INCLUDE_TIMESLOTS = true;
@@ -105,6 +114,15 @@ export const resolveScheduleExportIncludeTimeslots = (value) => {
   if (value === false || value === 'false') return false;
   return null;
 };
+
+/**
+ * Validate a stored name-layout SystemSetting value.
+ *
+ * @param {unknown} value Raw `SystemSetting.value` (e.g. "inline").
+ * @returns {string | null} The valid layout, or null when unset/invalid.
+ */
+export const resolveScheduleExportNameLayout = (value) =>
+  typeof value === 'string' && SCHEDULE_EXPORT_NAME_LAYOUTS.includes(value) ? value : null;
 
 /**
  * Format "HH:MM:SS" / "HH:MM" times as a compact range "HH:MM-HH:MM"

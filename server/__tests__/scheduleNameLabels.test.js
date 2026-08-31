@@ -6,10 +6,13 @@ import {
   SCHEDULE_NAME_MODES,
   SCHEDULE_EXPORT_NAME_MODE_SETTING_KEY,
   SCHEDULE_EXPORT_INCLUDE_TIMESLOTS_SETTING_KEY,
+  SCHEDULE_EXPORT_NAME_LAYOUT_SETTING_KEY,
   DEFAULT_SCHEDULE_EXPORT_NAME_MODE,
   DEFAULT_SCHEDULE_EXPORT_INCLUDE_TIMESLOTS,
+  DEFAULT_SCHEDULE_EXPORT_NAME_LAYOUT,
   resolveScheduleExportNameMode,
   resolveScheduleExportIncludeTimeslots,
+  resolveScheduleExportNameLayout,
 } from '../utils/scheduleNameLabels.js';
 
 describe('isScheduleNameMode', () => {
@@ -123,9 +126,11 @@ describe('tenant-wide Excel export settings helpers', () => {
   it('exposes the expected SystemSetting keys and defaults', () => {
     expect(SCHEDULE_EXPORT_NAME_MODE_SETTING_KEY).toBe('excel_export_name_mode');
     expect(SCHEDULE_EXPORT_INCLUDE_TIMESLOTS_SETTING_KEY).toBe('excel_export_include_timeslots');
+    expect(SCHEDULE_EXPORT_NAME_LAYOUT_SETTING_KEY).toBe('excel_export_name_layout');
     expect(SCHEDULE_NAME_MODES).toContain(DEFAULT_SCHEDULE_EXPORT_NAME_MODE);
     expect(DEFAULT_SCHEDULE_EXPORT_NAME_MODE).toBe('initials');
     expect(DEFAULT_SCHEDULE_EXPORT_INCLUDE_TIMESLOTS).toBe(true);
+    expect(DEFAULT_SCHEDULE_EXPORT_NAME_LAYOUT).toBe('stacked');
   });
 
   it('resolves valid stored name modes and rejects invalid ones', () => {
@@ -148,5 +153,15 @@ describe('tenant-wide Excel export settings helpers', () => {
     expect(resolveScheduleExportIncludeTimeslots('')).toBeNull();
     expect(resolveScheduleExportIncludeTimeslots('yes')).toBeNull();
     expect(resolveScheduleExportIncludeTimeslots(1)).toBeNull();
+  });
+
+  it('resolves valid name layouts and rejects invalid ones', () => {
+    expect(resolveScheduleExportNameLayout('stacked')).toBe('stacked');
+    expect(resolveScheduleExportNameLayout('inline')).toBe('inline');
+    expect(resolveScheduleExportNameLayout(undefined)).toBeNull();
+    expect(resolveScheduleExportNameLayout(null)).toBeNull();
+    expect(resolveScheduleExportNameLayout('')).toBeNull();
+    expect(resolveScheduleExportNameLayout('diagonal')).toBeNull();
+    expect(resolveScheduleExportNameLayout(7)).toBeNull();
   });
 });
