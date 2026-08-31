@@ -106,4 +106,51 @@ describe('fetchTisowareAbsences — lookback window', () => {
     const peekCount = sqlCalls().filter((s) => s.includes('TOP 1')).length;
     expect(peekCount).toBe(1);
   });
+
+  it('paginates with OFFSET/FETCH so an employee with more rows than the page size is fully retrieved', async () => {
+    // Default PAGE_SIZE is 500. Simulate a single employee with 1095 rows
+    // (e.g. a 3-year loan = 3×365 "nicht verfügbar" days): page 1 returns a
+    // full 500, page 2 returns 500, page 3 returns the remaining 95.
+    const total = 1095;
+    let served = 0;
+    runQuery.mockImplementation(async (sql) => {
+      if (sql.includes('TOP 1')) {
+        return { rows: [{ ABWDATE: '20260101' }], columns: [], rowCount: 1 };
+      }
+      const remaining = total - served;
+      const take = Math.min(500, remaining);
+      const rows = Array.from({ length: take }, (_, k) => ({
+        PSNR: '1',
+        ABWDATE: String(20260101 - (served + k)),
+        LOANR: '530',
+      }));
+      served += take;
+      return { rows, columns: [], rowCount: take };
+    });
+
+    const result = await fetchTisowareAbsences(['1'], undefined, undefined, 3);
+
+    // All 1095 rows retrieved across 3 pages.
+    expect(result.length).toBe(1095);
+
+    const dataQueries = sqlCalls().filter((s) => s.includes('ABWKAL.*'));
+    expect(dataQueries.length).toBe(3);
+    expect(dataQueries[0]).toMatch(/OFFSET 0 ROWS FETCH NEXT 500 ROWS ONLY/);
+    expect(dataQueries[1]).toMatch(/OFFSET 500 ROWS FETCH NEXT 500 ROWS ONLY/);
+    expect(dataQueries[2]).toMatch(/OFFSET 1000 ROWS FETCH NEXT 500 ROWS ONLY/);
+  });
+
+  it('orders newest-first so current absences are retained even if an outer cap truncates', async () => {
+    runQuery.mockImplementation(async (sql) => {
+      if (sql.includes('TOP 1')) {
+        return { rows: [{ ABWDATE: '20260101' }], columns: [], rowCount: 1 };
+      }
+      return { rows: [], columns: [], rowCount: 0 };
+    });
+
+    await fetchTisowareAbsences(['1'], undefined, undefined, 3);
+
+    const dataQuery = sqlCalls().find((s) => s.includes('ABWKAL.*'));
+    expect(dataQuery).toMatch(/ORDER BY \[ABWDATE\] DESC, PSNR/);
+  });
 });

@@ -602,6 +602,26 @@ function resolveLookbackYears(): number {
 const DEFAULT_LOOKBACK_YEARS = resolveLookbackYears();
 
 /**
+ * Page size for OFFSET/FETCH pagination of ABWKAL fetches.
+ *
+ * A single employee can legitimately exceed the proxy/driver row cap even
+ * inside the lookback window — e.g. an employee loaned to another facility for
+ * 3 years has ~3×365 "nicht verfügbar" rows. Pagination guarantees we retrieve
+ * every row in the window in small chunks, regardless of how many one employee
+ * has. Must stay below the ODBC/proxy row cap (observed: 1000).
+ *
+ * Override via env `TISOWARE_PAGE_SIZE`.
+ */
+function resolvePageSize(): number {
+  const raw = process.env.TISOWARE_PAGE_SIZE;
+  if (raw === undefined || raw.trim() === '') return 500;
+  const parsed = Number.parseInt(raw, 10);
+  return Number.isFinite(parsed) && parsed > 0 && parsed <= 1000 ? parsed : 500;
+}
+
+const PAGE_SIZE = resolvePageSize();
+
+/**
  * Compute a YYYYMMDD integer cutoff `years` years before today.
  * Matches the int YYYYMMDD format of the ABWKAL date columns.
  */
@@ -694,27 +714,35 @@ export async function fetchTisowareAbsences(
       // set small so the proxy/driver row cap never drops current absences.
       sql += ` AND [${dateCol}] >= ${cutoff}`;
     }
-    sql += ' ORDER BY PSNR';
+    // Newest-first: even if an outer cap ever truncates, the most recent
+    // (current) absences are the ones retained. PSNR is the tiebreaker so
+    // OFFSET/FETCH pagination is deterministic.
+    sql += dateCol ? ` ORDER BY [${dateCol}] DESC, PSNR` : ' ORDER BY PSNR';
 
-    const result = await queryTisoware(sql);
-    const rawRows = result.rows || [];
+    // Paginate with OFFSET/FETCH so a single employee with more rows than the
+    // proxy/driver cap (e.g. a 3-year loan = ~1095 rows) is fully retrieved.
+    let offset = 0;
+    for (;;) {
+      const pagedSql = `${sql} OFFSET ${offset} ROWS FETCH NEXT ${PAGE_SIZE} ROWS ONLY`;
+      const result = await queryTisoware(pagedSql);
+      const rawRows = result.rows || [];
 
-    // PHP proxy caps at 5000 rows — warn if we hit that limit
-    if (rawRows.length === 5000) {
-      console.warn(`[Tisoware import] fetchTisowareAbsences: WARNING batch ${Math.floor(i / BATCH_SIZE) + 1} returned exactly 5000 rows — may be truncated by PHP proxy! Consider reducing BATCH_SIZE further.`);
+      // Discover date column names from the first non-empty batch
+      if (!fromCol && rawRows.length > 0) {
+        const keys = Object.keys(rawRows[0] || {});
+        const discovered = discoverAbwkalDateColumns(keys);
+        fromCol = discovered.fromCol;
+        toCol = discovered.toCol;
+      }
+
+      // Normalize this page
+      const normalized = normalizeAbwkalRows(rawRows, fromCol, toCol);
+      allRows = allRows.concat(normalized);
+
+      // A short page means we reached the end of this batch's rows.
+      if (rawRows.length < PAGE_SIZE) break;
+      offset += PAGE_SIZE;
     }
-
-    // Discover date column names from the first non-empty batch
-    if (!fromCol && rawRows.length > 0) {
-      const keys = Object.keys(rawRows[0] || {});
-      const discovered = discoverAbwkalDateColumns(keys);
-      fromCol = discovered.fromCol;
-      toCol = discovered.toCol;
-    }
-
-    // Normalize this batch
-    const normalized = normalizeAbwkalRows(rawRows, fromCol, toCol);
-    allRows = allRows.concat(normalized);
   }
 
   if (allRows.length === 0 && unique.length > 0) {
