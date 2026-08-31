@@ -347,7 +347,11 @@ router.post('/export', async (req: Request, res: Response, next: NextFunction): 
       const cellLines: string[] = [];
       for (const s of cellShifts) {
         const doc = doctorRows.find(d => String(d.id) === String(s.doctor_id));
-        const nameLabel = doc ? getScheduleNameLabel(doc, effectiveNameMode) : "?";
+        // Shifts whose staff record no longer exists (deleted doctor / orphaned
+        // doctor_id) are skipped entirely — mirroring the schedule board, which
+        // renders nothing for an unresolvable staff instead of a placeholder.
+        if (!doc) continue;
+        const nameLabel = getScheduleNameLabel(doc, effectiveNameMode);
         const timeLabel = tenantIncludeTimeslots ? getShiftTimeLabel(s, timeslotById, workplace) : null;
         if (isInline) {
           // "nebeneinander": all staff share one line.
