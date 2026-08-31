@@ -582,6 +582,67 @@ function normalizeAbwkalRows(rows: Record<string, unknown>[], fromCol: string | 
 }
 
 /**
+ * Default lookback window (in years) for absence imports.
+ *
+ * Long-tenure employees with long illness histories can accumulate more ABWKAL
+ * rows than the PHP proxy / ODBC driver row cap allows. Because the fetch query
+ * has no date filter, the cap silently drops the most recent (current) rows —
+ * exactly the data that matters for current scheduling. Restricting the import
+ * to the last N years keeps each result set well below the cap.
+ *
+ * Override via env `TISOWARE_LOOKBACK_YEARS` (0 = no window / import all history).
+ */
+function resolveLookbackYears(): number {
+  const raw = process.env.TISOWARE_LOOKBACK_YEARS;
+  if (raw === undefined || raw.trim() === '') return 3;
+  const parsed = Number.parseInt(raw, 10);
+  return Number.isFinite(parsed) && parsed >= 0 ? parsed : 3;
+}
+
+const DEFAULT_LOOKBACK_YEARS = resolveLookbackYears();
+
+/**
+ * Compute a YYYYMMDD integer cutoff `years` years before today.
+ * Matches the int YYYYMMDD format of the ABWKAL date columns.
+ */
+function computeLookbackCutoff(years: number): number {
+  const now = new Date();
+  const cutoff = new Date(now);
+  cutoff.setFullYear(now.getFullYear() - years);
+  return cutoff.getFullYear() * 10000 + (cutoff.getMonth() + 1) * 100 + cutoff.getDate();
+}
+
+// Cache the discovered ABWKAL date column across calls. fetchTisowareAbsences is
+// invoked once per employee during preview/execute, so without this cache a large
+// import would fire one discovery query per employee.
+let cachedAbwkalDateCol: string | null | undefined;
+
+/**
+ * Discover the ABWKAL date column name once (cheap TOP 1 peek), then cache it.
+ * Returns null if the column cannot be determined.
+ */
+async function resolveAbwkalDateColumn(): Promise<string | null> {
+  if (cachedAbwkalDateCol !== undefined) return cachedAbwkalDateCol;
+  try {
+    // Discover from any ABWKAL row (not tied to a specific PSNR, so an employee
+    // with zero absences does not defeat discovery).
+    const peek = await queryTisoware(`SELECT TOP 1 * FROM dbo.ABWKAL`);
+    const keys = peek.rows && peek.rows.length > 0 ? Object.keys(peek.rows[0]) : [];
+    cachedAbwkalDateCol = discoverAbwkalDateColumns(keys).fromCol;
+  } catch {
+    cachedAbwkalDateCol = null;
+  }
+  return cachedAbwkalDateCol;
+}
+
+/**
+ * Reset the cached ABWKAL date column. Exposed for tests only.
+ */
+export function resetAbwkalDateColumnCache(): void {
+  cachedAbwkalDateCol = undefined;
+}
+
+/**
  * Fetch absence entries from Tisoware ABWKAL for a list of PSNR (integer) values.
  * ABWKAL links to PERSTAMM via PSNR, not PSPERSNR.
  *
@@ -591,9 +652,17 @@ function normalizeAbwkalRows(rows: Record<string, unknown>[], fromCol: string | 
  * @param {(string|number)[]} psnrList - PERSTAMM.PSNR values to fetch absences for
  * @param {string} [dateFrom] - Optional start date (YYYYMMDD) — applied client-side after fetch
  * @param {string} [dateTo] - Optional end date (YYYYMMDD) — applied client-side after fetch
+ * @param {number} [lookbackYears=3] - SQL-side lookback window in years. The cutoff is
+ *   pushed into the WHERE clause so the result set stays small and current rows are
+ *   never dropped by the proxy/driver row cap. Pass 0 to disable.
  * @returns {Promise<Array>} ABWKAL rows with normalized ABWDATVON/ABWDATBIS properties
  */
-export async function fetchTisowareAbsences(psnrList: (string | number)[], dateFrom?: string, dateTo?: string): Promise<Record<string, unknown>[]> {
+export async function fetchTisowareAbsences(
+  psnrList: (string | number)[],
+  dateFrom?: string,
+  dateTo?: string,
+  lookbackYears: number = DEFAULT_LOOKBACK_YEARS,
+): Promise<Record<string, unknown>[]> {
   const unique = [...new Set(psnrList.map((p: string | number) => String(p || '').trim()).filter(Boolean))];
   if (unique.length === 0) return [];
 
@@ -603,11 +672,29 @@ export async function fetchTisowareAbsences(psnrList: (string | number)[], dateF
   let fromCol: string | null = null;
   let toCol: string | null = null;
 
+  // Discover the date column name once (cached) so the lookback window can be
+  // pushed into the SQL WHERE clause. Without this, the cap would silently drop
+  // the most recent rows for long-tenure employees.
+  let dateCol: string | null = null;
+  if (lookbackYears > 0) {
+    dateCol = await resolveAbwkalDateColumn();
+    if (!dateCol) {
+      console.warn('[Tisoware import] fetchTisowareAbsences: could not discover ABWKAL date column — lookback window not applied to SQL (falling back to client-side filter only).');
+    }
+  }
+  const cutoff = lookbackYears > 0 && dateCol ? computeLookbackCutoff(lookbackYears) : null;
+
   for (let i = 0; i < unique.length; i += BATCH_SIZE) {
     const batch = unique.slice(i, i + BATCH_SIZE);
     const inClause = batch.join(','); // PSNR is numeric, no quoting needed
 
-    const sql = `SELECT ABWKAL.* FROM dbo.ABWKAL WHERE PSNR IN (${inClause}) ORDER BY PSNR`;
+    let sql = `SELECT ABWKAL.* FROM dbo.ABWKAL WHERE PSNR IN (${inClause})`;
+    if (cutoff !== null && dateCol) {
+      // Date column is int YYYYMMDD; cutoff is the same format. Keeps the result
+      // set small so the proxy/driver row cap never drops current absences.
+      sql += ` AND [${dateCol}] >= ${cutoff}`;
+    }
+    sql += ' ORDER BY PSNR';
 
     const result = await queryTisoware(sql);
     const rawRows = result.rows || [];
