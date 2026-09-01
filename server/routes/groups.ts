@@ -350,7 +350,7 @@ router.get('/visible-shifts', async (req: Request, res: Response) => {
     const ctx = await loadCtx(req, res);
     if (!ctx) return;
 
-    const activeTenantId = await resolveTenantIdFromToken(db, String(String(String(req.headers['x-db-token'] || '') || '') || ''));
+    const activeTenantId = await resolveTenantIdFromToken(db, req.headers['x-db-token'] as string | undefined);
     if (!activeTenantId) {
       // No tenant context → nothing to show. This is not an error: pool view works
       // only when a tenant is active in the switcher.
@@ -483,7 +483,7 @@ router.get('/central-absences', async (req: Request, res: Response) => {
     const ctx = await loadCtx(req, res);
     if (!ctx) return;
 
-    const activeTenantId = await resolveTenantIdFromToken(db, String(String(String(req.headers['x-db-token'] || '') || '') || ''));
+    const activeTenantId = await resolveTenantIdFromToken(db, req.headers['x-db-token'] as string | undefined);
     if (!activeTenantId) {
       console.log('[central-absences] NO ACTIVE TENANT');
       return res.json({ absences: [] });
@@ -723,7 +723,7 @@ router.get('/central-wishes', async (req: Request, res: Response) => {
     const ctx = await loadCtx(req, res);
     if (!ctx) return;
 
-    const activeTenantId = await resolveTenantIdFromToken(db, String(String(String(req.headers['x-db-token'] || '') || '') || ''));
+    const activeTenantId = await resolveTenantIdFromToken(db, req.headers['x-db-token'] as string | undefined);
     if (!activeTenantId) return res.json({ wishes: [] });
 
     const accessibleGroupIds = await loadVisibleGroupIdsForTenant(db, ctx, activeTenantId);
@@ -913,7 +913,7 @@ router.post('/central-wishes', async (req: Request, res: Response) => {
     // source_tenant_id: stamp with the caller's active tenant so we can trace
     // where a wish originated, mirroring CentralAbsenceEntry usage.
     if (!row.source_tenant_id) {
-      const activeTenantId = await resolveTenantIdFromToken(db, String(String(String(req.headers['x-db-token'] || '') || '') || ''));
+      const activeTenantId = await resolveTenantIdFromToken(db, req.headers['x-db-token'] as string | undefined);
       if (activeTenantId) row.source_tenant_id = String(activeTenantId);
     }
 
