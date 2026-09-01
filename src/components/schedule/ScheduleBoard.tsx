@@ -72,7 +72,7 @@ import MobileScheduleView from './MobileScheduleView';
 import { useIsMobile } from '../hooks/useIsMobile';
 import { useTeamRoles } from '@/components/settings/TeamRoleSettings';
 import { getWorkplaceCategoriesFromSettings, getWorkplaceCategoryNames, workplaceAllowsMultiple } from '@/utils/workplaceCategoryUtils';
-import { isNonWorkingShiftPosition, isUnavailableShiftPosition } from '@/utils/shiftPositionUtils';
+import { isNonWorkingShiftPosition } from '@/utils/shiftPositionUtils';
 import { applyAlwaysVisibleRowsToSections, parseAlwaysVisibleRows, ALWAYS_VISIBLE_ROWS_KEY } from '@/components/schedule/sectionVisibility';
 import { createScheduleShiftLookup, getShiftsForScheduleCell } from '@/components/schedule/scheduleShiftLookup';
 import { buildInitialCustomTimeslotEndMinutesByOption, buildInitialCustomTimeslotStartMinutesByOption, getDefaultCustomTimeslotEndMinutes, normalizeCustomTimeslotEndMinutes, normalizeCustomTimeslotStartMinutes } from '@/components/schedule/timeslotSelectionUtils';
@@ -1827,54 +1827,26 @@ export default function ScheduleBoard() {
       const result = validate(doctorId, dateStr, newPosition, { excludeShiftId });
       const doctor = doctors.find((d) => d.id === doctorId);
 
-      // Prüfen, ob ein Rotationskonflikt vorliegt
-      const isRotationConflict = result.blockers.some(
-          (b) => typeof b === 'string' && b.includes('Rotation')
+      // Prüfen, ob ein Rotationskonflikt vorliegt (strukturierte Verdict-Facetten,
+      // kein Parsen der deutschen Meldungstexte mehr)
+      const isRotationConflict = result.violations.some(
+          (v) => v.ruleId === 'service_rotation_conflict' && v.severity === 'blocker'
       );
 
-      // Ausbildungsmodus: Wenn der Arzt die Pflicht-Qualifikation des Ziel-Arbeitsplatzes
-      // nicht erfüllt, aber bereits ein qualifizierter Kollege am selben Tag eingeteilt ist,
-      // fordert der Override-Dialog eine explizite Bestätigung (Checkbox), dass der
-      // unqualifizierte Mitarbeiter die Ausbildung vom Kollegen übernimmt.
-      const hasQualificationBlocker = result.blockers.some(
-          (b) => typeof b === 'string' && b.includes('Fehlende Pflicht-Qualifikation')
-      );
-      let trainingSupervisor: string | undefined;
-      if (hasQualificationBlocker) {
-          const targetWorkplace = workplaces.find((w: any) => w.name === newPosition);
-          const requiredQualIds = targetWorkplace ? getWpRequiredQualIds((targetWorkplace as any).id) : [];
-          if (requiredQualIds.length > 0) {
-              const supervisorShift = currentWeekShifts.find(
-                  (s: any) =>
-                      s.position === newPosition &&
-                      String(s.date).slice(0, 10) === dateStr &&
-                      s.doctor_id !== doctorId &&
-                      s.id !== excludeShiftId &&
-                      requiredQualIds.every((qid: string) => getDoctorQualIds(s.doctor_id).includes(qid))
-              );
-              if (supervisorShift) {
-                  trainingSupervisor = doctors.find((d) => d.id === supervisorShift.doctor_id)?.name;
-              }
-          }
-      }
-      
+      // Ausbildungsmodus: Der Verdict nennt den qualifizierten Kollegen direkt,
+      // wenn eine Pflicht-Qualifikation fehlt, aber Ausbildung möglich ist.
+      const trainingSupervisor = result.supervisorOverride?.supervisorName;
+
       // Bei Blockern: Override-Dialog anzeigen
       if (result.blockers.length > 0) {
-          // 'Nicht verfügbar'-Abwesenheit am Zieltag? Dann bietet der Dialog an,
-          // den Eintrag beim Override gleich zu entfernen (Workaround für
-          // variable Teilzeit: Mitarbeiter wird trotzdem flexibel eingesetzt).
-          const unavailableShift = currentWeekShifts.find(
-              (s: any) =>
-                  s.doctor_id === doctorId &&
-                  String(s.date).slice(0, 10) === dateStr &&
-                  isUnavailableShiftPosition(s.position)
-          );
-          const hasUnavailableConflict = !!unavailableShift;
+          // 'Nicht verfügbar'-Abwesenheit am Zieltag? Der Verdict bietet den
+          // entfernbaren Eintrag an (Workaround für variable Teilzeit).
+          const removableAbsence = result.removableAbsence;
 
           // Bei Rotationskonflikt: onProceed so wrappen, dass die Rotation vorher entfernt wird
           const wrappedOnConfirm = async (removeUnavailable?: boolean) => {
-              if (removeUnavailable && unavailableShift) {
-                  await deleteShiftMutation.mutateAsync(unavailableShift.id);
+              if (removeUnavailable && removableAbsence) {
+                  await deleteShiftMutation.mutateAsync(removableAbsence.shiftId);
               }
               if (isRotationConflict && onProceed) {
                   const rotationPositions = new Set(
@@ -1901,7 +1873,7 @@ export default function ScheduleBoard() {
               doctorName: doctor?.name,
               date: dateStr,
               position: newPosition,
-              unavailableConflict: hasUnavailableConflict,
+              unavailableConflict: !!removableAbsence,
               trainingSupervisor,
               onConfirm: wrappedOnConfirm as any
           });
@@ -1954,7 +1926,9 @@ export default function ScheduleBoard() {
   // Wrapper für Limit-Prüfung (jetzt nur Warnung)
   const checkLimits = (doctorId: string, dateStr: string, position: string): string | null => {
       const result = validate(doctorId, dateStr, position, {});
-      const limitWarnings = result.warnings.filter((w: any) => w.includes('Dienstlimit'));
+      const limitWarnings = result.violations
+          .filter((v) => v.ruleId === 'service_limits' && v.severity === 'warning')
+          .map((v) => v.message);
       return limitWarnings.length > 0 ? limitWarnings.join('\n') : null;
   };
 
@@ -1971,9 +1945,9 @@ export default function ScheduleBoard() {
 
       // Staffing-Warnungen prüfen
       const result = validate(doctorId, dateStr, position, {});
-      const staffingWarnings = result.warnings.filter((w: any) =>
-          w.includes('Mindestbesetzung') || w.includes('anwesend')
-      );
+      const staffingWarnings = result.violations
+          .filter((v) => v.ruleId === 'staffing_minimums' && v.severity === 'warning')
+          .map((v) => v.message);
 
       if (shiftsToDelete.length === 0 && staffingWarnings.length === 0) {
           return false; // Kein Konflikt

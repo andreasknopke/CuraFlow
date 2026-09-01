@@ -6,12 +6,49 @@ import { getAutoFreiDate } from '@/utils/autoFrei';
 import { categoryAllowsMultiple, getWorkplaceCategoriesFromSettings, workplaceAllowsMultiple } from '@/utils/workplaceCategoryUtils';
 import { computeVacationBalance } from '@/components/vacation/vacationBalance';
 import { RULES } from './rules';
-import type { RuleContext } from './rules';
+import type { RuleContext, RuleViolation } from './rules';
+import { isUnavailableShiftPosition } from '@/utils/shiftPositionUtils';
+import {
+    parseAbsenceBlockingRules,
+    parseServiceLimits,
+    parseStaffingMinimums,
+} from './placement/placementSettings';
 
 // ── Types ──────────────────────────────────────────────────────────────────
 
+/**
+ * A qualified colleague is already assigned to the same workplace/day, so an
+ * otherwise-unqualified placement is allowed under training mode. The override
+ * dialog names this colleague so the user confirms the supervision explicitly.
+ */
+export interface SupervisorOverride {
+    supervisorDoctorId: string;
+    supervisorName?: string;
+}
+
+/**
+ * A blocking "Nicht verfügbar" absence on the target day that the user may
+ * remove to proceed with the placement.
+ */
+export interface RemovableAbsence {
+    shiftId: string;
+    position: string;
+}
+
+/**
+ * Structured result of a placement validation.
+ *
+ * `violations` is the authoritative, machine-readable verdict (ruleId + shiftIds).
+ * `blockers`/`warnings` are derived string views kept for the override dialog and
+ * existing call sites — they are computed from `violations`, never authored separately.
+ * `supervisorOverride`/`removableAbsence` are decision facets so call sites no longer
+ * parse German message text or re-derive the blocking shift themselves.
+ */
 export interface ValidationResult {
     canProceed: boolean;
+    violations: RuleViolation[];
+    supervisorOverride?: SupervisorOverride;
+    removableAbsence?: RemovableAbsence;
     blockers: string[];
     warnings: string[];
 }
@@ -140,50 +177,15 @@ export class ShiftValidator {
     }
 
     _parseAbsenceRules(): Record<string, boolean> {
-        // "Nicht verfügbar" blockiert wie "Frei" (Blocker, per Override überschreibbar).
-        // Fehlende Keys in gespeicherten Settings erben den Default, damit
-        // Altdaten ohne den Key nicht unbeabsichtigt freigeschaltet bleiben.
-        const defaults: Record<string, boolean> = {
-            "Urlaub": true, "Schichturlaub": true, "Krank": true, "Frei": true, "Dienstreise": false, "Nicht verfügbar": true
-        };
-        const setting = this.systemSettings.find(s => s.key === 'absence_blocking_rules');
-        if (!setting) return defaults;
-        try {
-            return { ...defaults, ...JSON.parse(setting.value || '{}') };
-        } catch {
-            return defaults;
-        }
+        return parseAbsenceBlockingRules(this.systemSettings);
     }
 
     _parseLimits(): { foreground: number; background: number; weekend: number } {
-        const get = (key: string, def: string): number => parseInt(this.systemSettings.find(s => s.key === key)?.value || def);
-        return {
-            foreground: get('limit_fore_services', '4'),
-            background: get('limit_back_services', '12'),
-            weekend: get('limit_weekend_services', '1')
-        };
+        return parseServiceLimits(this.systemSettings);
     }
 
     _parseStaffingMinimums(): Array<{ qualificationId: string; qualificationName?: string; min: number }> {
-        // Neues qualifikationsbasiertes Format
-        const raw = this.systemSettings.find(s => s.key === 'availability_thresholds')?.value;
-        if (raw) {
-            try { return JSON.parse(raw); } catch { /* fall through */ }
-        }
-        // Migration: alte Schlüssel
-        const get = (key: string, def: string | null): number => parseInt(this.systemSettings.find(s => s.key === key)?.value || def || '0');
-        const oldSpec = get('min_present_specialists', null);
-        const oldAsst = get('min_present_assistants', null);
-        const migrated: Array<{ qualificationId: string; qualificationName?: string; min: number }> = [];
-        if (oldSpec !== 0) {
-            const faId = Object.values(this.qualificationMap).find(q => q.name === 'Facharzt')?.id;
-            if (faId) migrated.push({ qualificationId: String(faId), qualificationName: 'Facharzt', min: oldSpec });
-        }
-        if (oldAsst !== 0) {
-            const aaId = Object.values(this.qualificationMap).find(q => q.name === 'Assistenzarzt')?.id;
-            if (aaId) migrated.push({ qualificationId: String(aaId), qualificationName: 'Assistenzarzt', min: oldAsst });
-        }
-        return migrated;
+        return parseStaffingMinimums(this.systemSettings, this.qualificationMap);
     }
 
     _getDoctorFte(doctorId: string, date: Date): number {
@@ -208,26 +210,34 @@ export class ShiftValidator {
     /**
      * Hauptvalidierungsmethode — iteriert über alle registrierten Regeln.
      * Neue Regeln im RULES-Array werden automatisch berücksichtigt.
-     * @returns {{ canProceed: boolean, blockers: string[], warnings: string[] }}
+     *
+     * @param options.ruleProfile Optional map ruleId → enabled. When provided,
+     *   only rules explicitly enabled in the profile run. Used by reduced
+     *   consumers (e.g. the auto-fill engine) that intentionally apply a subset
+     *   of the full rule set. Undefined = run every registered rule.
      */
-    validate(doctorId: string, dateStr: string, position: string, options: { excludeShiftId?: string | null; silent?: boolean; skipLimits?: boolean; timeslotId?: string | null } = {}): ValidationResult {
+    validate(doctorId: string, dateStr: string, position: string, options: { excludeShiftId?: string | null; silent?: boolean; skipLimits?: boolean; timeslotId?: string | null; ruleProfile?: Record<string, boolean> } = {}): ValidationResult {
         const { 
             excludeShiftId = null,
             skipLimits = false,
             timeslotId = null,
+            ruleProfile,
         } = options;
-
-        const result: ValidationResult = {
-            canProceed: true,
-            blockers: [],
-            warnings: []
-        };
 
         const doctor = this.doctors.find(d => d.id === doctorId);
         if (!doctor) {
-            result.blockers.push('Person nicht gefunden');
-            result.canProceed = false;
-            return result;
+            const missing: RuleViolation = {
+                ruleId: 'doctor_not_found',
+                severity: 'blocker',
+                message: 'Person nicht gefunden',
+                shiftIds: [],
+            };
+            return {
+                canProceed: false,
+                violations: [missing],
+                blockers: [missing.message],
+                warnings: [],
+            };
         }
 
         // Build the rule context once
@@ -241,121 +251,91 @@ export class ShiftValidator {
             validator: this,
         };
 
-        // Iterate over all registered rules in order
+        // Iterate over all registered rules in order, collecting structured violations
+        const violations: RuleViolation[] = [];
         for (const rule of RULES) {
+            if (ruleProfile && !ruleProfile[rule.id]) continue;
             if (!rule.applies(ctx)) continue;
 
-            const violations = rule.check(ctx);
-            if (!violations || violations.length === 0) continue;
-
-            for (const violation of violations) {
-                if (violation.severity === 'blocker') {
-                    result.blockers.push(violation.message);
-                    result.canProceed = false;
-                } else {
-                    result.warnings.push(violation.message);
-                }
-            }
+            const ruleViolations = rule.check(ctx);
+            if (!ruleViolations || ruleViolations.length === 0) continue;
+            violations.push(...ruleViolations);
         }
 
-        return result;
+        const blockers = violations.filter(v => v.severity === 'blocker').map(v => v.message);
+        const warnings = violations.filter(v => v.severity === 'warning').map(v => v.message);
+
+        return {
+            canProceed: blockers.length === 0,
+            violations,
+            blockers,
+            warnings,
+            supervisorOverride: this._deriveSupervisorOverride(violations, doctorId, dateStr, position, excludeShiftId),
+            removableAbsence: this._deriveRemovableAbsence(blockers.length, doctorId, dateStr, excludeShiftId),
+        };
     }
 
     /**
-     * Prüft Qualifikationsanforderungen eines Arbeitsplatzes gegen Mitarbeiter-Qualifikationen
-     * Pflicht-Qualifikationen → Blocker (override-fähig)
-     * Sollte-Qualifikationen → Bevorzugung (nur für Priorisierung)
-     * Sollte-nicht-Qualifikationen → Warnung (override-fähig)
-     * Nicht-Qualifikationen → harter Blocker
-     * 
-     * Ausbildungsmodus: Bei Mehrfachbesetzung werden die Checks ausgesetzt,
-     * wenn bereits mind. 1 qualifizierter Mitarbeiter eingeteilt ist.
+     * When a mandatory-qualification blocker is present but a qualified colleague
+     * is already assigned to the same workplace/day, training mode allows the
+     * placement under supervision. Names that colleague so the override dialog can
+     * ask for explicit confirmation — replacing the old inline re-derivation in
+     * ScheduleBoard that parsed the German blocker text.
      */
-    _checkQualificationRequirements(doctorId: string, position: string, dateStr: string, excludeShiftId: string | null): CheckResult {
+    private _deriveSupervisorOverride(
+        violations: RuleViolation[],
+        doctorId: string,
+        dateStr: string,
+        position: string,
+        excludeShiftId: string | null,
+    ): SupervisorOverride | undefined {
+        const hasQualBlocker = violations.some(
+            v => v.ruleId === 'qualification_requirements' && v.severity === 'blocker',
+        );
+        if (!hasQualBlocker || !dateStr) return undefined;
+
         const workplace = this.workplaces.find(w => w.name === position);
-        if (!workplace) return {};
-
+        if (!workplace) return undefined;
         const wpQuals = this.wpQualsByWorkplace[workplace.id] || [];
-        if (wpQuals.length === 0) return {};
+        const mandatoryQualIds = wpQuals
+            .filter(wq => wq.is_mandatory && !wq.is_excluded)
+            .map(wq => wq.qualification_id);
+        if (mandatoryQualIds.length === 0) return undefined;
 
-        const docQualIds = this.getDoctorQualIds(doctorId);
+        const supervisorShift = this.shifts.find(s =>
+            s.position === position &&
+            s.date === dateStr &&
+            s.doctor_id !== doctorId &&
+            s.id !== excludeShiftId &&
+            mandatoryQualIds.every(qid => this.getDoctorQualIds(s.doctor_id || '').includes(qid)),
+        );
+        if (!supervisorShift) return undefined;
 
-        // Nicht-Qualifikationen: Mitarbeiter darf KEINE der ausgeschlossenen Qualifikationen haben
-        // Dies ist ein harter Blocker (kein Override möglich)
-        const excludedQuals = wpQuals.filter(wq => !wq.is_mandatory && wq.is_excluded);
-        if (excludedQuals.length > 0) {
-            const violatedExclusions = excludedQuals.filter(wq => docQualIds.includes(wq.qualification_id));
-            if (violatedExclusions.length > 0) {
-                const names = violatedExclusions
-                    .map(wq => this.qualificationMap[wq.qualification_id]?.name || '?')
-                    .join(', ');
-                return { blocker: `Ausgeschlossen: Mitarbeiter hat Ausschlusskriterium „${names}" – darf hier nicht eingeteilt werden.` };
-            }
-        }
+        const supervisorName = this.doctors.find(d => d.id === supervisorShift.doctor_id)?.name;
+        return { supervisorDoctorId: supervisorShift.doctor_id || '', supervisorName };
+    }
 
-        // Sollte-nicht-Qualifikationen: Mitarbeiter hat eine Qualifikation, die hier unerwünscht ist
-        const discouragedQuals = wpQuals.filter(wq => wq.is_mandatory && wq.is_excluded);
-        const violatedDiscouraged = discouragedQuals.filter(wq => docQualIds.includes(wq.qualification_id));
-
-        const mandatoryQuals = wpQuals.filter(wq => wq.is_mandatory && !wq.is_excluded);
-        const preferredQuals = wpQuals.filter(wq => !wq.is_mandatory && !wq.is_excluded);
-
-        // Mehrfachbesetzung / Ausbildungsmodus:
-        // Nur bei Arbeitsplätzen die Mehrfachbesetzung erlauben (nicht bei Single-Slot,
-        // da dort der neue Eintrag den bestehenden ersetzt)
-        const allowsMultiple = this._workplaceAllowsMultiple(workplace);
-        if (dateStr && allowsMultiple) {
-            const otherAssignments = this.shifts.filter(s =>
-                s.position === position &&
-                s.date === dateStr &&
-                s.doctor_id !== doctorId &&
-                s.id !== excludeShiftId
-            );
-
-            if (otherAssignments.length > 0) {
-                // Prüfe ob mindestens ein bereits eingeteilter Kollege alle Pflicht-Qualifikationen hat
-                const allRequiredQualIds = [...mandatoryQuals.map(wq => wq.qualification_id), ...preferredQuals.map(wq => wq.qualification_id)];
-                const hasQualifiedColleague = otherAssignments.some(s => {
-                    const colleagueQuals = this.getDoctorQualIds(s.doctor_id || '');
-                    return allRequiredQualIds.every(qid => colleagueQuals.includes(qid));
-                });
-
-                if (hasQualifiedColleague) {
-                    return {};
-                }
-            }
-        }
-
-        // Pflicht-Qualifikationen prüfen
-        const missingMandatory = mandatoryQuals.filter(wq => !docQualIds.includes(wq.qualification_id));
-        if (missingMandatory.length > 0) {
-            const names = missingMandatory
-                .map(wq => this.qualificationMap[wq.qualification_id]?.name || '?')
-                .join(', ');
-            return { blocker: `Fehlende Pflicht-Qualifikation: ${names}` };
-        }
-
-        // Sollte-nicht-Qualifikationen: Warnung wenn Mitarbeiter unerwünschte Qualifikation hat
-        if (violatedDiscouraged.length > 0) {
-            const names = violatedDiscouraged
-                .map(wq => this.qualificationMap[wq.qualification_id]?.name || '?')
-                .join(', ');
-            return { warning: `Sollte nicht: Mitarbeiter hat Qualifikation „${names}" – nur zuweisen wenn kein anderer verfügbar.` };
-        }
-
-        // Sollte-Qualifikationen: Warnung wenn Arzt die bevorzugte Qualifikation NICHT hat
-        // (Fallback: nur zuweisen wenn kein qualifizierter Arzt verfügbar)
-        if (preferredQuals.length > 0) {
-            const missingPreferred = preferredQuals.filter(wq => !docQualIds.includes(wq.qualification_id));
-            if (missingPreferred.length > 0) {
-                const names = missingPreferred
-                    .map(wq => this.qualificationMap[wq.qualification_id]?.name || '?')
-                    .join(', ');
-                return { warning: `Fehlende Sollte-Qualifikation: ${names} – nur zuweisen wenn kein qualifizierter Arzt verfügbar.` };
-            }
-        }
-
-        return {};
+    /**
+     * When placement is blocked and the doctor has a "Nicht verfügbar" absence on
+     * the target day, surface that shift so the override dialog can offer to remove
+     * it — replacing the old inline `currentWeekShifts.find(isUnavailableShiftPosition)`
+     * lookups in ScheduleBoard and useDragHandlers.
+     */
+    private _deriveRemovableAbsence(
+        blockerCount: number,
+        doctorId: string,
+        dateStr: string,
+        excludeShiftId: string | null,
+    ): RemovableAbsence | undefined {
+        if (blockerCount === 0) return undefined;
+        const unavailableShift = this.shifts.find(s =>
+            s.doctor_id === doctorId &&
+            String(s.date).slice(0, 10) === dateStr &&
+            s.id !== excludeShiftId &&
+            isUnavailableShiftPosition(s.position),
+        );
+        if (!unavailableShift) return undefined;
+        return { shiftId: unavailableShift.id, position: unavailableShift.position };
     }
 
     /**
