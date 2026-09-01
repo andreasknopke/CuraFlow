@@ -177,18 +177,9 @@ export function requireGroupWriteAccess(ctx: UserGroupContext | null, groupId: n
   }
 }
 
-/**
- * Resolve the db_tokens.id (VARCHAR(36) UUID) for a given raw token string.
- * Returns null when the token is absent or unknown.
- */
-export async function resolveTenantIdFromToken(masterDb: Pool, dbToken: string | null | undefined): Promise<string | null> {
-  if (!dbToken) return null;
-  const [rows] = await masterDb.execute<RowDataPacket[]>(
-    'SELECT id FROM db_tokens WHERE token = ? LIMIT 1',
-    [dbToken]
-  );
-  return rows.length > 0 ? String(rows[0].id) : null;
-}
+// Canonical implementation lives in tenantAccess.ts; re-exported here so the
+// many existing `from './tenantGroups.js'` imports keep working without drift.
+export { resolveTenantIdFromToken } from './tenantAccess.js';
 
 /**
  * Compute the set of group ids whose pool shifts the user may see while
