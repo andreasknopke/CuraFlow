@@ -7,6 +7,7 @@ import { db } from '../index.js';
 import { broadcastUserEvent, buildRealtimeScope, registerRealtimeClient } from '../utils/realtime.js';
 import { getEmailProviderInfo, sendEmail } from '../utils/email.js';
 import { loadUserGroupContext, listUserGroups } from '../utils/tenantGroups.js';
+import { parseAllowedTenants } from '../utils/tenantAccess.js';
 import { requirePermission, isSuperAdmin, loadPermissions, clampPermissionsToGranter, ALL_PERMISSIONS_TRUE } from '../utils/permissions.js';
 
 const router = express.Router();
@@ -76,29 +77,14 @@ function parseTenantSlug(allowedTenants: unknown): string {
   return allowedTenants.toString().toLowerCase().replace(/[^a-z0-9]/g, '-').slice(0, 40);
 }
 
-function parseTenantList(allowedTenants: unknown): string[] | null {
-  if (!allowedTenants) return null;
-
-  try {
-    const parsed = typeof allowedTenants === 'string' ? JSON.parse(allowedTenants) : allowedTenants;
-    if (Array.isArray(parsed) && parsed.length > 0) {
-      return parsed;
-    }
-  } catch (error) {
-    return null;
-  }
-
-  return null;
-}
-
 function usersShareTenantAccess(firstAllowedTenants: unknown, secondAllowedTenants: unknown): boolean {
-  const first = parseTenantList(firstAllowedTenants);
-  const second = parseTenantList(secondAllowedTenants);
+  const first = parseAllowedTenants(firstAllowedTenants);
+  const second = parseAllowedTenants(secondAllowedTenants);
 
-  if (!first || first.length === 0) return true;
-  if (!second || second.length === 0) return true;
+  // Full access (null/empty allow-list) shares access with everyone.
+  if (first.fullAccess || second.fullAccess) return true;
 
-  return first.some((tenantId) => second.includes(tenantId));
+  return first.tenantIds.some((tenantId) => second.tenantIds.includes(tenantId));
 }
 
 function buildCoworkRoomName(tenantSlug: string): string {
@@ -777,38 +763,29 @@ router.get('/my-tenants', authMiddleware, async (req: Request, res: Response, ne
     }
     
     const allowedTenants = userRows[0].allowed_tenants;
-    let allowedTenantList: string[] | null = null;
-    
-    // Parse allowed_tenants (could be JSON string, array, or null)
-    if (allowedTenants) {
-      allowedTenantList = typeof allowedTenants === 'string' 
-        ? JSON.parse(allowedTenants) 
-        : allowedTenants as string[];
-    }
-    
+    const { fullAccess, tenantIds } = parseAllowedTenants(allowedTenants);
+
     // Get all db_tokens
     const [tokenRows] = await db.execute(`
       SELECT id, name, host, db_name, description, is_active
       FROM db_tokens
       ORDER BY name ASC
     `) as [Record<string, unknown>[], unknown];
-    
-    // Filter tokens based on user's allowed_tenants
-    let filteredTokens = tokenRows;
-    
-    // If allowedTenantList is null or empty, user has access to all tenants
-    if (allowedTenantList && allowedTenantList.length > 0) {
-      filteredTokens = tokenRows.filter(token => (allowedTenantList as string[]).includes(token.id as string));
-    }
-    
+
+    // Filter tokens based on user's allowed_tenants.
+    // Full access (null/empty allow-list) sees every tenant.
+    const filteredTokens = fullAccess
+      ? tokenRows
+      : tokenRows.filter(token => tenantIds.includes(token.id as string));
+
     // Convert is_active from MySQL tinyint to proper boolean
     const tokens = filteredTokens.map(row => ({
       ...row,
       is_active: Boolean(row.is_active)
     }));
-    
+
     res.json({
-      hasFullAccess: !allowedTenantList || allowedTenantList.length === 0,
+      hasFullAccess: fullAccess,
       tenants: tokens
     });
   } catch (error) {
@@ -859,19 +836,13 @@ router.post('/activate-tenant/:tokenId', authMiddleware, async (req: Request, re
     }
 
     const allowedTenants = userRows[0].allowed_tenants;
-    let allowedTenantList: string[] | null = null;
-    if (allowedTenants) {
-      allowedTenantList = typeof allowedTenants === 'string'
-        ? JSON.parse(allowedTenants)
-        : allowedTenants as string[];
-    }
+    const { fullAccess, tenantIds } = parseAllowedTenants(allowedTenants);
 
-    // If user has restricted access, verify this tenant is allowed
-    if (allowedTenantList && allowedTenantList.length > 0) {
-      if (!allowedTenantList.includes(tokenId as string)) {
-        res.status(403).json({ error: 'Kein Zugriff auf diesen Mandanten' });
-        return;
-      }
+    // If user has restricted access, verify this tenant is allowed.
+    // Fail-closed: a corrupt allow-list denies rather than 500.
+    if (!fullAccess && !tenantIds.includes(tokenId as string)) {
+      res.status(403).json({ error: 'Kein Zugriff auf diesen Mandanten' });
+      return;
     }
 
     // Find the token

@@ -14,6 +14,7 @@ import { checkAndSendWishReminders } from '../utils/wishReminder.js';
 import { runTenantMigrations } from '../utils/tenantMigrations.js';
 import { resolveMasterDbConfig } from '../utils/mysqlConfig.js';
 import { ensureTenantBaseTables } from '../scripts/seed-runtime-shared.js';
+import { parseAllowedTenants } from '../utils/tenantAccess.js';
 
 interface CuraRequest extends Request {
   db: Pool;
@@ -430,18 +431,12 @@ router.get('/users', async (req: Request, res: Response, next: NextFunction) => 
       return res.json(rows);
     }
 
-    // Filter in JS to safely handle JSON column variations (string vs. array, NULL, empty array)
+    // Filter in JS to safely handle JSON column variations (string vs. array,
+    // NULL, empty array). The rule lives in parseAllowedTenants: null/''/[] ⇒
+    // full access (always included), malformed/non-array ⇒ deny.
     const filtered = rows.filter((u: RowDataPacket) => {
-      const raw = u.allowed_tenants;
-      if (raw === null || raw === undefined || raw === '') return true; // full access
-      let parsed = raw;
-      if (typeof raw === 'string') {
-        try { parsed = JSON.parse(raw); } catch (e) { return false; }
-      }
-      if (!Array.isArray(parsed)) return false;
-      if (parsed.length === 0) return true; // empty array = full access
-      // Compare as strings to be tolerant of numeric/string IDs
-      return parsed.map(String).includes(String(tenantId));
+      const { fullAccess, tenantIds } = parseAllowedTenants(u.allowed_tenants);
+      return fullAccess || tenantIds.includes(String(tenantId));
     });
 
     res.json(filtered);
@@ -1058,25 +1053,19 @@ router.get('/db-tokens', async (req: Request, res: Response, next: NextFunction)
     // Get the requesting admin's allowed_tenants
     const [adminRows] = await db.execute('SELECT allowed_tenants FROM app_users WHERE id = ?', [(req as unknown as CuraRequest).user?.sub || '']) as [RowDataPacket[], unknown];
     const adminTenants = adminRows[0]?.allowed_tenants;
-    
-    // Parse admin tenants (could be JSON string, array, or null)
-    let adminTenantList = null;
-    if (adminTenants) {
-      adminTenantList = typeof adminTenants === 'string' ? JSON.parse(adminTenants) : adminTenants;
-    }
-    
+    const { fullAccess: adminFullAccess, tenantIds: adminTenantIds } = parseAllowedTenants(adminTenants);
+
     const [rows] = await db.execute(`
       SELECT id, name, host, db_name, description, is_active, created_by, created_date, updated_date
       FROM db_tokens
       ORDER BY name ASC
     `) as [RowDataPacket[], unknown];
-    
-    // Filter tokens based on admin's allowed_tenants
-    // If adminTenantList is null or empty, admin has access to all tenants
-    let filteredRows = rows;
-    if (adminTenantList && adminTenantList.length > 0) {
-      filteredRows = rows.filter((token: RowDataPacket) => adminTenantList.includes(token.id));
-    }
+
+    // Filter tokens based on admin's allowed_tenants.
+    // Full access (null/empty allow-list) sees every tenant.
+    const filteredRows = adminFullAccess
+      ? rows
+      : rows.filter((token: RowDataPacket) => adminTenantIds.includes(token.id as string));
     
     // Convert is_active from MySQL tinyint to proper boolean
     const tokens = filteredRows.map((row: RowDataPacket) => ({
