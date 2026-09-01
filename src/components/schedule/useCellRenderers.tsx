@@ -28,6 +28,8 @@ import {
 } from './scheduleBoardHelpers';
 import type { ScheduleNameMode } from '@/types/schedule';
 import { getShiftsForScheduleCell } from '@/components/schedule/scheduleShiftLookup';
+import { holdsAllQual, holdsAnyQual } from '@/components/validation/placement/placementPrimitives';
+import { parseTrainingMode } from '@/components/validation/placement/placementSettings';
 import { isNonWorkingShiftPosition } from '@/utils/shiftPositionUtils';
 import { getTisowareDescription } from '@/utils/tisowareNote';
 
@@ -860,10 +862,10 @@ export function useCellRenderers(deps: CellRenderersDeps) {
     // Zusatz-Mitarbeiter ausgeblendet, sobald bereits mindestens ein qualifizierter
     // Kollege eingeteilt ist. Warnungen erscheinen nur, wenn kein qualifizierter
     // Mitarbeiter eingeteilt ist oder der Ausbildungsmodus deaktiviert wurde.
-    const trainingModeActive = systemSettings.find(s => s.key === 'qualification_training_mode')?.value !== 'false';
+    const trainingModeActive = parseTrainingMode(systemSettings);
     const hasQualifiedColleague = hasQualRequirements && shifts.some((s: any) => {
         const docQuals = getDoctorQualIds(s.doctor_id);
-        return wpRequiredQuals.every((qId: any) => docQuals.includes(qId));
+        return holdsAllQual(docQuals, wpRequiredQuals);
     });
     const warnForUnqualifiedOccupancy = !trainingModeActive || !hasQualifiedColleague;
 
@@ -873,7 +875,7 @@ export function useCellRenderers(deps: CellRenderersDeps) {
     if (hasQualRequirements && shifts.length > 1 && warnForUnqualifiedOccupancy) {
         anyoneUnqualified = shifts.some((s: any) => {
             const docQuals = getDoctorQualIds(s.doctor_id);
-            return !wpRequiredQuals.every((qId: any) => docQuals.includes(qId));
+            return !holdsAllQual(docQuals, wpRequiredQuals);
         });
     }
 
@@ -902,10 +904,10 @@ export function useCellRenderers(deps: CellRenderersDeps) {
         // 'unqualified' when a mandatory qualification is missing (incl. multiple occupancy)
         let qualificationStatus = null;
         const docQuals = getDoctorQualIds(doctor.id);
-        if (wpExcludedQuals.length > 0 && wpExcludedQuals.some((qId: any) => docQuals.includes(qId))) {
+        if (wpExcludedQuals.length > 0 && holdsAnyQual(docQuals, wpExcludedQuals)) {
             qualificationStatus = 'excluded';
         } else if (hasQualRequirements) {
-            const hasAll = wpRequiredQuals.every((qId: any) => docQuals.includes(qId));
+            const hasAll = holdsAllQual(docQuals, wpRequiredQuals);
             if (!hasAll && (shifts.length === 1 || anyoneUnqualified)) {
                 qualificationStatus = 'unqualified';
             }

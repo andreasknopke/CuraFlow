@@ -67,6 +67,7 @@ const WEIGHTS = {
 export { WEIGHTS };
 
 import type { Doctor, Workplace, TrainingRotation, WishRequest, SystemSetting } from '@/types';
+import { holdsAllQual, holdsAnyQual } from '@/components/validation/placement/placementPrimitives';
 
 /** Service history counters per doctor. */
 interface ServiceHistoryEntry {
@@ -338,29 +339,29 @@ export class CostFunction {
 
         // Excluded ("Nicht"): hard blocker
         const excl = this.getWpExcludedQualIds?.(workplace.id) || [];
-        if (excl.length > 0 && excl.some(q => docQuals.includes(q))) {
+        if (excl.length > 0 && holdsAnyQual(docQuals, excl)) {
             return WEIGHTS.QUAL_EXCLUDED;
         }
 
         // Discouraged ("Sollte nicht"): soft penalty
         const disc = this.getWpDiscouragedQualIds?.(workplace.id) || [];
         let cost = 0;
-        if (disc.length > 0 && disc.some(q => docQuals.includes(q))) {
+        if (disc.length > 0 && holdsAnyQual(docQuals, disc)) {
             cost += WEIGHTS.QUAL_DISCOURAGED;
         }
 
         // Missing mandatory ("Pflicht"): strong penalty
         const req = this.getWpRequiredQualIds?.(workplace.id) || [];
-        if (req.length > 0 && !req.every(q => docQuals.includes(q))) {
+        if (req.length > 0 && !holdsAllQual(docQuals, req)) {
             cost += WEIGHTS.QUAL_MISSING_MANDATORY;
         }
 
         // Optional ("Sollte"): bonus/penalty
         const opt = this.getWpOptionalQualIds?.(workplace.id) || [];
         if (opt.length > 0) {
-            if (opt.every(q => docQuals.includes(q))) {
+            if (holdsAllQual(docQuals, opt)) {
                 cost += WEIGHTS.QUAL_HAS_OPTIONAL;
-            } else if (opt.some(q => docQuals.includes(q))) {
+            } else if (holdsAnyQual(docQuals, opt)) {
                 cost += WEIGHTS.QUAL_HAS_ANY_OPTIONAL;
             } else {
                 cost += WEIGHTS.QUAL_MISSING_OPTIONAL;

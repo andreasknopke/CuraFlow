@@ -1,4 +1,11 @@
 import { ValidationRule, type RuleContext, type RuleViolation } from './ValidationRule';
+import {
+    classifyWorkplaceQuals,
+    hasExcludedQual,
+    missingMandatoryQuals,
+    hasQualifiedColleague,
+} from '../placement/placementPrimitives';
+import { parseTrainingMode } from '../placement/placementSettings';
 
 /**
  * Checks if the doctor meets the qualification requirements of the workplace.
@@ -27,32 +34,23 @@ export class QualificationRule extends ValidationRule {
         if (wpQuals.length === 0) return null;
 
         const docQualIds = v.getDoctorQualIds(doctorId);
+        const { excluded, discouraged, mandatory, preferred } = classifyWorkplaceQuals(wpQuals);
         const violations: RuleViolation[] = [];
 
         // Excluded qualifications: hard blocker (not override-able)
-        const excludedQuals = wpQuals.filter(wq => !wq.is_mandatory && wq.is_excluded);
-        if (excludedQuals.length > 0) {
-            const violatedExclusions = excludedQuals.filter(wq => docQualIds.includes(wq.qualification_id));
-            if (violatedExclusions.length > 0) {
-                const names = violatedExclusions
-                    .map(wq => v.qualificationMap[wq.qualification_id]?.name || '?')
-                    .join(', ');
-                violations.push({
-                    ruleId: this.id,
-                    severity: 'blocker',
-                    message: `Ausgeschlossen: Mitarbeiter hat Ausschlusskriterium „${names}" – darf hier nicht eingeteilt werden.`,
-                    shiftIds: [],
-                });
-                return violations; // Hard blocker — stop here
-            }
+        if (excluded.length > 0 && hasExcludedQual(docQualIds, excluded)) {
+            const names = excluded
+                .filter(q => docQualIds.includes(q))
+                .map(q => v.qualificationMap[q]?.name || '?')
+                .join(', ');
+            violations.push({
+                ruleId: this.id,
+                severity: 'blocker',
+                message: `Ausgeschlossen: Mitarbeiter hat Ausschlusskriterium „${names}" – darf hier nicht eingeteilt werden.`,
+                shiftIds: [],
+            });
+            return violations; // Hard blocker — stop here
         }
-
-        // Discouraged qualifications: employees marked as "should not" have this qual
-        const discouragedQuals = wpQuals.filter(wq => wq.is_mandatory && wq.is_excluded);
-        const violatedDiscouraged = discouragedQuals.filter(wq => docQualIds.includes(wq.qualification_id));
-
-        const mandatoryQuals = wpQuals.filter(wq => wq.is_mandatory && !wq.is_excluded);
-        const preferredQuals = wpQuals.filter(wq => !wq.is_mandatory && !wq.is_excluded);
 
         // Training mode (legacy behavior, default ON): if another qualified
         // colleague is already assigned to the same workplace on the same day,
@@ -60,7 +58,7 @@ export class QualificationRule extends ValidationRule {
         // additional occupancy (e.g. supervised training). When the tenant
         // disables this via `qualification_training_mode`, every occupant must
         // hold the mandatory qualifications.
-        const trainingMode = v.systemSettings.find(s => s.key === 'qualification_training_mode')?.value !== 'false';
+        const trainingMode = parseTrainingMode(v.systemSettings);
         if (trainingMode) {
             const allowsMultiple = v._workplaceAllowsMultiple(workplace);
             if (dateStr && allowsMultiple) {
@@ -72,14 +70,8 @@ export class QualificationRule extends ValidationRule {
                 );
 
                 if (otherAssignments.length > 0) {
-                    // Only mandatory quals are required for the "qualified colleague" check
-                    const mandatoryQualIds = mandatoryQuals.map(wq => wq.qualification_id);
-                    const hasQualifiedColleague = otherAssignments.some(s => {
-                        const colleagueQuals = v.getDoctorQualIds(s.doctor_id || '');
-                        return mandatoryQualIds.every(qid => colleagueQuals.includes(qid));
-                    });
-
-                    if (hasQualifiedColleague) {
+                    const colleagueQualIds = otherAssignments.map(s => v.getDoctorQualIds(s.doctor_id || ''));
+                    if (hasQualifiedColleague(colleagueQualIds, mandatory)) {
                         return null;
                     }
                 }
@@ -87,10 +79,10 @@ export class QualificationRule extends ValidationRule {
         }
 
         // Mandatory qualifications: blocker if missing
-        const missingMandatory = mandatoryQuals.filter(wq => !docQualIds.includes(wq.qualification_id));
+        const missingMandatory = missingMandatoryQuals(docQualIds, mandatory);
         if (missingMandatory.length > 0) {
             const names = missingMandatory
-                .map(wq => v.qualificationMap[wq.qualification_id]?.name || '?')
+                .map(q => v.qualificationMap[q]?.name || '?')
                 .join(', ');
             violations.push({
                 ruleId: this.id,
@@ -102,9 +94,10 @@ export class QualificationRule extends ValidationRule {
         }
 
         // Discouraged qualifications: warning
+        const violatedDiscouraged = discouraged.filter(q => docQualIds.includes(q));
         if (violatedDiscouraged.length > 0) {
             const names = violatedDiscouraged
-                .map(wq => v.qualificationMap[wq.qualification_id]?.name || '?')
+                .map(q => v.qualificationMap[q]?.name || '?')
                 .join(', ');
             violations.push({
                 ruleId: this.id,
@@ -115,11 +108,11 @@ export class QualificationRule extends ValidationRule {
         }
 
         // Preferred qualifications: warning if doctor doesn't have them
-        if (preferredQuals.length > 0) {
-            const missingPreferred = preferredQuals.filter(wq => !docQualIds.includes(wq.qualification_id));
+        if (preferred.length > 0) {
+            const missingPreferred = preferred.filter(q => !docQualIds.includes(q));
             if (missingPreferred.length > 0) {
                 const names = missingPreferred
-                    .map(wq => v.qualificationMap[wq.qualification_id]?.name || '?')
+                    .map(q => v.qualificationMap[q]?.name || '?')
                     .join(', ');
                 violations.push({
                     ruleId: this.id,

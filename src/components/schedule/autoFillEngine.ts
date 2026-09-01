@@ -37,6 +37,8 @@ import { CostFunction } from './costFunction';
 import { getAutoFreiDate } from '@/utils/autoFrei';
 import { getWorkplaceCategoriesFromSettings, workplaceAllowsMultiple } from '@/utils/workplaceCategoryUtils';
 import { isFullDaysOffModel, getPartTimeWorkDaysPerWeek } from './doctorWorkTime';
+import { holdsAllQual, holdsAnyQual } from '@/components/validation/placement/placementPrimitives';
+import { ABSENCE_BLOCKING_POSITIONS } from '@/components/validation/placement/placementSettings';
 import type { Doctor, Workplace, ShiftEntry, WishRequest, WorkplaceTimeslot, TrainingRotation, SystemSetting } from '@/types';
 
 /** Internal suggestion object produced by the engine.
@@ -126,7 +128,7 @@ export function generateSuggestions(params: GenerateSuggestionsParams): Suggesti
     doctors = shuffled;
 
     const suggestions: Suggestion[] = [];
-    const absencePositions = ['Frei', 'Krank', 'Urlaub', 'Dienstreise', 'Nicht verfügbar'];
+    const absencePositions = ABSENCE_BLOCKING_POSITIONS;
     const DEFAULT_ACTIVE_DAYS = [1, 2, 3, 4, 5];
 
     const debugEnabled = Boolean(debug?.enabled);
@@ -175,7 +177,7 @@ export function generateSuggestions(params: GenerateSuggestionsParams): Suggesti
         if (!req?.length) return true;
         const doc = getDoctorQualIds(doctorId);
         if (!doc) return false;
-        return req.every((q: string) => doc.includes(q));
+        return holdsAllQual(doc, req);
     };
 
     /** Is the doctor EXCLUDED from this workplace via a NOT-qualification? */
@@ -184,7 +186,7 @@ export function generateSuggestions(params: GenerateSuggestionsParams): Suggesti
         if (!excl?.length) return false;
         const doc = getDoctorQualIds(doctorId);
         if (!doc?.length) return false;
-        return excl.some((q: string) => doc.includes(q));
+        return holdsAnyQual(doc, excl);
     };
 
     /** Does this workplace have any mandatory qualification requirement? */
