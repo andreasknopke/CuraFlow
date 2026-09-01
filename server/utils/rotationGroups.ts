@@ -241,22 +241,9 @@ export async function loadVisibleRotationGroupIdsForTenant(
   return groupIds.filter((id) => ctx.allowedGroups?.includes(id));
 }
 
-interface DbTokenRow extends RowDataPacket {
-  id: string;
-}
-
-/**
- * Resolve the db_tokens.id (VARCHAR(36) UUID) for a given raw token string.
- * Returns null when the token is absent or unknown.
- */
-export async function resolveTenantIdFromToken(masterDb: Pool, dbToken: string | null | undefined): Promise<string | null> {
-  if (!dbToken) return null;
-  const [rows] = await masterDb.execute<DbTokenRow[]>(
-    'SELECT id FROM db_tokens WHERE token = ? LIMIT 1',
-    [dbToken]
-  );
-  return rows.length > 0 ? String(rows[0].id) : null;
-}
+// Canonical implementation lives in tenantAccess.ts; re-exported here so the
+// existing `from './rotationGroups.js'` imports keep working without drift.
+export { resolveTenantIdFromToken } from './tenantAccess.js';
 
 interface AdminUserRow extends RowDataPacket {
   id: string;
