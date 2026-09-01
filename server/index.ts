@@ -16,7 +16,7 @@ import { parseDbToken } from './utils/crypto.js';
 import { runMasterMigrations } from './utils/masterMigrations.js';
 import { ensureColumns } from './utils/schema.js';
 import { resolveMasterDbConfig } from './utils/mysqlConfig.js';
-import { resolveTenantIdFromToken } from './utils/tenantGroups.js';
+import { resolveTenantAccess } from './utils/tenantAccess.js';
 
 // Import routes
 import authRouter from './routes/auth.js';
@@ -392,6 +392,16 @@ export const tenantDbMiddleware = async (req: Request, res: Response, next: Next
   r.dbToken = dbToken; // Store for error handling
   r.isCustomDb = !!dbToken && r.db !== db;
 
+  // Fail-closed on an invalid tenant token: a present-but-unusable x-db-token
+  // makes getTenantDb fall back to the master pool, which would silently route
+  // the request to the wrong (master) database. Deny instead. A fully absent
+  // token is the legitimate master-only path (login, /my-tenants, health) and
+  // is left untouched.
+  if (dbToken && r.db === db) {
+    res.status(403).json({ error: 'Ungültiges Mandanten-Token' });
+    return;
+  }
+
   // Auto-run tenant migrations on first access per tenant (per server lifetime)
   if (r.isCustomDb && dbToken && !migratedTenants.has(dbToken)) {
     try {
@@ -455,17 +465,23 @@ export const tenantDbMiddleware = async (req: Request, res: Response, next: Next
 
   // Per-user tenant authorization (S2): for a custom (per-tenant) pool, verify
   // the resolved token's tenant id is in the authenticated user's
-  // allowed_tenants. Mirrors the filtering /my-tenants already does client-side.
+  // allowed_tenants. The decision lives in tenantAccess.resolveTenantAccess so
+  // the rule is defined once and is fail-closed.
   // - Master pool (no token) is bypassed (matches /my-tenants: empty/null
   //   allowed_tenants ⇒ full access, and the default pool needs no gating).
-  // - Fail-open on lookup error: this runs on every tenant request, so a
-  //   transient master-DB error must not lock out all tenant traffic.
+  // - Fail-closed: a corrupt allow-list, an unknown/inactive user, or a DB
+  //   error must never widen access. Authentication (missing/invalid JWT) is
+  //   still handled by the route's authMiddleware with a 401, so we only gate
+  //   once we have a verified user id.
   //
   // NOTE on timing: this is a global middleware that runs BEFORE the route
   // handlers apply authMiddleware, so req.user is NOT populated here yet. We
   // therefore decode the Bearer JWT directly (read-only) to obtain the user id.
   // The route handler still does its own authoritative verification afterward.
   if (r.isCustomDb) {
+    // Decode the JWT (read-only) to obtain the user id. A missing/invalid
+    // token is left for authMiddleware to reject with 401.
+    let userId: string | undefined;
     try {
       const authHeader = r.headers.authorization;
       const bearer = authHeader?.startsWith('Bearer ') ? authHeader.slice(7) : null;
@@ -476,35 +492,27 @@ export const tenantDbMiddleware = async (req: Request, res: Response, next: Next
       const decoded = token
         ? jwtLib.verify(token, process.env.JWT_SECRET as string) as { sub?: string } & Record<string, unknown>
         : null;
-      const userId = decoded?.sub;
-      if (userId) {
-        const tenantId = await resolveTenantIdFromToken(db, dbToken!);
-        if (tenantId) {
-          const [u] = await db.execute(
-            'SELECT allowed_tenants FROM app_users WHERE id = ? AND is_active = 1',
-            [userId],
-          ) as [RowDataPacket[], unknown];
-          const row = u[0] as { allowed_tenants?: unknown } | undefined;
-          const allowedRaw = row?.allowed_tenants;
-          const allowedList: unknown[] | null = allowedRaw
-            ? (typeof allowedRaw === 'string' ? JSON.parse(allowedRaw) : allowedRaw) as unknown[]
-            : null;
-          const allowedTenantIds = Array.isArray(allowedList)
-            ? allowedList.map(String)
-            : null;
-          const hasFullAccess = !Array.isArray(allowedList) || allowedList.length === 0;
-          if (!hasFullAccess && allowedTenantIds && !allowedTenantIds.includes(tenantId)) {
-            res.status(403).json({ error: 'Kein Zugriff auf diesen Mandanten' });
-            return;
-          }
-        }
-      }
+      userId = decoded?.sub;
     } catch (err) {
-      // Invalid/expired token here is fine — the route handler's authMiddleware
-      // will reject it with 401. Only log unexpected (non-JWT) errors.
-      const jwtErr = err as { name?: string; message?: string };
+      const jwtErr = err as { name?: string };
       if (jwtErr.name !== 'JsonWebTokenError' && jwtErr.name !== 'TokenExpiredError') {
-        console.error('[tenantDbMiddleware] tenant authz check skipped:', jwtErr.message);
+        console.error('[tenantDbMiddleware] JWT decode error:', (err as Error).message);
+      }
+      // No verified user id: defer to authMiddleware (401). Do not gate here.
+    }
+
+    if (userId) {
+      try {
+        const access = await resolveTenantAccess(db, dbToken, userId);
+        if (!access.authorized) {
+          res.status(403).json({ error: 'Kein Zugriff auf diesen Mandanten' });
+          return;
+        }
+      } catch (err) {
+        // Fail-closed: a tenant-authorization lookup error must deny, not pass.
+        console.error('[tenantDbMiddleware] tenant authz check failed (denied):', (err as Error).message);
+        res.status(403).json({ error: 'Kein Zugriff auf diesen Mandanten' });
+        return;
       }
     }
   }
