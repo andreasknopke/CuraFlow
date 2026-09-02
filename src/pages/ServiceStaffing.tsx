@@ -11,6 +11,7 @@ import { Button } from '@/components/ui/button';
 import EmployeeSelect from '@/components/staff/EmployeeSelect';
 import { useHolidays } from '@/components/useHolidays';
 import { useShiftValidation } from '@/components/validation/useShiftValidation';
+import { resolvePlacement } from '@/components/validation/placement/placementDecision';
 import { useOverrideValidation } from '@/components/validation/useOverrideValidation';
 import OverrideConfirmDialog from '@/components/validation/OverrideConfirmDialog';
 import { trackDbChange } from '@/components/utils/dbTracker';
@@ -507,34 +508,29 @@ export default function ServiceStaffingPage() {
 
             // Bei Blockern: Override-Dialog anzeigen
             if (validationResult.blockers.length > 0) {
-                const doctor = doctors.find(d => d.id === doctorId);
-                const isRotationConflict = validationResult.blockers.some(
-                    (b) => typeof b === 'string' && b.includes('Rotation')
-                );
-                const { confirmed } = await requestOverride({
-                    blockers: validationResult.blockers,
-                    warnings: validationResult.warnings,
+                const decision = resolvePlacement(validationResult, {
                     doctorId,
-                    doctorName: doctor?.name,
+                    dateStr,
+                    doctors,
+                    allShifts,
+                    workplaces,
+                });
+                const { confirmed } = await requestOverride({
+                    blockers: decision.blockers,
+                    warnings: decision.warnings,
+                    doctorId,
+                    doctorName: decision.doctorName,
                     date: format(date, 'dd.MM.yyyy', { locale: de }),
                     position,
-                    onConfirm: () => {
+                    unavailableConflict: !!decision.removableAbsence,
+                    trainingSupervisor: decision.supervisorName,
+                    onConfirm: async (removeUnavailable?: boolean) => {
+                        if (removeUnavailable && decision.removableAbsence) {
+                            await deleteShiftMutation.mutateAsync(decision.removableAbsence.shiftId);
+                        }
                         // Bei Rotationskonflikt die Rotation aus der Tenant-DB entfernen
-                        if (isRotationConflict) {
-                            const rotationPositions = new Set(
-                                workplaces
-                                    .filter((w) => w.category === 'Rotationen')
-                                    .map((w) => w.name)
-                            );
-                            const rotationShift = allShifts.find(
-                                (s) =>
-                                    s.date === dateStr &&
-                                    s.doctor_id === doctorId &&
-                                    rotationPositions.has(s.position)
-                            );
-                            if (rotationShift) {
-                                deleteShiftMutation.mutate(rotationShift.id);
-                            }
+                        if (decision.rotationShiftId) {
+                            deleteShiftMutation.mutate(decision.rotationShiftId);
                         }
                         executeAssignment(dateStr, position, doctorId, existingShift);
                     },

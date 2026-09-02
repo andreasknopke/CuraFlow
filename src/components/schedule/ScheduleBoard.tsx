@@ -55,6 +55,7 @@ import ColorSettingsDialog, { DEFAULT_COLORS } from '@/components/settings/Color
 import FreeTextCell from './FreeTextCell';
 import { isWishOnDate } from '@/utils/wishRange';
 import { useShiftValidation } from '@/components/validation/useShiftValidation';
+import { resolvePlacement } from '@/components/validation/placement/placementDecision';
 import { useOverrideValidation } from '@/components/validation/useOverrideValidation';
 import { useAllDoctorQualifications, useAllWorkplaceQualifications, useQualifications } from '@/hooks/useQualifications';
 import { buildRowQualSets, matchesRowQualFilter, getDoctorRowQualHint, getDoctorRowQualRingClass, rowKey as buildRowFilterKey } from '@/components/schedule/rowQualFilter';
@@ -1825,64 +1826,39 @@ export default function ScheduleBoard() {
   // Wenn Override möglich: zeigt Dialog und führt onProceed bei Bestätigung aus
   const checkConflictsWithOverride = async (doctorId: string, dateStr: string, newPosition: string, excludeShiftId: string | null = null, onProceed: (() => void) | null = null): Promise<boolean> => {
       const result = validate(doctorId, dateStr, newPosition, { excludeShiftId });
-      const doctor = doctors.find((d) => d.id === doctorId);
-
-      // Prüfen, ob ein Rotationskonflikt vorliegt (strukturierte Verdict-Facetten,
-      // kein Parsen der deutschen Meldungstexte mehr)
-      const isRotationConflict = result.violations.some(
-          (v) => v.ruleId === 'service_rotation_conflict' && v.severity === 'blocker'
-      );
-
-      // Ausbildungsmodus: Der Verdict nennt den qualifizierten Kollegen direkt,
-      // wenn eine Pflicht-Qualifikation fehlt, aber Ausbildung möglich ist.
-      const trainingSupervisor = result.supervisorOverride?.supervisorName;
+      const decision = resolvePlacement(result, { doctorId, dateStr, doctors, allShifts, workplaces });
 
       // Bei Blockern: Override-Dialog anzeigen
-      if (result.blockers.length > 0) {
-          // 'Nicht verfügbar'-Abwesenheit am Zieltag? Der Verdict bietet den
-          // entfernbaren Eintrag an (Workaround für variable Teilzeit).
-          const removableAbsence = result.removableAbsence;
+      if (decision.action === 'override') {
+          const { removableAbsence, rotationShiftId } = decision;
 
           // Bei Rotationskonflikt: onProceed so wrappen, dass die Rotation vorher entfernt wird
           const wrappedOnConfirm = async (removeUnavailable?: boolean) => {
               if (removeUnavailable && removableAbsence) {
                   await deleteShiftMutation.mutateAsync(removableAbsence.shiftId);
               }
-              if (isRotationConflict && onProceed) {
-                  const rotationPositions = new Set(
-                      workplaces
-                          .filter((w: any) => w.category === 'Rotationen')
-                          .map((w: any) => w.name)
-                  );
-                  const rotationShift = allShifts.find(
-                      (s: any) =>
-                          s.date === dateStr &&
-                          s.doctor_id === doctorId &&
-                          rotationPositions.has(s.position)
-                  );
-                  if (rotationShift) {
-                      deleteShiftMutation.mutate(rotationShift.id);
-                  }
+              if (rotationShiftId && onProceed) {
+                  deleteShiftMutation.mutate(rotationShiftId);
               }
               onProceed?.();
           };
           requestOverride({
-              blockers: result.blockers,
-              warnings: result.warnings,
+              blockers: decision.blockers,
+              warnings: decision.warnings,
               doctorId,
-              doctorName: doctor?.name,
+              doctorName: decision.doctorName,
               date: dateStr,
               position: newPosition,
               unavailableConflict: !!removableAbsence,
-              trainingSupervisor,
+              trainingSupervisor: decision.supervisorName,
               onConfirm: wrappedOnConfirm as any
           });
           return true; // Blockiert - warte auf Override-Bestätigung
       }
 
       // Warnungen anzeigen (kein Blocker)
-      if (result.warnings.length > 0) {
-          toast.warning(result.warnings.join('\n'));
+      if (decision.warnings.length > 0) {
+          toast.warning(decision.warnings.join('\n'));
       }
 
       // Mandantenübergreifende Dienstkonflikt-Prüfung
@@ -1896,7 +1872,7 @@ export default function ScheduleBoard() {
                   blockers: [`Dienstkonflikt (mandantenübergreifend): „${names}" hat eine Beziehung mit aktiviertem Dienstkonflikt und ist am selben Tag in einem anderen Mandanten ebenfalls für einen Dienst eingeteilt.`],
                   warnings: [],
                   doctorId,
-                  doctorName: doctor?.name,
+                  doctorName: doctors.find((d: any) => d.id === doctorId)?.name,
                   date: dateStr,
                   position: newPosition,
                   onConfirm: onProceed as any
