@@ -14,7 +14,7 @@ import { checkAndSendWishReminders } from '../utils/wishReminder.js';
 import { runTenantMigrations } from '../utils/tenantMigrations.js';
 import { resolveMasterDbConfig } from '../utils/mysqlConfig.js';
 import { ensureTenantBaseTables } from '../scripts/seed-runtime-shared.js';
-import { parseAllowedTenants } from '../utils/tenantAccess.js';
+import { parseAllowedTenants, listAccessibleTenantTokens } from '../utils/tenantAccess.js';
 
 interface CuraRequest extends Request {
   db: Pool;
@@ -1048,32 +1048,25 @@ async function ensureDbTokensTable(masterDb: Pool) {
 // Filters tokens based on admin's allowed_tenants
 router.get('/db-tokens', async (req: Request, res: Response, next: NextFunction) => {
   try {
-    await ensureDbTokensTable(db);
-    
-    // Get the requesting admin's allowed_tenants
-    const [adminRows] = await db.execute('SELECT allowed_tenants FROM app_users WHERE id = ?', [(req as unknown as CuraRequest).user?.sub || '']) as [RowDataPacket[], unknown];
-    const adminTenants = adminRows[0]?.allowed_tenants;
-    const { fullAccess: adminFullAccess, tenantIds: adminTenantIds } = parseAllowedTenants(adminTenants);
+    const { tokens } = await listAccessibleTenantTokens(
+      db,
+      (req as unknown as CuraRequest).user?.sub,
+    );
 
-    const [rows] = await db.execute(`
-      SELECT id, name, host, db_name, description, is_active, created_by, created_date, updated_date
-      FROM db_tokens
-      ORDER BY name ASC
-    `) as [RowDataPacket[], unknown];
-
-    // Filter tokens based on admin's allowed_tenants.
-    // Full access (null/empty allow-list) sees every tenant.
-    const filteredRows = adminFullAccess
-      ? rows
-      : rows.filter((token: RowDataPacket) => adminTenantIds.includes(token.id as string));
-    
-    // Convert is_active from MySQL tinyint to proper boolean
-    const tokens = filteredRows.map((row: RowDataPacket) => ({
-      ...row,
-      is_active: Boolean(row.is_active)
+    // Project to display metadata (no token value) and normalize is_active.
+    const projected = tokens.map((row) => ({
+      id: row.id,
+      name: row.name,
+      host: row.host,
+      db_name: row.db_name,
+      description: row.description,
+      is_active: Boolean(row.is_active),
+      created_by: row.created_by,
+      created_date: row.created_date,
+      updated_date: row.updated_date,
     }));
-    
-    res.json(tokens);
+
+    res.json(projected);
   } catch (error) {
     next(error);
   }

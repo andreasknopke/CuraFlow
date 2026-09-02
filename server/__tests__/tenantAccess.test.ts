@@ -16,6 +16,7 @@ import {
   parseAllowedTenants,
   resolveTenantAccess,
   resolveTenantIdFromToken,
+  listAccessibleTenantTokens,
 } from '../utils/tenantAccess.js';
 
 // ─── 1. parseAllowedTenants (pure) ───────────────────────────────────────────
@@ -150,5 +151,96 @@ describe('resolveTenantAccess', () => {
     const db = fakeMasterDb({});
     const access = await resolveTenantAccess(db as never, 'unknown-token', 'user-1');
     expect(access).toEqual({ tenantId: null, authorized: false, hasFullAccess: false });
+  });
+});
+
+// ─── 3. listAccessibleTenantTokens (fake master DB) ──────────────────────────
+
+/**
+ * Fake master DB for the token-listing seam. Routes the CREATE TABLE guard,
+ * the app_users.allowed_tenants lookup, and the SELECT * FROM db_tokens query.
+ */
+function fakeListingDb(opts: {
+  tokens?: Array<{ id: string; name: string }>;
+  allowedTenants?: unknown;
+  userExists?: boolean;
+}): { db: unknown; createdTable: () => boolean } {
+  const { tokens = [], allowedTenants = null, userExists = true } = opts;
+  let tableCreated = false;
+  return {
+    createdTable: () => tableCreated,
+    db: {
+      async execute(sql: string, params: unknown[] = []) {
+        const norm = String(sql).replace(/\s+/g, ' ').trim();
+        if (norm.startsWith('CREATE TABLE')) {
+          tableCreated = true;
+          return [[], []];
+        }
+        if (norm.includes('FROM app_users')) {
+          return [userExists ? [{ allowed_tenants: allowedTenants }] : [], []];
+        }
+        if (norm.includes('FROM db_tokens')) {
+          return [tokens, []];
+        }
+        return [[], []];
+      },
+    },
+  };
+}
+
+describe('listAccessibleTenantTokens', () => {
+  const ALL = [
+    { id: 't1', name: 'Alpha' },
+    { id: 't2', name: 'Beta' },
+  ];
+
+  it('ensures the db_tokens table exists before querying', async () => {
+    const { db, createdTable } = fakeListingDb({ tokens: ALL, allowedTenants: null });
+    await listAccessibleTenantTokens(db as never, 'user-1');
+    expect(createdTable()).toBe(true);
+  });
+
+  it('returns every token for a full-access user (null allow-list)', async () => {
+    const { db } = fakeListingDb({ tokens: ALL, allowedTenants: null });
+    const result = await listAccessibleTenantTokens(db as never, 'user-1');
+    expect(result.fullAccess).toBe(true);
+    expect(result.tokens).toEqual(ALL);
+  });
+
+  it('filters tokens to the allow-list for a restricted user', async () => {
+    const { db } = fakeListingDb({
+      tokens: ALL,
+      allowedTenants: JSON.stringify(['t1']),
+    });
+    const result = await listAccessibleTenantTokens(db as never, 'user-1');
+    expect(result.fullAccess).toBe(false);
+    expect(result.tokens).toEqual([{ id: 't1', name: 'Alpha' }]);
+  });
+
+  it('returns no tokens for a malformed allow-list (fail-closed)', async () => {
+    const { db } = fakeListingDb({ tokens: ALL, allowedTenants: '{corrupt' });
+    const result = await listAccessibleTenantTokens(db as never, 'user-1');
+    expect(result.fullAccess).toBe(false);
+    expect(result.tokens).toEqual([]);
+  });
+
+  it('returns no tokens for an unknown or inactive user', async () => {
+    const { db } = fakeListingDb({
+      tokens: ALL,
+      allowedTenants: JSON.stringify(['t1']),
+      userExists: false,
+    });
+    const result = await listAccessibleTenantTokens(db as never, 'user-1');
+    expect(result.fullAccess).toBe(false);
+    expect(result.tokens).toEqual([]);
+  });
+
+  it('coerces numeric allow-list ids to match string token ids', async () => {
+    const { db } = fakeListingDb({
+      tokens: [{ id: '7', name: 'Seven' }],
+      allowedTenants: [7],
+    });
+    const result = await listAccessibleTenantTokens(db as never, 'user-1');
+    expect(result.tokens).toEqual([{ id: '7', name: 'Seven' }]);
   });
 });
