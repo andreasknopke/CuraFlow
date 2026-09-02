@@ -4,9 +4,10 @@ import { describe, expect, it, beforeEach, vi } from 'vitest';
 // imports express (not installed in this environment). Mock the index module
 // before importing the unit under test. The functions under test take their DB
 // as a parameter, so the stub never runs.
-vi.mock('../index.js', () => ({ db: {}, getTenantDb: () => ({}), removeTenantPool: () => {} }));
+vi.mock('../index.js', () => ({ db: { execute: async () => [[], []] }, getTenantDb: () => ({}), removeTenantPool: () => {} }));
 
-import { checkAdminPermission, clampPermissionsToGranter } from '../utils/permissions.js';
+import { checkAdminPermission, clampPermissionsToGranter, requirePermission } from '../utils/permissions.js';
+import { db } from '../index.js';
 
 /**
  * Mock master DB whose execute() returns the given rows. Mirrors the
@@ -112,6 +113,62 @@ describe('checkAdminPermission — DB-backed admin/permission resolution (S7 / F
     // A DB error during the permission lookup must deny, never allow.
     const result = await checkAdminPermission(dbThatThrows(), USER_ID, 'can_edit_schedule');
     expect(result).toEqual({ allowed: false, reason: 'error' });
+  });
+});
+
+describe('requirePermission — thin HTTP adapter over checkAdminPermission', () => {
+  /** Run the middleware with a stubbed master DB and a fake req. */
+  async function runMiddleware(rows, req) {
+    const prev = db.execute;
+    db.execute = async () => [rows, []];
+    const res = { statusCode: 0, body: null, status(c) { this.statusCode = c; return this; }, json(b) { this.body = b; return this; } };
+    let nextCalled = false;
+    try {
+      await requirePermission('can_edit_schedule')(req, res, () => { nextCalled = true; });
+    } finally {
+      db.execute = prev;
+    }
+    return { res, nextCalled };
+  }
+
+  it('returns 401 when there is no authenticated user', async () => {
+    const { res, nextCalled } = await runMiddleware([], {});
+    expect(nextCalled).toBe(false);
+    expect(res.statusCode).toBe(401);
+  });
+
+  it('denies a deactivated admin with 403 (closes the fail-open lockout bug)', async () => {
+    // The OLD middleware filtered `is_active = 1` in SQL; a deactivated admin
+    // returned no row → null permissions → ALL_PERMISSIONS_TRUE → granted.
+    // Now the decision routes through checkAdminPermission, which denies.
+    const { res, nextCalled } = await runMiddleware(
+      [{ email: 'a@x.de', role: 'admin', is_active: 0, permissions: null }],
+      { user: { sub: 'u-1', email: 'a@x.de', role: 'admin' } },
+    );
+    expect(nextCalled).toBe(false);
+    expect(res.statusCode).toBe(403);
+  });
+
+  it('grants an active admin holding the permission', async () => {
+    const { nextCalled } = await runMiddleware(
+      [{ email: 'a@x.de', role: 'admin', is_active: 1, permissions: JSON.stringify({ can_edit_schedule: true }) }],
+      { user: { sub: 'u-1', email: 'a@x.de', role: 'admin' } },
+    );
+    expect(nextCalled).toBe(true);
+  });
+
+  it('returns 500 on a DB error (fail-closed)', async () => {
+    const prev = db.execute;
+    db.execute = async () => { throw new Error('boom'); };
+    const res = { statusCode: 0, status(c) { this.statusCode = c; return this; }, json() { return this; } };
+    let nextCalled = false;
+    try {
+      await requirePermission('can_edit_schedule')({ user: { sub: 'u-1', email: 'a@x.de', role: 'admin' } }, res, () => { nextCalled = true; });
+    } finally {
+      db.execute = prev;
+    }
+    expect(nextCalled).toBe(false);
+    expect(res.statusCode).toBe(500);
   });
 });
 
