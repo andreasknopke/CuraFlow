@@ -116,3 +116,61 @@ export async function resolveTenantAccess(
   }
   return { tenantId, authorized: tenantIds.includes(tenantId), hasFullAccess: false };
 }
+
+/** Result of listing the tenants a user may see. */
+export interface AccessibleTenantTokens {
+  /** True when the user may see every tenant (null/''/[] allow-list). */
+  fullAccess: boolean;
+  /** The raw `db_tokens` rows the user may access, ordered by name. */
+  tokens: RowDataPacket[];
+}
+
+/**
+ * List the `db_tokens` rows a user is allowed to see, applying the same
+ * fail-closed allow-list rule as {@link resolveTenantAccess}. This is the
+ * single owner of the "fetch → parse → filter tokens" sequence that was
+ * previously duplicated (and diverged) across the master, auth and admin
+ * routes. It returns raw rows so each caller projects what it needs (the
+ * master route needs the token value to open a pool; the display routes strip
+ * it). A missing/inactive user or a corrupt allow-list yields no tokens
+ * (fail-closed); a database error is thrown for the caller to handle.
+ */
+export async function listAccessibleTenantTokens(
+  masterDb: Pool,
+  userId: string | null | undefined,
+): Promise<AccessibleTenantTokens> {
+  await masterDb.execute(`
+    CREATE TABLE IF NOT EXISTS db_tokens (
+      id VARCHAR(36) PRIMARY KEY,
+      name VARCHAR(100) NOT NULL,
+      token TEXT NOT NULL,
+      host VARCHAR(255),
+      db_name VARCHAR(100),
+      description TEXT,
+      is_active BOOLEAN DEFAULT FALSE,
+      created_by VARCHAR(255),
+      created_date TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+      updated_date TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP
+    )
+  `);
+
+  const [userRows] = await masterDb.execute<RowDataPacket[]>(
+    'SELECT allowed_tenants FROM app_users WHERE id = ? AND is_active = 1',
+    [userId ?? ''],
+  );
+  if (userRows.length === 0) {
+    // Unknown or inactive user: deny rather than assume full access.
+    return { fullAccess: false, tokens: [] };
+  }
+
+  const { fullAccess, tenantIds } = parseAllowedTenants(userRows[0].allowed_tenants);
+
+  const [tokenRows] = await masterDb.execute<RowDataPacket[]>(
+    'SELECT * FROM db_tokens ORDER BY name ASC',
+  );
+  const tokens = fullAccess
+    ? tokenRows
+    : tokenRows.filter((token) => tenantIds.includes(String(token.id)));
+
+  return { fullAccess, tokens };
+}

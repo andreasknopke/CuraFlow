@@ -28,3 +28,9 @@ Developer and AI-assistant glossary. These terms name the domain concepts and th
 - **Placement settings**: pure parsers over tenant system settings (absence blocking rules, training mode, absence blocking positions) — the single source of parsed placement configuration.
 - **Auto-fill**: deterministic suggestion engine. A deliberately reduced eligibility model (no timeslot-overlap, relationship, or vacation rules; limits act as cost penalties). Consumes placement primitives, not the full validator.
 - **Rule profile**: code-level `Record<ruleId, boolean>` restricting which validator rules a reduced consumer applies. Default profile for auto-fill; tenant-configurable persistence may follow later.
+
+## Tenant access (deepened 2026-09)
+
+- **Tenant access (`tenantAccess`)**: the single owner of "which tenant is this request for, and may this user touch/see it?". Fail-closed: a corrupt `allowed_tenants` allow-list never widens access; `null`/`''`/`[]` model super-admin full access.
+- **`resolveTenantAccess`**: the yes/no decision — may this user touch the tenant behind a token (drives the tenant middleware).
+- **`listAccessibleTenantTokens`**: the listing decision — which tenants may this user *see*. Owns the fetch → parse → filter sequence over `db_tokens` and returns raw rows; each caller projects what it needs (the master route needs the token value to open a pool; the display routes strip it).

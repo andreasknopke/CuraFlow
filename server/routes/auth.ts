@@ -7,7 +7,7 @@ import { db } from '../index.js';
 import { broadcastUserEvent, buildRealtimeScope, registerRealtimeClient } from '../utils/realtime.js';
 import { getEmailProviderInfo, sendEmail } from '../utils/email.js';
 import { loadUserGroupContext, listUserGroups } from '../utils/tenantGroups.js';
-import { parseAllowedTenants } from '../utils/tenantAccess.js';
+import { parseAllowedTenants, listAccessibleTenantTokens } from '../utils/tenantAccess.js';
 import { requirePermission, isSuperAdmin, loadPermissions, clampPermissionsToGranter, ALL_PERMISSIONS_TRUE } from '../utils/permissions.js';
 
 const router = express.Router();
@@ -751,42 +751,39 @@ router.post('/users/:userId/reset-password', authMiddleware, requirePermission('
 router.get('/my-tenants', authMiddleware, async (req: Request, res: Response, next: NextFunction): Promise<void> => {
   try {
     const authReq = req as AuthRequest;
-    // Get user's allowed_tenants
-    const [userRows] = await db.execute(
-      'SELECT allowed_tenants FROM app_users WHERE id = ? AND is_active = 1',
-      [authReq.user?.sub]
-    ) as [Record<string, unknown>[], unknown];
-    
-    if (userRows.length === 0) {
-      res.status(404).json({ error: 'Benutzer nicht gefunden' });
-      return;
+    const userId = authReq.user?.sub as string | undefined;
+    const { fullAccess, tokens: tokenRows } = await listAccessibleTenantTokens(
+      db,
+      userId,
+    );
+
+    if (!fullAccess) {
+      // Distinguish "unknown/inactive user" (404) from "restricted but valid"
+      // (200 with a possibly-empty list). A valid restricted user still gets
+      // their allowed tenants; only a missing user is a 404.
+      const [userRows] = await db.execute(
+        'SELECT 1 FROM app_users WHERE id = ? AND is_active = 1',
+        [authReq.user?.sub],
+      ) as [Record<string, unknown>[], unknown];
+      if (userRows.length === 0) {
+        res.status(404).json({ error: 'Benutzer nicht gefunden' });
+        return;
+      }
     }
-    
-    const allowedTenants = userRows[0].allowed_tenants;
-    const { fullAccess, tenantIds } = parseAllowedTenants(allowedTenants);
 
-    // Get all db_tokens
-    const [tokenRows] = await db.execute(`
-      SELECT id, name, host, db_name, description, is_active
-      FROM db_tokens
-      ORDER BY name ASC
-    `) as [Record<string, unknown>[], unknown];
-
-    // Filter tokens based on user's allowed_tenants.
-    // Full access (null/empty allow-list) sees every tenant.
-    const filteredTokens = fullAccess
-      ? tokenRows
-      : tokenRows.filter(token => tenantIds.includes(token.id as string));
-
-    // Convert is_active from MySQL tinyint to proper boolean
-    const tokens = filteredTokens.map(row => ({
-      ...row,
-      is_active: Boolean(row.is_active)
+    // Project to display metadata (no token value) and normalize is_active.
+    const tokens = tokenRows.map((row) => ({
+      id: row.id,
+      name: row.name,
+      host: row.host,
+      db_name: row.db_name,
+      description: row.description,
+      is_active: Boolean(row.is_active),
     }));
 
     res.json({
       hasFullAccess: fullAccess,
-      tenants: tokens
+      tenants: tokens,
     });
   } catch (error) {
     next(error);

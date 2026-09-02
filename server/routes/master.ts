@@ -17,6 +17,7 @@ import type { Request, Response, NextFunction } from 'express';
 import { db, getTenantDb } from '../index.js';
 import { authMiddleware } from './auth.js';
 import { requirePermission } from '../utils/permissions.js';
+import { listAccessibleTenantTokens } from '../utils/tenantAccess.js';
 import { parseDbToken } from '../utils/crypto.js';
 import { deleteEmployeeDependentRecords } from '../utils/masterEmployees.js';
 import {
@@ -458,41 +459,12 @@ async function syncTimeAccountsForEmployee(adminUserId: any, employee: any, assi
 /**
  * Get all configured tenant database tokens from master DB
  */
-async function getAllTenantTokens(adminUserId: any) {
+async function getAllTenantTokens(adminUserId: any): Promise<any[]> {
   try {
-    // Ensure db_tokens table exists
-    await db.execute(`
-      CREATE TABLE IF NOT EXISTS db_tokens (
-        id VARCHAR(36) PRIMARY KEY,
-        name VARCHAR(100) NOT NULL,
-        token TEXT NOT NULL,
-        host VARCHAR(255),
-        db_name VARCHAR(100),
-        description TEXT,
-        is_active BOOLEAN DEFAULT FALSE,
-        created_by VARCHAR(255),
-        created_date TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
-        updated_date TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP
-      )
-    `);
-
-    // Get admin's allowed_tenants
-    const [adminRows] = await db.execute('SELECT allowed_tenants FROM app_users WHERE id = ?', [adminUserId]) as [any[], any];
-    const adminTenants = adminRows[0]?.allowed_tenants;
-    let adminTenantList = null;
-    if (adminTenants) {
-      adminTenantList = typeof adminTenants === 'string' ? JSON.parse(adminTenants) : adminTenants;
-    }
-
-    const [rows] = await db.execute('SELECT * FROM db_tokens ORDER BY name ASC') as [any[], any];
-
-    // Filter by admin's allowed tenants
-    let filtered = rows;
-    if (adminTenantList && adminTenantList.length > 0) {
-      filtered = rows.filter((t: any) => adminTenantList.includes(t.id));
-    }
-
-    return filtered;
+    const { tokens } = await listAccessibleTenantTokens(db, adminUserId);
+    // Callers consume these rows as loosely-typed tenant tokens (token/host/
+    // db_name) to open pools; the seam returns raw db_tokens rows.
+    return tokens as any[];
   } catch (err: any) {
     console.error('[Master API] Failed to get tenant tokens:', err.message);
     return [];
