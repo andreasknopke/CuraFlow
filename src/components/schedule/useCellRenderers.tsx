@@ -28,7 +28,7 @@ import {
 } from './scheduleBoardHelpers';
 import type { ScheduleNameMode } from '@/types/schedule';
 import { getShiftsForScheduleCell } from '@/components/schedule/scheduleShiftLookup';
-import { holdsAllQual, holdsAnyQual } from '@/components/validation/placement/placementPrimitives';
+import { holdsAllQual, holdsAnyQual, isFullyQualified, hasQualifiedColleague } from '@/components/validation/placement/placementPrimitives';
 import { parseTrainingMode } from '@/components/validation/placement/placementSettings';
 import { isNonWorkingShiftPosition } from '@/utils/shiftPositionUtils';
 import { getTisowareDescription } from '@/utils/tisowareNote';
@@ -863,11 +863,11 @@ export function useCellRenderers(deps: CellRenderersDeps) {
     // Kollege eingeteilt ist. Warnungen erscheinen nur, wenn kein qualifizierter
     // Mitarbeiter eingeteilt ist oder der Ausbildungsmodus deaktiviert wurde.
     const trainingModeActive = parseTrainingMode(systemSettings);
-    const hasQualifiedColleague = hasQualRequirements && shifts.some((s: any) => {
-        const docQuals = getDoctorQualIds(s.doctor_id);
-        return holdsAllQual(docQuals, wpRequiredQuals);
-    });
-    const warnForUnqualifiedOccupancy = !trainingModeActive || !hasQualifiedColleague;
+    const qualifiedColleaguePresent = hasQualRequirements && hasQualifiedColleague(
+        shifts.map((s: any) => getDoctorQualIds(s.doctor_id)),
+        wpRequiredQuals,
+    );
+    const warnForUnqualifiedOccupancy = !trainingModeActive || !qualifiedColleaguePresent;
 
     // Multiple occupancy: warn as soon as ANY assigned doctor is unqualified,
     // not only when no assigned doctor is qualified.
@@ -875,7 +875,7 @@ export function useCellRenderers(deps: CellRenderersDeps) {
     if (hasQualRequirements && shifts.length > 1 && warnForUnqualifiedOccupancy) {
         anyoneUnqualified = shifts.some((s: any) => {
             const docQuals = getDoctorQualIds(s.doctor_id);
-            return !holdsAllQual(docQuals, wpRequiredQuals);
+            return !isFullyQualified(docQuals, wpRequiredQuals);
         });
     }
 
