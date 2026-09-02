@@ -34,6 +34,7 @@
  */
 
 import { CostFunction } from './costFunction';
+import { classifyServicePositions, computeServiceHistory, computeFourWeekWindow } from './serviceFairness';
 import { getAutoFreiDate } from '@/utils/autoFrei';
 import { getWorkplaceCategoriesFromSettings, workplaceAllowsMultiple } from '@/utils/workplaceCategoryUtils';
 import { isFullDaysOffModel, getPartTimeWorkDaysPerWeek } from './doctorWorkTime';
@@ -333,62 +334,41 @@ export function generateSuggestions(params: GenerateSuggestionsParams): Suggesti
     const limitBG = getSetting('limit_back_services', '12');
     const limitWeekend = getSetting('limit_weekend_services', '1');
 
-    // Identify foreground/background service positions by service_type field
-    // service_type: 1=Bereitschaftsdienst (Vordergrund), 2=Rufbereitschaftsdienst (Hintergrund), 3=Schichtdienst, 4=Andere
-    const serviceWorkplaces = workplaces.filter(w => w.category === 'Dienste');
-    const sortedServices = [...serviceWorkplaces].sort((a, b) => (a.order || 0) - (b.order || 0));
-    
-    // Build sets of position names by service_type
-    const foregroundPositions = new Set(serviceWorkplaces.filter(w => w.service_type === 1).map(w => w.name));
-    const backgroundPositions = new Set(serviceWorkplaces.filter(w => w.service_type === 2).map(w => w.name));
-    
-    // Legacy fallback: if no service_type is set, use old convention (first = FG, rest = BG)
-    if (foregroundPositions.size === 0 && backgroundPositions.size === 0 && sortedServices.length > 0) {
-        foregroundPositions.add(sortedServices[0].name);
-        sortedServices.slice(1).forEach(w => backgroundPositions.add(w.name));
-    }
-    
-    // Helper to get service type of a position
-    const getServiceType = (positionName: string) => {
-        if (foregroundPositions.has(positionName)) return 'fg';
-        if (backgroundPositions.has(positionName)) return 'bg';
-        return 'other';
-    };
-    
-    // For backward compatibility, keep single position names (first of each set)
-    const foregroundPosition = [...foregroundPositions][0] || null;
-    const backgroundPosition = [...backgroundPositions][0] || null;
+    // Identify foreground/background service positions (shared owner:
+    // serviceFairness). Authoritative source is service_type with a legacy
+    // order-based fallback.
+    const {
+        foregroundPositions,
+        backgroundPositions,
+        foregroundPosition,
+        backgroundPosition,
+        getServiceType,
+    } = classifyServicePositions(workplaces);
 
-    // Compute 4-week window: 3 weeks before the first planning day through the last planning day
-    const firstPlanDate = weekDays[0];
-    const fourWeekStart = new Date(firstPlanDate);
-    fourWeekStart.setDate(fourWeekStart.getDate() - 21); // 3 weeks back
-    const fourWeekStartStr = formatDate(fourWeekStart);
-    const lastPlanStr = formatDate(weekDays[weekDays.length - 1]);
+    // Compute 4-week window: 3 weeks before the first planning day through the
+    // last planning day (shared owner: serviceFairness).
+    const planningDateStrs = weekDays.map(formatDate);
+    const { windowStartStr: fourWeekStartStr, windowEndStr: lastPlanStr } =
+        computeFourWeekWindow(planningDateStrs);
 
     // Use allShifts (broader range) for historical counting, fallback to existingShifts
     const historyShifts = allShifts.length > 0 ? allShifts : existingShifts;
 
-    // Count each doctor's services in the 4-week window (existing only, pre-suggestions)
-    const serviceHistory: Record<string, { fg: number; bg: number; weekend: number }> = {}; // doctorId -> { fg: n, bg: n, weekend: n }
+    // Count each doctor's services in the 4-week window (existing only,
+    // pre-suggestions). Shared owner: serviceFairness — the preview uses the
+    // same function so its numbers mirror the engine's decision.
+    const serviceHistory: Record<string, { fg: number; bg: number; weekend: number }> =
+        computeServiceHistory(historyShifts, {
+            foregroundPositions,
+            backgroundPositions,
+            foregroundPosition,
+            backgroundPosition,
+            getServiceType,
+        }, fourWeekStartStr, lastPlanStr);
     const getServiceHist = (docId: string) => {
         if (!serviceHistory[docId]) serviceHistory[docId] = { fg: 0, bg: 0, weekend: 0 };
         return serviceHistory[docId];
     };
-
-    for (const s of historyShifts) {
-        if (s.date < fourWeekStartStr || s.date > lastPlanStr) continue;
-        if (s.isPreview) continue;
-        if (!s.doctor_id) continue;
-        const h = getServiceHist(s.doctor_id);
-        const svcType = getServiceType(s.position);
-        if (svcType === 'fg') {
-            h.fg++;
-            const sDay = new Date(s.date + 'T00:00:00').getDay();
-            if (sDay === 0 || sDay === 6) h.weekend++;
-        }
-        if (svcType === 'bg') h.bg++;
-    }
 
     /** Get doctor FTE (from doctor.fte field) */
     const getDoctorFte = (docId: string) => {
