@@ -225,54 +225,36 @@ export function requirePermission(permissionKey: PermissionKey): RequestHandler 
 
   return async (req: Request, res: Response, next: NextFunction): Promise<void> => {
     const authReq = req as AuthenticatedRequest;
-    if (!authReq.user) {
+    if (!authReq.user?.sub) {
       res.status(401).json({ error: 'Nicht autorisiert' });
       return;
     }
 
-    if (authReq.user.role !== 'admin') {
-      res.status(403).json({ error: 'Nur Administratoren haben Zugriff' });
-      return;
-    }
+    // The single authoritative decision: role, is_active and permissions are
+    // read from the master DB row (not the JWT), so a deactivated or demoted
+    // admin is denied immediately. This replaces an older inline lookup that
+    // filtered `is_active = 1` in SQL and, on a missing row, fell back to
+    // ALL_PERMISSIONS_TRUE — a fail-open lockout bug (Finding S7). The
+    // middleware is now a thin adapter over checkAdminPermission: it only maps
+    // the decision reason to an HTTP status.
+    const result = await checkAdminPermission(db, authReq.user.sub, permissionKey);
 
-    // Super-Admin: immer Zugriff, kein DB-Lookup nötig
-    if (isSuperAdmin(authReq.user.email)) {
-      console.debug('[permissions] Super-Admin bypass:', authReq.user.email, 'key:', permissionKey);
+    if (result.allowed) {
+      console.debug('[permissions] GRANTED:', authReq.user.email, 'key:', permissionKey, 'via:', result.reason);
       next();
       return;
     }
 
-    // Load current permissions from master DB
-    const masterDb: Pool = db;
-    let permissionsRaw: unknown = null;
-    try {
-      const [rows] = await masterDb.execute<RowDataPacket[]>(
-        'SELECT permissions FROM app_users WHERE id = ? AND is_active = 1',
-        [authReq.user.sub],
-      );
-      permissionsRaw = rows[0]?.permissions ?? null;
-      console.debug('[permissions] DB lookup for', authReq.user.email, 'key:', permissionKey, 'raw:', permissionsRaw ? '(has data)' : '(null/empty)');
-    } catch (err) {
-      console.error('[permissions] DB lookup error:', err);
-      // Bei DB-Fehler: Zugriff verweigern (sicherer als alles erlauben)
+    if (result.reason === 'error') {
       res.status(500).json({ error: 'Fehler bei der Berechtigungsprüfung' });
       return;
     }
 
-    // Build effective user object with DB-loaded permissions
-    const effectiveUser = { ...authReq.user, permissions: permissionsRaw };
-
-    if (!hasPermission(effectiveUser, permissionKey)) {
-      console.debug('[permissions] DENIED:', authReq.user.email, 'key:', permissionKey);
-      res.status(403).json({
-        error: 'Ihnen fehlt die Berechtigung für diese Aktion',
-        missingPermission: permissionKey,
-      });
-      return;
-    }
-
-    console.debug('[permissions] GRANTED:', authReq.user.email, 'key:', permissionKey);
-    next();
+    console.debug('[permissions] DENIED:', authReq.user.email, 'key:', permissionKey, 'reason:', result.reason);
+    res.status(403).json({
+      error: 'Ihnen fehlt die Berechtigung für diese Aktion',
+      missingPermission: permissionKey,
+    });
   };
 }
 
