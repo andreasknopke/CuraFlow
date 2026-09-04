@@ -378,6 +378,41 @@ User-visible change is limited to the error toast text; success-path behaviour i
 
 ---
 
+## Finding S13 — Generic DB proxy reaches the master (account/auth) database → privilege escalation
+
+**Severity:** CRITICAL — ✅ **Fixed (2026-09-04)**
+**Location:** `server/routes/dbProxy.ts` (`POST /api/db`), `server/routes/atomic.ts` (`POST /api/atomic`), `server/index.ts` (`tenantDbMiddleware`).
+
+### Reported by
+IT security team — demonstrated live: a normal tenant user, from the browser developer console, reached the master database, minted a new token, and promoted their own account to admin.
+
+### Root cause
+The generic CRUD endpoints `/api/db` and `/api/atomic` operate on whatever pool `tenantDbMiddleware` resolved onto the request. When **no** `x-db-token` is present, that pool is the **master** database — the one holding the account/auth tables `app_users` and `db_tokens`. The handler validated `tableName` only as a SQL identifier (`assertValidIdentifier`, closing S1's injection hole) but **never restricted which tables** were reachable, and the write guards (`PROTECTED_WRITE_TABLES`) cover only `ShiftEntry`/`WishRequest`/`AbsenceRequest`. Authentication required only a valid JWT of **any** role.
+
+End-to-end exploit (any authenticated tenant user, no admin, no second token):
+1. `POST /api/db` with **no** `X-DB-Token` → `req.db` = master pool.
+2. Body `{ "action":"update", "entity":"app_users", "id":"<own id>", "data":{ "role":"admin", "permissions":{...} } }`.
+3. The generic UPDATE dispatch writes `app_users` on the master DB → **admin escalation**.
+   Analogously `{ "action":"list", "entity":"db_tokens" }` exfiltrates every tenant's DB credentials.
+
+This is the same trust-boundary class as S1/S2/S7: the server trusted a client-supplied table name and the absence of a token where it must constrain the reachable data plane.
+
+### Fix applied
+Introduced `server/utils/dbAccessGuard.ts` (`dbProxyDenialReason`, `isAccountLevelTable`) and enforced it at the top of both generic handlers, before any SQL runs:
+
+- **Master-pool block:** a generic DB-proxy request that did **not** resolve to a tenant pool (`isCustomDb` false — i.e. no valid `x-db-token`) is rejected with **403**. CuraFlow runs strictly multi-tenant, so every legitimate generic DB-proxy request carries a tenant token; the master DB holds only account/auth data and is never a legitimate target of these endpoints (cross-tenant/central tables have dedicated routes).
+- **Account-table hard-block (defence in depth):** `app_users` and `db_tokens` are rejected **by name** (case-insensitive) regardless of the resolved pool, so a future code path that accidentally resolves the master pool still cannot touch them.
+
+The **master frontend** (`src/master/`) is unaffected: it never calls `/api/db` or `/api/atomic` — it uses only dedicated, permission-gated endpoints (`/api/master/*` behind `can_manage_master_data`, `/api/admin/*` behind `can_manage_system`), which run fixed parameterized SQL and are not generic table dispatchers.
+
+### Tests
+`server/__tests__/dbAccessGuard.test.js` — 8 unit tests covering the master-pool denial, the account-table hard-block (including on a tenant pool), case-insensitive matching, and the allowed tenant-table path.
+
+### Residual / related (admin-only, by design)
+Two master endpoints remain powerful but are gated to `can_manage_system` admins, not normal users: `POST /api/master/tisoware/query` (arbitrary **read** of the external Tisoware HR DB — accepted risk S8) and `/api/master/database` (DB dump). If the policy is that **even admins** must never issue raw DB queries from the browser, restrict the Tisoware explorer to a vetted view allowlist and gate the dump behind an out-of-band approval — tracked separately from this fix.
+
+---
+
 ## Lower-severity / accepted-risk observations
 
 - **`express.json` limit 10 MB globally** (`server/index.js:467`) is large for a scheduling API and raises the DoS floor for authenticated endpoints; consider a smaller global limit with per-route overrides for upload routes (the certificate route already uses its own 5 MB multer limit).

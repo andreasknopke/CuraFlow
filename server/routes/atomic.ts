@@ -15,6 +15,7 @@ import {
   writeShiftEntryToCentralAbsence,
 } from '../utils/centralAbsences.js';
 import { resolveTenantIdFromToken } from '../utils/tenantGroups.js';
+import { dbProxyDenialReason } from '../utils/dbAccessGuard.js';
 import { assertValidIdentifier } from '../utils/schema.js';
 import { createKysely } from '../utils/db.js';
 import { sql } from 'kysely';
@@ -76,6 +77,16 @@ router.post('/', async (req: Request, res: Response, next: NextFunction): Promis
       id: curaReq.user?.sub || undefined,
       email: userEmail,
     };
+    // Security: like /api/db, the generic atomic endpoint must never reach the
+    // master (account/auth) database. Without a tenant token, curaReq.db is the
+    // master pool, which would let any authenticated user escalate via
+    // app_users or read db_tokens. Reject master-pool requests and hard-block
+    // account/auth tables by name.
+    const denial = dbProxyDenialReason(entity, curaReq.isCustomDb);
+    if (denial) {
+      res.status(403).json({ error: denial });
+      return;
+    }
     const tenantId = curaReq.dbToken ? await resolveTenantIdFromToken(db, curaReq.dbToken) : null;
 
     // Helper: Get single record
