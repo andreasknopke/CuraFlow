@@ -258,6 +258,50 @@ export function requirePermission(permissionKey: PermissionKey): RequestHandler 
   };
 }
 
+/**
+ * Middleware that restricts a route to **super-admins only** (the addresses in
+ * the `SUPER_ADMINS_EMAILS` env var), regardless of any granular permission.
+ *
+ * Used for the highest-risk surfaces — the Tisoware DB explorer and the master
+ * DB dump — where `can_manage_system` alone is too broad: those endpoints can
+ * read arbitrary external HR data or dump the whole master database, so they
+ * must be limited to the small set of named super-admins.
+ *
+ * Authoritative and fail-closed like `requirePermission`: the email is read
+ * from the master DB row (not the JWT), so a demoted/deleted account cannot
+ * pass on a stale token, and a DB error denies rather than grants.
+ */
+export function requireSuperAdmin(): RequestHandler {
+  return async (req: Request, res: Response, next: NextFunction): Promise<void> => {
+    const authReq = req as AuthenticatedRequest;
+    if (!authReq.user?.sub) {
+      res.status(401).json({ error: 'Nicht autorisiert' });
+      return;
+    }
+
+    let rows: AppUserRow[];
+    try {
+      [rows] = await db.execute<AppUserRow[]>(
+        'SELECT email, role, is_active, permissions FROM app_users WHERE id = ?',
+        [authReq.user.sub],
+      );
+    } catch (err) {
+      console.error('[permissions] requireSuperAdmin DB error:', err instanceof Error ? err.message : String(err));
+      res.status(500).json({ error: 'Fehler bei der Berechtigungsprüfung' });
+      return;
+    }
+
+    const row = rows?.[0];
+    if (!row || !row.is_active || !isSuperAdmin(row.email)) {
+      console.debug('[permissions] DENIED (super-admin only):', authReq.user.email);
+      res.status(403).json({ error: 'Nur Super-Administratoren haben Zugriff auf diese Funktion' });
+      return;
+    }
+
+    next();
+  };
+}
+
 // ─── DB-backed enforcement helper ────────────────────────────────────────────
 
 interface AppUserRow extends RowDataPacket {
