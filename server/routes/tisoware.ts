@@ -26,7 +26,7 @@ import {
   generateDumpWrapper,
 } from '../utils/tisowareDataSource.js';
 import { authMiddleware } from './auth.js';
-import { requirePermission } from '../utils/permissions.js';
+import { requireSuperAdmin } from '../utils/permissions.js';
 import { checkPhpAvailable } from '../utils/tisowarePhpProxy.js';
 
 interface CuraRequest extends Request {
@@ -40,9 +40,11 @@ interface CuraRequest extends Request {
 
 const router = express.Router();
 
-// All tisoware routes require master-level auth
+// All tisoware routes require master-level auth, restricted to super-admins:
+// the explorer can read arbitrary external HR data, so can_manage_system alone
+// is too broad.
 router.use(authMiddleware);
-router.use(requirePermission('can_manage_system'));
+router.use(requireSuperAdmin());
 
 /**
  * GET /api/master/tisoware/php-check

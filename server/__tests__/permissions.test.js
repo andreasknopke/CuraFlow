@@ -6,7 +6,7 @@ import { describe, expect, it, beforeEach, vi } from 'vitest';
 // as a parameter, so the stub never runs.
 vi.mock('../index.js', () => ({ db: { execute: async () => [[], []] }, getTenantDb: () => ({}), removeTenantPool: () => {} }));
 
-import { checkAdminPermission, clampPermissionsToGranter, requirePermission } from '../utils/permissions.js';
+import { checkAdminPermission, clampPermissionsToGranter, requirePermission, requireSuperAdmin } from '../utils/permissions.js';
 import { db } from '../index.js';
 
 /**
@@ -164,6 +164,72 @@ describe('requirePermission — thin HTTP adapter over checkAdminPermission', ()
     let nextCalled = false;
     try {
       await requirePermission('can_edit_schedule')({ user: { sub: 'u-1', email: 'a@x.de', role: 'admin' } }, res, () => { nextCalled = true; });
+    } finally {
+      db.execute = prev;
+    }
+    expect(nextCalled).toBe(false);
+    expect(res.statusCode).toBe(500);
+  });
+});
+
+describe('requireSuperAdmin — super-admin-only gate (Tisoware / master DB dump)', () => {
+  /** Run the middleware with a stubbed master DB and a fake req. */
+  async function runMiddleware(rows, req) {
+    const prev = db.execute;
+    db.execute = async () => [rows, []];
+    const res = { statusCode: 0, body: null, status(c) { this.statusCode = c; return this; }, json(b) { this.body = b; return this; } };
+    let nextCalled = false;
+    try {
+      await requireSuperAdmin()(req, res, () => { nextCalled = true; });
+    } finally {
+      db.execute = prev;
+    }
+    return { res, nextCalled };
+  }
+
+  it('returns 401 when there is no authenticated user', async () => {
+    const { res, nextCalled } = await runMiddleware([], {});
+    expect(nextCalled).toBe(false);
+    expect(res.statusCode).toBe(401);
+  });
+
+  it('denies an active admin holding can_manage_system (not a super-admin)', async () => {
+    // Regression: these endpoints used to be gated on can_manage_system, which
+    // any system admin had. They must now be super-admin-only.
+    const { res, nextCalled } = await runMiddleware(
+      [{ email: 'a@x.de', role: 'admin', is_active: 1, permissions: JSON.stringify({ can_manage_system: true }) }],
+      { user: { sub: 'u-1', email: 'a@x.de', role: 'admin' } },
+    );
+    expect(nextCalled).toBe(false);
+    expect(res.statusCode).toBe(403);
+  });
+
+  it('denies a deactivated super-admin (is_active = 0)', async () => {
+    process.env.SUPER_ADMINS_EMAILS = 'boss@x.de';
+    const { res, nextCalled } = await runMiddleware(
+      [{ email: 'boss@x.de', role: 'admin', is_active: 0, permissions: null }],
+      { user: { sub: 'u-1', email: 'boss@x.de', role: 'admin' } },
+    );
+    expect(nextCalled).toBe(false);
+    expect(res.statusCode).toBe(403);
+  });
+
+  it('grants an active configured super-admin', async () => {
+    process.env.SUPER_ADMINS_EMAILS = 'boss@x.de';
+    const { nextCalled } = await runMiddleware(
+      [{ email: 'boss@x.de', role: 'admin', is_active: 1, permissions: null }],
+      { user: { sub: 'u-1', email: 'boss@x.de', role: 'admin' } },
+    );
+    expect(nextCalled).toBe(true);
+  });
+
+  it('returns 500 on a DB error (fail-closed)', async () => {
+    const prev = db.execute;
+    db.execute = async () => { throw new Error('boom'); };
+    const res = { statusCode: 0, status(c) { this.statusCode = c; return this; }, json() { return this; } };
+    let nextCalled = false;
+    try {
+      await requireSuperAdmin()({ user: { sub: 'u-1', email: 'boss@x.de', role: 'admin' } }, res, () => { nextCalled = true; });
     } finally {
       db.execute = prev;
     }

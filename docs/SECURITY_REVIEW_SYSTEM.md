@@ -244,7 +244,7 @@ See the permission-model review for the per-handler fix. System-wide guidance: e
 ## Finding S8 — `/api/master/tisoware/query` is an authenticated arbitrary-read against an external HR system
 
 **Severity:** LOW (by design; recorded as accepted risk)
-**Location:** `server/routes/tisoware.js` `POST /query` (lines 297–326), gated by `authMiddleware` + `requirePermission('can_manage_system')`; execution via `server/utils/tisowarePhpProxy.js`.
+**Location:** `server/routes/tisoware.ts` `POST /query`, gated by `authMiddleware` + `requireSuperAdmin()` (super-admins only since 2026-09-04; previously `requirePermission('can_manage_system')`); execution via `server/utils/tisowarePhpProxy.js`.
 
 ### Root cause
 The Tisoware DB Explorer passes a user-supplied SQL string to the PHP/ODBC proxy, scoped only by a `SELECT`/`WITH`-prefix check in `queryTisoware` (`server/utils/tisowareDataSource.js:60–62`) and `queryViaPhp`. That prefix check is **not** a security boundary — it does not prevent `UNION`, subqueries, `INTO`-less data exfiltration, or access to any table the TISO SQL login can read.
@@ -253,6 +253,8 @@ The subprocess path itself is safe: the SQL is written to the PHP process's **st
 
 ### Concern
 A `can_manage_system` admin gains full read of the external Tisoware time-tracking/personnel database. Treat `can_manage_system` as a high-trust capability equivalent to "read everything in Tisoware," and document that. If Tisoware holds highly sensitive data, consider restricting the allowed query shape (allowlist of tables/views) rather than free text.
+
+> **Hardened (2026-09-04):** the whole `/api/master/tisoware` router is now gated by `requireSuperAdmin()` (the `SUPER_ADMINS_EMAILS` allowlist), not `can_manage_system`. The arbitrary-read surface is reachable only by the small set of named super-admins. The view-allowlist hardening below remains optional.
 
 ### Proposed remedy (hardening, optional)
 - Constrain the explorer to a allowlist of vetted views in Tisoware rather than raw table access.
@@ -408,8 +410,8 @@ The **master frontend** (`src/master/`) is unaffected: it never calls `/api/db` 
 ### Tests
 `server/__tests__/dbAccessGuard.test.js` — 8 unit tests covering the master-pool denial, the account-table hard-block (including on a tenant pool), case-insensitive matching, and the allowed tenant-table path.
 
-### Residual / related (admin-only, by design)
-Two master endpoints remain powerful but are gated to `can_manage_system` admins, not normal users: `POST /api/master/tisoware/query` (arbitrary **read** of the external Tisoware HR DB — accepted risk S8) and `/api/master/database` (DB dump). If the policy is that **even admins** must never issue raw DB queries from the browser, restrict the Tisoware explorer to a vetted view allowlist and gate the dump behind an out-of-band approval — tracked separately from this fix.
+### Residual / related (super-admin-only, by design)
+Two master endpoints remain powerful and are now gated to **super-admins only** via `requireSuperAdmin()` (the `SUPER_ADMINS_EMAILS` allowlist), tightened from `can_manage_system` on 2026-09-04: `POST /api/master/tisoware/query` (arbitrary **read** of the external Tisoware HR DB — accepted risk S8) and `/api/master/database` (full master DB dump). Neither a normal user nor a non-super `can_manage_system` admin can reach them. Optional further hardening (restrict the Tisoware explorer to a vetted view allowlist; gate the dump behind an out-of-band approval) is tracked separately from this fix.
 
 ---
 
