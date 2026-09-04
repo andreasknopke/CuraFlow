@@ -39,6 +39,7 @@ import {
   writeShiftEntryToCentralAbsence,
 } from '../utils/centralAbsences.js';
 import { resolveTenantIdFromToken } from '../utils/tenantGroups.js';
+import { dbProxyDenialReason } from '../utils/dbAccessGuard.js';
 import { createKysely } from '../utils/db.js';
 import { sql } from 'kysely';
 import { fromSqlRow } from '../utils/sqlMarshal.js';
@@ -751,6 +752,15 @@ router.post('/', async (req: Request, res: Response, next: NextFunction) => {
     // table name. assertValidIdentifier throws a 400 on an invalid name; the
     // surrounding try/catch forwards it via next(error).
     assertValidIdentifier(tableName, 'Tabellenname');
+
+    // Security: the generic DB proxy must never reach the master (account/auth)
+    // database. Without a tenant token, req.db is the master pool, which would
+    // let any authenticated user escalate via app_users or read db_tokens.
+    // Reject master-pool requests and hard-block account/auth tables by name.
+    const denial = dbProxyDenialReason(tableName, creq.isCustomDb);
+    if (denial) {
+      return res.status(403).json({ error: denial });
+    }
 
     if (!effectiveAction) {
       return res.status(400).json({ error: 'Action/operation required' });
