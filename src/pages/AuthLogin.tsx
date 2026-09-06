@@ -10,6 +10,8 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/com
 import { Loader2, Eye, EyeOff, AlertCircle } from 'lucide-react';
 import type { TenantWithStatus } from '@/types/master';
 import TenantSelectionDialog from '@/components/auth/TenantSelectionDialog';
+import TwoFactorLoginStep from '@/components/auth/TwoFactorLoginStep';
+import { api } from '@/api/client';
 
 export default function AuthLoginPage() {
     const navigate = useNavigate();
@@ -18,6 +20,7 @@ export default function AuthLoginPage() {
         isAuthenticated, 
         isLoading, 
         login, 
+        completeTwoFactorLogin,
         user,
         needsTenantSelection, 
         allowedTenants, 
@@ -31,6 +34,10 @@ export default function AuthLoginPage() {
     const [error, setError] = useState('');
     const [isSubmitting, setIsSubmitting] = useState(false);
     const [loginComplete, setLoginComplete] = useState(false);
+    const [pendingTwoFactor, setPendingTwoFactor] = useState<{
+        twoFactorToken: string;
+        methods: ('totp' | 'email')[];
+    } | null>(null);
     const redirectTarget = useMemo(() => {
         const params = new URLSearchParams(location.search);
         const target = params.get('redirect');
@@ -65,7 +72,19 @@ export default function AuthLoginPage() {
 
         try {
             console.log('[AuthLogin] Starting login...');
-            await login(email, password);
+            const result = (await login(email, password)) as {
+                requiresTwoFactor?: boolean;
+                twoFactorToken?: string;
+                methods?: ('totp' | 'email')[];
+            };
+            // Second factor required: show the 2FA step instead of completing.
+            if (result?.requiresTwoFactor && result.twoFactorToken) {
+                setPendingTwoFactor({
+                    twoFactorToken: result.twoFactorToken,
+                    methods: result.methods && result.methods.length > 0 ? result.methods : ['totp'],
+                });
+                return;
+            }
             console.log('[AuthLogin] Login finished, setting loginComplete=true');
             // Warte kurz damit React die States aktualisieren kann
             setTimeout(() => { setLoginComplete(true); }, 100);
@@ -75,6 +94,24 @@ export default function AuthLoginPage() {
         } finally {
             setIsSubmitting(false);
         }
+    };
+
+    const handleTwoFactorSubmit = async (code: string, method: 'totp' | 'email') => {
+        if (!pendingTwoFactor) return;
+        await completeTwoFactorLogin(pendingTwoFactor.twoFactorToken, code, method);
+        setPendingTwoFactor(null);
+        setLoginComplete(true);
+    };
+
+    const handleSendEmailCode = async () => {
+        if (!pendingTwoFactor) return;
+        await api.sendTwoFactorEmailCode(pendingTwoFactor.twoFactorToken);
+    };
+
+    const handleCancelTwoFactor = () => {
+        setPendingTwoFactor(null);
+        setPassword('');
+        setError('');
     };
 
     if (isLoading) {
@@ -106,6 +143,14 @@ export default function AuthLoginPage() {
                 </CardHeader>
 
                 <CardContent>
+                    {pendingTwoFactor ? (
+                        <TwoFactorLoginStep
+                            methods={pendingTwoFactor.methods}
+                            onSubmit={handleTwoFactorSubmit}
+                            onSendEmailCode={handleSendEmailCode}
+                            onCancel={handleCancelTwoFactor}
+                        />
+                    ) : (
                     <form onSubmit={handleSubmit} className="space-y-4" data-testid="auth-login-form">
                         {error && (
                             <div className="bg-red-50 border border-red-200 text-red-700 px-4 py-3 rounded-lg flex items-center gap-2">
@@ -173,6 +218,7 @@ export default function AuthLoginPage() {
                             )}
                         </Button>
                     </form>
+                    )}
                 </CardContent>
             </Card>
 

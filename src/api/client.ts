@@ -373,6 +373,50 @@ class APIClient {
     return data;
   }
 
+  // ── Two-factor authentication ──
+  // verify-login / send-email-code use the short-lived pending token from
+  // /login, NOT the session token, so they must not attach the stored JWT.
+  async verifyTwoFactorLogin(twoFactorToken: string, code: string, method: 'totp' | 'email'): Promise<{ token?: string; [key: string]: unknown }> {
+    const data = (await this.request('/api/auth/2fa/verify-login', {
+      method: 'POST',
+      skipDbToken: true,
+      body: JSON.stringify({ twoFactorToken, code, method }),
+    })) as { token?: string; [key: string]: unknown };
+    if (data.token) {
+      this.setToken(data.token);
+    }
+    return data;
+  }
+
+  async sendTwoFactorEmailCode(twoFactorToken: string): Promise<unknown> {
+    return this.request('/api/auth/2fa/send-email-code', {
+      method: 'POST',
+      skipDbToken: true,
+      body: JSON.stringify({ twoFactorToken }),
+    });
+  }
+
+  async setupTwoFactor(): Promise<{ secret: string; otpauthUri: string }> {
+    const data = (await this.request('/api/auth/2fa/setup', { method: 'POST' })) as {
+      data?: { secret: string; otpauthUri: string };
+    };
+    return data.data as { secret: string; otpauthUri: string };
+  }
+
+  async verifyTwoFactorSetup(code: string): Promise<unknown> {
+    return this.request('/api/auth/2fa/verify-setup', {
+      method: 'POST',
+      body: JSON.stringify({ code }),
+    });
+  }
+
+  async disableTwoFactor(code: string): Promise<unknown> {
+    return this.request('/api/auth/2fa/disable', {
+      method: 'POST',
+      body: JSON.stringify({ code }),
+    });
+  }
+
   async register(userData: Record<string, unknown>): Promise<unknown> {
     return this.request('/api/auth/register', {
       method: 'POST',

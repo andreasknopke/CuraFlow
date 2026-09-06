@@ -72,6 +72,11 @@ router.post('/tools', async (req: Request, res: Response, next: NextFunction) =>
     } catch (err) {
       return res.status(401).json({ error: 'Token ungültig' });
     }
+
+    // A pending 2FA token is not a session and must not reach admin tools.
+    if (user.twofactor_pending === true) {
+      return res.status(401).json({ error: 'Zwei-Faktor-Authentifizierung ausstehend' });
+    }
     
     if (user.role !== 'admin') {
       return res.status(403).json({ error: 'Admin-Berechtigung erforderlich' });
@@ -1558,6 +1563,11 @@ router.post('/wish-reminder/check', async (req: Request, res: Response, next: Ne
       user = jwt.verify(token, process.env.JWT_SECRET!) as Record<string, unknown>;
     } catch (err) {
       return res.status(401).json({ error: 'Token ungültig' });
+    }
+
+    // A pending 2FA token is not a session and must not reach admin tools.
+    if (user.twofactor_pending === true) {
+      return res.status(401).json({ error: 'Zwei-Faktor-Authentifizierung ausstehend' });
     }
 
     if (user.role !== 'admin') {

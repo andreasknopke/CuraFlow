@@ -63,6 +63,7 @@ interface AuthContextValue {
   completeTenantSelection: () => void;
   can: (key: PermissionKey) => boolean;
   login: (email: string, password: string) => Promise<unknown>;
+  completeTwoFactorLogin: (twoFactorToken: string, code: string, method: 'totp' | 'email') => Promise<unknown>;
   logout: () => Promise<void>;
   refreshUser: () => Promise<void>;
   updateMe: (data: Record<string, unknown>) => Promise<User | null>;
@@ -89,6 +90,7 @@ const AuthContext = createContext<AuthContextValue>({
   updateMe: async () => null,
   logout: async () => {},
   login: async () => ({}),
+  completeTwoFactorLogin: async () => ({}),
 });
 
 export const useAuth = (): AuthContextValue => useContext(AuthContext);
@@ -230,27 +232,13 @@ const JWTAuthProviderInner: React.FC<{ children: React.ReactNode }> = ({ childre
 
   // ── Login ─────────────────────────────────────────────────────────────────
 
-  const login = async (email: string, password: string) => {
-    console.log('[Auth] Login started for:', email);
-
-    // Clear old DB token locally immediately (important on user switch)
-    try {
-      clearActiveDbToken().catch((e) => {
-        console.error('[Auth] Failed to clear old DB token state:', e);
-      });
-      console.log('[Auth] Cleared old DB tokens');
-    } catch (e) {
-      console.error('[Auth] Failed to clear old DB token:', e);
-    }
-
-    const data = (await api.login(email, password)) as {
-      token: string;
-      user: User;
-      must_change_password?: boolean;
-    };
-
-    console.log('[Auth] Login successful, user:', data.user?.email);
-
+  // Establish an authenticated session from a login/2FA response that carries
+  // a real JWT: store the token, set user state, then load tenants + groups.
+  const establishSession = async (data: {
+    token: string;
+    user: User;
+    must_change_password?: boolean;
+  }) => {
     storeToken(data.token);
     setToken(data.token);
     setUser(data.user);
@@ -302,7 +290,57 @@ const JWTAuthProviderInner: React.FC<{ children: React.ReactNode }> = ({ childre
       setAllowedGroups([]);
       setHasGroupAccess(false);
     }
+  };
 
+  const login = async (email: string, password: string) => {
+    console.log('[Auth] Login started for:', email);
+
+    // Clear old DB token locally immediately (important on user switch)
+    try {
+      clearActiveDbToken().catch((e) => {
+        console.error('[Auth] Failed to clear old DB token state:', e);
+      });
+      console.log('[Auth] Cleared old DB tokens');
+    } catch (e) {
+      console.error('[Auth] Failed to clear old DB token:', e);
+    }
+
+    const data = (await api.login(email, password)) as {
+      token?: string;
+      user?: User;
+      must_change_password?: boolean;
+      requiresTwoFactor?: boolean;
+      twoFactorToken?: string;
+      methods?: ('totp' | 'email')[];
+    };
+
+    // Two-factor required: do NOT establish a session yet. Surface the pending
+    // token to the caller (login page) so it can collect the second factor.
+    if (data.requiresTwoFactor && data.twoFactorToken) {
+      console.log('[Auth] Password OK, second factor required');
+      return data;
+    }
+
+    console.log('[Auth] Login successful, user:', data.user?.email);
+    await establishSession(data as { token: string; user: User; must_change_password?: boolean });
+    return data;
+  };
+
+  // Exchange a pending 2FA token + code for a real session.
+  const completeTwoFactorLogin = async (
+    twoFactorToken: string,
+    code: string,
+    method: 'totp' | 'email',
+  ) => {
+    const data = (await api.verifyTwoFactorLogin(twoFactorToken, code, method)) as {
+      token?: string;
+      user?: User;
+      must_change_password?: boolean;
+    };
+    if (!data.token || !data.user) {
+      throw new Error('Zwei-Faktor-Authentifizierung fehlgeschlagen');
+    }
+    await establishSession(data as { token: string; user: User; must_change_password?: boolean });
     return data;
   };
 
@@ -389,6 +427,7 @@ const JWTAuthProviderInner: React.FC<{ children: React.ReactNode }> = ({ childre
         completeTenantSelection,
         can,
         login,
+        completeTwoFactorLogin,
         logout,
         refreshUser,
         updateMe,
