@@ -965,9 +965,34 @@ async function ensureTablesExist(): Promise<void> {
       ['email_verified', 'TINYINT(1) DEFAULT 0'],
       ['email_verified_date', 'DATETIME DEFAULT NULL'],
       ['last_seen_at', 'DATETIME DEFAULT NULL'],
+      ['two_factor_enabled', 'TINYINT(1) DEFAULT 0'],
+      ['totp_secret', 'VARCHAR(512) DEFAULT NULL'],
+      ['totp_enabled', 'TINYINT(1) DEFAULT 0'],
+      ['totp_confirmed_at', 'DATETIME DEFAULT NULL'],
+      ['two_factor_setup_required_by', 'DATETIME DEFAULT NULL'],
     ]);
   } catch (err) {
     // Columns may already exist - that's fine, migration is also available in Admin Panel
+  }
+
+  // Ensure TwoFactorCode table exists (email login codes)
+  try {
+    await db.execute(`
+      CREATE TABLE IF NOT EXISTS TwoFactorCode (
+        id VARCHAR(36) PRIMARY KEY,
+        user_id VARCHAR(36) NOT NULL,
+        code_hash VARCHAR(255) NOT NULL,
+        purpose ENUM('login', 'setup') NOT NULL DEFAULT 'login',
+        status ENUM('pending', 'used', 'expired') NOT NULL DEFAULT 'pending',
+        attempts INT NOT NULL DEFAULT 0,
+        created_date TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+        expires_date TIMESTAMP NULL,
+        INDEX idx_user_purpose_status (user_id, purpose, status),
+        INDEX idx_expires_date (expires_date)
+      ) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci
+    `);
+  } catch (err) {
+    // Table may already exist
   }
 
   // Ensure EmailVerification table exists

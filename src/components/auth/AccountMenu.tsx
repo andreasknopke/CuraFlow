@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { useAuth } from '@/components/AuthProvider';
-import { User, LogOut, Lock, Mail } from 'lucide-react';
+import { User, LogOut, Lock, Mail, ShieldCheck } from 'lucide-react';
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -16,6 +16,7 @@ import { Label } from "@/components/ui/label";
 import { useToast } from "@/components/ui/use-toast";
 import { api } from "@/api/client";
 import { getBuildInfo } from '@/lib/buildInfo';
+import TwoFactorSetupDialog from '@/components/auth/TwoFactorSetupDialog';
 
 export default function AccountMenu() {
   const { user, logout } = useAuth();
@@ -23,6 +24,7 @@ export default function AccountMenu() {
   const { commitSha, commitShortSha } = getBuildInfo();
   const [isPasswordDialogOpen, setIsPasswordDialogOpen] = useState(false);
   const [isEmailDialogOpen, setIsEmailDialogOpen] = useState(false);
+  const [isTwoFactorDialogOpen, setIsTwoFactorDialogOpen] = useState(false);
   const [isChangingPassword, setIsChangingPassword] = useState(false);
   const [isChangingEmail, setIsChangingEmail] = useState(false);
 
@@ -159,6 +161,10 @@ export default function AccountMenu() {
             <Lock className="mr-2 h-4 w-4" />
             Passwort ändern
           </DropdownMenuItem>
+          <DropdownMenuItem data-testid="account-menu-two-factor" onClick={() => { setIsTwoFactorDialogOpen(true); }}>
+            <ShieldCheck className="mr-2 h-4 w-4" />
+            Zwei-Faktor einrichten
+          </DropdownMenuItem>
           <DropdownMenuSeparator />
           <DropdownMenuItem
             data-testid="account-menu-logout"
@@ -293,6 +299,9 @@ export default function AccountMenu() {
           </form>
         </DialogContent>
       </Dialog>
+
+      {/* Two-Factor Setup Dialog */}
+      <TwoFactorSetupDialog open={isTwoFactorDialogOpen} onOpenChange={setIsTwoFactorDialogOpen} />
     </>
   );
 }

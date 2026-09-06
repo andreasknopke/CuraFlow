@@ -74,6 +74,32 @@ export async function runMasterMigrations(dbPool: Pool): Promise<Array<{migratio
     return addedEmailVerified || addedEmailVerifiedDate || SKIPPED;
   }, { duplicateCodes: ['ER_DUP_FIELDNAME'], duplicateReason: 'Spalten bereits vorhanden', skippedReason: 'Spalten bereits vorhanden' });
 
+  await run('add_two_factor_columns', async () => {
+    const addedEnabled = await addColumnIfMissing('app_users', 'two_factor_enabled', 'TINYINT(1) DEFAULT 0');
+    const addedTotpSecret = await addColumnIfMissing('app_users', 'totp_secret', 'VARCHAR(512) DEFAULT NULL');
+    const addedTotpEnabled = await addColumnIfMissing('app_users', 'totp_enabled', 'TINYINT(1) DEFAULT 0');
+    const addedTotpConfirmed = await addColumnIfMissing('app_users', 'totp_confirmed_at', 'DATETIME DEFAULT NULL');
+    const addedSetupDue = await addColumnIfMissing('app_users', 'two_factor_setup_required_by', 'DATETIME DEFAULT NULL');
+    return addedEnabled || addedTotpSecret || addedTotpEnabled || addedTotpConfirmed || addedSetupDue || SKIPPED;
+  }, { duplicateCodes: ['ER_DUP_FIELDNAME'], duplicateReason: 'Spalten bereits vorhanden', skippedReason: 'Spalten bereits vorhanden' });
+
+  await run('create_two_factor_code_table', async () => {
+    await dbPool.execute(`
+      CREATE TABLE IF NOT EXISTS TwoFactorCode (
+        id VARCHAR(36) PRIMARY KEY,
+        user_id VARCHAR(36) NOT NULL,
+        code_hash VARCHAR(255) NOT NULL,
+        purpose ENUM('login', 'setup') NOT NULL DEFAULT 'login',
+        status ENUM('pending', 'used', 'expired') NOT NULL DEFAULT 'pending',
+        attempts INT NOT NULL DEFAULT 0,
+        created_date TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+        expires_date TIMESTAMP NULL,
+        INDEX idx_user_purpose_status (user_id, purpose, status),
+        INDEX idx_expires_date (expires_date)
+      ) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci
+    `);
+  }, { duplicateCodes: ['ER_TABLE_EXISTS_ERROR'], duplicateReason: 'Tabelle bereits vorhanden' });
+
   await run('add_last_seen_at', async () => {
     const changed = await addColumnIfMissing('app_users', 'last_seen_at', 'DATETIME DEFAULT NULL');
     return changed || SKIPPED;

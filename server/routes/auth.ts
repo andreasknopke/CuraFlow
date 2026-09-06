@@ -9,6 +9,15 @@ import { getEmailProviderInfo, sendEmail } from '../utils/email.js';
 import { loadUserGroupContext, listUserGroups } from '../utils/tenantGroups.js';
 import { parseAllowedTenants, listAccessibleTenantTokens } from '../utils/tenantAccess.js';
 import { requirePermission, isSuperAdmin, loadPermissions, clampPermissionsToGranter, ALL_PERMISSIONS_TRUE } from '../utils/permissions.js';
+import {
+  getTwoFactorStatus,
+  startTotpSetup,
+  confirmTotpSetup,
+  disableTwoFactor,
+  sendLoginEmailCode,
+  verifyLoginSecondFactor,
+} from '../utils/twoFactor.js';
+import { isTrustedNetworkRequest } from '../utils/trustedNetwork.js';
 
 const router = express.Router();
 
@@ -17,6 +26,9 @@ type AuthRequest = Request & { user?: Record<string, unknown> };
 // JWT Helper Functions
 const JWT_SECRET = process.env.JWT_SECRET;
 const TOKEN_EXPIRY = '24h';
+// Short-lived token issued after a correct password when 2FA is pending. It is
+// NOT a session: it only unlocks the /2fa/verify-login endpoint.
+const TWO_FACTOR_TOKEN_EXPIRY = '5m';
 const JITSI_JWT_APP_ID = process.env.JITSI_JWT_APP_ID;
 const JITSI_JWT_APP_SECRET = process.env.JITSI_JWT_APP_SECRET;
 const JITSI_JWT_AUDIENCE = process.env.JITSI_JWT_AUDIENCE || 'jitsi';
@@ -28,6 +40,10 @@ const COWORK_ONLINE_WINDOW_SECONDS = parseInt(process.env.COWORK_ONLINE_WINDOW_S
 
 function createToken(payload: Record<string, unknown>): string {
   return jwt.sign(payload, JWT_SECRET as string, { expiresIn: TOKEN_EXPIRY });
+}
+
+function createTwoFactorToken(payload: Record<string, unknown>): string {
+  return jwt.sign(payload, JWT_SECRET as string, { expiresIn: TWO_FACTOR_TOKEN_EXPIRY });
 }
 
 function verifyToken(token: string): Record<string, unknown> | null {
@@ -55,6 +71,12 @@ function streamAuthMiddleware(req: AuthRequest, res: Response, next: NextFunctio
   const payload = resolveAuthPayload(req);
   if (!payload) {
     res.status(401).json({ error: 'Nicht autorisiert' });
+    return;
+  }
+
+  // Pending 2FA tokens are not sessions (see authMiddleware).
+  if (payload.twofactor_pending === true) {
+    res.status(401).json({ error: 'Zwei-Faktor-Authentifizierung ausstehend' });
     return;
   }
 
@@ -198,6 +220,13 @@ export function authMiddleware(req: AuthRequest, res: Response, next: NextFuncti
     res.status(401).json({ error: 'Token ungültig oder abgelaufen' });
     return;
   }
+
+  // A pending 2FA token is NOT a session: it only unlocks /2fa/verify-login.
+  // Reject it here so it can never be used to reach protected endpoints.
+  if (payload.twofactor_pending === true) {
+    res.status(401).json({ error: 'Zwei-Faktor-Authentifizierung ausstehend' });
+    return;
+  }
   
   req.user = payload;
   next();
@@ -216,7 +245,7 @@ export function adminMiddleware(req: AuthRequest, res: Response, next: NextFunct
 function sanitizeUser(user: Record<string, unknown> | null): Record<string, unknown> | null {
   if (!user) return null;
   
-  const { password_hash, ...safe } = user;
+  const { password_hash, totp_secret, ...safe } = user;
   
   // Parse JSON fields
   const jsonFields = ['allowed_tenants', 'allowed_groups', 'group_admin_groups', 'collapsed_sections', 'schedule_hidden_rows', 'wish_hidden_doctors', 'permissions'];
@@ -334,6 +363,45 @@ router.post('/login', async (req: Request, res: Response, next: NextFunction): P
       'UPDATE app_users SET last_login = NOW(), last_seen_at = NOW() WHERE id = ?',
       [user.id]
     );
+
+    // Two-factor: when enabled, the password alone is not enough. Issue a
+    // short-lived pending token (NOT a session) and require the second factor
+    // via /2fa/verify-login before a real JWT is returned.
+    //
+    // Trusted-network bypass: a normal user connecting from the hospital LAN
+    // (client IP within TRUSTED_NETWORKS) may log in with the password alone.
+    // Admins are NEVER bypassed — they always need the second factor.
+    const twoFactorStatus = getTwoFactorStatus(user as never);
+    const isAdmin = user.role === 'admin';
+    const bypassTwoFactor = isTrustedNetworkRequest(req) && !isAdmin;
+
+    if (twoFactorStatus.enabled && !bypassTwoFactor) {
+      const twoFactorToken = createTwoFactorToken({
+        sub: user.id,
+        email: user.email,
+        role: user.role,
+        doctor_id: user.doctor_id,
+        twofactor_pending: true,
+      });
+      res.json({
+        requiresTwoFactor: true,
+        twoFactorToken,
+        methods: twoFactorStatus.emailFallbackAvailable ? ['totp', 'email'] : ['totp'],
+      });
+      return;
+    }
+
+    // 2FA not yet set up: allow login (grace period) but flag it so the UI can
+    // prompt enrolment. Stamp the due date once so the reminder is consistent.
+    // No prompt while a trusted-network bypass applies (2FA not needed there).
+    const twoFactorSetupRequired = !twoFactorStatus.enabled && !bypassTwoFactor;
+    if (twoFactorSetupRequired && !user.two_factor_setup_required_by) {
+      await db.execute(
+        'UPDATE app_users SET two_factor_setup_required_by = DATE_ADD(UTC_TIMESTAMP(), INTERVAL 14 DAY) WHERE id = ?',
+        [user.id]
+      );
+      user.two_factor_setup_required_by = new Date(Date.now() + 14 * 24 * 60 * 60 * 1000).toISOString();
+    }
     
     // Create JWT
     const token = createToken({
@@ -345,9 +413,158 @@ router.post('/login', async (req: Request, res: Response, next: NextFunction): P
     
     res.json({
       token,
-      user: sanitizeUser(user)
+      user: sanitizeUser(user),
+      must_change_password: !!user.must_change_password,
+      twoFactorSetupRequired,
+      twoFactorSetupDueBy: user.two_factor_setup_required_by ?? null,
     });
   } catch (error) {
+    next(error);
+  }
+});
+
+// ============ TWO-FACTOR: VERIFY LOGIN ============
+// Exchanges a short-lived pending token (from /login) plus a valid second
+// factor for a real session JWT.
+router.post('/2fa/verify-login', async (req: Request, res: Response, next: NextFunction): Promise<void> => {
+  try {
+    const { twoFactorToken, code, method = 'totp' } = req.body;
+
+    if (!twoFactorToken || !code) {
+      res.status(400).json({ error: 'twoFactorToken und Code erforderlich' });
+      return;
+    }
+    if (method !== 'totp' && method !== 'email') {
+      res.status(400).json({ error: 'Ungueltige Methode' });
+      return;
+    }
+
+    const payload = verifyToken(twoFactorToken);
+    if (!payload || payload.twofactor_pending !== true) {
+      res.status(401).json({ error: 'Sitzung abgelaufen. Bitte erneut anmelden.' });
+      return;
+    }
+
+    const [rows] = await db.execute(
+      'SELECT * FROM app_users WHERE id = ? AND is_active = 1',
+      [payload.sub]
+    ) as [Record<string, unknown>[], unknown];
+    const user = rows[0];
+    if (!user) {
+      res.status(401).json({ error: 'Sitzung abgelaufen. Bitte erneut anmelden.' });
+      return;
+    }
+
+    await verifyLoginSecondFactor({ pool: db, user: user as never, code, method });
+
+    const token = createToken({
+      sub: user.id,
+      email: user.email,
+      role: user.role,
+      doctor_id: user.doctor_id,
+    });
+
+    res.json({ token, user: sanitizeUser(user), must_change_password: !!user.must_change_password });
+  } catch (error) {
+    const statusCode = (error as { statusCode?: number }).statusCode;
+    if (statusCode) {
+      res.status(statusCode).json({ error: (error as Error).message });
+      return;
+    }
+    next(error);
+  }
+});
+
+// ============ TWO-FACTOR: SEND EMAIL CODE ============
+// Requires the pending token so an attacker cannot spam codes for arbitrary users.
+router.post('/2fa/send-email-code', async (req: Request, res: Response, next: NextFunction): Promise<void> => {
+  try {
+    const { twoFactorToken } = req.body;
+    if (!twoFactorToken) {
+      res.status(400).json({ error: 'twoFactorToken erforderlich' });
+      return;
+    }
+
+    const payload = verifyToken(twoFactorToken);
+    if (!payload || payload.twofactor_pending !== true) {
+      res.status(401).json({ error: 'Sitzung abgelaufen. Bitte erneut anmelden.' });
+      return;
+    }
+
+    const [rows] = await db.execute(
+      'SELECT * FROM app_users WHERE id = ? AND is_active = 1',
+      [payload.sub]
+    ) as [Record<string, unknown>[], unknown];
+    const user = rows[0];
+    if (!user) {
+      res.status(401).json({ error: 'Sitzung abgelaufen. Bitte erneut anmelden.' });
+      return;
+    }
+
+    await sendLoginEmailCode({ pool: db, user: user as never });
+    res.json({ data: { sent: true } });
+  } catch (error) {
+    const statusCode = (error as { statusCode?: number }).statusCode;
+    if (statusCode) {
+      res.status(statusCode).json({ error: (error as Error).message });
+      return;
+    }
+    next(error);
+  }
+});
+
+// ============ TWO-FACTOR: SETUP (start) ============
+// Authenticated. Generates a pending TOTP secret + otpauth URI for the QR code.
+router.post('/2fa/setup', authMiddleware, async (req: Request, res: Response, next: NextFunction): Promise<void> => {
+  try {
+    const authReq = req as AuthRequest;
+    const userId = authReq.user?.sub as string;
+    const accountName = (authReq.user?.email as string) || userId;
+    const { secret, otpauthUri } = await startTotpSetup({ pool: db, userId, accountName });
+    res.json({ data: { secret, otpauthUri } });
+  } catch (error) {
+    next(error);
+  }
+});
+
+// ============ TWO-FACTOR: SETUP (confirm) ============
+router.post('/2fa/verify-setup', authMiddleware, async (req: Request, res: Response, next: NextFunction): Promise<void> => {
+  try {
+    const authReq = req as AuthRequest;
+    const { code } = req.body;
+    if (!code) {
+      res.status(400).json({ error: 'Code erforderlich' });
+      return;
+    }
+    await confirmTotpSetup({ pool: db, userId: authReq.user?.sub as string, code });
+    res.json({ data: { enabled: true } });
+  } catch (error) {
+    const statusCode = (error as { statusCode?: number }).statusCode;
+    if (statusCode) {
+      res.status(statusCode).json({ error: (error as Error).message });
+      return;
+    }
+    next(error);
+  }
+});
+
+// ============ TWO-FACTOR: DISABLE ============
+router.post('/2fa/disable', authMiddleware, async (req: Request, res: Response, next: NextFunction): Promise<void> => {
+  try {
+    const authReq = req as AuthRequest;
+    const { code } = req.body;
+    if (!code) {
+      res.status(400).json({ error: 'Code erforderlich' });
+      return;
+    }
+    await disableTwoFactor({ pool: db, userId: authReq.user?.sub as string, code });
+    res.json({ data: { enabled: false } });
+  } catch (error) {
+    const statusCode = (error as { statusCode?: number }).statusCode;
+    if (statusCode) {
+      res.status(statusCode).json({ error: (error as Error).message });
+      return;
+    }
     next(error);
   }
 });

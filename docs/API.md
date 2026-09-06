@@ -28,6 +28,35 @@ X-DB-Token: <encrypted-db-token>
 | GET | `/api/auth/my-tenants` | ✅ | Eigene Mandanten abrufen |
 | POST | `/api/auth/activate-tenant/:id` | ✅ | Mandanten-Token aktivieren |
 | GET | `/api/auth/events/stream` | ✅ | SSE-Stream für Realtime-Planupdates |
+| POST | `/api/auth/2fa/verify-login` | ❌ | Zweiten Faktor beim Login bestaetigen |
+| POST | `/api/auth/2fa/send-email-code` | ❌ | E-Mail-Login-Code anfordern (Fallback) |
+| POST | `/api/auth/2fa/setup` | ✅ | TOTP-Einrichtung starten (Secret + otpauth-URI) |
+| POST | `/api/auth/2fa/verify-setup` | ✅ | TOTP-Einrichtung mit Code bestaetigen |
+| POST | `/api/auth/2fa/disable` | ✅ | Zwei-Faktor deaktivieren (mit gueltigem Code) |
+
+### Zwei-Faktor-Authentifizierung (2FA)
+
+Nach einem korrekten Passwort haengt die Antwort von `POST /api/auth/login` davon ab,
+ob fuer den Account 2FA aktiv ist:
+
+- **2FA aktiv:** Es wird **kein** Session-JWT ausgegeben, sondern ein kurzlebiges
+  `twoFactorToken` (5 Min., keine Session). Der zweite Faktor wird mit
+  `POST /api/auth/2fa/verify-login` (`{ twoFactorToken, code, method }`,
+  `method` = `totp` oder `email`) getauscht; erst dann kommt das echte JWT.
+- **2FA noch nicht eingerichtet:** Login erlaubt (Grace-Period), die Antwort
+  enthaelt `twoFactorSetupRequired: true` und `twoFactorSetupDueBy`.
+- **Vertrauenswuerdiges Netz (Krankenhaus-LAN):** Normale User duerfen sich mit
+  dem Passwort allein anmelden (kein zweiter Faktor). **Admins sind davon
+  ausgenommen** und brauchen immer 2FA.
+
+Das vertrauenswuerdige Netz wird serverseitig ueber die Client-IP gegen die
+Umgebungsvariable `TRUSTED_NETWORKS` (kommagetrennte CIDR-Liste, z.B.
+`10.0.0.0/8,192.168.1.0/24`) geprueft. Erfordert korrekt konfiguriertes
+`trust proxy` hinter dem Reverse Proxy (Coolify/Traefik/Railway).
+
+Der TOTP-Schluessel wird verschluesselt (AES-256-GCM) in `app_users.totp_secret`
+gespeichert; E-Mail-Login-Codes werden nur als SHA-256-Hash in `TwoFactorCode`
+abgelegt und sind kurzlebig und einmalig.
 
 ### Admin-Endpunkte (Rolle: `admin`)
 
