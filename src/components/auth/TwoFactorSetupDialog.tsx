@@ -13,6 +13,7 @@ import {
 import { InputOTP, InputOTPGroup, InputOTPSlot, InputOTPSeparator } from '@/components/ui/input-otp';
 import { useToast } from '@/components/ui/use-toast';
 import { Loader2, ShieldCheck } from 'lucide-react';
+import QRCode from 'react-qr-code';
 
 interface TwoFactorSetupDialogProps {
   open: boolean;
@@ -126,6 +127,11 @@ export default function TwoFactorSetupDialog({ open, onOpenChange }: TwoFactorSe
               <p className="text-xs text-slate-500">
                 Scannen Sie den QR-Code in Ihrer App oder geben Sie den Schluessel manuell ein:
               </p>
+              <div className="flex justify-center py-2">
+                <div className="rounded-lg border border-slate-200 bg-white p-3">
+                  <QRCode value={otpauthUri} size={180} />
+                </div>
+              </div>
               <Input
                 readOnly
                 value={secret}
