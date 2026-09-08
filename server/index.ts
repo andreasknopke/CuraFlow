@@ -59,6 +59,8 @@ interface AppError extends Error {
   sql?: string;
   sqlMessage?: string;
   sqlState?: string;
+  /** Extra response fields (set by ProxyError, e.g. Doctor 409 `field`). */
+  body?: Record<string, unknown>;
 }
 
 const DB_RETRY_DELAYS_MS = [250, 750];
@@ -745,6 +747,7 @@ app.use((err: AppError, req: Request, res: Response, _next: NextFunction): void 
 
   res.status(status).json({ 
     error: message,
+    ...(!databaseError && err.body),
     ...(databaseError && {
       databaseError: true,
       retryable,

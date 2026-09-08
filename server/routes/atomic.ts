@@ -4,7 +4,7 @@ import type { Request, Response, NextFunction } from 'express';
 import crypto from 'crypto';
 import { authMiddleware } from './auth.js';
 import { requirePermission, checkAdminPermission } from '../utils/permissions.js';
-import { writeAuditLog, enrichAuditDetails } from './dbProxy.js';
+import { writeAuditLog, enrichAuditDetails } from '../utils/auditLog.js';
 import { broadcastPlanUpdate, buildRealtimeScope, isPlanSyncEntity } from '../utils/realtime.js';
 import { db } from '../index.js';
 import {

@@ -1,4 +1,6 @@
 import type { Pool } from 'mysql2/promise';
+import { sql } from 'kysely';
+import { createKysely } from './db.js';
 
 /** Shared column-list cache (keyed by `${cacheKey}:${tableName}`). */
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
@@ -109,4 +111,41 @@ export async function ensureColumns(
 
   return changed;
 }
+
+/**
+ * Get valid columns for a table (multi-tenant aware). (Phase 2, PR 2.6 —
+ * moved verbatim from `routes/dbProxy.ts` so the entity registry and the
+ * route share one implementation without importing the route.)
+ *
+ * Routed through Kysely (Phase 1, PR 1.0) so the table identifier is escaped
+ * centrally via sql.id() instead of hand-interpolated into a backtick string.
+ * This is the structural fix for the S1 injection class: a backtick in
+ * tableName can no longer break out of the identifier context. The generated
+ * SQL is identical to the previous `SHOW COLUMNS FROM \`{tableName}\`` — only
+ * the escaping path changed, so behavior (cache, error handling, return shape)
+ * is preserved.
+ *
+ * assertValidIdentifier(tableName) at the route entry remains as
+ * defence-in-depth; Kysely is now the primary control.
+ */
+// eslint-disable-next-line @typescript-eslint/no-explicit-any
+export const getValidColumns = async (dbPool: Pool, tableName: string, cacheKey: any): Promise<string[] | null> => {
+  const fullCacheKey = `${cacheKey}:${tableName}`;
+  if (COLUMNS_CACHE[fullCacheKey]) return COLUMNS_CACHE[fullCacheKey];
+
+  try {
+    const kysely = createKysely(dbPool);
+    const { rows } = await sql`SHOW COLUMNS FROM ${sql.id(tableName)}`.execute(kysely);
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    const columns = rows.map((r: any) => r.Field ?? r.field ?? r.COLUMN_NAME);
+    COLUMNS_CACHE[fullCacheKey] = columns;
+    return columns;
+  } catch (e) {
+    console.error(`Failed to fetch columns for ${tableName}:`, (e as Error).message);
+    if ((e as Error).message.includes("doesn't exist") || (e as { code?: string }).code === 'ER_NO_SUCH_TABLE') {
+      return [];
+    }
+    return null;
+  }
+};
 

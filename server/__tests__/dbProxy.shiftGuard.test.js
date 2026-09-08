@@ -1,15 +1,9 @@
-import { describe, expect, it, vi } from 'vitest';
+import { describe, expect, it } from 'vitest';
 
-// Mock the master pool and tenant helpers before importing the route module —
-// importing dbProxy.ts pulls in server/index.ts, which resolves MySQL config
-// at module load time and throws without env vars.
-vi.mock('../index.js', () => ({
-  db: {},
-  getTenantDb: () => ({}),
-  removeTenantPool: () => {},
-}));
-
-import { resolveShiftEntryPositionsForGuard } from '../routes/dbProxy.js';
+// resolveShiftEntryPositionsForGuard lives in repos/entityDescriptors.ts (PR 5),
+// which imports NO route and NO server/index.ts — so it is unit-testable with a
+// fake pool directly, no index.js mock needed.
+import { resolveShiftEntryPositionsForGuard } from '../repos/entityDescriptors.js';
 
 /**
  * Build a mock mysql2/promise pool whose execute() returns the configured rows.
