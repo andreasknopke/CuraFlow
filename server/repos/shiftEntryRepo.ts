@@ -31,6 +31,7 @@ import {
   updateRow,
   deleteRow,
   selectRow,
+  bulkInsert,
 } from '../utils/queryHelpers.js';
 import { fromSqlRow } from '../utils/sqlMarshal.js';
 
@@ -42,7 +43,7 @@ export interface DbRow extends RowDataPacket {
   [key: string]: unknown;
 }
 
-type GetValidColumns = (dbPool: Pool, tableName: string, cacheKey: string) => Promise<string[]>;
+type GetValidColumns = (dbPool: Pool, tableName: string, cacheKey: string) => Promise<string[] | null>;
 type EnsureScheduleBlockTable = (dbPool: Pool, cacheKey: string) => Promise<void>;
 
 interface RepoRequest {
@@ -507,4 +508,166 @@ export async function deleteShiftEntry({ dbPool, masterDb, req, id }: DeleteShif
   const deletedRecord = existing ? (fromSqlRow(existing) as SqlRow) : null;
   await deleteRow(dbPool, SHIFT_ENTRY_TABLE, id);
   return { central: false, deletedRecord };
+}
+
+interface BulkCreateShiftEntryOptions {
+  dbPool: Pool;
+  masterDb: Pool;
+  req: RepoRequest;
+  rows: SqlRow[];
+  cacheKey: string;
+  getValidColumns: GetValidColumns;
+  WORKPLACE_CACHE: Record<string, { data: DbRow | null; ts: number }>;
+  WORKPLACE_CACHE_TTL: number;
+}
+
+/**
+ * Bulk-create ShiftEntries. Encapsulates the two route branches that used to
+ * live inline in dbProxy's bulkCreate section (behavior preserved exactly):
+ *
+ * - Tenant pool (`req.db` set): split each row — central-absence positions go
+ *   through `writeShiftEntryToCentralAbsence` (preserveId), the rest are
+ *   inserted locally via `bulkInsert` WITHOUT getValidColumns filtering
+ *   (pre-existing behavior, deliberately preserved).
+ * - Master pool: sentinel-filter duplicates, apply auto-time (ShiftTimeRule),
+ *   then a single atomic `bulkInsert` with keys filtered via getValidColumns.
+ *
+ * The caller (registry dispatch) owns the realtime broadcast; this returns the
+ * rows that were actually written (empty array → no broadcast).
+ */
+export async function bulkCreateShiftEntry({
+  dbPool,
+  masterDb,
+  req,
+  rows,
+  cacheKey,
+  getValidColumns,
+  WORKPLACE_CACHE,
+  WORKPLACE_CACHE_TTL,
+}: BulkCreateShiftEntryOptions): Promise<SqlRow[]> {
+  const email = req.user?.email || 'system';
+
+  // ── Tenant branch: central-absence split ──────────────────────────────────
+  if (req.db) {
+    const { resolveTenantIdFromToken } = await import('../utils/tenantGroups.js');
+    const tenantId = req.dbToken ? await resolveTenantIdFromToken(masterDb, req.dbToken) : null;
+    const createdRows: SqlRow[] = [];
+    const localRows: SqlRow[] = [];
+
+    for (const item of rows) {
+      const doctorLink = await loadDoctorLink(dbPool, item.doctor_id as string);
+      if (doctorLink && isCentralAbsencePosition(item.position)) {
+        const prepared: SqlRow = {
+          ...item,
+          id: item.id || crypto.randomUUID(),
+          created_date: item.created_date || new Date(),
+          updated_date: item.updated_date || new Date(),
+          created_by: item.created_by || email,
+        };
+        const created = await writeShiftEntryToCentralAbsence({
+          tenantDb: dbPool,
+          masterDb,
+          tenantId: tenantId as string,
+          shiftEntry: prepared,
+          doctorId: doctorLink.doctorId,
+          preserveId: true,
+        });
+        createdRows.push((created as SqlRow) || prepared);
+      } else {
+        localRows.push(item);
+      }
+    }
+
+    if (localRows.length > 0) {
+      const processed = localRows.map((item) => ({
+        ...item,
+        id: item.id || crypto.randomUUID(),
+        created_date: item.created_date || new Date(),
+        updated_date: item.updated_date || new Date(),
+        created_by: item.created_by || email,
+      }));
+      const allKeys = new Set<string>();
+      processed.forEach((item) => Object.keys(item).forEach((key) => allKeys.add(key)));
+      const keys = Array.from(allKeys);
+      // NOTE: this ShiftEntry-local branch intentionally does NOT filter keys
+      // via getValidColumns (pre-existing behavior preserved).
+      await bulkInsert(dbPool, SHIFT_ENTRY_TABLE, keys, processed);
+      createdRows.push(...processed);
+    }
+
+    return createdRows;
+  }
+
+  // ── Master branch: sentinel + auto-time + generic bulk insert ─────────────
+  const processed = rows.map((item) => {
+    if (!item.id) item.id = crypto.randomUUID();
+    item.created_date = new Date();
+    item.updated_date = new Date();
+    item.created_by = email;
+    return item;
+  });
+
+  // Sentinel: drop duplicates on single-assignment positions.
+  const filtered: SqlRow[] = [];
+  for (const item of processed) {
+    if (item.date && item.position) {
+      const conflict = await checkShiftConflict(dbPool, item, cacheKey, getValidColumns, WORKPLACE_CACHE, WORKPLACE_CACHE_TTL);
+      if (conflict) {
+        console.warn(`[Sentinel] Blocked duplicate in bulkCreate: ${item.position} on ${item.date}`);
+        continue; // Skip this item silently
+      }
+    }
+    filtered.push(item);
+  }
+  if (filtered.length === 0) return [];
+
+  // Auto-time from ShiftTimeRule for rows without an explicit start_time.
+  for (const item of filtered) {
+    if (item.doctor_id && item.position && !item.start_time) {
+      try {
+        const [docRows] = await dbPool.execute<DbRow[]>(
+          `SELECT work_time_model_id FROM Doctor WHERE id = ? LIMIT 1`,
+          [item.doctor_id]
+        );
+        const modelId = docRows[0]?.work_time_model_id;
+        if (modelId) {
+          const [wpRows] = await dbPool.execute<DbRow[]>(
+            `SELECT id FROM Workplace WHERE name = ? LIMIT 1`,
+            [item.position]
+          );
+          const workplaceId = wpRows[0]?.id;
+          if (workplaceId) {
+            const [ruleRows] = await dbPool.execute<DbRow[]>(
+              `SELECT start_time, end_time, break_minutes FROM ShiftTimeRule WHERE workplace_id = ? AND work_time_model_id = ? LIMIT 1`,
+              [workplaceId, modelId]
+            );
+            if (ruleRows[0]) {
+              item.start_time = ruleRows[0].start_time;
+              item.end_time = ruleRows[0].end_time;
+              if (ruleRows[0].break_minutes) item.break_minutes = ruleRows[0].break_minutes;
+            }
+          }
+        }
+      } catch (e) {
+        console.warn(`[AutoTime] Bulk: Failed for ${item.position}: ${(e as Error).message}`);
+      }
+    }
+  }
+
+  const allKeys = new Set<string>();
+  filtered.forEach((item) => Object.keys(item).forEach((k) => allKeys.add(k)));
+  let keys = Array.from(allKeys);
+
+  const validColumns = await getValidColumns(dbPool, SHIFT_ENTRY_TABLE, cacheKey);
+  if (validColumns) {
+    keys = keys.filter((k) => validColumns.includes(k));
+  }
+  if (keys.length === 0) {
+    const err = new Error('No valid columns found for insert') as Error & { status: number };
+    err.status = 400;
+    throw err;
+  }
+
+  await bulkInsert(dbPool, SHIFT_ENTRY_TABLE, keys, filtered);
+  return filtered;
 }
