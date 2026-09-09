@@ -19,6 +19,7 @@ import { useTeamRoles } from '@/components/settings/TeamRoleSettings';
 import { useAllDoctorQualifications, useAllWorkplaceQualifications, useQualifications } from '@/hooks/useQualifications';
 import { getActiveTokenId } from '@/components/dbTokenStorage';
 import { isWishOnDate } from '@/utils/wishRange';
+import { isAutoFreiSource } from '@/utils/autoFrei';
 import { isAlphabeticalDoctorSortingEnabled, sortDoctorsAlphabetically } from '@/utils/doctorSorting';
 import PoolShiftEditDialog from '@/components/schedule/PoolShiftEditDialog';
 
@@ -291,13 +292,7 @@ export default function ServiceStaffingPage() {
             if (shift.affects_availability !== false) {
                 addBlock(dateStr, localDocId);
             }
-            // Next workday auto-frei: explicit auto_off flag, or — as a fallback
-            // when the server has not yet been redeployed to expose auto_off —
-            // category 'Dienste' (the historical default for shifts that imply
-            // a rest day).
-            const impliesAutoFrei = shift.auto_off === true
-                || (shift.auto_off == null && shift.workplace_category === 'Dienste');
-            if (impliesAutoFrei) {
+            if (isAutoFreiSource(shift)) {
                 const next = nextWorkday(dateStr);
                 if (next) addBlock(next, localDocId);
             }
@@ -342,9 +337,7 @@ export default function ServiceStaffingPage() {
             if (!s.employee_id) continue;
             const dateStr = String(s.date).slice(0, 10);
             if (s.affects_availability !== false) add(dateStr, s.employee_id);
-            const impliesAutoFrei = s.auto_off === true
-                || (s.auto_off == null && s.workplace_category === 'Dienste');
-            if (impliesAutoFrei) {
+            if (isAutoFreiSource(s)) {
                 const nd = nextWorkdayIso(dateStr);
                 if (nd) add(nd, s.employee_id);
             }

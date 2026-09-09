@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { getAutoFreiDate } from '../autoFrei';
+import { getAutoFreiDate, isAutoFreiSource } from '../autoFrei';
 
 // Monday 2024-03-11  → next day is Tuesday 2024-03-12 (working day)
 // Friday  2024-03-15 → next day is Saturday (weekend) → null
@@ -32,5 +32,21 @@ describe('getAutoFreiDate', () => {
 
   it('returns null for next day being Sunday even without holidays', () => {
     expect(getAutoFreiDate('2024-03-09', () => false)).toBe(null); // Sat → Sun
+  });
+});
+
+describe('isAutoFreiSource', () => {
+  it.each([
+    ['auto_off true', { auto_off: true }, true],
+    ['auto_off false', { auto_off: false }, false],
+    ['auto_off missing', {}, false],
+    ['auto_off null', { auto_off: null }, false],
+  ])('%s → %s', (_label, shift, expected) => {
+    expect(isAutoFreiSource(shift)).toBe(expected);
+  });
+
+  it('ignores the workplace category (the removed deploy-window fallback)', () => {
+    expect(isAutoFreiSource({ auto_off: false })).toBe(false);
+    expect(isAutoFreiSource({ auto_off: true })).toBe(true);
   });
 });

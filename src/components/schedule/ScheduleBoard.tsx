@@ -54,6 +54,7 @@ import { getScheduleExportSettingsFromSettings } from './exportSettings';
 import ColorSettingsDialog, { DEFAULT_COLORS } from '@/components/settings/ColorSettingsDialog';
 import FreeTextCell from './FreeTextCell';
 import { isWishOnDate } from '@/utils/wishRange';
+import { isAutoFreiSource } from '@/utils/autoFrei';
 import { useShiftValidation } from '@/components/validation/useShiftValidation';
 import { resolvePlacement } from '@/components/validation/placement/placementDecision';
 import { useOverrideValidation } from '@/components/validation/useOverrideValidation';
@@ -922,9 +923,7 @@ export default function ScheduleBoard() {
             if (!s.employee_id) continue;
             const dateStr = String(s.date).slice(0, 10);
             if (s.affects_availability !== false) add(dateStr, s.employee_id);
-            const impliesAutoFrei = s.auto_off === true
-                || (s.auto_off == null && s.workplace_category === 'Dienste');
-            if (impliesAutoFrei) {
+            if (isAutoFreiSource(s)) {
                 const nd = nextWorkdayIso(dateStr);
                 if (nd) add(nd, s.employee_id);
             }
