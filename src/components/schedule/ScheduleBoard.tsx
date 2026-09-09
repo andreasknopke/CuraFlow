@@ -54,7 +54,7 @@ import { getScheduleExportSettingsFromSettings } from './exportSettings';
 import ColorSettingsDialog, { DEFAULT_COLORS } from '@/components/settings/ColorSettingsDialog';
 import FreeTextCell from './FreeTextCell';
 import { isWishOnDate } from '@/utils/wishRange';
-import { isAutoFreiSource } from '@/utils/autoFrei';
+import { isAutoFreiSource, findAutoFreiToCleanup, planAutoFreiPlacement } from '@/utils/autoFrei';
 import { useShiftValidation } from '@/components/validation/useShiftValidation';
 import { resolvePlacement } from '@/components/validation/placement/placementDecision';
 import { useOverrideValidation } from '@/components/validation/useOverrideValidation';
@@ -1510,7 +1510,7 @@ export default function ScheduleBoard() {
     return scheduleInfoMap.get(`${dateStr}|${position}`);
   };
 
-        const { validate, shouldCreateAutoFrei, findAutoFreiToCleanup, isAutoOffPosition, checkCrossTenantConflicts, validator } = useShiftValidation(allShifts, {
+        const { validate, shouldCreateAutoFrei, isAutoOffPosition, checkCrossTenantConflicts, validator } = useShiftValidation(allShifts, {
             workplaces,
             timeslots: workplaceTimeslots,
             sharedShifts: visiblePoolShifts,
@@ -2646,9 +2646,9 @@ export default function ScheduleBoard() {
     }, [weekDays, doctors, viewMode, currentDate, workTimeModelMap, centralEmployeesById, staffingPlanEntries]);
 
   const cleanupAutoFreiOnly = (doctorId: any, dateStr: any, position: any) => {
-      const autoFreiShift = findAutoFreiToCleanup(doctorId, dateStr, position);
-      if (autoFreiShift) {
-          deleteShiftMutation.mutate(autoFreiShift.id);
+      const plan = planAutoFreiPlacement({ doctorId, dateStr, position, shifts: currentWeekShifts || [], workplaces, isPublicHoliday });
+      if (plan.kind === 'cleanup') {
+          deleteShiftMutation.mutate(plan.shift.id!);
       }
   };
 
@@ -2666,10 +2666,10 @@ export default function ScheduleBoard() {
       console.log(`[DEBUG-LOG] deleteShiftWithCleanup triggered for Shift ${shift.id} (${shift.position})`);
       const idsToDelete = [shift.id];
       if (isAutoOffPosition(shift.position)) {
-           const autoFreiShift = findAutoFreiToCleanup(shift.doctor_id!, shift.date, shift.position);
+           const autoFreiShift = findAutoFreiToCleanup(currentWeekShifts || [], shift.doctor_id!, shift.date, shift.position, workplaces);
            if (autoFreiShift && !autoFreiShift.id?.startsWith('temp-')) {
                console.log(`[DEBUG-LOG] Found Auto-Frei to cleanup: ${autoFreiShift.id}`);
-               idsToDelete.push(autoFreiShift.id);
+               idsToDelete.push(autoFreiShift.id!);
            }
       }
 
@@ -2692,8 +2692,9 @@ export default function ScheduleBoard() {
      * Returns the updated preview array (or unchanged array if no auto-frei needed).
      */
   const addPreviewAutoFrei = (doctorId: string, dateStr: string, positionName: string, currentPreviews: ShiftEntry[]): ShiftEntry[] => {
-      const autoFreiDateStr = shouldCreateAutoFrei(positionName, dateStr, isPublicHoliday);
-      if (!autoFreiDateStr) return currentPreviews;
+      const plan = planAutoFreiPlacement({ doctorId, dateStr, position: positionName, shifts: currentWeekShifts || [], workplaces, isPublicHoliday });
+      if (plan.kind !== 'create') return currentPreviews;
+      const autoFreiDateStr = plan.date;
 
       // Check if doctor already has something on that date (in preview or DB)
       const allMerged = [...(currentWeekShifts || [])];
@@ -2722,8 +2723,9 @@ export default function ScheduleBoard() {
    * Returns the updated preview array.
    */
   const removePreviewAutoFrei = (doctorId: string, dateStr: string, positionName: string, currentPreviews: ShiftEntry[]): ShiftEntry[] => {
-      const autoFreiDateStr = shouldCreateAutoFrei(positionName, dateStr, isPublicHoliday);
-      if (!autoFreiDateStr) return currentPreviews;
+      const plan = planAutoFreiPlacement({ doctorId, dateStr, position: positionName, shifts: currentWeekShifts || [], workplaces, isPublicHoliday });
+      if (plan.kind !== 'create') return currentPreviews;
+      const autoFreiDateStr = plan.date;
 
       // Remove from preview
       const filtered = currentPreviews.filter((s: any) => {
@@ -2741,7 +2743,7 @@ export default function ScheduleBoard() {
       }
 
       // Check if there's a DB-based auto-frei that should also be cleaned up
-      const dbAutoFrei = findAutoFreiToCleanup(doctorId, dateStr, positionName);
+      const dbAutoFrei = findAutoFreiToCleanup(currentWeekShifts || [], doctorId, dateStr, positionName, workplaces);
       if (dbAutoFrei) {
           console.log('[PREVIEW] Hinweis: DB-basiertes Auto-Frei gefunden, wird beim Übernehmen bereinigt:', dbAutoFrei.id);
       }

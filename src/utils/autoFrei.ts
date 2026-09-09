@@ -62,6 +62,7 @@ export function getAutoFreiDate(
 
 /** The shift fields the cleanup lookup needs. */
 export interface AutoFreiShift {
+  id?: string;
   date: string;
   doctor_id?: string | null;
   position: string;
@@ -101,9 +102,9 @@ export function findAutoFreiToCleanup<T extends AutoFreiShift>(
 }
 
 /** What the next working day should become when a shift is placed or removed. */
-export type AutoFreiPlacement =
+export type AutoFreiPlacement<T extends AutoFreiShift = AutoFreiShift> =
   | { kind: 'none' }
-  | { kind: 'cleanup'; shift: AutoFreiShift }
+  | { kind: 'cleanup'; shift: T }
   | { kind: 'create'; date: string };
 
 export interface AutoFreiPlacementInput<T extends AutoFreiShift> {
@@ -131,7 +132,7 @@ export function planAutoFreiPlacement<T extends AutoFreiShift>({
   shifts,
   workplaces,
   isPublicHoliday,
-}: AutoFreiPlacementInput<T>): AutoFreiPlacement {
+}: AutoFreiPlacementInput<T>): AutoFreiPlacement<T> {
   const workplace = workplaces.find((w) => w.name === position);
   if (!workplace?.auto_off) return { kind: 'none' };
 
