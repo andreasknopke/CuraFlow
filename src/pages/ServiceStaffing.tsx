@@ -19,7 +19,7 @@ import { useTeamRoles } from '@/components/settings/TeamRoleSettings';
 import { useAllDoctorQualifications, useAllWorkplaceQualifications, useQualifications } from '@/hooks/useQualifications';
 import { getActiveTokenId } from '@/components/dbTokenStorage';
 import { isWishOnDate } from '@/utils/wishRange';
-import { isAutoFreiSource } from '@/utils/autoFrei';
+import { isAutoFreiSource, planAutoFreiPlacement } from '@/utils/autoFrei';
 import { isAlphabeticalDoctorSortingEnabled, sortDoctorsAlphabetically } from '@/utils/doctorSorting';
 import PoolShiftEditDialog from '@/components/schedule/PoolShiftEditDialog';
 
@@ -124,7 +124,7 @@ export default function ServiceStaffingPage() {
         queryFn: () => db.Workplace.list(null, 1000),
     });
 
-    const { validateWithUI, validate, shouldCreateAutoFrei, findAutoFreiToCleanup, checkCrossTenantConflicts } = useShiftValidation(allShifts, {
+    const { validateWithUI, validate, checkCrossTenantConflicts } = useShiftValidation(allShifts, {
         workplaces,
         sharedShifts: visiblePoolData?.shifts || [],
     });
@@ -566,40 +566,43 @@ export default function ServiceStaffingPage() {
     };
 
     // Hilfsfunktion für die eigentliche Zuweisung (nach Validierung/Override)
-    const executeAssignment = (dateStr, position, doctorId, existingShift) => {        // Helper to remove auto-generated Frei (zentrale Logik)
+    const executeAssignment = (dateStr, position, doctorId, existingShift) => {
+        const autoFreiInput = { doctorId, dateStr, position, shifts: allShifts, workplaces, isPublicHoliday };
+
+        // Helper to remove auto-generated Frei (zentrale Logik)
         const cleanupAutoFrei = (docId) => {
-            const autoFreiShift = findAutoFreiToCleanup(docId, dateStr, position);
-            if (autoFreiShift) {
-                deleteShiftMutation.mutate(autoFreiShift.id);
+            const plan = planAutoFreiPlacement({ ...autoFreiInput, doctorId: docId });
+            if (plan.kind === 'cleanup') {
+                deleteShiftMutation.mutate(plan.shift.id);
             }
         };
 
         const handlePostShiftLogic = () => {
-            const autoFreiDateStr = shouldCreateAutoFrei(position, dateStr, isPublicHoliday);
+            const plan = planAutoFreiPlacement(autoFreiInput);
+            if (plan.kind !== 'create' || doctorId === 'DELETE') return;
 
-            if (autoFreiDateStr && doctorId !== 'DELETE') {
-                 const nextDay = new Date(autoFreiDateStr);
+            const autoFreiDateStr = plan.date;
+            const nextDay = new Date(autoFreiDateStr);
 
-                 // Validierung für Auto-Frei (Mindestbesetzung prüfen)
-                 validateWithUI(doctorId, autoFreiDateStr, 'Frei');
+            // Validierung für Auto-Frei (Mindestbesetzung prüfen)
+            validateWithUI(doctorId, autoFreiDateStr, 'Frei');
 
-                 const existingNextDayShift = allShifts.find(s => s.date === autoFreiDateStr && s.doctor_id === doctorId);
-                 
-                 if (!existingNextDayShift) {
-                     createShiftMutation.mutate({
-                         date: autoFreiDateStr,
-                         position: 'Frei',
-                         doctor_id: doctorId,
-                         note: 'Autom. Freizeitausgleich'
-                     });
-                 } else if (existingNextDayShift.position !== 'Frei') {
-                     if (window.confirm(`Für den Folgetag (${format(nextDay, 'dd.MM.')}) existiert bereits ein Eintrag "${existingNextDayShift.position}". Soll dieser durch "Frei" ersetzt werden?`)) {
-                         updateShiftMutation.mutate({
-                             id: existingNextDayShift.id,
-                             data: { position: 'Frei', note: 'Autom. Freizeitausgleich' }
-                         });
-                     }
-                 }
+            const existingNextDayShift = allShifts.find(s => s.date === autoFreiDateStr && s.doctor_id === doctorId);
+
+            if (!existingNextDayShift) {
+                createShiftMutation.mutate({
+                    date: autoFreiDateStr,
+                    position: 'Frei',
+                    doctor_id: doctorId,
+                    note: 'Autom. Freizeitausgleich'
+                });
+            } else if (existingNextDayShift.position !== 'Frei') {
+                if (window.confirm(`Für den Folgetag (${format(nextDay, 'dd.MM.')}) existiert bereits ein Eintrag "${existingNextDayShift.position}". Soll dieser durch "Frei" ersetzt werden?`)) {
+                    updateShiftMutation.mutate({
+                        id: existingNextDayShift.id,
+                        data: { position: 'Frei', note: 'Autom. Freizeitausgleich' }
+                    });
+                }
             }
         };
 
