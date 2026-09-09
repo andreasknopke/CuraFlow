@@ -365,10 +365,6 @@ router.post('/', async (req: Request, res: Response, next: NextFunction) => {
     const dbPool = creq.db || db;
     const cacheKey = String(req.headers['x-db-token'] || '') || 'default';
     const realtimeScope = buildRealtimeScope(creq.dbToken);
-    const actor = {
-      id: creq.user?.sub ?? undefined,
-      email: creq.user?.email || 'system',
-    };
 
     if (creq.isCustomDb && tableName && TENANT_BASE_TABLE_SET.has(tableName)) {
       await ensureTenantBaseSchema(dbPool, cacheKey);
@@ -511,7 +507,10 @@ router.post('/', async (req: Request, res: Response, next: NextFunction) => {
         dbToken: creq.dbToken,
         cacheKey,
         scope: realtimeScope,
-        actor,
+        actor: {
+          id: creq.user?.sub ?? undefined,
+          email: creq.user?.email || 'system',
+        },
         userEmail: creq.user?.email,
         data,
         bulkData: effectiveAction === 'bulkCreate' && Array.isArray(data) ? data : undefined,
