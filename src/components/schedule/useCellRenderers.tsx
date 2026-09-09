@@ -9,7 +9,6 @@ import { Draggable } from '@hello-pangea/dnd';
 import type { DraggableProvided, DraggableStateSnapshot, DraggableRubric } from '@hello-pangea/dnd';
 import { Plus, Link2 } from 'lucide-react';
 import { api } from '@/api/client';
-import type { SystemSetting } from '@/types';
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
@@ -26,73 +25,14 @@ import {
   normalizeDraggableId,
   stripPanelPrefix,
 } from './scheduleBoardHelpers';
-import type { ScheduleNameMode } from '@/types/schedule';
+import type { ScheduleBoardContextValue } from './ScheduleBoardContext';
 import { getShiftsForScheduleCell } from '@/components/schedule/scheduleShiftLookup';
 import { holdsAllQual, holdsAnyQual, isFullyQualified, hasQualifiedColleague } from '@/components/validation/placement/placementPrimitives';
 import { parseTrainingMode } from '@/components/validation/placement/placementSettings';
 import { isNonWorkingShiftPosition } from '@/utils/shiftPositionUtils';
 import { getTisowareDescription } from '@/utils/tisowareNote';
 
-export interface CellRenderersDeps {
-  // State values
-  isReadOnly: boolean;
-  user: any;
-  isCtrlPressed: boolean;
-  draggingShiftId: string | null;
-  highlightMyName: boolean;
-  selectedDoctorId: string | null;
-  nameMode: ScheduleNameMode;
-  isSplitViewEnabled: boolean;
-  isMonthView: boolean;
-  isDayView: boolean;
-  isEmbeddedSchedule: boolean;
-  effectiveGridFontSize: number;
-  shiftBoxSize: number;
-
-  // State setters
-  setRotationDemandDialog: React.Dispatch<React.SetStateAction<any>>;
-  setRotationAssignmentDialog: React.Dispatch<React.SetStateAction<any>>;
-
-  // Query / computed data
-  crossTenantShiftsByCell: Map<any, any>;
-  linkedWorkplacesByName: Record<string, any>;
-  activeLinkTenantId: string | null;
-  rotationAssignmentsByCell: Map<any, any>;
-  rotationDemandsByCell: Map<any, any>;
-  openReturnRequestByAssignmentId: Map<any, any>;
-  jokerDoctorById: Map<any, any>;
-  doctorByCentralEmployeeId: Map<any, any>;
-  centralEmployeesById: Map<any, any>;
-  doctorById: Map<any, any>;
-  springerDoctorById: Map<any, any>;
-  workplaceByName: Map<any, any>;
-  lateRotationIndicatorByDoctorDay: Map<any, any>;
-  allDisplayDocsByDate: Map<any, any>;
-  currentWeekShiftLookup: any;
-  currentWeekShifts: any[];
-  workplaceTimeslots: any[];
-  workTimeModelMap: Map<any, any>;
-  colorSettings: any;
-  isLoadingColors: boolean;
-  systemSettings: SystemSetting[];
-  updateShiftMutation: any;
-  queryClient: import('@tanstack/react-query').QueryClient;
-
-  // Component-level functions
-  openPoolEditDialog: (...args: any[]) => any;
-  getDoctorChipLabel: (doctor: any) => string;
-  getRoleColor: (doctorId: any) => { backgroundColor: string; color: string };
-  getDoctorWithEffectiveFte: (...args: any[]) => any;
-  handleShiftTimeslotEdit: (...args: any[]) => any;
-  getFairnessInfo: (...args: any[]) => any;
-  getShiftWishMarker: (...args: any[]) => any;
-  getDoctorQualIds: (...args: any[]) => any;
-  getWpRequiredQualIds: (...args: any[]) => any;
-  getWpExcludedQualIds: (...args: any[]) => any;
-  showSidebarTimeAccount: boolean;
-}
-
-export function useCellRenderers(deps: CellRenderersDeps) {
+export function useCellRenderers(ctx: ScheduleBoardContextValue) {
   const {
     isReadOnly,
     user,
@@ -143,19 +83,7 @@ export function useCellRenderers(deps: CellRenderersDeps) {
     showSidebarTimeAccount,
     getWpRequiredQualIds,
     getWpExcludedQualIds,
-  } = deps;
-
-  // Suppress unused warnings for deps used only inside useMemo closures.
-  void user;
-  void isCtrlPressed;
-  void draggingShiftId;
-  void highlightMyName;
-  void selectedDoctorId;
-  void nameMode;
-  void isSplitViewEnabled;
-  void isMonthView;
-  void isDayView;
-  void isEmbeddedSchedule;
+  } = ctx;
 
     const renderCrossTenantCell = (workplace: any, dateStr: any) => {
         const shifts = crossTenantShiftsByCell.get(`${workplace.id}|${dateStr}`) || [];
