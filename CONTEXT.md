@@ -28,6 +28,7 @@ Developer and AI-assistant glossary. These terms name the domain concepts and th
 - **Placement settings**: pure parsers over tenant system settings (absence blocking rules, training mode, absence blocking positions) — the single source of parsed placement configuration.
 - **Auto-fill**: deterministic suggestion engine. A deliberately reduced eligibility model (no timeslot-overlap, relationship, or vacation rules; limits act as cost penalties). Consumes placement primitives, not the full validator.
 - **Rule profile**: code-level `Record<ruleId, boolean>` restricting which validator rules a reduced consumer applies. Default profile for auto-fill; tenant-configurable persistence may follow later.
+- **Auto-Frei (autom. Freizeitausgleich)**: the generated "Frei" entry on the next working day after a shift on an auto-off workplace. Owner: `src/utils/autoFrei.ts` — `isAutoFreiSource` (which pool shifts generate one), `getAutoFreiDate` (next working day; weekends and holidays yield none), `findAutoFreiToCleanup` (the generated entry to remove; never a manually booked Frei), `planAutoFreiPlacement` (cleanup vs. create vs. none). Callers own the side effects (mutations, dialogs, preview state).
 
 ## Tenant access (deepened 2026-09)
 

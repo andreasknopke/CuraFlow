@@ -108,4 +108,16 @@ describe('sharedShiftTenantRules', () => {
     expect(buildSharedShiftAutoFreiMarker('shift-123')).toBe('cross-tenant:auto-frei:shift-123');
     expect(getSharedShiftAutoFreiDate('2026-05-29', new Set())).toBeNull();
   });
+
+  // Pins the server adapter to the same table the frontend module
+  // (src/utils/autoFrei.ts) is tested against, so the two implementations of
+  // "next working day" cannot drift apart.
+  it.each([
+    ['regular working day', '2024-03-11', new Set(), '2024-03-12'], // Mon → Tue
+    ['Friday → Saturday', '2024-03-15', new Set(), null],
+    ['Saturday → Sunday', '2024-03-16', new Set(), null],
+    ['public holiday', '2024-03-11', new Set(['2024-03-12']), null],
+  ])('getSharedShiftAutoFreiDate: %s', (_label, dateStr, holidays, expected) => {
+    expect(getSharedShiftAutoFreiDate(dateStr, holidays)).toBe(expected);
+  });
 });

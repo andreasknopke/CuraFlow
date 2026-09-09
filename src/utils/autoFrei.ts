@@ -59,3 +59,85 @@ export function getAutoFreiDate(
 
   return format(nextDay, 'yyyy-MM-dd');
 }
+
+/** The shift fields the cleanup lookup needs. */
+export interface AutoFreiShift {
+  date: string;
+  doctor_id?: string | null;
+  position: string;
+  note?: string | null;
+}
+
+/** The workplace fields the auto-frei decision needs. */
+export interface AutoFreiWorkplace {
+  name: string;
+  auto_off?: boolean | null;
+}
+
+/**
+ * Finds the generated "Frei" entry on the day after `dateStr` that must be
+ * removed when the originating shift goes away. Matches on the note the
+ * generators write ('Autom. …' / 'Freizeitausgleich'), not on the position
+ * alone, so a manually booked Frei is never deleted.
+ */
+export function findAutoFreiToCleanup<T extends AutoFreiShift>(
+  shifts: readonly T[],
+  doctorId: string,
+  dateStr: string,
+  position: string,
+  workplaces: readonly AutoFreiWorkplace[],
+): T | null {
+  const workplace = workplaces.find((w) => w.name === position);
+  if (!workplace?.auto_off) return null;
+
+  const nextDayStr = format(addDays(parseISO(dateStr), 1), 'yyyy-MM-dd');
+
+  return shifts.find((s) =>
+    s.date === nextDayStr
+    && s.doctor_id === doctorId
+    && s.position === 'Frei'
+    && (s.note?.includes('Autom.') || s.note?.includes('Freizeitausgleich')),
+  ) ?? null;
+}
+
+/** What the next working day should become when a shift is placed or removed. */
+export type AutoFreiPlacement =
+  | { kind: 'none' }
+  | { kind: 'cleanup'; shift: AutoFreiShift }
+  | { kind: 'create'; date: string };
+
+export interface AutoFreiPlacementInput<T extends AutoFreiShift> {
+  doctorId: string;
+  dateStr: string;
+  position: string;
+  shifts: readonly T[];
+  workplaces: readonly AutoFreiWorkplace[];
+  isPublicHoliday?: (date: Date) => unknown;
+}
+
+/**
+ * The single decision "what does this placement do to the next working day?".
+ *
+ * - removing a shift from an auto-off workplace → `cleanup` the generated Frei
+ * - placing a shift on an auto-off workplace → `create` a Frei on the next
+ *   working day (null when that day is a weekend or holiday)
+ *
+ * The caller owns the side effects (mutations, dialogs, preview state).
+ */
+export function planAutoFreiPlacement<T extends AutoFreiShift>({
+  doctorId,
+  dateStr,
+  position,
+  shifts,
+  workplaces,
+  isPublicHoliday,
+}: AutoFreiPlacementInput<T>): AutoFreiPlacement {
+  const workplace = workplaces.find((w) => w.name === position);
+  if (!workplace?.auto_off) return { kind: 'none' };
+
+  const cleanup = findAutoFreiToCleanup(shifts, doctorId, dateStr, position, workplaces);
+  if (cleanup) return { kind: 'cleanup', shift: cleanup };
+
+  const date = getAutoFreiDate(dateStr, isPublicHoliday);
+  return date ? { kind: 'create', date } : { kind: 'none' };
+}
