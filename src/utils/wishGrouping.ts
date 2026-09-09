@@ -1,4 +1,5 @@
 import type { Doctor } from '@/types';
+import { getWishStartDate, getWishEndDate } from './wishRange';
 
 /**
  * Minimal structural shape the grouping needs. The dashboard task list works
@@ -9,6 +10,12 @@ export interface GroupableWish {
   id: string;
   // Loose on purpose: legacy/central data may carry numeric doctor ids.
   doctor_id?: string | number | null;
+  // Date fields, used to order the wishes inside a group (see wishRange).
+  date?: string | Date | null;
+  range_start?: string | Date | null;
+  start_date?: string | Date | null;
+  range_end?: string | Date | null;
+  end_date?: string | Date | null;
 }
 
 export interface WishGroup<T extends GroupableWish = GroupableWish> {
@@ -21,9 +28,37 @@ const UNKNOWN_DOCTOR_KEY = '__unknown__';
 const UNKNOWN_DOCTOR_SORT_KEY = '\uffff';
 
 /**
+ * Order wishes chronologically inside a group, with the input position as a
+ * final tiebreaker so wishes that share a date (or carry no date at all) keep
+ * the caller's order. The DB returns wishes ordered by `id`, and ids are
+ * random UUIDs, so without this the per-day boxes of the dashboard task list
+ * would shuffle on every load.
+ */
+const compareWishesChronologically = <T extends GroupableWish>(a: T, b: T): number => {
+  const startA = getWishStartDate(a);
+  const startB = getWishStartDate(b);
+  if (startA !== startB) {
+    if (!startA) return 1;
+    if (!startB) return -1;
+    return startA < startB ? -1 : 1;
+  }
+
+  const endA = getWishEndDate(a);
+  const endB = getWishEndDate(b);
+  if (endA !== endB) {
+    if (!endA) return 1;
+    if (!endB) return -1;
+    return endA < endB ? -1 : 1;
+  }
+
+  return 0;
+};
+
+/**
  * Group wishes by doctor (`doctor_id`). Wishes whose doctor cannot be found
  * (or that have no `doctor_id`) are grouped under `doctor: null` and sorted
- * last. Groups are ordered by doctor name.
+ * last. Groups are ordered by doctor name; wishes inside a group are ordered
+ * chronologically.
  */
 export const groupWishesByDoctor = <T extends GroupableWish>(
   wishes: T[],
@@ -49,6 +84,10 @@ export const groupWishesByDoctor = <T extends GroupableWish>(
       keys.push(key);
     }
     group.wishes.push(wish);
+  }
+
+  for (const group of groups.values()) {
+    group.wishes.sort(compareWishesChronologically);
   }
 
   return keys
