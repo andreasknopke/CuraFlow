@@ -11,14 +11,15 @@
 import express, { Request, Response, NextFunction } from 'express';
 import { db } from '../index.js';
 import { authMiddleware } from './auth.js';
-import { requirePermission } from '../utils/permissions.js';
+import { requireSuperAdmin } from '../utils/permissions.js';
 import { generateMasterDbDump } from '../utils/masterDbDump.js';
 
 const router = express.Router();
 
-// All dump routes require master auth with system management permission
+// All dump routes require master auth, restricted to super-admins: a dump
+// exposes the entire master database, so can_manage_system alone is too broad.
 router.use(authMiddleware);
-router.use(requirePermission('can_manage_system'));
+router.use(requireSuperAdmin());
 
 /**
  * GET /api/master/database/dump

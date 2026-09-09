@@ -48,6 +48,7 @@ import RotationAssignmentDialog from './RotationAssignmentDialog';
 import RotationDemandDialog from './RotationDemandDialog';
 import WorkplaceConfigDialog from '@/components/settings/WorkplaceConfigDialog';
 import { generateSuggestions } from './autoFillEngine';
+import { classifyServicePositions, computeServiceHistory, computeFourWeekWindow } from './serviceFairness';
 import AutoFillSettingsDialog from './AutoFillSettingsDialog';
 import ExportSettingsDialog from './ExportSettingsDialog';
 import { getScheduleExportSettingsFromSettings } from './exportSettings';
@@ -2975,69 +2976,49 @@ export default function ScheduleBoard() {
   const previewFairnessData = useMemo(() => {
     if (!previewShifts || previewShifts.length === 0) return {};
 
-    const serviceWps = workplaces.filter((w: any) => w.category === 'Dienste');
-    if (serviceWps.length === 0) return {};
-    const serviceNames = new Set(serviceWps.map((w: any) => w.name));
-    const sorted = [...serviceWps].sort((a: any, b: any) => (a.order || 0) - (b.order || 0));
-    const fgName = sorted[0]?.name;
-    const bgName = sorted[1]?.name;
+    // Shared owner (serviceFairness): the preview mirrors the engine's real
+    // FG/BG classification (service_type) and weekend rule (FG only), so the
+    // numbers shown here match what AutoFill actually decided.
+    const classification = classifyServicePositions(workplaces as any);
+    const serviceNames = new Set([
+      ...classification.foregroundPositions,
+      ...classification.backgroundPositions,
+    ]);
+    if (serviceNames.size === 0) return {};
 
-    // Collect all doctor IDs that have a service in preview
     const previewServiceShifts = previewShifts.filter((s) => serviceNames.has(s.position));
     if (previewServiceShifts.length === 0) return {};
 
     const doctorIds = new Set(previewServiceShifts.map((s: any) => s.doctor_id));
 
-    // 4-week window relative to planning dates (mirrors autoFillEngine logic):
-    //   3 weeks before first preview date → last preview date
-    const previewDates = previewServiceShifts.map((s: any) => s.date).sort();
-    const firstPlanStr = previewDates[0];
-    const lastPlanStr = previewDates[previewDates.length - 1];
-    const fourWeekStart = new Date(firstPlanStr + 'T00:00:00');
-    fourWeekStart.setDate(fourWeekStart.getDate() - 21); // 3 weeks back
-    const fourWeekStartStr = format(fourWeekStart, 'yyyy-MM-dd');
+    // 4-week window relative to the preview dates (same rule as the engine).
+    const previewDates = previewServiceShifts.map((s: any) => s.date);
+    const { windowStartStr, windowEndStr } = computeFourWeekWindow(previewDates);
 
-    // Count services per doctor from DB shifts (fairnessShifts) + preview shifts
-    const result: any = {};
+    // 1) Historical DB shifts (non-preview), counted by the shared helper.
+    const history = computeServiceHistory(
+      fairnessShifts as any,
+      classification,
+      windowStartStr,
+      windowEndStr,
+    );
+
+    // 2) Add the preview shifts as a delta on top of the history.
+    const result: Record<string, { fg: number; bg: number; total: number; weekend: number }> = {};
     for (const docId of doctorIds) {
-      // 1) Historical DB shifts (non-preview)
-      const docShifts = fairnessShifts.filter((s) =>
-        s.doctor_id === docId &&
-        s.date >= fourWeekStartStr &&
-        s.date <= lastPlanStr &&
-        serviceNames.has(s.position) &&
-        !s.isPreview
-      );
-
-      let fg = 0, bg = 0, weekendCount = 0;
-      for (const s of docShifts) {
-        if (s.position === fgName) {
+      const base = history[docId] || { fg: 0, bg: 0, weekend: 0 };
+      let fg = base.fg, bg = base.bg, weekendCount = base.weekend;
+      for (const s of previewServiceShifts) {
+        if (s.doctor_id !== docId) continue;
+        const svcType = classification.getServiceType(s.position);
+        if (svcType === 'fg') {
           fg++;
           const d = new Date(s.date + 'T00:00:00').getDay();
           if (d === 0 || d === 6) weekendCount++;
-        }
-        if (s.position === bgName) {
+        } else if (svcType === 'bg') {
           bg++;
-          const d = new Date(s.date + 'T00:00:00').getDay();
-          if (d === 0 || d === 6) weekendCount++;
         }
       }
-
-      // 2) Preview shifts for this doctor also count towards duty total
-      const docPreviewShifts = previewServiceShifts.filter((s: any) => s.doctor_id === docId);
-      for (const s of docPreviewShifts) {
-        if (s.position === fgName) {
-          fg++;
-          const d = new Date(s.date + 'T00:00:00').getDay();
-          if (d === 0 || d === 6) weekendCount++;
-        }
-        if (s.position === bgName) {
-          bg++;
-          const d = new Date(s.date + 'T00:00:00').getDay();
-          if (d === 0 || d === 6) weekendCount++;
-        }
-      }
-
       result[docId] = { fg, bg, total: fg + bg, weekend: weekendCount };
     }
 
@@ -3055,7 +3036,7 @@ export default function ScheduleBoard() {
     const serviceNames = new Set(serviceWps.map((w: any) => w.name));
     if (!serviceNames.has(shift.position)) return null;
 
-    const info = { ...(previewFairnessData)[shift.doctor_id] };
+    const info: any = { ...(previewFairnessData)[shift.doctor_id] };
 
     // Check wishes for this date+doctor
     const shiftWishes = wishes.filter((w) =>
@@ -3163,16 +3144,24 @@ export default function ScheduleBoard() {
     // Renders the cell content for a cross-tenant (group/pool) workplace row.
     // The row itself is NOT a drop target; the user clicks to open the
     // PoolShiftEditDialog. Existing shifts are rendered as simple chips.
-  const {
-    renderCrossTenantCell,
-    renderLinkedWorkplaceButton,
-    renderLinkedWorkplaceCellButton,
-    renderRotationCell,
-    renderCellShifts,
-    renderShiftClone,
-    renderAvailableDoctorClone,
-  } = useCellRenderers({
+  // ScheduleBoardContext value — the single parameter for the extracted
+  // sub-units (cell renderers, later drag handlers).
+  const scheduleBoardContextValue = useMemo<ScheduleBoardContextValue>(() => ({
     isReadOnly,
+    doctors,
+    currentWeekShifts,
+    workplaces,
+    workplaceTimeslots,
+    systemSettings,
+    doctorById,
+    workplaceByName,
+    centralEmployeesById,
+    workTimeModelMap,
+    allDisplayDocsByDate,
+    effectiveGridFontSize,
+    shiftBoxSize,
+    getDoctorChipLabel,
+    getRoleColor,
     user,
     isCtrlPressed,
     draggingShiftId,
@@ -3183,8 +3172,6 @@ export default function ScheduleBoard() {
     isMonthView,
     isDayView: viewMode === 'day',
     isEmbeddedSchedule,
-    effectiveGridFontSize,
-    shiftBoxSize,
     setRotationDemandDialog,
     setRotationAssignmentDialog,
     crossTenantShiftsByCell,
@@ -3195,24 +3182,14 @@ export default function ScheduleBoard() {
     openReturnRequestByAssignmentId,
     jokerDoctorById,
     doctorByCentralEmployeeId,
-    centralEmployeesById,
-    doctorById,
     springerDoctorById,
-    workplaceByName,
     lateRotationIndicatorByDoctorDay,
-    allDisplayDocsByDate,
     currentWeekShiftLookup,
-    currentWeekShifts,
-    workplaceTimeslots,
-    workTimeModelMap,
     colorSettings,
     isLoadingColors,
-    systemSettings,
     updateShiftMutation,
     queryClient,
     openPoolEditDialog,
-    getDoctorChipLabel,
-    getRoleColor,
     getDoctorWithEffectiveFte,
     handleShiftTimeslotEdit,
     getFairnessInfo,
@@ -3221,7 +3198,69 @@ export default function ScheduleBoard() {
     getWpRequiredQualIds,
     getWpExcludedQualIds,
     showSidebarTimeAccount,
-  });
+  }), [
+    isReadOnly,
+    doctors,
+    currentWeekShifts,
+    workplaces,
+    workplaceTimeslots,
+    systemSettings,
+    doctorById,
+    workplaceByName,
+    centralEmployeesById,
+    workTimeModelMap,
+    allDisplayDocsByDate,
+    effectiveGridFontSize,
+    shiftBoxSize,
+    getDoctorChipLabel,
+    getRoleColor,
+    user,
+    isCtrlPressed,
+    draggingShiftId,
+    highlightMyName,
+    selectedDoctorId,
+    effectiveNameMode,
+    isSplitViewEnabled,
+    isMonthView,
+    viewMode,
+    isEmbeddedSchedule,
+    setRotationDemandDialog,
+    setRotationAssignmentDialog,
+    crossTenantShiftsByCell,
+    linkedWorkplacesByName,
+    activeLinkTenantId,
+    rotationAssignmentsByCell,
+    rotationDemandsByCell,
+    openReturnRequestByAssignmentId,
+    jokerDoctorById,
+    doctorByCentralEmployeeId,
+    springerDoctorById,
+    lateRotationIndicatorByDoctorDay,
+    currentWeekShiftLookup,
+    colorSettings,
+    isLoadingColors,
+    updateShiftMutation,
+    queryClient,
+    openPoolEditDialog,
+    getDoctorWithEffectiveFte,
+    handleShiftTimeslotEdit,
+    getFairnessInfo,
+    getShiftWishMarker,
+    getDoctorQualIds,
+    getWpRequiredQualIds,
+    getWpExcludedQualIds,
+    showSidebarTimeAccount,
+  ]);
+
+  const {
+    renderCrossTenantCell,
+    renderLinkedWorkplaceButton,
+    renderLinkedWorkplaceCellButton,
+    renderRotationCell,
+    renderCellShifts,
+    renderShiftClone,
+    renderAvailableDoctorClone,
+  } = useCellRenderers(scheduleBoardContextValue);
 
   const renderSplitMatrix = () => {
       if (!canUseSplitView || !isSplitViewEnabled || splitSections.length === 0) return null;
@@ -3560,44 +3599,6 @@ export default function ScheduleBoard() {
           </div>
       );
   };
-
-  // ScheduleBoardContext value — populated for the desktop view so that
-  // extracted cell renderers and drag handlers can consume shared
-  // dependencies via context instead of closure scope. Step 1 plumbing:
-  // the value is built but no consumer has been migrated yet.
-  const scheduleBoardContextValue = useMemo<ScheduleBoardContextValue>(() => ({
-    isReadOnly,
-    doctors,
-    currentWeekShifts,
-    workplaces,
-    workplaceTimeslots,
-    systemSettings,
-    doctorById,
-    workplaceByName,
-    centralEmployeesById,
-    workTimeModelMap,
-    allDisplayDocsByDate,
-    effectiveGridFontSize,
-    shiftBoxSize,
-    getDoctorChipLabel,
-    getRoleColor,
-  }), [
-    isReadOnly,
-    doctors,
-    currentWeekShifts,
-    workplaces,
-    workplaceTimeslots,
-    systemSettings,
-    doctorById,
-    workplaceByName,
-    centralEmployeesById,
-    workTimeModelMap,
-    allDisplayDocsByDate,
-    effectiveGridFontSize,
-    shiftBoxSize,
-    getDoctorChipLabel,
-    getRoleColor,
-  ]);
 
   // Mobile View
   if (isMobile) {

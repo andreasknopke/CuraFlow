@@ -244,7 +244,7 @@ See the permission-model review for the per-handler fix. System-wide guidance: e
 ## Finding S8 — `/api/master/tisoware/query` is an authenticated arbitrary-read against an external HR system
 
 **Severity:** LOW (by design; recorded as accepted risk)
-**Location:** `server/routes/tisoware.js` `POST /query` (lines 297–326), gated by `authMiddleware` + `requirePermission('can_manage_system')`; execution via `server/utils/tisowarePhpProxy.js`.
+**Location:** `server/routes/tisoware.ts` `POST /query`, gated by `authMiddleware` + `requireSuperAdmin()` (super-admins only since 2026-09-04; previously `requirePermission('can_manage_system')`); execution via `server/utils/tisowarePhpProxy.js`.
 
 ### Root cause
 The Tisoware DB Explorer passes a user-supplied SQL string to the PHP/ODBC proxy, scoped only by a `SELECT`/`WITH`-prefix check in `queryTisoware` (`server/utils/tisowareDataSource.js:60–62`) and `queryViaPhp`. That prefix check is **not** a security boundary — it does not prevent `UNION`, subqueries, `INTO`-less data exfiltration, or access to any table the TISO SQL login can read.
@@ -253,6 +253,8 @@ The subprocess path itself is safe: the SQL is written to the PHP process's **st
 
 ### Concern
 A `can_manage_system` admin gains full read of the external Tisoware time-tracking/personnel database. Treat `can_manage_system` as a high-trust capability equivalent to "read everything in Tisoware," and document that. If Tisoware holds highly sensitive data, consider restricting the allowed query shape (allowlist of tables/views) rather than free text.
+
+> **Hardened (2026-09-04):** the whole `/api/master/tisoware` router is now gated by `requireSuperAdmin()` (the `SUPER_ADMINS_EMAILS` allowlist), not `can_manage_system`. The arbitrary-read surface is reachable only by the small set of named super-admins. The view-allowlist hardening below remains optional.
 
 ### Proposed remedy (hardening, optional)
 - Constrain the explorer to a allowlist of vetted views in Tisoware rather than raw table access.
@@ -375,6 +377,41 @@ User-visible change is limited to the error toast text; success-path behaviour i
 
 ### Residual (intentional, left as-is)
 `/timeslot-migration-status` (lines ~807–976) pushes `error: err.message` into a **diagnostic migration-status array** shown only to `can_manage_system` admins troubleshooting schema state. This is intentional admin diagnostic output, not a raw error bubble. Changing it would alter the admin migration-status UI (a business-rule change), so it was left untouched. Flag it for review if that route is ever exposed to lower-privileged roles.
+
+---
+
+## Finding S13 — Generic DB proxy reaches the master (account/auth) database → privilege escalation
+
+**Severity:** CRITICAL — ✅ **Fixed (2026-09-04)**
+**Location:** `server/routes/dbProxy.ts` (`POST /api/db`), `server/routes/atomic.ts` (`POST /api/atomic`), `server/index.ts` (`tenantDbMiddleware`).
+
+### Reported by
+IT security team — demonstrated live: a normal tenant user, from the browser developer console, reached the master database, minted a new token, and promoted their own account to admin.
+
+### Root cause
+The generic CRUD endpoints `/api/db` and `/api/atomic` operate on whatever pool `tenantDbMiddleware` resolved onto the request. When **no** `x-db-token` is present, that pool is the **master** database — the one holding the account/auth tables `app_users` and `db_tokens`. The handler validated `tableName` only as a SQL identifier (`assertValidIdentifier`, closing S1's injection hole) but **never restricted which tables** were reachable, and the write guards (`PROTECTED_WRITE_TABLES`) cover only `ShiftEntry`/`WishRequest`/`AbsenceRequest`. Authentication required only a valid JWT of **any** role.
+
+End-to-end exploit (any authenticated tenant user, no admin, no second token):
+1. `POST /api/db` with **no** `X-DB-Token` → `req.db` = master pool.
+2. Body `{ "action":"update", "entity":"app_users", "id":"<own id>", "data":{ "role":"admin", "permissions":{...} } }`.
+3. The generic UPDATE dispatch writes `app_users` on the master DB → **admin escalation**.
+   Analogously `{ "action":"list", "entity":"db_tokens" }` exfiltrates every tenant's DB credentials.
+
+This is the same trust-boundary class as S1/S2/S7: the server trusted a client-supplied table name and the absence of a token where it must constrain the reachable data plane.
+
+### Fix applied
+Introduced `server/utils/dbAccessGuard.ts` (`dbProxyDenialReason`, `isAccountLevelTable`) and enforced it at the top of both generic handlers, before any SQL runs:
+
+- **Master-pool block:** a generic DB-proxy request that did **not** resolve to a tenant pool (`isCustomDb` false — i.e. no valid `x-db-token`) is rejected with **403**. CuraFlow runs strictly multi-tenant, so every legitimate generic DB-proxy request carries a tenant token; the master DB holds only account/auth data and is never a legitimate target of these endpoints (cross-tenant/central tables have dedicated routes).
+- **Account-table hard-block (defence in depth):** `app_users` and `db_tokens` are rejected **by name** (case-insensitive) regardless of the resolved pool, so a future code path that accidentally resolves the master pool still cannot touch them.
+
+The **master frontend** (`src/master/`) is unaffected: it never calls `/api/db` or `/api/atomic` — it uses only dedicated, permission-gated endpoints (`/api/master/*` behind `can_manage_master_data`, `/api/admin/*` behind `can_manage_system`), which run fixed parameterized SQL and are not generic table dispatchers.
+
+### Tests
+`server/__tests__/dbAccessGuard.test.js` — 8 unit tests covering the master-pool denial, the account-table hard-block (including on a tenant pool), case-insensitive matching, and the allowed tenant-table path.
+
+### Residual / related (super-admin-only, by design)
+Two master endpoints remain powerful and are now gated to **super-admins only** via `requireSuperAdmin()` (the `SUPER_ADMINS_EMAILS` allowlist), tightened from `can_manage_system` on 2026-09-04: `POST /api/master/tisoware/query` (arbitrary **read** of the external Tisoware HR DB — accepted risk S8) and `/api/master/database` (full master DB dump). Neither a normal user nor a non-super `can_manage_system` admin can reach them. Optional further hardening (restrict the Tisoware explorer to a vetted view allowlist; gate the dump behind an out-of-band approval) is tracked separately from this fix.
 
 ---
 
