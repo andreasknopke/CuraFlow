@@ -1,6 +1,5 @@
-import { format, addDays, parseISO } from 'date-fns';
 import type { Doctor, ShiftEntry, Workplace, WishRequest, SystemSetting, StaffingPlanEntry, WorkplaceTimeslot, WorkplaceQualification } from '@/types';
-import { getAutoFreiDate } from '@/utils/autoFrei';
+import { getAutoFreiDate, findAutoFreiToCleanup } from '@/utils/autoFrei';
 import { categoryAllowsMultiple, getWorkplaceCategoriesFromSettings, workplaceAllowsMultiple } from '@/utils/workplaceCategoryUtils';
 import { RULES } from './rules';
 import type { RuleContext, RuleViolation } from './rules';
@@ -349,8 +348,7 @@ export class ShiftValidator {
      * @returns {string|null} - Datum für Auto-Frei oder null
      */
     shouldCreateAutoFrei(position: string, dateStr: string, isPublicHoliday?: (date: Date) => unknown): string | null {
-        const workplace = this.workplaces.find(w => w.name === position);
-        if (!(workplace as Workplace & { auto_off?: boolean }).auto_off) return null;
+        if (!this.isAutoOffPosition(position)) return null;
 
         // Pass the holiday callback through unchanged. Wrapping it (e.g.
         // `() => isPublicHoliday`) makes getAutoFreiDate treat every day as a
@@ -364,20 +362,7 @@ export class ShiftValidator {
      * @returns {object|null} - Der zu löschende Shift oder null
      */
     findAutoFreiToCleanup(doctorId: string, dateStr: string, position: string): ShiftEntry | null {
-        const workplace = this.workplaces.find(w => w.name === position);
-        if (!(workplace as Workplace & { auto_off?: boolean }).auto_off) return null;
-
-        const nextDay = addDays(parseISO(dateStr), 1);
-        const nextDayStr = format(nextDay, 'yyyy-MM-dd');
-
-        const autoFreiShift = this.shifts.find(s => 
-            s.date === nextDayStr && 
-            s.doctor_id === doctorId && 
-            s.position === 'Frei' &&
-            (s.note?.includes('Autom.') || s.note?.includes('Freizeitausgleich'))
-        );
-
-        return autoFreiShift || null;
+        return findAutoFreiToCleanup(this.shifts, doctorId, dateStr, position, this.workplaces);
     }
 
     /**
@@ -385,7 +370,7 @@ export class ShiftValidator {
      */
     isAutoOffPosition(position: string): boolean {
         const workplace = this.workplaces.find(w => w.name === position);
-        return workplace ? !!(workplace as Workplace & { auto_off?: boolean }).auto_off : false;
+        return workplace ? !!workplace.auto_off : false;
     }
 }
 
