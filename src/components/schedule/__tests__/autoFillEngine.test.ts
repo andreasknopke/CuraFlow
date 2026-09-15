@@ -440,6 +440,65 @@ describe('generateSuggestions', () => {
     expect(assignments.map((s: any) => s.doctor_id).sort()).toEqual(['doc-qual', 'doc-unqual']);
   });
 
+  it('fills every service to its minimum before topping any service up to optimal', () => {
+    // Regression: a service with min 4 / optimal 6 must not consume all candidates
+    // and leave a 2-person service empty. With exactly 6 doctors the expected
+    // distribution is 4 + 2, not 6 + 0.
+    const docs: any[] = Array.from({ length: 6 }, (_, i) =>
+      doctor({ id: `doc-${i + 1}`, name: `Dr. ${i + 1}` })
+    );
+    const bigService: any = workplace({
+      id: 'wp-big', name: 'L3-WT', category: 'Dienste', service_type: 1,
+      allows_multiple: true, min_staff: 4, optimal_staff: 6, order: 0,
+    });
+    const smallService: any = workplace({
+      id: 'wp-small', name: 'HG', category: 'Dienste', service_type: 2,
+      allows_multiple: true, min_staff: 2, optimal_staff: 2, order: 1,
+    });
+
+    const result = generateSuggestions({
+      weekDays: [new Date(2026, 5, 15)],
+      doctors: docs,
+      workplaces: [bigService, smallService],
+      existingShifts: [],
+      trainingRotations: [],
+      categoriesToFill: ['Dienste'],
+      systemSettings: [],
+      ...defaultQualFns(),
+    });
+
+    expect(result.filter((s: any) => s.position === 'L3-WT')).toHaveLength(4);
+    expect(result.filter((s: any) => s.position === 'HG')).toHaveLength(2);
+  });
+
+  it('tops services up to optimal once all minimums are covered', () => {
+    const docs: any[] = Array.from({ length: 10 }, (_, i) =>
+      doctor({ id: `doc-${i + 1}`, name: `Dr. ${i + 1}` })
+    );
+    const bigService: any = workplace({
+      id: 'wp-big', name: 'L3-WT', category: 'Dienste', service_type: 1,
+      allows_multiple: true, min_staff: 4, optimal_staff: 6, order: 0,
+    });
+    const smallService: any = workplace({
+      id: 'wp-small', name: 'HG', category: 'Dienste', service_type: 2,
+      allows_multiple: true, min_staff: 2, optimal_staff: 2, order: 1,
+    });
+
+    const result = generateSuggestions({
+      weekDays: [new Date(2026, 5, 15)],
+      doctors: docs,
+      workplaces: [bigService, smallService],
+      existingShifts: [],
+      trainingRotations: [],
+      categoriesToFill: ['Dienste'],
+      systemSettings: [],
+      ...defaultQualFns(),
+    });
+
+    expect(result.filter((s: any) => s.position === 'L3-WT')).toHaveLength(6);
+    expect(result.filter((s: any) => s.position === 'HG')).toHaveLength(2);
+  });
+
   it('respects NOT-qualification (exclusion)', () => {
     const docNormal: any = doctor({ id: 'doc-normal', name: 'Dr. Normal' });
     const docExcluded: any = doctor({ id: 'doc-excl', name: 'Dr. Excluded' });
