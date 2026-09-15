@@ -4,7 +4,8 @@ import { saveDbToken, enableDbToken, getActiveTokenId } from '@/components/dbTok
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } from '@/components/ui/dialog';
 import { Card } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
-import { Loader2, Building2 } from 'lucide-react';
+import { Input } from '@/components/ui/input';
+import { Loader2, Building2, Search } from 'lucide-react';
 import type { TenantWithStatus } from '@/types/master';
 
 interface TenantSelectionDialogProps {
@@ -19,20 +20,32 @@ export default function TenantSelectionDialog({ open, onComplete, onClose, tenan
     const [isActivating, setIsActivating] = useState(false);
     const [selectedId, setSelectedId] = useState<string | null>(null);
     const [error, setError] = useState('');
+    const [search, setSearch] = useState('');
 
-    const sortedTenants = useMemo(() => {
-        const lastActiveTokenId = getActiveTokenId();
+    const lastActiveTokenId = useMemo(() => getActiveTokenId(), [tenants]);
 
-        return [...tenants].sort((a, b) => {
-            const aWasActive = String(a.id) === String(lastActiveTokenId);
-            const bWasActive = String(b.id) === String(lastActiveTokenId);
-            if (aWasActive && !bWasActive) return -1;
-            if (!aWasActive && bWasActive) return 1;
-            if (a.is_active && !b.is_active) return -1;
-            if (!a.is_active && b.is_active) return 1;
-            return (a.name || '').localeCompare(b.name || '');
-        });
-    }, [tenants]);
+    // Alphabetical order so the list stays navigable as the number of tenants grows.
+    // "last active" no longer influences the order — it is only surfaced via a badge.
+    const sortedTenants = useMemo(
+        () => [...tenants].sort((a, b) => (a.name || '').localeCompare(b.name || '', 'de', { sensitivity: 'base' })),
+        [tenants],
+    );
+
+    // Free-text filter across the identifying fields shown on the tenant card.
+    const filteredTenants = useMemo(() => {
+        const query = search.trim().toLowerCase();
+        if (!query) return sortedTenants;
+        return sortedTenants.filter((tenant) =>
+            [tenant.name, tenant.description, tenant.host, tenant.db_name]
+                .some((field) => (field || '').toLowerCase().includes(query)),
+        );
+    }, [sortedTenants, search]);
+
+    const handleOpenChange = (isOpen: boolean) => {
+        if (isOpen) return;
+        setSearch('');
+        onClose?.();
+    };
 
     useEffect(() => {
         if (open && tenants.length === 1 && !hasFullAccess) {
@@ -102,7 +115,7 @@ export default function TenantSelectionDialog({ open, onComplete, onClose, tenan
     }
 
     return (
-        <Dialog open={open} onOpenChange={(isOpen) => { if (!isOpen) { onClose?.(); } }}>
+        <Dialog open={open} onOpenChange={handleOpenChange}>
             <DialogContent className="sm:max-w-lg" data-testid="tenant-selection-dialog">
                 <DialogHeader>
                     <DialogTitle className="flex items-center gap-2">
@@ -120,10 +133,23 @@ export default function TenantSelectionDialog({ open, onComplete, onClose, tenan
                     </div>
                 )}
 
+                {tenants.length > 0 && (
+                    <div className="relative">
+                        <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-400" />
+                        <Input
+                            value={search}
+                            onChange={(e) => setSearch(e.target.value)}
+                            placeholder="Mandant suchen…"
+                            className="pl-9"
+                            autoComplete="off"
+                            data-testid="tenant-selection-search"
+                        />
+                    </div>
+                )}
+
                 <div className="space-y-3 max-h-80 overflow-y-auto py-2">
-                    {sortedTenants.map((tenant: TenantWithStatus) => {
-                        const lastActiveTokenId = getActiveTokenId();
-                        const wasLastActive = tenant.id === lastActiveTokenId;
+                    {filteredTenants.map((tenant: TenantWithStatus) => {
+                        const wasLastActive = String(tenant.id) === String(lastActiveTokenId);
                         return (
                         <Card 
                             key={tenant.id}
@@ -156,6 +182,14 @@ export default function TenantSelectionDialog({ open, onComplete, onClose, tenan
                         </Card>
                     );
                     })}
+
+                    {tenants.length > 0 && filteredTenants.length === 0 && (
+                        <div className="text-center py-8 text-slate-500">
+                            <Search className="w-12 h-12 mx-auto mb-3 text-slate-300" />
+                            <p>Keine Mandanten gefunden</p>
+                            <p className="text-sm">Kein Treffer für „{search.trim()}“</p>
+                        </div>
+                    )}
 
                     {tenants.length === 0 && !hasFullAccess && (
                         <div className="text-center py-8 text-slate-500">
