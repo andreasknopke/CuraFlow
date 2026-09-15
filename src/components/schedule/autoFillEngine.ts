@@ -14,6 +14,8 @@
  *         • Qualification + NOT-qualification checks still apply
  *         • Auto-Frei: if service has auto_off, a "Frei" entry is generated only on the direct next day
  *           when that day is neither Saturday, Sunday nor a public holiday
+ *         • Multi-occupancy services are filled in two passes: first every service reaches
+ *           its min_staff, then services are topped up toward optimal_staff
  *
  *   Phase B – Verfügbarkeitsrelevante Arbeitsplätze (affects_availability=true, non-service):
  *       After services are filled and Auto-Frei is applied, we know who is truly available.
@@ -856,68 +858,30 @@ export function generateSuggestions(params: GenerateSuggestionsParams): Suggesti
             // Expand services into timeslot-aware slots
             const serviceSlots = expandToSlots(serviceWps);
 
-            for (const slot of serviceSlots) {
-                const svc = slot.wp;
-                const tsId = slot.timeslotId;
-                const sk = slotKey(svc.name, tsId);
-                const currentCount = slotCount[sk] || 0;
-                const targetCount = getOptimal(svc);
-                const slotsNeeded = targetCount - currentCount;
-                if (slotsNeeded <= 0) continue;
+            // Two-pass fill per day:
+            //   Pass 1 (min_staff)     → bring EVERY service slot to its minimum coverage first
+            //   Pass 2 (optimal_staff) → only then top up services toward their optimal coverage
+            // Without this ordering, a service with a high optimal (e.g. min 4 / optimal 6) would
+            // consume all available candidates before another service reaches its minimum (e.g. a
+            // 2-person service ends up empty instead of 4 + 2).
+            const serviceTargets: Array<(wp: Workplace) => number> = [getMinStaff, getOptimal];
 
-                // Build candidate pool for this service
-                // Exclude doctors who would exceed their 4-week limit
-                // Also exclude doctors already assigned to a service today
-                // In strict rotation mode: exclude doctors with active rotations
-                // EXCEPTION: Allow dual-service if doctor has a specific wish for THIS service
-                // (e.g. wishes for both Spätdienst and Hintergrunddienst on the same day)
-                const allCandidates = doctors.filter((d: Doctor) => {
-                    const hasWishForThis = hasSpecificServiceWish(d.id, dateStr, svc.name);
-                    return (
-                        (!usedToday.has(d.id) || hasWishForThis) &&
-                        (!serviceAssignedToday.has(d.id) || hasWishForThis) &&
-                        (!strictRotationMode || !hasActiveRotation(d.id, dateStr) || hasWishForThis) &&
-                        !isExcluded(d.id, svc.id) &&
-                        !hasApprovedNoService(d.id, dateStr) &&
-                        isQualified(d.id, svc.id) &&
-                        !wouldExceedLimit(d.id, svc.name, dateStr) &&
-                        !wouldViolateConsecutive(d.id, svc.name, dateStr)
-                    );
-                });
+            for (const serviceTarget of serviceTargets) {
+                for (const slot of serviceSlots) {
+                    const svc = slot.wp;
+                    const tsId = slot.timeslotId;
+                    const sk = slotKey(svc.name, tsId);
+                    const currentCount = slotCount[sk] || 0;
+                    const slotsNeeded = serviceTarget(svc) - currentCount;
+                    if (slotsNeeded <= 0) continue;
 
-                // Separate candidates into priority tiers
-                // → NOW: Use unified cost function instead of manual tier separation
-                const costContext = {
-                    usedToday,
-                    posCount,
-                    displacementCount,
-                    rotationImpactScore,
-                    serviceAssignedToday,
-                    phase: 'A',
-                };
-
-                // Sort ALL candidates by cost (ascending = best first)
-                // The cost function handles wishes, fairness, impact, limits, etc.
-                allCandidates.sort((a: Doctor, b: Doctor) => {
-                    const costA = costFn.assignmentCost(a.id, svc, dateStr, costContext);
-                    const costB = costFn.assignmentCost(b.id, svc, dateStr, costContext);
-                    return costA - costB;
-                });
-
-                const ranked = allCandidates.filter((d: Doctor) => {
-                    const cost = costFn.assignmentCost(d.id, svc, dateStr, costContext);
-                    return cost < Infinity;
-                });
-
-                // If no candidates within limits, fall back to all qualified (limit exceeded = last resort)
-                if (ranked.length === 0) {
-                    debugLog('phase:A:fallback', 'No in-limit ranked candidates, using fallback pool', {
-                        date: dateStr,
-                        service: svc.name,
-                        timeslotId: tsId,
-                    });
-                    const fallbackContext = { ...costContext };
-                    const fallback = doctors.filter((d: Doctor) => {
+                    // Build candidate pool for this service
+                    // Exclude doctors who would exceed their 4-week limit
+                    // Also exclude doctors already assigned to a service today
+                    // In strict rotation mode: exclude doctors with active rotations
+                    // EXCEPTION: Allow dual-service if doctor has a specific wish for THIS service
+                    // (e.g. wishes for both Spätdienst and Hintergrunddienst on the same day)
+                    const allCandidates = doctors.filter((d: Doctor) => {
                         const hasWishForThis = hasSpecificServiceWish(d.id, dateStr, svc.name);
                         return (
                             (!usedToday.has(d.id) || hasWishForThis) &&
@@ -926,44 +890,91 @@ export function generateSuggestions(params: GenerateSuggestionsParams): Suggesti
                             !isExcluded(d.id, svc.id) &&
                             !hasApprovedNoService(d.id, dateStr) &&
                             isQualified(d.id, svc.id) &&
+                            !wouldExceedLimit(d.id, svc.name, dateStr) &&
                             !wouldViolateConsecutive(d.id, svc.name, dateStr)
                         );
-                    }).sort((a: Doctor, b: Doctor) => {
-                        const costA = costFn.assignmentCost(a.id, svc, dateStr, fallbackContext);
-                        const costB = costFn.assignmentCost(b.id, svc, dateStr, fallbackContext);
-                        // Filter out Infinity costs but allow LIMIT_EXCEEDED costs
+                    });
+
+                    // Separate candidates into priority tiers
+                    // → NOW: Use unified cost function instead of manual tier separation
+                    const costContext = {
+                        usedToday,
+                        posCount,
+                        displacementCount,
+                        rotationImpactScore,
+                        serviceAssignedToday,
+                        phase: 'A',
+                    };
+
+                    // Sort ALL candidates by cost (ascending = best first)
+                    // The cost function handles wishes, fairness, impact, limits, etc.
+                    allCandidates.sort((a: Doctor, b: Doctor) => {
+                        const costA = costFn.assignmentCost(a.id, svc, dateStr, costContext);
+                        const costB = costFn.assignmentCost(b.id, svc, dateStr, costContext);
                         return costA - costB;
                     });
-                    ranked.push(...fallback);
-                }
 
-                if (ranked.length < slotsNeeded) {
-                    debugLog('phase:A:underfill', 'Not enough candidates to fill service slot target', {
-                        date: dateStr,
-                        service: svc.name,
-                        timeslotId: tsId,
-                        slotsNeeded,
-                        rankedCandidates: ranked.length,
-                    });
-                }
-
-                for (let i = 0; i < slotsNeeded && i < ranked.length; i++) {
-                    const chosen = ranked[i];
-                    const chosenCost = costFn.assignmentCost(chosen.id, svc, dateStr, costContext);
-                    assign(chosen.id, svc.name, tsId);
-                    recordServiceAssignment(chosen.id, svc.name, dateStr);
-                    debugLog('phase:A:assign', 'Assigned service slot', {
-                        date: dateStr,
-                        service: svc.name,
-                        timeslotId: tsId,
-                        doctorId: chosen.id,
-                        doctorName: doctorNameById[chosen.id] || chosen.id,
-                        cost: Number.isFinite(chosenCost) ? chosenCost : null,
+                    const ranked = allCandidates.filter((d: Doctor) => {
+                        const cost = costFn.assignmentCost(d.id, svc, dateStr, costContext);
+                        return cost < Infinity;
                     });
 
-                    // Auto-Frei: if service has auto_off, block doctor on the direct next eligible day
-                    if (svc.auto_off) {
-                        generateAutoFrei(chosen.id, dateStr);
+                    // If no candidates within limits, fall back to all qualified (limit exceeded = last resort)
+                    if (ranked.length === 0) {
+                        debugLog('phase:A:fallback', 'No in-limit ranked candidates, using fallback pool', {
+                            date: dateStr,
+                            service: svc.name,
+                            timeslotId: tsId,
+                        });
+                        const fallbackContext = { ...costContext };
+                        const fallback = doctors.filter((d: Doctor) => {
+                            const hasWishForThis = hasSpecificServiceWish(d.id, dateStr, svc.name);
+                            return (
+                                (!usedToday.has(d.id) || hasWishForThis) &&
+                                (!serviceAssignedToday.has(d.id) || hasWishForThis) &&
+                                (!strictRotationMode || !hasActiveRotation(d.id, dateStr) || hasWishForThis) &&
+                                !isExcluded(d.id, svc.id) &&
+                                !hasApprovedNoService(d.id, dateStr) &&
+                                isQualified(d.id, svc.id) &&
+                                !wouldViolateConsecutive(d.id, svc.name, dateStr)
+                            );
+                        }).sort((a: Doctor, b: Doctor) => {
+                            const costA = costFn.assignmentCost(a.id, svc, dateStr, fallbackContext);
+                            const costB = costFn.assignmentCost(b.id, svc, dateStr, fallbackContext);
+                            // Filter out Infinity costs but allow LIMIT_EXCEEDED costs
+                            return costA - costB;
+                        });
+                        ranked.push(...fallback);
+                    }
+
+                    if (ranked.length < slotsNeeded) {
+                        debugLog('phase:A:underfill', 'Not enough candidates to fill service slot target', {
+                            date: dateStr,
+                            service: svc.name,
+                            timeslotId: tsId,
+                            slotsNeeded,
+                            rankedCandidates: ranked.length,
+                        });
+                    }
+
+                    for (let i = 0; i < slotsNeeded && i < ranked.length; i++) {
+                        const chosen = ranked[i];
+                        const chosenCost = costFn.assignmentCost(chosen.id, svc, dateStr, costContext);
+                        assign(chosen.id, svc.name, tsId);
+                        recordServiceAssignment(chosen.id, svc.name, dateStr);
+                        debugLog('phase:A:assign', 'Assigned service slot', {
+                            date: dateStr,
+                            service: svc.name,
+                            timeslotId: tsId,
+                            doctorId: chosen.id,
+                            doctorName: doctorNameById[chosen.id] || chosen.id,
+                            cost: Number.isFinite(chosenCost) ? chosenCost : null,
+                        });
+
+                        // Auto-Frei: if service has auto_off, block doctor on the direct next eligible day
+                        if (svc.auto_off) {
+                            generateAutoFrei(chosen.id, dateStr);
+                        }
                     }
                 }
             }
