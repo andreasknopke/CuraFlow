@@ -1016,6 +1016,37 @@ export default function VacationPage() {
     const existingShifts = relevantShifts.filter(s => s.date === dateStr);
     const existingShift = existingShifts[0]; // Primary one for logic
 
+    // Repair path: clicking a PAST 'Urlaub' day while the Urlaub button is
+    // active converts it to 'Schichturlaub' instead of deleting it. Past days
+    // are otherwise immutable (Tisoware-leading), and the Tisoware import now
+    // never rewrites a 'Schichturlaub' row back to 'Urlaub', so the conversion
+    // survives the next sync and reduces the shift-vacation remainder. The
+    // current day is treated like the future (strict '< today'), matching the
+    // Tisoware-leading rule.
+    const todayStr = format(new Date(), 'yyyy-MM-dd');
+    if (
+      activeType === 'Urlaub'
+      && existingShift
+      && existingShift.position === 'Urlaub'
+      && dateStr < todayStr
+    ) {
+      const [first, ...rest] = existingShifts;
+      if (rest.length > 0) {
+        bulkDeleteShiftMutation.mutate(rest.map(s => s.id));
+      }
+      api.checkAndUpdate('ShiftEntry', first.id, { position: 'Schichturlaub' }, { updated_date: first.updated_date })
+        .then(() => {
+          toast.success(`${format(date, 'dd.MM.yyyy')} als Schichturlaub umgewandelt.`);
+          queryClient.invalidateQueries({ queryKey: ['shifts', selectedYear] });
+          queryClient.invalidateQueries({ queryKey: ['central-absences'] });
+        })
+        .catch((err) => {
+          alert('Fehler beim Umwandeln: ' + (err.response?.data?.message || err.message));
+          queryClient.invalidateQueries({ queryKey: ['shifts', selectedYear] });
+        });
+      return;
+    }
+
     // 1. Exact match or equivalent vacation type: Toggle OFF.
     //    'Urlaub' and 'Schichturlaub' are semantically the same for
     //    toggle-off — clicking a Schichturlaub day while in Urlaub mode
