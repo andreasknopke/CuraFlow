@@ -1573,6 +1573,24 @@ class APIClient {
     return this.request(`/api/admin/logs?${params.toString()}`);
   }
 
+  /**
+   * Löst interne IDs aus Log-Einträgen zu Klarnamen auf.
+   *
+   * Nur Super-Admins erhalten Namen zurück; für alle anderen liefert der
+   * Server einen 403. Der Aufruf ist daher bewusst von der Log-Anzeige
+   * getrennt (Abschnitt 4.2 — Trennung „Logs sehen" von „Namen auflösen").
+   */
+  async resolveLogNames(payload: {
+    actorIds?: string[];
+    doctorIds?: string[];
+    employeeIds?: string[];
+  }): Promise<unknown> {
+    return this.request('/api/admin/logs/resolve-names', {
+      method: 'POST',
+      body: JSON.stringify(payload),
+    });
+  }
+
   async renamePosition(oldName: string, newName: string): Promise<unknown> {
     return this.request('/api/admin/rename-position', {
       method: 'POST',

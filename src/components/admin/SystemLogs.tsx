@@ -44,9 +44,29 @@ interface InvokeResponse {
   data: Record<string, unknown>;
 }
 
+interface ResolvedNames {
+  actors: Record<string, { email: string; full_name: string | null }>;
+  doctors: Record<string, string>;
+  employees: Record<string, string>;
+}
+
+const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
+/** Details-JSON tolerant parsen (Details ist ein TEXT-Feld, teils JSON). */
+function parseDetails(details?: string): Record<string, unknown> {
+  if (!details) return {};
+  try {
+    const parsed = JSON.parse(details);
+    return parsed && typeof parsed === 'object' ? (parsed as Record<string, unknown>) : {};
+  } catch {
+    return {};
+  }
+}
+
 export default function SystemLogs() {
     const queryClient = useQueryClient();
-    const { token } = useAuth();
+    const { token, user } = useAuth();
+    const isSuperAdmin = user?.is_super_admin === true;
     const [searchTerm, setSearchTerm] = useState<string>('');
     const [filterLevel, setFilterLevel] = useState<LogLevel>('ALL');
     const [dateFrom, setDateFrom] = useState<Date | null>(null);
@@ -104,6 +124,41 @@ export default function SystemLogs() {
         // be served from a cache older than the action being verified.
         staleTime: 0,
         refetchOnWindowFocus: false,
+    });
+
+    // Namen-Auflösung der internen IDs — nur für Super-Admins. Die IDs kommen
+    // aus `created_by` und dem details-JSON (actor_id, doctor_id, employee_id
+    // sowie object_id bei app_user als Ziel einer Berechtigungsänderung).
+    const resolvedNames = useQuery<ResolvedNames>({
+        queryKey: ['systemLogNames', logs],
+        queryFn: async () => {
+            const actorIds = new Set<string>();
+            const doctorIds = new Set<string>();
+            const employeeIds = new Set<string>();
+
+            for (const log of logs) {
+                if (typeof log.created_by === 'string' && UUID_RE.test(log.created_by)) {
+                    actorIds.add(log.created_by);
+                }
+                const d = parseDetails(log.details);
+                if (typeof d.actor_id === 'string' && UUID_RE.test(d.actor_id)) actorIds.add(d.actor_id);
+                if (d.object_type === 'app_user' && typeof d.object_id === 'string' && UUID_RE.test(d.object_id)) actorIds.add(d.object_id);
+                if (typeof d.doctor_id === 'string' && UUID_RE.test(d.doctor_id)) doctorIds.add(d.doctor_id);
+                if (typeof d.employee_id === 'string' && UUID_RE.test(d.employee_id)) employeeIds.add(d.employee_id);
+            }
+
+            if (actorIds.size + doctorIds.size + employeeIds.size === 0) {
+                return { actors: {}, doctors: {}, employees: {} };
+            }
+
+            return api.resolveLogNames({
+                actorIds: [...actorIds],
+                doctorIds: [...doctorIds],
+                employeeIds: [...employeeIds],
+            }) as Promise<ResolvedNames>;
+        },
+        enabled: isSuperAdmin && logs.length > 0,
+        staleTime: 0,
     });
 
     const deleteOldLogsMutation = useMutation({
@@ -338,6 +393,35 @@ export default function SystemLogs() {
                                                                 {format(new Date(log.created_date), 'PPpp')} - {log.source}
                                                             </DialogDescription>
                                                         </DialogHeader>
+                                                        {isSuperAdmin && resolvedNames.data && (() => {
+                                                            const d = parseDetails(log.details);
+                                                            const lines: string[] = [];
+                                                            const actorId = typeof d.actor_id === 'string'
+                                                                ? d.actor_id
+                                                                : (typeof log.created_by === 'string' && UUID_RE.test(log.created_by) ? log.created_by : '');
+                                                            if (actorId) {
+                                                                const actor = resolvedNames.data.actors[actorId];
+                                                                lines.push(`Akteur: ${actor ? `${actor.email}${actor.full_name ? ` (${actor.full_name})` : ''}` : actorId}`);
+                                                            }
+                                                            if (d.object_type === 'app_user' && typeof d.object_id === 'string') {
+                                                                const target = resolvedNames.data.actors[d.object_id];
+                                                                lines.push(`Betroffener Benutzer: ${target ? `${target.email}${target.full_name ? ` (${target.full_name})` : ''}` : d.object_id}`);
+                                                            }
+                                                            if (typeof d.doctor_id === 'string') {
+                                                                lines.push(`Arzt: ${resolvedNames.data.doctors[d.doctor_id] ?? d.doctor_id}`);
+                                                            }
+                                                            if (typeof d.employee_id === 'string') {
+                                                                lines.push(`Mitarbeiter: ${resolvedNames.data.employees[d.employee_id] ?? d.employee_id}`);
+                                                            }
+                                                            return lines.length > 0 ? (
+                                                                <div className="mb-3 rounded-md border border-slate-200 p-3 bg-white">
+                                                                    <p className="text-xs font-semibold text-slate-500 mb-1">Aufgelöst</p>
+                                                                    {lines.map((line, index) => (
+                                                                        <p key={index} className="text-xs text-slate-700">{line}</p>
+                                                                    ))}
+                                                                </div>
+                                                            ) : null;
+                                                        })()}
                                                         <ScrollArea className="h-[300px] w-full rounded-md border p-4 bg-slate-50 font-mono text-xs">
                                                             <pre className="whitespace-pre-wrap break-words">
                                                                 {(() => {

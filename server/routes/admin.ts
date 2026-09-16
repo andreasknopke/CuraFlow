@@ -7,7 +7,7 @@ import type { Request, Response, NextFunction } from 'express';
 import { db, removeTenantPool } from '../index.js';
 import { runMasterMigrations } from '../utils/masterMigrations.js';
 import { authMiddleware } from './auth.js';
-import { requirePermission } from '../utils/permissions.js';
+import { requirePermission, requireSuperAdmin } from '../utils/permissions.js';
 import { writeAuditLog } from '../utils/auditLog.js';
 import { logAdminAction } from '../utils/auditEvents.js';
 import { isValidIdentifier, clearColumnsCache } from '../utils/schema.js';
@@ -528,6 +528,81 @@ router.get('/logs', async (req: Request, res: Response, next: NextFunction) => {
     if ((error as Record<string, unknown>).code === 'ER_NO_SUCH_TABLE') {
       return res.json({ data: [] });
     }
+    next(error);
+  }
+});
+
+// ===== RESOLVE LOG NAMES (Super-Admin only) =====
+/**
+ * Löst die in Log-Einträgen gespeicherten internen IDs zu Klarnamen auf
+ * (Abschnitt 3.3 Nr. 3: Identifikation im Log über IDs, Auflösung erst beim
+ * Auswerten). Akteure → `app_users` (Master), Ärzte → `Doctor` (Mandant),
+ * Mitarbeiter → `Employee` (Master).
+ *
+ * Nur Super-Admins dürfen personenbezogene Daten auflösen (Abschnitt 4.2 —
+ * Trennung von „wer sieht Logs" und „wer darf Namen auflösen"). Für alle
+ * anderen bleibt nur die UUID sichtbar.
+ *
+ * Body: { actorIds?: string[], doctorIds?: string[], employeeIds?: string[] }
+ */
+router.post('/logs/resolve-names', requireSuperAdmin(), async (req: Request, res: Response, next: NextFunction) => {
+  try {
+    const body = (req.body ?? {}) as Record<string, unknown>;
+    const normalize = (value: unknown): string[] =>
+      Array.isArray(value)
+        ? value.filter((x): x is string => typeof x === 'string' && x.length > 0).slice(0, 500)
+        : [];
+    const actorIds = normalize(body.actorIds);
+    const doctorIds = normalize(body.doctorIds);
+    const employeeIds = normalize(body.employeeIds);
+
+    const placeholders = (ids: string[]) => ids.map(() => '?').join(', ');
+    // Ärzte liegen in der Mandanten-DB; der DB-Proxy setzt bei aktivem
+    // Mandanten `req.db`. Ohne Mandant fällt er auf die Master-DB zurück.
+    const tenantPool = (req as unknown as CuraRequest).db || db;
+
+    const actors: Record<string, { email: string; full_name: string | null }> = {};
+    const doctors: Record<string, string> = {};
+    const employees: Record<string, string> = {};
+
+    if (actorIds.length > 0) {
+      const [rows] = await db.execute(
+        `SELECT id, email, full_name FROM app_users WHERE id IN (${placeholders(actorIds)})`,
+        actorIds,
+      ) as [RowDataPacket[], unknown];
+      for (const row of rows) {
+        actors[String(row.id)] = {
+          email: String(row.email ?? ''),
+          full_name: row.full_name ? String(row.full_name) : null,
+        };
+      }
+    }
+
+    if (doctorIds.length > 0) {
+      try {
+        const [rows] = await tenantPool.execute(
+          `SELECT id, name FROM Doctor WHERE id IN (${placeholders(doctorIds)})`,
+          doctorIds,
+        ) as [RowDataPacket[], unknown];
+        for (const row of rows) doctors[String(row.id)] = String(row.name ?? '');
+      } catch (err) {
+        // Mandanten-Pool ohne Doctor-Tabelle → Ärzte bleiben unaufgelöst.
+        if ((err as Record<string, unknown>).code !== 'ER_NO_SUCH_TABLE') throw err;
+      }
+    }
+
+    if (employeeIds.length > 0) {
+      const [rows] = await db.execute(
+        `SELECT id, first_name, last_name FROM Employee WHERE id IN (${placeholders(employeeIds)})`,
+        employeeIds,
+      ) as [RowDataPacket[], unknown];
+      for (const row of rows) {
+        employees[String(row.id)] = [row.first_name, row.last_name].filter(Boolean).join(' ') || String(row.id);
+      }
+    }
+
+    res.json({ actors, doctors, employees });
+  } catch (error) {
     next(error);
   }
 });
