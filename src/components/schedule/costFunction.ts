@@ -51,10 +51,16 @@ const WEIGHTS = {
     WISH_NO_SERVICE_APPROVED: Infinity, // Approved "kein Dienst" → impossible
     WISH_NO_SERVICE_PENDING: 12,   // Pending "kein Dienst" → soft penalty (assign if nobody else)
 
-    // Understaffing consequence
-    UNDERSTAFF_BELOW_MIN: 30,      // Each workplace dropping below min_staff
-    UNDERSTAFF_BELOW_OPT: 5,       // Each workplace dropping below optimal_staff
-    UNDERSTAFF_CRITICAL:  60,      // Workplace with 0 remaining qualified candidates
+    // Understaffing consequence.
+    // Leaving a workplace below its minimum (or completely empty) must dominate
+    // any suboptimal-but-allowed assignment elsewhere: an unstaffed position is a
+    // hard operational failure, while a merely suboptimal fill still works. These
+    // weights are therefore set far above the soft penalties (consecutive, limit,
+    // fairness, wishes) so the engine prefers reducing a service to its minimum
+    // over starving another position that needs the same scarce people.
+    UNDERSTAFF_BELOW_MIN: 200,     // Each workplace dropping below min_staff
+    UNDERSTAFF_BELOW_OPT: 8,       // Each workplace dropping below optimal_staff
+    UNDERSTAFF_CRITICAL:  500,     // Workplace with 0 remaining qualified candidates
 
     // Context
     DISPLACEMENT_BONUS:  -3,       // Per displacement count → displaced doctors get priority
@@ -566,9 +572,14 @@ export class CostFunction {
 
         // Simulate: if we assign this doctor, they're no longer available.
         // For each OTHER availability-relevant workplace that needs staff:
+        // Services (Dienste) are included on purpose: a service that is topped up
+        // beyond its minimum can starve another service that needs the same scarce,
+        // qualified people (e.g. R1 over-filling to optimal while L3-WT stays empty).
+        // Excluding services here was the root cause of the "next day stays empty"
+        // bug: the engine could not see that pulling a doctor into one service left
+        // a consecutive-forbidden service with no eligible candidate.
         const otherWps = this.workplaces.filter(wp =>
             wp.id !== targetWorkplace.id &&
-            wp.category !== 'Dienste' &&
             wp.affects_availability !== false
         );
 
