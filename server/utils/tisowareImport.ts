@@ -1023,6 +1023,16 @@ export async function previewTisowareImport(masterDb: Pool, psPersNrList: string
               position,
               loanr,
             });
+          } else if (existing.position === 'Schichturlaub') {
+            // Schichturlaub is CuraFlow-only (Tisoware has no such code); never
+            // convert it. Mirrors the execute path so preview and run agree.
+            alreadyExists.push({
+              employee_id: employeeId,
+              psPersNr,
+              date,
+              position: existing.position,
+              loanr,
+            });
           } else {
             // Conflict
             const { absencePriority } = await import('./centralAbsences.js');
@@ -1254,6 +1264,18 @@ export async function executeTisowareImport(masterDb: Pool, psPersNrList: string
                   [matchNote, existing.id]
                 );
               }
+              skippedExisting++;
+              continue;
+            }
+
+            // Schichturlaub is a CuraFlow-only concept: Tisoware has no
+            // dedicated absence code for it (it books both regular and shift
+            // vacation as LOANR 505 = "Urlaub"). Overwriting a CuraFlow
+            // Schichturlaub booking with Tisoware's generic Urlaub would
+            // silently undo the carry-over/expiry tracking and inflate the
+            // regular vacation consumption. Never convert an existing
+            // Schichturlaub entry, regardless of resolveConflicts.
+            if (existing.position === 'Schichturlaub') {
               skippedExisting++;
               continue;
             }

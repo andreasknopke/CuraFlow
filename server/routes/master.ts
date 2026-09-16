@@ -794,8 +794,8 @@ router.get('/staff/:tenantId/:employeeId', async (req: Request, res: Response, n
           if (publicHolidayDates && publicHolidayDates.has(a.from)) return false;
           return true;
         });
-        const vacationTaken = vacationDays.filter((a: any) => a.from <= today && String(a.note || '').includes('[TISO:')).length;
-        const vacationPlanned = vacationDays.filter((a: any) => a.from > today).length;
+        const vacationTaken = vacationDays.filter((a: any) => a.from < today && String(a.note || '').includes('[TISO:')).length;
+        const vacationPlanned = vacationDays.filter((a: any) => a.from >= today).length;
 
         return [{
           id: doc.id,
@@ -1874,12 +1874,13 @@ async function aggregateVacationAcrossTenants(adminUserId: any, assignments: any
     return true;
   };
 
-  // Tisoware rule: past/today rows count as taken only when they carry a
-  // [TISO:...] marker in the note (same rule as the tenant calendar).
-  // Future rows always count as planned.
+  // Tisoware rule: past rows (strictly before today) count as taken only when
+  // they carry a [TISO:...] marker in the note (same rule as the tenant
+  // calendar). Today and future rows always count as planned — the current day
+  // is treated like a future day.
   const vacationRows = absences.filter((a: any) => a.type === 'Urlaub' && isWorkday(a.from));
-  const vacationTaken = vacationRows.filter((a: any) => a.from <= today && String(a.note || '').includes('[TISO:')).length;
-  const vacationPlanned = vacationRows.filter((a: any) => a.from > today).length;
+  const vacationTaken = vacationRows.filter((a: any) => a.from < today && String(a.note || '').includes('[TISO:')).length;
+  const vacationPlanned = vacationRows.filter((a: any) => a.from >= today).length;
 
   // Schichturlaub: separate balance with the same counting rules, but
   // sourced from EmployeeVacationYear.shift_vacation_days (default 0).
@@ -1890,8 +1891,8 @@ async function aggregateVacationAcrossTenants(adminUserId: any, assignments: any
     : { shift_vacation_days: 0, carried_over: false, carried_over_from_year: null, expires_at: null };
 
   const shiftVacationRows = absences.filter((a: any) => a.type === 'Schichturlaub' && isWorkday(a.from));
-  const shiftVacationTaken = shiftVacationRows.filter((a: any) => a.from <= today && String(a.note || '').includes('[TISO:')).length;
-  const shiftVacationPlanned = shiftVacationRows.filter((a: any) => a.from > today).length;
+  const shiftVacationTaken = shiftVacationRows.filter((a: any) => a.from < today && String(a.note || '').includes('[TISO:')).length;
+  const shiftVacationPlanned = shiftVacationRows.filter((a: any) => a.from >= today).length;
   const shiftVacationTotal = Number(shiftEntitlement.shift_vacation_days) || 0;
 
   return {

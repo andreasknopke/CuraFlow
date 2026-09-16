@@ -969,10 +969,14 @@ export default function VacationPage() {
         toast.info('Für diesen Tag existiert bereits ein Eintrag. Bitte wenden Sie sich an einen Admin.');
         return;
       }
-      // Prüfen ob bereits ein Antrag für dieses Datum existiert
+      // Prüfen ob bereits ein Antrag für dieses Datum existiert → Toggle-Off:
+      // Ein Klick auf einen Tag mit ausstehendem Antrag löscht diesen wieder
+      // (der User-Modus hat keinen separaten Lösch-Modus; der Antrag-Punkt ist
+      // so wieder entfernbar).
       const existingRequest = myAbsenceRequests.find(r => r.date === dateStr && r.status === 'pending');
       if (existingRequest) {
-        toast.info('Für diesen Tag wurde bereits ein Antrag gestellt.');
+        if (!confirm(`Ausstehenden Antrag (${existingRequest.position}) für den ${dateStr} zurückziehen?`)) return;
+        deleteRequestMutation.mutate(existingRequest.id);
         return;
       }
       // Bestätigungsdialog

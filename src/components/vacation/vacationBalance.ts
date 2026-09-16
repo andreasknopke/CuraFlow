@@ -13,13 +13,14 @@
  *    own balance with identical counting rules.
  *  - Weekends (Sat/Sun) do not consume vacation.
  *  - Public holidays do not consume vacation.
- *  - A date on or before `today` is "taken", a date after is "planned".
+ *  - A date strictly before `today` is "taken", today and any later date is
+ *    "planned". The current day is treated like a future day.
  *  - The candidate date (the shift the user is currently planning) is
  *    optionally added on top so the UI can show the live over/undershoot
  *    while the user is dragging a range.
- *  - With `tisowareConfirmedOnly`, past/today rows are only counted when
- *    they carry a Tisoware-confirmation marker ([TISO:...] in the note).
- *    Future rows always count.
+ *  - With `tisowareConfirmedOnly`, past rows (strictly before today) are only
+ *    counted when they carry a Tisoware-confirmation marker ([TISO:...] in the
+ *    note). Today and future rows always count.
  */
 
 export interface VacationBalance {
@@ -86,12 +87,14 @@ export function computeVacationBalance({
     if (Number(dateStr.slice(0, 4)) !== Number(year)) continue;
     if (!isCountableVacationDay(dateStr, holidaySet)) continue;
 
-    // Tisoware rule: past/today absences count only when confirmed by the
-    // Tisoware import ([TISO:...] marker in the note). Future rows always
-    // count — they are planning entries not yet synced to Tisoware.
-    if (tisowareConfirmedOnly && dateStr <= todayStr && !hasTisowareConfirmation(shift.note)) continue;
+    // Tisoware rule: PAST absences (strictly before today) count only when
+    // confirmed by the Tisoware import ([TISO:...] marker in the note). The
+    // current day is treated like a future day: it always counts and is
+    // classified as "planned", never as "taken". Future rows always count —
+    // they are planning entries not yet synced to Tisoware.
+    if (tisowareConfirmedOnly && dateStr < todayStr && !hasTisowareConfirmation(shift.note)) continue;
 
-    if (dateStr <= todayStr) taken += 1;
+    if (dateStr < todayStr) taken += 1;
     else planned += 1;
   }
 

@@ -307,9 +307,10 @@ export default function VacationOverview({ year, doctors, shifts, contractInfoBy
         return lookup;
     }, [shifts]);
 
-    // Tisoware rule (mirrors DoctorYearView.getShiftStatus): past/today dates
-    // only show absences confirmed by Tisoware ([TISO: marker in the note).
-    // Future dates remain unchanged (show all absences).
+    // Tisoware rule (mirrors DoctorYearView.getShiftStatus): past dates
+    // (strictly before today) only show absences confirmed by Tisoware
+    // ([TISO: marker in the note). Today and future dates remain unchanged
+    // (show all absences) — the current day is treated like a future day.
     const todayStr = format(new Date(), 'yyyy-MM-dd');
 
     // Helper to check status using lookup
@@ -317,7 +318,7 @@ export default function VacationOverview({ year, doctors, shifts, contractInfoBy
         const dateStr = format(date, 'yyyy-MM-dd');
         const entry = shiftLookup.get(`${dateStr}_${doctorId}`);
         if (!entry) return null;
-        if (dateStr <= todayStr && !hasTisowareConfirmation(entry.note)) return null;
+        if (dateStr < todayStr && !hasTisowareConfirmation(entry.note)) return null;
         return entry.position;
     }, [shiftLookup, todayStr]);
 
@@ -421,9 +422,10 @@ export default function VacationOverview({ year, doctors, shifts, contractInfoBy
             counts[doc.id] = 0;
         });
 
-        // Tisoware rule (mirrors the calendar display): past/today dates count
-        // only when the absence is Tisoware-confirmed ([TISO: marker in the
-        // note). Future dates always count.
+        // Tisoware rule (mirrors the calendar display): past dates (strictly
+        // before today) count only when the absence is Tisoware-confirmed
+        // ([TISO: marker in the note). Today and future dates always count —
+        // the current day is treated like a future day.
         const todayStr = format(new Date(), 'yyyy-MM-dd');
 
         shifts.forEach(s => {
@@ -431,7 +433,7 @@ export default function VacationOverview({ year, doctors, shifts, contractInfoBy
                     const d = new Date(s.date);
                     if (!isWeekend(d) && !isPublicHoliday(d)) {
                         if (s.doctor_id && counts[s.doctor_id] !== undefined) {
-                            if (s.date > todayStr || hasTisowareConfirmation(s.note)) {
+                            if (s.date >= todayStr || hasTisowareConfirmation(s.note)) {
                                 counts[s.doctor_id]++;
                             }
                         }

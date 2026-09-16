@@ -473,10 +473,11 @@ export default function DoctorYearView({
     const dateStr = format(date, 'yyyy-MM-dd');
     const shift = shifts.find(s => s.date === dateStr);
     if (!shift) return null;
-    // For past/today dates: only show absences confirmed by Tisoware ([TISO:] note).
-    // Future dates remain unchanged (show all absences).
+    // For past dates (strictly before today): only show absences confirmed by
+    // Tisoware ([TISO:] note). Today and future dates remain unchanged (show
+    // all absences) — the current day is treated like a future day.
     const today = startOfDay(new Date());
-    if (date <= today) {
+    if (date < today) {
       const hasTiso = Boolean(shift.note && shift.note.includes('[TISO:'));
       return hasTiso ? shift.position : null;
     }
