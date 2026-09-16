@@ -19,6 +19,12 @@ export interface AuditEntry {
   source: string;
   message: string;
   details?: unknown;
+  /**
+   * Opaque actor identifier (`app_users.id`). Preferred over `userEmail`:
+   * the logging concept requires actors to be identified by internal id, not
+   * by e-mail address (Abschnitt 3.3 Nr. 3).
+   */
+  actorId?: string;
   userEmail?: string;
 }
 
@@ -78,14 +84,14 @@ export async function enrichAuditDetails(
 // Writes an audit entry to the SystemLog table for UI visibility
 export const writeAuditLog = async (
   dbPool: Pool,
-  { level = 'audit', source, message, details, userEmail }: AuditEntry,
+  { level = 'audit', source, message, details, actorId, userEmail }: AuditEntry,
 ): Promise<void> => {
   try {
     const id = crypto.randomUUID();
     const now = new Date().toISOString().slice(0, 19).replace('T', ' ');
     await dbPool.execute(
       `INSERT INTO SystemLog (id, level, source, message, details, created_date, updated_date, created_by) VALUES (?, ?, ?, ?, ?, ?, ?, ?)`,
-      [id, level, source, message, typeof details === 'string' ? details : JSON.stringify(details), now, now, userEmail || 'system']
+      [id, level, source, message, typeof details === 'string' ? details : JSON.stringify(details), now, now, actorId || userEmail || 'system']
     );
   } catch (err) {
     // Don't let audit logging failures break the main operation

@@ -13,6 +13,7 @@ import { db } from '../index.js';
 import { authMiddleware } from './auth.js';
 import { requireSuperAdmin } from '../utils/permissions.js';
 import { generateMasterDbDump } from '../utils/masterDbDump.js';
+import { logDataExport } from '../utils/auditEvents.js';
 
 const router = express.Router();
 
@@ -31,6 +32,14 @@ router.get('/dump', async (req: Request, res: Response, next: NextFunction): Pro
     const sql = await generateMasterDbDump(db);
 
     const filename = `curaflow_masterdb_dump_${new Date().toISOString().replace(/[:.]/g, '-').substring(0, 19)}.sql`;
+
+    // P4: a full master database dump is the largest possible export of
+    // personal data and must be provable.
+    await logDataExport(db, {
+      actorId: (req as Request & { user?: { sub?: string } }).user?.sub ?? '',
+      exportType: 'master_db_dump',
+      format: 'sql',
+    });
 
     res.setHeader('Content-Type', 'application/sql; charset=utf-8');
     res.setHeader('Content-Disposition', `attachment; filename="${filename}"`);

@@ -352,6 +352,9 @@ const JWTAuthProviderInner: React.FC<{ children: React.ReactNode }> = ({ childre
   // ── Logout ────────────────────────────────────────────────────────────────
 
   const logout = async () => {
+    // Record the logout server-side (P1) before the token is dropped locally.
+    await api.logout();
+
     storeToken(null);
     api.setToken(null);
     setToken(null);

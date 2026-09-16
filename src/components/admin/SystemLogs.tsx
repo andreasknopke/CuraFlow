@@ -9,7 +9,7 @@ import { Input } from '@/components/ui/input';
 import { Button } from '@/components/ui/button';
 import { ScrollArea } from '@/components/ui/scroll-area';
 import { format } from 'date-fns';
-import { Loader2, RefreshCw, Search, FileText, Info, AlertTriangle, CheckCircle, XCircle, Filter, Calendar, Trash2 } from 'lucide-react';
+import { Loader2, RefreshCw, Search, FileText, Info, AlertTriangle, CheckCircle, XCircle, Filter, Calendar, Trash2, ShieldCheck, KeyRound, Download, Settings } from 'lucide-react';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { Calendar as CalendarComponent } from "@/components/ui/calendar";
@@ -25,7 +25,10 @@ import {
 
 import type { Matcher } from "react-day-picker";
 
-type LogLevel = 'ALL' | 'error' | 'warning' | 'success' | 'info' | 'wish_request' | 'override' | 'audit';
+// Levels written by the logging concept (docs/datenschutz/protokollierungskonzept.md):
+// `auth` (P1), `permission` (P2), `deletion` (P3), `export` (P4), `admin` (P6).
+type LogLevel = 'ALL' | 'error' | 'warning' | 'success' | 'info' | 'wish_request' | 'override' | 'audit'
+    | 'auth' | 'permission' | 'deletion' | 'export' | 'admin';
 
 interface SystemLogEntry {
   id?: string | number;
@@ -90,6 +93,11 @@ export default function SystemLogs() {
             case 'wish_request': return <FileText className="w-4 h-4 text-purple-500" />;
             case 'override': return <AlertTriangle className="w-4 h-4 text-orange-500" />;
             case 'audit': return <Trash2 className="w-4 h-4 text-rose-600" />;
+            case 'auth': return <ShieldCheck className="w-4 h-4 text-emerald-600" />;
+            case 'permission': return <KeyRound className="w-4 h-4 text-indigo-600" />;
+            case 'deletion': return <Trash2 className="w-4 h-4 text-rose-600" />;
+            case 'export': return <Download className="w-4 h-4 text-cyan-600" />;
+            case 'admin': return <Settings className="w-4 h-4 text-slate-600" />;
             default: return <Info className="w-4 h-4 text-blue-500" />;
         }
     };
@@ -102,6 +110,11 @@ export default function SystemLogs() {
             case 'wish_request': return 'bg-purple-100 text-purple-700 border-purple-200';
             case 'override': return 'bg-orange-100 text-orange-700 border-orange-200';
             case 'audit': return 'bg-rose-100 text-rose-700 border-rose-200';
+            case 'auth': return 'bg-emerald-100 text-emerald-700 border-emerald-200';
+            case 'permission': return 'bg-indigo-100 text-indigo-700 border-indigo-200';
+            case 'deletion': return 'bg-rose-100 text-rose-700 border-rose-200';
+            case 'export': return 'bg-cyan-100 text-cyan-700 border-cyan-200';
+            case 'admin': return 'bg-slate-100 text-slate-700 border-slate-200';
             default: return 'bg-blue-100 text-blue-700 border-blue-200';
         }
     };
@@ -118,13 +131,7 @@ export default function SystemLogs() {
         if (dateTo && logDate > new Date(new Date(dateTo).setHours(23, 59, 59, 999))) return false;
 
         if (filterLevel === 'ALL') return true;
-        if (filterLevel === 'wish_request') return log.level === 'wish_request';
-        if (filterLevel === 'error') return log.level === 'error';
-        if (filterLevel === 'info') return log.level === 'info';
-        if (filterLevel === 'override') return log.level === 'override';
-        if (filterLevel === 'audit') return log.level === 'audit';
-
-        return true;
+        return log.level === filterLevel;
     });
 
     return (
@@ -164,6 +171,11 @@ export default function SystemLogs() {
                                 <SelectItem value="wish_request">Dienstwünsche</SelectItem>
                                 <SelectItem value="override">Overrides</SelectItem>
                                 <SelectItem value="audit">Audit / Löschungen</SelectItem>
+                                <SelectItem value="auth">Anmeldungen (P1)</SelectItem>
+                                <SelectItem value="permission">Berechtigungen (P2)</SelectItem>
+                                <SelectItem value="deletion">Datenlöschung Art. 17 (P3)</SelectItem>
+                                <SelectItem value="export">Datenexport Art. 15 (P4)</SelectItem>
+                                <SelectItem value="admin">Admin-Aktionen (P6)</SelectItem>
                             </SelectContent>
                         </Select>
 

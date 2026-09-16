@@ -28,6 +28,7 @@ import {
 import { authMiddleware } from './auth.js';
 import { requireSuperAdmin } from '../utils/permissions.js';
 import { checkPhpAvailable } from '../utils/tisowarePhpProxy.js';
+import { logDataExport } from '../utils/auditEvents.js';
 
 interface CuraRequest extends Request {
   user?: {
@@ -356,6 +357,13 @@ router.get('/dump', async (req: CuraRequest, res: Response, next: NextFunction):
     const sql = await generateDumpWrapper();
 
     const filename = `tisoware_dump_${new Date().toISOString().replace(/[:.]/g, '-').substring(0, 19)}.sql`;
+
+    // P4: the dump contains external HR data, so exporting it is recorded.
+    await logDataExport(db, {
+      actorId: String(req.user?.sub ?? ''),
+      exportType: 'tisoware_dump',
+      format: 'sql',
+    });
 
     res.setHeader('Content-Type', 'application/sql; charset=utf-8');
     res.setHeader('Content-Disposition', `attachment; filename="${filename}"`);

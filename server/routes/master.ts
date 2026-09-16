@@ -31,6 +31,7 @@ import {
   seedTenantDoctorAbsencesFromCentral,
 } from '../utils/centralAbsences.js';
 import { broadcastPlanUpdate, buildRealtimeScope } from '../utils/realtime.js';
+import { logAdminAction, logDataExport, logPersonalDataDeletion } from '../utils/auditEvents.js';
 import { format, startOfMonth, endOfMonth, getDaysInMonth } from 'date-fns';
 import { getPublicHolidayDatesForYear, clearHolidayCache } from './holidays.js';
 import { analyzeStammdatImport, executeStammdatImport, linkStammdatToEmployee, importCostCentersFromStammdat } from '../utils/masterImport.js';
@@ -2383,13 +2384,29 @@ router.delete('/employees/:id', async (req: Request, res: Response, next: NextFu
       }
     }
 
-    await deleteEmployeeDependentRecords(db, String(id));
+    const deletedDependents = await deleteEmployeeDependentRecords(db, String(id));
 
     // Delete employee
     await db.execute('DELETE FROM Employee WHERE id = ?', [id]);
 
     const name = [empRows[0].first_name, empRows[0].last_name].filter(Boolean).join(' ');
     console.log(`[Master employees] Permanently deleted employee ${id} (${name}) by ${cuEmail(req)}`);
+
+    // P3: an erasure of personal data has to be provable (Art. 5 Abs. 2).
+    await logPersonalDataDeletion(db, {
+      actorId: cuSub(req),
+      source: 'Mitarbeiterverwaltung',
+      subjectType: 'Employee',
+      subjectId: String(id),
+      subjectLabel: name,
+      deleted: {
+        Employee: 1,
+        shared_shift_entry: deletedDependents.deletedSharedShiftEntries,
+        EmployeeTenantAssignment: deletedDependents.deletedAssignments,
+        TimeAccount: deletedDependents.deletedTimeAccounts,
+      },
+    });
+
     res.json({ success: true, message: `Mitarbeiter "${name}" wurde permanent gelöscht` });
   } catch (error: any) {
     console.error('[Master employees] Delete error:', error);
@@ -4479,6 +4496,16 @@ router.post('/ppugv/refresh', async (req: Request, res: Response, next: NextFunc
       console.error('[PPUGV] Unerwarteter Fehler im Hintergrund-Refresh:', err.message);
     });
 
+    // P6: manually triggered background job.
+    await logAdminAction(db, {
+      actorId: cuSub(req),
+      source: 'Jobs',
+      action: 'job.ppugv_refresh',
+      message: 'PPUGV-Cache-Refresh manuell ausgelöst',
+      objectType: 'job',
+      objectId: 'ppugv_refresh',
+    });
+
     res.status(202).json({
       status: 'started',
       message: 'PPUGV-Cache-Refresh wurde im Hintergrund gestartet. Der Status kann ueber /api/master/ppugv/meta abgefragt werden.',
@@ -4718,6 +4745,16 @@ router.get('/ppugv/export/inek', async (req: Request, res: Response, next: NextF
     res.setHeader('Content-Disposition', `attachment; filename="${fileName}"`);
 
     const buffer = await wb.xlsx.writeBuffer();
+
+    // P4: exports of person-related data are part of the accountability record.
+    await logDataExport(db, {
+      actorId: cuSub(req),
+      exportType: 'ppugv_inek',
+      format: 'xlsx',
+      recordCount: data.length,
+      scope: { year },
+    });
+
     res.send(Buffer.from(buffer));
     console.log(`[PPUGV-EXPORT] InEK-Excel exportiert: ${data.length} Zeilen, Jahr ${year}`);
   } catch (error: any) {
@@ -4764,6 +4801,16 @@ router.get('/ppugv/export/csv', async (req: Request, res: Response, next: NextFu
     const fileName = `PPUGV_Export_${year}_${new Date().toISOString().split('T')[0]}.csv`;
     res.setHeader('Content-Type', 'text/csv; charset=utf-8');
     res.setHeader('Content-Disposition', `attachment; filename="${fileName}"`);
+
+    // P4: exports of person-related data are part of the accountability record.
+    await logDataExport(db, {
+      actorId: cuSub(req),
+      exportType: 'ppugv_csv',
+      format: 'csv',
+      recordCount: data.length,
+      scope: { year },
+    });
+
     // BOM fuer korrekte UTF-8 Erkennung in Excel
     res.send('\ufeff' + csvHeader + csvRows);
   } catch (error: any) {
@@ -5000,6 +5047,17 @@ router.post('/ppbv/refresh', async (req: Request, res: Response, next: NextFunct
       return res.status(409).json({ status: 'already_running', message: 'Ein Refresh laeuft bereits.' });
     }
     runPpbvRefreshInBackground().catch((err) => console.error('[PPBV] Fehler:', err.message));
+
+    // P6: manually triggered background job.
+    await logAdminAction(db, {
+      actorId: cuSub(req),
+      source: 'Jobs',
+      action: 'job.ppbv_refresh',
+      message: 'PPBV-Cache-Refresh manuell ausgelöst',
+      objectType: 'job',
+      objectId: 'ppbv_refresh',
+    });
+
     res.status(202).json({ status: 'started', message: 'PPBV-Cache-Refresh im Hintergrund gestartet.' });
   } catch (error: any) {
     console.error('[PPBV] refresh error:', error.message);
@@ -5120,6 +5178,16 @@ router.get('/ppbv/export/inek', async (req: Request, res: Response, next: NextFu
     res.setHeader('Content-Type', 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet');
     res.setHeader('Content-Disposition', `attachment; filename="${fileName}"`);
     const buffer = await wb.xlsx.writeBuffer();
+
+    // P4: exports of person-related data are part of the accountability record.
+    await logDataExport(db, {
+      actorId: cuSub(req),
+      exportType: 'ppbv_inek',
+      format: 'xlsx',
+      recordCount: data.length,
+      scope: { year },
+    });
+
     res.send(Buffer.from(buffer));
     console.log(`[PPBV-EXPORT] InEK-Excel exportiert: ${data.length} Zeilen, Jahr ${year}`);
   } catch (error: any) {
@@ -5179,6 +5247,23 @@ router.post('/employees/stammdat/import', async (req: Request, res: Response, ne
         `[Master stammdat] Import complete: ${result.created} created, ${result.updated} updated, ` +
         `${result.skipped} skipped, ${result.errors.length} errors (by user ${cuEmail(req)})`
       );
+
+      // P6: the import rewrites employee master data. A dry run changes nothing
+      // and is therefore not protocoled.
+      await logAdminAction(db, {
+        actorId: cuSub(req),
+        source: 'Stammdaten',
+        action: 'masterdata.stammdat_import',
+        message: `Stammdaten-Import ausgeführt (${result.created} angelegt, `
+          + `${result.updated} aktualisiert, ${result.skipped} übersprungen)`,
+        objectType: 'employee_masterdata',
+        details: {
+          created: result.created,
+          updated: result.updated,
+          skipped: result.skipped,
+          errors: result.errors.length,
+        },
+      });
     }
 
     res.json(result);
@@ -5277,6 +5362,17 @@ router.post('/cost-centers/import', async (req: Request, res: Response, next: Ne
   try {
     const result = await importCostCentersFromStammdat(db, getStammdatConfig());
     console.log(`[Master cost-centers] Bootstrap import: ${result.imported} entries`);
+
+    // P6: bulk master data import.
+    await logAdminAction(db, {
+      actorId: cuSub(req),
+      source: 'Stammdaten',
+      action: 'masterdata.cost_centers_import',
+      message: `Kostenstellen-Import ausgeführt (${result.imported} Einträge)`,
+      objectType: 'cost_center',
+      details: { imported: result.imported },
+    });
+
     res.json(result);
   } catch (error: any) {
     console.error('[Master cost-centers] Import error:', error);

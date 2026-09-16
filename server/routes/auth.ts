@@ -8,7 +8,8 @@ import { broadcastUserEvent, buildRealtimeScope, registerRealtimeClient } from '
 import { getEmailProviderInfo, sendEmail } from '../utils/email.js';
 import { loadUserGroupContext, listUserGroups } from '../utils/tenantGroups.js';
 import { parseAllowedTenants, listAccessibleTenantTokens } from '../utils/tenantAccess.js';
-import { requirePermission, isSuperAdmin, loadPermissions, clampPermissionsToGranter, ALL_PERMISSIONS_TRUE, requireSuperAdmin, denySuperAdmin } from '../utils/permissions.js';
+import { requirePermission, isSuperAdmin, loadPermissions, clampPermissionsToGranter, diffPermissionChanges, ALL_PERMISSIONS_TRUE, requireSuperAdmin, denySuperAdmin } from '../utils/permissions.js';
+import { logAuthEvent, logPermissionChange, logPersonalDataDeletion, requestContext } from '../utils/auditEvents.js';
 import {
   getTwoFactorStatus,
   startTotpSetup,
@@ -370,12 +371,24 @@ router.post('/login', async (req: Request, res: Response, next: NextFunction): P
       return;
     }
     
+    const normalizedEmail = email.toLowerCase().trim();
+    const context = requestContext(req);
+
     const [rows] = await db.execute(
       'SELECT * FROM app_users WHERE email = ? AND is_active = 1',
-      [email.toLowerCase().trim()]
+      [normalizedEmail]
     ) as [Record<string, unknown>[], unknown];
     
     if (rows.length === 0) {
+      // P1: failed authentication attempts are protocoled so that brute-force
+      // attacks and account probing become detectable (Abschnitt 5.2a).
+      await logAuthEvent(db, {
+        action: 'login',
+        result: 'failure',
+        attemptedEmail: normalizedEmail,
+        reason: 'unknown_user',
+        context,
+      });
       res.status(401).json({ error: 'Ungültige Anmeldedaten' });
       return;
     }
@@ -384,6 +397,14 @@ router.post('/login', async (req: Request, res: Response, next: NextFunction): P
     const validPassword = await bcrypt.compare(password, user.password_hash as string);
     
     if (!validPassword) {
+      await logAuthEvent(db, {
+        action: 'login',
+        result: 'failure',
+        actorId: user.id as string,
+        attemptedEmail: normalizedEmail,
+        reason: 'invalid_password',
+        context,
+      });
       res.status(401).json({ error: 'Ungültige Anmeldedaten' });
       return;
     }
@@ -477,11 +498,37 @@ router.post('/login', async (req: Request, res: Response, next: NextFunction): P
       doctor_id: user.doctor_id
     });
     
+    await logAuthEvent(db, {
+      action: 'login',
+      result: 'success',
+      actorId: user.id as string,
+      context,
+    });
+
     res.json({
       token,
       user: sanitizeUser(user),
       must_change_password: !!user.must_change_password,
     });
+  } catch (error) {
+    next(error);
+  }
+});
+
+// ============ LOGOUT ============
+// Sessions are stateless JWTs, so there is nothing to invalidate server-side.
+// The endpoint exists so the client can record the logout before it discards
+// its token (P1: Anmeldung/Abmeldung).
+router.post('/logout', authMiddleware, async (req: Request, res: Response, next: NextFunction): Promise<void> => {
+  try {
+    const authReq = req as AuthRequest;
+    await logAuthEvent(db, {
+      action: 'logout',
+      result: 'success',
+      actorId: authReq.user?.sub as string | undefined,
+      context: requestContext(req),
+    });
+    res.json({ success: true });
   } catch (error) {
     next(error);
   }
@@ -519,13 +566,31 @@ router.post('/2fa/verify-login', async (req: Request, res: Response, next: NextF
       return;
     }
 
-    await verifyLoginSecondFactor({ pool: db, user: user as never, code, method });
+    try {
+      await verifyLoginSecondFactor({ pool: db, user: user as never, code, method });
+    } catch (error) {
+      await logAuthEvent(db, {
+        action: 'login_2fa',
+        result: 'failure',
+        actorId: user.id as string,
+        reason: 'invalid_second_factor',
+        context: requestContext(req),
+      });
+      throw error;
+    }
 
     const token = createToken({
       sub: user.id,
       email: user.email,
       role: user.role,
       doctor_id: user.doctor_id,
+    });
+
+    await logAuthEvent(db, {
+      action: 'login_2fa',
+      result: 'success',
+      actorId: user.id as string,
+      context: requestContext(req),
     });
 
     // Opt-in "remember this browser": the second factor was just proven, so
@@ -663,6 +728,34 @@ router.post('/2fa/disable', authMiddleware, denySuperAdmin(), async (req: Reques
 });
 
 // ============ REGISTER (Admin only) ============
+/**
+ * P2: creating or reactivating an admin assigns a role plus a permission set,
+ * which is a permission change. Paths that do not touch the admin role (plain
+ * user creation) are not a permission change and are skipped — as is any
+ * assignment that leaves role and permissions untouched.
+ */
+async function logAdminRoleAssignment(
+  actor: AuthRequest,
+  targetUserId: string,
+  roleBefore: string | null,
+  target: Record<string, unknown> | undefined,
+  permissionsBefore?: unknown,
+): Promise<void> {
+  if (!target) return;
+  const roleAfter = (target.role as string | undefined) ?? null;
+  if (roleBefore !== 'admin' && roleAfter !== 'admin') return;
+
+  const { granted, revoked } = diffPermissionChanges(permissionsBefore, target.permissions);
+  await logPermissionChange(db, {
+    actorId: actor.user?.sub as string,
+    targetUserId,
+    roleBefore,
+    roleAfter,
+    granted,
+    revoked,
+  });
+}
+
 router.post('/register', authMiddleware, requirePermission('can_manage_users'), async (req: Request, res: Response, next: NextFunction): Promise<void> => {
   try {
     const { email, password, full_name, role = 'user', doctor_id } = req.body;
@@ -692,7 +785,7 @@ router.post('/register', authMiddleware, requirePermission('can_manage_users'), 
     
     // Check if user exists
     const [existing] = await db.execute(
-      'SELECT id, is_active FROM app_users WHERE email = ?',
+      'SELECT id, is_active, role, permissions FROM app_users WHERE email = ?',
       [email.toLowerCase().trim()]
     ) as [Record<string, unknown>[], unknown];
     
@@ -714,6 +807,13 @@ router.post('/register', authMiddleware, requirePermission('can_manage_users'), 
         [password_hash, full_name || '', role, doctor_id || null, permissions, existingUser.id]
       );
       const [updated] = await db.execute('SELECT * FROM app_users WHERE id = ?', [existingUser.id]) as [Record<string, unknown>[], unknown];
+      await logAdminRoleAssignment(
+        authReq,
+        existingUser.id as string,
+        (existingUser.role as string | undefined) ?? null,
+        updated[0],
+        existingUser.permissions,
+      );
       res.status(201).json({ user: sanitizeUser(updated[0]) });
       return;
     }
@@ -730,6 +830,8 @@ router.post('/register', authMiddleware, requirePermission('can_manage_users'), 
     
     const [newUser] = await db.execute('SELECT * FROM app_users WHERE id = ?', [id]) as [Record<string, unknown>[], unknown];
     
+    await logAdminRoleAssignment(authReq, id, null, newUser[0]);
+
     res.status(201).json({ user: sanitizeUser(newUser[0]) });
   } catch (error) {
     next(error);
@@ -1048,6 +1150,13 @@ router.patch('/users/:userId', authMiddleware, requirePermission('can_manage_use
       return;
     }
     
+    // P2: capture role/permissions before the write so the change is protocolable.
+    const [beforeRows] = await db.execute(
+      'SELECT role, permissions, is_active FROM app_users WHERE id = ?',
+      [userId]
+    ) as [Record<string, unknown>[], unknown];
+    const before = beforeRows[0];
+
     values.push(userId);
     
     await db.execute(
@@ -1056,8 +1165,25 @@ router.patch('/users/:userId', authMiddleware, requirePermission('can_manage_use
     );
     
     const [rows] = await db.execute('SELECT * FROM app_users WHERE id = ?', [userId]) as [Record<string, unknown>[], unknown];
-    
-    res.json(sanitizeUser(rows[0]));
+    const updated = rows[0];
+
+    // P2: logPermissionChange itself skips no-op updates, so the UI-preference
+    // writes that share this endpoint stay out of the audit log.
+    if (before && updated) {
+      const { granted, revoked } = diffPermissionChanges(before.permissions, updated.permissions);
+      await logPermissionChange(db, {
+        actorId: authReq.user?.sub as string,
+        targetUserId: String(userId),
+        roleBefore: (before.role as string | undefined) ?? null,
+        roleAfter: (updated.role as string | undefined) ?? null,
+        activeBefore: Boolean(before.is_active),
+        activeAfter: Boolean(updated.is_active),
+        granted,
+        revoked,
+      });
+    }
+
+    res.json(sanitizeUser(updated));
   } catch (error) {
     next(error);
   }
@@ -1069,8 +1195,26 @@ router.patch('/users/:userId', authMiddleware, requirePermission('can_manage_use
 router.delete('/users/:userId', authMiddleware, requirePermission('can_manage_users'), async (req: Request, res: Response, next: NextFunction): Promise<void> => {
   try {
     const { userId } = req.params;
+    const authReq = req as AuthRequest;
+
+    // P3: read the account before deleting it — afterwards the protocol entry
+    // is the only remaining evidence of whose personal data was erased.
+    const [rows] = await db.execute(
+      'SELECT email FROM app_users WHERE id = ?',
+      [userId]
+    ) as [Record<string, unknown>[], unknown];
 
     await db.execute('DELETE FROM app_users WHERE id = ?', [userId]);
+
+    if (rows[0]) {
+      await logPersonalDataDeletion(db, {
+        actorId: authReq.user?.sub as string,
+        source: 'Benutzerverwaltung',
+        subjectType: 'app_user',
+        subjectId: String(userId),
+        subjectLabel: rows[0].email as string,
+      });
+    }
 
     res.json({ success: true });
   } catch (error) {

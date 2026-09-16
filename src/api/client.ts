@@ -577,6 +577,21 @@ class APIClient {
   }
 
   async logout(): Promise<{ success: boolean }> {
+    // Report the logout before discarding the token so the server can record
+    // it (P1 authentication protocol). Deliberately a bare fetch: recording
+    // the logout is best-effort and must never show toasts or retries, nor
+    // block signing out when the backend is unreachable.
+    const token = this.getToken();
+    if (token) {
+      try {
+        await fetch(`${this.baseURL}/api/auth/logout`, {
+          method: 'POST',
+          headers: { Authorization: `Bearer ${token}` },
+        });
+      } catch {
+        // Best effort only — the local token is cleared regardless.
+      }
+    }
     this.setToken(null);
     return { success: true };
   }

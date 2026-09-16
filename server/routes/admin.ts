@@ -9,6 +9,7 @@ import { runMasterMigrations } from '../utils/masterMigrations.js';
 import { authMiddleware } from './auth.js';
 import { requirePermission } from '../utils/permissions.js';
 import { writeAuditLog } from '../utils/auditLog.js';
+import { logAdminAction } from '../utils/auditEvents.js';
 import { isValidIdentifier, clearColumnsCache } from '../utils/schema.js';
 import { checkAndSendWishReminders } from '../utils/wishReminder.js';
 import { runTenantMigrations } from '../utils/tenantMigrations.js';
@@ -528,6 +529,17 @@ router.post('/settings', async (req: Request, res: Response, next: NextFunction)
       [crypto.randomUUID(), key, value, value]
     );
     
+    // P6: changing a system setting is an administrative action.
+    await logAdminAction(dbPool, {
+      actorId: (req as unknown as CuraRequest).user?.sub ?? '',
+      source: 'Systemeinstellungen',
+      action: 'settings.updated',
+      message: `Systemeinstellung "${key}" geändert`,
+      objectType: 'setting',
+      objectId: String(key),
+      details: { value },
+    });
+
     res.json({ success: true });
   } catch (error) {
     next(error);
@@ -632,6 +644,17 @@ router.post('/migrate-users', async (req: Request, res: Response, next: NextFunc
       }
     }
 
+    // P6: bulk user migration is a system action. Neither the generated
+    // default password nor the affected e-mail addresses are recorded.
+    await logAdminAction(db, {
+      actorId: (req as unknown as CuraRequest).user?.sub ?? '',
+      source: 'Migrationen',
+      action: 'migration.legacy_users',
+      message: `Legacy-Benutzermigration ausgeführt (${inserted} angelegt, ${skipped} übersprungen)`,
+      objectType: 'app_user',
+      details: { inserted, skipped, total: users.length },
+    });
+
     res.json({
       success: true,
       summary: { inserted, skipped, total: users.length },
@@ -702,6 +725,17 @@ router.post('/rename-position', async (req: Request, res: Response, next: NextFu
     };
     
     console.log(`Renamed position "${oldName}" to "${newName}":`, stats);
+
+    // P6: renaming a position rewrites plan master data across the tenant DB.
+    await logAdminAction(dbPool, {
+      actorId: (req as unknown as CuraRequest).user?.sub ?? '',
+      source: 'Stammdaten',
+      action: 'masterdata.position_renamed',
+      message: `Position "${oldName}" umbenannt in "${newName}"`,
+      objectType: 'position',
+      objectId: String(newName),
+      details: { old_name: String(oldName), new_name: String(newName), ...stats },
+    });
     
     res.json({
       success: true,
@@ -722,6 +756,17 @@ router.post('/run-migrations', async (req: Request, res: Response, next: NextFun
     const results = await runMasterMigrations(db);
     
     console.log(`[Migrations] Executed by ${(req as unknown as CuraRequest).user?.email}:`, results);
+
+    // P6: a schema migration is a system action and has to be provable.
+    await logAdminAction(db, {
+      actorId: (req as unknown as CuraRequest).user?.sub ?? '',
+      source: 'Migrationen',
+      action: 'migration.master_db',
+      message: 'Master-Datenbank-Migrationen ausgeführt',
+      objectType: 'database',
+      objectId: 'master',
+      details: { migrations: results.map((entry) => ({ name: entry.migration, status: entry.status })) },
+    });
     
     res.json({
       success: true,
@@ -820,6 +865,19 @@ router.post('/run-timeslot-migrations', async (req: Request, res: Response, next
     const results = await runTenantMigrations(dbPool, cacheKey);
 
     console.log(`[Timeslot Migrations] Executed by ${(req as unknown as CuraRequest).user?.email}:`, results);
+
+    // P6: a schema migration is a system action and has to be provable.
+    // Deliberately no object id: the X-DB-Token header is a credential and
+    // must never end up in a log row.
+    await logAdminAction(db, {
+      actorId: (req as unknown as CuraRequest).user?.sub ?? '',
+      source: 'Migrationen',
+      action: 'migration.tenant_timeslots',
+      message: 'Timeslot-Migrationen ausgeführt',
+      objectType: 'database',
+      objectId: 'tenant',
+      details: { results },
+    });
 
     res.json({
       success: true,
@@ -1172,6 +1230,18 @@ router.post('/db-tokens', async (req: Request, res: Response, next: NextFunction
     
     console.log(`[DB-Tokens] Created token "${name}" for ${host}/${dbName} by ${(req as unknown as CuraRequest).user?.email || 'unknown'}`);
     
+    // P6: Mandantenverwaltung. The encrypted token itself is a credential and
+    // is never written to the log.
+    await logAdminAction(db, {
+      actorId: (req as unknown as CuraRequest).user?.sub ?? '',
+      source: 'Mandantenverwaltung',
+      action: 'tenant_token.created',
+      message: `Mandanten-Token "${name.trim()}" angelegt`,
+      objectType: 'db_token',
+      objectId: id,
+      details: { token_name: name.trim(), host: host.trim(), database: dbName.trim() },
+    });
+
     res.json({
       id,
       name: name.trim(),
@@ -1274,6 +1344,23 @@ router.put('/db-tokens/:id', async (req: Request, res: Response, next: NextFunct
     
     console.log(`[DB-Tokens] Updated token "${name || existing[0].name}" by ${(req as unknown as CuraRequest).user?.email || 'unknown'}`);
     
+    // P6: Mandantenverwaltung. Credentials are never written to the log — only
+    // whether they were replaced.
+    await logAdminAction(db, {
+      actorId: (req as unknown as CuraRequest).user?.sub ?? '',
+      source: 'Mandantenverwaltung',
+      action: 'tenant_token.updated',
+      message: `Mandanten-Token "${String(name?.trim() || existing[0].name)}" geändert`,
+      objectType: 'db_token',
+      objectId: String(id),
+      details: {
+        token_name: String(name?.trim() || existing[0].name),
+        host,
+        database: dbName,
+        credentials_replaced: Boolean(newConfig),
+      },
+    });
+
     res.json({ success: true, id });
   } catch (error) {
     next(error);
@@ -1303,13 +1390,16 @@ router.delete('/db-tokens/:id', async (req: Request, res: Response, next: NextFu
     const tokenTimestamp = new Date().toISOString();
     console.log(`[AUDIT][DELETE][DB-TOKEN] ${tokenTimestamp} | User: ${(req as unknown as CuraRequest).user?.email || 'unknown'} | Token: "${existing[0].name}" | ID: ${id}`);
     
-    // Write to SystemLog in master db
-    await writeAuditLog(db, {
-      level: 'audit',
+    // P6: Mandantenverwaltung. Records the actor by user id (no e-mail), which
+    // the previous entry did not.
+    await logAdminAction(db, {
+      actorId: (req as unknown as CuraRequest).user?.sub ?? '',
       source: 'Mandantenverwaltung',
-      message: `DB-Token "${existing[0].name}" gelöscht von ${(req as unknown as CuraRequest).user?.email || 'unknown'}`,
-      details: { token_name: existing[0].name, token_id: id, timestamp: tokenTimestamp },
-      userEmail: (req as unknown as CuraRequest).user?.email || 'unknown'
+      action: 'tenant_token.deleted',
+      message: `Mandanten-Token "${existing[0].name}" gelöscht`,
+      objectType: 'db_token',
+      objectId: String(id),
+      details: { token_name: existing[0].name, deleted_at: tokenTimestamp },
     });
     
     res.json({ success: true });
@@ -1338,6 +1428,17 @@ router.post('/db-tokens/:id/activate', async (req: Request, res: Response, next:
     
     console.log(`[DB-Tokens] Activated token "${existing[0].name}" by ${(req as unknown as CuraRequest).user?.email || 'unknown'}`);
     
+    // P6: Mandantenverwaltung — activating a token switches the active tenant DB.
+    await logAdminAction(db, {
+      actorId: (req as unknown as CuraRequest).user?.sub ?? '',
+      source: 'Mandantenverwaltung',
+      action: 'tenant_token.activated',
+      message: `Mandanten-Token "${existing[0].name}" aktiviert`,
+      objectType: 'db_token',
+      objectId: String(id),
+      details: { token_name: existing[0].name, host: existing[0].host, database: existing[0].db_name },
+    });
+
     res.json({
       success: true,
       token: existing[0].token,
@@ -1359,6 +1460,16 @@ router.post('/db-tokens/deactivate-all', async (req: Request, res: Response, nex
     
     console.log(`[DB-Tokens] All tokens deactivated by ${(req as unknown as CuraRequest).user?.email || 'unknown'}`);
     
+    // P6: Mandantenverwaltung — switching all tenants back to the default DB.
+    await logAdminAction(db, {
+      actorId: (req as unknown as CuraRequest).user?.sub ?? '',
+      source: 'Mandantenverwaltung',
+      action: 'tenant_token.deactivated_all',
+      message: 'Alle Mandanten-Token deaktiviert (Standard-DB aktiv)',
+      objectType: 'db_token',
+      objectId: 'all',
+    });
+
     res.json({ success: true, message: 'Alle Tokens deaktiviert - Standard-DB wird verwendet' });
   } catch (error) {
     next(error);
@@ -1584,6 +1695,17 @@ router.post('/wish-reminder/check', async (req: Request, res: Response, next: Ne
 
     const dbPool = (req as unknown as CuraRequest).db || db;
     const result = await checkAndSendWishReminders(dbPool, 'manual');
+
+    // P6: a manually triggered job is a system action.
+    await logAdminAction(dbPool, {
+      actorId: String(user.sub ?? ''),
+      source: 'Jobs',
+      action: 'job.wish_reminder',
+      message: 'Wunscherinnerungen manuell ausgelöst',
+      objectType: 'job',
+      objectId: 'wish_reminder',
+      details: { result },
+    });
 
     res.json(result);
   } catch (error) {
