@@ -13,6 +13,7 @@ import { isValidIdentifier, clearColumnsCache } from '../utils/schema.js';
 import { checkAndSendWishReminders } from '../utils/wishReminder.js';
 import { runTenantMigrations } from '../utils/tenantMigrations.js';
 import { resolveMasterDbConfig } from '../utils/mysqlConfig.js';
+import { validatePasswordPolicy } from '../utils/passwordPolicy.js';
 import { ensureTenantBaseTables } from '../scripts/seed-runtime-shared.js';
 import { parseAllowedTenants, listAccessibleTenantTokens } from '../utils/tenantAccess.js';
 
@@ -585,8 +586,13 @@ router.post('/migrate-users', async (req: Request, res: Response, next: NextFunc
     ];
 
     const defaultPassword = process.env.CURAFLOW_MIGRATE_DEFAULT_PASSWORD;
-    if (!defaultPassword || defaultPassword.length < 12) {
-      res.status(400).json({ error: 'Umgebungsvariable CURAFLOW_MIGRATE_DEFAULT_PASSWORD erforderlich (mind. 12 Zeichen) — kein hartcodiertes Default-Passwort' });
+    if (!defaultPassword) {
+      res.status(400).json({ error: 'Umgebungsvariable CURAFLOW_MIGRATE_DEFAULT_PASSWORD erforderlich — kein hartcodiertes Default-Passwort' });
+      return;
+    }
+    const migratePolicy = validatePasswordPolicy(defaultPassword);
+    if (!migratePolicy.valid) {
+      res.status(400).json({ error: `CURAFLOW_MIGRATE_DEFAULT_PASSWORD erfüllt die Passwortrichtlinie nicht: ${migratePolicy.errors.map(e => e.message).join(' ')}` });
       return;
     }
     const password_hash = await bcrypt.hash(defaultPassword, 10);

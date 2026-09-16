@@ -28,6 +28,7 @@ import {
 import { Check, ChevronsUpDown, Loader2, UserPlus } from 'lucide-react';
 import { toast } from 'sonner';
 import { getActiveTokenId } from '@/components/dbTokenStorage';
+import { validatePasswordPolicy } from '@/utils/passwordPolicy';
 
 interface BulkLoginDialogProps {
   open: boolean;
@@ -128,7 +129,8 @@ export default function BulkLoginDialog({ open, onOpenChange, doctors }: BulkLog
     },
   });
 
-  const canSubmit = selectedIds.length > 0 && password.trim().length > 0 && !createLoginsMutation.isPending;
+  const passwordPolicy = validatePasswordPolicy(password);
+  const canSubmit = selectedIds.length > 0 && passwordPolicy.valid && !createLoginsMutation.isPending;
 
   return (
     <Dialog open={open} onOpenChange={handleOpenChange}>
@@ -214,6 +216,11 @@ export default function BulkLoginDialog({ open, onOpenChange, doctors }: BulkLog
             <p className="text-xs text-slate-500">
               Dieses Passwort wird für alle ausgewählten Mitarbeiter als Registrierungs-Passwort gesetzt.
             </p>
+            {password.length > 0 && !passwordPolicy.valid && (
+              <p className="text-xs text-red-600">
+                {passwordPolicy.errors[0].message}
+              </p>
+            )}
           </div>
         </div>
 

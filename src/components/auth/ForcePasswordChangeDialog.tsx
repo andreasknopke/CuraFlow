@@ -5,6 +5,7 @@ import { Label } from "@/components/ui/label";
 import { Button } from "@/components/ui/button";
 import { useToast } from "@/components/ui/use-toast";
 import { api } from "@/api/client";
+import { validatePasswordPolicy } from '@/utils/passwordPolicy';
 import { AlertTriangle } from "lucide-react";
 
 interface ForcePasswordChangeDialogProps {
@@ -32,10 +33,11 @@ export default function ForcePasswordChangeDialog({ isOpen, onPasswordChanged }:
       return;
     }
 
-    if (form.newPassword.length < 8) {
+    const policyResult = validatePasswordPolicy(form.newPassword);
+    if (!policyResult.valid) {
       toast({
         title: "Fehler",
-        description: "Das Passwort muss mindestens 8 Zeichen lang sein",
+        description: policyResult.errors[0].message,
         variant: "destructive"
       });
       return;
@@ -85,7 +87,7 @@ export default function ForcePasswordChangeDialog({ isOpen, onPasswordChanged }:
         </DialogHeader>
         <form onSubmit={handleSubmit} className="space-y-4 mt-4">
           <div className="bg-amber-50 border border-amber-200 rounded-md p-3 text-sm text-amber-800">
-            <strong>Wichtig:</strong> Wählen Sie ein sicheres Passwort mit mindestens 8 Zeichen.
+            <strong>Wichtig:</strong> Das Passwort muss mindestens 12 Zeichen lang sein und Groß-/Kleinbuchstaben, eine Zahl sowie ein Sonderzeichen enthalten.
           </div>
           
           <div>
@@ -97,9 +99,9 @@ export default function ForcePasswordChangeDialog({ isOpen, onPasswordChanged }:
               value={form.newPassword}
               onChange={(e) => { setForm({ ...form, newPassword: e.target.value }); }}
               required
-              minLength={8}
+              minLength={12}
               disabled={isChanging}
-              placeholder="Mindestens 8 Zeichen"
+              placeholder="Mindestens 12 Zeichen"
               autoFocus
             />
           </div>
@@ -112,7 +114,7 @@ export default function ForcePasswordChangeDialog({ isOpen, onPasswordChanged }:
               value={form.confirmPassword}
               onChange={(e) => { setForm({ ...form, confirmPassword: e.target.value }); }}
               required
-              minLength={8}
+              minLength={12}
               disabled={isChanging}
               placeholder="Passwort wiederholen"
             />

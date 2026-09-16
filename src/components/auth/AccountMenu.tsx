@@ -16,6 +16,7 @@ import { Label } from "@/components/ui/label";
 import { useToast } from "@/components/ui/use-toast";
 import { api } from "@/api/client";
 import { getBuildInfo } from '@/lib/buildInfo';
+import { validatePasswordPolicy } from '@/utils/passwordPolicy';
 import TwoFactorSetupDialog from '@/components/auth/TwoFactorSetupDialog';
 
 export default function AccountMenu() {
@@ -53,10 +54,11 @@ export default function AccountMenu() {
       return;
     }
 
-    if (passwordForm.newPassword.length < 8) {
+    const policyResult = validatePasswordPolicy(passwordForm.newPassword);
+    if (!policyResult.valid) {
       toast({
         title: "Fehler",
-        description: "Das Passwort muss mindestens 8 Zeichen lang sein",
+        description: policyResult.errors[0].message,
         variant: "destructive"
       });
       return;
@@ -183,7 +185,7 @@ export default function AccountMenu() {
           <DialogHeader>
             <DialogTitle>Passwort ändern</DialogTitle>
             <DialogDescription>
-              Ändern Sie Ihr Passwort. Das neue Passwort muss mindestens 8 Zeichen lang sein.
+              Das neue Passwort muss mindestens 12 Zeichen lang sein und Groß-/Kleinbuchstaben, eine Zahl sowie ein Sonderzeichen enthalten.
             </DialogDescription>
           </DialogHeader>
           <form onSubmit={handlePasswordChange} className="space-y-4">
@@ -206,7 +208,7 @@ export default function AccountMenu() {
                 value={passwordForm.newPassword}
                 onChange={(e) => { setPasswordForm({ ...passwordForm, newPassword: e.target.value }); }}
                 required
-                minLength={8}
+                minLength={12}
                 disabled={isChangingPassword}
               />
             </div>
@@ -218,7 +220,7 @@ export default function AccountMenu() {
                 value={passwordForm.confirmPassword}
                 onChange={(e) => { setPasswordForm({ ...passwordForm, confirmPassword: e.target.value }); }}
                 required
-                minLength={8}
+                minLength={12}
                 disabled={isChangingPassword}
               />
             </div>

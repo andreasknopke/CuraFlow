@@ -91,7 +91,7 @@ test.describe('auth workflows', () => {
     request,
   }) => {
     test.skip(browserName !== 'chromium', 'This flow mutates shared seeded credentials across browser projects.');
-    const updatedPassword = 'readonly-updated-123';
+    const updatedPassword = 'Rd-Upd!2026xYz';
     const seededReadonlyPassword = getUserPassword('readonly');
 
     await loginPage.goto();

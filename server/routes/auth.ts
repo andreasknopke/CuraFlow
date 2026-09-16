@@ -19,6 +19,7 @@ import {
 } from '../utils/twoFactor.js';
 import { isTrustedNetworkRequest } from '../utils/trustedNetwork.js';
 import { coworkGone } from '../utils/coworkDeprecated.js';
+import { validatePasswordPolicy, generateCompliantPassword } from '../utils/passwordPolicy.js';
 
 const router = express.Router();
 
@@ -287,7 +288,7 @@ function sanitizeUser(user: Record<string, unknown> | null): Record<string, unkn
 }
 
 function generateTemporaryPassword(): string {
-  return `CF-${crypto.randomUUID().replace(/-/g, '').slice(0, 10)}!`;
+  return generateCompliantPassword(16);
 }
 
 // Load the requesting admin's ("granter's") authoritative permissions from the
@@ -585,6 +586,12 @@ router.post('/register', authMiddleware, requirePermission('can_manage_users'), 
       res.status(400).json({ error: 'Email und Passwort erforderlich' });
       return;
     }
+
+    const policyResult = validatePasswordPolicy(password);
+    if (!policyResult.valid) {
+      res.status(422).json({ error: policyResult.errors[0].message, details: policyResult.errors });
+      return;
+    }
     
     // Permission inheritance (F1): if the new user is an admin, load the
     // granter's AUTHORITATIVE permissions from the DB (not the JWT — the JWT
@@ -739,8 +746,9 @@ router.post('/change-password', authMiddleware, async (req: Request, res: Respon
       return;
     }
     
-    if (newPassword.length < 8) {
-      res.status(400).json({ error: 'Neues Passwort muss mindestens 8 Zeichen haben' });
+    const policyResult = validatePasswordPolicy(newPassword);
+    if (!policyResult.valid) {
+      res.status(422).json({ error: policyResult.errors[0].message, details: policyResult.errors });
       return;
     }
     
@@ -781,8 +789,9 @@ router.post('/force-change-password', authMiddleware, async (req: Request, res: 
       return;
     }
 
-    if (newPassword.length < 8) {
-      res.status(400).json({ error: 'Neues Passwort muss mindestens 8 Zeichen haben' });
+    const policyResult = validatePasswordPolicy(newPassword);
+    if (!policyResult.valid) {
+      res.status(422).json({ error: policyResult.errors[0].message, details: policyResult.errors });
       return;
     }
 
@@ -889,6 +898,11 @@ router.patch('/users/:userId', authMiddleware, requirePermission('can_manage_use
     }
     
     if (data.password) {
+      const policyResult = validatePasswordPolicy(data.password);
+      if (!policyResult.valid) {
+        res.status(422).json({ error: policyResult.errors[0].message, details: policyResult.errors });
+        return;
+      }
       updates.push('password_hash = ?');
       values.push(await bcrypt.hash(data.password, 12));
     }
