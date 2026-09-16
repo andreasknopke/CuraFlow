@@ -72,7 +72,12 @@ export default function SystemLogs() {
     const { data: logs = [], isLoading, refetch } = useQuery<SystemLogEntry[]>({
         queryKey: ['systemLogs'],
         queryFn: () => db.SystemLog.list({ sort: '-created_date', limit: 500 }) as Promise<SystemLogEntry[]>,
-        staleTime: 2 * 60 * 1000, // 2 Minuten
+        // No stale time: the audit log is checked to VERIFY that an action was
+        // recorded (P1-P6 des Protokollierungskonzepts), so the list must never
+        // be served from a cache older than the action being verified. With a
+        // 2-minute stale time, opening the tab showed a stale list and made
+        // freshly written entries look missing.
+        staleTime: 0,
         refetchOnWindowFocus: false,
     });
 
