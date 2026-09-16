@@ -1370,7 +1370,7 @@ router.post('/activate-tenant/:tokenId', authMiddleware, async (req: Request, re
     await db.execute('UPDATE db_tokens SET is_active = FALSE');
     await db.execute('UPDATE db_tokens SET is_active = TRUE WHERE id = ?', [tokenId]);
 
-    console.log(`[Auth] Tenant "${existing[0].name}" activated by ${authReq.user?.email}`);
+    console.log(`[Auth] Tenant "${existing[0].name}" activated by user ${authReq.user?.sub}`);
 
     res.json({
       success: true,

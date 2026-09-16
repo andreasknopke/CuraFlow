@@ -84,7 +84,8 @@ router.post('/tools', async (req: Request, res: Response, next: NextFunction) =>
       return res.status(403).json({ error: 'Admin-Berechtigung erforderlich' });
     }
     
-    console.log('Admin tools request:', { action: req.body.action, user: user.email });
+    // Akteur nur als interne ID protokollieren, nicht als E-Mail-Adresse.
+    console.log('Admin tools request:', { action: req.body.action, user: user.sub });
     
     const { action, data } = req.body;
 
@@ -118,7 +119,6 @@ router.post('/tools', async (req: Request, res: Response, next: NextFunction) =>
         
         console.log('Encrypted DB token generated successfully');
         console.log('[generate_db_token] Token length:', token.length);
-        console.log('[generate_db_token] Token first 50 chars:', token.substring(0, 50));
         return res.json({ token });
       }
 
@@ -153,7 +153,6 @@ router.post('/tools', async (req: Request, res: Response, next: NextFunction) =>
         
         console.log('Encrypted manual DB token for:', { host: config.host, database: config.database });
         console.log('[encrypt_db_token] Generated token length:', token.length);
-        console.log('[encrypt_db_token] Token first 50 chars:', token.substring(0, 50));
         return res.json({ token });
       }
 
@@ -281,20 +280,20 @@ router.post('/tools', async (req: Request, res: Response, next: NextFunction) =>
           });
         }
 
-        const userEmail = (req as unknown as CuraRequest).user?.email || 'unknown';
+        // Akteur als interne ID; die ausgelesenen Zeilen enthalten Namen und
+        // werden deshalb NICHT mitgeloggt — nur Tabelle und Datensatz-ID.
+        const actorId = (req as unknown as CuraRequest).user?.sub || 'unknown';
         const timestamp = new Date().toISOString();
 
         for (const issue of issuesToFix) {
           try {
             if (issue.type === 'orphaned_shift' || issue.type === 'orphaned_position') {
-              const [rows] = await dbPool.execute('SELECT * FROM ShiftEntry WHERE id = ?', [issue.id]) as [RowDataPacket[], unknown];
               await dbPool.execute('DELETE FROM ShiftEntry WHERE id = ?', [issue.id]);
-              console.log(`[AUDIT][DELETE][REPAIR] ${timestamp} | User: ${userEmail} | Table: ShiftEntry | ID: ${issue.id} | Type: ${issue.type} | Data: ${JSON.stringify(rows[0] || null)}`);
+              console.log(`[AUDIT][DELETE][REPAIR] ${timestamp} | User: ${actorId} | Table: ShiftEntry | ID: ${issue.id} | Type: ${issue.type}`);
               results.push(`✓ Gelöscht: ShiftEntry ${issue.id}`);
             } else if (issue.type === 'orphaned_staffing') {
-              const [rows] = await dbPool.execute('SELECT * FROM StaffingPlanEntry WHERE id = ?', [issue.id]) as [RowDataPacket[], unknown];
               await dbPool.execute('DELETE FROM StaffingPlanEntry WHERE id = ?', [issue.id]);
-              console.log(`[AUDIT][DELETE][REPAIR] ${timestamp} | User: ${userEmail} | Table: StaffingPlanEntry | ID: ${issue.id} | Type: ${issue.type} | Data: ${JSON.stringify(rows[0] || null)}`);
+              console.log(`[AUDIT][DELETE][REPAIR] ${timestamp} | User: ${actorId} | Table: StaffingPlanEntry | ID: ${issue.id} | Type: ${issue.type}`);
               results.push(`✓ Gelöscht: StaffingPlanEntry ${issue.id}`);
             } else if (issue.type.startsWith('duplicate_')) {
               // Delete all duplicate IDs (keeping the first/oldest one)
@@ -307,9 +306,8 @@ router.post('/tools', async (req: Request, res: Response, next: NextFunction) =>
               }
               if (issue.ids && issue.ids.length > 0) {
                 for (const id of issue.ids) {
-                  const [rows] = await dbPool.execute(`SELECT * FROM \`${table}\` WHERE id = ?`, [id]) as [RowDataPacket[], unknown];
                   await dbPool.execute(`DELETE FROM \`${table}\` WHERE id = ?`, [id]);
-                  console.log(`[AUDIT][DELETE][REPAIR] ${timestamp} | User: ${userEmail} | Table: ${table} | ID: ${id} | Type: ${issue.type} | Data: ${JSON.stringify(rows[0] || null)}`);
+                  console.log(`[AUDIT][DELETE][REPAIR] ${timestamp} | User: ${actorId} | Table: ${table} | ID: ${id} | Type: ${issue.type}`);
                 }
                 results.push(`✓ ${issue.ids.length} Duplikate gelöscht aus ${table}`);
               }
@@ -319,16 +317,16 @@ router.post('/tools', async (req: Request, res: Response, next: NextFunction) =>
           }
         }
 
-        console.log(`[AUDIT][REPAIR] ${timestamp} | User: ${userEmail} | Processed ${issuesToFix.length} issues, results:`, results);
+        console.log(`[AUDIT][REPAIR] ${timestamp} | User: ${actorId} | Processed ${issuesToFix.length} issues`);
 
         // Write summary to SystemLog table
         const dbPoolForLog = (req as unknown as CuraRequest).db || db;
         await writeAuditLog(dbPoolForLog, {
           level: 'audit',
           source: 'DB-Reparatur',
-          message: `${results.filter((r: string) => r.startsWith('\u2713')).length} Einträge repariert/gelöscht von ${userEmail}`,
+          message: `${results.filter((r: string) => r.startsWith('\u2713')).length} Einträge repariert/gelöscht von Benutzer ${actorId}`,
           details: { issues: issuesToFix.length, results, timestamp },
-          userEmail
+          actorId
         });
 
         return res.json({ 
@@ -812,7 +810,7 @@ router.post('/run-migrations', async (req: Request, res: Response, next: NextFun
   try {
     const results = await runMasterMigrations(db);
     
-    console.log(`[Migrations] Executed by ${(req as unknown as CuraRequest).user?.email}:`, results);
+    console.log(`[Migrations] Executed by user ${(req as unknown as CuraRequest).user?.sub}: count=${results.length}`);
 
     // P6: a schema migration is a system action and has to be provable.
     await logAdminAction(db, {
@@ -921,7 +919,7 @@ router.post('/run-timeslot-migrations', async (req: Request, res: Response, next
     const cacheKey = String(req.headers['x-db-token'] || '') || 'default';
     const results = await runTenantMigrations(dbPool, cacheKey);
 
-    console.log(`[Timeslot Migrations] Executed by ${(req as unknown as CuraRequest).user?.email}:`, results);
+    console.log(`[Timeslot Migrations] Executed by user ${(req as unknown as CuraRequest).user?.sub}: count=${results.length}`);
 
     // P6: a schema migration is a system action and has to be provable.
     // Deliberately no object id: the X-DB-Token header is a credential and
@@ -1285,7 +1283,7 @@ router.post('/db-tokens', async (req: Request, res: Response, next: NextFunction
       VALUES (?, ?, ?, ?, ?, ?, ?)
     `, [id, name.trim(), encryptedToken, host.trim(), dbName.trim(), description || null, (req as unknown as CuraRequest).user?.email || 'unknown']);
     
-    console.log(`[DB-Tokens] Created token "${name}" for ${host}/${dbName} by ${(req as unknown as CuraRequest).user?.email || 'unknown'}`);
+    console.log(`[DB-Tokens] Created token "${name}" for ${host}/${dbName} by user ${(req as unknown as CuraRequest).user?.sub || 'unknown'}`);
     
     // P6: Mandantenverwaltung. The encrypted token itself is a credential and
     // is never written to the log.
@@ -1399,7 +1397,7 @@ router.put('/db-tokens/:id', async (req: Request, res: Response, next: NextFunct
       removeTenantPool(encryptedToken);
     }
     
-    console.log(`[DB-Tokens] Updated token "${name || existing[0].name}" by ${(req as unknown as CuraRequest).user?.email || 'unknown'}`);
+    console.log(`[DB-Tokens] Updated token "${name || existing[0].name}" by user ${(req as unknown as CuraRequest).user?.sub || 'unknown'}`);
     
     // P6: Mandantenverwaltung. Credentials are never written to the log — only
     // whether they were replaced.
@@ -1445,7 +1443,7 @@ router.delete('/db-tokens/:id', async (req: Request, res: Response, next: NextFu
     }
     
     const tokenTimestamp = new Date().toISOString();
-    console.log(`[AUDIT][DELETE][DB-TOKEN] ${tokenTimestamp} | User: ${(req as unknown as CuraRequest).user?.email || 'unknown'} | Token: "${existing[0].name}" | ID: ${id}`);
+    console.log(`[AUDIT][DELETE][DB-TOKEN] ${tokenTimestamp} | User: ${(req as unknown as CuraRequest).user?.sub || 'unknown'} | Token: "${existing[0].name}" | ID: ${id}`);
     
     // P6: Mandantenverwaltung. Records the actor by user id (no e-mail), which
     // the previous entry did not.
@@ -1483,7 +1481,7 @@ router.post('/db-tokens/:id/activate', async (req: Request, res: Response, next:
     // Activate the selected one
     await db.execute('UPDATE db_tokens SET is_active = TRUE WHERE id = ?', [id]);
     
-    console.log(`[DB-Tokens] Activated token "${existing[0].name}" by ${(req as unknown as CuraRequest).user?.email || 'unknown'}`);
+    console.log(`[DB-Tokens] Activated token "${existing[0].name}" by user ${(req as unknown as CuraRequest).user?.sub || 'unknown'}`);
     
     // P6: Mandantenverwaltung — activating a token switches the active tenant DB.
     await logAdminAction(db, {
@@ -1515,7 +1513,7 @@ router.post('/db-tokens/deactivate-all', async (req: Request, res: Response, nex
     
     await db.execute('UPDATE db_tokens SET is_active = FALSE');
     
-    console.log(`[DB-Tokens] All tokens deactivated by ${(req as unknown as CuraRequest).user?.email || 'unknown'}`);
+    console.log(`[DB-Tokens] All tokens deactivated by user ${(req as unknown as CuraRequest).user?.sub || 'unknown'}`);
     
     // P6: Mandantenverwaltung — switching all tenants back to the default DB.
     await logAdminAction(db, {

@@ -283,7 +283,7 @@ export function requirePermission(permissionKey: PermissionKey): RequestHandler 
     const result = await checkAdminPermission(db, authReq.user.sub, permissionKey);
 
     if (result.allowed) {
-      console.debug('[permissions] GRANTED:', authReq.user.email, 'key:', permissionKey, 'via:', result.reason);
+      console.debug('[permissions] GRANTED:', authReq.user.sub, 'key:', permissionKey, 'via:', result.reason);
       next();
       return;
     }
@@ -293,7 +293,7 @@ export function requirePermission(permissionKey: PermissionKey): RequestHandler 
       return;
     }
 
-    console.debug('[permissions] DENIED:', authReq.user.email, 'key:', permissionKey, 'reason:', result.reason);
+    console.debug('[permissions] DENIED:', authReq.user.sub, 'key:', permissionKey, 'reason:', result.reason);
     res.status(403).json({
       error: 'Ihnen fehlt die Berechtigung für diese Aktion',
       missingPermission: permissionKey,
@@ -332,7 +332,7 @@ export function requireSuperAdmin(): RequestHandler {
     }
 
     if (!row || !row.is_active || !isSuperAdmin(row.email)) {
-      console.debug('[permissions] DENIED (super-admin only):', authReq.user.email);
+      console.debug('[permissions] DENIED (super-admin only):', authReq.user.sub);
       res.status(403).json({ error: 'Nur Super-Administratoren haben Zugriff auf diese Funktion' });
       return;
     }

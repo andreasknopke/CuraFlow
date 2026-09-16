@@ -2190,7 +2190,7 @@ router.post('/employees', async (req: Request, res: Response, next: NextFunction
       ]
     );
 
-    console.log(`[Master employees] Created employee ${id} (${last_name}) by user ${cuSub(req)}`);
+    console.log(`[Master employees] Created employee ${id} by user ${cuSub(req)}`);
     res.status(201).json({ id, last_name, first_name });
   } catch (error: any) {
     console.error('[Master employees] Create error:', error);
@@ -2390,7 +2390,9 @@ router.delete('/employees/:id', async (req: Request, res: Response, next: NextFu
     await db.execute('DELETE FROM Employee WHERE id = ?', [id]);
 
     const name = [empRows[0].first_name, empRows[0].last_name].filter(Boolean).join(' ');
-    console.log(`[Master employees] Permanently deleted employee ${id} (${name}) by ${cuEmail(req)}`);
+    // Kein Klarname und keine E-Mail im Container-Log; die nachvollziehbare
+    // Aufzeichnung erfolgt über logPersonalDataDeletion (P3) weiter unten.
+    console.log(`[Master employees] Permanently deleted employee ${id} by user ${cuSub(req)}`);
 
     // P3: an erasure of personal data has to be provable (Art. 5 Abs. 2).
     await logPersonalDataDeletion(db, {
@@ -2496,7 +2498,7 @@ router.post('/employees/import-from-tenant', async (req: Request, res: Response,
     }
 
     const successCount = results.filter((r: any) => r.status === 'success').length;
-    console.log(`[Master import] Imported ${successCount}/${items.length} employees by ${cuEmail(req)}`);
+    console.log(`[Master import] Imported ${successCount}/${items.length} employees by user ${cuSub(req)}`);
     res.json({ results, imported: successCount, total: items.length });
   } catch (error: any) {
     console.error('[Master import] Error:', error);
@@ -5240,12 +5242,12 @@ router.post('/employees/stammdat/import', async (req: Request, res: Response, ne
     if (dryRunEnabled) {
       console.log(
         `[Master stammdat] Dry-run complete: ${result.created} would-create, ${result.updated} would-update, ` +
-        `${result.skipped} skipped (by user ${cuEmail(req)})`
+        `${result.skipped} skipped (by user ${cuSub(req)})`
       );
     } else {
       console.log(
         `[Master stammdat] Import complete: ${result.created} created, ${result.updated} updated, ` +
-        `${result.skipped} skipped, ${result.errors.length} errors (by user ${cuEmail(req)})`
+        `${result.skipped} skipped, ${result.errors.length} errors (by user ${cuSub(req)})`
       );
 
       // P6: the import rewrites employee master data. A dry run changes nothing
@@ -5412,7 +5414,7 @@ router.put('/tenants/:tenantId/cost-centers', async (req: Request, res: Response
       } catch { /* skip if cost center doesn't exist */ }
     }
 
-    console.log(`[Master cost-centers] Tenant ${tenantId} linked to ${cost_center_codes.length} cost centers by user ${cuEmail(req)}`);
+    console.log(`[Master cost-centers] Tenant ${tenantId} linked to ${cost_center_codes.length} cost centers by user ${cuSub(req)}`);
     res.json({ success: true, tenant_id: tenantId, linked: cost_center_codes.length });
   } catch (error: any) {
     console.error('[Master cost-centers] Link error:', error);
@@ -5438,7 +5440,7 @@ router.put('/cost-centers/:code/tenants/:tenantId', async (req: Request, res: Re
       [tenantId, code]
     );
 
-    console.log(`[Master cost-centers] Linked CC ${code} to tenant ${tenantId} by user ${cuEmail(req)}`);
+    console.log(`[Master cost-centers] Linked CC ${code} to tenant ${tenantId} by user ${cuSub(req)}`);
     res.json({ success: true, cost_center_code: code, tenant_id: tenantId, linked: true });
   } catch (error: any) {
     console.error('[Master cost-centers] Single-link error:', error);
@@ -5464,7 +5466,7 @@ router.delete('/cost-centers/:code/tenants/:tenantId', async (req: Request, res:
       [tenantId, code]
     );
 
-    console.log(`[Master cost-centers] Unlinked CC ${code} from tenant ${tenantId} by user ${cuEmail(req)}`);
+    console.log(`[Master cost-centers] Unlinked CC ${code} from tenant ${tenantId} by user ${cuSub(req)}`);
     res.json({ success: true, cost_center_code: code, tenant_id: tenantId, linked: false });
   } catch (error: any) {
     console.error('[Master cost-centers] Single-unlink error:', error);

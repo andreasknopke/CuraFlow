@@ -114,7 +114,9 @@ async function sendViaBrevo({ to, subject, text, html, attachments }: EmailOptio
     throw new Error(`Brevo API Fehler: ${errMsg}`);
   }
 
-  console.log(`[Email/Brevo] Gesendet an ${to}: ${result.messageId}`);
+  // Empfängeradresse wird bewusst NICHT geloggt (personenbezogene Daten); die
+  // messageId genügt zur Nachverfolgung beim Anbieter.
+  console.log(`[Email/Brevo] Gesendet: ${result.messageId}`);
   return { messageId: result.messageId, provider: 'brevo' };
 }
 
@@ -210,7 +212,9 @@ async function sendViaSMTP({ to, subject, text, html, attachments }: EmailOption
     attachments,
   })) as SentMessageInfo;
 
-  console.log(`[Email/SMTP] Gesendet an ${to}: ${info.messageId}`);
+  // Empfängeradresse wird bewusst NICHT geloggt (personenbezogene Daten); die
+  // messageId genügt zur Nachverfolgung beim Mailserver.
+  console.log(`[Email/SMTP] Gesendet: ${info.messageId}`);
   return { ...info, provider: 'smtp' };
 }
 

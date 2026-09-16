@@ -651,24 +651,9 @@ export default function WishListPage() {
         .map(w => w.date)
   );
 
-  const logWishAction = (action, doctorName, date, type) => {
-      if (!user) return;
-      const typeLabel = type === 'service' ? 'Dienstwunsch' : type === 'no_service' ? 'Kein Dienst' : 'Löschung';
-      db.SystemLog.create({
-          level: 'wish_request',
-          source: 'Wunschkiste',
-          message: `${action}: ${typeLabel} für ${doctorName} am ${date}`,
-          details: JSON.stringify({
-              doctor: doctorName,
-              date: date,
-              type: type,
-              user: user.email, // Assuming email is available on user object
-              timestamp: new Date().toISOString()
-          })
-      }).catch(err => console.error("Log failed", err));
-  };
-
-
+  // Wunsch-Aktionen werden serverseitig protokolliert (P5, Level `plan`,
+  // Akteur ueber app_users.id). Ein Logeintrag aus dem Browser heraus waere
+  // faelschbar und enthielte Klarnamen und E-Mail-Adressen.
 
   // Löscht einen lokalen Wunsch inkl. des zugehörigen, automatisch erzeugten
   // Dienstes (falls genehmigt).
@@ -967,13 +952,6 @@ export default function WishListPage() {
       trackDbChange();
       queryClient.invalidateQueries({ queryKey: ['wishes'] });
       queryClient.invalidateQueries({ queryKey: ['pool', 'central-wishes'] });
-      if (dialogDoctor) {
-          const logDate = dates.length === 1 ? dateStr : `${dates[0]} bis ${dates[dates.length - 1]}`;
-          const actionLabel = dialogState.wish
-              ? `Eintrag aktualisiert (${dates.length} Tag${dates.length > 1 ? 'e' : ''})`
-              : `Eintrag erstellt (${dates.length} Tag${dates.length > 1 ? 'e' : ''})`;
-          logWishAction(actionLabel, dialogDoctor.name, logDate, dataToSave.type);
-      }
   };
 
   // Diff für die lokalen Wünsche des Dialog-Arztes über die Ziel-Tage.
@@ -1065,14 +1043,6 @@ export default function WishListPage() {
       queryClient.invalidateQueries({ queryKey: ['wishes'] });
       queryClient.invalidateQueries({ queryKey: ['shifts'] });
       queryClient.invalidateQueries({ queryKey: ['pool', 'central-wishes'] });
-      if (dialogDoctor) {
-          logWishAction(
-              `${wishesToDelete.length} Eintrag${wishesToDelete.length > 1 ? 'e' : ''} gelöscht`,
-              dialogDoctor.name,
-              format(dialogState.date, 'yyyy-MM-dd'),
-              wishesToDelete[0].type
-          );
-      }
   };
 
   return (

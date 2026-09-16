@@ -481,7 +481,7 @@ router.post('/schedule-notifications', requirePermission('can_send_schedule_emai
         sentCount++;
         debugLog.push(`Erfolgreich gesendet an ${doctor.name} (${email})`);
       } catch (e) {
-        console.error(`[schedule-notifications] Fehler bei ${doctor.name}:`, (e as Error).message);
+        console.error(`[schedule-notifications] Fehler bei Doktor ${doctor.id}:`, (e as Error).message);
         errors.push({ doctor: doctor.name, error: (e as Error).message });
         debugLog.push(`Fehler bei ${doctor.name}: ${(e as Error).message}`);
       }
@@ -490,11 +490,14 @@ router.post('/schedule-notifications', requirePermission('can_send_schedule_emai
     // 7. Log result
     try {
       const id = crypto.randomUUID();
+      // Ins Log nur Zaehler: `errors` und `debugLog` enthalten Mitarbeiternamen
+      // und Empfaenger-E-Mail-Adressen (personenbezogene Daten). Die API-Antwort
+      // unten liefert die Details weiterhin an die Oberflaeche.
       await dbPool.execute(
         'INSERT INTO SystemLog (id, level, source, message, details, created_date) VALUES (?, ?, ?, ?, ?, NOW())',
         [id, errors.length > 0 ? 'warning' : 'success', 'EmailNotification',
          `E-Mail-Versand abgeschlossen. Gesendet: ${sentCount}, Fehler: ${errors.length}`,
-         JSON.stringify({ errors, debug: debugLog })]
+         JSON.stringify({ sent: sentCount, failed: errors.length })]
       ).catch(() => {}); // SystemLog table might not exist
     } catch (e) { /* ignore */ }
 

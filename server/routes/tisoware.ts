@@ -410,7 +410,7 @@ router.post('/import/employee-search', async (req: CuraRequest, res: Response, n
         ) as [RowDataPacket[], unknown];
         if (employees.length > 0 && employees[0].payroll_id) {
           const emp = employees[0];
-          console.log(`[Tisoware employee-search] UUID ${trimmedUuid} → payroll_id=${emp.payroll_id} (${emp.last_name}, ${emp.first_name})`);
+          console.log(`[Tisoware employee-search] UUID ${trimmedUuid} → payroll_id=${emp.payroll_id}`);
           q = emp.payroll_id as string;
         } else {
           // UUID not found or has no payroll_id

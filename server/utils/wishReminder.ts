@@ -180,7 +180,7 @@ export async function checkAndSendWishReminders(dbPool: Pool, contextLabel = 'de
         sentCount++;
       } catch (err) {
         const message = err instanceof Error ? err.message : String(err);
-        console.error(`[WishReminder][${contextLabel}] Fehler beim Senden an ${doctor.name}:`, message);
+        console.error(`[WishReminder][${contextLabel}] Fehler beim Senden an Doktor ${doctor.id}:`, message);
         errors.push({ doctor: doctor.name, error: message });
       }
     }

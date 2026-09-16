@@ -767,7 +767,9 @@ app.use((err: AppError, req: Request, res: Response, _next: NextFunction): void 
 // 404 handler
 app.use((req: Request, res: Response): void => {
   const safePath = sanitizeRequestPath(req.url);
-  console.warn('404 Not Found:', req.method, safePath, 'Body:', JSON.stringify((req as Request & { body?: unknown }).body || {}).substring(0, 200));
+  // Kein Request-Body im Log: er kann personenbezogene Daten enthalten
+  // (Mitarbeiternamen, E-Mail-Adressen). Methode und Pfad genügen zur Diagnose.
+  console.warn('404 Not Found:', req.method, safePath);
   res.status(404).json({ error: 'Route not found', path: safePath, method: req.method });
 });
 
