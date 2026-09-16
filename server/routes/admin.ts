@@ -455,23 +455,80 @@ router.get('/users', async (req: Request, res: Response, next: NextFunction) => 
   }
 });
 
-// ===== GET SYSTEM LOGS =====
+// ===== GET SYSTEM LOGS (Master-Protokolle) =====
+/**
+ * Protokolleinträge aus der **Master**-Datenbank.
+ *
+ * Es existieren ZWEI `SystemLog`-Tabellen: die des Mandanten (fachliches Audit,
+ * geschrieben vom DB-Proxy) und die der Master-DB (Anmeldung, Berechtigungen,
+ * Löschungen und Admin-Aktionen aus `utils/auditEvents.ts`, also P1/P2/P3/P6).
+ * Das Log-Fenster liest die Mandanten-Tabelle über den DB-Proxy; ohne diesen
+ * Endpunkt wären die Master-Einträge in der Oberfläche unsichtbar.
+ *
+ * Die vorherige Fassung fragte `system_logs` (Kleinschreibung) ab und lief
+ * dadurch unter Linux immer in `ER_NO_SUCH_TABLE` — der Endpunkt lieferte
+ * stillschweigend eine leere Liste.
+ *
+ * Bewusst NICHT der Mandanten-Pool (`req.db`): die Einträge liegen fest in der
+ * Master-DB. Zugriff über `authMiddleware` + `can_manage_system` (siehe
+ * Router-Middleware oben).
+ */
 router.get('/logs', async (req: Request, res: Response, next: NextFunction) => {
   try {
-    const { limit = 100 } = req.query;
-    const dbPool = (req as unknown as CuraRequest).db || db;
-    
-    // Could query a logs table or return server logs
-    const [rows] = await dbPool.execute(
-      'SELECT * FROM system_logs ORDER BY created_date DESC LIMIT ?',
-      [parseInt(String(limit))]
+    const conditions: string[] = [];
+    const params: unknown[] = [];
+
+    const level = typeof req.query.level === 'string' ? req.query.level.trim() : '';
+    if (level) {
+      conditions.push('level = ?');
+      params.push(level);
+    }
+
+    const source = typeof req.query.source === 'string' ? req.query.source.trim() : '';
+    if (source) {
+      conditions.push('source = ?');
+      params.push(source);
+    }
+
+    const search = typeof req.query.search === 'string' ? req.query.search.trim() : '';
+    if (search) {
+      const term = `%${search}%`;
+      conditions.push('(message LIKE ? OR source LIKE ?)');
+      params.push(term, term);
+    }
+
+    const from = typeof req.query.from === 'string' ? req.query.from.trim() : '';
+    if (from) {
+      conditions.push('created_date >= ?');
+      params.push(from);
+    }
+
+    const to = typeof req.query.to === 'string' ? req.query.to.trim() : '';
+    if (to) {
+      conditions.push('created_date <= ?');
+      params.push(to);
+    }
+
+    // Obergrenze, damit ein Aufruf ohne Filter die Antwort nicht aufbläht.
+    const parsedLimit = parseInt(String(req.query.limit ?? '500'), 10);
+    const limit = Math.min(Math.max(Number.isFinite(parsedLimit) ? parsedLimit : 500, 1), 2000);
+
+    const where = conditions.length > 0 ? `WHERE ${conditions.join(' AND ')}` : '';
+
+    const [rows] = await db.execute(
+      `SELECT id, level, source, message, details, created_date, updated_date, created_by
+         FROM SystemLog
+         ${where}
+        ORDER BY created_date DESC
+        LIMIT ?`,
+      [...params, limit]
     ) as [RowDataPacket[], unknown];
-    
-    res.json(rows);
+
+    res.json({ data: rows });
   } catch (error) {
-    // If logs table doesn't exist, return empty array
+    // Noch keine Protokolle vorhanden → leere Liste statt Fehler.
     if ((error as Record<string, unknown>).code === 'ER_NO_SUCH_TABLE') {
-      return res.json([]);
+      return res.json({ data: [] });
     }
     next(error);
   }

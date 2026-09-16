@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
-import { db } from '@/api/client';
+import { db, api } from '@/api/client';
 import { useAuth } from '@/components/AuthProvider';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
@@ -71,12 +71,37 @@ export default function SystemLogs() {
 
     const { data: logs = [], isLoading, refetch } = useQuery<SystemLogEntry[]>({
         queryKey: ['systemLogs'],
-        queryFn: () => db.SystemLog.list({ sort: '-created_date', limit: 500 }) as Promise<SystemLogEntry[]>,
+        queryFn: async () => {
+            // Zwei getrennte Quellen: das fachliche Audit des Mandanten (über den
+            // DB-Proxy, inkl. Löschungen aus dem Plan) und das Protokoll der
+            // Master-DB (Anmeldung, Berechtigungen, Admin-Aktionen, P1/P2/P3/P6).
+            // Beide gehören ins Fenster — sonst fehlen genau die Einträge, mit
+            // denen geprüft werden soll, ob eine Aktion protokolliert wurde.
+            const [tenantLogs, masterResponse] = await Promise.all([
+                db.SystemLog.list({ sort: '-created_date', limit: 500 }) as Promise<SystemLogEntry[]>,
+                // Kein Berechtigungsfehler für Nicht-Admins: die Master-Liste ist
+                // optional und darf die Mandanten-Einträge nicht mitreißen.
+                api.getMasterLogs().catch(() => ({ data: [] as SystemLogEntry[] })) as Promise<{ data?: SystemLogEntry[] }>,
+            ]);
+
+            const masterLogs = Array.isArray(masterResponse?.data) ? masterResponse.data : [];
+
+            // Dedupliziert über die id: laufen Master- und Mandanten-Daten in
+            // derselben Datenbank (Single-Image-Betrieb), kollabieren die
+            // Doppeleinträge zu einem.
+            const merged = new Map<string, SystemLogEntry>();
+            for (const entry of [...tenantLogs, ...masterLogs]) {
+                merged.set(String(entry.id), entry);
+            }
+
+            return [...merged.values()].sort(
+                (first, second) =>
+                    new Date(second.created_date).getTime() - new Date(first.created_date).getTime(),
+            );
+        },
         // No stale time: the audit log is checked to VERIFY that an action was
         // recorded (P1-P6 des Protokollierungskonzepts), so the list must never
-        // be served from a cache older than the action being verified. With a
-        // 2-minute stale time, opening the tab showed a stale list and made
-        // freshly written entries look missing.
+        // be served from a cache older than the action being verified.
         staleTime: 0,
         refetchOnWindowFocus: false,
     });

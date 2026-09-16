@@ -1544,8 +1544,33 @@ class APIClient {
     return this.request('/api/admin/optimize', { method: 'POST' });
   }
 
-  async getLogs(limit = 100): Promise<unknown> {
-    return this.request(`/api/admin/logs?limit=${limit}`);
+  /**
+   * Protokolleinträge aus der **Master**-Datenbank (P1/P2/P3/P6).
+   *
+   * Die fachlichen Einträge des Mandanten liefert der DB-Proxy
+   * (`db.SystemLog.list()`). Beide Quellen müssen im Log-Fenster zusammen-
+   * geführt werden, sonst fehlen Anmeldungen, Berechtigungsänderungen und
+   * Admin-Aktionen.
+   */
+  async getMasterLogs({
+    level,
+    search,
+    from,
+    to,
+    limit = 500,
+  }: {
+    level?: string;
+    search?: string;
+    from?: string;
+    to?: string;
+    limit?: number;
+  } = {}): Promise<unknown> {
+    const params = new URLSearchParams({ limit: String(limit) });
+    if (level) params.set('level', level);
+    if (search) params.set('search', search);
+    if (from) params.set('from', from);
+    if (to) params.set('to', to);
+    return this.request(`/api/admin/logs?${params.toString()}`);
   }
 
   async renamePosition(oldName: string, newName: string): Promise<unknown> {
