@@ -14,6 +14,7 @@ import {
   logDataExport,
   logPermissionChange,
   logPersonalDataDeletion,
+  logPlanChange,
   requestContext,
 } from '../utils/auditEvents.js';
 
@@ -283,6 +284,79 @@ describe('logDataExport (P4)', () => {
     await logDataExport(pool, { actorId: 'user-5', exportType: 'master_db_dump', format: 'sql' });
 
     expect(lastAuditEntry().message).toBe('Datenexport erstellt (Art. 15): master_db_dump (sql)');
+  });
+});
+
+describe('logPlanChange (P5)', () => {
+  it('records a created wish with a PII-free summary', async () => {
+    await logPlanChange(pool, {
+      actorId: 'user-4',
+      source: 'Dienstwünsche',
+      objectType: 'WishRequest',
+      objectId: 'wish-1',
+      action: 'created',
+      summary: '2026-03-12 · Dienst: CT',
+      details: { doctor_id: 'doc-1', status: 'pending' },
+    });
+
+    const entry = lastAuditEntry();
+    expect(entry.level).toBe(AUDIT_LEVELS.plan);
+    expect(entry.source).toBe('Dienstwünsche');
+    expect(entry.actorId).toBe('user-4');
+    expect(entry.message).toBe('Dienstwünsche: WishRequest erstellt – 2026-03-12 · Dienst: CT');
+    expect(entry.details).toMatchObject({
+      event: 'plan.created',
+      actor_id: 'user-4',
+      object_type: 'WishRequest',
+      object_id: 'wish-1',
+      result: 'success',
+      summary: '2026-03-12 · Dienst: CT',
+      doctor_id: 'doc-1',
+      status: 'pending',
+    });
+  });
+
+  it('records an updated absence request', async () => {
+    await logPlanChange(pool, {
+      actorId: 'admin-1',
+      source: 'Abwesenheiten',
+      objectType: 'AbsenceRequest',
+      objectId: 'req-7',
+      action: 'updated',
+      summary: '2026-04-01 · urlaub',
+      details: { status: 'approved' },
+    });
+
+    const entry = lastAuditEntry();
+    expect(entry.source).toBe('Abwesenheiten');
+    expect(entry.message).toBe('Abwesenheiten: AbsenceRequest geändert – 2026-04-01 · urlaub');
+    expect(entry.details).toMatchObject({ event: 'plan.updated', status: 'approved' });
+  });
+
+  it('records a deletion without a summary', async () => {
+    await logPlanChange(pool, {
+      actorId: 'admin-1',
+      source: 'Verbund-Dienstwünsche',
+      objectType: 'CentralWishRequest',
+      objectId: 'cw-3',
+      action: 'deleted',
+    });
+
+    const entry = lastAuditEntry();
+    expect(entry.message).toBe('Verbund-Dienstwünsche: CentralWishRequest gelöscht');
+    expect(entry.details).toMatchObject({ object_id: 'cw-3', summary: null });
+  });
+
+  it('never puts the actor id in the message as an e-mail', async () => {
+    await logPlanChange(pool, {
+      actorId: 'admin-1',
+      source: 'Dienstwünsche',
+      objectType: 'WishRequest',
+      objectId: 'wish-9',
+      action: 'updated',
+    });
+
+    expect(JSON.stringify(lastAuditEntry())).not.toContain('@');
   });
 });
 

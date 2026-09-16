@@ -31,6 +31,7 @@ import { db } from '../index.js';
 import { authMiddleware } from './auth.js';
 import { requirePermission } from '../utils/permissions.js';
 import { parseDbToken } from '../utils/crypto.js';
+import { logPlanChange } from '../utils/auditEvents.js';
 import {
   loadUserGroupContext,
   listUserGroups,
@@ -54,6 +55,22 @@ import {
 } from '../utils/centralWishes.js';
 
 const router = express.Router();
+
+/**
+ * Kurze, PII-freie Beschreibung eines Verbund-Wunsches (Datum + Art/Position).
+ * Bewusst ohne Mitarbeiternamen: die Nachvollziehbarkeit läuft über IDs.
+ */
+function centralWishSummary(row: Record<string, unknown> | null | undefined): string | null {
+  if (!row) return null;
+  const parts: string[] = [];
+  if (row.date) parts.push(String(row.date));
+  if (row.type === 'service') {
+    parts.push(row.position ? `Dienst: ${String(row.position)}` : 'Dienstwunsch');
+  } else if (row.type) {
+    parts.push('Kein Dienst');
+  }
+  return parts.length > 0 ? parts.join(' · ') : null;
+}
 
 router.use(authMiddleware);
 
@@ -940,6 +957,19 @@ router.post('/central-wishes', async (req: Request, res: Response) => {
       'SELECT * FROM CentralWishRequest WHERE id = ? LIMIT 1',
       [id]
     ) as [any[], any];
+
+    // P5: creating a cross-tenant wish is a planning decision. The summary is
+    // PII-free (date + type/position); no employee name is recorded.
+    await logPlanChange(db, {
+      actorId: String((req as CuraRequest).user?.sub || 'system'),
+      source: 'Verbund-Dienstwünsche',
+      objectType: 'CentralWishRequest',
+      objectId: id,
+      action: 'created',
+      summary: centralWishSummary(rows[0]),
+      details: { employee_id: String(employee_id), status: rows[0]?.status ?? null },
+    });
+
     res.status(201).json({ wish: rows[0] });
   } catch (err) {
     handleError(res, err);
@@ -1004,6 +1034,21 @@ router.patch('/central-wishes/:id', requirePermission('can_approve_wishes'), asy
       'SELECT * FROM CentralWishRequest WHERE id = ? LIMIT 1',
       [String(String(req.params.id))]
     ) as [any[], any];
+
+    // P5: updating a cross-tenant wish is a planning decision.
+    await logPlanChange(db, {
+      actorId: String((req as CuraRequest).user?.sub || 'system'),
+      source: 'Verbund-Dienstwünsche',
+      objectType: 'CentralWishRequest',
+      objectId: String(String(req.params.id)),
+      action: 'updated',
+      summary: centralWishSummary(rows[0]),
+      details: {
+        employee_id: current.employee_id ? String(current.employee_id) : null,
+        status: rows[0]?.status ?? null,
+      },
+    });
+
     res.json({ wish: rows[0] });
   } catch (err) {
     handleError(res, err);
@@ -1037,6 +1082,18 @@ router.delete('/central-wishes/:id', requirePermission('can_approve_wishes'), as
     }
 
     await db.execute('DELETE FROM CentralWishRequest WHERE id = ?', [String(String(req.params.id))]);
+
+    // P5: this route had no audit trail at all — a cross-tenant wish could be
+    // deleted without any record. Logged after the delete succeeded.
+    await logPlanChange(db, {
+      actorId: String((req as CuraRequest).user?.sub || 'system'),
+      source: 'Verbund-Dienstwünsche',
+      objectType: 'CentralWishRequest',
+      objectId: String(String(req.params.id)),
+      action: 'deleted',
+      details: { group_id: current.group_id ?? null },
+    });
+
     res.status(204).end();
   } catch (err) {
     handleError(res, err);

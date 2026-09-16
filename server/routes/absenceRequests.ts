@@ -19,6 +19,7 @@ import { authMiddleware } from './auth.js';
 import { requirePermission } from '../utils/permissions.js';
 import { db } from '../index.js';
 import { resolveTenantIdFromToken } from '../utils/tenantGroups.js';
+import { logPlanChange } from '../utils/auditEvents.js';
 import {
   createAbsenceRequest,
   listAbsenceRequests,
@@ -33,6 +34,40 @@ router.use(authMiddleware);
 type ExtendedRequest = Request & {
   user?: { sub?: string; role?: string; doctor_id?: string; [key: string]: unknown };
 };
+
+/**
+ * Kurze, PII-freie Beschreibung eines Abwesenheitsantrags (Datum + Art).
+ * Bewusst ohne Mitarbeiternamen und ohne Freitext-Begruendung.
+ */
+function absenceSummary(row: Record<string, unknown> | null | undefined): string | null {
+  if (!row) return null;
+  const parts: string[] = [];
+  if (row.date) parts.push(String(row.date));
+  if (row.position) parts.push(String(row.position));
+  return parts.length > 0 ? parts.join(' · ') : null;
+}
+
+/**
+ * P5: Abwesenheitsantraege sind Planentscheidungen (Nachvollziehbarkeit nach
+ * § 26 BDSG / Art. 5 Abs. 2). Akteur ueber app_users.id, nicht E-Mail.
+ */
+async function protocolAbsenceChange(
+  req: Request,
+  action: 'created' | 'updated' | 'deleted',
+  objectId: string,
+  summary: string | null,
+  details?: Record<string, unknown>,
+): Promise<void> {
+  await logPlanChange(db, {
+    actorId: String((req as ExtendedRequest).user?.sub || 'system'),
+    source: 'Abwesenheiten',
+    objectType: 'AbsenceRequest',
+    objectId,
+    action,
+    summary,
+    details: details ?? null,
+  });
+}
 
 // ─── Helper: Employee-ID aus Tenant-Doctor aufloesen ─────────────────────────
 
@@ -151,6 +186,12 @@ router.post('/', async (req: Request, res: Response, next: NextFunction): Promis
       createdBy: String(extReq.user?.sub || ''),
     });
 
+    // P5: creating an absence request is a planning decision.
+    await protocolAbsenceChange(req, 'created', String(request.id), absenceSummary(request), {
+      tenant_id: tenantId,
+      status: request.status ?? null,
+    });
+
     res.status(201).json({ request });
     return;
   } catch (error) {
@@ -184,6 +225,12 @@ router.patch('/:id', requirePermission('can_approve_absence'), async (req: Reque
       adminComment: admin_comment ? String(admin_comment) : null,
     });
 
+    // P5: approving/rejecting changes the plan. The free-text admin comment is
+    // deliberately NOT recorded (it may contain health data, § 22 BDSG).
+    await protocolAbsenceChange(req, 'updated', requestId, absenceSummary(updated), {
+      status: status ?? null,
+    });
+
     res.json({ request: updated });
     return;
   } catch (error) {
@@ -214,6 +261,8 @@ router.delete('/:id', async (req: Request, res: Response, next: NextFunction): P
         res.status(404).json({ error: 'Antrag nicht gefunden.' });
         return;
       }
+      // P5: deleting a request is a planning decision.
+      await protocolAbsenceChange(req, 'deleted', requestId, null);
       res.json({ success: true });
       return;
     }
@@ -245,6 +294,10 @@ router.delete('/:id', async (req: Request, res: Response, next: NextFunction): P
       res.status(404).json({ error: 'Antrag nicht gefunden.' });
       return;
     }
+    // P5: deleting one's own request is a planning decision too.
+    await protocolAbsenceChange(req, 'deleted', requestId, null, {
+      status: request.status ?? null,
+    });
     res.json({ success: true });
     return;
   } catch (error) {

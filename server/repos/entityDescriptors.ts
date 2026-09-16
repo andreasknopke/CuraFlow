@@ -41,6 +41,7 @@ import {
 } from './shiftEntryRepo.js';
 import type { DbRow } from './shiftEntryRepo.js';
 import { writeAuditLog } from '../utils/auditLog.js';
+import { logPlanChange } from '../utils/auditEvents.js';
 import { getValidColumns, COLUMNS_CACHE, ensureColumns } from '../utils/schema.js';
 import { approvalWriteRequiresPermission } from '../utils/approvalPermission.js';
 import { createKysely } from '../utils/db.js';
@@ -336,6 +337,37 @@ const guardApproval = async (req: GuardRequest, perm: string): Promise<void> => 
   if (shouldCheck) await assertHasPermission(req, perm);
 };
 
+// ─── P5 plan-change helpers (WishRequest) ────────────────────────────────────
+
+/**
+ * Fields whose change is bookkeeping rather than a planning decision.
+ * `user_viewed` is flipped automatically when a doctor opens the dashboard.
+ */
+const NON_PLAN_WISH_FIELDS = new Set(['user_viewed', 'updated_date']);
+
+/** True when an update touches at least one genuinely plan-relevant field. */
+const isPlanRelevantWishUpdate = (data: Record<string, unknown> | undefined): boolean => {
+  if (!data) return false;
+  return Object.keys(data).some((key) => !NON_PLAN_WISH_FIELDS.has(key));
+};
+
+/**
+ * Short, PII-free description of a wish (date + type/position). Deliberately no
+ * doctor name — traceability runs through `object_id` / `doctor_id`.
+ */
+const wishSummary = (row: unknown): string | null => {
+  const record = row as Record<string, unknown> | null | undefined;
+  if (!record) return null;
+  const parts: string[] = [];
+  if (record.date) parts.push(String(record.date));
+  if (record.type === 'service') {
+    parts.push(record.position ? `Dienst: ${String(record.position)}` : 'Dienstwunsch');
+  } else if (record.type) {
+    parts.push('Kein Dienst');
+  }
+  return parts.length > 0 ? parts.join(' · ') : null;
+};
+
 // ─── Doctor conflict helpers (Phase 2, PR 2.9) ────────────────────────────────
 
 const doctorConflictError = (conflict: { status: number; payload: { error: string; field: string } }) =>
@@ -408,9 +440,38 @@ export function registerAllEntityDescriptors(): void {
   // the plain delete audit. The approval-permission guard (can_approve_wishes)
   // now runs as the descriptor `guard` (PR 3), before the adapter. CentralWishRequest
   // (master, cross-tenant) has dedicated routes in groups.js.
+  //
+  // P5: create/update also emit a plan-change protocol entry. The dashboard
+  // marks wishes as `user_viewed` on every visit — that is UI bookkeeping, not
+  // a planning decision, so an update touching ONLY those fields is skipped.
   registerEntity('WishRequest', {
     audit: 'plain',
     guard: (ctx) => guardApproval(guardFromContext(ctx), 'can_approve_wishes'),
+    afterCreate: async (ctx, result) => {
+      const record = (result ?? ctx.data) as Record<string, unknown> | undefined;
+      await logPlanChange(ctx.dbPool, {
+        actorId: ctx.actor.id ?? 'system',
+        source: 'Dienstwünsche',
+        objectType: 'WishRequest',
+        objectId: String(record?.id ?? ctx.data?.id ?? ''),
+        action: 'created',
+        summary: wishSummary(record),
+        details: { doctor_id: record?.doctor_id ?? null, status: record?.status ?? null },
+      });
+    },
+    afterUpdate: async (ctx, result) => {
+      if (!isPlanRelevantWishUpdate(ctx.data)) return;
+      const record = (result ?? ctx.data) as Record<string, unknown> | undefined;
+      await logPlanChange(ctx.dbPool, {
+        actorId: ctx.actor.id ?? 'system',
+        source: 'Dienstwünsche',
+        objectType: 'WishRequest',
+        objectId: String(ctx.id ?? record?.id ?? ''),
+        action: 'updated',
+        summary: wishSummary(record),
+        details: { status: record?.status ?? null },
+      });
+    },
   });
 
   // Doctor descriptor (Phase 2, PR 2.9): CRUD matches the generic dispatch, so
@@ -533,12 +594,14 @@ export function registerAllEntityDescriptors(): void {
         // Central deletes are not audited here (the central store owns them);
         // tenant deletes get the plain id-only audit, matching the old if-block.
         if (!central) {
-          const userEmail = ctx.userEmail || 'unknown';
+          // Actor by internal user id, not e-mail (Abschnitt 3.3 Nr. 3).
+          const actorId = ctx.actor.id;
+          const actorLabel = actorId ? `Benutzer ${actorId}` : 'system';
           await writeAuditLog(ctx.dbPool, {
             level: 'audit', source: 'Löschung',
-            message: `${ctx.tableName} gelöscht von ${userEmail} (ID: ${ctx.id})`,
+            message: `${ctx.tableName} gelöscht von ${actorLabel} (ID: ${ctx.id})`,
             details: { table: ctx.tableName, record_id: ctx.id, deleted_data: deletedRecord, timestamp: new Date().toISOString() },
-            userEmail,
+            actorId,
           });
         }
         return deletedRecord;

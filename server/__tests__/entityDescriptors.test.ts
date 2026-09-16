@@ -63,6 +63,7 @@ import { buildDoctorConflictResponse } from '../repos/doctorConflicts.js';
 import { listShiftEntries } from '../repos/shiftEntryRepo.js';
 import { checkAdminPermission } from '../utils/permissions.js';
 import { filterRows } from '../utils/queryHelpers.js';
+import { writeAuditLog } from '../utils/auditLog.js';
 
 const pool = {
   execute: vi.fn(async () => [[] as unknown[], [] as unknown[]]),
@@ -163,5 +164,64 @@ describe('ShiftEntry guard (PR 5)', () => {
     } as unknown as Pool;
     await dispatchEntityAction(makeCtx({ tableName: 'ShiftEntry', action: 'create', dbPool, data: { position: 'Sprech' } }));
     expect(checkAdminPermission).not.toHaveBeenCalled();
+  });
+});
+
+describe('WishRequest plan-change protocol (P5)', () => {
+  const planCalls = () =>
+    vi.mocked(writeAuditLog).mock.calls.filter((call) => call[1].level === 'plan');
+
+  it('records a created wish as a plan change', async () => {
+    await dispatchEntityAction(
+      makeCtx({
+        tableName: 'WishRequest',
+        action: 'create',
+        actor: { id: 'user-4', email: 'user@test' },
+        data: { doctor_id: 'doc-1', date: '2026-03-12', type: 'service', position: 'CT', status: 'pending' },
+      }),
+    );
+
+    const calls = planCalls();
+    expect(calls).toHaveLength(1);
+    expect(calls[0][1]).toMatchObject({
+      level: 'plan',
+      source: 'Dienstwünsche',
+      actorId: 'user-4',
+      message: 'Dienstwünsche: WishRequest erstellt – 2026-03-12 · Dienst: CT',
+    });
+  });
+
+  it('records a status update as a plan change', async () => {
+    vi.mocked(checkAdminPermission).mockResolvedValueOnce({ allowed: true, reason: 'checked' } as never);
+    await dispatchEntityAction(
+      makeCtx({
+        tableName: 'WishRequest',
+        action: 'update',
+        id: 'wish-2',
+        actor: { id: 'admin-1', email: 'user@test' },
+        data: { status: 'approved', date: '2026-03-12', type: 'service', position: 'CT' },
+      }),
+    );
+
+    const calls = planCalls();
+    expect(calls).toHaveLength(1);
+    expect(calls[0][1]).toMatchObject({
+      source: 'Dienstwünsche',
+      actorId: 'admin-1',
+      message: 'Dienstwünsche: WishRequest geändert – 2026-03-12 · Dienst: CT',
+    });
+  });
+
+  it('does NOT record a pure user_viewed bookkeeping update', async () => {
+    await dispatchEntityAction(
+      makeCtx({
+        tableName: 'WishRequest',
+        action: 'update',
+        id: 'wish-3',
+        data: { user_viewed: true },
+      }),
+    );
+
+    expect(planCalls()).toHaveLength(0);
   });
 });

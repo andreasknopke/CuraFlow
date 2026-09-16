@@ -10,6 +10,7 @@
  * | `logPermissionChange` | P2 | Rollen- und Berechtigungsvergabe/-entzug |
  * | `logPersonalDataDeletion` | P3 | Löschung personenbezogener Daten (Art. 17) |
  * | `logDataExport` | P4 | Datenexport / Auskunft (Art. 15) |
+ * | `logPlanChange` | P5 | Planrelevante Änderungen (Wünsche, Abwesenheiten) |
  * | `logAdminAction` | P6 | Migrationen, Mandantenverwaltung, manuelle Jobs |
  *
  * Every entry stores the structured fields the concept asks for (`event`,
@@ -38,6 +39,8 @@ export const AUDIT_LEVELS = {
   deletion: 'deletion',
   /** P4 — Datenexport / Auskunft */
   dataExport: 'export',
+  /** P5 — Planrelevante Änderungen */
+  plan: 'plan',
   /** P6 — Admin-/Systemaktionen */
   adminAction: 'admin',
 } as const;
@@ -277,6 +280,64 @@ export async function logDataExport(dbPool: Pool, input: DataExportInput): Promi
       format,
       record_count: recordCount ?? null,
       scope: scope ?? null,
+    },
+  });
+}
+
+// ─── P5: Planrelevante Änderungen ────────────────────────────────────────────
+
+export type PlanAction = 'created' | 'updated' | 'deleted';
+
+const PLAN_ACTION_LABELS: Record<PlanAction, string> = {
+  created: 'erstellt',
+  updated: 'geändert',
+  deleted: 'gelöscht',
+};
+
+export interface PlanChangeInput {
+  /** User making the change (`app_users.id`). */
+  actorId: string;
+  /** Fachliche Quelle, z. B. `Dienstwünsche` oder `Abwesenheiten`. */
+  source: string;
+  /** Betroffene Tabelle, z. B. `WishRequest` oder `AbsenceRequest`. */
+  objectType: string;
+  objectId: string;
+  action: PlanAction;
+  /**
+   * Kurze, PII-freie Beschreibung des Vorgangs (z. B. `12.03.2026 · Dienst: CT`).
+   * Bewusst KEINE Namen: die Nachvollziehbarkeit läuft über `object_id`.
+   */
+  summary?: string | null;
+  /** Weitere fachliche Felder ohne Personenbezug. */
+  details?: Record<string, unknown> | null;
+}
+
+/**
+ * Record a plan-relevant change (P5 — Nachvollziehbarkeit von
+ * Planentscheidungen, § 26 BDSG / ArbZG § 16).
+ *
+ * Umfang laut Abstimmung: Anlegen und Ändern von Dienstwünschen und
+ * Abwesenheiten sowie alle Löschungen. Schichtänderungen werden bewusst NICHT
+ * bei jedem Vorgang protokolliert — ein Drag&Drop im Plan darf den Log nicht
+ * fluten; Schichtlöschungen erfasst der Lösch-Audit.
+ */
+export async function logPlanChange(dbPool: Pool, input: PlanChangeInput): Promise<void> {
+  const { actorId, source, objectType, objectId, action, summary, details } = input;
+
+  await writeAuditLog(dbPool, {
+    level: AUDIT_LEVELS.plan,
+    source,
+    message: `${source}: ${objectType} ${PLAN_ACTION_LABELS[action]}`
+      + (summary ? ` – ${summary}` : ''),
+    actorId,
+    details: {
+      event: `plan.${action}`,
+      actor_id: actorId,
+      object_type: objectType,
+      object_id: objectId,
+      result: 'success',
+      summary: summary ?? null,
+      ...details,
     },
   });
 }
