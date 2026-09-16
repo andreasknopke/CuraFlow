@@ -601,6 +601,8 @@ const generalLimiter = rateLimit({
   legacyHeaders: false,
   skip: (req: Request) => {
     const requestPath = req.originalUrl?.split('?')[0] || `${req.baseUrl || ''}${req.path || ''}`;
+    // `jitsi-token` and `cowork` are retired and answer HTTP 410 Gone; the
+    // exemptions are kept only so the limiter configuration stays unchanged.
     return requestPath === '/api/auth/me'
       || requestPath === '/api/auth/presence'
       || requestPath === '/api/auth/jitsi-token'
@@ -629,6 +631,7 @@ const authLimiter = rateLimit({
 app.use('/api/', generalLimiter);
 app.use('/api/auth/me', internalAuthLimiter);
 app.use('/api/auth/presence', internalAuthLimiter);
+// @deprecated CoWork is retired — both routes answer HTTP 410 Gone.
 app.use('/api/auth/jitsi-token', internalAuthLimiter);
 app.use('/api/auth/cowork', internalAuthLimiter);
 
@@ -864,6 +867,10 @@ async function ensureTablesExist(): Promise<void> {
       )`
     },
     {
+      // @deprecated CoWork is retired. The table is still created so existing
+      // deployments keep an unchanged schema; nothing reads or writes it
+      // anymore. Drop it in a dedicated, reviewed migration once the legacy
+      // invite rows are no longer needed for the audit trail.
       name: 'CoWorkInvite',
       sql: `CREATE TABLE IF NOT EXISTS CoWorkInvite (
         id VARCHAR(36) PRIMARY KEY,
@@ -972,6 +979,8 @@ async function ensureTablesExist(): Promise<void> {
       ['totp_secret', 'VARCHAR(512) DEFAULT NULL'],
       ['totp_enabled', 'TINYINT(1) DEFAULT 0'],
       ['totp_confirmed_at', 'DATETIME DEFAULT NULL'],
+      // Deprecated: legacy 2FA enrolment deadline from the removed grace-period
+      // rollout. 2FA is voluntary, so this column is no longer read or written.
       ['two_factor_setup_required_by', 'DATETIME DEFAULT NULL'],
     ]);
   } catch (err) {
@@ -1018,6 +1027,8 @@ async function ensureTablesExist(): Promise<void> {
     // Table may already exist
   }
 
+  // @deprecated CoWork is retired — the CoWorkInvite table is kept for schema
+  // compatibility only. See the note in the `tables` list above.
   // Ensure CoWorkInvite table exists
   try {
     await db.execute(`

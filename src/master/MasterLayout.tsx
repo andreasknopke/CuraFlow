@@ -7,7 +7,6 @@ import {
   Users, CalendarX2, Clock, CalendarDays, Timer, Scale, BarChart3, Database, Building2, Upload,
 } from 'lucide-react';
 import { cn } from '@/lib/utils';
-import CoWorkWidget from '@/components/CoWorkWidget';
 import PlanUpdateListener from '@/components/PlanUpdateListener';
 
 const NAV_ITEMS = [
@@ -108,7 +107,6 @@ export default function MasterLayout({ children }: { children: React.ReactNode }
         </div>
       </main>
 
-      <CoWorkWidget />
       <PlanUpdateListener isAuthenticated={isAuthenticated} user={user as Record<string, unknown> | null} />
     </div>
   );

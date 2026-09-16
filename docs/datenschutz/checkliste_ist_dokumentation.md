@@ -61,12 +61,13 @@
   - **Tisoware** (INBOUND, READ ONLY): Abwesenheiten, Stammdaten → AVV offen
   - PPUGV/PPBV/Stammdaten (INBOUND): Statistiken aggregiert (kA), Stammdaten personal → AVV offen
   - OpenHolidays API (INBOUND): nur Ländercode/Bundesland/Datumsbereich
-  - **Jitsi/CoWork** (OUTBOUND): Name, E-Mail, JWT, Audio/Video — **Default `meet.jit.si` (öffentliches SaaS, Drittland USA)** → AVV offen
+  - ~~**Jitsi/CoWork** (OUTBOUND): Name, E-Mail, JWT, Audio/Video — **Default `meet.jit.si` (öffentliches SaaS, Drittland USA)** → AVV offen~~ → **entfernt** (CoWork abgeschaltet, siehe nächster Punkt)
   - Certificate-LLM (OpenAI-kompatibel, lokal): OCR-Text von Zertifikaten (bis 6000 Zeichen)
   - Ticket-System: Reporter-E-Mail, Konsole-Logs, db_token-Präfix
+- ☑ **CoWork/Jitsi aus Code deaktiviert** (Widget nicht mehr gemountet, `/api/auth/cowork*` + `/api/auth/jitsi-token` → HTTP 410 Gone; keine Audio-/Video-/JWT-Übertragung an Dritte mehr möglich). Der AVV-Bedarf für Jitsi entfällt damit; **DSB-Verifikation ausstehend**
 - ☑ **Legacy-LLM-AutoFill aus Code entfernt** (kein KI-Datentransfer mehr möglich)
 - ☑ **Google-Calendar-Platzhalter aus Code + Doku entfernt** (keine Google-Schnittstelle mehr; ICS-Email-Funktion bleibt)
-- ☑ Pro Schnittstelle Rechtsgrundlage + AV-Vertrag-Status in `ist_dokumentation.md` eingetragen (Abschnitt 4.2: Rechtsgrundlagen-Entwurf je Schnittstelle, AVV-Status vorhanden/fehlt/entfällt, Drittland-Bewertung; Zusammenfassung: Brevo + Jitsi AVV erforderlich/fehlend, Tisoware/Stammdat intern zu klären — **DSB-Verifikation ausstehend**)
+- ☑ Pro Schnittstelle Rechtsgrundlage + AV-Vertrag-Status in `ist_dokumentation.md` eingetragen (Abschnitt 4.2: Rechtsgrundlagen-Entwurf je Schnittstelle, AVV-Status vorhanden/fehlt/entfällt, Drittland-Bewertung; Zusammenfassung: Brevo AVV erforderlich/fehlend, Jitsi entfällt (abgeschaltet), Tisoware/Stammdat intern zu klären — **DSB-Verifikation ausstehend**)
 
 ---
 
@@ -92,7 +93,7 @@
   - Hinweis: In der App selbst kein automatisiertes Backup (Tabelle `BackupLog` wird nie beschrieben, Endpoint ist Placeholder) — Backup läuft extern (Krankenhaus)
 - ☑ Bestehende Löschmechanismen recherchiert: Hard-Delete `app_users` (`DELETE /users/:userId`), Hard-Delete Doctor, Master-Employee-Delete nur wenn inaktiv, Soft-Delete (`is_active`) mit Reaktivierung
 - ☐ **Kein formelles Löschkonzept / keine Lösch-Cronjobs** — als offenes Risiko dokumentieren (Art. 17)
-- ☐ Aufbewahrungsfristen im Code erfassen (IST): CoWork-Invite 10 min, Jitsi-JWT 30 min, Reminder-Token 14 Tage, Wish-Reminder stündlich, Tisoware-Import täglich 01:30, PPUGV-Cache täglich 01:00
+- ☐ Aufbewahrungsfristen im Code erfassen (IST): Reminder-Token 14 Tage, Wish-Reminder stündlich, Tisoware-Import täglich 01:30, PPUGV-Cache täglich 01:00 (CoWork-Invite/Jitsi-JWT entfallen — abgeschaltet)
 
 ---
 
@@ -141,7 +142,7 @@
 - ☐ **Verzeichnis von Verarbeitungstätigkeiten (Art. 30)** — Entwurf in `ist_dokumentation.md` enthalten; durch DSB prüfen/ergänzen:
   | Zweck | Rechtsgrundlage (§26 BDSG / Art.9 Abs.2 b) | Datenkategorien | Empfänger | Löschfrist |
 - ☑ Organisatorische Angaben Verantwortlicher / Ansprechpartner / Datenschutz-Kontakt / Hosting-Region — **eingetragen** (README „Kontakt" + `ist_dokumentation.md` Abschnitt 1.2/1.3)
-- ☐ **AV-Verträge klären** (Brevo, Tisoware, Jitsi, Stammdaten) — externe Prüfung erforderlich
+- ☐ **AV-Verträge klären** (Brevo, Tisoware, Stammdaten) — externe Prüfung erforderlich (Jitsi entfällt)
 - ☐ Optionaler Code-Fix: Permission am Endpoint `GET /api/staff/central-employees` ergänzen
 
 ---

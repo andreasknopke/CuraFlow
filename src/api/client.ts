@@ -432,22 +432,34 @@ class APIClient {
     return this.request('/api/auth/presence', { method: 'POST' });
   }
 
+  /**
+   * @deprecated CoWork is retired. The endpoint answers with HTTP 410 Gone.
+   */
   async getJitsiToken(): Promise<unknown> {
     return this.request('/api/auth/jitsi-token');
   }
 
+  /**
+   * @deprecated CoWork is retired. The endpoint answers with HTTP 410 Gone.
+   */
   async listCoworkContacts(): Promise<unknown> {
     return this.request(`/api/auth/cowork/contacts?_=${Date.now()}`, {
       cache: 'no-store',
     });
   }
 
+  /**
+   * @deprecated CoWork is retired. The endpoint answers with HTTP 410 Gone.
+   */
   async listCoworkInvites(): Promise<unknown> {
     return this.request(`/api/auth/cowork/invites?_=${Date.now()}`, {
       cache: 'no-store',
     });
   }
 
+  /**
+   * @deprecated CoWork is retired. The endpoint answers with HTTP 410 Gone.
+   */
   async sendCoworkInvite(inviteeUserId: string): Promise<unknown> {
     return this.request('/api/auth/cowork/invites', {
       method: 'POST',
@@ -455,18 +467,27 @@ class APIClient {
     });
   }
 
+  /**
+   * @deprecated CoWork is retired. The endpoint answers with HTTP 410 Gone.
+   */
   async declineCoworkInvite(inviteId: string): Promise<unknown> {
     return this.request(`/api/auth/cowork/invites/${inviteId}/decline`, {
       method: 'POST',
     });
   }
 
+  /**
+   * @deprecated CoWork is retired. The endpoint answers with HTTP 410 Gone.
+   */
   async cancelCoworkInvite(inviteId: string): Promise<unknown> {
     return this.request(`/api/auth/cowork/invites/${inviteId}/cancel`, {
       method: 'POST',
     });
   }
 
+  /**
+   * @deprecated CoWork is retired. The endpoint answers with HTTP 410 Gone.
+   */
   async joinCoworkInvite(inviteId: string): Promise<unknown> {
     return this.request(`/api/auth/cowork/session/${inviteId}`, {
       method: 'POST',

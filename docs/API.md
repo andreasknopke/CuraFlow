@@ -43,8 +43,10 @@ ob fuer den Account 2FA aktiv ist:
   `twoFactorToken` (5 Min., keine Session). Der zweite Faktor wird mit
   `POST /api/auth/2fa/verify-login` (`{ twoFactorToken, code, method }`,
   `method` = `totp` oder `email`) getauscht; erst dann kommt das echte JWT.
-- **2FA noch nicht eingerichtet:** Login erlaubt (Grace-Period), die Antwort
-  enthaelt `twoFactorSetupRequired: true` und `twoFactorSetupDueBy`.
+- **2FA nicht eingerichtet:** Login mit Passwort allein. 2FA ist **freiwillig**
+  (Opt-in ueber das Account-Menue) — es gibt **keine** Aktivierungspflicht und
+  **keine** Grace-Period/Deadline, und die Login-Antwort enthaelt keine
+  `twoFactorSetupRequired`/`twoFactorSetupDueBy`-Felder mehr.
 - **Vertrauenswuerdiges Netz (Krankenhaus-LAN):** Normale User duerfen sich mit
   dem Passwort allein anmelden (kein zweiter Faktor). **Admins sind davon
   ausgenommen** und brauchen immer 2FA.

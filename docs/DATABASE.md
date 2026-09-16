@@ -28,7 +28,7 @@ CuraFlow verwendet **MySQL 8** als Datenspeicher. Die Datenhaltung ist **multi-t
 | Master | `WorkTimeModel` | Arbeitszeitmodelle |
 | Master | `PayScaleTariff` / `PayScaleGroup` | Tarifkataloge |
 | Master | `EmailVerification` | E-Mail-/Passwort-Tokens |
-| Master | `CoWorkInvite` | Videokonferenz-Einladungen (Jitsi) |
+| Master | `CoWorkInvite` | **DEPRECATED** – Videokonferenz-Einladungen (Jitsi); von keiner Route mehr genutzt |
 | Master | `ScheduleBlock` | Gesperrte Plan-Zellen |
 | Master | `SystemLog` | Audit-/Systemprotokoll |
 | Master | `BackupLog` | Backup-Protokoll (derzeit ungenutzt) |
@@ -266,7 +266,12 @@ CREATE TABLE IF NOT EXISTS CentralAbsenceEntry (
 
 `id` (PK), `user_id` (NOT NULL), `token` (NOT NULL UNIQUE), `type` ENUM('email_verify','password_sent') NOT NULL DEFAULT 'email_verify', `status` ENUM('pending','verified','expired') NOT NULL DEFAULT 'pending', `created_date`, `verified_date`, `expires_date`.
 
-### `CoWorkInvite` — Videokonferenz-Einladungen (Jitsi)
+### `CoWorkInvite` — Videokonferenz-Einladungen (Jitsi) — **DEPRECATED**
+
+> **⚠️ DEPRECATED:** CoWork wurde abgeschaltet. Die Tabelle bleibt aus
+> Kompatibilitätsgründen (und für den Audit-Trail) bestehen, wird aber von
+> keiner Route mehr gelesen oder geschrieben. Ein Entfernen erfordert eine
+> eigene, geprüfte Migration.
 
 `id` (PK), `room_name` (NOT NULL), `tenant_slug` (NOT NULL), `inviter_user_id` (NOT NULL), `invitee_user_id` (NOT NULL), `status` ENUM('pending','accepted','declined','cancelled','expired') NOT NULL DEFAULT 'pending', `responded_date`, `expires_date`, `created_date`, `updated_date`.
 

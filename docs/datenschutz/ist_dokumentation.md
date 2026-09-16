@@ -186,7 +186,7 @@
 #### Weitere Master-Tabellen
 
 - `EmailVerification`: `user_id` (PB*), `token` (**Secret**), `type`, `status`, Zeiten. Quelle: System.
-- `CoWorkInvite` (Jitsi): `room_name` (kA), `inviter_user_id`/`invitee_user_id` (PB*), `status`, `expires_date`. Quelle: System/UI(Admin).
+- `CoWorkInvite` (Jitsi, **DEPRECATED** — CoWork abgeschaltet, Tabelle wird von keiner Route mehr gelesen): `room_name` (kA), `inviter_user_id`/`invitee_user_id` (PB*), `status`, `expires_date`. Quelle: System/UI(Admin).
 - `SystemLog` ⚠️: `message` (PB, kann Namen/Operationen enthalten), **`details` (PB — Audit-JSON mit geänderten/gelöschten Datensätzen inkl. aufgelöster Namen und E-Mail-Logs)**, `created_by` (PB, E-Mail). Quelle: System. **Wird nie bereinigt.**
 - `WishReminderAck`: `doctor_id` (PB*), `target_month` (PB), `token` (**Secret**).
 - `shared_shift_entry`: `employee_id` (PB*), `date` (PB), `note` (PB Freitext). `rotation_assignment`: `employee_id` (PB*), `date`, `note` (PB Freitext).
@@ -331,14 +331,14 @@ MySQL
 | **Tisoware** (INBOUND, READ ONLY) | keine (liest Abwesenheiten/Stammdaten aus Tisoware) | § 26 BDSG; ggf. Art. 9 Abs. 2 lit. b / § 22 BDSG (Krankheitsdaten) — Tisoware ist **Quelle**, kein Empfänger | TODO: prüfen (Krankenhaus-interne Systemintegration) | nein (lokal im Krankenhaus) |
 | **PPUGV/PPBV/Stammdaten** (INBOUND) | keine (liest Statistiken/Stammdaten) | § 26 BDSG; Stammdaten-Import personenbezogen, Statistiken aggregiert (kA) | TODO: prüfen (Krankenhaus-interne Systeme) | nein (lokal) |
 | **OpenHolidays API** (INBOUND) | nur Ländercode/Bundesland/Datumsbereich (keine PB) | Art. 6 Abs. 1 lit. f DSGVO (berechtigtes Interesse an Feiertags-/Ferienberechnung) | entfällt (keine personenbezogenen Daten übertragen) | nein |
-| **Jitsi/CoWork** (OUTBOUND, Video) | Name, E-Mail, JWT, Audio/Video/Screen; **Default öffentliches `meet.jit.si`** | TODO: prüfen (bei öffentlichem SaaS: Einwilligung Art. 6 Abs. 1 lit. a bzw. Art. 49 Ausnahme; empfohlen: **Self-Hosting**, dann § 26 BDSG) | ⚠️ **fehlt** (meet.jit.si SaaS) | **ja** ⚠️ (Default) |
+| ~~**Jitsi/CoWork** (OUTBOUND, Video)~~ | **entfernt** — CoWork wurde abgeschaltet (Widget nicht mehr gemountet, `/api/auth/cowork*` + `/api/auth/jitsi-token` → HTTP 410 Gone). Es werden keine Name/E-Mail/JWT/Audio/Video-Daten mehr an Dritte übertragen. Historisch: Name, E-Mail, JWT, Audio/Video/Screen an öffentliches `meet.jit.si` | entfällt (keine Übertragung mehr) | entfällt | nein |
 | **Certificate-LLM** (OpenAI-kompatibel, lokal) | OCR-Text von Zertifikaten (bis 6000 Zeichen, kann Name/DOB enthalten) | § 26 BDSG; bei gesundheitsbezogenen Zertifikaten Art. 9 Abs. 2 lit. b / § 22 BDSG; AVV nur wenn extern | TODO: prüfen (lokal = kein AVV nötig; extern = AVV + Art. 28) | nein (lokal, wenn `LLM_VISION_BASE_URL` lokal) |
 | **Ticket-System** (Bug/Feature) | Reporter-E-Mail, Name, User-ID, URL, Konsole-Logs, db_token-Präfix | TODO: prüfen (Support-Kommunikation, Art. 6 Abs. 1 lit. b/f) | TODO: prüfen | TODO: prüfen |
 | ~~LLM-AutoFill (OpenAI/Mistral)~~ | **entfernt** (Legacy-Cleanup) | – | – | – |
 | ~~Google Calendar~~ | **entfernt** (Platzhalter war ohne Funktion) | – | – | – |
 | Analytics/Tracking | **keine** gefunden (keine Sentry/Telemetry/gtag-Pakete) | – | – | – |
 
-> **Zusammenfassung (AVV-Status IST):** Es wurden **keine dokumentierten Auftragsverarbeitungsverträge** im Repo gefunden. Für **Brevo** (E-Mail) und **Jitsi/meet.jit.si** (Video) ist ein AVV nach Art. 28 DSGVO **erforderlich** (derzeit als fehlend zu bewerten). Tisoware/PPUGV/Stammdaten sind **Krankenhaus-interne Systeme** — hier ist zu klären, ob eine interne Vereinbarung/AVV vorliegt. Alle Angaben sind durch den/die Datenschutzbeauftragte zu verifizieren.
+> **Zusammenfassung (AVV-Status IST):** Es wurden **keine dokumentierten Auftragsverarbeitungsverträge** im Repo gefunden. Für **Brevo** (E-Mail) ist ein AVV nach Art. 28 DSGVO **erforderlich** (derzeit als fehlend zu bewerten). Für **Jitsi/CoWork** entfällt der AVV-Bedarf, da die Funktion **abgeschaltet** wurde (siehe Tabelle oben). Tisoware/PPUGV/Stammdaten sind **Krankenhaus-interne Systeme** — hier ist zu klären, ob eine interne Vereinbarung/AVV vorliegt. Alle Angaben sind durch den/die Datenschutzbeauftragte zu verifizieren.
 
 ---
 
@@ -409,8 +409,8 @@ MySQL
 
 | Datum | Frist |
 | --- | --- |
-| CoWork-Invite | 10 min (`COWORK_INVITE_EXPIRY_MINUTES`) |
-| Jitsi-JWT | 30 min |
+| ~~CoWork-Invite~~ | **entfällt** — CoWork abgeschaltet (`COWORK_INVITE_EXPIRY_MINUTES` wird nicht mehr ausgewertet) |
+| ~~Jitsi-JWT~~ | **entfällt** — CoWork abgeschaltet, es werden keine Jitsi-Tokens mehr ausgestellt |
 | Zertifikat-Reminder-Token | 14 Tage |
 | Wish-Reminder | stündlich (Dedupe) |
 | Tisoware-Import | täglich 01:30 |
@@ -464,7 +464,7 @@ MySQL
 3. **Keine Datenschutzerklärung / kein Impressum im Frontend (Art. 13, § 5 DDG)** — Pflichtinformationen fehlen auf der Login-Seite
 4. **PII in Logs** — req.body bei 404/dbProxy-Fehlern, Empfänger-E-Mails, Admin-E-Mails (Datenminimierung verletzt)
 5. **`PUBLIC_READ_TABLES`** — Qualifikations-/Zertifikatsdaten ohne Login lesbar (Art. 9-relevante Daten)
-6. **Jitsi-Default `meet.jit.si`** — Name/E-Mail/Audio/Video gehen an öffentliches SaaS (Drittland USA) ohne AVV
+6. ~~Jitsi-Default `meet.jit.si` — Name/E-Mail/Audio/Video gehen an öffentliches SaaS (Drittland USA) ohne AVV~~ — **erledigt** (2026-09): CoWork/Jitsi abgeschaltet, keine Übertragung an Dritte mehr. Rest-Risiko: Altbestand in `CoWorkInvite`
 7. **`central-employees` ohne feingranulare Permission** — jeder angemeldete Nutzer kann zentrale Mitarbeiterdaten abrufen
 8. **Kein Consent-Tracking** — keine Einwilligungs-Verwaltung
 9. ~~Hartcodiertes Default-Passwort `CuraFlow2026!` in Migrations-/Admin-Code~~ — **behoben** (2026-08-06): durch Pflicht-Env-Variable `CURAFLOW_MIGRATE_DEFAULT_PASSWORD` ersetzt (admin.ts Route, migrateUsers.js, runMigration.js + dist) — kein hartcodiertes Passwort mehr im Quellcode; Rest-Risiko: Konten in Produktion, die noch das alte Passwort nutzen, müssen individuell rotiert werden
@@ -478,7 +478,7 @@ MySQL
 15. `SystemLog` für alle authentifizierten Nutzer lesbar (via dbProxy)
 16. Keine Verschlüsselung at Rest für Applikationsdaten
 17. Temp-Passwörter im Klartext per E-Mail
-18. AV-Verträge für Brevo/Tisoware/Jitsi/Stammdaten offen
+18. AV-Verträge für Brevo/Tisoware/Stammdaten offen (Jitsi entfällt — CoWork abgeschaltet)
 19. `email_verified`-Spalte ohne Verifikations-Flow; `must_change_password` nicht erzwungen
 20. Login-/Zugriffsereignisse werden nicht auditiert
 
@@ -506,6 +506,6 @@ MySQL
 | Zeitkonto / Urlaubsanspruch | § 26 BDSG | Salden, Urlaubstage, Soll-Stunden | Lokale Server | keine definiert ⚠️ |
 | Benutzerverwaltung (Login) | § 26 BDSG / Vertrag | E-Mail, Passwort-Hash, Rolle, Login-Zeiten | Lokale Server | keine definiert ⚠️ |
 | Statistik (PPUGV/PPBV) | § 26 BDSG | aggregierte Stationskennzahlen (keine PB) | Lokale Server | keine definiert |
-| Videokonferenz (CoWork/Jitsi) | TODO (Einwilligung?) | Name, E-Mail, Audio/Video (transient) | **meet.jit.si (Default, Drittland)** ⚠️ | Sitzung transient |
+| ~~Videokonferenz (CoWork/Jitsi)~~ | **entfällt** — Verarbeitung abgeschaltet (2026-09) | – | – | – |
 | E-Mail-Benachrichtigungen | § 26 BDSG | E-Mail-Adresse, Name, Dienstplan-ICS | Brevo/SMTP | keine definiert ⚠️ |
 | Audit/Systemlog | § 26 BDSG | Änderungs-/Löschhistorie, Namen, E-Mails | Lokale Server | **keine (nie bereinigt)** ⚠️ |

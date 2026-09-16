@@ -79,6 +79,8 @@ export async function runMasterMigrations(dbPool: Pool): Promise<Array<{migratio
     const addedTotpSecret = await addColumnIfMissing('app_users', 'totp_secret', 'VARCHAR(512) DEFAULT NULL');
     const addedTotpEnabled = await addColumnIfMissing('app_users', 'totp_enabled', 'TINYINT(1) DEFAULT 0');
     const addedTotpConfirmed = await addColumnIfMissing('app_users', 'totp_confirmed_at', 'DATETIME DEFAULT NULL');
+    // Deprecated: legacy 2FA enrolment deadline from the removed grace-period
+    // rollout. Kept for existing databases; never read or written anymore.
     const addedSetupDue = await addColumnIfMissing('app_users', 'two_factor_setup_required_by', 'DATETIME DEFAULT NULL');
     return addedEnabled || addedTotpSecret || addedTotpEnabled || addedTotpConfirmed || addedSetupDue || SKIPPED;
   }, { duplicateCodes: ['ER_DUP_FIELDNAME'], duplicateReason: 'Spalten bereits vorhanden', skippedReason: 'Spalten bereits vorhanden' });
@@ -152,6 +154,9 @@ export async function runMasterMigrations(dbPool: Pool): Promise<Array<{migratio
     `);
   }, { duplicateCodes: ['ER_TABLE_EXISTS_ERROR'], duplicateReason: 'Tabelle bereits vorhanden' });
 
+  // @deprecated CoWork is retired. The migration stays registered so existing
+  // installations keep an unchanged, idempotent migration history; the table
+  // itself is no longer used by any route.
   await run('create_cowork_invite_table', async () => {
     await dbPool.execute(`
       CREATE TABLE IF NOT EXISTS CoWorkInvite (
@@ -1313,6 +1318,8 @@ export async function runMasterMigrations(dbPool: Pool): Promise<Array<{migratio
         can_manage_workplace_links: true,
         can_manage_shift_vacation: true,
         can_manage_system: true,
+        // @deprecated CoWork is retired; kept so legacy permission objects stay
+        // shape-compatible with `PERMISSION_KEYS`.
         can_manage_cowork: true,
       })]
     );

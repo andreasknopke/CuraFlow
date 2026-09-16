@@ -1,5 +1,16 @@
 # CoWork Runbook: Self-Hosted Jitsi auf Ubuntu
 
+> **⚠️ DEPRECATED — CoWork wurde abgeschaltet.**
+>
+> Es gibt keinen Jitsi-Server mehr und die Funktion wird nicht weitergeführt.
+> Das Frontend mountet das CoWork-Widget nicht mehr (`src/lib/coworkStatus.ts`,
+> `COWORK_ENABLED = false`) und alle Endpunkte unter `/api/auth/cowork*`
+> sowie `/api/auth/jitsi-token` antworten mit **HTTP 410 Gone**
+> (`server/utils/coworkDeprecated.ts`).
+>
+> Dieses Runbook wird nur noch als historische Referenz aufbewahrt. Es darf
+> nicht mehr zur Inbetriebnahme verwendet werden.
+
 Dieses Runbook beschreibt ein schlankes MVP-Setup für CoWork (Video-Kollaboration) mit eigener Jitsi-Instanz.
 
 ## Ziel

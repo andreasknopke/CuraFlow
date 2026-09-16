@@ -18,8 +18,15 @@ import {
   verifyLoginSecondFactor,
 } from '../utils/twoFactor.js';
 import { isTrustedNetworkRequest } from '../utils/trustedNetwork.js';
+import { coworkGone } from '../utils/coworkDeprecated.js';
 
 const router = express.Router();
+
+// ── Retired feature: CoWork / Jitsi ─────────────────────────────────────────
+// CoWork is switched off. This guard must stay registered before any handler
+// below so that every `/cowork*` and `/jitsi-token` request is terminated with
+// HTTP 410 Gone. See `utils/coworkDeprecated.ts`.
+router.use(['/cowork', '/jitsi-token'], coworkGone);
 
 type AuthRequest = Request & { user?: Record<string, unknown> };
 
@@ -29,12 +36,15 @@ const TOKEN_EXPIRY = '24h';
 // Short-lived token issued after a correct password when 2FA is pending. It is
 // NOT a session: it only unlocks the /2fa/verify-login endpoint.
 const TWO_FACTOR_TOKEN_EXPIRY = '5m';
+// @deprecated CoWork is retired — these Jitsi settings are only read by the
+// unreachable handlers kept as reference. Do not add new Jitsi configuration.
 const JITSI_JWT_APP_ID = process.env.JITSI_JWT_APP_ID;
 const JITSI_JWT_APP_SECRET = process.env.JITSI_JWT_APP_SECRET;
 const JITSI_JWT_AUDIENCE = process.env.JITSI_JWT_AUDIENCE || 'jitsi';
 const JITSI_JWT_SUB = process.env.JITSI_JWT_SUB;
 const parsedJitsiJwtExpirySeconds = parseInt(process.env.JITSI_JWT_EXPIRY_SECONDS || '1800', 10);
 const JITSI_JWT_EXPIRY_SECONDS = Math.max(Number.isFinite(parsedJitsiJwtExpirySeconds) ? parsedJitsiJwtExpirySeconds : 1800, 1800);
+// @deprecated CoWork is retired — see `router.use(['/cowork', '/jitsi-token'])` above.
 const COWORK_INVITE_EXPIRY_MINUTES = parseInt(process.env.COWORK_INVITE_EXPIRY_MINUTES || '10', 10);
 const COWORK_ONLINE_WINDOW_SECONDS = parseInt(process.env.COWORK_ONLINE_WINDOW_SECONDS || '120', 10);
 
@@ -109,6 +119,10 @@ function usersShareTenantAccess(firstAllowedTenants: unknown, secondAllowedTenan
   return first.tenantIds.some((tenantId) => second.tenantIds.includes(tenantId));
 }
 
+// ── DEPRECATED: CoWork / Jitsi helpers ──────────────────────────────────────
+// CoWork is retired. These helpers exist only for the unreachable handlers
+// below and for the legacy `CoWorkInvite` cleanup. Do not reuse them.
+
 function buildCoworkRoomName(tenantSlug: string): string {
   return `curaflow-support-${tenantSlug}-${crypto.randomUUID().slice(0, 8)}`;
 }
@@ -176,6 +190,7 @@ async function getCoworkAudienceUserIds({ allowedTenants, includeUserIds = [] }:
   return audience;
 }
 
+// @deprecated CoWork is retired. Kept only for the unreachable handlers below.
 async function broadcastCoworkUpdate({ type, actor = null, allowedTenants = null, includeUserIds = [], invite = null }: {
   type: string;
   actor?: Record<string, unknown> | null;
@@ -391,19 +406,12 @@ router.post('/login', async (req: Request, res: Response, next: NextFunction): P
       return;
     }
 
-    // 2FA not yet set up: allow login (grace period) but flag it so the UI can
-    // prompt enrolment. Stamp the due date once so the reminder is consistent.
-    // No prompt while a trusted-network bypass applies (2FA not needed there).
-    const twoFactorSetupRequired = !twoFactorStatus.enabled && !bypassTwoFactor;
-    if (twoFactorSetupRequired && !user.two_factor_setup_required_by) {
-      await db.execute(
-        'UPDATE app_users SET two_factor_setup_required_by = DATE_ADD(UTC_TIMESTAMP(), INTERVAL 14 DAY) WHERE id = ?',
-        [user.id]
-      );
-      user.two_factor_setup_required_by = new Date(Date.now() + 14 * 24 * 60 * 60 * 1000).toISOString();
-    }
-    
-    // Create JWT
+    // 2FA is voluntary: a user without 2FA logs in directly with the password.
+    // There is deliberately no enrolment deadline and no "setup required" flag —
+    // enabling 2FA is an opt-in action from the account menu.
+    //
+    // `app_users.two_factor_setup_required_by` is a legacy column from the
+    // removed grace-period rollout. It is no longer read or written.
     const token = createToken({
       sub: user.id,
       email: user.email,
@@ -415,8 +423,6 @@ router.post('/login', async (req: Request, res: Response, next: NextFunction): P
       token,
       user: sanitizeUser(user),
       must_change_password: !!user.must_change_password,
-      twoFactorSetupRequired,
-      twoFactorSetupDueBy: user.two_factor_setup_required_by ?? null,
     });
   } catch (error) {
     next(error);
@@ -1102,30 +1108,26 @@ router.get('/verify', (req: Request, res: Response): void => {
 router.post('/presence', authMiddleware, async (req: Request, res: Response, next: NextFunction): Promise<void> => {
   try {
     const authReq = req as AuthRequest;
+    // `last_seen_at` is still maintained for audit/session purposes. The former
+    // CoWork "presence-updated" broadcast was removed with the feature: it
+    // fanned one event out to every admin of the tenant on each heartbeat.
     await db.execute(
       'UPDATE app_users SET last_seen_at = NOW() WHERE id = ? AND is_active = 1',
       [authReq.user?.sub]
     );
-
-    const [rows] = await db.execute(
-      'SELECT id, email, role, allowed_tenants FROM app_users WHERE id = ? AND is_active = 1',
-      [authReq.user?.sub]
-    ) as [Record<string, unknown>[], unknown];
-
-    if (rows[0]?.role === 'admin') {
-      await broadcastCoworkUpdate({
-        type: 'presence-updated',
-        actor: rows[0],
-        allowedTenants: rows[0].allowed_tenants as string,
-        includeUserIds: [rows[0].id as string],
-      });
-    }
 
     res.json({ success: true, lastSeenAt: new Date().toISOString() });
   } catch (error) {
     next(error);
   }
 });
+
+// ── DEPRECATED: CoWork / Jitsi reference implementation ─────────────────────
+// Everything from here down to the end of `/cowork/session/:inviteId` is
+// unreachable — the guard registered at the top of this router answers every
+// `/cowork*` and `/jitsi-token` request with HTTP 410 Gone. The code is kept
+// solely as documentation of the retired flow and will be deleted together
+// with the `CoWorkInvite` table.
 
 router.get('/jitsi-token', authMiddleware, adminMiddleware, async (req: Request, res: Response, next: NextFunction): Promise<void> => {
   try {

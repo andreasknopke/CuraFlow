@@ -780,6 +780,8 @@ router.get('/migration-status', async (req: Request, res: Response, next: NextFu
       applied: emailVerificationTableExists
     });
 
+    // @deprecated CoWork is retired; the entry stays so the reported migration
+    // status matches the still-registered `create_cowork_invite_table`.
     let coworkInviteTableExists = false;
     try {
       const [tables] = await db.execute(`SHOW TABLES LIKE 'CoWorkInvite'`) as [RowDataPacket[], unknown];
@@ -789,7 +791,7 @@ router.get('/migration-status', async (req: Request, res: Response, next: NextFu
     }
     migrations.push({
       name: 'create_cowork_invite_table',
-      description: 'CoWork-Einladungen fuer Support-Sessions',
+      description: 'CoWork-Einladungen fuer Support-Sessions (abgeschaltet)',
       applied: coworkInviteTableExists
     });
     

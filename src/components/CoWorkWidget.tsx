@@ -1,3 +1,19 @@
+/**
+ * DEAD CODE — CoWork: temporary Jitsi Realtime Session
+ *
+ * @deprecated The Jitsi server is gone and CoWork will not be continued.
+ * The component is no longer mounted anywhere (neither in `Layout.tsx` nor in
+ * `MasterLayout.tsx`) and early-returns on `COWORK_ENABLED` below. All backend
+ * endpoints it used (`/api/auth/cowork/*`, `/api/auth/jitsi-token`) respond
+ * with HTTP 410 Gone.
+ *
+ * Keep this file as the reference implementation of the flow; delete it once
+ * the CoWorkInvite table has been dropped and the audit trail no longer needs
+ * the Jitsi room naming.
+ *
+ * @module CoWorkWidget
+ */
+
 import React, { useState, useCallback, useRef, useEffect } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { Video, VideoOff, X, Users, Loader2, PhoneCall, PhoneIncoming, PhoneOff, Maximize2, Minimize2, ChevronDown, ChevronUp } from 'lucide-react';
@@ -5,6 +21,7 @@ import { toast } from 'sonner';
 import { useAuth } from '@/components/AuthProvider';
 import { api } from '@/api/client';
 import { useMasterAuth } from '@/master/MasterAuthProvider';
+import { COWORK_ENABLED } from '@/lib/coworkStatus';
 
 // --- Jitsi types ---
 interface JitsiMeetExternalAPI {
@@ -176,7 +193,21 @@ function decodeJwtPayload(token: string): Record<string, unknown> | null {
   }
 }
 
+/**
+ * Retired feature guard.
+ *
+ * CoWork is switched off, so this wrapper renders nothing and — because it owns
+ * no hooks — the retired implementation below never mounts. That means no
+ * `coworkInvites`/`coworkContacts` requests and no Jitsi iframe are ever
+ * created, while the Rules of Hooks stay intact.
+ */
 export default function CoWorkWidget() {
+  if (!COWORK_ENABLED) return null;
+
+  return <CoWorkWidgetImpl />;
+}
+
+function CoWorkWidgetImpl() {
   const appAuth = useAuth();
   const masterAuth = useMasterAuth();
   const authState: CommonAuthState = (masterAuth as CommonAuthState)?.isAuthenticated ? (masterAuth as CommonAuthState) : (appAuth);

@@ -142,7 +142,7 @@ Berechtigungen können Administratoren granular zugewiesen werden:
 | `can_manage_workplace_links` | Arbeitsplatz-Verknüpfungen verwalten |
 | `can_manage_shift_vacation` | Schichturlaub verwalten |
 | `can_manage_system` | Systemverwaltung (z. B. Tisoware-Import) |
-| `can_manage_cowork` | CoWork-Videokonferenzen verwalten |
+| `can_manage_cowork` | **DEPRECATED** – CoWork wurde abgeschaltet; Key bleibt nur für Altbestände erhalten |
 | `can_approve_wishes` | Dienstwünsche genehmigen |
 | `can_send_schedule_emails` | Dienstplan per E-Mail versenden |
 | `can_assign_pool_shifts` | Springerpool-Dienste zuweisen |
@@ -198,7 +198,7 @@ Die Anwendung wird über Umgebungsvariablen konfiguriert.
 | --- | --- |
 | `ENCRYPTION_KEY` | Schlüssel für die Verschlüsselung von Mandanten-Datenbankzugangsdaten |
 | `SMTP_HOST` / `SMTP_PORT` / `SMTP_USER` / `SMTP_PASS` | Konfiguration für E-Mail-Versand (Verifizierung, Benachrichtigungen) |
-| `VITE_JITSI_BASE_URL` | Basis-URL für CoWork-Videokonferenzen (Standard: `https://meet.jit.si`) |
+| `VITE_JITSI_BASE_URL` | **DEPRECATED** – CoWork wurde abgeschaltet; wird nicht mehr ausgewertet |
 | `TISOWARE_AUTO_IMPORT` | Nächtlichen Tisoware-Automatik-Import deaktivieren (`false`; Standard: aktiv) |
 | `CURAFLOW_MIGRATE_DEFAULT_PASSWORD` | Pflicht-Variable für Benutzer-Migrationen (mindestens 12 Zeichen) |
 
@@ -216,7 +216,7 @@ Alle Funktionen sind über eine dokumentierte REST-API erreichbar. Die API verwe
 | Urlaub & Abwesenheiten | `/api/vacation/*` · `/api/absence-requests/*` | Urlaubsübersicht, Anträge |
 | Stammdaten (Master) | `/api/master/employees` · `/api/master/tisoware/*` | Zentrale Mitarbeiterverwaltung, Tisoware-Import |
 | Zertifikate | `/api/certificates/*` | Qualifikations-Zertifikate prüfen/hochladen |
-| CoWork | `/api/auth/cowork/*` · `/api/auth/jitsi-token` | Videokonferenz-Einladungen und -Sessions |
+| CoWork (abgeschaltet) | `/api/auth/cowork/*` · `/api/auth/jitsi-token` | **DEPRECATED** – antwortet mit `410 Gone` |
 | Admin | `/api/admin/*` | Benutzerverwaltung, Systemlog, Datenbank-Wartung |
 | Feiertage | `/api/holidays/*` | Feiertags- und Ferienberechnung |
 | Generischer CRUD | `/api/db/*` | Tabellenzugriff für weitere Ressourcen |

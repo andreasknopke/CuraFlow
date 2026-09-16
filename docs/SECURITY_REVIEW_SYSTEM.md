@@ -453,7 +453,7 @@ A single remediation posture covers all three: at every enforcement boundary, re
 
 These defensive measures are present and active in the codebase (not numbered findings, but verified baseline controls):
 
-- ✅ **Rate limiting** — `server/index.js:486–517`: general API limiter (800/min), stricter `authLimiter` (30/15min, `skipSuccessfulRequests`), plus an `internalAuthLimiter` for high-frequency `/me`/`/presence`/`/jitsi-token`/`/cowork` routes.
+- ✅ **Rate limiting** — `server/index.ts`: general API limiter (800/min), stricter `authLimiter` (30/15min, `skipSuccessfulRequests`), plus an `internalAuthLimiter` for high-frequency `/me`/`/presence` routes. The `/jitsi-token` and `/cowork` exemptions remain in place but are moot: CoWork is retired and those endpoints answer `410 Gone` (`server/utils/coworkDeprecated.ts`).
 - ✅ **Password hashing** — `server/routes/auth.js`: `bcryptjs` with cost factor 12 on both registration and password-change paths.
 - ✅ **Response sanitization** — `sanitizeUser` in `auth.js:217` strips `password_hash`/sensitive fields before returning user objects to the client.
 - ✅ **Admin API protection** — `adminMiddleware` + `requirePermission(key)` enforce per-request permission checks against DB-loaded `app_users.permissions` (see the separate permission-model review for enforcement-site caveats).

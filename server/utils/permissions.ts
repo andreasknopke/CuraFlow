@@ -28,6 +28,8 @@ export const PERMISSION_KEYS = [
   'can_manage_workplace_links',
   'can_manage_shift_vacation',
   'can_manage_system',
+  // @deprecated CoWork is retired. The key stays listed so stored
+  // `app_users.permissions` objects keep validating; no route reads it anymore.
   'can_manage_cowork',
   'can_approve_wishes',
   'can_send_schedule_emails',

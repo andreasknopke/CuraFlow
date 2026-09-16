@@ -36,7 +36,6 @@ import ForcePasswordChangeDialog from '@/components/auth/ForcePasswordChangeDial
 import { generateThemeCss } from '@/components/themeConfig';
 import ThemeSelector from '@/components/ThemeSelector';
 import { useSectionConfig } from '@/components/settings/SectionConfigDialog';
-import CoWorkWidget from '@/components/CoWorkWidget';
 import TicketDialog from '@/components/TicketDialog';
 
 // ─── LayoutContent ───────────────────────────────────────────────────────────
@@ -444,7 +443,6 @@ function LayoutContent({ children }: { children: React.ReactNode }) {
         />
       )}
       <ThemeSelector open={isThemeOpen} onOpenChange={setIsThemeOpen} />
-      <CoWorkWidget />
       <TicketDialog
         open={isTicketDialogOpen}
         onOpenChange={setIsTicketDialogOpen}

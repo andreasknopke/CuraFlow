@@ -67,7 +67,8 @@ function describeRealtimeConnection(streamUrl: string | null): { streamPath: str
   }
 }
 
-const COWORK_QUERY_KEYS = [['coworkInvites'], ['coworkContacts']];
+// CoWork is retired: the server no longer emits `cowork-update` events, so
+// the listener intentionally has no handler for them anymore.
 
 // Springerpool-Rotationen: invalidate visible-rotations + demands when a ward
 // registers demand. The pool planner sees the new demand in near-realtime.
@@ -178,19 +179,6 @@ export default function PlanUpdateListener({ isAuthenticated: isAuthenticatedPro
       }
     };
 
-    const handleCoworkUpdate = (event: MessageEvent) => {
-      try {
-        const payload = JSON.parse(event.data);
-
-        console.info('[PlanUpdateListener] CoWork-Push-Event empfangen', payload);
-        for (const queryKey of COWORK_QUERY_KEYS) {
-          queryClient.invalidateQueries({ queryKey });
-        }
-      } catch (error) {
-        console.warn('[PlanUpdateListener] Konnte CoWork-Event nicht verarbeiten:', error);
-      }
-    };
-
     const handleRotationDemand = (event: MessageEvent) => {
       try {
         const payload = JSON.parse(event.data);
@@ -217,7 +205,6 @@ export default function PlanUpdateListener({ isAuthenticated: isAuthenticatedPro
     };
 
     eventSource.addEventListener('plan-update', handlePlanUpdate);
-    eventSource.addEventListener('cowork-update', handleCoworkUpdate);
     eventSource.addEventListener('rotation-demand', handleRotationDemand);
     eventSource.addEventListener('connected', () => {
       console.info('[PlanUpdateListener] Realtime-Verbindung aktiv');
@@ -229,7 +216,6 @@ export default function PlanUpdateListener({ isAuthenticated: isAuthenticatedPro
     return () => {
       console.info('[PlanUpdateListener] Realtime-Verbindung wird beendet');
       eventSource.removeEventListener('plan-update', handlePlanUpdate);
-      eventSource.removeEventListener('cowork-update', handleCoworkUpdate);
       eventSource.removeEventListener('rotation-demand', handleRotationDemand);
       eventSource.close();
       if (flushTimerRef.current) {

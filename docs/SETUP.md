@@ -127,7 +127,7 @@ cp .env.example .env.local  # Falls vorhanden
 
 ```env
 VITE_API_URL=http://localhost:3000
-VITE_JITSI_BASE_URL=https://meet.jit.si
+# VITE_JITSI_BASE_URL ist DEPRECATED (CoWork abgeschaltet) und wird nicht mehr ausgewertet.
 ```
 
 ### Frontend starten
@@ -206,9 +206,9 @@ Nach dem Start:
 | `PORT` | ☐ | Server-Port (Standard: `3000`) |
 | `NODE_ENV` | ☐ | `development` oder `production` |
 | `VITE_API_URL` | ✅ (FE) | URL des Backends (für Frontend-Build) |
-| `VITE_JITSI_BASE_URL` | ☐ (FE) | Basis-URL für CoWork (Jitsi), z.B. `https://meet.jit.si` oder `https://jitsi.eure-domain.tld` |
-| `COWORK_INVITE_EXPIRY_MINUTES` | ☐ | Gültigkeit einer CoWork-Einladung in Minuten (Standard: `10`) |
-| `COWORK_ONLINE_WINDOW_SECONDS` | ☐ | Ab wann ein Benutzer in CoWork als offline gilt (Standard: `120`) |
+| `VITE_JITSI_BASE_URL` | ☐ (FE) | **DEPRECATED** – CoWork wurde abgeschaltet; wird nicht mehr ausgewertet |
+| `COWORK_INVITE_EXPIRY_MINUTES` | ☐ | **DEPRECATED** – CoWork wurde abgeschaltet |
+| `COWORK_ONLINE_WINDOW_SECONDS` | ☐ | **DEPRECATED** – CoWork wurde abgeschaltet |
 | `SMTP_HOST` | ☐ | SMTP-Server für E-Mails |
 | `SMTP_PORT` | ☐ | SMTP-Port |
 | `SMTP_USER` | ☐ | SMTP-Benutzername |
@@ -222,30 +222,22 @@ Nach dem Start:
 
 ---
 
-## CoWork (Jitsi) – kostenloses MVP
+## CoWork (Jitsi) – ABGESCHALTET
 
-Standardmäßig nutzt CuraFlow `https://meet.jit.si`. Das ist kostenlos, aber ohne SLA/Verfügbarkeitsgarantie.
+> **⚠️ DEPRECATED:** CoWork ist deaktiviert und wird nicht weitergeführt. Es
+> gibt keinen Jitsi-Server mehr. Dieser Abschnitt bleibt nur als historische
+> Referenz erhalten.
+>
+> - Frontend: Das Widget wird nicht mehr gemountet; `src/lib/coworkStatus.ts`
+>   schaltet es zusätzlich hart ab (`COWORK_ENABLED = false`).
+> - Backend: `/api/auth/cowork/*` und `/api/auth/jitsi-token` antworten mit
+>   **HTTP 410 Gone** (`server/utils/coworkDeprecated.ts`).
+> - Die Umgebungsvariablen `VITE_JITSI_BASE_URL`, `COWORK_*` sowie
+>   `JITSI_JWT_*` werden nicht mehr benötigt und können entfernt werden.
+> - Die Tabelle `CoWorkInvite` bleibt aus Kompatibilitätsgründen bestehen und
+>   wird von keiner Route mehr gelesen.
 
-Für die spätere Produktiv-Installation mit eigener Instanz siehe Runbook: `docs/COWORK_JITSI_RUNBOOK.md`.
-
-Für produktive Nutzung ohne JaaS-Demo-Limits:
-
-1. Eigene Jitsi-Instanz bereitstellen (z.B. auf Ubuntu-VM, eigene Subdomain mit TLS)
-2. Frontend-Variable setzen:
-
-```env
-VITE_JITSI_BASE_URL=https://jitsi.eure-domain.tld
-```
-
-3. Frontend neu bauen/deployen (`npm run build`)
-
-Hinweis: `VITE_JITSI_BASE_URL` ohne Slash am Ende angeben (ein trailing Slash wird zur Laufzeit automatisch entfernt).
-
-Mit dem aktuellen CoWork-MVP gilt zusaetzlich:
-
-1. Nach Backend-Deployment Server einmal neu starten oder im Adminbereich die Migrationen ausfuehren.
-2. Admins koennen im CoWork-Widget online Admins direkt einladen.
-3. Eingeladene Admins sehen die Einladung in CuraFlow automatisch und treten ohne Link-Kopieren bei.
+Historischer Stand: CuraFlow nutzte standardmäßig `https://meet.jit.si` (kostenlos, ohne SLA). Für eine eigene Instanz existierte das Runbook `docs/COWORK_JITSI_RUNBOOK.md` (ebenfalls deprecated).
 
 ---
 
