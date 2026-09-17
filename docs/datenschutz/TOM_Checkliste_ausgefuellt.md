@@ -77,7 +77,7 @@
 | Verwaltung der Rechte durch System-Administrator | ✅ | Admin-Bereich, `requirePermission` |
 | Anzahl der Administratoren auf das Notwendigste reduziert | ⚠️ | Super-Admin-Kreis via `SUPER_ADMINS_EMAILS` begrenzt; normale Admins über Rollenzuweisung |
 | Gesicherte Nutzung von USB-Schnittstellen | ➖ | Web-App, kein USB-Zugriff |
-| Automatische Sperrung des Arbeitsplatzes | ⚠️ | JWT 24 h; **keine** Inaktivitäts-Sperre |
+| Automatische Sperrung des Arbeitsplatzes | ✅ | Auto-Logoff nach Inaktivität (`useIdleTimeout`, Default 15 min, konfigurierbar via `VITE_IDLE_TIMEOUT_MINUTES`) |
 | Protokollierung von Zugriffen (Eingabe, Änderung, Löschung) | ✅ | SystemLog P1–P6 (Login, Berechtigungen, Löschung, Export, Plan, Admin). ⚠️ Schicht-Änderungen (Drag&Drop) werden nicht protokolliert |
 | Protokolle werden ausgewertet, zeitlicher Abstand | ⚠️ | Auswertung manuell über Log-Fenster; **kein** definierter Prüf-Rhythmus |
 | Akten-/Datenträgervernichter (DIN 66399) | ➖ | Keine physischen Datenträger |

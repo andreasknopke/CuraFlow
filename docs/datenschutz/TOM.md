@@ -28,6 +28,7 @@
 | Zwei-Faktor-Authentifizierung (TOTP + E-Mail-Fallback) | ⚠️ | `utils/twoFactor.ts` — **freiwillig** (Opt-in), Admins können über das vertrauenswürdige Netz umgangen werden, `isTrustedNetworkRequest` |
 | Rate-Limiting gegen Brute-Force | ✅ | `server/index.ts`: Login 30 Versuche/15 min, general 800/min, internal 1200/min |
 | Super-Admin-Allowlist über `SUPER_ADMINS_EMAILS` | ✅ | `utils/permissions.ts` (`isSuperAdmin`) |
+| Auto-Logoff bei Inaktivität | ✅ | `src/hooks/useIdleTimeout.ts` (Default 15 min, `VITE_IDLE_TIMEOUT_MINUTES`) |
 | Kein Account-Lockout (nur IP-Rate-Limit) | ⚠️ | `ist_dokumentation.md` 5.3 |
 
 ---
