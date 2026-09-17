@@ -1,5 +1,5 @@
 import { useState, useEffect, useMemo } from 'react';
-import { useLocation, useNavigate } from 'react-router-dom';
+import { useLocation, useNavigate, Link } from 'react-router-dom';
 import { createPageUrl } from '@/utils';
 import { useAuth } from '@/components/AuthProvider';
 import EnvironmentMigrationNotice from '@/components/EnvironmentMigrationNotice';
@@ -221,6 +221,16 @@ export default function AuthLoginPage() {
                     )}
                 </CardContent>
             </Card>
+
+            <div className="mt-6 flex items-center justify-center gap-4 text-sm text-slate-500">
+                <Link to="/impressum" className="hover:text-slate-700 hover:underline">
+                    Impressum
+                </Link>
+                <span aria-hidden="true">·</span>
+                <Link to="/datenschutz" className="hover:text-slate-700 hover:underline">
+                    Datenschutz
+                </Link>
+            </div>
 
             {/* Mandanten-Auswahl Dialog */}
             <TenantSelectionDialog

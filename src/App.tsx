@@ -18,6 +18,8 @@ import { AuthProvider, useAuth } from '@/components/AuthProvider';
 import PlanUpdateListener from '@/components/PlanUpdateListener';
 import ErrorBoundary from '@/components/ErrorBoundary';
 import CertificateUploadPage from '@/pages/CertificateUpload';
+import ImprintPage from '@/pages/Imprint';
+import PrivacyPage from '@/pages/Privacy';
 import React from 'react';
 
 import type { ComponentType } from 'react';
@@ -70,6 +72,9 @@ const AuthenticatedApp: React.FC = () => {
       ))}
       {/* Certificate upload does not use the layout wrapper */}
       <Route path="/upload/:token" element={<CertificateUploadPage />} />
+      {/* Public legal pages — no layout wrapper, so they render without login */}
+      <Route path="/impressum" element={<ImprintPage />} />
+      <Route path="/datenschutz" element={<PrivacyPage />} />
       <Route path="*" element={<PageNotFound />} />
     </Routes>
   );
