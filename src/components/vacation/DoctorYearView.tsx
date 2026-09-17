@@ -12,7 +12,7 @@ import { Collapsible, CollapsibleTrigger, CollapsibleContent } from '@/component
 import { DEFAULT_COLORS } from '@/components/settings/ColorSettingsDialog';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription, DialogFooter } from "@/components/ui/dialog";
 import { getContractTooltipLabel, isDateWithinContract, type ContractInfo } from '@/components/training/trainingContractUtils';
-import { computeVacationBalance } from './vacationBalance';
+import { computeVacationBalance, parseAnnualVacationDays } from './vacationBalance';
 import { getTisowareDescription } from '@/utils/tisowareNote';
 import type { Doctor, ShiftEntry, ColorSetting } from '@/types';
 
@@ -269,6 +269,7 @@ export default function DoctorYearView({
     absences?: ShiftEntry[];
     employee_id?: string | null;
     vacation_days_annual?: number | null;
+    shift_vacation_dates?: string[];
   }>({
     queryKey: ['central-absences', year, doctor?.id],
     queryFn: async () => {
@@ -299,44 +300,6 @@ export default function DoctorYearView({
     return set;
   }, [year, isPublicHoliday]);
 
-  // Live vacation balance for the year. Combines two sources:
-  //   1. The `shifts` prop (tenant ShiftEntry — local rows that haven't
-  //      been migrated to the central table yet, plus any non-absence
-  //      context the caller already passes).
-  //   2. The central absences fetched above, which are authoritative for
-  //      doctors that have been linked + migrated.
-  // Dedup is by `date` — a date that exists in both sources counts once.
-  const vacationBalance = useMemo((): VacationBalance | null => {
-    if (!doctor) return null;
-
-    const localShifts = (shifts || []).filter(
-      (s) => s.doctor_id === doctor.id || !s.doctor_id
-    );
-    const localDates = new Set(localShifts.map((s) => s.date));
-
-    const centralShifts = (centralAbsencePayload?.absences || []).filter(
-      (a) => !localDates.has(a.date) // dedup against local
-    );
-
-    // For linked employees, prefer the central vacation_days_annual over the
-    // tenant-local Doctor.vacation_days so the display always reflects the
-    // master frontend (e.g. changed via PayScaleTariff apply-defaults).
-    const annualVacationDays =
-      centralAbsencePayload?.employee_id
-        ? (centralAbsencePayload.vacation_days_annual ?? doctor.vacation_days)
-        : doctor.vacation_days;
-
-    return computeVacationBalance({
-      shifts: [...localShifts, ...centralShifts],
-      year,
-      annualVacationDays,
-      publicHolidayDates,
-      // Mirrors the calendar display: past/today dates count only when the
-      // absence is Tisoware-confirmed ([TISO: marker in the note).
-      tisowareConfirmedOnly: true,
-    });
-  }, [doctor, shifts, centralAbsencePayload, year, publicHolidayDates]);
-
   // Year-specific shift-/Sonderurlaubs-Anspruch for this doctor. Stored
   // centrally in EmployeeVacationYear; default 0 (most years carry none).
   // Only available for doctors that are linked to a central Employee,
@@ -360,26 +323,76 @@ export default function DoctorYearView({
     retry: 0,
   });
 
-  // Live shift-vacation balance. Same merge logic as `vacationBalance`
-  // but scoped to position 'Schichturlaub' and the year-specific entitlement.
-  const shiftVacationBalance = useMemo((): VacationBalance | null => {
-    if (!doctor) return null;
+  // Dates marked as Schichturlaub (ShiftVacationDay side table). The absence
+  // rows themselves are always 'Urlaub' — this set carries the Schichturlaub
+  // distinction for the planner. Legacy rows still stored with
+  // position='Schichturlaub' are folded in so nothing disappears until they
+  // are re-marked manually.
+  const shiftVacationDates = useMemo(() => {
+    const set = new Set<string>();
+    for (const d of (centralAbsencePayload?.shift_vacation_dates || [])) set.add(d);
+    for (const s of (shifts || [])) {
+      if (s.position === 'Schichturlaub') set.add(s.date);
+    }
+    return set;
+  }, [centralAbsencePayload, shifts]);
+
+  // Absence rows for the year, merged from the local ShiftEntry rows and the
+  // central rows (dedup by date). Legacy 'Schichturlaub' positions are folded
+  // to 'Urlaub' — the Schichturlaub distinction lives in `shiftVacationDates`.
+  const mergedAbsences = useMemo(() => {
     const localShifts = (shifts || []).filter(
-      (s) => s.doctor_id === doctor.id || !s.doctor_id
+      (s) => s.doctor_id === doctor?.id || !s.doctor_id
     );
     const localDates = new Set(localShifts.map((s) => s.date));
     const centralShifts = (centralAbsencePayload?.absences || []).filter(
-      (a) => !localDates.has(a.date)
+      (a) => !localDates.has(a.date) // dedup against local
     );
+    return [...localShifts, ...centralShifts].map((s) =>
+      s.position === 'Schichturlaub' ? { ...s, position: 'Urlaub' } : s
+    );
+  }, [doctor, shifts, centralAbsencePayload]);
+
+  // Live vacation balance for the year. Schichturlaub (Zusatzurlaub) adds to
+  // the regular entitlement, so `total` = annual vacation + Schichturlaub days.
+  const vacationBalance = useMemo((): VacationBalance | null => {
+    if (!doctor) return null;
+
+    // For linked employees, prefer the central vacation_days_annual over the
+    // tenant-local Doctor.vacation_days so the display always reflects the
+    // master frontend (e.g. changed via PayScaleTariff apply-defaults).
+    const annualVacationDays =
+      centralAbsencePayload?.employee_id
+        ? (centralAbsencePayload.vacation_days_annual ?? doctor.vacation_days)
+        : doctor.vacation_days;
+
+    const shiftDays = shiftEntitlement?.shift_vacation_days ?? 0;
+
     return computeVacationBalance({
-      shifts: [...localShifts, ...centralShifts],
+      shifts: mergedAbsences,
       year,
-      position: 'Schichturlaub',
+      annualVacationDays: parseAnnualVacationDays(annualVacationDays) + shiftDays,
+      publicHolidayDates,
+      // Mirrors the calendar display: past dates count only when the absence
+      // is Tisoware-confirmed ([TISO: marker in the note). The current day is
+      // treated like a future day.
+      tisowareConfirmedOnly: true,
+    });
+  }, [doctor, mergedAbsences, centralAbsencePayload, year, shiftEntitlement, publicHolidayDates]);
+
+  // Live Schichturlaub balance: only the days marked in the side table, against
+  // the year-specific EmployeeVacationYear.shift_vacation_days entitlement.
+  const shiftVacationBalance = useMemo((): VacationBalance | null => {
+    if (!doctor) return null;
+    const taggedShifts = mergedAbsences.filter((s) => shiftVacationDates.has(s.date));
+    return computeVacationBalance({
+      shifts: taggedShifts,
+      year,
       annualVacationDays: shiftEntitlement?.shift_vacation_days ?? 0,
       publicHolidayDates,
       tisowareConfirmedOnly: true,
     });
-  }, [doctor, shifts, centralAbsencePayload, year, shiftEntitlement, publicHolidayDates]);
+  }, [doctor, mergedAbsences, shiftVacationDates, year, shiftEntitlement, publicHolidayDates]);
 
   // --- Shift-/Sonderurlaub editing + carry-over ---
   // We keep a local draft for the number input so the field stays
@@ -479,9 +492,15 @@ export default function DoctorYearView({
     const today = startOfDay(new Date());
     if (date < today) {
       const hasTiso = Boolean(shift.note && shift.note.includes('[TISO:'));
-      return hasTiso ? shift.position : null;
+      if (!hasTiso) return null;
     }
-    return shift.position;
+    // Schichturlaub is a marking on a Urlaub day (ShiftVacationDay table):
+    // display it distinctly in the planner, but the stored absence stays
+    // 'Urlaub'. Legacy position='Schichturlaub' rows render as plain Urlaub
+    // when they carry no marking.
+    const isVacation = shift.position === 'Urlaub' || shift.position === 'Schichturlaub';
+    if (isVacation && shiftVacationDates.has(dateStr)) return 'Schichturlaub';
+    return shift.position === 'Schichturlaub' ? 'Urlaub' : shift.position;
   };
 
   // Tisoware cross-check: the Tisoware import writes a "[TISO:...]" marker into

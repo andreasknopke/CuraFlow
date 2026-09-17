@@ -114,6 +114,74 @@ function isCountableDay(dateStr: string, holidaySet: Set<string>): boolean {
   return true;
 }
 
+// ─── ShiftVacationDay (Markierung einzelner Urlaubstage) ────────────────────
+//
+// Schichturlaub ist KEINE eigene Abwesenheit, sondern eine Markierung auf
+// einem normalen Urlaubstag (siehe Migration 029). Diese Helfer pflegen die
+// Zusatztabelle; die Abwesenheit selbst bleibt in CentralAbsenceEntry /
+// ShiftEntry immer 'Urlaub', sodass die Tisoware-Synchronisation sie nie
+// faelschlich zuruecksetzt.
+
+/**
+ * All dates (yyyy-MM-dd) of `year` marked as Schichturlaub for the employee.
+ * Missing table → empty list (migration not applied yet).
+ */
+export async function listShiftVacationDays(
+  masterDb: Pool,
+  employeeId: string | null | undefined,
+  year: number
+): Promise<string[]> {
+  if (!employeeId || !Number.isFinite(year)) return [];
+  try {
+    const [rows] = await masterDb.execute<CentralAbsenceRow[]>(
+      `SELECT date FROM ShiftVacationDay
+        WHERE employee_id = ? AND YEAR(date) = ?
+        ORDER BY date ASC`,
+      [employeeId, year]
+    );
+    return rows.map((r) => (r.date instanceof Date ? formatYmd(r.date) : String(r.date).slice(0, 10)));
+  } catch (e) {
+    if (!isMissingTableError(e)) {
+      console.warn(`[shiftVacationEntitlement] list days failed for ${employeeId}/${year}: ${getErrorMessage(e)}`);
+    }
+    return [];
+  }
+}
+
+/**
+ * Mark a single day as Schichturlaub (idempotent). The caller is
+ * responsible for ensuring the day is actually a Urlaub absence.
+ */
+export async function setShiftVacationDay(
+  masterDb: Pool,
+  employeeId: string,
+  date: string | Date,
+  options: { note?: string | null; createdBy?: string | null } = {}
+): Promise<void> {
+  const dateStr = toDateString(date);
+  if (!employeeId || !dateStr) throw new Error('employeeId und date sind erforderlich.');
+  await masterDb.execute(
+    `INSERT INTO ShiftVacationDay (employee_id, date, note, created_by)
+     VALUES (?, ?, ?, ?)
+     ON DUPLICATE KEY UPDATE note = VALUES(note), updated_date = CURRENT_TIMESTAMP`,
+    [employeeId, dateStr, options.note ?? null, options.createdBy ?? null]
+  );
+}
+
+/** Remove the Schichturlaub marking of a single day (idempotent). */
+export async function removeShiftVacationDay(
+  masterDb: Pool,
+  employeeId: string,
+  date: string | Date
+): Promise<void> {
+  const dateStr = toDateString(date);
+  if (!employeeId || !dateStr) return;
+  await masterDb.execute(
+    'DELETE FROM ShiftVacationDay WHERE employee_id = ? AND date = ?',
+    [employeeId, dateStr]
+  );
+}
+
 /**
  * Read the year-specific row for a central employee. Always returns a
  * well-shaped object; missing rows resolve to the `0` default.
@@ -321,15 +389,10 @@ export async function computeShiftVacationRemaining(
   let taken = 0;
   let planned = 0;
   try {
-    const [rows] = await masterDb.execute<CentralAbsenceRow[]>(
-      `SELECT date FROM CentralAbsenceEntry
-        WHERE employee_id = ?
-          AND YEAR(date) = ?
-          AND position = 'Schichturlaub'`,
-      [employeeId, year]
-    );
-    for (const r of rows) {
-      const dateStr = r.date instanceof Date ? formatYmd(r.date) : String(r.date).slice(0, 10);
+    // Schichturlaub days live in the ShiftVacationDay side table; the
+    // absence itself stays 'Urlaub' so the Tisoware sync never rewrites it.
+    const dates = await listShiftVacationDays(masterDb, employeeId, year);
+    for (const dateStr of dates) {
       if (!isCountableDay(dateStr, holidaySet)) continue;
       if (dateStr <= today) taken += 1;
       else planned += 1;

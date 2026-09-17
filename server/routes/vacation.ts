@@ -37,6 +37,9 @@ import {
   getShiftVacationEntitlement,
   setShiftVacationEntitlement,
   carryOverShiftVacation,
+  listShiftVacationDays,
+  setShiftVacationDay,
+  removeShiftVacationDay,
 } from '../utils/shiftVacationEntitlement.js';
 import {
   refreshTenantTisowareAbsences,
@@ -86,7 +89,7 @@ router.get('/central-absences', async (req: Request, res: Response, next: NextFu
       return;
     }
 
-    const { employee_id, absences, vacation_days_annual } = await fetchCentralAbsencesForDoctor({
+    const { employee_id, absences, vacation_days_annual, shift_vacation_dates } = await fetchCentralAbsencesForDoctor({
       db,
       tenantId,
       doctorId: String(doctorId),
@@ -99,6 +102,7 @@ router.get('/central-absences', async (req: Request, res: Response, next: NextFu
       employee_id,
       absences,
       vacation_days_annual,
+      shift_vacation_dates,
     });
     return;
   } catch (error) {
@@ -326,6 +330,99 @@ router.post('/shift-entitlement/carry-over', requirePermission('can_manage_shift
     return;
   } catch (error) {
     console.error('[vacation] shift-entitlement carry-over failed', {
+      message: (error as Error).message,
+      code: (error as { code?: string }).code,
+    });
+    return next(error);
+  }
+});
+
+const ISO_DATE_RE = /^\d{4}-\d{2}-\d{2}$/;
+
+/**
+ * POST /api/vacation/shift-days
+ *   body: { doctorId, date }   (date = yyyy-MM-dd)
+ *
+ * Marks a single Urlaub day as Schichturlaub in the `ShiftVacationDay` side
+ * table. The absence itself is NOT touched — it stays 'Urlaub', so the
+ * Tisoware sync keeps transferring it (Tisoware has no Schichturlaub code).
+ * Only the Abwesenheiten planner differentiates the day. Idempotent.
+ */
+router.post('/shift-days', requirePermission('can_manage_shift_vacation'), async (req: Request, res: Response, next: NextFunction): Promise<void> => {
+  try {
+    const { doctorId, date } = req.body as Record<string, unknown>;
+    if (doctorId == null || doctorId === '') {
+      res.status(400).json({ error: 'Body-Feld "doctorId" ist erforderlich.' });
+      return;
+    }
+    if (typeof date !== 'string' || !ISO_DATE_RE.test(date)) {
+      res.status(422).json({ error: 'Body-Feld "date" muss das Format yyyy-MM-dd haben.' });
+      return;
+    }
+
+    const tenantId = await resolveTenantIdFromToken(db, (req.headers['x-db-token'] as string | undefined));
+    if (!tenantId) {
+      res.status(400).json({ error: 'Mandanten-Token fehlt.' });
+      return;
+    }
+    const employeeId = await resolveEmployeeIdForDoctor(tenantId, doctorId);
+    if (!employeeId) {
+      res.status(404).json({ error: 'Mitarbeiter ist nicht zentral verknüpft. Schichturlaub kann nur für verknüpfte Mitarbeiter gepflegt werden.' });
+      return;
+    }
+
+    const extReq = req as ExtendedRequest;
+    await setShiftVacationDay(db, employeeId, date, { createdBy: String(extReq.user?.sub || '') });
+    const days = await listShiftVacationDays(db, employeeId, Number(date.slice(0, 4)));
+
+    res.json({ employee_id: employeeId, date, shift_vacation_dates: days });
+    return;
+  } catch (error) {
+    console.error('[vacation] shift-days POST failed', {
+      message: (error as Error).message,
+      code: (error as { code?: string }).code,
+    });
+    return next(error);
+  }
+});
+
+/**
+ * DELETE /api/vacation/shift-days
+ *   body: { doctorId, date }
+ *
+ * Removes the Schichturlaub marking of a single day (the Urlaub absence
+ * stays). Idempotent.
+ */
+router.delete('/shift-days', requirePermission('can_manage_shift_vacation'), async (req: Request, res: Response, next: NextFunction): Promise<void> => {
+  try {
+    const { doctorId, date } = req.body as Record<string, unknown>;
+    if (doctorId == null || doctorId === '') {
+      res.status(400).json({ error: 'Body-Feld "doctorId" ist erforderlich.' });
+      return;
+    }
+    if (typeof date !== 'string' || !ISO_DATE_RE.test(date)) {
+      res.status(422).json({ error: 'Body-Feld "date" muss das Format yyyy-MM-dd haben.' });
+      return;
+    }
+
+    const tenantId = await resolveTenantIdFromToken(db, (req.headers['x-db-token'] as string | undefined));
+    if (!tenantId) {
+      res.status(400).json({ error: 'Mandanten-Token fehlt.' });
+      return;
+    }
+    const employeeId = await resolveEmployeeIdForDoctor(tenantId, doctorId);
+    if (!employeeId) {
+      res.status(404).json({ error: 'Mitarbeiter ist nicht zentral verknüpft.' });
+      return;
+    }
+
+    await removeShiftVacationDay(db, employeeId, date);
+    const days = await listShiftVacationDays(db, employeeId, Number(date.slice(0, 4)));
+
+    res.json({ employee_id: employeeId, date, shift_vacation_dates: days });
+    return;
+  } catch (error) {
+    console.error('[vacation] shift-days DELETE failed', {
       message: (error as Error).message,
       code: (error as { code?: string }).code,
     });

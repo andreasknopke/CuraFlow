@@ -876,26 +876,6 @@ interface ExecuteTisowareImportOptions {
  * @param {boolean} [options.resolveConflicts=false] - Whether to show conflict resolution
  * @returns {Promise<object>} Preview result
  */
-/**
- * Whether a Tisoware absence must NOT overwrite an existing central absence.
- *
- * Tisoware books regular and shift vacation under the same code (LOANR 505 =
- * "Urlaub") and has no concept of 'Schichturlaub'. An incoming generic
- * 'Urlaub' must therefore never replace a CuraFlow 'Schichturlaub' booking —
- * that would silently undo the carry-over/expiry tracking and inflate the
- * regular vacation consumption. Every other conflict is resolved by
- * ABSENCE_PRIORITY as before, so higher-priority Tisoware reasons (Krank,
- * Mutterschutz, …) still win.
- *
- * Pure so it can be unit-tested without a database.
- */
-export function shouldBlockTisowareOverwrite(
-  existingPosition: string | null | undefined,
-  incomingPosition: string | null | undefined
-): boolean {
-  return String(existingPosition) === 'Schichturlaub' && String(incomingPosition) === 'Urlaub';
-}
-
 export async function previewTisowareImport(masterDb: Pool, psPersNrList: string[], options: PreviewTisowareImportOptions = {}): Promise<Record<string, unknown>> {
   const { dateFrom, dateTo, resolveConflicts = false } = options;
 
@@ -1041,20 +1021,6 @@ export async function previewTisowareImport(masterDb: Pool, psPersNrList: string
               psPersNr,
               date,
               position,
-              loanr,
-            });
-          } else if (shouldBlockTisowareOverwrite(existing.position, position)) {
-            // Tisoware books regular and shift vacation under the same code
-            // (LOANR 505 = "Urlaub"), so it reports a generic 'Urlaub' on days
-            // CuraFlow deliberately booked as 'Schichturlaub'. Never convert
-            // that Schichturlaub back — it would undo the carry-over/expiry
-            // tracking. Higher-priority Tisoware reasons (Krank, Mutterschutz,
-            // …) still resolve normally below.
-            alreadyExists.push({
-              employee_id: employeeId,
-              psPersNr,
-              date,
-              position: existing.position,
               loanr,
             });
           } else {
@@ -1288,18 +1254,6 @@ export async function executeTisowareImport(masterDb: Pool, psPersNrList: string
                   [matchNote, existing.id]
                 );
               }
-              skippedExisting++;
-              continue;
-            }
-
-            // Tisoware books regular and shift vacation under the same code
-            // (LOANR 505 = "Urlaub"), so it reports a generic 'Urlaub' on days
-            // CuraFlow deliberately booked as 'Schichturlaub'. Overwriting it
-            // would silently undo the carry-over/expiry tracking and inflate
-            // the regular vacation consumption. Only block that specific
-            // conversion; higher-priority Tisoware reasons (Krank, Mutterschutz,
-            // …) still resolve via the priority logic below.
-            if (shouldBlockTisowareOverwrite(existing.position, position)) {
               skippedExisting++;
               continue;
             }

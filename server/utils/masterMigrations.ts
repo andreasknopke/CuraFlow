@@ -320,6 +320,24 @@ export async function runMasterMigrations(dbPool: Pool): Promise<Array<{migratio
     return changed || SKIPPED;
   }, { duplicateCodes: ['ER_DUP_FIELDNAME'], duplicateReason: 'Spalte bereits vorhanden', skippedReason: 'Spalte bereits vorhanden' });
 
+  // ===== ShiftVacationDay (Markierung einzelner Urlaubstage als Schichturlaub) =====
+  await run('create_shift_vacation_day_table', async () => {
+    await dbPool.execute(`
+      CREATE TABLE IF NOT EXISTS ShiftVacationDay (
+        employee_id VARCHAR(36) NOT NULL,
+        date DATE NOT NULL,
+        note TEXT DEFAULT NULL,
+        created_date DATETIME DEFAULT CURRENT_TIMESTAMP,
+        updated_date DATETIME DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+        created_by VARCHAR(255) DEFAULT NULL,
+        PRIMARY KEY (employee_id, date),
+        INDEX idx_shift_vacation_day_employee (employee_id),
+        CONSTRAINT fk_shift_vacation_day_employee
+          FOREIGN KEY (employee_id) REFERENCES Employee(id) ON DELETE CASCADE
+      ) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci
+    `);
+  }, { duplicateCodes: ['ER_TABLE_EXISTS_ERROR'], duplicateReason: 'Tabelle bereits vorhanden' });
+
   // ===== AbsenceRequest (Read-Only-User Approval) =====
 
   await run('create_absence_request_table', async () => {

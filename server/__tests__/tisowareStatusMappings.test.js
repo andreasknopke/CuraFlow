@@ -22,24 +22,7 @@ vi.mock('../utils/tisowareDataSource.js', () => ({
   generateDumpWrapper: vi.fn(),
 }));
 
-import { mapLoanrToPosition, repairTisowareStatusMappings, shouldBlockTisowareOverwrite } from '../utils/tisowareImport.js';
-
-describe('shouldBlockTisowareOverwrite', () => {
-  it('blocks Tisoware Urlaub from overwriting a CuraFlow Schichturlaub booking', () => {
-    expect(shouldBlockTisowareOverwrite('Schichturlaub', 'Urlaub')).toBe(true);
-  });
-
-  it('lets higher-priority Tisoware reasons (Krank, Mutterschutz) resolve normally', () => {
-    expect(shouldBlockTisowareOverwrite('Schichturlaub', 'Krank')).toBe(false);
-    expect(shouldBlockTisowareOverwrite('Schichturlaub', 'Nicht verfügbar')).toBe(false);
-  });
-
-  it('does not block other existing positions', () => {
-    expect(shouldBlockTisowareOverwrite('Urlaub', 'Urlaub')).toBe(false);
-    expect(shouldBlockTisowareOverwrite('Urlaub', 'Krank')).toBe(false);
-    expect(shouldBlockTisowareOverwrite(null, 'Urlaub')).toBe(false);
-  });
-});
+import { mapLoanrToPosition, repairTisowareStatusMappings } from '../utils/tisowareImport.js';
 
 describe('mapLoanrToPosition', () => {
   it('maps Mutterschutz LOANRs to Nicht verfügbar (not Mutterschutz) to keep scheduler rows clean', () => {

@@ -69,7 +69,7 @@ describe('fetchCentralAbsencesForDoctor', () => {
       year: YEAR,
     });
 
-    expect(result).toEqual({ employee_id: null, absences: [], vacation_days_annual: null });
+    expect(result).toEqual({ employee_id: null, absences: [], vacation_days_annual: null, shift_vacation_dates: [] });
     // Must NOT have hit the central table when there is no link.
     const centralCalls = db.calls.filter((c) => c.sql.includes('FROM CentralAbsenceEntry'));
     expect(centralCalls).toHaveLength(0);
@@ -88,6 +88,7 @@ describe('fetchCentralAbsencesForDoctor', () => {
           { id: 'central-2', date: '2026-06-10', position: 'Urlaub', note: 'Sommer' },
         ], []],
       ],
+      [ 'FROM ShiftVacationDay', async () => [[], []] ],
     ]);
 
     const result = await fetchCentralAbsencesForDoctor({
@@ -114,6 +115,7 @@ describe('fetchCentralAbsencesForDoctor', () => {
           { id: 'c-1', date: new Date('2026-05-12T00:00:00Z'), position: 'Krank', note: null },
         ], []],
       ],
+      [ 'FROM ShiftVacationDay', async () => [[], []] ],
     ]);
 
     const result = await fetchCentralAbsencesForDoctor({
@@ -137,6 +139,7 @@ describe('fetchCentralAbsencesForDoctor', () => {
           { id: 'c-3', date: '2026-05-14', position: 'Krank', note: null },
         ], []],
       ],
+      [ 'FROM ShiftVacationDay', async () => [[], []] ],
     ]);
 
     const result = await fetchCentralAbsencesForDoctor({
@@ -152,6 +155,7 @@ describe('fetchCentralAbsencesForDoctor', () => {
         'FROM CentralAbsenceEntry',
         async () => [[], []],
       ],
+      [ 'FROM ShiftVacationDay', async () => [[], []] ],
     ]);
 
     await fetchCentralAbsencesForDoctor({
@@ -170,7 +174,7 @@ describe('fetchCentralAbsencesForDoctor', () => {
     const result = await fetchCentralAbsencesForDoctor({
       db, tenantId: null, doctorId: DOCTOR_ID, year: YEAR,
     });
-    expect(result).toEqual({ employee_id: null, absences: [] });
+    expect(result).toEqual({ employee_id: null, absences: [], shift_vacation_dates: [] });
     // No SQL should be issued.
     expect(db.calls).toHaveLength(0);
   });

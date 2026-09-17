@@ -8,9 +8,9 @@
  *
  * Rules (kept in sync with the master implementation):
  *  - Only entries with the given position count (default 'Urlaub').
- *    The same helper is reused for 'Schichturlaub' by passing
- *    `{ position: 'Schichturlaub' }`, so shift-/Sonderurlaub gets its
- *    own balance with identical counting rules.
+ *    The `position` argument is generic; the Schichturlaub balance is
+ *    derived by filtering the shifts to the days marked in the
+ *    ShiftVacationDay side table (the absence itself stays 'Urlaub').
  *  - Weekends (Sat/Sun) do not consume vacation.
  *  - Public holidays do not consume vacation.
  *  - A date strictly before `today` is "taken", today and any later date is

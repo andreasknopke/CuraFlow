@@ -76,7 +76,7 @@ describe('getShiftVacationEntitlement', () => {
         },
       ],
       // Source year: no additional Schichturlaub booked in 2025
-      ['FROM CentralAbsenceEntry', async () => [[], []]],
+      ['FROM ShiftVacationDay', async () => [[], []]],
     ]);
     const result = await getShiftVacationEntitlement(db, EMPLOYEE_ID, YEAR);
     expect(result).toEqual({
@@ -112,7 +112,7 @@ describe('getShiftVacationEntitlement', () => {
         },
       ],
       // Source year: 1 Schichturlaub day already taken → only 2 remaining
-      ['FROM CentralAbsenceEntry', async () => [[
+      ['FROM ShiftVacationDay', async () => [[
         { date: new Date('2025-06-10') },
       ]]],
     ]);
@@ -148,7 +148,7 @@ describe('getShiftVacationEntitlement', () => {
         },
       ],
       // Source year: all 3 days consumed + 1 overshoot → remaining -1
-      ['FROM CentralAbsenceEntry', async () => [[
+      ['FROM ShiftVacationDay', async () => [[
         { date: new Date('2025-01-13') }, // Mon
         { date: new Date('2025-01-14') }, // Tue
         { date: new Date('2025-01-15') }, // Wed
@@ -228,7 +228,7 @@ describe('computeShiftVacationRemaining', () => {
         }]],
       ],
       [
-        'FROM CentralAbsenceEntry',
+        'FROM ShiftVacationDay',
         async () => [dates.map((d) => ({ date: d })), []],
       ],
     ]);
@@ -304,7 +304,7 @@ describe('carryOverShiftVacation', () => {
       // Source year: some Schichturlaub already taken → remaining is
       // used for the dynamic carry adjustment, but the carry-over check
       // uses the target's carried_over flag BEFORE the adjustment runs.
-      ['FROM CentralAbsenceEntry', async () => [[], []]],
+      ['FROM ShiftVacationDay', async () => [[], []]],
     ]);
     const result = await carryOverShiftVacation(db, EMPLOYEE_ID, {
       fromYear: 2025,
@@ -331,7 +331,7 @@ describe('carryOverShiftVacation', () => {
         },
       ],
       [
-        'FROM CentralAbsenceEntry',
+        'FROM ShiftVacationDay',
         async () => [['2026-06-08', '2026-06-09'].map((d) => ({ date: d }))],
       ],
     ]);
@@ -358,7 +358,7 @@ describe('carryOverShiftVacation', () => {
         },
       ],
       [
-        'FROM CentralAbsenceEntry',
+        'FROM ShiftVacationDay',
         async () => [['2026-06-08'].map((d) => ({ date: d }))], // 1 taken
       ],
       [
@@ -403,7 +403,7 @@ describe('carryOverShiftVacation', () => {
           }]];
         },
       ],
-      ['FROM CentralAbsenceEntry', async () => [[], []]],
+      ['FROM ShiftVacationDay', async () => [[], []]],
       [
         'INSERT INTO EmployeeVacationYear',
         async (sql, params) => {
@@ -450,7 +450,7 @@ describe('expiry (expires_at)', () => {
           }]];
         },
       ],
-      ['FROM CentralAbsenceEntry', async () => [[], []]],
+      ['FROM ShiftVacationDay', async () => [[], []]],
     ]);
     const result = await getShiftVacationEntitlement(db, EMPLOYEE_ID, 2026);
     expect(result.shift_vacation_days).toBe(0);
@@ -480,7 +480,7 @@ describe('expiry (expires_at)', () => {
           }]];
         },
       ],
-      ['FROM CentralAbsenceEntry', async () => [[], []]],
+      ['FROM ShiftVacationDay', async () => [[], []]],
     ]);
     const result = await getShiftVacationEntitlement(db, EMPLOYEE_ID, 2026);
     expect(result.shift_vacation_days).toBe(5);

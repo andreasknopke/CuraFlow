@@ -144,6 +144,33 @@ export default function VacationPage() {
     retry: 0,
   });
 
+  // Schichturlaub markings for the selected doctor. Shares the react-query
+  // cache key with DoctorYearView, so both views read the same data. The
+  // absence rows themselves stay 'Urlaub'; the marking lives in the
+  // ShiftVacationDay side table (see /api/vacation/shift-days).
+  const { data: selectedCentralAbsences } = useQuery({
+    queryKey: ['central-absences', selectedYear, selectedDoctorId],
+    queryFn: async () => {
+      if (!selectedDoctorId) return { absences: [], shift_vacation_dates: [] };
+      try {
+        const result = await api.request(
+          `/api/vacation/central-absences?year=${selectedYear}&doctorId=${encodeURIComponent(selectedDoctorId)}`
+        );
+        return result || { absences: [], shift_vacation_dates: [] };
+      } catch {
+        return { absences: [], shift_vacation_dates: [] };
+      }
+    },
+    enabled: Boolean(selectedDoctorId),
+    staleTime: 0,
+    retry: 0,
+  });
+
+  const selectedShiftVacationDates = useMemo(
+    () => new Set<string>(selectedCentralAbsences?.shift_vacation_dates || []),
+    [selectedCentralAbsences]
+  );
+
   const contractInfoByDoctorId = useMemo(() => {
     const employeesById = new Map(masterEmployees.map((employee) => [employee.id, employee]));
     const infoByDoctorId = {};
@@ -442,10 +469,12 @@ export default function VacationPage() {
     const shiftDays = selectedShiftEntitlement?.doctorId === doctor.id
       ? (selectedShiftEntitlement.shift_vacation_days ?? 0)
       : 0;
+    // Only days marked as Schichturlaub (ShiftVacationDay side table) consume
+    // the year-specific entitlement. The regular balance stays annual-only so
+    // the fallback correctly detects regular-quota exhaustion.
     const shift = computeVacationBalance({
-      shifts: relevantShifts,
+      shifts: relevantShifts.filter((s) => selectedShiftVacationDates.has(s.date)),
       year: selectedYear,
-      position: 'Schichturlaub',
       annualVacationDays: shiftDays,
       publicHolidayDates,
       tisowareConfirmedOnly: true,
@@ -472,7 +501,11 @@ export default function VacationPage() {
     const existingByDate = {};
     for (const s of relevantShifts) {
       if (s.position === 'Urlaub' || s.position === 'Schichturlaub') {
-        existingByDate[s.date] = s.position;
+        // A day counts as Schichturlaub when it is marked in the side table
+        // (or, for legacy rows, still stored with position 'Schichturlaub').
+        existingByDate[s.date] = (s.position === 'Schichturlaub' || selectedShiftVacationDates.has(s.date))
+          ? 'Schichturlaub'
+          : 'Urlaub';
       }
     }
     const isCarriedOver = selectedShiftEntitlement?.doctorId === doctor.id
@@ -583,6 +616,40 @@ export default function VacationPage() {
     onSuccess: () => {
         queryClient.invalidateQueries({ queryKey: ['shifts', selectedYear] });
         queryClient.invalidateQueries({ queryKey: ['central-absences'] });
+    },
+  });
+
+  // ─── Schichturlaub-Markierung (ShiftVacationDay) ─────────────────────────
+  //
+  // Schichturlaub ist KEINE eigene Abwesenheit, sondern eine Markierung auf
+  // einem Urlaubstag. Die Abwesenheit selbst bleibt 'Urlaub', damit die
+  // Tisoware-Synchronisation sie weiterhin überträgt. Nur der Abwesenheiten-
+  // Planer unterscheidet den Tag.
+  const markShiftDayMutation = useMutation({
+    mutationFn: ({ doctorId, date }) => api.request('/api/vacation/shift-days', {
+      method: 'POST',
+      body: JSON.stringify({ doctorId, date }),
+      headers: { 'Content-Type': 'application/json' },
+    }),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['central-absences'] });
+    },
+    onError: (err) => {
+      toast.error('Fehler beim Markieren als Schichturlaub: ' + (err.response?.data?.error || err.message));
+    },
+  });
+
+  const unmarkShiftDayMutation = useMutation({
+    mutationFn: ({ doctorId, date }) => api.request('/api/vacation/shift-days', {
+      method: 'DELETE',
+      body: JSON.stringify({ doctorId, date }),
+      headers: { 'Content-Type': 'application/json' },
+    }),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['central-absences'] });
+    },
+    onError: (err) => {
+      toast.error('Fehler beim Entfernen der Schichturlaub-Markierung: ' + (err.response?.data?.error || err.message));
     },
   });
 
@@ -886,15 +953,17 @@ export default function VacationPage() {
       if (candidateDays.length === 0) return;
 
       let newShifts;
+      let shiftTaggedDates = [];
       if (activeType === 'Urlaub') {
           const doctor = doctors.find(d => d.id === targetDoctorId);
           const relevantShifts = allShifts.filter(s => s.doctor_id === targetDoctorId);
           const decision = decidePositionsForDoctor(doctor, candidateDays, relevantShifts);
-          newShifts = candidateDays.map((dStr, idx) => ({
-              date: dStr,
-              position: decision ? decision.positions[idx] : activeType,
-              doctor_id: targetDoctorId
-          }));
+          // The absence is always stored as 'Urlaub'; days the fallback assigns
+          // to Schichturlaub are additionally marked in the side table.
+          newShifts = candidateDays.map((dStr, idx) => {
+              if (decision && decision.positions[idx] === 'Schichturlaub') shiftTaggedDates.push(dStr);
+              return { date: dStr, position: 'Urlaub', doctor_id: targetDoctorId };
+          });
           if (decision && decision.shiftedToSchichturlaub > 0) {
               toast.info(`${decision.shiftedToSchichturlaub} Tag(e) als Schichturlaub gebucht – reguläres Urlaubskontingent erschöpft.`);
           }
@@ -910,7 +979,11 @@ export default function VacationPage() {
       }
       
       if (newShifts.length > 0) {
-          bulkCreateShiftMutation.mutate(newShifts);
+          bulkCreateShiftMutation.mutate(newShifts, {
+              onSuccess: () => {
+                  shiftTaggedDates.forEach(d => markShiftDayMutation.mutate({ doctorId: targetDoctorId, date: d }));
+              },
+          });
       }
   };
   
@@ -1016,34 +1089,22 @@ export default function VacationPage() {
     const existingShifts = relevantShifts.filter(s => s.date === dateStr);
     const existingShift = existingShifts[0]; // Primary one for logic
 
-    // Repair path: clicking a PAST 'Urlaub' day while the Urlaub button is
-    // active converts it to 'Schichturlaub' instead of deleting it. Past days
-    // are otherwise immutable (Tisoware-leading), and the Tisoware import now
-    // never rewrites a 'Schichturlaub' row back to 'Urlaub', so the conversion
-    // survives the next sync and reduces the shift-vacation remainder. The
-    // current day is treated like the future (strict '< today'), matching the
-    // Tisoware-leading rule.
+    // Repair path: clicking a PAST Urlaub day toggles its Schichturlaub
+    // marking (ShiftVacationDay) instead of deleting it. Past days are
+    // otherwise immutable (Tisoware-leading). The absence itself stays
+    // 'Urlaub', so the Tisoware sync keeps transferring it. The current day is
+    // treated like the future (strict '< today'), matching the Tisoware rule.
     const todayStr = format(new Date(), 'yyyy-MM-dd');
-    if (
-      activeType === 'Urlaub'
-      && existingShift
-      && existingShift.position === 'Urlaub'
-      && dateStr < todayStr
-    ) {
-      const [first, ...rest] = existingShifts;
-      if (rest.length > 0) {
-        bulkDeleteShiftMutation.mutate(rest.map(s => s.id));
+    const isVacationDay = existingShift
+      && (existingShift.position === 'Urlaub' || existingShift.position === 'Schichturlaub');
+    if (activeType === 'Urlaub' && isVacationDay && dateStr < todayStr) {
+      const isMarked = selectedShiftVacationDates.has(dateStr) || existingShift.position === 'Schichturlaub';
+      if (!confirm(`${format(date, 'dd.MM.yyyy')}: Schichturlaub-Markierung ${isMarked ? 'entfernen' : 'setzen'}?`)) return;
+      if (isMarked) {
+        unmarkShiftDayMutation.mutate({ doctorId: targetDoctorId, date: dateStr });
+      } else {
+        markShiftDayMutation.mutate({ doctorId: targetDoctorId, date: dateStr });
       }
-      api.checkAndUpdate('ShiftEntry', first.id, { position: 'Schichturlaub' }, { updated_date: first.updated_date })
-        .then(() => {
-          toast.success(`${format(date, 'dd.MM.yyyy')} als Schichturlaub umgewandelt.`);
-          queryClient.invalidateQueries({ queryKey: ['shifts', selectedYear] });
-          queryClient.invalidateQueries({ queryKey: ['central-absences'] });
-        })
-        .catch((err) => {
-          alert('Fehler beim Umwandeln: ' + (err.response?.data?.message || err.message));
-          queryClient.invalidateQueries({ queryKey: ['shifts', selectedYear] });
-        });
       return;
     }
 
@@ -1057,7 +1118,11 @@ export default function VacationPage() {
       || (activeType === 'Urlaub' && existingShift.position === 'Schichturlaub')
       || (activeType === 'Schichturlaub' && existingShift.position === 'Urlaub')
     )) {
-        // Delete ALL shifts on this day if we are toggling off, to be clean
+        // Delete ALL shifts on this day if we are toggling off, to be clean.
+        // Remove a Schichturlaub marking too, so no stale tag survives.
+        if (selectedShiftVacationDates.has(dateStr) || existingShift.position === 'Schichturlaub') {
+            unmarkShiftDayMutation.mutate({ doctorId: targetDoctorId, date: dateStr });
+        }
         const idsToDelete = existingShifts.map(s => s.id);
         bulkDeleteShiftMutation.mutate(idsToDelete);
         return;
@@ -1088,24 +1153,34 @@ export default function VacationPage() {
         if (activeType === 'Urlaub') {
             // Auto-Schichturlaub-Fallback: verbrauche zuerst das reguläre
             // Kontingent, dann Schichturlaub, erst dann Urlaub-Überschreitung.
+            // Die Abwesenheit wird IMMER als 'Urlaub' gespeichert; Tage, die
+            // der Fallback dem Schichturlaub zurechnet, werden zusätzlich in
+            // der Zusatztabelle markiert.
             const doctor = doctors.find(d => d.id === targetDoctorId);
             const decision = decidePositionsForDoctor(doctor, [dateStr], relevantShifts);
-            const position = decision && decision.positions[0] === 'Schichturlaub'
-                ? 'Schichturlaub'
-                : activeType;
+            const tagAsShift = Boolean(decision && decision.positions[0] === 'Schichturlaub');
             if (decision && decision.shiftedToSchichturlaub > 0) {
                 toast.info(`Reguläres Urlaubskontingent erschöpft – ${dateStr} wird als Schichturlaub gebucht.`);
             }
             createShiftMutation.mutate({
                 date: dateStr,
-                position,
+                position: 'Urlaub',
                 doctor_id: targetDoctorId
+            }, {
+                onSuccess: () => {
+                    if (tagAsShift) markShiftDayMutation.mutate({ doctorId: targetDoctorId, date: dateStr });
+                },
             });
         } else {
+            const isShiftVacType = activeType === 'Schichturlaub';
             createShiftMutation.mutate({
                 date: dateStr,
-                position: activeType,
+                position: isShiftVacType ? 'Urlaub' : activeType,
                 doctor_id: targetDoctorId
+            }, {
+                onSuccess: () => {
+                    if (isShiftVacType) markShiftDayMutation.mutate({ doctorId: targetDoctorId, date: dateStr });
+                },
             });
         }
         return;
@@ -1122,8 +1197,11 @@ export default function VacationPage() {
              bulkDeleteShiftMutation.mutate(rest.map(s => s.id));
          }
 
-         // Auto-Schichturlaub-Fallback for new 'Urlaub' bookings.
-         let newPosition = activeType;
+         // Auto-Schichturlaub-Fallback for new 'Urlaub' bookings. The absence
+         // is always stored as 'Urlaub'; when the fallback assigns the day to
+         // Schichturlaub we additionally mark it in the side table.
+         let newPosition = activeType === 'Schichturlaub' ? 'Urlaub' : activeType;
+         let tagAsShift = activeType === 'Schichturlaub';
          if (activeType === 'Urlaub') {
              const doctor = doctors.find(d => d.id === targetDoctorId);
              // Treat the overwritten day as "new" — exclude the existing
@@ -1131,13 +1209,19 @@ export default function VacationPage() {
              const shiftsExcludingToday = relevantShifts.filter(s => s.date !== dateStr);
              const decision = decidePositionsForDoctor(doctor, [dateStr], shiftsExcludingToday);
              if (decision && decision.positions[0] === 'Schichturlaub') {
-                 newPosition = 'Schichturlaub';
+                 tagAsShift = true;
                  toast.info(`Reguläres Urlaubskontingent erschöpft – ${dateStr} wird als Schichturlaub gebucht.`);
              }
          }
+         const wasMarked = selectedShiftVacationDates.has(dateStr) || existingShift.position === 'Schichturlaub';
          
          // Optimistic Update
          api.checkAndUpdate('ShiftEntry', first.id, { position: newPosition }, { updated_date: first.updated_date }).then(() => {
+             if (tagAsShift) {
+                 markShiftDayMutation.mutate({ doctorId: targetDoctorId, date: dateStr });
+             } else if (wasMarked && newPosition !== 'Urlaub') {
+                 unmarkShiftDayMutation.mutate({ doctorId: targetDoctorId, date: dateStr });
+             }
              queryClient.invalidateQueries({ queryKey: ['shifts'] });
          }).catch(err => {
              alert("Fehler beim Aktualisieren: " + (err.response?.data?.message || err.message));

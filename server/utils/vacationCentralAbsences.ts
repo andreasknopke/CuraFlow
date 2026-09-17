@@ -9,6 +9,7 @@
 
 import type { Pool, RowDataPacket } from 'mysql2/promise';
 import { ensureCentralAbsenceTables, isCentralAbsencePosition } from './centralAbsences.js';
+import { listShiftVacationDays } from './shiftVacationEntitlement.js';
 
 export const VACATION_ABSENCE_POSITIONS = [
   'Urlaub', 'Schichturlaub', 'Krank', 'Frei', 'Dienstreise', 'Nicht verfügbar',
@@ -53,6 +54,12 @@ interface FetchCentralAbsencesResult {
   employee_id: string | null;
   absences: AbsenceRecord[];
   vacation_days_annual?: number | null;
+  /**
+   * Dates (yyyy-MM-dd) marked as Schichturlaub for this employee. The
+   * absence rows themselves are always 'Urlaub'; this list carries the
+   * Schichturlaub distinction for the Abwesenheiten planner.
+   */
+  shift_vacation_dates: string[];
 }
 
 interface FetchDeps {
@@ -73,7 +80,7 @@ function toDateString(value: Date | string): string {
  */
 export async function fetchCentralAbsencesForDoctor({ db: masterDb, tenantId, doctorId, year }: FetchDeps): Promise<FetchCentralAbsencesResult> {
   if (!tenantId) {
-    return { employee_id: null, absences: [] };
+    return { employee_id: null, absences: [], shift_vacation_dates: [] };
   }
 
   // 1) Resolve central employee_id from the tenant assignment table.
@@ -91,7 +98,7 @@ export async function fetchCentralAbsencesForDoctor({ db: masterDb, tenantId, do
   );
 
   if (assignmentRows.length === 0) {
-    return { employee_id: null, absences: [], vacation_days_annual: null };
+    return { employee_id: null, absences: [], vacation_days_annual: null, shift_vacation_dates: [] };
   }
   const employeeId = String(assignmentRows[0].employee_id);
 
@@ -180,5 +187,22 @@ export async function fetchCentralAbsencesForDoctor({ db: masterDb, tenantId, do
     }
   }
 
-  return { employee_id: employeeId, absences, vacation_days_annual: vacationDaysAnnual };
+  // 5) Dates marked as Schichturlaub (side table). The absence rows stay
+  //    'Urlaub' so the Tisoware sync never rewrites them; the marker is only
+  //    surfaced to the Abwesenheiten planner, which differentiates the day.
+  //    Legacy rows still stored with position='Schichturlaub' are folded in so
+  //    nothing disappears until they are re-marked manually.
+  let shiftVacationDates: string[] = [];
+  try {
+    shiftVacationDates = await listShiftVacationDays(masterDb, employeeId, year);
+  } catch {
+    shiftVacationDates = [];
+  }
+  const marked = new Set(shiftVacationDates);
+  for (const row of rows) {
+    if (row.position === 'Schichturlaub') marked.add(toDateString(row.date));
+  }
+  shiftVacationDates = Array.from(marked).sort();
+
+  return { employee_id: employeeId, absences, vacation_days_annual: vacationDaysAnnual, shift_vacation_dates: shiftVacationDates };
 }
