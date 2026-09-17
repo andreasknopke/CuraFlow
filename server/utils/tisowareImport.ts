@@ -1271,8 +1271,20 @@ export async function executeTisowareImport(masterDb: Pool, psPersNrList: string
               );
               resolvedConflicts++;
             } else if (resolveConflicts && centralPrio > localPrio) {
-              // Central has higher priority — keep it, skip Tisoware
-              skippedExisting++;
+              // Central has higher priority — keep the central position, but
+              // record the Tisoware confirmation in the note. The resolved day
+              // IS known to Tisoware, so it must not be treated as a
+              // CuraFlow-only entry by the past-date Tisoware filter (it stays
+              // visible in the Abwesenheiten planner and counts in the
+              // balances). Only the note changes — the position is preserved.
+              const mergedNote = mergeNote(existing.note, notePrefix);
+              if (mergedNote !== existing.note) {
+                await masterDb.execute(
+                  'UPDATE CentralAbsenceEntry SET note = ?, updated_date = CURRENT_TIMESTAMP WHERE id = ?',
+                  [mergedNote, existing.id]
+                );
+              }
+              resolvedConflicts++;
             } else {
               // Tie or resolveConflicts=false — leave unresolved
               unresolvedConflicts++;
