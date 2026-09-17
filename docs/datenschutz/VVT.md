@@ -37,7 +37,7 @@
 - **Beschäftigte** (Mitarbeitende: Ärzte, Pflege, sonstiges Personal) — Hauptgruppe
 - **Planer/Administratoren** (Klinikleitung, Dienstplanverantwortliche)
 - **Leseberechtigte** (`readonly`-Rolle)
-- Externe Springer (bei rotations-/pool-übergreifenden Einsätzen)
+- **Super-Admins** (keine eigene DB-Rolle; E-Mail-Allowlist `SUPER_ADMINS_EMAILS` — umfasst die Betreiber-/IT-Administratoren, z. B. OWC, mit vollem, nicht einschränkbarem Zugriff)
 
 > **Nicht betroffen:** Patienten, Bewerber, Lieferanten. CuraFlow verarbeitet **keine Patientendaten**.
 
