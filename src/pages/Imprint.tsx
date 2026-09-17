@@ -37,28 +37,6 @@ export default function ImprintPage() {
           </section>
 
           <section className="rounded-lg border border-slate-200 bg-white p-6">
-            <h2 className="mb-3 text-lg font-semibold">Vertretungsberechtigt</h2>
-            <p className="leading-relaxed text-slate-700">
-              [PLATZHALTER: Vertretungsberechtigte Person(en), z.&nbsp;B.
-              Geschäftsführung / Klinikleitung — Name und Funktion eintragen]
-            </p>
-          </section>
-
-          <section className="rounded-lg border border-slate-200 bg-white p-6">
-            <h2 className="mb-3 text-lg font-semibold">Kontakt</h2>
-            <p className="leading-relaxed">
-              Klinikum Südstadt Rostock
-              <br />
-              Südring 81, 18059 Rostock
-              <br />
-              Telefon: +49 (0)381 4401 -0
-            </p>
-            <p className="mt-3 text-sm text-slate-600">
-              E-Mail: [PLATZHALTER: zentrale Kontaktadresse des Betreibers]
-            </p>
-          </section>
-
-          <section className="rounded-lg border border-slate-200 bg-white p-6">
             <h2 className="mb-3 text-lg font-semibold">Technischer Ansprechpartner</h2>
             <p className="leading-relaxed">
               Christian Knopke
