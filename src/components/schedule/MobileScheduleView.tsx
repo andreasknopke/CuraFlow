@@ -8,6 +8,7 @@ import { Badge } from '@/components/ui/badge';
 import { ScrollArea } from '@/components/ui/scroll-area';
 import type { Doctor, ShiftEntry, Workplace } from '@/types';
 import { getWorkplaceCategoriesFromSettings } from '@/utils/workplaceCategoryUtils';
+import { normalizeScheduleRowPosition } from '@/components/schedule/scheduleShiftLookup';
 
 // ── Local types ────────────────────────────────────────────────────────────
 
@@ -39,7 +40,7 @@ interface CategoryGroup {
 
 // ── Constants ──────────────────────────────────────────────────────────────
 
-const ABSENCE_POSITIONS = ["Frei", "Krank", "Urlaub", "Dienstreise", "Nicht verfügbar"];
+const ABSENCE_POSITIONS = ["Frei", "Krank", "Urlaub", "Schichturlaub", "Dienstreise", "Nicht verfügbar"];
 
 const BUILT_IN_CATEGORY_STYLES: Record<string, CategoryStyle> = {
   'Dienste': { headerColor: 'text-blue-600', cardColor: 'bg-blue-50' },
@@ -160,7 +161,7 @@ export default function MobileScheduleView({
                     </div>
                 </div>
                 <Badge variant="outline" className="text-xs">
-                    {shift.position}
+                    {normalizeScheduleRowPosition(shift.position)}
                 </Badge>
             </div>
         );
@@ -280,9 +281,10 @@ export default function MobileScheduleView({
                             <CardContent className="space-y-2">
                                 {absenceShifts.map(s => {
                                     let color = "bg-slate-100";
-                                    if (s.position === "Urlaub") color = "bg-green-50";
-                                    else if (s.position === "Krank") color = "bg-red-50";
-                                    else if (s.position === "Frei") color = "bg-yellow-50";
+                                    const displayPosition = normalizeScheduleRowPosition(s.position);
+                                    if (displayPosition === "Urlaub") color = "bg-green-50";
+                                    else if (displayPosition === "Krank") color = "bg-red-50";
+                                    else if (displayPosition === "Frei") color = "bg-yellow-50";
                                     return renderShiftCard(s, color);
                                 })}
                             </CardContent>

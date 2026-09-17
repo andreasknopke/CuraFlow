@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { createScheduleShiftLookup, getShiftsForScheduleCell } from '@/components/schedule/scheduleShiftLookup';
+import { createScheduleShiftLookup, getShiftsForScheduleCell, normalizeScheduleRowPosition } from '@/components/schedule/scheduleShiftLookup';
 
 describe('schedule shift lookup', () => {
     const shifts = [
@@ -68,5 +68,35 @@ describe('schedule shift lookup', () => {
             rowName: 'CT',
             timeslotsEnabled: true,
         })).toEqual([]);
+    });
+
+    it('folds Schichturlaub into the Urlaub row and has no dedicated Schichturlaub row', () => {
+        const shiftLookup = createScheduleShiftLookup([
+            { id: 'shift-vac', date: '2026-01-05', position: 'Schichturlaub', doctor_id: 'doc-1', order: 1 },
+            { id: 'vac', date: '2026-01-05', position: 'Urlaub', doctor_id: 'doc-2', order: 2 },
+        ] as never);
+
+        expect(getShiftsForScheduleCell({
+            shiftLookup,
+            dateStr: '2026-01-05',
+            rowName: 'Urlaub',
+        }).map((shift) => shift.id)).toEqual(['shift-vac', 'vac']);
+
+        // The real position survives on the shift object (needed for edits).
+        expect(shiftLookup.byId.get('shift-vac')?.position).toBe('Schichturlaub');
+
+        // The board has no separate Schichturlaub row.
+        expect(getShiftsForScheduleCell({
+            shiftLookup,
+            dateStr: '2026-01-05',
+            rowName: 'Schichturlaub',
+        })).toEqual([]);
+    });
+
+    it('normalizeScheduleRowPosition folds only Schichturlaub into Urlaub', () => {
+        expect(normalizeScheduleRowPosition('Schichturlaub')).toBe('Urlaub');
+        expect(normalizeScheduleRowPosition('schichturlaub')).toBe('Urlaub');
+        expect(normalizeScheduleRowPosition('Krank')).toBe('Krank');
+        expect(normalizeScheduleRowPosition('Nicht verfügbar')).toBe('Nicht verfügbar');
     });
 });

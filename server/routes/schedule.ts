@@ -21,7 +21,7 @@ import {
   resolveScheduleExportIncludeTimeslots,
   resolveScheduleExportNameLayout,
 } from '../utils/scheduleNameLabels.js';
-import { buildScheduleSections, parseWorkplaceCategories, calculateScheduleRowHeight, EXPORT_DAY_COLUMN_WIDTH } from '../utils/scheduleExportSections.js';
+import { buildScheduleSections, parseWorkplaceCategories, calculateScheduleRowHeight, EXPORT_DAY_COLUMN_WIDTH, normalizeScheduleRowPosition } from '../utils/scheduleExportSections.js';
 
 const router = express.Router();
 router.use(authMiddleware);
@@ -287,7 +287,7 @@ router.post('/export', async (req: Request, res: Response, next: NextFunction): 
     const sections = buildScheduleSections({
       workplaces: sortedWorkplaces,
       customCategoryNames,
-      shiftPositions: shiftRows.map((s) => String(s.position || '')),
+      shiftPositions: shiftRows.map((s) => normalizeScheduleRowPosition(s.position)),
     });
 
     // Prepare Days array
@@ -335,7 +335,7 @@ router.post('/export', async (req: Request, res: Response, next: NextFunction): 
         return note ? (note.content || '') : "";
       }
       const cellShifts = shiftRows
-        .filter(s => normalizeDate(s.date) === dateStr && s.position === posName)
+        .filter(s => normalizeDate(s.date) === dateStr && normalizeScheduleRowPosition(s.position) === posName)
         .sort((a, b) => (a.order || 0) - (b.order || 0));
 
       if (cellShifts.length === 0) return "";

@@ -77,7 +77,7 @@ import { useTeamRoles } from '@/components/settings/TeamRoleSettings';
 import { getWorkplaceCategoriesFromSettings, getWorkplaceCategoryNames, workplaceAllowsMultiple } from '@/utils/workplaceCategoryUtils';
 import { isNonWorkingShiftPosition } from '@/utils/shiftPositionUtils';
 import { applyAlwaysVisibleRowsToSections, parseAlwaysVisibleRows, ALWAYS_VISIBLE_ROWS_KEY } from '@/components/schedule/sectionVisibility';
-import { createScheduleShiftLookup, getShiftsForScheduleCell } from '@/components/schedule/scheduleShiftLookup';
+import { createScheduleShiftLookup, getShiftsForScheduleCell, normalizeScheduleRowPosition } from '@/components/schedule/scheduleShiftLookup';
 import { buildInitialCustomTimeslotEndMinutesByOption, buildInitialCustomTimeslotStartMinutesByOption, getDefaultCustomTimeslotEndMinutes, normalizeCustomTimeslotEndMinutes, normalizeCustomTimeslotStartMinutes } from '@/components/schedule/timeslotSelectionUtils';
 import {
   withPanelPrefix,
@@ -895,7 +895,7 @@ export default function ScheduleBoard() {
     // Map of date → Set of central_employee_ids busy on that date. Used to
     // hide already-absent employees from the PoolShiftEditDialog dropdown.
     const busyCentralIdsByDate = useMemo(() => {
-        const ABSENCE_POSITIONS = ['Frei', 'Krank', 'Urlaub', 'Dienstreise', 'Nicht verfügbar'];
+        const ABSENCE_POSITIONS = ['Frei', 'Krank', 'Urlaub', 'Schichturlaub', 'Dienstreise', 'Nicht verfügbar'];
         const doctorToCentral = new Map();
         for (const d of doctors) {
             if (d.central_employee_id) doctorToCentral.set(d.id, String(d.central_employee_id));
@@ -1207,7 +1207,7 @@ export default function ScheduleBoard() {
       // We only care about shifts in the current view range roughly, but better to check all loaded shifts
       const orphanedPositions = Array.from(new Set(
           currentViewShifts
-              .map((s: any) => s.position)
+              .map((s: any) => normalizeScheduleRowPosition(s.position))
               .filter((p: any) => !allKnownPositions.has(p))
       )).sort();
 
@@ -1755,7 +1755,7 @@ export default function ScheduleBoard() {
   };
 
   const handleClearWeek = () => {
-      const protectedPositions = ["Frei", "Krank", "Urlaub", "Dienstreise"];
+      const protectedPositions = ["Frei", "Krank", "Urlaub", "Schichturlaub", "Dienstreise"];
       const shiftsToDelete = currentWeekShifts.filter((s: any) => !protectedPositions.includes(s.position));
       
       if (shiftsToDelete.length === 0) return;
@@ -1767,7 +1767,7 @@ export default function ScheduleBoard() {
   };
 
   const handleClearDay = (date: Date): void => {
-      const protectedPositions = ["Frei", "Krank", "Urlaub", "Dienstreise"];
+      const protectedPositions = ["Frei", "Krank", "Urlaub", "Schichturlaub", "Dienstreise"];
       const dateStr = format(date, 'yyyy-MM-dd');
       const shiftsToDelete = currentWeekShifts.filter((s: any) => 
           s.date === dateStr && !protectedPositions.includes(s.position)

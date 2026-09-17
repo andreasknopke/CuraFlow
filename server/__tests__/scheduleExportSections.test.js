@@ -4,12 +4,27 @@ import {
   parseWorkplaceCategories,
   calculateScheduleRowHeight,
   estimateCellLineCount,
+  normalizeScheduleRowPosition,
   STATIC_ABSENCES,
   BUILT_IN_CATEGORIES,
   EXPORT_DAY_CELL_CHARS_PER_LINE,
 } from '../utils/scheduleExportSections.js';
 
 const wp = (name, category) => ({ name, category });
+
+describe('normalizeScheduleRowPosition', () => {
+  it('folds Schichturlaub (any case/whitespace) into Urlaub', () => {
+    expect(normalizeScheduleRowPosition('Schichturlaub')).toBe('Urlaub');
+    expect(normalizeScheduleRowPosition('  schichturlaub ')).toBe('Urlaub');
+  });
+
+  it('leaves every other position unchanged', () => {
+    expect(normalizeScheduleRowPosition('Urlaub')).toBe('Urlaub');
+    expect(normalizeScheduleRowPosition('Krank')).toBe('Krank');
+    expect(normalizeScheduleRowPosition('Nicht verfügbar')).toBe('Nicht verfügbar');
+    expect(normalizeScheduleRowPosition('Notaufnahme')).toBe('Notaufnahme');
+  });
+});
 
 describe('estimateCellLineCount', () => {
   it('counts a single short line as one', () => {
@@ -165,6 +180,16 @@ describe('buildScheduleSections', () => {
       shiftPositions: ['Notaufnahme', 'Sonstiges', 'Frei'],
     });
     expect(sections.find((s) => s.title === 'Archiv / Unbekannt')).toBeUndefined();
+  });
+
+  it('folds Schichturlaub into the Urlaub row (no Archiv / Unbekannt, no own row)', () => {
+    const sections = buildScheduleSections({
+      workplaces: [wp('Notaufnahme', 'Dienste')],
+      shiftPositions: ['Notaufnahme', 'Schichturlaub'],
+    });
+    expect(sections.find((s) => s.title === 'Archiv / Unbekannt')).toBeUndefined();
+    // 'Schichturlaub' must not appear as its own row in any section.
+    expect(sections.flatMap((s) => s.rows)).not.toContain('Schichturlaub');
   });
 
   it('includes every category found on workplaces even without custom config', () => {

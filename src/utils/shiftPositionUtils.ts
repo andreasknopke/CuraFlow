@@ -14,6 +14,7 @@
 const NON_WORKING_SHIFT_POSITIONS: ReadonlySet<string> = new Set([
   'frei',
   'urlaub',
+  'schichturlaub',
   'krank',
   'dienstreise',
   'nicht verfugbar',

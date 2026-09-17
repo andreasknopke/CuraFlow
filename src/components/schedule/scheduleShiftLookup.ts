@@ -1,3 +1,5 @@
+import { normalizeShiftPosition } from '@/utils/shiftPositionUtils';
+
 interface ShiftEntry {
     id: string;
     date: string;
@@ -5,6 +7,20 @@ interface ShiftEntry {
     order?: number;
     timeslot_id?: string;
     doctor_id?: string;
+}
+
+/**
+ * Schedule-board row position for a shift.
+ *
+ * The weekly board does NOT differentiate 'Schichturlaub' from regular
+ * vacation: Tisoware has no such concept and the board keeps a single
+ * "Urlaub" row. The Abwesenheiten planner is the only place where the
+ * distinction is kept (own storage + balance). Every other position is
+ * returned unchanged.
+ */
+export function normalizeScheduleRowPosition(position: unknown): string {
+    const value = String(position ?? '');
+    return normalizeShiftPosition(value) === 'schichturlaub' ? 'Urlaub' : value;
 }
 
 interface ShiftLookup {
@@ -21,7 +37,7 @@ export function createScheduleShiftLookup(shifts: ShiftEntry[] = []): ShiftLooku
 
         byId.set(shift.id, shift);
 
-        const key = getDatePositionKey(shift.date, shift.position);
+        const key = getDatePositionKey(shift.date, normalizeScheduleRowPosition(shift.position));
         const existing = byDatePosition.get(key);
         if (existing) {
             existing.push(shift);

@@ -10,6 +10,20 @@
 /** Static absence rows that are not workplaces. */
 export const STATIC_ABSENCES = ['Frei', 'Krank', 'Urlaub', 'Dienstreise', 'Nicht verfügbar'];
 
+/**
+ * Schedule/export row position for a shift.
+ *
+ * Tisoware does not differentiate 'Schichturlaub' from regular vacation, and
+ * the weekly schedule (board + export) shows a single "Urlaub" row. Only the
+ * Abwesenheiten planner keeps the distinction (own storage + balance), so
+ * here 'Schichturlaub' is folded into 'Urlaub'. Any other position is
+ * returned unchanged.
+ */
+export const normalizeScheduleRowPosition = (position) => {
+  const value = String(position ?? '').trim();
+  return value.toLowerCase() === 'schichturlaub' ? 'Urlaub' : value;
+};
+
 /** Built-in workplace categories, in display order. */
 export const BUILT_IN_CATEGORIES = ['Dienste', 'Rotationen', 'Demonstrationen & Konsile'];
 
@@ -149,7 +163,7 @@ export const buildScheduleSections = ({ workplaces = [], customCategoryNames = [
   const knownRows = new Set(sections.flatMap((section) => section.rows));
   const orphanedPositions = Array.from(new Set(
     shiftPositions
-      .map((position) => String(position || '').trim())
+      .map((position) => normalizeScheduleRowPosition(position))
       .filter((position) => position && !knownRows.has(position))
   )).sort();
 

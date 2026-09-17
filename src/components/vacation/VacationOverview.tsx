@@ -354,7 +354,7 @@ export default function VacationOverview({ year, doctors, shifts, contractInfoBy
         const byDate = new Map<string, Map<string, { absent: number; absentNames: string[] }>>();
 
         shifts.forEach(s => {
-            if (!["Urlaub", "Krank", "Frei", "Dienstreise", "Nicht verfügbar"].includes(s.position)) return;
+            if (!["Urlaub", "Schichturlaub", "Krank", "Frei", "Dienstreise", "Nicht verfügbar"].includes(s.position)) return;
             
             const dStr = s.date;
             const doc = doctors.find(d => d.id === s.doctor_id);
