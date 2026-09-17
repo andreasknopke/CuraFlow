@@ -399,6 +399,16 @@ function LayoutContent({ children }: { children: React.ReactNode }) {
               Anmelden
             </button>
           )}
+
+          <div className="mt-2 flex items-center justify-center gap-3 text-xs text-slate-400">
+            <Link to="/impressum" className="hover:text-slate-600 hover:underline">
+              Impressum
+            </Link>
+            <span aria-hidden="true">·</span>
+            <Link to="/datenschutz" className="hover:text-slate-600 hover:underline">
+              Datenschutz
+            </Link>
+          </div>
         </div>
       </aside>
 
