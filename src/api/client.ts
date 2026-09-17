@@ -1584,6 +1584,7 @@ class APIClient {
     actorIds?: string[];
     doctorIds?: string[];
     employeeIds?: string[];
+    objectIds?: Record<string, string[]>;
   }): Promise<unknown> {
     return this.request('/api/admin/logs/resolve-names', {
       method: 'POST',

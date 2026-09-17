@@ -48,6 +48,7 @@ interface ResolvedNames {
   actors: Record<string, { email: string; full_name: string | null }>;
   doctors: Record<string, string>;
   employees: Record<string, string>;
+  objects: Record<string, Record<string, string>>;
 }
 
 const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
@@ -135,6 +136,14 @@ export default function SystemLogs() {
             const actorIds = new Set<string>();
             const doctorIds = new Set<string>();
             const employeeIds = new Set<string>();
+            const objectIds = new Map<string, Set<string>>();
+
+            const addObject = (type: unknown, id: unknown) => {
+                if (typeof type !== 'string' || type.length === 0) return;
+                if (typeof id !== 'string' || !UUID_RE.test(id)) return;
+                if (!objectIds.has(type)) objectIds.set(type, new Set());
+                objectIds.get(type)!.add(id);
+            };
 
             for (const log of logs) {
                 if (typeof log.created_by === 'string' && UUID_RE.test(log.created_by)) {
@@ -142,19 +151,26 @@ export default function SystemLogs() {
                 }
                 const d = parseDetails(log.details);
                 if (typeof d.actor_id === 'string' && UUID_RE.test(d.actor_id)) actorIds.add(d.actor_id);
-                if (d.object_type === 'app_user' && typeof d.object_id === 'string' && UUID_RE.test(d.object_id)) actorIds.add(d.object_id);
                 if (typeof d.doctor_id === 'string' && UUID_RE.test(d.doctor_id)) doctorIds.add(d.doctor_id);
                 if (typeof d.employee_id === 'string' && UUID_RE.test(d.employee_id)) employeeIds.add(d.employee_id);
+
+                // Strukturierte Events (P1–P6) nutzen object_type/object_id;
+                // der Lösch-Audit des DB-Proxys nutzt table/record_id.
+                addObject(d.object_type, d.object_id);
+                addObject(d.table, d.record_id);
             }
 
-            if (actorIds.size + doctorIds.size + employeeIds.size === 0) {
-                return { actors: {}, doctors: {}, employees: {} };
+            if (actorIds.size + doctorIds.size + employeeIds.size + objectIds.size === 0) {
+                return { actors: {}, doctors: {}, employees: {}, objects: {} };
             }
 
             return api.resolveLogNames({
                 actorIds: [...actorIds],
                 doctorIds: [...doctorIds],
                 employeeIds: [...employeeIds],
+                objectIds: Object.fromEntries(
+                    [...objectIds.entries()].map(([type, ids]) => [type, [...ids]]),
+                ),
             }) as Promise<ResolvedNames>;
         },
         enabled: isSuperAdmin && logs.length > 0,
@@ -403,9 +419,13 @@ export default function SystemLogs() {
                                                                 const actor = resolvedNames.data.actors[actorId];
                                                                 lines.push(`Akteur: ${actor ? `${actor.email}${actor.full_name ? ` (${actor.full_name})` : ''}` : actorId}`);
                                                             }
-                                                            if (d.object_type === 'app_user' && typeof d.object_id === 'string') {
-                                                                const target = resolvedNames.data.actors[d.object_id];
-                                                                lines.push(`Betroffener Benutzer: ${target ? `${target.email}${target.full_name ? ` (${target.full_name})` : ''}` : d.object_id}`);
+                                                            // Objekt auflösen: object_type/object_id (P1–P6) bzw.
+                                                            // table/record_id (Lösch-Audit des DB-Proxys).
+                                                            const objectType = typeof d.object_type === 'string' ? d.object_type : (typeof d.table === 'string' ? d.table : '');
+                                                            const objectId = typeof d.object_id === 'string' ? d.object_id : (typeof d.record_id === 'string' ? d.record_id : '');
+                                                            if (objectType) {
+                                                                const resolved = objectId ? resolvedNames.data.objects[objectType]?.[objectId] : undefined;
+                                                                lines.push(`Objekt: ${resolved ?? (objectId ? `${objectType} ${objectId}` : objectType)}`);
                                                             }
                                                             if (typeof d.doctor_id === 'string') {
                                                                 lines.push(`Arzt: ${resolvedNames.data.doctors[d.doctor_id] ?? d.doctor_id}`);

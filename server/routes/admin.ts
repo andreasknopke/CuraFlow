@@ -555,53 +555,198 @@ router.post('/logs/resolve-names', requireSuperAdmin(), async (req: Request, res
     const actorIds = normalize(body.actorIds);
     const doctorIds = normalize(body.doctorIds);
     const employeeIds = normalize(body.employeeIds);
+    const objectIdsRaw = (body.objectIds ?? {}) as Record<string, unknown>;
+    const objectIds: Record<string, string[]> = {};
+    for (const [type, value] of Object.entries(objectIdsRaw)) {
+      const ids = normalize(value);
+      if (ids.length > 0) objectIds[type] = ids;
+    }
 
     const placeholders = (ids: string[]) => ids.map(() => '?').join(', ');
     // Ärzte liegen in der Mandanten-DB; der DB-Proxy setzt bei aktivem
     // Mandanten `req.db`. Ohne Mandant fällt er auf die Master-DB zurück.
     const tenantPool = (req as unknown as CuraRequest).db || db;
 
+    // `object_id` kann dieselben IDs referenzieren wie die expliziten Felder
+    // (z. B. object_type "app_user" → Benutzer, "Doctor" → Arzt). Für einen
+    // einzigen DB-Roundtrip werden die Mengen zusammengeführt.
+    const appUserIds = [...new Set([...actorIds, ...(objectIds.app_user ?? [])])];
+    const doctorIdsAll = [...new Set([...doctorIds, ...(objectIds.Doctor ?? [])])];
+    const employeeIdsAll = [...new Set([...employeeIds, ...(objectIds.Employee ?? [])])];
+
     const actors: Record<string, { email: string; full_name: string | null }> = {};
     const doctors: Record<string, string> = {};
     const employees: Record<string, string> = {};
+    const objects: Record<string, Record<string, string>> = {};
 
-    if (actorIds.length > 0) {
+    if (appUserIds.length > 0) {
       const [rows] = await db.execute(
-        `SELECT id, email, full_name FROM app_users WHERE id IN (${placeholders(actorIds)})`,
-        actorIds,
+        `SELECT id, email, full_name FROM app_users WHERE id IN (${placeholders(appUserIds)})`,
+        appUserIds,
       ) as [RowDataPacket[], unknown];
       for (const row of rows) {
-        actors[String(row.id)] = {
-          email: String(row.email ?? ''),
-          full_name: row.full_name ? String(row.full_name) : null,
-        };
+        const email = String(row.email ?? '');
+        const fullName = row.full_name ? String(row.full_name) : null;
+        actors[String(row.id)] = { email, full_name: fullName };
+        objects.app_user = objects.app_user ?? {};
+        objects.app_user[String(row.id)] = fullName ? `${email} (${fullName})` : email;
       }
     }
 
-    if (doctorIds.length > 0) {
+    if (doctorIdsAll.length > 0) {
       try {
         const [rows] = await tenantPool.execute(
-          `SELECT id, name FROM Doctor WHERE id IN (${placeholders(doctorIds)})`,
-          doctorIds,
+          `SELECT id, name FROM Doctor WHERE id IN (${placeholders(doctorIdsAll)})`,
+          doctorIdsAll,
         ) as [RowDataPacket[], unknown];
-        for (const row of rows) doctors[String(row.id)] = String(row.name ?? '');
+        for (const row of rows) {
+          const name = String(row.name ?? '');
+          doctors[String(row.id)] = name;
+          objects.Doctor = objects.Doctor ?? {};
+          objects.Doctor[String(row.id)] = name || String(row.id);
+        }
       } catch (err) {
         // Mandanten-Pool ohne Doctor-Tabelle → Ärzte bleiben unaufgelöst.
         if ((err as Record<string, unknown>).code !== 'ER_NO_SUCH_TABLE') throw err;
       }
     }
 
-    if (employeeIds.length > 0) {
+    if (employeeIdsAll.length > 0) {
       const [rows] = await db.execute(
-        `SELECT id, first_name, last_name FROM Employee WHERE id IN (${placeholders(employeeIds)})`,
-        employeeIds,
+        `SELECT id, first_name, last_name FROM Employee WHERE id IN (${placeholders(employeeIdsAll)})`,
+        employeeIdsAll,
       ) as [RowDataPacket[], unknown];
       for (const row of rows) {
-        employees[String(row.id)] = [row.first_name, row.last_name].filter(Boolean).join(' ') || String(row.id);
+        const name = [row.first_name, row.last_name].filter(Boolean).join(' ') || String(row.id);
+        employees[String(row.id)] = name;
+        objects.Employee = objects.Employee ?? {};
+        objects.Employee[String(row.id)] = name;
       }
     }
 
-    res.json({ actors, doctors, employees });
+    // Fachliche Objekttypen, deren `object_id` eine UUID ist. Die Auflösung ist
+    // best-effort: fehlt eine Tabelle/Spalte (z. B. in einer frischen DB), bleibt
+    // der Eintrag unaufgelöst und das Frontend zeigt die rohe ID.
+    const wishKind = (type: unknown, position: unknown): string | null =>
+      type === 'service'
+        ? (position ? `Dienst: ${String(position)}` : 'Dienstwunsch')
+        : type === 'no_service'
+          ? 'Kein Dienst'
+          : null;
+    const label = (parts: Array<unknown>): string =>
+      parts.filter((p) => p !== null && p !== undefined && String(p).trim() !== '').join(' · ');
+
+    const safeResolve = async (
+      pool: Pool,
+      sql: string,
+      ids: string[],
+      build: (row: RowDataPacket) => { id: string; label: string },
+      type: string,
+    ): Promise<void> => {
+      try {
+        const [rows] = await pool.execute(sql, ids) as [RowDataPacket[], unknown];
+        const map: Record<string, string> = {};
+        for (const row of rows) {
+          const resolved = build(row);
+          map[resolved.id] = resolved.label || resolved.id;
+        }
+        objects[type] = map;
+      } catch (err) {
+        // Nicht existierende Tabelle/Spalte tolerieren; Rest unaufgelöst lassen.
+        if ((err as Record<string, unknown>).code !== 'ER_NO_SUCH_TABLE'
+          && (err as Record<string, unknown>).code !== 'ER_BAD_FIELD_ERROR') {
+          console.error(`[logs/resolve-names] Resolve ${type} failed:`, (err as Error).message);
+        }
+      }
+    };
+
+    if (objectIds.db_token) {
+      await safeResolve(
+        db,
+        `SELECT id, name FROM db_tokens WHERE id IN (${placeholders(objectIds.db_token)})`,
+        objectIds.db_token,
+        (row) => ({ id: String(row.id), label: String(row.name ?? '') }),
+        'db_token',
+      );
+    }
+
+    if (objectIds.WishRequest) {
+      await safeResolve(
+        tenantPool,
+        `SELECT w.id, w.date, w.type, w.position, d.name AS doctor_name
+           FROM WishRequest w
+           LEFT JOIN Doctor d ON d.id = w.doctor_id
+          WHERE w.id IN (${placeholders(objectIds.WishRequest)})`,
+        objectIds.WishRequest,
+        (row) => ({
+          id: String(row.id),
+          label: label([row.doctor_name, row.date, wishKind(row.type, row.position)]),
+        }),
+        'WishRequest',
+      );
+    }
+
+    if (objectIds.ShiftEntry) {
+      await safeResolve(
+        tenantPool,
+        `SELECT s.id, s.date, s.position, d.name AS doctor_name
+           FROM ShiftEntry s
+           LEFT JOIN Doctor d ON d.id = s.doctor_id
+          WHERE s.id IN (${placeholders(objectIds.ShiftEntry)})`,
+        objectIds.ShiftEntry,
+        (row) => ({
+          id: String(row.id),
+          label: label([row.doctor_name, row.date, row.position]),
+        }),
+        'ShiftEntry',
+      );
+    }
+
+    if (objectIds.Qualification) {
+      await safeResolve(
+        tenantPool,
+        `SELECT id, name FROM Qualification WHERE id IN (${placeholders(objectIds.Qualification)})`,
+        objectIds.Qualification,
+        (row) => ({ id: String(row.id), label: String(row.name ?? '') }),
+        'Qualification',
+      );
+    }
+
+    if (objectIds.CentralWishRequest) {
+      await safeResolve(
+        db,
+        `SELECT c.id, c.date, c.type, c.position,
+                CONCAT(COALESCE(e.first_name,''), ' ', COALESCE(e.last_name,'')) AS employee_name
+           FROM CentralWishRequest c
+           LEFT JOIN Employee e ON e.id = c.employee_id
+          WHERE c.id IN (${placeholders(objectIds.CentralWishRequest)})`,
+        objectIds.CentralWishRequest,
+        (row) => ({
+          id: String(row.id),
+          label: label([String(row.employee_name ?? '').trim(), row.date, wishKind(row.type, row.position)]),
+        }),
+        'CentralWishRequest',
+      );
+    }
+
+    if (objectIds.AbsenceRequest) {
+      await safeResolve(
+        db,
+        `SELECT a.id, a.date, a.position,
+                CONCAT(COALESCE(e.first_name,''), ' ', COALESCE(e.last_name,'')) AS employee_name
+           FROM AbsenceRequest a
+           LEFT JOIN Employee e ON e.id = a.employee_id
+          WHERE a.id IN (${placeholders(objectIds.AbsenceRequest)})`,
+        objectIds.AbsenceRequest,
+        (row) => ({
+          id: String(row.id),
+          label: label([String(row.employee_name ?? '').trim(), row.date, row.position]),
+        }),
+        'AbsenceRequest',
+      );
+    }
+
+    res.json({ actors, doctors, employees, objects });
   } catch (error) {
     next(error);
   }
