@@ -864,10 +864,36 @@ export function generateSuggestions(params: GenerateSuggestionsParams): Suggesti
             // Without this ordering, a service with a high optimal (e.g. min 4 / optimal 6) would
             // consume all available candidates before another service reaches its minimum (e.g. a
             // 2-person service ends up empty instead of 4 + 2).
+            //
+            // Within each pass the slots are processed most-constrained-first: a slot that can only
+            // be staffed by a small pool (e.g. a service requiring a scarce qualification, or one
+            // whose candidates are blocked by the consecutive-days rule) is filled before a service
+            // with a large pool. Otherwise the roomy service consumes the scarce people and the
+            // constrained service stays below its minimum even though other services end up above
+            // their minimum (the reported symptom). Ordered by slack (eligible candidates minus
+            // slots still needed); ties keep the original workplace order.
+            const eligiblePoolSize = (svc: Workplace): number =>
+                doctors.filter((d: Doctor) =>
+                    !usedToday.has(d.id) &&
+                    !serviceAssignedToday.has(d.id) &&
+                    !isExcluded(d.id, svc.id) &&
+                    isQualified(d.id, svc.id) &&
+                    !wouldViolateConsecutive(d.id, svc.name, dateStr)
+                ).length;
+
+            const orderSlotsBySlack = (target: (wp: Workplace) => number): FillSlot[] =>
+                [...serviceSlots].sort((a: FillSlot, b: FillSlot) => {
+                    const needA = target(a.wp) - (slotCount[slotKey(a.wp.name, a.timeslotId)] || 0);
+                    const needB = target(b.wp) - (slotCount[slotKey(b.wp.name, b.timeslotId)] || 0);
+                    const slackA = needA <= 0 ? Number.MAX_SAFE_INTEGER : eligiblePoolSize(a.wp) - needA;
+                    const slackB = needB <= 0 ? Number.MAX_SAFE_INTEGER : eligiblePoolSize(b.wp) - needB;
+                    return slackA - slackB;
+                });
+
             const serviceTargets: Array<(wp: Workplace) => number> = [getMinStaff, getOptimal];
 
             for (const serviceTarget of serviceTargets) {
-                for (const slot of serviceSlots) {
+                for (const slot of orderSlotsBySlack(serviceTarget)) {
                     const svc = slot.wp;
                     const tsId = slot.timeslotId;
                     const sk = slotKey(svc.name, tsId);

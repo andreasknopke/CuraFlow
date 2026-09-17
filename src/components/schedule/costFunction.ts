@@ -103,6 +103,18 @@ export interface ShiftLike {
 }
 
 /**
+ * Shifts a `yyyy-MM-dd` date string by whole days using LOCAL date parts, so
+ * the result cannot drift by a day in non-UTC timezones.
+ */
+function addDaysYmd(dateStr: string, days: number): string {
+    const [y, m, d] = dateStr.split('-').map(Number);
+    const dt = new Date(y, (m || 1) - 1, d || 1);
+    dt.setDate(dt.getDate() + days);
+    const pad = (n: number): string => String(n).padStart(2, '0');
+    return `${dt.getFullYear()}-${pad(dt.getMonth() + 1)}-${pad(dt.getDate())}`;
+}
+
+/**
  * Constructor parameters for CostFunction.
  */
 interface CostFunctionParams {
@@ -505,34 +517,104 @@ export class CostFunction {
     //  Backward compat: allows_consecutive_days===false → 'forbidden'
     // ================================================================
 
+    /**
+     * Position lookup: date → doctorId → Set(position names).
+     *
+     * Built from existingShifts + suggestions so the adjacency checks are O(1)
+     * instead of scanning both arrays per candidate. `suggestions` grows during
+     * a planning run (append-only), so the index is rebuilt whenever either
+     * array's length changed since the last build.
+     */
+    _positionIndex: Map<string, Map<string, Set<string>>> | null = null;
+    _positionIndexKey = '';
+
+    _getPositionIndex(): Map<string, Map<string, Set<string>>> {
+        const key = `${this.existingShifts.length}|${this.suggestions.length}`;
+        if (this._positionIndex && this._positionIndexKey === key) {
+            return this._positionIndex;
+        }
+
+        const index = new Map<string, Map<string, Set<string>>>();
+        const add = (shift: ShiftLike): void => {
+            if (!shift?.date || !shift.doctor_id || !shift.position) return;
+            let byDoctor = index.get(shift.date);
+            if (!byDoctor) {
+                byDoctor = new Map();
+                index.set(shift.date, byDoctor);
+            }
+            let positions = byDoctor.get(shift.doctor_id);
+            if (!positions) {
+                positions = new Set();
+                byDoctor.set(shift.doctor_id, positions);
+            }
+            positions.add(shift.position);
+        };
+
+        for (const s of this.existingShifts) add(s);
+        for (const s of this.suggestions || []) add(s);
+
+        this._positionIndex = index;
+        this._positionIndexKey = key;
+        return index;
+    }
+
+    /** Does the doctor already hold `positionName` on the day before/after `dateStr`? */
+    _hasAdjacentAssignment(doctorId: string, positionName: string, dateStr: string): boolean {
+        const index = this._getPositionIndex();
+        return index.get(addDaysYmd(dateStr, -1))?.get(doctorId)?.has(positionName)
+            || index.get(addDaysYmd(dateStr, 1))?.get(doctorId)?.has(positionName)
+            || false;
+    }
+
+    /** Resolved consecutive-days mode of a workplace. */
+    _consecutiveMode(workplace: Workplace): 'forbidden' | 'allowed' | 'preferred' {
+        return workplace.consecutive_days_mode
+            || (workplace.allows_consecutive_days === false ? 'forbidden' : 'allowed');
+    }
+
+    /**
+     * Would assigning this doctor to the workplace on `dateStr` break the
+     * workplace's consecutive-days rule? Only 'forbidden' blocks anything.
+     */
+    _isConsecutiveForbidden(doctorId: string, workplace: Workplace, dateStr: string): boolean {
+        if (this._consecutiveMode(workplace) !== 'forbidden') return false;
+        return this._hasAdjacentAssignment(doctorId, workplace.name, dateStr);
+    }
+
+    /**
+     * Can this doctor still be assigned to `workplace` on `dateStr`?
+     *
+     * This is the availability model used by the understaffing simulation. It
+     * must mirror the engine's candidate filters, otherwise the simulation
+     * overcounts the remaining pool and reports "enough people left" when the
+     * only remaining candidates are blocked by a constraint the engine does
+     * enforce. Leaving out the consecutive-days rule was exactly that bug: a
+     * service could be topped up towards its optimum with the last doctor a
+     * consecutive-forbidden service needed to reach its minimum.
+     */
+    _isEligibleForWorkplace(doctorId: string, workplace: Workplace, dateStr: string): boolean {
+        if (this.isPartTimeOffDay(doctorId, dateStr)) return false;
+
+        const docQuals = this.getDoctorQualIds(doctorId) || [];
+
+        const excl = this.getWpExcludedQualIds?.(workplace.id) || [];
+        if (excl.length > 0 && holdsAnyQual(docQuals, excl)) return false;
+
+        const req = this.getWpRequiredQualIds?.(workplace.id) || [];
+        if (req.length > 0 && !holdsAllQual(docQuals, req)) return false;
+
+        if (this._isConsecutiveForbidden(doctorId, workplace, dateStr)) return false;
+
+        return true;
+    }
+
     _consecutiveCost(doctorId: string, workplace: Workplace, dateStr: string, _context: AssignmentContext): number {
         if (workplace.category !== 'Dienste') return 0;
 
-        // Determine consecutive mode
-        const mode = workplace.consecutive_days_mode
-            || (workplace.allows_consecutive_days === false ? 'forbidden' : 'allowed');
-
+        const mode = this._consecutiveMode(workplace);
         if (mode === 'allowed') return 0;
 
-        // Check if this doctor already has the same service on adjacent days
-        const d = new Date(dateStr + 'T00:00:00');
-        const prev = new Date(d); prev.setDate(prev.getDate() - 1);
-        const next = new Date(d); next.setDate(next.getDate() + 1);
-        // Use local date formatting to avoid timezone issues (toISOString() converts to UTC)
-        const pad = (n: number): string => String(n).padStart(2, '0');
-        const fmt = (dt: Date): string => `${dt.getFullYear()}-${pad(dt.getMonth()+1)}-${pad(dt.getDate())}`;
-        const prevStr = fmt(prev);
-        const nextStr = fmt(next);
-
-        const hasAdjacent = this.existingShifts.some(s =>
-            s.doctor_id === doctorId &&
-            s.position === workplace.name &&
-            (s.date === prevStr || s.date === nextStr)
-        ) || (this.suggestions || []).some(s =>
-            s.doctor_id === doctorId &&
-            s.position === workplace.name &&
-            (s.date === prevStr || s.date === nextStr)
-        );
+        const hasAdjacent = this._hasAdjacentAssignment(doctorId, workplace.name, dateStr);
 
         if (mode === 'forbidden' && hasAdjacent) {
             return WEIGHTS.CONSECUTIVE_PENALTY;
@@ -591,21 +673,15 @@ export class CostFunction {
             if (currentStaff >= optStaff) continue; // Already fully staffed
 
             // Count how many qualified, available doctors remain for this wp
-            // (excluding the doctor we're considering assigning elsewhere)
+            // (excluding the doctor we're considering assigning elsewhere).
+            // `_isEligibleForWorkplace` mirrors the engine's candidate filters —
+            // including the consecutive-days rule. Without it the simulation
+            // counted doctors the engine can never place here, so it saw "enough
+            // candidates left" while the workplace was actually about to starve.
             const qualifiedAvailable = this.doctors.filter(d => {
                 if (d.id === doctorId) return false; // Simulated removal
                 if (usedToday.has(d.id)) return false;
-
-                // Check excluded
-                const excl = this.getWpExcludedQualIds?.(wp.id) || [];
-                const docQuals = this.getDoctorQualIds(d.id) || [];
-                if (excl.length > 0 && excl.some(q => docQuals.includes(q))) return false;
-
-                // Check mandatory qualification
-                const req = this.getWpRequiredQualIds?.(wp.id) || [];
-                if (req.length > 0 && !req.every(q => docQuals.includes(q))) return false;
-
-                return true;
+                return this._isEligibleForWorkplace(d.id, wp, dateStr);
             }).length;
 
             const remainingAfterAssignment = qualifiedAvailable;

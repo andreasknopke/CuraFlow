@@ -250,3 +250,140 @@ describe('CostFunction — wish cost', () => {
     expect(withWish).toBeLessThanOrEqual(baseline + WEIGHTS.WISH_APPROVED);
   });
 });
+
+// ---------------------------------------------------------------------------
+// Consecutive-day eligibility — the availability model behind understaffing
+//
+// Regression: the understaffing simulation counted every qualified, unused
+// doctor as still available for the other workplace. It ignored the
+// consecutive-days rule, so it reported "enough candidates left" while the
+// consecutive-forbidden service was in fact about to starve. The engine then
+// topped a roomy service up towards its optimum with the last doctor the
+// constrained service needed for its minimum.
+// ---------------------------------------------------------------------------
+describe('CostFunction — consecutive-day eligibility', () => {
+    const DATE = '2026-09-22';
+    const PREV = '2026-09-21';
+    const L3 = 'l3';
+
+    const scarceWp = makeWorkplace({
+        id: 'wp-l3', name: 'L3-WT', category: 'Dienste',
+        min_staff: 2, optimal_staff: 2, consecutive_days_mode: 'forbidden',
+    });
+    const roomyWp = makeWorkplace({
+        id: 'wp-r1', name: 'R1', category: 'Dienste',
+        min_staff: 1, optimal_staff: 1,
+    });
+
+    const doctors = ['d0', 'd1', 'd2', 'd3'].map(id =>
+        makeDoctor({ id, name: id.toUpperCase() })
+    );
+
+    const makeScenarioCf = (overrides = {}) => makeCf({
+        doctors,
+        workplaces: [roomyWp, scarceWp],
+        // d0 and d1 already worked L3-WT on the previous day.
+        existingShifts: [
+            { date: PREV, position: 'L3-WT', doctor_id: 'd0' },
+            { date: PREV, position: 'L3-WT', doctor_id: 'd1' },
+        ],
+        getDoctorQualIds: (id: string) => (id === 'd0' || id === 'd1' || id === 'd2' ? [L3] : []),
+        getWpRequiredQualIds: (wpId: string) => (wpId === 'wp-l3' ? [L3] : []),
+        getServiceType: () => 'other',
+        ...overrides,
+    });
+
+    /** posCount so R1 (min 1 / optimal 1) counts as fully staffed and adds no cost. */
+    const context = () => makeContext({ posCount: { R1: 1 }, phase: 'A' });
+
+    it('treats a consecutive-forbidden adjacent day as ineligible', () => {
+        const cf = makeScenarioCf();
+
+        // d0/d1 worked L3-WT the day before → blocked for L3-WT on DATE.
+        expect(cf._isEligibleForWorkplace('d0', scarceWp, DATE)).toBe(false);
+        expect(cf._isEligibleForWorkplace('d1', scarceWp, DATE)).toBe(false);
+        // d2 did not → still eligible.
+        expect(cf._isEligibleForWorkplace('d2', scarceWp, DATE)).toBe(true);
+        // d3 lacks the mandatory qualification.
+        expect(cf._isEligibleForWorkplace('d3', scarceWp, DATE)).toBe(false);
+    });
+
+    it('does not apply the consecutive rule when the workplace allows it', () => {
+        const allowedWp = makeWorkplace({
+            id: 'wp-l3', name: 'L3-WT', category: 'Dienste',
+            min_staff: 2, optimal_staff: 2, consecutive_days_mode: 'allowed',
+        });
+        const cf = makeScenarioCf({ workplaces: [roomyWp, allowedWp] });
+
+        expect(cf._isEligibleForWorkplace('d0', allowedWp, DATE)).toBe(true);
+    });
+
+    it('charges the below-minimum penalty for a doctor the constrained service still needs', () => {
+        const cf = makeScenarioCf();
+
+        // d2 is the only doctor who can still staff L3-WT on DATE. Assigning d2
+        // elsewhere therefore starves it → critical understaffing.
+        const d2Elsewhere = cf.assignmentCost('d2', roomyWp, DATE, context());
+        // d3 cannot help L3-WT at all → only the (unavoidable) below-min shortfall.
+        const d3Elsewhere = cf.assignmentCost('d3', roomyWp, DATE, context());
+
+        expect(d2Elsewhere - d3Elsewhere).toBe(WEIGHTS.UNDERSTAFF_CRITICAL - WEIGHTS.UNDERSTAFF_BELOW_MIN);
+        expect(d3Elsewhere).toBe(WEIGHTS.UNDERSTAFF_BELOW_MIN);
+    });
+
+    it('prefers filling the constrained workplace over an unconstrained one', () => {
+        const cf = makeScenarioCf();
+
+        const toScarce = cf.assignmentCost('d2', scarceWp, DATE, context());
+        const toRoomy = cf.assignmentCost('d2', roomyWp, DATE, context());
+
+        expect(toScarce).toBeLessThan(toRoomy);
+    });
+
+    it('only counts the doctor once per simulation (self is excluded)', () => {
+        const cf = makeScenarioCf();
+        // Simulating d2 → R1 must not count d2 as its own replacement.
+        expect(cf.assignmentCost('d2', roomyWp, DATE, context())).toBe(WEIGHTS.UNDERSTAFF_CRITICAL);
+    });
+});
+
+// ---------------------------------------------------------------------------
+// Adjacency index
+// ---------------------------------------------------------------------------
+describe('CostFunction — adjacency index', () => {
+    const DATE = '2026-09-22';
+
+    it('detects adjacent assignments on both sides of the date', () => {
+        const cf = makeCf({
+            existingShifts: [
+                { date: '2026-09-21', position: 'CT', doctor_id: 'doc1' },
+                { date: '2026-09-23', position: 'CT', doctor_id: 'doc2' },
+            ],
+        });
+
+        expect(cf._hasAdjacentAssignment('doc1', 'CT', DATE)).toBe(true);
+        expect(cf._hasAdjacentAssignment('doc2', 'CT', DATE)).toBe(true);
+        expect(cf._hasAdjacentAssignment('doc1', 'CT', '2026-09-25')).toBe(false);
+    });
+
+    it('ignores a same-position entry on the date itself', () => {
+        const cf = makeCf({
+            existingShifts: [{ date: DATE, position: 'CT', doctor_id: 'doc1' }],
+        });
+
+        expect(cf._hasAdjacentAssignment('doc1', 'CT', DATE)).toBe(false);
+    });
+
+    it('sees suggestions added after the index was first built', () => {
+        const suggestions: Array<{ date: string; position: string; doctor_id: string }> = [];
+        const cf = makeCf({ suggestions });
+
+        expect(cf._hasAdjacentAssignment('doc1', 'CT', DATE)).toBe(false);
+
+        // The engine appends to the live suggestions array during a run; the
+        // index cache must not serve a stale snapshot.
+        suggestions.push({ date: '2026-09-21', position: 'CT', doctor_id: 'doc1' });
+
+        expect(cf._hasAdjacentAssignment('doc1', 'CT', DATE)).toBe(true);
+    });
+});
