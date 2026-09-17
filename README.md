@@ -272,6 +272,8 @@ Dieses Projekt steht unter der [MIT-Lizenz](LICENSE). Copyright (c) 2026 andreas
 **Ansprechpartner Technik**
 - Christian Knopke, christian.knopke@opnwork.de
 - OWC Open Work Consulting GmbH, Göthestraße 28, 18209 Bad Doberan
+- Handelsregister: HRB 283707 B, Amtsgericht Charlottenburg
+- Umsatzsteuer-Identifikationsnummer: DE 463 870 054
 
 Für Fragen zur Implementierung, Anpassung oder Integration kann der Entwickler kontaktiert werden.
 

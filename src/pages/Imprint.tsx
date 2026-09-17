@@ -48,15 +48,10 @@ export default function ImprintPage() {
               18209 Bad Doberan
               <br />
               E-Mail: christian.knopke@opnwork.de
-            </p>
-          </section>
-
-          <section className="rounded-lg border border-slate-200 bg-white p-6">
-            <h2 className="mb-3 text-lg font-semibold">Register &amp; Steuer</h2>
-            <p className="leading-relaxed text-slate-700">
-              Handelsregister: [PLATZHALTER: Amtsgericht, HRB-Nummer]
               <br />
-              Umsatzsteuer-Identifikationsnummer: [PLATZHALTER: USt-IdNr.]
+              Handelsregister: HRB 283707 B, Amtsgericht Charlottenburg
+              <br />
+              Umsatzsteuer-Identifikationsnummer: DE 463 870 054
             </p>
           </section>
 

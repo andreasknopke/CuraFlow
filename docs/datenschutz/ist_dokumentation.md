@@ -24,7 +24,7 @@
 | Rolle | Angabe | Status |
 | --- | --- | --- |
 | **Verantwortlicher i.S.d. Art. 4 Nr. 7 DSGVO** | Klinikum Südstadt Rostock, Südring 81, 18059 Rostock, Tel. +49 (0)381 4401 -0 | ✅ eingetragen (README, Abschnitt „Kontakt") |
-| **Ansprechpartner Technik** | Christian Knopke, christian.knopke@opnwork.de, OWC Open Work Consulting GmbH, Göthestraße 28, 18209 Bad Doberan | ✅ eingetragen |
+| **Ansprechpartner Technik** | Christian Knopke, christian.knopke@opnwork.de, OWC Open Work Consulting GmbH, Göthestraße 28, 18209 Bad Doberan; Handelsregister HRB 283707 B, Amtsgericht Charlottenburg; USt-IdNr. DE 463 870 054 | ✅ eingetragen |
 | **Datenschutz-Kontakt** | datenschutz@kliniksued-rostock.de | ✅ eingetragen |
 
 ### 1.3 Deployment
