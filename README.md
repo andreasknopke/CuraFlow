@@ -266,6 +266,7 @@ Dieses Projekt steht unter der [MIT-Lizenz](LICENSE). Copyright (c) 2026 andreas
 ## Kontakt
 
 **Klinikum Südstadt Rostock**
+- Eigenbetrieb der Hanse- und Universitätsstadt Rostock
 - Südring 81, 18059 Rostock
 - Tel.: +49 (0)381 4401 -0
 

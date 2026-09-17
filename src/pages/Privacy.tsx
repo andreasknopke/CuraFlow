@@ -30,6 +30,8 @@ export default function PrivacyPage() {
             <p className="mt-2 leading-relaxed">
               Klinikum Südstadt Rostock
               <br />
+              Eigenbetrieb der Hanse- und Universitätsstadt Rostock
+              <br />
               Südring 81
               <br />
               18059 Rostock
@@ -82,16 +84,20 @@ export default function PrivacyPage() {
           <section className="rounded-lg border border-slate-200 bg-white p-6">
             <h2 className="mb-3 text-lg font-semibold">4. Rechtsgrundlagen</h2>
             <ul className="list-disc space-y-1 pl-5 text-slate-700">
-              <li>Art. 6 Abs. 1 lit. b DSGVO (Beschäftigungsverhältnis)</li>
+              <li>Art. 6 Abs. 1 lit. b DSGVO (Vertragserfüllung)</li>
+              <li>Art. 6 Abs. 1 lit. c DSGVO (rechtliche Verpflichtung)</li>
               <li>
-                § 26 BDSG (Datenverarbeitung für Zwecke des
-                Beschäftigungsverhältnisses)
+                Art. 88 DSGVO i.&nbsp;V.&nbsp;m. § 26 BDSG
+                (Beschäftigtendatenschutz)
+              </li>
+              <li>
+                § 3 Abs. 2 Nr. 1 Arbeitsschutzgesetz (ArbSchG) i.&nbsp;V.&nbsp;m.
+                Tarifvertrag (TV-Ärzte/VKA, TVöD-K)
               </li>
               <li>
                 Art. 9 Abs. 2 lit. b DSGVO i.&nbsp;V.&nbsp;m. § 22 Abs. 1 Nr. 1
                 lit. b BDSG (Gesundheitsdaten)
               </li>
-              <li>Art. 6 Abs. 1 lit. c DSGVO (rechtliche Verpflichtung)</li>
             </ul>
             <p className="mt-3 text-sm text-slate-600">
               [PLATZHALTER: abschließende Festlegung der Rechtsgrundlagen durch

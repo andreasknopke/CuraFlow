@@ -79,12 +79,13 @@
 
 | Empfänger | Status | Beleg / Quelle |
 | --- | --- | --- |
-| Brevo (E-Mail-Versand) | ❌ kein AVV | Angabe Betreiber |
-| Tisoware (Einsicht/Import, inbound) | ❌ kein AVV | Angabe Betreiber |
-| Stammdat-Import (externe Mitarbeiter-DB) | ❌ kein AVV | Angabe Betreiber |
-| Ticket-System | ❌ kein AVV | Angabe Betreiber |
+| Dienstleister (Betrieb/Wartung, OWC) | ⚠️ AVV vorhanden als **Vorlage** (`AVV_KSR ab 29.08.2025_.docx`), Gegenstand/Datenkategorien/Unterauftragnehmer noch auszufüllen | Datei in `docs/datenschutz/` |
+| Brevo (E-Mail-Versand) | ⚠️ als Unterauftragnehmer in AVV-Anlage zu listen | noch offen |
+| Tisoware (Einsicht/Import, inbound) | ⚠️ Krankenhaus-intern; Vereinbarung/AVV zu klären | noch offen |
+| Stammdat-Import (externe Mitarbeiter-DB) | ⚠️ Krankenhaus-intern; Vereinbarung/AVV zu klären | noch offen |
+| Ticket-System | ⚠️ zu klären | noch offen |
 
-> 🔴 **Offene Pflicht:** Ohne AVV dürfen personenbezogene Daten nicht an Auftragsverarbeiter übermittelt werden (Art. 28 Abs. 3). Für den E-Mail-Versand ist dies der dringlichste Punkt.
+> **Stand:** Ein AVV nach Art. 28 DSGVO liegt als Muster zwischen Klinikum Südstadt Rostock (Verantwortlicher) und dem Auftragsverarbeiter vor (Datei `AVV_KSR ab 29.08.2025_.docx`). Die konkreten Pflichtfelder (Vertragsgegenstand, Datenkategorien, betroffene Personen, Subunternehmer wie z. B. Brevo) sind darin noch auszufüllen. Der vormals als „kein AVV" bewertete Zustand ist damit überholt.
 
 ---
 
@@ -157,14 +158,15 @@
 
 | # | Punkt | Dringlichkeit |
 | --- | --- | --- |
-| 1 | **AVV fehlt für alle Auftragsverarbeiter** (Brevo, Tisoware, Stammdat, Ticket) | 🔴 hoch |
+| 1 | **AVV-Vorlage ausfüllen & Subunternehmer (Brevo u. a.) benennen** — AVV liegt als Muster vor, Pflichtfelder offen | 🟠 mittel |
 | 2 | **SystemLog-Lesezugriff über DB-Proxy** für alle angemeldeten Nutzer | 🔴 hoch |
 | 3 | **Kein Auskunfts-/Export-Endpunkt (Art. 15)** | 🔴 hoch |
 | 4 | **Kein Lösch-Cronjob** (SystemLog, EmailVerification, WishReminderAck) | 🔴 hoch |
 | 5 | **Betriebsvereinbarung / BetrVG** nicht begonnen | 🟠 mittel |
 | 6 | **Backup-Retention + Restore-Test** ungeklärt | 🟠 mittel |
 | 7 | **Keine Verschlüsselung at Rest** für Applikationsdaten | 🟠 mittel |
-| 8 | **NTP / periodische Rechte-Prüfung** nicht nachweisbar | 🟡 niedrig |
+| 8 | **Datenschutz-Folgenabschätzung (Art. 35)** offen (CL: ☐ja ☐nein) | 🟠 mittel |
+| 9 | **NTP / periodische Rechte-Prüfung** nicht nachweisbar | 🟡 niedrig |
 
 ---
 

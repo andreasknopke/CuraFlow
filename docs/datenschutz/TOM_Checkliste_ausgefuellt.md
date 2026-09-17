@@ -107,9 +107,9 @@
 
 | Maßnahme | Status | Anmerkung |
 | --- | --- | --- |
-| Vorhandene Vereinbarungen zur Auftragsverarbeitung | ❌ | **Keine AVV** (Brevo, Tisoware, Stammdat, Ticket-System) |
-| Kontrolle der Vertragsausführung | ❌ | — |
-| Sicherstellung der Vernichtung nach Auftragsende | ❌ | — |
+| Vorhandene Vereinbarungen zur Auftragsverarbeitung | ⚠️ | AVV nach Art. 28 liegt als **Vorlage** vor (`AVV_KSR ab 29.08.2025_.docx`); Pflichtfelder (Gegenstand, Datenkategorien, Subunternehmer wie Brevo) noch auszufüllen |
+| Kontrolle der Vertragsausführung | ⚠️ | AVV regelt Kontrollrechte (Art. 28 Abs. 3 lit. h), Ausführung noch offen |
+| Sicherstellung der Vernichtung nach Auftragsende | ⚠️ | im AVV geregelt (Art. 28 Abs. 3 lit. g), noch nicht nachgewiesen |
 | Regelung zu Wartungen (speziell Fernwartung) | 🔶 | Zu klären (OWC als Dienstleister) |
 | sonstiges | — | — |
 
@@ -192,9 +192,8 @@
 **🔶 Infrastruktur & Organisation (Krankenhaus-IT):** alle Zutrittskontroll-Punkte (Schlüssel, Alarmanlage, Pförtner, Video, Audits), USV/Feuer/Klima, RAID, ausgelagerte Backups, Virenschutz, VPN/Firewall, Vertretungsregelungen, Fernwartung.
 
 **❌ Rechtlich dringend (CuraFlow-seitig offen):**
-1. **Kein AVV** für Brevo/Tisoware/Stammdat/Ticket (Art. 28) — höchste Priorität
-2. **Kein Lösch-Cronjob** / keine Bereinigung (`SystemLog`, `EmailVerification`, `WishReminderAck`) — Art. 17
-3. **Kein Auskunfts-/Export-Endpunkt** — Art. 15
-4. **`SystemLog` für alle angemeldeten Nutzer lesbar** (DB-Proxy-Lesesperre fehlt)
+1. **Kein Lösch-Cronjob** / keine Bereinigung (`SystemLog`, `EmailVerification`, `WishReminderAck`) — Art. 17
+2. **Kein Auskunfts-/Export-Endpunkt** — Art. 15
+3. **`SystemLog` für alle angemeldeten Nutzer lesbar** (DB-Proxy-Lesesperre fehlt)
 
-**⚠️ Teilweise / Empfehlung:** 2FA verpflichtend, Inaktivitäts-Sperre, Verschlüsselung at Rest, Backup-Retention + Restore-Test, Betriebsvereinbarung (§ 87 Abs. 1 Nr. 6 BetrVG), NTP, periodische Rechte-Prüfung.
+**⚠️ Teilweise / Empfehlung:** AVV-Vorlage ausfüllen + Subunternehmer benennen, 2FA verpflichtend, Verschlüsselung at Rest, Backup-Retention + Restore-Test, Betriebsvereinbarung (§ 87 Abs. 1 Nr. 6 BetrVG), Datenschutz-Folgenabschätzung (Art. 35) prüfen, NTP, periodische Rechte-Prüfung.

@@ -25,6 +25,8 @@ export default function ImprintPage() {
             <p className="leading-relaxed">
               Klinikum Südstadt Rostock
               <br />
+              Eigenbetrieb der Hanse- und Universitätsstadt Rostock
+              <br />
               Südring 81
               <br />
               18059 Rostock
