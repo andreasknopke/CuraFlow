@@ -92,10 +92,8 @@
 | --- | --- | --- |
 | Dienstleister (OWC — Betrieb/Wartung) | Auftragsverarbeiter | ⚠️ AVV als **Vorlage** vorhanden (`AVV_KSR ab 29.08.2025_.docx`), Pflichtfelder offen |
 | Brevo (E-Mail-Versand) | (Unter-)Auftragsverarbeiter | ⚠️ in AVV-Subunternehmer-Anlage zu listen |
-| Tisoware (inbound, read-only) | Krankenhaus-internes System | ⚠️ Vereinbarung zu klären |
-| Stammdat (inbound) | Krankenhaus-internes System | ⚠️ Vereinbarung zu klären |
-| Certificate-LLM | Lokal (OpenAI-kompatibel) | ⚠️ bei lokalem Betrieb kein AVV; extern = AVV nötig |
-| Ticket-System | Support | ⚠️ zu klären |
+| Certificate-LLM | Lokal (OpenAI-kompatibel) | nicht nötig |
+| Ticket-System | Support | nicht nötig, Teil von OWC, local gehostet
 
 ### 6.3 Drittlandübermittlungen
 
