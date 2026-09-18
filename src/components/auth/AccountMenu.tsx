@@ -24,6 +24,13 @@ export default function AccountMenu() {
   const { user, logout } = useAuth();
   const { toast } = useToast();
   const { commitSha, commitShortSha } = getBuildInfo();
+
+  // Super-admins must always present the second factor, so for one who has not
+  // enrolled yet the requirement cannot be satisfied. Point that out where it
+  // can be fixed — the server refuses to disable 2FA for these accounts, but an
+  // unenrolled one has to be told rather than locked out.
+  const needsTwoFactorEnrolment = user?.is_super_admin === true && user?.two_factor_enabled !== true;
+
   const [isPasswordDialogOpen, setIsPasswordDialogOpen] = useState(false);
   const [isEmailDialogOpen, setIsEmailDialogOpen] = useState(false);
   const [isTwoFactorDialogOpen, setIsTwoFactorDialogOpen] = useState(false);
@@ -168,6 +175,14 @@ export default function AccountMenu() {
           <DropdownMenuItem data-testid="account-menu-two-factor" onClick={() => { setIsTwoFactorDialogOpen(true); }}>
             <ShieldCheck className="mr-2 h-4 w-4" />
             Zwei-Faktor einrichten
+            {needsTwoFactorEnrolment && (
+              <span
+                data-testid="account-menu-two-factor-required"
+                className="ml-auto rounded bg-amber-100 px-1.5 py-0.5 text-[11px] font-medium text-amber-800"
+              >
+                erforderlich
+              </span>
+            )}
           </DropdownMenuItem>
           <DropdownMenuItem data-testid="account-menu-trusted-devices" onClick={() => { setIsTrustedDevicesDialogOpen(true); }}>
             <Monitor className="mr-2 h-4 w-4" />

@@ -216,7 +216,7 @@ Nach dem Start:
 | `SMTP_FROM` | ☐ | Absenderadresse für E-Mails |
 | `ELEVENLABS_API_KEY` | ☐ | API-Key für ElevenLabs (Sprachsteuerung) |
 | `ALLOWED_ORIGINS` | ☐ | Kommaseparierte CORS-Origins |
-| `TRUSTED_NETWORKS` | ☐ | Kommagetrennte CIDR-Liste des Krankenhaus-LANs (z.B. `10.10.240.0/24`). Innerhalb dieser Netze entfällt der zweite Faktor beim Login für **alle** Rollen. Siehe Abschnitt [TRUSTED_NETWORKS ermitteln](#trusted_networks-ermitteln) – der Wert muss zur Client-IP passen, die der Server sieht. |
+| `TRUSTED_NETWORKS` | ☐ | Kommagetrennte CIDR-Liste des Krankenhaus-LANs (z.B. `10.10.240.0/24`). Innerhalb dieser Netze entfällt der zweite Faktor beim Login – **außer für Super-Admins**, für die er immer gilt. Siehe Abschnitt [TRUSTED_NETWORKS ermitteln](#trusted_networks-ermitteln). |
 | `TRUSTED_DEVICE_DAYS` | ☐ | Gültigkeit eines „vertrauten Geräts“ in Tagen (Standard: `30`). Nach Ablauf – oder beim Löschen der Browserdaten – wird der zweite Faktor erneut abgefragt. |
 | `LLM_VISION_BASE_URL` | ☐ | OpenAI-kompatible Basis-URL eines lokalen Vision-LLM (z.B. vLLM `http://localhost:8000/v1`). Aktiviert die automatische Prüfung hochgeladener Qualifikations-Zertifikate. |
 | `LLM_VISION_MODEL` | ☐ | Modellname, der dem Endpoint übergeben wird (z.B. `Qwen2.5-VL-7B-Instruct`). |
@@ -310,8 +310,29 @@ Browser wäre fälschbar:
 
 | Weg | Bedingung | Reichweite |
 |---|---|---|
-| **Kliniknetz** | Client-IP liegt in `TRUSTED_NETWORKS` | alle Rollen |
-| **Vertrautes Gerät** | Browser sendet ein gültiges, nicht abgelaufenes Geräte-Token | nur dieses Gerät |
+| **Kliniknetz** | Client-IP liegt in `TRUSTED_NETWORKS` | alle Rollen außer Super-Admins |
+| **Vertrautes Gerät** | Browser sendet ein gültiges, nicht abgelaufenes Geräte-Token | nur dieses Gerät, keine Super-Admins |
+
+### Super-Admins: zweiter Faktor ist verpflichtend
+
+Für Super-Admins (`SUPER_ADMINS_EMAILS`) greift **keiner** der beiden Wege. Das
+sind die Konten, die beliebige Fremdpersonaldaten lesen
+(`/api/master/tisoware/query`) oder die Master-Datenbank vollständig dumpen
+können – dort ist der zweite Faktor unbedingt erforderlich.
+
+Daraus folgt:
+
+- Super-Admins können die Zwei-Faktor-Authentifizierung **nicht deaktivieren**
+  (`POST /api/auth/2fa/disable` antwortet mit 403). Andernfalls würden sie die
+  Anforderung, der sie unterliegen, selbst abschalten.
+- Wer die Ausnahme aufheben will, entfernt die Adresse aus
+  `SUPER_ADMINS_EMAILS` – es gibt bewusst keinen Schalter dafür.
+- Hat ein Super-Admin noch **nicht** eingerichtet, kann die Anforderung nicht
+  erfüllt werden. Ein Login-Verbot wäre eine Sackgasse (die Einrichtung braucht
+  eine Sitzung), daher wird der Login erlaubt, aber das Kontomenü zeigt einen
+  Hinweis **„erforderlich“** am Eintrag „Zwei-Faktor einrichten“ und der Server
+  protokolliert eine Warnung (`[Auth] Super-admin without two-factor enrolled`).
+  Bitte zeitnah einrichten – der Hinweis ist bewusst kein harter Riegel.
 
 **Geräte-Token.** Nach einem erfolgreich eingegebenen Code kann der Benutzer den
 Browser als vertraut markieren (Checkbox im 2FA-Schritt, vorausgewählt). Der
@@ -327,15 +348,12 @@ durch:
 - Deaktivieren der Zwei-Faktor-Authentifizierung
 - Entfernen des Geräts im Kontomenü unter **Vertraute Geräte**
 
-> Der Bypass gilt für alle Rollen, Administratoren eingeschlossen – bewusst so
-> konfigurierbar, weil das Kliniknetz als vertrauenswürdig gilt. Wenn Sie das
-> für privilegierte Konten nicht wünschen, ist die Einschränkung in
-> `server/routes/auth.ts` (Login-Handler) zu ergänzen.
+> Weder Netzwerk- noch Geräte-Bypass gelten für Super-Admins – siehe oben
+> „Super-Admins: zweiter Faktor ist verpflichtend“.
 
 > ⚠️ Es wird **keine IP-Adresse** gespeichert. Als Anzeigename dient nur ein
 > gekürzter User-Agent-String, damit der Benutzer seine Geräte unterscheiden
-> kann. Die Tabelle ist in `docs/datenschutz/ist_dokumentation.md` zu ergänzen,
-> falls dort eine Löschfrist geführt wird.
+> kann.
 
 ---
 

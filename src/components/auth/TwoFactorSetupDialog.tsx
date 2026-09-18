@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { api } from '@/api/client';
+import { useAuth } from '@/components/AuthProvider';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
@@ -27,6 +28,7 @@ interface TwoFactorSetupDialogProps {
  */
 export default function TwoFactorSetupDialog({ open, onOpenChange }: TwoFactorSetupDialogProps) {
   const { toast } = useToast();
+  const { refreshUser } = useAuth();
   const [secret, setSecret] = useState('');
   const [otpauthUri, setOtpauthUri] = useState('');
   const [code, setCode] = useState('');
@@ -65,6 +67,9 @@ export default function TwoFactorSetupDialog({ open, onOpenChange }: TwoFactorSe
         title: 'Erfolg',
         description: 'Zwei-Faktor-Authentifizierung wurde aktiviert',
       });
+      // The user payload carries the effective 2FA state, which the account menu
+      // shows as a prompt for super-admins. Refresh so it clears right away.
+      await refreshUser?.();
       resetState();
       onOpenChange(false);
     } catch (error) {

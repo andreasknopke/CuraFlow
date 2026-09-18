@@ -45,6 +45,34 @@ export function getTwoFactorStatus(user: TwoFactorUserRow): TwoFactorStatus {
 }
 
 /**
+ * May this account skip the second factor at login?
+ *
+ * The bypasses exist for convenience: the hospital LAN is treated as trusted,
+ * and a browser that already passed the second factor may be remembered. Both
+ * are deliberately withheld from **super-admins**, who are the accounts able to
+ * read arbitrary external HR data (`/api/master/tisoware/query`) or dump the
+ * whole master database. For them the second factor is unconditional.
+ *
+ * Pure and separate from the route so the policy itself is testable — a
+ * security rule buried in a handler is a rule that only gets verified by hand.
+ */
+export function maySkipSecondFactor({
+  isPrivileged,
+  trustedNetwork,
+  trustedDevice,
+}: {
+  /** Account is a super-admin (see `isSuperAdmin`). */
+  isPrivileged: boolean;
+  /** Client IP is inside `TRUSTED_NETWORKS`. */
+  trustedNetwork: boolean;
+  /** Browser presented a valid, unexpired device token. */
+  trustedDevice: boolean;
+}): boolean {
+  if (isPrivileged) return false;
+  return trustedNetwork || trustedDevice;
+}
+
+/**
  * Begin TOTP enrolment: generate + persist an encrypted *pending* secret and
  * return the otpauth URI (for the QR code) plus the raw secret (manual entry).
  */

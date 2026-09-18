@@ -281,19 +281,15 @@ export function requireSuperAdmin(): RequestHandler {
       return;
     }
 
-    let rows: AppUserRow[];
+    let row: AppUserRow | undefined;
     try {
-      [rows] = await db.execute<AppUserRow[]>(
-        'SELECT email, role, is_active, permissions FROM app_users WHERE id = ?',
-        [authReq.user.sub],
-      );
+      row = await loadActorRow(authReq.user.sub);
     } catch (err) {
       console.error('[permissions] requireSuperAdmin DB error:', err instanceof Error ? err.message : String(err));
       res.status(500).json({ error: 'Fehler bei der Berechtigungsprüfung' });
       return;
     }
 
-    const row = rows?.[0];
     if (!row || !row.is_active || !isSuperAdmin(row.email)) {
       console.debug('[permissions] DENIED (super-admin only):', authReq.user.email);
       res.status(403).json({ error: 'Nur Super-Administratoren haben Zugriff auf diese Funktion' });
@@ -302,6 +298,77 @@ export function requireSuperAdmin(): RequestHandler {
 
     next();
   };
+}
+
+/**
+ * Middleware that **denies** super-admins — the exact mirror of
+ * `requireSuperAdmin`.
+ *
+ * Needed wherever an action would cancel a requirement that applies *because*
+ * the account is a super-admin. Currently that is switching two-factor
+ * authentication off: super-admins must always present the second factor at
+ * login, so allowing them to disable 2FA would silently undo that for the
+ * accounts with the widest access (arbitrary external HR data, master DB dump).
+ * Lifting the restriction means removing the address from
+ * `SUPER_ADMINS_EMAILS`, not toggling a setting.
+ *
+ * Fail-closed like the other gates: the email comes from the master DB row (a
+ * stale JWT cannot pass), a missing/deactivated account is denied, and a
+ * lookup error denies rather than grants.
+ */
+export function denySuperAdmin(): RequestHandler {
+  return async (req: Request, res: Response, next: NextFunction): Promise<void> => {
+    const authReq = req as AuthenticatedRequest;
+    if (!authReq.user?.sub) {
+      res.status(401).json({ error: 'Nicht autorisiert' });
+      return;
+    }
+
+    let row: AppUserRow | undefined;
+    try {
+      row = await loadActorRow(authReq.user.sub);
+    } catch (err) {
+      console.error('[permissions] denySuperAdmin DB error:', err instanceof Error ? err.message : String(err));
+      res.status(500).json({ error: 'Fehler bei der Berechtigungsprüfung' });
+      return;
+    }
+
+    if (!row || !row.is_active) {
+      console.debug('[permissions] DENIED (inactive or unknown account):', authReq.user.email);
+      res.status(403).json({ error: 'Konto ist nicht aktiv' });
+      return;
+    }
+
+    if (isSuperAdmin(row.email)) {
+      console.debug('[permissions] DENIED (super-admins excluded):', authReq.user.email);
+      res.status(403).json({
+        error: 'Für Super-Administratoren ist Zwei-Faktor verpflichtend und kann nicht deaktiviert werden.',
+      });
+      return;
+    }
+
+    next();
+  };
+}
+
+/**
+ * Read the authoritative account state for a request actor.
+ *
+ * Deliberately reads the database row rather than trusting the JWT: a
+ * deactivated or renamed account must not be able to act on a token that is
+ * still within its lifetime. `is_active` is *returned*, not filtered in SQL, so
+ * a deactivated user still yields a row — filtering would hand callers a
+ * silent "no such user" that the lockout-safe `loadPermissions` path treats as
+ * full access (Finding S7).
+ *
+ * Throws on a database error so each caller can fail closed in its own way.
+ */
+async function loadActorRow(userId: string): Promise<AppUserRow | undefined> {
+  const [rows] = await db.execute<AppUserRow[]>(
+    'SELECT email, role, is_active, permissions FROM app_users WHERE id = ?',
+    [userId],
+  );
+  return rows?.[0];
 }
 
 // ─── DB-backed enforcement helper ────────────────────────────────────────────

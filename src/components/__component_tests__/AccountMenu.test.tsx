@@ -1,16 +1,22 @@
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { screen } from '@testing-library/react';
 
 import AccountMenu from '@/components/auth/AccountMenu';
 import { renderWithProviders } from '@/test-utils/renderWithProviders';
 
+/** Mutable so tests can vary the account without re-mocking the module. */
+const authMock = vi.hoisted(() => ({
+  user: {
+    full_name: 'Demo Admin',
+    email: 'demo-admin@curaflow.local',
+  } as Record<string, unknown>,
+}));
+
 vi.mock('@/components/AuthProvider', () => ({
   useAuth: () => ({
-    user: {
-      full_name: 'Demo Admin',
-      email: 'demo-admin@curaflow.local',
-    },
+    user: authMock.user,
     logout: vi.fn(),
+    refreshUser: vi.fn(),
   }),
 }));
 
@@ -57,8 +63,16 @@ vi.mock('@/api/client', () => ({
 }));
 
 describe('AccountMenu', () => {
+  // Note: the super-admin 2FA prompt has its own block at the end of this file.
   afterEach(() => {
     delete (globalThis as any).__CURAFLOW_BUILD_INFO__;
+  });
+
+  beforeEach(() => {
+    authMock.user = {
+      full_name: 'Demo Admin',
+      email: 'demo-admin@curaflow.local',
+    };
   });
 
   // AccountMenu mounts the trusted-devices dialog, which reads server state, so
@@ -85,5 +99,49 @@ describe('AccountMenu', () => {
     renderMenu();
 
     expect(screen.queryByText(/Build /)).not.toBeInTheDocument();
+  });
+});
+
+// Isolated from the block above so the added cases stay readable.
+describe('AccountMenu — super-admin two-factor prompt', () => {
+  beforeEach(() => {
+    authMock.user = {
+      full_name: 'Boss',
+      email: 'boss@curaflow.local',
+      is_super_admin: true,
+      two_factor_enabled: false,
+    };
+  });
+
+  function renderMenu() {
+    return renderWithProviders(<AccountMenu />, {
+      withAuthProvider: false,
+      withToaster: false,
+    });
+  }
+
+  it('prompts a super-admin who has not enrolled', () => {
+    // Super-admins cannot skip the second factor and cannot switch it off, so
+    // one who never enrolled cannot satisfy the requirement at all — the menu
+    // has to say so instead of failing silently.
+    renderMenu();
+
+    expect(screen.getByTestId('account-menu-two-factor-required')).toBeInTheDocument();
+  });
+
+  it('does not prompt a super-admin who already enrolled', () => {
+    authMock.user = { ...authMock.user, two_factor_enabled: true };
+
+    renderMenu();
+
+    expect(screen.queryByTestId('account-menu-two-factor-required')).not.toBeInTheDocument();
+  });
+
+  it('does not prompt a regular user without two-factor (it stays optional)', () => {
+    authMock.user = { ...authMock.user, is_super_admin: false };
+
+    renderMenu();
+
+    expect(screen.queryByTestId('account-menu-two-factor-required')).not.toBeInTheDocument();
   });
 });

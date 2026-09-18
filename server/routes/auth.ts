@@ -8,7 +8,7 @@ import { broadcastUserEvent, buildRealtimeScope, registerRealtimeClient } from '
 import { getEmailProviderInfo, sendEmail } from '../utils/email.js';
 import { loadUserGroupContext, listUserGroups } from '../utils/tenantGroups.js';
 import { parseAllowedTenants, listAccessibleTenantTokens } from '../utils/tenantAccess.js';
-import { requirePermission, isSuperAdmin, loadPermissions, clampPermissionsToGranter, ALL_PERMISSIONS_TRUE, requireSuperAdmin } from '../utils/permissions.js';
+import { requirePermission, isSuperAdmin, loadPermissions, clampPermissionsToGranter, ALL_PERMISSIONS_TRUE, requireSuperAdmin, denySuperAdmin } from '../utils/permissions.js';
 import {
   getTwoFactorStatus,
   startTotpSetup,
@@ -16,6 +16,7 @@ import {
   disableTwoFactor,
   sendLoginEmailCode,
   verifyLoginSecondFactor,
+  maySkipSecondFactor,
 } from '../utils/twoFactor.js';
 import { describeConnection } from '../utils/trustedNetwork.js';
 import {
@@ -291,7 +292,12 @@ function sanitizeUser(user: Record<string, unknown> | null): Record<string, unkn
   
   // Super-admin flag (read-only, calculated from env)
   (safe as Record<string, unknown>).is_super_admin = isSuperAdmin(safe.email as string);
-  
+
+  // Effective two-factor state, not the raw TINYINT columns: `enabled` means
+  // the flags are set AND a confirmed secret exists. Clients can therefore act
+  // on a plain boolean without knowing the enrolment internals.
+  (safe as Record<string, unknown>).two_factor_enabled = getTwoFactorStatus(user as never).enabled;
+
   return safe;
 }
 
@@ -395,17 +401,33 @@ router.post('/login', async (req: Request, res: Response, next: NextFunction): P
     // Two independent bypasses skip the second factor, both evaluated
     // server-side (a client-supplied flag would be trivially forgeable):
     //  1. Trusted network — the client IP is inside the hospital LAN
-    //     (TRUSTED_NETWORKS). Applies to every role, admins included.
+    //     (TRUSTED_NETWORKS).
     //  2. Trusted device — this browser presented a valid, unexpired device
     //     token issued after a previous successful second factor. Covers
     //     logins from outside the LAN without weakening the first login.
+    //
+    // Neither applies to super-admins: they can read arbitrary external HR data
+    // or dump the master database, so their second factor is unconditional
+    // (see `maySkipSecondFactor`).
     const twoFactorStatus = getTwoFactorStatus(user as never);
     const connection = describeConnection(req);
+    const isPrivileged = isSuperAdmin(typeof user.email === 'string' ? user.email : null);
     const trustedNetwork = connection.matched;
-    const trustedDevice = twoFactorStatus.enabled
+    // Skipped entirely for super-admins: the bypass is denied by policy, so the
+    // lookup would only waste a query (and touch last_used_date for nothing).
+    const trustedDevice = !isPrivileged && twoFactorStatus.enabled
       ? await isTrustedDeviceToken({ pool: db, userId: String(user.id), rawToken: req.body?.trustedDeviceToken })
       : false;
-    const bypassTwoFactor = trustedNetwork || trustedDevice;
+    const bypassTwoFactor = maySkipSecondFactor({ isPrivileged, trustedNetwork, trustedDevice });
+
+    // A super-admin cannot satisfy "second factor always" without having
+    // enrolled. Refusing the login would deadlock them — enrolment needs a
+    // session — so the gap is logged and surfaced through
+    // `two_factor_enabled` in the user payload, where the account menu turns it
+    // into a visible prompt.
+    if (isPrivileged && !twoFactorStatus.enabled) {
+      console.warn('[Auth] Super-admin without two-factor enrolled', { userId: user.id });
+    }
 
     // Record the origin of every credential-valid login. Which address the
     // server evaluates decides whether the LAN bypass can work at all, and
@@ -420,6 +442,7 @@ router.post('/login', async (req: Request, res: Response, next: NextFunction): P
       trustProxy: connection.trustProxy,
       trustedNetworksEnabled: connection.trustedNetworks.enabled,
       matchedNetwork: connection.matchedNetwork,
+      isPrivileged,
       trustedNetwork,
       trustedDevice,
       secondFactorRequired: twoFactorStatus.enabled && !bypassTwoFactor,
@@ -610,7 +633,10 @@ router.post('/2fa/verify-setup', authMiddleware, async (req: Request, res: Respo
 });
 
 // ============ TWO-FACTOR: DISABLE ============
-router.post('/2fa/disable', authMiddleware, async (req: Request, res: Response, next: NextFunction): Promise<void> => {
+// Super-admins are excluded: they must always present the second factor at
+// login, so letting them switch 2FA off would cancel that requirement. See
+// `denySuperAdmin`.
+router.post('/2fa/disable', authMiddleware, denySuperAdmin(), async (req: Request, res: Response, next: NextFunction): Promise<void> => {
   try {
     const authReq = req as AuthRequest;
     const { code } = req.body;

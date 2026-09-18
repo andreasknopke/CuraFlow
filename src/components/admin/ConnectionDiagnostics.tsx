@@ -190,9 +190,11 @@ export default function ConnectionDiagnostics() {
             steht – nur dann greift <span className="font-mono">TRUSTED_NETWORKS</span>.
           </p>
           <p>
-            Der Login-Vorteil gilt für alle Rollen im Kliniknetz. Außerhalb des Netzes
-            kann ein Benutzer seinem Browser für eine begrenzte Zeit vertrauen; das
-            verwaltet er selbst unter „Vertraute Geräte“ im Kontomenü.
+            Der Login-Vorteil gilt im Kliniknetz für alle Rollen <strong>außer
+            Super-Administratoren</strong>; für diese ist der zweite Faktor immer
+            erforderlich. Außerhalb des Netzes kann ein Benutzer seinem Browser für
+            eine begrenzte Zeit vertrauen; das verwaltet er selbst unter „Vertraute
+            Geräte“ im Kontomenü.
           </p>
         </div>
       </div>
