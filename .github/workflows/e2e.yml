@@ -46,9 +46,15 @@ jobs:
           echo "TEST_MYSQL_ROOT_PASSWORD=$(openssl rand -hex 16)" >> "$GITHUB_ENV"
           echo "TEST_MYSQL_PASSWORD=$(openssl rand -hex 16)" >> "$GITHUB_ENV"
           echo "TEST_JWT_SECRET=$(openssl rand -hex 32)" >> "$GITHUB_ENV"
-          echo "SEED_ADMIN_PASSWORD=$(openssl rand -hex 16)" >> "$GITHUB_ENV"
-          echo "SEED_USER_PASSWORD=$(openssl rand -hex 16)" >> "$GITHUB_ENV"
-          echo "SEED_READONLY_PASSWORD=$(openssl rand -hex 16)" >> "$GITHUB_ENV"
+          # Seed passwords must satisfy the app password policy (12+ chars,
+          # upper + lower + digit + special): the readonly auth spec restores
+          # the seeded password through POST /api/auth/change-password, which
+          # answers 422 for a non-compliant value. Bare `openssl rand -hex 16`
+          # is lowercase-only and therefore rejected.
+          seed_password() { printf 'Ab1@%s' "$(openssl rand -hex 16)"; }
+          echo "SEED_ADMIN_PASSWORD=$(seed_password)" >> "$GITHUB_ENV"
+          echo "SEED_USER_PASSWORD=$(seed_password)" >> "$GITHUB_ENV"
+          echo "SEED_READONLY_PASSWORD=$(seed_password)" >> "$GITHUB_ENV"
 
       - name: Install Playwright browsers
         run: npx playwright install --with-deps chromium firefox

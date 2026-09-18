@@ -83,6 +83,8 @@ The deterministic harness creates one account per role:
 
 Passwords come from the `SEED_*_PASSWORD` environment variables, locally or in CI.
 
+They must satisfy the application password policy (at least 12 characters, upper and lower case, one digit, one special character). The auth spec changes a seeded password and restores it through `POST /api/auth/change-password`, and that endpoint answers HTTP 422 for a value that violates the policy.
+
 ## Repository layout for tests
 
 ```text
