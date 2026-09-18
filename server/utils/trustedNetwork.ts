@@ -15,7 +15,7 @@ import type { Request } from 'express';
 
 export interface TrustedNetworksConfig {
   /** Parsed IPv4 networks as { base, mask } 32-bit integers. */
-  networks: Array<{ base: number; mask: number }>;
+  networks: Array<{ base: number; mask: number; cidr: string }>;
   /** True when at least one network is configured. */
   enabled: boolean;
 }
@@ -42,7 +42,7 @@ function normalizeIp(raw: string): string {
   return ip;
 }
 
-function parseCidr(cidr: string): { base: number; mask: number } | null {
+function parseCidr(cidr: string): { base: number; mask: number; cidr: string } | null {
   const [ipPart, prefixPart] = cidr.trim().split('/');
   const ip = normalizeIp(ipPart);
   const base = parseIpv4(ip);
@@ -50,7 +50,8 @@ function parseCidr(cidr: string): { base: number; mask: number } | null {
   const prefix = prefixPart === undefined ? 32 : Number(prefixPart);
   if (!Number.isInteger(prefix) || prefix < 0 || prefix > 32) return null;
   const mask = prefix === 0 ? 0 : (0xffffffff << (32 - prefix)) >>> 0;
-  return { base: (base & mask) >>> 0, mask };
+  // Keep the normalised entry so diagnostics can show which rule matched.
+  return { base: (base & mask) >>> 0, mask, cidr: `${ip}/${prefix}` };
 }
 
 /**
@@ -62,8 +63,23 @@ export function parseTrustedNetworks(value: string | undefined = process.env.TRU
   const networks = value
     .split(',')
     .map((entry) => parseCidr(entry))
-    .filter((n): n is { base: number; mask: number } => n !== null);
+    .filter((n): n is { base: number; mask: number; cidr: string } => n !== null);
   return { networks, enabled: networks.length > 0 };
+}
+
+/**
+ * Return the configured CIDR that contains `rawIp`, or null when the address
+ * is outside every network (or no network is configured).
+ */
+export function findTrustedNetworkMatch(
+  rawIp: string,
+  config: TrustedNetworksConfig = parseTrustedNetworks(),
+): string | null {
+  if (!config.enabled) return null;
+  const ip = parseIpv4(normalizeIp(rawIp));
+  if (ip === null) return null;
+  const match = config.networks.find((net) => ((ip & net.mask) >>> 0) === net.base);
+  return match ? match.cidr : null;
 }
 
 /** Check whether an IP falls inside any configured network. */
@@ -71,13 +87,165 @@ export function isTrustedNetworkIp(
   rawIp: string,
   config: TrustedNetworksConfig = parseTrustedNetworks(),
 ): boolean {
-  if (!config.enabled) return false;
-  const ip = parseIpv4(normalizeIp(rawIp));
-  if (ip === null) return false;
-  return config.networks.some((net) => ((ip & net.mask) >>> 0) === net.base);
+  return findTrustedNetworkMatch(rawIp, config) !== null;
 }
 
 /** Resolve the client IP for a request and test it against the allow-list. */
 export function isTrustedNetworkRequest(req: Request): boolean {
   return isTrustedNetworkIp(req.ip ?? '');
+}
+
+// ─── Connection diagnostics ──────────────────────────────────────────────────
+//
+// Everything below exists to answer one operational question: *which address
+// does the server actually evaluate* when it decides "internal vs. external"?
+//
+// The answer depends entirely on how many proxies sit in front of the app and
+// whether `trust proxy` matches that number. When it does not, `req.ip` is a
+// proxy or container address instead of the client, and EVERY request looks
+// internal — which silently defeats the 2FA bypass. Comparing the values below
+// makes that visible without guessing.
+
+/**
+ * How the client address was resolved:
+ *  - `direct`              no forwarding headers → the TCP peer is the client
+ *  - `forwarded`           headers present and trusted → `clientIp` came from them
+ *  - `forwarding-ignored`  headers present but NOT trusted → `clientIp` is the
+ *                          proxy, the real client is only in the header
+ */
+export type ConnectionVerdict = 'direct' | 'forwarded' | 'forwarding-ignored';
+
+export interface ConnectionDiagnostics {
+  /** The address the trusted-network decision is based on. */
+  clientIp: string;
+  /** Indirect addresses Express trusted, left-to-right; empty when it trusts none. */
+  trustedProxyChain: string[];
+  /** Raw TCP peer address — the proxy's own address when one is in front. */
+  socketRemoteAddress: string | null;
+  /** Raw forwarding headers as received. */
+  forwardedFor: string | null;
+  realIp: string | null;
+  cfConnectingIp: string | null;
+  /** Effective `trust proxy` setting of the Express app. */
+  trustProxy: unknown;
+  trustedNetworks: {
+    /** Raw env value; null when the variable is unset. */
+    configured: string | null;
+    enabled: boolean;
+    networkCount: number;
+  };
+  /** The configured CIDR that contains `clientIp`, or null. */
+  matchedNetwork: string | null;
+  /** Whether `clientIp` is trusted (this is what gates the 2FA bypass). */
+  matched: boolean;
+  verdict: ConnectionVerdict;
+  /** Plain-language findings that need attention, empty when everything fits. */
+  warnings: string[];
+}
+
+/** Raw request facts needed to describe the connection. */
+export interface ConnectionFacts {
+  ip?: string;
+  trustedProxyChain?: string[];
+  socketRemoteAddress?: string | null;
+  forwardedFor?: string | null;
+  realIp?: string | null;
+  cfConnectingIp?: string | null;
+  trustProxy?: unknown;
+  /** Raw TRUSTED_NETWORKS value; defaults to the env var. */
+  trustedNetworksRaw?: string | null;
+  config?: TrustedNetworksConfig;
+}
+
+/**
+ * Pure evaluation of the connection facts. Kept free of Express types so the
+ * decision logic is unit-testable without a request object.
+ */
+export function describeConnectionFacts(facts: ConnectionFacts): ConnectionDiagnostics {
+  const rawNetworks = facts.trustedNetworksRaw !== undefined
+    ? facts.trustedNetworksRaw
+    : (process.env.TRUSTED_NETWORKS ?? null);
+  const config = facts.config ?? parseTrustedNetworks(rawNetworks ?? undefined);
+  const clientIp = String(facts.ip ?? '');
+  const trustedProxyChain = Array.isArray(facts.trustedProxyChain) ? [...facts.trustedProxyChain] : [];
+  const socketRemoteAddress = facts.socketRemoteAddress ?? null;
+  const forwardedFor = facts.forwardedFor ?? null;
+  const realIp = facts.realIp ?? null;
+  const cfConnectingIp = facts.cfConnectingIp ?? null;
+
+  const headersPresent = Boolean(forwardedFor || realIp || cfConnectingIp);
+  const verdict: ConnectionVerdict = !headersPresent
+    ? 'direct'
+    : trustedProxyChain.length === 0
+      ? 'forwarding-ignored'
+      : 'forwarded';
+
+  const matchedNetwork = findTrustedNetworkMatch(clientIp, config);
+
+  const warnings: string[] = [];
+  if (!config.enabled) {
+    warnings.push(
+      'TRUSTED_NETWORKS ist nicht gesetzt. Die Erkennung ist deaktiviert und stuft jeden Aufruf als extern ein (fail-closed).',
+    );
+  }
+  if (verdict === 'forwarding-ignored') {
+    warnings.push(
+      'Der Aufruf kam über einen Proxy (Weiterleitungs-Header sind vorhanden), aber die App wertet sie nicht aus. Geprüft wird die Proxy-Adresse statt des echten Clients.',
+    );
+  }
+  if (verdict === 'forwarded' && socketRemoteAddress && clientIp && socketRemoteAddress !== clientIp) {
+    warnings.push(
+      `Der TCP-Peer (${socketRemoteAddress}) unterscheidet sich von der verwendeten Client-IP (${clientIp}). Zwischen Client und App steht mindestens ein Proxy.`,
+    );
+  }
+  // A proxy appends the address it received the request from, so the raw header
+  // holds one entry per proxy. Express only keeps the entries it is configured
+  // to trust, so a longer raw header means the chain is not covered and the
+  // evaluated address may be an intermediate proxy rather than the client.
+  const forwardedForEntryCount = forwardedFor
+    ? forwardedFor.split(',').map((entry) => entry.trim()).filter(Boolean).length
+    : 0;
+  if (verdict === 'forwarded' && forwardedForEntryCount > trustedProxyChain.length) {
+    warnings.push(
+      `X-Forwarded-For enthält ${forwardedForEntryCount} Adressen, vertraut wird aber nur ${trustedProxyChain.length}. "trust proxy" passt damit nicht zur Anzahl der Proxies — die ausgewertete Adresse kann ein Proxy statt des Clients sein.`,
+    );
+  }
+
+  return {
+    clientIp,
+    trustedProxyChain,
+    socketRemoteAddress,
+    forwardedFor,
+    realIp,
+    cfConnectingIp,
+    trustProxy: facts.trustProxy ?? null,
+    trustedNetworks: {
+      configured: rawNetworks && rawNetworks.trim() ? rawNetworks.trim() : null,
+      enabled: config.enabled,
+      networkCount: config.networks.length,
+    },
+    matchedNetwork,
+    matched: matchedNetwork !== null,
+    verdict,
+    warnings,
+  };
+}
+
+/** Collect the connection facts of a live request. */
+export function describeConnection(req: Request): ConnectionDiagnostics {
+  const header = (name: string): string | null => {
+    const value = req.headers?.[name];
+    if (Array.isArray(value)) return value.join(', ');
+    return typeof value === 'string' ? value : null;
+  };
+
+  return describeConnectionFacts({
+    ip: req.ip,
+    trustedProxyChain: req.ips,
+    socketRemoteAddress: req.socket?.remoteAddress ?? null,
+    forwardedFor: header('x-forwarded-for'),
+    realIp: header('x-real-ip'),
+    cfConnectingIp: header('cf-connecting-ip'),
+    trustProxy: req.app?.get?.('trust proxy'),
+  });
 }

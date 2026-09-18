@@ -5,6 +5,7 @@ import UserManagement from '@/components/admin/UserManagement';
 import DatabaseManagement from '@/components/admin/DatabaseManagement';
 import SystemLogs from '@/components/admin/SystemLogs';
 import AdminSettings from '@/components/admin/AdminSettings';
+import ConnectionDiagnostics from '@/components/admin/ConnectionDiagnostics';
 import TenantGroupManagement from '@/components/admin/TenantGroupManagement';
 import WorkplaceLinkManagement from '@/components/admin/WorkplaceLinkManagement';
 import { ShieldCheck } from 'lucide-react';
@@ -36,12 +37,13 @@ export default function AdminPage() {
 
             <Tabs value={activeTab} onValueChange={setActiveTab} className="space-y-6">
                 <div className="overflow-x-auto pb-1">
-                    <TabsList className="grid w-full grid-cols-6 min-w-[600px]">
+                    <TabsList className="grid w-full grid-cols-7 min-w-[700px]">
                     <TabsTrigger value="users" data-testid="admin-tab-users">Benutzer & Rollen</TabsTrigger>
                     <TabsTrigger value="groups" data-testid="admin-tab-groups">Verbünde</TabsTrigger>
                     <TabsTrigger value="workplace-links" data-testid="admin-tab-workplace-links">Arbeitsplatz-Links</TabsTrigger>
                     <TabsTrigger value="settings" data-testid="admin-tab-settings">Einstellungen</TabsTrigger>
                     <TabsTrigger value="database" data-testid="admin-tab-database">Datenbank</TabsTrigger>
+                    <TabsTrigger value="diagnostics" data-testid="admin-tab-diagnostics">Diagnose</TabsTrigger>
                     <TabsTrigger value="logs" data-testid="admin-tab-logs">Logs</TabsTrigger>
                 </TabsList></div>
 
@@ -63,6 +65,10 @@ export default function AdminPage() {
 
                 <TabsContent value="database">
                     {activeTab === 'database' && <DatabaseManagement />}
+                </TabsContent>
+
+                <TabsContent value="diagnostics">
+                    {activeTab === 'diagnostics' && <ConnectionDiagnostics />}
                 </TabsContent>
 
                 <TabsContent value="logs">

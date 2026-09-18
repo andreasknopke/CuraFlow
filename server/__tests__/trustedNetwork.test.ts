@@ -6,6 +6,8 @@ import { describe, it, expect } from 'vitest';
 import {
   parseTrustedNetworks,
   isTrustedNetworkIp,
+  findTrustedNetworkMatch,
+  describeConnectionFacts,
 } from '../utils/trustedNetwork.js';
 
 describe('parseTrustedNetworks', () => {
@@ -66,5 +68,121 @@ describe('isTrustedNetworkIp', () => {
     const exact = parseTrustedNetworks('203.0.113.5');
     expect(isTrustedNetworkIp('203.0.113.5', exact)).toBe(true);
     expect(isTrustedNetworkIp('203.0.113.6', exact)).toBe(false);
+  });
+});
+
+describe('findTrustedNetworkMatch', () => {
+  it('returns the matching CIDR, not just a boolean', () => {
+    const config = parseTrustedNetworks('10.0.0.0/8,192.168.1.0/24');
+    expect(findTrustedNetworkMatch('192.168.1.7', config)).toBe('192.168.1.0/24');
+  });
+
+  it('returns null when nothing matches or nothing is configured', () => {
+    const config = parseTrustedNetworks('10.0.0.0/8');
+    expect(findTrustedNetworkMatch('8.8.8.8', config)).toBeNull();
+    expect(findTrustedNetworkMatch('10.0.0.1', parseTrustedNetworks(undefined))).toBeNull();
+  });
+});
+
+describe('describeConnectionFacts', () => {
+  /** Builds facts from one raw TRUSTED_NETWORKS value so both stay consistent. */
+  const factsFor = (
+    rawNetworks: string,
+    overrides: Partial<Parameters<typeof describeConnectionFacts>[0]> = {},
+  ) =>
+    describeConnectionFacts({
+      ip: '10.10.240.26',
+      trustedNetworksRaw: rawNetworks,
+      config: parseTrustedNetworks(rawNetworks),
+      ...overrides,
+    });
+
+  const LAN = '10.10.240.0/24';
+
+  it('classifies a request without forwarding headers as direct', () => {
+    const result = factsFor(LAN, { socketRemoteAddress: '10.10.240.26' });
+
+    expect(result.verdict).toBe('direct');
+    expect(result.matched).toBe(true);
+    expect(result.matchedNetwork).toBe('10.10.240.0/24');
+  });
+
+  it('reports a trusted forwarded address and keeps the raw chain', () => {
+    const result = factsFor(LAN, {
+      socketRemoteAddress: '172.18.0.1',
+      forwardedFor: '10.10.240.26',
+      trustedProxyChain: ['10.10.240.26'],
+      trustProxy: 1,
+    });
+
+    expect(result.verdict).toBe('forwarded');
+    expect(result.matched).toBe(true);
+    expect(result.forwardedFor).toBe('10.10.240.26');
+  });
+
+  it('flags headers that the app does not trust (proxy address evaluated)', () => {
+    const result = factsFor(LAN, {
+      ip: '172.18.0.1',
+      socketRemoteAddress: '172.18.0.1',
+      forwardedFor: '10.10.240.26',
+      trustedProxyChain: [],
+    });
+
+    expect(result.verdict).toBe('forwarding-ignored');
+    // The real client is in the header, but the decision runs on the proxy address.
+    expect(result.matched).toBe(false);
+    expect(result.warnings.some((w) => w.includes('wertet sie nicht aus'))).toBe(true);
+  });
+
+  it('warns when the forwarded chain is longer than what trust proxy covers', () => {
+    // Two proxies in front: the raw header carries the client AND proxy1, but
+    // Express trusts a single hop and therefore evaluates proxy1.
+    const result = factsFor(LAN, {
+      ip: '10.10.240.26',
+      socketRemoteAddress: '172.18.0.1',
+      forwardedFor: '203.0.113.9, 10.10.240.26',
+      trustedProxyChain: ['10.10.240.26'],
+      trustProxy: 1,
+    });
+
+    expect(result.verdict).toBe('forwarded');
+    expect(result.warnings.some((w) => w.includes('nicht zur Anzahl der Proxies'))).toBe(true);
+  });
+
+  it('does not warn when the chain length matches the configured hops', () => {
+    const result = factsFor(LAN, {
+      socketRemoteAddress: '172.18.0.1',
+      forwardedFor: '10.10.240.26',
+      trustedProxyChain: ['10.10.240.26'],
+      trustProxy: 1,
+    });
+
+    expect(result.warnings.some((w) => w.includes('nicht zur Anzahl der Proxies'))).toBe(false);
+  });
+
+  it('warns when TRUSTED_NETWORKS is unset', () => {
+    const result = factsFor('');
+
+    expect(result.trustedNetworks.configured).toBeNull();
+    expect(result.trustedNetworks.enabled).toBe(false);
+    expect(result.matched).toBe(false);
+    expect(result.warnings.some((w) => w.includes('nicht gesetzt'))).toBe(true);
+  });
+
+  it('reports the raw configured networks and their count', () => {
+    const result = factsFor('10.10.240.0/24, 10.20.0.0/16');
+
+    expect(result.trustedNetworks.configured).toBe('10.10.240.0/24, 10.20.0.0/16');
+    expect(result.trustedNetworks.networkCount).toBe(2);
+    expect(result.trustedNetworks.enabled).toBe(true);
+  });
+
+  it('keeps a malformed configuration visible instead of hiding it', () => {
+    const result = factsFor('kaputt');
+
+    expect(result.trustedNetworks.configured).toBe('kaputt');
+    expect(result.trustedNetworks.networkCount).toBe(0);
+    expect(result.trustedNetworks.enabled).toBe(false);
+    expect(result.matched).toBe(false);
   });
 });

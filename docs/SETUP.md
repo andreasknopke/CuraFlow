@@ -216,9 +216,55 @@ Nach dem Start:
 | `SMTP_FROM` | ☐ | Absenderadresse für E-Mails |
 | `ELEVENLABS_API_KEY` | ☐ | API-Key für ElevenLabs (Sprachsteuerung) |
 | `ALLOWED_ORIGINS` | ☐ | Kommaseparierte CORS-Origins |
-| `TRUSTED_NETWORKS` | ☐ | Kommagetrennte CIDR-Liste des Krankenhaus-LANs (z.B. `10.0.0.0/8,192.168.1.0/24`). Innerhalb dieser Netze entfaellt der zweite Faktor beim Login fuer normale User (Admins ausgenommen). Erfordert korrekt konfiguriertes `trust proxy` hinter dem Reverse Proxy. |
+| `TRUSTED_NETWORKS` | ☐ | Kommagetrennte CIDR-Liste des Krankenhaus-LANs (z.B. `10.10.240.0/24`). Innerhalb dieser Netze entfällt der zweite Faktor beim Login für normale User (Admins ausgenommen). Siehe Abschnitt [TRUSTED_NETWORKS ermitteln](#trusted_networks-ermitteln) – der Wert muss zur echten Client-IP passen, die der Server sieht. |
 | `LLM_VISION_BASE_URL` | ☐ | OpenAI-kompatible Basis-URL eines lokalen Vision-LLM (z.B. vLLM `http://localhost:8000/v1`). Aktiviert die automatische Prüfung hochgeladener Qualifikations-Zertifikate. |
 | `LLM_VISION_MODEL` | ☐ | Modellname, der dem Endpoint übergeben wird (z.B. `Qwen2.5-VL-7B-Instruct`). |
+
+---
+
+## TRUSTED_NETWORKS ermitteln
+
+Die Erkennung „Kliniknetz vs. extern" vergleicht die **Client-IP**, die der Server
+sieht, mit der CIDR-Liste in `TRUSTED_NETWORKS`. Sie ist bewusst serverseitig:
+ein vom Browser mitgeschicktes Flag wäre fälschbar. Ist die Variable nicht gesetzt,
+ist die Erkennung aus und jeder Aufruf gilt als extern (fail-closed).
+
+**Den richtigen Wert findet man nicht durch Raten, sondern durch Nachsehen.**
+Der Adminbereich hat dafür den Reiter **Diagnose** ([`ConnectionDiagnostics`](../src/components/admin/ConnectionDiagnostics.tsx),
+Endpoint `GET /api/auth/connection-info`). Er zeigt für den aktuellen Aufruf:
+
+| Anzeige | Bedeutung |
+|---|---|
+| Ausgewertete Client-IP | **Die** Adresse, gegen die `TRUSTED_NETWORKS` geprüft wird |
+| TCP-Peer | Rohe Gegenstelle der Verbindung – bei einem Proxy dessen Adresse |
+| X-Forwarded-For | Weiterleitungskette, wie sie ankommt |
+| Von Express vertraute Kette | Welche Einträge daraus verwendet werden |
+| trust proxy | Der wirksame Wert aus `server/index.ts` (`app.set('trust proxy', 1)`) |
+
+**Vorgehen:** von einem Rechner im Kliniknetz anmelden und den Reiter öffnen.
+Steht unter „Ausgewertete Client-IP" die Adresse dieses Rechners (z.B. `10.10.240.26`),
+passt die Konfiguration – dann diesen Bereich als CIDR eintragen:
+
+| Ziel | Eintrag |
+|---|---|
+| Nur dieses eine Gerät (zum Testen) | `10.10.240.26/32` |
+| Das Subnetz des Standorts | `10.10.240.0/24` |
+
+Steht dort stattdessen eine Proxy- oder Container-Adresse (z.B. `172.18.0.1`),
+liegt das an der Anzahl der Proxies vor der App: `app.set('trust proxy', 1)`
+vertraut genau **einem** Hop. Bei zwei Proxies (z.B. CaddyTower → Coolify → App)
+wird der erste Proxy ausgewertet statt des Clients. Das Panel meldet das
+ausdrücklich; in dem Fall muss `trust proxy` an die reale Kette angepasst werden,
+bevor `TRUSTED_NETWORKS` wirkt.
+
+> ⚠️ Niemals die Adresse des Proxys selbst in `TRUSTED_NETWORKS` aufnehmen. Sie
+> wäre in der gesamten Fehlkonfiguration für **jeden** Request ein Treffer und
+> würde den zweiten Faktor faktisch für alle abschalten.
+
+Beim Login protokolliert der Server einmal pro Anmeldung die Herkunft
+(`[Auth] Login origin` mit `clientIp`, `verdict`, `matchedNetwork` und ob der
+Bypass griff) – so lässt sich die Konfiguration auch nachträglich im Server-Log
+nachvollziehen. Der Log enthält bewusst nur die User-ID, keine E-Mail-Adresse.
 
 ---
 

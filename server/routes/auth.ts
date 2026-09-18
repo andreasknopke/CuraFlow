@@ -17,7 +17,7 @@ import {
   sendLoginEmailCode,
   verifyLoginSecondFactor,
 } from '../utils/twoFactor.js';
-import { isTrustedNetworkRequest } from '../utils/trustedNetwork.js';
+import { isTrustedNetworkRequest, describeConnection } from '../utils/trustedNetwork.js';
 import { coworkGone } from '../utils/coworkDeprecated.js';
 import { validatePasswordPolicy, generateCompliantPassword } from '../utils/passwordPolicy.js';
 
@@ -391,6 +391,24 @@ router.post('/login', async (req: Request, res: Response, next: NextFunction): P
     const isAdmin = user.role === 'admin';
     const bypassTwoFactor = isTrustedNetworkRequest(req) && !isAdmin;
 
+    // Record the origin of every credential-valid login. Which address the
+    // server evaluates decides whether the LAN bypass can work at all, and
+    // that depends on the number of proxies in front of the app — a mismatch
+    // is invisible from the client side. Deliberately logged by user id only
+    // (no email/name): the IP plus the verdict is all the diagnosis needs.
+    const connection = describeConnection(req);
+    console.log('[Auth] Login origin', {
+      userId: user.id,
+      clientIp: connection.clientIp,
+      verdict: connection.verdict,
+      socketRemoteAddress: connection.socketRemoteAddress,
+      trustProxy: connection.trustProxy,
+      trustedNetworksEnabled: connection.trustedNetworks.enabled,
+      matchedNetwork: connection.matchedNetwork,
+      twoFactorBypassApplied: bypassTwoFactor,
+      secondFactorRequired: twoFactorStatus.enabled && !bypassTwoFactor,
+    });
+
     if (twoFactorStatus.enabled && !bypassTwoFactor) {
       const twoFactorToken = createTwoFactorToken({
         sub: user.id,
@@ -668,6 +686,20 @@ router.get('/me', authMiddleware, async (req: Request, res: Response, next: Next
   } catch (error) {
     next(error);
   }
+});
+
+// ============ CONNECTION DIAGNOSTICS ============
+// Reports what the server actually sees about the caller's network origin:
+// the address the trusted-network decision uses, the forwarding chain it was
+// taken from, the raw TCP peer, and the resulting internal/external verdict.
+//
+// Restricted to admins on purpose: the payload describes the proxy topology in
+// front of the app (peer address, forwarded chain, configured networks), which
+// is not information for regular users. The verdict itself is role-independent,
+// so an admin calling this from the hospital LAN sees exactly what a normal
+// user's login would be evaluated against.
+router.get('/connection-info', authMiddleware, adminMiddleware, (req: Request, res: Response): void => {
+  res.json(describeConnection(req));
 });
 
 // ============ UPDATE ME ============
