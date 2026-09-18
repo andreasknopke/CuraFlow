@@ -1,7 +1,8 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { render, screen } from '@testing-library/react';
+import { screen } from '@testing-library/react';
 
 import AccountMenu from '@/components/auth/AccountMenu';
+import { renderWithProviders } from '@/test-utils/renderWithProviders';
 
 vi.mock('@/components/AuthProvider', () => ({
   useAuth: () => ({
@@ -60,19 +61,28 @@ describe('AccountMenu', () => {
     delete (globalThis as any).__CURAFLOW_BUILD_INFO__;
   });
 
+  // AccountMenu mounts the trusted-devices dialog, which reads server state, so
+  // the tree needs a QueryClient — renderWithProviders supplies it.
+  function renderMenu() {
+    return renderWithProviders(<AccountMenu />, {
+      withAuthProvider: false,
+      withToaster: false,
+    });
+  }
+
   it('shows the live build short hash in the account menu when build info is available', () => {
     (globalThis as any).__CURAFLOW_BUILD_INFO__ = {
       commitSha: 'abc1234def5678',
       commitShortSha: 'abc1234',
     };
 
-    render(<AccountMenu />);
+    renderMenu();
 
     expect(screen.getByText('Build abc1234')).toBeInTheDocument();
   });
 
   it('omits the build row when no build info is available', () => {
-    render(<AccountMenu />);
+    renderMenu();
 
     expect(screen.queryByText(/Build /)).not.toBeInTheDocument();
   });

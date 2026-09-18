@@ -81,6 +81,45 @@ const API_URL =
 const TOKEN_KEY = 'radioplan_jwt_token';
 const DB_TOKEN_KEY = 'db_credentials';
 const DB_TOKEN_ENABLED_KEY = 'db_token_enabled';
+
+/**
+ * Storage key for the 2FA device token.
+ *
+ * The browser only holds this opaque random string; whether it grants a bypass
+ * is decided server-side against a hashed row. Losing it (clearing site data)
+ * simply means the next login asks for the second factor again.
+ */
+const TRUSTED_DEVICE_KEY = 'curaflow_trusted_device';
+
+/** One remembered browser, as returned by `GET /api/auth/trusted-devices`. */
+export interface TrustedDeviceSummary {
+  id: string;
+  label: string | null;
+  created_date: string | null;
+  last_used_date: string | null;
+  expires_date: string | null;
+}
+
+export interface TrustedDevicesResponse {
+  devices: TrustedDeviceSummary[];
+  validDays: number;
+}
+
+export function getTrustedDeviceToken(): string | null {
+  try {
+    return localStorage.getItem(TRUSTED_DEVICE_KEY);
+  } catch {
+    return null;
+  }
+}
+
+export function storeTrustedDeviceToken(token: string): void {
+  try {
+    localStorage.setItem(TRUSTED_DEVICE_KEY, token);
+  } catch {
+    // Storage unavailable (private mode): the next login asks for the code.
+  }
+}
 const REQUEST_RETRY_DELAYS_MS: number[] = [300, 900];
 const DATABASE_TOAST_COOLDOWN_MS = 15000;
 
@@ -365,7 +404,7 @@ class APIClient {
   async login(email: string, password: string): Promise<{ token?: string; [key: string]: unknown }> {
     const data = (await this.request('/api/auth/login', {
       method: 'POST',
-      body: JSON.stringify({ email, password }),
+      body: JSON.stringify({ email, password, trustedDeviceToken: getTrustedDeviceToken() }),
     })) as { token?: string; [key: string]: unknown };
     if (data.token) {
       this.setToken(data.token);
@@ -376,16 +415,31 @@ class APIClient {
   // ── Two-factor authentication ──
   // verify-login / send-email-code use the short-lived pending token from
   // /login, NOT the session token, so they must not attach the stored JWT.
-  async verifyTwoFactorLogin(twoFactorToken: string, code: string, method: 'totp' | 'email'): Promise<{ token?: string; [key: string]: unknown }> {
+  async verifyTwoFactorLogin(twoFactorToken: string, code: string, method: 'totp' | 'email', rememberDevice = false): Promise<{ token?: string; [key: string]: unknown }> {
     const data = (await this.request('/api/auth/2fa/verify-login', {
       method: 'POST',
       skipDbToken: true,
-      body: JSON.stringify({ twoFactorToken, code, method }),
-    })) as { token?: string; [key: string]: unknown };
+      body: JSON.stringify({ twoFactorToken, code, method, rememberDevice }),
+    })) as { token?: string; trustedDeviceToken?: string; [key: string]: unknown };
     if (data.token) {
       this.setToken(data.token);
     }
+    // The raw device token is only ever returned here, once, right after the
+    // second factor was verified. That is the only moment it may be stored.
+    if (typeof data.trustedDeviceToken === 'string' && data.trustedDeviceToken) {
+      storeTrustedDeviceToken(data.trustedDeviceToken);
+    }
     return data;
+  }
+
+  async listTrustedDevices(): Promise<TrustedDevicesResponse> {
+    return this.request('/api/auth/trusted-devices') as Promise<TrustedDevicesResponse>;
+  }
+
+  async revokeTrustedDevice(deviceId: string): Promise<unknown> {
+    return this.request(`/api/auth/trusted-devices/${encodeURIComponent(deviceId)}`, {
+      method: 'DELETE',
+    });
   }
 
   async sendTwoFactorEmailCode(twoFactorToken: string): Promise<unknown> {

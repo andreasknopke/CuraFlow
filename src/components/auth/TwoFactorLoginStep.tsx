@@ -1,13 +1,16 @@
 import { useState } from 'react';
 import { Button } from '@/components/ui/button';
+import { Checkbox } from '@/components/ui/checkbox';
 import { InputOTP, InputOTPGroup, InputOTPSlot, InputOTPSeparator } from '@/components/ui/input-otp';
 import { Loader2, AlertCircle, Mail, ShieldCheck } from 'lucide-react';
 
 interface TwoFactorLoginStepProps {
     methods: ('totp' | 'email')[];
-    onSubmit: (code: string, method: 'totp' | 'email') => Promise<void>;
+    onSubmit: (code: string, method: 'totp' | 'email', rememberDevice: boolean) => Promise<void>;
     onSendEmailCode: () => Promise<void>;
     onCancel: () => void;
+    /** Lifetime of a remembered device in days, for the checkbox label. */
+    rememberDays?: number;
 }
 
 /**
@@ -19,6 +22,7 @@ export default function TwoFactorLoginStep({
     onSubmit,
     onSendEmailCode,
     onCancel,
+    rememberDays = 30,
 }: TwoFactorLoginStepProps) {
     const [code, setCode] = useState('');
     const [method, setMethod] = useState<'totp' | 'email'>(methods.includes('totp') ? 'totp' : 'email');
@@ -26,6 +30,9 @@ export default function TwoFactorLoginStep({
     const [isSubmitting, setIsSubmitting] = useState(false);
     const [isSendingEmail, setIsSendingEmail] = useState(false);
     const [emailSent, setEmailSent] = useState(false);
+    // Preselected: the point of this step is to avoid repeating it on a device
+    // the user works on. The user can opt out per login.
+    const [rememberDevice, setRememberDevice] = useState(true);
 
     const emailAvailable = methods.includes('email');
 
@@ -38,7 +45,7 @@ export default function TwoFactorLoginStep({
         }
         setIsSubmitting(true);
         try {
-            await onSubmit(code, method);
+            await onSubmit(code, method, rememberDevice);
         } catch (err) {
             setError((err as Error).message || 'Bestatigung fehlgeschlagen');
         } finally {
@@ -147,6 +154,21 @@ export default function TwoFactorLoginStep({
                     Ein Code wurde an Ihre E-Mail-Adresse gesendet.
                 </p>
             )}
+
+            <label className="flex items-start gap-2 text-sm text-slate-600 cursor-pointer select-none">
+                <Checkbox
+                    data-testid="two-factor-remember-device"
+                    checked={rememberDevice}
+                    onCheckedChange={(checked) => { setRememberDevice(!!checked); }}
+                    disabled={isSubmitting}
+                />
+                <span>
+                    Diesem Gerät {rememberDays} Tage vertrauen
+                    <span className="block text-xs text-slate-400">
+                        Danach oder beim Löschen der Browserdaten wird der Code erneut abgefragt.
+                    </span>
+                </span>
+            </label>
 
             <Button
                 data-testid="two-factor-submit"

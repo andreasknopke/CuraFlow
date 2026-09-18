@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { useAuth } from '@/components/AuthProvider';
-import { User, LogOut, Lock, Mail, ShieldCheck } from 'lucide-react';
+import { User, LogOut, Lock, Mail, ShieldCheck, Monitor } from 'lucide-react';
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -18,6 +18,7 @@ import { api } from "@/api/client";
 import { getBuildInfo } from '@/lib/buildInfo';
 import { validatePasswordPolicy } from '@/utils/passwordPolicy';
 import TwoFactorSetupDialog from '@/components/auth/TwoFactorSetupDialog';
+import TrustedDevicesDialog from '@/components/auth/TrustedDevicesDialog';
 
 export default function AccountMenu() {
   const { user, logout } = useAuth();
@@ -26,6 +27,7 @@ export default function AccountMenu() {
   const [isPasswordDialogOpen, setIsPasswordDialogOpen] = useState(false);
   const [isEmailDialogOpen, setIsEmailDialogOpen] = useState(false);
   const [isTwoFactorDialogOpen, setIsTwoFactorDialogOpen] = useState(false);
+  const [isTrustedDevicesDialogOpen, setIsTrustedDevicesDialogOpen] = useState(false);
   const [isChangingPassword, setIsChangingPassword] = useState(false);
   const [isChangingEmail, setIsChangingEmail] = useState(false);
 
@@ -167,6 +169,10 @@ export default function AccountMenu() {
             <ShieldCheck className="mr-2 h-4 w-4" />
             Zwei-Faktor einrichten
           </DropdownMenuItem>
+          <DropdownMenuItem data-testid="account-menu-trusted-devices" onClick={() => { setIsTrustedDevicesDialogOpen(true); }}>
+            <Monitor className="mr-2 h-4 w-4" />
+            Vertraute Geräte
+          </DropdownMenuItem>
           <DropdownMenuSeparator />
           <DropdownMenuItem
             data-testid="account-menu-logout"
@@ -304,6 +310,7 @@ export default function AccountMenu() {
 
       {/* Two-Factor Setup Dialog */}
       <TwoFactorSetupDialog open={isTwoFactorDialogOpen} onOpenChange={setIsTwoFactorDialogOpen} />
+      <TrustedDevicesDialog open={isTrustedDevicesDialogOpen} onOpenChange={setIsTrustedDevicesDialogOpen} />
     </>
   );
 }

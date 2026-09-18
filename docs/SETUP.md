@@ -216,7 +216,8 @@ Nach dem Start:
 | `SMTP_FROM` | ☐ | Absenderadresse für E-Mails |
 | `ELEVENLABS_API_KEY` | ☐ | API-Key für ElevenLabs (Sprachsteuerung) |
 | `ALLOWED_ORIGINS` | ☐ | Kommaseparierte CORS-Origins |
-| `TRUSTED_NETWORKS` | ☐ | Kommagetrennte CIDR-Liste des Krankenhaus-LANs (z.B. `10.10.240.0/24`). Innerhalb dieser Netze entfällt der zweite Faktor beim Login für normale User (Admins ausgenommen). Siehe Abschnitt [TRUSTED_NETWORKS ermitteln](#trusted_networks-ermitteln) – der Wert muss zur echten Client-IP passen, die der Server sieht. |
+| `TRUSTED_NETWORKS` | ☐ | Kommagetrennte CIDR-Liste des Krankenhaus-LANs (z.B. `10.10.240.0/24`). Innerhalb dieser Netze entfällt der zweite Faktor beim Login für **alle** Rollen. Siehe Abschnitt [TRUSTED_NETWORKS ermitteln](#trusted_networks-ermitteln) – der Wert muss zur Client-IP passen, die der Server sieht. |
+| `TRUSTED_DEVICE_DAYS` | ☐ | Gültigkeit eines „vertrauten Geräts“ in Tagen (Standard: `30`). Nach Ablauf – oder beim Löschen der Browserdaten – wird der zweite Faktor erneut abgefragt. |
 | `LLM_VISION_BASE_URL` | ☐ | OpenAI-kompatible Basis-URL eines lokalen Vision-LLM (z.B. vLLM `http://localhost:8000/v1`). Aktiviert die automatische Prüfung hochgeladener Qualifikations-Zertifikate. |
 | `LLM_VISION_MODEL` | ☐ | Modellname, der dem Endpoint übergeben wird (z.B. `Qwen2.5-VL-7B-Instruct`). |
 
@@ -298,6 +299,43 @@ Beim Login protokolliert der Server einmal pro Anmeldung die Herkunft
 (`[Auth] Login origin` mit `clientIp`, `verdict`, `matchedNetwork` und ob der
 Bypass griff) – so lässt sich die Konfiguration auch nachträglich im Server-Log
 nachvollziehen. Der Log enthält bewusst nur die User-ID, keine E-Mail-Adresse.
+
+---
+
+## Zweiter Faktor: wann er entfällt
+
+Der zweite Faktor wird beim Login übersprungen, wenn **eine** der beiden
+Bedingungen zutrifft – beide werden serverseitig geprüft, ein Flag aus dem
+Browser wäre fälschbar:
+
+| Weg | Bedingung | Reichweite |
+|---|---|---|
+| **Kliniknetz** | Client-IP liegt in `TRUSTED_NETWORKS` | alle Rollen |
+| **Vertrautes Gerät** | Browser sendet ein gültiges, nicht abgelaufenes Geräte-Token | nur dieses Gerät |
+
+**Geräte-Token.** Nach einem erfolgreich eingegebenen Code kann der Benutzer den
+Browser als vertraut markieren (Checkbox im 2FA-Schritt, vorausgewählt). Der
+Server legt daraufhin eine Zeile in `TrustedDevice` an und gibt das Token
+**einmalig** an den Browser zurück; die Datenbank speichert nur dessen
+SHA-256-Hash. Das Token liegt im `localStorage` und übersteht damit auch einen
+Logout – das ist beabsichtigt, sonst wäre die Funktion nutzlos. Es erlischt
+durch:
+
+- Ablauf nach `TRUSTED_DEVICE_DAYS` (Standard 30 Tage)
+- Löschen der Browserdaten (der Benutzer kann dies also jederzeit selbst erzwingen)
+- Passwortänderung jeder Art – inkl. `force-change-password`
+- Deaktivieren der Zwei-Faktor-Authentifizierung
+- Entfernen des Geräts im Kontomenü unter **Vertraute Geräte**
+
+> Der Bypass gilt für alle Rollen, Administratoren eingeschlossen – bewusst so
+> konfigurierbar, weil das Kliniknetz als vertrauenswürdig gilt. Wenn Sie das
+> für privilegierte Konten nicht wünschen, ist die Einschränkung in
+> `server/routes/auth.ts` (Login-Handler) zu ergänzen.
+
+> ⚠️ Es wird **keine IP-Adresse** gespeichert. Als Anzeigename dient nur ein
+> gekürzter User-Agent-String, damit der Benutzer seine Geräte unterscheiden
+> kann. Die Tabelle ist in `docs/datenschutz/ist_dokumentation.md` zu ergänzen,
+> falls dort eine Löschfrist geführt wird.
 
 ---
 

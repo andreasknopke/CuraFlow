@@ -63,7 +63,7 @@ interface AuthContextValue {
   completeTenantSelection: () => void;
   can: (key: PermissionKey) => boolean;
   login: (email: string, password: string) => Promise<unknown>;
-  completeTwoFactorLogin: (twoFactorToken: string, code: string, method: 'totp' | 'email') => Promise<unknown>;
+  completeTwoFactorLogin: (twoFactorToken: string, code: string, method: 'totp' | 'email', rememberDevice?: boolean) => Promise<unknown>;
   logout: () => Promise<void>;
   refreshUser: () => Promise<void>;
   updateMe: (data: Record<string, unknown>) => Promise<User | null>;
@@ -331,8 +331,9 @@ const JWTAuthProviderInner: React.FC<{ children: React.ReactNode }> = ({ childre
     twoFactorToken: string,
     code: string,
     method: 'totp' | 'email',
+    rememberDevice = false,
   ) => {
-    const data = (await api.verifyTwoFactorLogin(twoFactorToken, code, method)) as {
+    const data = (await api.verifyTwoFactorLogin(twoFactorToken, code, method, rememberDevice)) as {
       token?: string;
       user?: User;
       must_change_password?: boolean;

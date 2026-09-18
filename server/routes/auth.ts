@@ -8,7 +8,7 @@ import { broadcastUserEvent, buildRealtimeScope, registerRealtimeClient } from '
 import { getEmailProviderInfo, sendEmail } from '../utils/email.js';
 import { loadUserGroupContext, listUserGroups } from '../utils/tenantGroups.js';
 import { parseAllowedTenants, listAccessibleTenantTokens } from '../utils/tenantAccess.js';
-import { requirePermission, isSuperAdmin, loadPermissions, clampPermissionsToGranter, ALL_PERMISSIONS_TRUE } from '../utils/permissions.js';
+import { requirePermission, isSuperAdmin, loadPermissions, clampPermissionsToGranter, ALL_PERMISSIONS_TRUE, requireSuperAdmin } from '../utils/permissions.js';
 import {
   getTwoFactorStatus,
   startTotpSetup,
@@ -17,7 +17,15 @@ import {
   sendLoginEmailCode,
   verifyLoginSecondFactor,
 } from '../utils/twoFactor.js';
-import { isTrustedNetworkRequest, describeConnection } from '../utils/trustedNetwork.js';
+import { describeConnection } from '../utils/trustedNetwork.js';
+import {
+  isTrustedDeviceToken,
+  issueTrustedDeviceToken,
+  revokeAllTrustedDevices,
+  revokeTrustedDevice,
+  listTrustedDevices,
+  resolveTrustedDeviceDays,
+} from '../utils/trustedDevice.js';
 import { coworkGone } from '../utils/coworkDeprecated.js';
 import { validatePasswordPolicy, generateCompliantPassword } from '../utils/passwordPolicy.js';
 
@@ -384,19 +392,26 @@ router.post('/login', async (req: Request, res: Response, next: NextFunction): P
     // short-lived pending token (NOT a session) and require the second factor
     // via /2fa/verify-login before a real JWT is returned.
     //
-    // Trusted-network bypass: a normal user connecting from the hospital LAN
-    // (client IP within TRUSTED_NETWORKS) may log in with the password alone.
-    // Admins are NEVER bypassed — they always need the second factor.
+    // Two independent bypasses skip the second factor, both evaluated
+    // server-side (a client-supplied flag would be trivially forgeable):
+    //  1. Trusted network — the client IP is inside the hospital LAN
+    //     (TRUSTED_NETWORKS). Applies to every role, admins included.
+    //  2. Trusted device — this browser presented a valid, unexpired device
+    //     token issued after a previous successful second factor. Covers
+    //     logins from outside the LAN without weakening the first login.
     const twoFactorStatus = getTwoFactorStatus(user as never);
-    const isAdmin = user.role === 'admin';
-    const bypassTwoFactor = isTrustedNetworkRequest(req) && !isAdmin;
+    const connection = describeConnection(req);
+    const trustedNetwork = connection.matched;
+    const trustedDevice = twoFactorStatus.enabled
+      ? await isTrustedDeviceToken({ pool: db, userId: String(user.id), rawToken: req.body?.trustedDeviceToken })
+      : false;
+    const bypassTwoFactor = trustedNetwork || trustedDevice;
 
     // Record the origin of every credential-valid login. Which address the
     // server evaluates decides whether the LAN bypass can work at all, and
     // that depends on the number of proxies in front of the app — a mismatch
     // is invisible from the client side. Deliberately logged by user id only
     // (no email/name): the IP plus the verdict is all the diagnosis needs.
-    const connection = describeConnection(req);
     console.log('[Auth] Login origin', {
       userId: user.id,
       clientIp: connection.clientIp,
@@ -405,7 +420,8 @@ router.post('/login', async (req: Request, res: Response, next: NextFunction): P
       trustProxy: connection.trustProxy,
       trustedNetworksEnabled: connection.trustedNetworks.enabled,
       matchedNetwork: connection.matchedNetwork,
-      twoFactorBypassApplied: bypassTwoFactor,
+      trustedNetwork,
+      trustedDevice,
       secondFactorRequired: twoFactorStatus.enabled && !bypassTwoFactor,
     });
 
@@ -453,7 +469,7 @@ router.post('/login', async (req: Request, res: Response, next: NextFunction): P
 // factor for a real session JWT.
 router.post('/2fa/verify-login', async (req: Request, res: Response, next: NextFunction): Promise<void> => {
   try {
-    const { twoFactorToken, code, method = 'totp' } = req.body;
+    const { twoFactorToken, code, method = 'totp', rememberDevice = false } = req.body;
 
     if (!twoFactorToken || !code) {
       res.status(400).json({ error: 'twoFactorToken und Code erforderlich' });
@@ -489,7 +505,27 @@ router.post('/2fa/verify-login', async (req: Request, res: Response, next: NextF
       doctor_id: user.doctor_id,
     });
 
-    res.json({ token, user: sanitizeUser(user), must_change_password: !!user.must_change_password });
+    // Opt-in "remember this browser": the second factor was just proven, so
+    // this is the only point where a device token may be issued. The raw token
+    // goes to the browser; the database keeps only its hash.
+    let trustedDeviceToken: string | undefined;
+    let trustedDeviceExpires: string | undefined;
+    if (rememberDevice === true) {
+      const issued = await issueTrustedDeviceToken({
+        pool: db,
+        userId: String(user.id),
+        userAgent: req.headers['user-agent'],
+      });
+      trustedDeviceToken = issued.token;
+      trustedDeviceExpires = issued.expiresDate.toISOString();
+    }
+
+    res.json({
+      token,
+      user: sanitizeUser(user),
+      must_change_password: !!user.must_change_password,
+      ...(trustedDeviceToken ? { trustedDeviceToken, trustedDeviceExpires } : {}),
+    });
   } catch (error) {
     const statusCode = (error as { statusCode?: number }).statusCode;
     if (statusCode) {
@@ -583,6 +619,12 @@ router.post('/2fa/disable', authMiddleware, async (req: Request, res: Response, 
       return;
     }
     await disableTwoFactor({ pool: db, userId: authReq.user?.sub as string, code });
+
+    // Trusted devices were issued to skip the second factor. With 2FA off they
+    // have no purpose left, and leaving them would re-arm silently if 2FA is
+    // enabled again later.
+    await revokeAllTrustedDevices(db, String(authReq.user?.sub));
+
     res.json({ data: { enabled: false } });
   } catch (error) {
     const statusCode = (error as { statusCode?: number }).statusCode;
@@ -693,13 +735,43 @@ router.get('/me', authMiddleware, async (req: Request, res: Response, next: Next
 // the address the trusted-network decision uses, the forwarding chain it was
 // taken from, the raw TCP peer, and the resulting internal/external verdict.
 //
-// Restricted to admins on purpose: the payload describes the proxy topology in
-// front of the app (peer address, forwarded chain, configured networks), which
-// is not information for regular users. The verdict itself is role-independent,
-// so an admin calling this from the hospital LAN sees exactly what a normal
-// user's login would be evaluated against.
-router.get('/connection-info', authMiddleware, adminMiddleware, (req: Request, res: Response): void => {
+// Restricted to **super-admins**: the payload describes the proxy topology in
+// front of the app (peer address, forwarded chain, configured networks). That
+// is deployment knowledge, not tenant administration.
+router.get('/connection-info', authMiddleware, requireSuperAdmin(), (req: Request, res: Response): void => {
   res.json(describeConnection(req));
+});
+
+// ============ TRUSTED DEVICES ============
+// Management surface for the "diesem Gerät vertrauen" feature. Every handler is
+// scoped to the calling user: the device id alone can never reach another
+// account's row (the queries all carry `AND user_id = ?`).
+router.get('/trusted-devices', authMiddleware, async (req: Request, res: Response, next: NextFunction): Promise<void> => {
+  try {
+    const authReq = req as AuthRequest;
+    const devices = await listTrustedDevices(db, String(authReq.user?.sub));
+    res.json({ devices, validDays: resolveTrustedDeviceDays() });
+  } catch (error) {
+    next(error);
+  }
+});
+
+router.delete('/trusted-devices/:deviceId', authMiddleware, async (req: Request, res: Response, next: NextFunction): Promise<void> => {
+  try {
+    const authReq = req as AuthRequest;
+    const removed = await revokeTrustedDevice({
+      pool: db,
+      userId: String(authReq.user?.sub),
+      deviceId: String(req.params.deviceId),
+    });
+    if (!removed) {
+      res.status(404).json({ error: 'Gerät nicht gefunden' });
+      return;
+    }
+    res.json({ success: true });
+  } catch (error) {
+    next(error);
+  }
 });
 
 // ============ UPDATE ME ============
@@ -803,7 +875,10 @@ router.post('/change-password', authMiddleware, async (req: Request, res: Respon
       'UPDATE app_users SET password_hash = ?, must_change_password = 0, updated_date = NOW() WHERE id = ?',
       [newHash, authReq.user?.sub]
     );
-    
+
+    // A password change invalidates the basis on which devices were trusted.
+    await revokeAllTrustedDevices(db, String(authReq.user?.sub));
+
     res.json({ success: true });
   } catch (error) {
     next(error);
@@ -832,6 +907,9 @@ router.post('/force-change-password', authMiddleware, async (req: Request, res: 
       'UPDATE app_users SET password_hash = ?, must_change_password = 0, updated_date = NOW() WHERE id = ?',
       [newHash, authReq.user?.sub]
     );
+
+    // See /change-password: new credentials invalidate trusted devices.
+    await revokeAllTrustedDevices(db, String(authReq.user?.sub));
 
     res.json({ success: true });
   } catch (error) {

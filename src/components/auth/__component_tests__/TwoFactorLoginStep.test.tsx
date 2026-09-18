@@ -48,4 +48,45 @@ describe('TwoFactorLoginStep', () => {
     fireEvent.click(screen.getByText('Abbrechen'));
     expect(onCancel).toHaveBeenCalled();
   });
+
+  it('offers device trust, preselected, and passes it to onSubmit', async () => {
+    const onSubmit = vi.fn().mockResolvedValue(undefined);
+    render(
+      <TwoFactorLoginStep
+        methods={['totp']}
+        onSubmit={onSubmit}
+        onSendEmailCode={vi.fn()}
+        onCancel={vi.fn()}
+        rememberDays={30}
+      />,
+    );
+
+    const checkbox = screen.getByTestId('two-factor-remember-device');
+    expect(checkbox).toHaveAttribute('data-state', 'checked');
+    expect(screen.getByText(/Diesem Gerät 30 Tage vertrauen/)).toBeInTheDocument();
+
+    // Enter a full code and submit.
+    fireEvent.change(screen.getByTestId('two-factor-code'), { target: { value: '123456' } });
+    fireEvent.click(screen.getByTestId('two-factor-submit'));
+
+    await waitFor(() => expect(onSubmit).toHaveBeenCalledWith('123456', 'totp', true));
+  });
+
+  it('sends rememberDevice=false when the user unchecks it', async () => {
+    const onSubmit = vi.fn().mockResolvedValue(undefined);
+    render(
+      <TwoFactorLoginStep
+        methods={['totp']}
+        onSubmit={onSubmit}
+        onSendEmailCode={vi.fn()}
+        onCancel={vi.fn()}
+      />,
+    );
+
+    fireEvent.click(screen.getByTestId('two-factor-remember-device'));
+    fireEvent.change(screen.getByTestId('two-factor-code'), { target: { value: '654321' } });
+    fireEvent.click(screen.getByTestId('two-factor-submit'));
+
+    await waitFor(() => expect(onSubmit).toHaveBeenCalledWith('654321', 'totp', false));
+  });
 });

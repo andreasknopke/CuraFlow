@@ -102,6 +102,26 @@ export async function runMasterMigrations(dbPool: Pool): Promise<Array<{migratio
     `);
   }, { duplicateCodes: ['ER_TABLE_EXISTS_ERROR'], duplicateReason: 'Tabelle bereits vorhanden' });
 
+  // Remembered browsers for the 2FA step. Only the hash of the device token is
+  // stored (see utils/trustedDevice.ts) — a database dump yields no usable
+  // token. No IP address is kept: it is not needed to recognise a device.
+  await run('create_trusted_device_table', async () => {
+    await dbPool.execute(`
+      CREATE TABLE IF NOT EXISTS TrustedDevice (
+        id VARCHAR(36) PRIMARY KEY,
+        user_id VARCHAR(36) NOT NULL,
+        token_hash CHAR(64) NOT NULL,
+        label VARCHAR(255) DEFAULT NULL,
+        created_date TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+        last_used_date TIMESTAMP NULL,
+        expires_date TIMESTAMP NULL,
+        UNIQUE KEY uq_trusted_device_token (token_hash),
+        INDEX idx_user (user_id),
+        INDEX idx_expires (expires_date)
+      ) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci
+    `);
+  }, { duplicateCodes: ['ER_TABLE_EXISTS_ERROR'], duplicateReason: 'Tabelle bereits vorhanden' });
+
   await run('add_last_seen_at', async () => {
     const changed = await addColumnIfMissing('app_users', 'last_seen_at', 'DATETIME DEFAULT NULL');
     return changed || SKIPPED;

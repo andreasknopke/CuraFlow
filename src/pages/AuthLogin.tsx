@@ -96,9 +96,9 @@ export default function AuthLoginPage() {
         }
     };
 
-    const handleTwoFactorSubmit = async (code: string, method: 'totp' | 'email') => {
+    const handleTwoFactorSubmit = async (code: string, method: 'totp' | 'email', rememberDevice: boolean) => {
         if (!pendingTwoFactor) return;
-        await completeTwoFactorLogin(pendingTwoFactor.twoFactorToken, code, method);
+        await completeTwoFactorLogin(pendingTwoFactor.twoFactorToken, code, method, rememberDevice);
         setPendingTwoFactor(null);
         setLoginComplete(true);
     };

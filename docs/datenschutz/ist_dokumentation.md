@@ -90,6 +90,30 @@
 | wish_hidden_doctors | JSON | Ausgeblendete Kollegen-IDs | PB* | – | nein | UI(User) |
 | created_date / updated_date | DATETIME | Audit | kA | – | nein | System |
 
+#### `TrustedDevice` — vertraute Browser (2FA-Ausnahme)
+
+| Feld | Typ | Beschreibung | Personenbezug | Art.9 | Pflicht | Quelle |
+| --- | --- | --- | --- | --- | --- | --- |
+| id | VARCHAR(36) PK | Geräte-ID | kA | – | ja | System |
+| user_id | VARCHAR(36) NOT NULL | Zuordnung zum Benutzer | PB* | – | ja | System |
+| token_hash | CHAR(64) UNIQUE NOT NULL | **SHA-256-Hash** des Geräte-Tokens (das Token selbst wird nie gespeichert) | Secret | – | ja | System |
+| label | VARCHAR(255) | Gekürzter User-Agent als Anzeigename (Browser/Betriebssystem) | PB | – | nein | System |
+| created_date / last_used_date | TIMESTAMP | Ausstellung und letzte Nutzung | PB | – | nein | System |
+| expires_date | TIMESTAMP | Ablauf (`TRUSTED_DEVICE_DAYS`, Standard 30 Tage) | PB | – | nein | System |
+
+> Zweck: Nach einem erfolgreich eingegebenen zweiten Faktor darf der Browser
+> befristet darauf verzichten. Die Entscheidung fällt serverseitig gegen diese
+> Zeile – ein Flag im Browser wäre fälschbar.
+>
+> **Löschung:** automatisch wirkungslos durch `expires_date`; gelöscht wird die
+> Zeile bei Passwortänderung (auch `force-change-password`), beim Deaktivieren
+> der Zwei-Faktor-Authentifizierung sowie durch den Benutzer selbst im Kontomenü
+> („Vertraute Geräte"). Mit der Tabelle entfällt auch der Nutzungszweck der
+> zugehörigen `SystemLog`-Einträge.
+>
+> **Datenminimierung:** Es wird **keine IP-Adresse** gespeichert. Der User-Agent
+> dient ausschließlich der Wiedererkennbarkeit für den Benutzer.
+
 #### `db_tokens` — Mandanten-Zugangsdaten
 
 | Feld | Typ | Beschreibung | Personenbezug | Art.9 | Pflicht | Quelle |

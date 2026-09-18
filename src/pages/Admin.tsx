@@ -23,6 +23,10 @@ export default function AdminPage() {
         );
     }
 
+    // Connection diagnostics expose the deployment's proxy topology, so they are
+    // limited to super-admins — the server enforces the same rule.
+    const isSuperAdmin = user.is_super_admin === true;
+
     return (
         <div className="w-full py-8" data-testid="admin-page">
             <div className="mb-8 flex items-center gap-3">
@@ -37,13 +41,15 @@ export default function AdminPage() {
 
             <Tabs value={activeTab} onValueChange={setActiveTab} className="space-y-6">
                 <div className="overflow-x-auto pb-1">
-                    <TabsList className="grid w-full grid-cols-7 min-w-[700px]">
+                    <TabsList className={isSuperAdmin ? 'grid w-full grid-cols-7 min-w-[700px]' : 'grid w-full grid-cols-6 min-w-[600px]'}>
                     <TabsTrigger value="users" data-testid="admin-tab-users">Benutzer & Rollen</TabsTrigger>
                     <TabsTrigger value="groups" data-testid="admin-tab-groups">Verbünde</TabsTrigger>
                     <TabsTrigger value="workplace-links" data-testid="admin-tab-workplace-links">Arbeitsplatz-Links</TabsTrigger>
                     <TabsTrigger value="settings" data-testid="admin-tab-settings">Einstellungen</TabsTrigger>
                     <TabsTrigger value="database" data-testid="admin-tab-database">Datenbank</TabsTrigger>
-                    <TabsTrigger value="diagnostics" data-testid="admin-tab-diagnostics">Diagnose</TabsTrigger>
+                    {isSuperAdmin && (
+                        <TabsTrigger value="diagnostics" data-testid="admin-tab-diagnostics">Diagnose</TabsTrigger>
+                    )}
                     <TabsTrigger value="logs" data-testid="admin-tab-logs">Logs</TabsTrigger>
                 </TabsList></div>
 
@@ -68,7 +74,7 @@ export default function AdminPage() {
                 </TabsContent>
 
                 <TabsContent value="diagnostics">
-                    {activeTab === 'diagnostics' && <ConnectionDiagnostics />}
+                    {activeTab === 'diagnostics' && isSuperAdmin && <ConnectionDiagnostics />}
                 </TabsContent>
 
                 <TabsContent value="logs">
