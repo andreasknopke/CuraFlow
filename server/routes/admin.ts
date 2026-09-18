@@ -7,8 +7,9 @@ import type { Request, Response, NextFunction } from 'express';
 import { db, removeTenantPool } from '../index.js';
 import { runMasterMigrations } from '../utils/masterMigrations.js';
 import { authMiddleware } from './auth.js';
-import { requirePermission } from '../utils/permissions.js';
+import { requirePermission, requireSuperAdmin } from '../utils/permissions.js';
 import { writeAuditLog } from '../utils/auditLog.js';
+import { logAdminAction } from '../utils/auditEvents.js';
 import { isValidIdentifier, clearColumnsCache } from '../utils/schema.js';
 import { checkAndSendWishReminders } from '../utils/wishReminder.js';
 import { runTenantMigrations } from '../utils/tenantMigrations.js';
@@ -83,7 +84,8 @@ router.post('/tools', async (req: Request, res: Response, next: NextFunction) =>
       return res.status(403).json({ error: 'Admin-Berechtigung erforderlich' });
     }
     
-    console.log('Admin tools request:', { action: req.body.action, user: user.email });
+    // Akteur nur als interne ID protokollieren, nicht als E-Mail-Adresse.
+    console.log('Admin tools request:', { action: req.body.action, user: user.sub });
     
     const { action, data } = req.body;
 
@@ -117,7 +119,6 @@ router.post('/tools', async (req: Request, res: Response, next: NextFunction) =>
         
         console.log('Encrypted DB token generated successfully');
         console.log('[generate_db_token] Token length:', token.length);
-        console.log('[generate_db_token] Token first 50 chars:', token.substring(0, 50));
         return res.json({ token });
       }
 
@@ -152,7 +153,6 @@ router.post('/tools', async (req: Request, res: Response, next: NextFunction) =>
         
         console.log('Encrypted manual DB token for:', { host: config.host, database: config.database });
         console.log('[encrypt_db_token] Generated token length:', token.length);
-        console.log('[encrypt_db_token] Token first 50 chars:', token.substring(0, 50));
         return res.json({ token });
       }
 
@@ -280,20 +280,20 @@ router.post('/tools', async (req: Request, res: Response, next: NextFunction) =>
           });
         }
 
-        const userEmail = (req as unknown as CuraRequest).user?.email || 'unknown';
+        // Akteur als interne ID; die ausgelesenen Zeilen enthalten Namen und
+        // werden deshalb NICHT mitgeloggt — nur Tabelle und Datensatz-ID.
+        const actorId = (req as unknown as CuraRequest).user?.sub || 'unknown';
         const timestamp = new Date().toISOString();
 
         for (const issue of issuesToFix) {
           try {
             if (issue.type === 'orphaned_shift' || issue.type === 'orphaned_position') {
-              const [rows] = await dbPool.execute('SELECT * FROM ShiftEntry WHERE id = ?', [issue.id]) as [RowDataPacket[], unknown];
               await dbPool.execute('DELETE FROM ShiftEntry WHERE id = ?', [issue.id]);
-              console.log(`[AUDIT][DELETE][REPAIR] ${timestamp} | User: ${userEmail} | Table: ShiftEntry | ID: ${issue.id} | Type: ${issue.type} | Data: ${JSON.stringify(rows[0] || null)}`);
+              console.log(`[AUDIT][DELETE][REPAIR] ${timestamp} | User: ${actorId} | Table: ShiftEntry | ID: ${issue.id} | Type: ${issue.type}`);
               results.push(`✓ Gelöscht: ShiftEntry ${issue.id}`);
             } else if (issue.type === 'orphaned_staffing') {
-              const [rows] = await dbPool.execute('SELECT * FROM StaffingPlanEntry WHERE id = ?', [issue.id]) as [RowDataPacket[], unknown];
               await dbPool.execute('DELETE FROM StaffingPlanEntry WHERE id = ?', [issue.id]);
-              console.log(`[AUDIT][DELETE][REPAIR] ${timestamp} | User: ${userEmail} | Table: StaffingPlanEntry | ID: ${issue.id} | Type: ${issue.type} | Data: ${JSON.stringify(rows[0] || null)}`);
+              console.log(`[AUDIT][DELETE][REPAIR] ${timestamp} | User: ${actorId} | Table: StaffingPlanEntry | ID: ${issue.id} | Type: ${issue.type}`);
               results.push(`✓ Gelöscht: StaffingPlanEntry ${issue.id}`);
             } else if (issue.type.startsWith('duplicate_')) {
               // Delete all duplicate IDs (keeping the first/oldest one)
@@ -306,9 +306,8 @@ router.post('/tools', async (req: Request, res: Response, next: NextFunction) =>
               }
               if (issue.ids && issue.ids.length > 0) {
                 for (const id of issue.ids) {
-                  const [rows] = await dbPool.execute(`SELECT * FROM \`${table}\` WHERE id = ?`, [id]) as [RowDataPacket[], unknown];
                   await dbPool.execute(`DELETE FROM \`${table}\` WHERE id = ?`, [id]);
-                  console.log(`[AUDIT][DELETE][REPAIR] ${timestamp} | User: ${userEmail} | Table: ${table} | ID: ${id} | Type: ${issue.type} | Data: ${JSON.stringify(rows[0] || null)}`);
+                  console.log(`[AUDIT][DELETE][REPAIR] ${timestamp} | User: ${actorId} | Table: ${table} | ID: ${id} | Type: ${issue.type}`);
                 }
                 results.push(`✓ ${issue.ids.length} Duplikate gelöscht aus ${table}`);
               }
@@ -318,16 +317,16 @@ router.post('/tools', async (req: Request, res: Response, next: NextFunction) =>
           }
         }
 
-        console.log(`[AUDIT][REPAIR] ${timestamp} | User: ${userEmail} | Processed ${issuesToFix.length} issues, results:`, results);
+        console.log(`[AUDIT][REPAIR] ${timestamp} | User: ${actorId} | Processed ${issuesToFix.length} issues`);
 
         // Write summary to SystemLog table
         const dbPoolForLog = (req as unknown as CuraRequest).db || db;
         await writeAuditLog(dbPoolForLog, {
           level: 'audit',
           source: 'DB-Reparatur',
-          message: `${results.filter((r: string) => r.startsWith('\u2713')).length} Einträge repariert/gelöscht von ${userEmail}`,
+          message: `${results.filter((r: string) => r.startsWith('\u2713')).length} Einträge repariert/gelöscht von Benutzer ${actorId}`,
           details: { issues: issuesToFix.length, results, timestamp },
-          userEmail
+          actorId
         });
 
         return res.json({ 
@@ -454,24 +453,301 @@ router.get('/users', async (req: Request, res: Response, next: NextFunction) => 
   }
 });
 
-// ===== GET SYSTEM LOGS =====
+// ===== GET SYSTEM LOGS (Master-Protokolle) =====
+/**
+ * Protokolleinträge aus der **Master**-Datenbank.
+ *
+ * Es existieren ZWEI `SystemLog`-Tabellen: die des Mandanten (fachliches Audit,
+ * geschrieben vom DB-Proxy) und die der Master-DB (Anmeldung, Berechtigungen,
+ * Löschungen und Admin-Aktionen aus `utils/auditEvents.ts`, also P1/P2/P3/P6).
+ * Das Log-Fenster liest die Mandanten-Tabelle über den DB-Proxy; ohne diesen
+ * Endpunkt wären die Master-Einträge in der Oberfläche unsichtbar.
+ *
+ * Die vorherige Fassung fragte `system_logs` (Kleinschreibung) ab und lief
+ * dadurch unter Linux immer in `ER_NO_SUCH_TABLE` — der Endpunkt lieferte
+ * stillschweigend eine leere Liste.
+ *
+ * Bewusst NICHT der Mandanten-Pool (`req.db`): die Einträge liegen fest in der
+ * Master-DB. Zugriff über `authMiddleware` + `can_manage_system` (siehe
+ * Router-Middleware oben).
+ */
 router.get('/logs', async (req: Request, res: Response, next: NextFunction) => {
   try {
-    const { limit = 100 } = req.query;
-    const dbPool = (req as unknown as CuraRequest).db || db;
-    
-    // Could query a logs table or return server logs
-    const [rows] = await dbPool.execute(
-      'SELECT * FROM system_logs ORDER BY created_date DESC LIMIT ?',
-      [parseInt(String(limit))]
-    ) as [RowDataPacket[], unknown];
-    
-    res.json(rows);
-  } catch (error) {
-    // If logs table doesn't exist, return empty array
-    if ((error as Record<string, unknown>).code === 'ER_NO_SUCH_TABLE') {
-      return res.json([]);
+    const conditions: string[] = [];
+    const params: unknown[] = [];
+
+    const level = typeof req.query.level === 'string' ? req.query.level.trim() : '';
+    if (level) {
+      conditions.push('level = ?');
+      params.push(level);
     }
+
+    const source = typeof req.query.source === 'string' ? req.query.source.trim() : '';
+    if (source) {
+      conditions.push('source = ?');
+      params.push(source);
+    }
+
+    const search = typeof req.query.search === 'string' ? req.query.search.trim() : '';
+    if (search) {
+      const term = `%${search}%`;
+      conditions.push('(message LIKE ? OR source LIKE ?)');
+      params.push(term, term);
+    }
+
+    const from = typeof req.query.from === 'string' ? req.query.from.trim() : '';
+    if (from) {
+      conditions.push('created_date >= ?');
+      params.push(from);
+    }
+
+    const to = typeof req.query.to === 'string' ? req.query.to.trim() : '';
+    if (to) {
+      conditions.push('created_date <= ?');
+      params.push(to);
+    }
+
+    // Obergrenze, damit ein Aufruf ohne Filter die Antwort nicht aufbläht.
+    const parsedLimit = parseInt(String(req.query.limit ?? '500'), 10);
+    const limit = Math.min(Math.max(Number.isFinite(parsedLimit) ? parsedLimit : 500, 1), 2000);
+
+    const where = conditions.length > 0 ? `WHERE ${conditions.join(' AND ')}` : '';
+
+    const [rows] = await db.execute(
+      `SELECT id, level, source, message, details, created_date, updated_date, created_by
+         FROM SystemLog
+         ${where}
+        ORDER BY created_date DESC
+        LIMIT ?`,
+      [...params, limit]
+    ) as [RowDataPacket[], unknown];
+
+    res.json({ data: rows });
+  } catch (error) {
+    // Noch keine Protokolle vorhanden → leere Liste statt Fehler.
+    if ((error as Record<string, unknown>).code === 'ER_NO_SUCH_TABLE') {
+      return res.json({ data: [] });
+    }
+    next(error);
+  }
+});
+
+// ===== RESOLVE LOG NAMES (Super-Admin only) =====
+/**
+ * Löst die in Log-Einträgen gespeicherten internen IDs zu Klarnamen auf
+ * (Abschnitt 3.3 Nr. 3: Identifikation im Log über IDs, Auflösung erst beim
+ * Auswerten). Akteure → `app_users` (Master), Ärzte → `Doctor` (Mandant),
+ * Mitarbeiter → `Employee` (Master).
+ *
+ * Nur Super-Admins dürfen personenbezogene Daten auflösen (Abschnitt 4.2 —
+ * Trennung von „wer sieht Logs" und „wer darf Namen auflösen"). Für alle
+ * anderen bleibt nur die UUID sichtbar.
+ *
+ * Body: { actorIds?: string[], doctorIds?: string[], employeeIds?: string[] }
+ */
+router.post('/logs/resolve-names', requireSuperAdmin(), async (req: Request, res: Response, next: NextFunction) => {
+  try {
+    const body = (req.body ?? {}) as Record<string, unknown>;
+    const normalize = (value: unknown): string[] =>
+      Array.isArray(value)
+        ? value.filter((x): x is string => typeof x === 'string' && x.length > 0).slice(0, 500)
+        : [];
+    const actorIds = normalize(body.actorIds);
+    const doctorIds = normalize(body.doctorIds);
+    const employeeIds = normalize(body.employeeIds);
+    const objectIdsRaw = (body.objectIds ?? {}) as Record<string, unknown>;
+    const objectIds: Record<string, string[]> = {};
+    for (const [type, value] of Object.entries(objectIdsRaw)) {
+      const ids = normalize(value);
+      if (ids.length > 0) objectIds[type] = ids;
+    }
+
+    const placeholders = (ids: string[]) => ids.map(() => '?').join(', ');
+    // Ärzte liegen in der Mandanten-DB; der DB-Proxy setzt bei aktivem
+    // Mandanten `req.db`. Ohne Mandant fällt er auf die Master-DB zurück.
+    const tenantPool = (req as unknown as CuraRequest).db || db;
+
+    // `object_id` kann dieselben IDs referenzieren wie die expliziten Felder
+    // (z. B. object_type "app_user" → Benutzer, "Doctor" → Arzt). Für einen
+    // einzigen DB-Roundtrip werden die Mengen zusammengeführt.
+    const appUserIds = [...new Set([...actorIds, ...(objectIds.app_user ?? [])])];
+    const doctorIdsAll = [...new Set([...doctorIds, ...(objectIds.Doctor ?? [])])];
+    const employeeIdsAll = [...new Set([...employeeIds, ...(objectIds.Employee ?? [])])];
+
+    const actors: Record<string, { email: string; full_name: string | null }> = {};
+    const doctors: Record<string, string> = {};
+    const employees: Record<string, string> = {};
+    const objects: Record<string, Record<string, string>> = {};
+
+    if (appUserIds.length > 0) {
+      const [rows] = await db.execute(
+        `SELECT id, email, full_name FROM app_users WHERE id IN (${placeholders(appUserIds)})`,
+        appUserIds,
+      ) as [RowDataPacket[], unknown];
+      for (const row of rows) {
+        const email = String(row.email ?? '');
+        const fullName = row.full_name ? String(row.full_name) : null;
+        actors[String(row.id)] = { email, full_name: fullName };
+        objects.app_user = objects.app_user ?? {};
+        objects.app_user[String(row.id)] = fullName ? `${email} (${fullName})` : email;
+      }
+    }
+
+    if (doctorIdsAll.length > 0) {
+      try {
+        const [rows] = await tenantPool.execute(
+          `SELECT id, name FROM Doctor WHERE id IN (${placeholders(doctorIdsAll)})`,
+          doctorIdsAll,
+        ) as [RowDataPacket[], unknown];
+        for (const row of rows) {
+          const name = String(row.name ?? '');
+          doctors[String(row.id)] = name;
+          objects.Doctor = objects.Doctor ?? {};
+          objects.Doctor[String(row.id)] = name || String(row.id);
+        }
+      } catch (err) {
+        // Mandanten-Pool ohne Doctor-Tabelle → Ärzte bleiben unaufgelöst.
+        if ((err as Record<string, unknown>).code !== 'ER_NO_SUCH_TABLE') throw err;
+      }
+    }
+
+    if (employeeIdsAll.length > 0) {
+      const [rows] = await db.execute(
+        `SELECT id, first_name, last_name FROM Employee WHERE id IN (${placeholders(employeeIdsAll)})`,
+        employeeIdsAll,
+      ) as [RowDataPacket[], unknown];
+      for (const row of rows) {
+        const name = [row.first_name, row.last_name].filter(Boolean).join(' ') || String(row.id);
+        employees[String(row.id)] = name;
+        objects.Employee = objects.Employee ?? {};
+        objects.Employee[String(row.id)] = name;
+      }
+    }
+
+    // Fachliche Objekttypen, deren `object_id` eine UUID ist. Die Auflösung ist
+    // best-effort: fehlt eine Tabelle/Spalte (z. B. in einer frischen DB), bleibt
+    // der Eintrag unaufgelöst und das Frontend zeigt die rohe ID.
+    const wishKind = (type: unknown, position: unknown): string | null =>
+      type === 'service'
+        ? (position ? `Dienst: ${String(position)}` : 'Dienstwunsch')
+        : type === 'no_service'
+          ? 'Kein Dienst'
+          : null;
+    const label = (parts: Array<unknown>): string =>
+      parts.filter((p) => p !== null && p !== undefined && String(p).trim() !== '').join(' · ');
+
+    const safeResolve = async (
+      pool: Pool,
+      sql: string,
+      ids: string[],
+      build: (row: RowDataPacket) => { id: string; label: string },
+      type: string,
+    ): Promise<void> => {
+      try {
+        const [rows] = await pool.execute(sql, ids) as [RowDataPacket[], unknown];
+        const map: Record<string, string> = {};
+        for (const row of rows) {
+          const resolved = build(row);
+          map[resolved.id] = resolved.label || resolved.id;
+        }
+        objects[type] = map;
+      } catch (err) {
+        // Nicht existierende Tabelle/Spalte tolerieren; Rest unaufgelöst lassen.
+        if ((err as Record<string, unknown>).code !== 'ER_NO_SUCH_TABLE'
+          && (err as Record<string, unknown>).code !== 'ER_BAD_FIELD_ERROR') {
+          console.error(`[logs/resolve-names] Resolve ${type} failed:`, (err as Error).message);
+        }
+      }
+    };
+
+    if (objectIds.db_token) {
+      await safeResolve(
+        db,
+        `SELECT id, name FROM db_tokens WHERE id IN (${placeholders(objectIds.db_token)})`,
+        objectIds.db_token,
+        (row) => ({ id: String(row.id), label: String(row.name ?? '') }),
+        'db_token',
+      );
+    }
+
+    if (objectIds.WishRequest) {
+      await safeResolve(
+        tenantPool,
+        `SELECT w.id, w.date, w.type, w.position, d.name AS doctor_name
+           FROM WishRequest w
+           LEFT JOIN Doctor d ON d.id = w.doctor_id
+          WHERE w.id IN (${placeholders(objectIds.WishRequest)})`,
+        objectIds.WishRequest,
+        (row) => ({
+          id: String(row.id),
+          label: label([row.doctor_name, row.date, wishKind(row.type, row.position)]),
+        }),
+        'WishRequest',
+      );
+    }
+
+    if (objectIds.ShiftEntry) {
+      await safeResolve(
+        tenantPool,
+        `SELECT s.id, s.date, s.position, d.name AS doctor_name
+           FROM ShiftEntry s
+           LEFT JOIN Doctor d ON d.id = s.doctor_id
+          WHERE s.id IN (${placeholders(objectIds.ShiftEntry)})`,
+        objectIds.ShiftEntry,
+        (row) => ({
+          id: String(row.id),
+          label: label([row.doctor_name, row.date, row.position]),
+        }),
+        'ShiftEntry',
+      );
+    }
+
+    if (objectIds.Qualification) {
+      await safeResolve(
+        tenantPool,
+        `SELECT id, name FROM Qualification WHERE id IN (${placeholders(objectIds.Qualification)})`,
+        objectIds.Qualification,
+        (row) => ({ id: String(row.id), label: String(row.name ?? '') }),
+        'Qualification',
+      );
+    }
+
+    if (objectIds.CentralWishRequest) {
+      await safeResolve(
+        db,
+        `SELECT c.id, c.date, c.type, c.position,
+                CONCAT(COALESCE(e.first_name,''), ' ', COALESCE(e.last_name,'')) AS employee_name
+           FROM CentralWishRequest c
+           LEFT JOIN Employee e ON e.id = c.employee_id
+          WHERE c.id IN (${placeholders(objectIds.CentralWishRequest)})`,
+        objectIds.CentralWishRequest,
+        (row) => ({
+          id: String(row.id),
+          label: label([String(row.employee_name ?? '').trim(), row.date, wishKind(row.type, row.position)]),
+        }),
+        'CentralWishRequest',
+      );
+    }
+
+    if (objectIds.AbsenceRequest) {
+      await safeResolve(
+        db,
+        `SELECT a.id, a.date, a.position,
+                CONCAT(COALESCE(e.first_name,''), ' ', COALESCE(e.last_name,'')) AS employee_name
+           FROM AbsenceRequest a
+           LEFT JOIN Employee e ON e.id = a.employee_id
+          WHERE a.id IN (${placeholders(objectIds.AbsenceRequest)})`,
+        objectIds.AbsenceRequest,
+        (row) => ({
+          id: String(row.id),
+          label: label([String(row.employee_name ?? '').trim(), row.date, row.position]),
+        }),
+        'AbsenceRequest',
+      );
+    }
+
+    res.json({ actors, doctors, employees, objects });
+  } catch (error) {
     next(error);
   }
 });
@@ -528,6 +804,17 @@ router.post('/settings', async (req: Request, res: Response, next: NextFunction)
       [crypto.randomUUID(), key, value, value]
     );
     
+    // P6: changing a system setting is an administrative action.
+    await logAdminAction(dbPool, {
+      actorId: (req as unknown as CuraRequest).user?.sub ?? '',
+      source: 'Systemeinstellungen',
+      action: 'settings.updated',
+      message: `Systemeinstellung "${key}" geändert`,
+      objectType: 'setting',
+      objectId: String(key),
+      details: { value },
+    });
+
     res.json({ success: true });
   } catch (error) {
     next(error);
@@ -632,6 +919,17 @@ router.post('/migrate-users', async (req: Request, res: Response, next: NextFunc
       }
     }
 
+    // P6: bulk user migration is a system action. Neither the generated
+    // default password nor the affected e-mail addresses are recorded.
+    await logAdminAction(db, {
+      actorId: (req as unknown as CuraRequest).user?.sub ?? '',
+      source: 'Migrationen',
+      action: 'migration.legacy_users',
+      message: `Legacy-Benutzermigration ausgeführt (${inserted} angelegt, ${skipped} übersprungen)`,
+      objectType: 'app_user',
+      details: { inserted, skipped, total: users.length },
+    });
+
     res.json({
       success: true,
       summary: { inserted, skipped, total: users.length },
@@ -702,6 +1000,17 @@ router.post('/rename-position', async (req: Request, res: Response, next: NextFu
     };
     
     console.log(`Renamed position "${oldName}" to "${newName}":`, stats);
+
+    // P6: renaming a position rewrites plan master data across the tenant DB.
+    await logAdminAction(dbPool, {
+      actorId: (req as unknown as CuraRequest).user?.sub ?? '',
+      source: 'Stammdaten',
+      action: 'masterdata.position_renamed',
+      message: `Position "${oldName}" umbenannt in "${newName}"`,
+      objectType: 'position',
+      objectId: String(newName),
+      details: { old_name: String(oldName), new_name: String(newName), ...stats },
+    });
     
     res.json({
       success: true,
@@ -721,7 +1030,18 @@ router.post('/run-migrations', async (req: Request, res: Response, next: NextFun
   try {
     const results = await runMasterMigrations(db);
     
-    console.log(`[Migrations] Executed by ${(req as unknown as CuraRequest).user?.email}:`, results);
+    console.log(`[Migrations] Executed by user ${(req as unknown as CuraRequest).user?.sub}: count=${results.length}`);
+
+    // P6: a schema migration is a system action and has to be provable.
+    await logAdminAction(db, {
+      actorId: (req as unknown as CuraRequest).user?.sub ?? '',
+      source: 'Migrationen',
+      action: 'migration.master_db',
+      message: 'Master-Datenbank-Migrationen ausgeführt',
+      objectType: 'database',
+      objectId: 'master',
+      details: { migrations: results.map((entry) => ({ name: entry.migration, status: entry.status })) },
+    });
     
     res.json({
       success: true,
@@ -819,7 +1139,20 @@ router.post('/run-timeslot-migrations', async (req: Request, res: Response, next
     const cacheKey = String(req.headers['x-db-token'] || '') || 'default';
     const results = await runTenantMigrations(dbPool, cacheKey);
 
-    console.log(`[Timeslot Migrations] Executed by ${(req as unknown as CuraRequest).user?.email}:`, results);
+    console.log(`[Timeslot Migrations] Executed by user ${(req as unknown as CuraRequest).user?.sub}: count=${results.length}`);
+
+    // P6: a schema migration is a system action and has to be provable.
+    // Deliberately no object id: the X-DB-Token header is a credential and
+    // must never end up in a log row.
+    await logAdminAction(db, {
+      actorId: (req as unknown as CuraRequest).user?.sub ?? '',
+      source: 'Migrationen',
+      action: 'migration.tenant_timeslots',
+      message: 'Timeslot-Migrationen ausgeführt',
+      objectType: 'database',
+      objectId: 'tenant',
+      details: { results },
+    });
 
     res.json({
       success: true,
@@ -1170,8 +1503,20 @@ router.post('/db-tokens', async (req: Request, res: Response, next: NextFunction
       VALUES (?, ?, ?, ?, ?, ?, ?)
     `, [id, name.trim(), encryptedToken, host.trim(), dbName.trim(), description || null, (req as unknown as CuraRequest).user?.email || 'unknown']);
     
-    console.log(`[DB-Tokens] Created token "${name}" for ${host}/${dbName} by ${(req as unknown as CuraRequest).user?.email || 'unknown'}`);
+    console.log(`[DB-Tokens] Created token "${name}" for ${host}/${dbName} by user ${(req as unknown as CuraRequest).user?.sub || 'unknown'}`);
     
+    // P6: Mandantenverwaltung. The encrypted token itself is a credential and
+    // is never written to the log.
+    await logAdminAction(db, {
+      actorId: (req as unknown as CuraRequest).user?.sub ?? '',
+      source: 'Mandantenverwaltung',
+      action: 'tenant_token.created',
+      message: `Mandanten-Token "${name.trim()}" angelegt`,
+      objectType: 'db_token',
+      objectId: id,
+      details: { token_name: name.trim(), host: host.trim(), database: dbName.trim() },
+    });
+
     res.json({
       id,
       name: name.trim(),
@@ -1272,8 +1617,25 @@ router.put('/db-tokens/:id', async (req: Request, res: Response, next: NextFunct
       removeTenantPool(encryptedToken);
     }
     
-    console.log(`[DB-Tokens] Updated token "${name || existing[0].name}" by ${(req as unknown as CuraRequest).user?.email || 'unknown'}`);
+    console.log(`[DB-Tokens] Updated token "${name || existing[0].name}" by user ${(req as unknown as CuraRequest).user?.sub || 'unknown'}`);
     
+    // P6: Mandantenverwaltung. Credentials are never written to the log — only
+    // whether they were replaced.
+    await logAdminAction(db, {
+      actorId: (req as unknown as CuraRequest).user?.sub ?? '',
+      source: 'Mandantenverwaltung',
+      action: 'tenant_token.updated',
+      message: `Mandanten-Token "${String(name?.trim() || existing[0].name)}" geändert`,
+      objectType: 'db_token',
+      objectId: String(id),
+      details: {
+        token_name: String(name?.trim() || existing[0].name),
+        host,
+        database: dbName,
+        credentials_replaced: Boolean(newConfig),
+      },
+    });
+
     res.json({ success: true, id });
   } catch (error) {
     next(error);
@@ -1301,15 +1663,18 @@ router.delete('/db-tokens/:id', async (req: Request, res: Response, next: NextFu
     }
     
     const tokenTimestamp = new Date().toISOString();
-    console.log(`[AUDIT][DELETE][DB-TOKEN] ${tokenTimestamp} | User: ${(req as unknown as CuraRequest).user?.email || 'unknown'} | Token: "${existing[0].name}" | ID: ${id}`);
+    console.log(`[AUDIT][DELETE][DB-TOKEN] ${tokenTimestamp} | User: ${(req as unknown as CuraRequest).user?.sub || 'unknown'} | Token: "${existing[0].name}" | ID: ${id}`);
     
-    // Write to SystemLog in master db
-    await writeAuditLog(db, {
-      level: 'audit',
+    // P6: Mandantenverwaltung. Records the actor by user id (no e-mail), which
+    // the previous entry did not.
+    await logAdminAction(db, {
+      actorId: (req as unknown as CuraRequest).user?.sub ?? '',
       source: 'Mandantenverwaltung',
-      message: `DB-Token "${existing[0].name}" gelöscht von ${(req as unknown as CuraRequest).user?.email || 'unknown'}`,
-      details: { token_name: existing[0].name, token_id: id, timestamp: tokenTimestamp },
-      userEmail: (req as unknown as CuraRequest).user?.email || 'unknown'
+      action: 'tenant_token.deleted',
+      message: `Mandanten-Token "${existing[0].name}" gelöscht`,
+      objectType: 'db_token',
+      objectId: String(id),
+      details: { token_name: existing[0].name, deleted_at: tokenTimestamp },
     });
     
     res.json({ success: true });
@@ -1336,8 +1701,19 @@ router.post('/db-tokens/:id/activate', async (req: Request, res: Response, next:
     // Activate the selected one
     await db.execute('UPDATE db_tokens SET is_active = TRUE WHERE id = ?', [id]);
     
-    console.log(`[DB-Tokens] Activated token "${existing[0].name}" by ${(req as unknown as CuraRequest).user?.email || 'unknown'}`);
+    console.log(`[DB-Tokens] Activated token "${existing[0].name}" by user ${(req as unknown as CuraRequest).user?.sub || 'unknown'}`);
     
+    // P6: Mandantenverwaltung — activating a token switches the active tenant DB.
+    await logAdminAction(db, {
+      actorId: (req as unknown as CuraRequest).user?.sub ?? '',
+      source: 'Mandantenverwaltung',
+      action: 'tenant_token.activated',
+      message: `Mandanten-Token "${existing[0].name}" aktiviert`,
+      objectType: 'db_token',
+      objectId: String(id),
+      details: { token_name: existing[0].name, host: existing[0].host, database: existing[0].db_name },
+    });
+
     res.json({
       success: true,
       token: existing[0].token,
@@ -1357,8 +1733,18 @@ router.post('/db-tokens/deactivate-all', async (req: Request, res: Response, nex
     
     await db.execute('UPDATE db_tokens SET is_active = FALSE');
     
-    console.log(`[DB-Tokens] All tokens deactivated by ${(req as unknown as CuraRequest).user?.email || 'unknown'}`);
+    console.log(`[DB-Tokens] All tokens deactivated by user ${(req as unknown as CuraRequest).user?.sub || 'unknown'}`);
     
+    // P6: Mandantenverwaltung — switching all tenants back to the default DB.
+    await logAdminAction(db, {
+      actorId: (req as unknown as CuraRequest).user?.sub ?? '',
+      source: 'Mandantenverwaltung',
+      action: 'tenant_token.deactivated_all',
+      message: 'Alle Mandanten-Token deaktiviert (Standard-DB aktiv)',
+      objectType: 'db_token',
+      objectId: 'all',
+    });
+
     res.json({ success: true, message: 'Alle Tokens deaktiviert - Standard-DB wird verwendet' });
   } catch (error) {
     next(error);
@@ -1584,6 +1970,17 @@ router.post('/wish-reminder/check', async (req: Request, res: Response, next: Ne
 
     const dbPool = (req as unknown as CuraRequest).db || db;
     const result = await checkAndSendWishReminders(dbPool, 'manual');
+
+    // P6: a manually triggered job is a system action.
+    await logAdminAction(dbPool, {
+      actorId: String(user.sub ?? ''),
+      source: 'Jobs',
+      action: 'job.wish_reminder',
+      message: 'Wunscherinnerungen manuell ausgelöst',
+      objectType: 'job',
+      objectId: 'wish_reminder',
+      details: { result },
+    });
 
     res.json(result);
   } catch (error) {

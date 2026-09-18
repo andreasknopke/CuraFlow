@@ -27,13 +27,13 @@ interface OverrideDialogState {
 
 interface OverrideLogParams {
     doctorId?: string;
-    doctorName?: string;
     date?: string | Date;
     position?: string;
     blockers: string[];
     warnings: string[];
     reason?: string;
-    userName?: string;
+    /** Ausbildungsmodus wurde bestaetigt (ohne Namen). */
+    trainingMode?: boolean;
 }
 
 interface RequestOverrideParams {
@@ -65,7 +65,9 @@ interface UseOverrideValidationReturn {
  * - Das Logging von Overrides
  * - Die Integration mit der Shift-Validierung
  */
-export function useOverrideValidation({ user, doctors = [] }: { user?: { email?: string; name?: string }; doctors?: Doctor[] } = {}): UseOverrideValidationReturn {
+export function useOverrideValidation({ user, doctors = [] }: { user?: { id?: string; email?: string; name?: string }; doctors?: Doctor[] } = {}): UseOverrideValidationReturn {
+    // Akteur ueber app_users.id — Klarnamen und E-Mail-Adressen gehoeren nicht ins Log.
+    const actorId = user?.id || 'system';
     const [overrideDialog, setOverrideDialog] = useState<OverrideDialogState>({
         open: false,
         blockers: [],
@@ -76,47 +78,47 @@ export function useOverrideValidation({ user, doctors = [] }: { user?: { email?:
     });
 
     /**
-     * Loggt einen Override ins SystemLog
+     * Loggt einen Override ins SystemLog.
+     *
+     * PII-frei: der Akteur wird ueber `app_users.id` protokolliert, der
+     * betroffene Arzt ueber `doctor_id`. Die Blocker-/Warnungstexte werden NICHT
+     * uebernommen, weil sie Kollegennamen enthalten koennen (z. B. der
+     * Beziehungskonflikt) — stattdessen werden nur die Anzahlen erfasst.
      */
     const logOverride = useCallback(async ({
         doctorId,
-        doctorName,
         date,
         position,
         blockers,
         warnings,
         reason,
-        userName
+        trainingMode = false
     }: OverrideLogParams) => {
         const formattedDate = typeof date === 'string' 
             ? date 
             : (date !== undefined ? format(new Date(date), 'dd.MM.yyyy', { locale: de }) : '');
 
-        const conflicts = [
-            ...blockers.map(b => `[BLOCKER] ${b}`),
-            ...warnings.map(w => `[WARNUNG] ${w}`)
-        ];
-
         try {
             await db.SystemLog.create({
                 level: 'override',
                 source: 'Konflikt-Override',
-                message: `Override für ${doctorName} am ${formattedDate} (${position})`,
+                message: `Override am ${formattedDate} (${position})`,
                 details: JSON.stringify({
                     doctor_id: doctorId,
-                    doctor_name: doctorName,
                     date: formattedDate,
                     position: position,
-                    conflicts: conflicts,
+                    blocker_count: blockers.length,
+                    warning_count: warnings.length,
+                    training_mode: trainingMode,
                     override_reason: reason,
-                    overridden_by: userName,
+                    overridden_by: actorId,
                     timestamp: new Date().toISOString()
                 })
             });
         } catch (err) {
             console.error("Override-Log fehlgeschlagen:", err);
         }
-    }, []);
+    }, [actorId]);
 
     /**
      * Öffnet den Override-Dialog und wartet auf Benutzerinteraktion
@@ -162,18 +164,15 @@ export function useOverrideValidation({ user, doctors = [] }: { user?: { email?:
     const confirmOverride = useCallback(async (reason: string, removeUnavailable?: boolean, trainingMode?: boolean) => {
         const { context, blockers, warnings, pendingAction, resolve } = overrideDialog;
 
-        // Log the override
+        // Log the override (PII-frei: keine Namen, siehe logOverride)
         await logOverride({
             doctorId: context.doctorId,
-            doctorName: context.doctorName,
             date: context.date,
             position: context.position,
             blockers,
             warnings,
-            reason: trainingMode && context.trainingSupervisor
-                ? `${reason} (Ausbildungsmodus: ${context.trainingSupervisor} übernimmt Ausbildung von ${context.doctorName || 'Mitarbeiter'})`
-                : reason,
-            userName: user?.email || user?.name || 'Unbekannt'
+            reason,
+            trainingMode: Boolean(trainingMode && context.trainingSupervisor)
         });
 
         // Close dialog
@@ -196,7 +195,7 @@ export function useOverrideValidation({ user, doctors = [] }: { user?: { email?:
         if (resolve) {
             resolve({ confirmed: true, reason });
         }
-    }, [overrideDialog, logOverride, user]);
+    }, [overrideDialog, logOverride]);
 
     /**
      * Bricht den Override ab

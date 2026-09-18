@@ -88,6 +88,7 @@ export interface EntityAdapter {
  * - `guard`: runs before the action; throw `ProxyError` to deny (PRs 2.7+ move
  *   the route's pre-action permission guards here).
  * - `afterCreate`: post-create side effect (e.g. Workplace default timeslot).
+ * - `afterUpdate`: post-update side effect (e.g. P5 plan-change protocol).
  * - `onCreateDuplicate`: handle an insert failure (e.g. Workplace name retry);
  *   must rethrow when not handled.
  * - `audit`: delete-audit style. `enriched` (generic path: doctor name +
@@ -97,6 +98,7 @@ export interface EntityDescriptor {
   adapter?: EntityAdapter;
   guard?: (ctx: EntityContext) => Promise<void>;
   afterCreate?: (ctx: EntityContext, result: unknown) => Promise<void>;
+  afterUpdate?: (ctx: EntityContext, result: unknown) => Promise<void>;
   onCreateDuplicate?: (ctx: EntityContext, err: unknown, retry: () => Promise<unknown>) => Promise<unknown>;
   audit?: 'enriched' | 'plain' | 'none';
 }
@@ -289,6 +291,7 @@ export async function dispatchEntityAction(ctx: EntityContext): Promise<unknown>
 
   if (ctx.action === 'update') {
     const result = await impl(ctx);
+    if (descriptor?.afterUpdate) await descriptor.afterUpdate(ctx, result);
     if (isPlanSyncEntity(ctx.tableName)) {
       broadcastPlanUpdate({
         scope: ctx.scope,
@@ -305,7 +308,11 @@ export async function dispatchEntityAction(ctx: EntityContext): Promise<unknown>
     const deletedRecord = await impl(ctx);
     const audit = descriptor?.audit ?? 'enriched';
     if (audit !== 'none') {
-      const userEmail = ctx.userEmail || 'unknown';
+      // The actor is identified by internal user id, never by e-mail address
+      // (Abschnitt 3.3 Nr. 3 des Protokollierungskonzepts). The previous
+      // message embedded the raw JWT e-mail in every delete audit entry.
+      const actorId = ctx.actor.id;
+      const actorLabel = actorId ? `Benutzer ${actorId}` : 'system';
       const timestamp = new Date().toISOString();
       const baseDetails: SqlRow = { table: ctx.tableName, record_id: ctx.id, deleted_data: deletedRecord, timestamp };
       let message: string;
@@ -314,17 +321,17 @@ export async function dispatchEntityAction(ctx: EntityContext): Promise<unknown>
         const enriched = (await enrichAuditDetails(ctx.dbPool, baseDetails)) as SqlRow | null;
         details = enriched;
         message = enriched?.summary
-          ? `${ctx.tableName} gelöscht: ${enriched.summary} von ${userEmail}`
-          : `${ctx.tableName} gelöscht von ${userEmail} (ID: ${ctx.id})`;
+          ? `${ctx.tableName} gelöscht: ${enriched.summary} von ${actorLabel}`
+          : `${ctx.tableName} gelöscht von ${actorLabel} (ID: ${ctx.id})`;
       } else {
-        message = `${ctx.tableName} gelöscht von ${userEmail} (ID: ${ctx.id})`;
+        message = `${ctx.tableName} gelöscht von ${actorLabel} (ID: ${ctx.id})`;
       }
       await writeAuditLog(ctx.dbPool, {
         level: 'audit',
         source: 'Löschung',
         message,
         details,
-        userEmail,
+        actorId,
       });
     }
     if (isPlanSyncEntity(ctx.tableName)) {

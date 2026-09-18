@@ -165,15 +165,38 @@ describe('dispatchEntityAction — descriptor hooks', () => {
   it('audit: "plain" uses the id-only message (Qualification delete path)', async () => {
     registerEntity('Qualification', { audit: 'plain' });
     await dispatchEntityAction(
-      makeCtx({ tableName: 'Qualification', action: 'delete', id: 'q-1', userEmail: 'admin@test' }),
+      makeCtx({
+        tableName: 'Qualification',
+        action: 'delete',
+        id: 'q-1',
+        actor: { id: 'admin-1', email: 'admin@test' },
+        userEmail: 'admin@test',
+      }),
     );
+    // The actor is recorded by internal user id, never by e-mail address
+    // (Abschnitt 3.3 Nr. 3 des Protokollierungskonzepts).
     expect(writeAuditLog).toHaveBeenCalledWith(
       pool,
       expect.objectContaining({
         level: 'audit',
         source: 'Löschung',
-        message: 'Qualification gelöscht von admin@test (ID: q-1)',
-        userEmail: 'admin@test',
+        message: 'Qualification gelöscht von Benutzer admin-1 (ID: q-1)',
+        actorId: 'admin-1',
+      }),
+    );
+    const entry = vi.mocked(writeAuditLog).mock.calls.at(-1)![1];
+    expect(entry.message).not.toContain('admin@test');
+    expect(JSON.stringify(entry)).not.toContain('admin@test');
+  });
+
+  it('delete audit falls back to "system" when no actor id is present', async () => {
+    registerEntity('Plain2', { audit: 'plain' });
+    await dispatchEntityAction(makeCtx({ tableName: 'Plain2', action: 'delete', id: 'x-1' }));
+    expect(writeAuditLog).toHaveBeenCalledWith(
+      pool,
+      expect.objectContaining({
+        message: 'Plain2 gelöscht von system (ID: x-1)',
+        actorId: undefined,
       }),
     );
   });

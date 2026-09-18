@@ -1,5 +1,5 @@
 import { useState, useEffect, useMemo } from 'react';
-import { useLocation, useNavigate } from 'react-router-dom';
+import { useLocation, useNavigate, Link } from 'react-router-dom';
 import { createPageUrl } from '@/utils';
 import { useAuth } from '@/components/AuthProvider';
 import EnvironmentMigrationNotice from '@/components/EnvironmentMigrationNotice';
@@ -123,7 +123,7 @@ export default function AuthLoginPage() {
     }
 
     return (
-        <div className="min-h-screen flex items-center justify-center bg-gradient-to-br from-slate-100 to-slate-200 p-4">
+        <div className="min-h-screen flex flex-col items-center justify-center bg-gradient-to-br from-slate-100 to-slate-200 p-4">
             <Card className="w-full max-w-md shadow-xl">
                 <CardHeader className="text-center space-y-4">
                     <div className="flex justify-center">
@@ -221,6 +221,16 @@ export default function AuthLoginPage() {
                     )}
                 </CardContent>
             </Card>
+
+            <div className="mt-4 w-full max-w-md flex items-center justify-center gap-4 text-sm text-slate-500">
+                <Link to="/impressum" className="hover:text-slate-700 hover:underline">
+                    Impressum
+                </Link>
+                <span aria-hidden="true">·</span>
+                <Link to="/datenschutz" className="hover:text-slate-700 hover:underline">
+                    Datenschutz
+                </Link>
+            </div>
 
             {/* Mandanten-Auswahl Dialog */}
             <TenantSelectionDialog

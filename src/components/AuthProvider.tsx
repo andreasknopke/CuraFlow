@@ -17,6 +17,7 @@ import { api } from '@/api/client';
 import { clearActiveDbToken } from '@/components/dbTokenStorage';
 import { hasPermission } from '@/lib/permissions';
 import type { PermissionKey } from '@/lib/permissions';
+import { useIdleTimeout } from '@/hooks/useIdleTimeout';
 
 // ─── Configuration ───────────────────────────────────────────────────────────
 
@@ -352,6 +353,9 @@ const JWTAuthProviderInner: React.FC<{ children: React.ReactNode }> = ({ childre
   // ── Logout ────────────────────────────────────────────────────────────────
 
   const logout = async () => {
+    // Record the logout server-side (P1) before the token is dropped locally.
+    await api.logout();
+
     storeToken(null);
     api.setToken(null);
     setToken(null);
@@ -402,6 +406,13 @@ const JWTAuthProviderInner: React.FC<{ children: React.ReactNode }> = ({ childre
   };
 
   const isReadOnly = !user || user.role !== 'admin';
+
+  // Auto-Logoff: nach Inaktivität wird die Sitzung clientseitig beendet.
+  // Als Kompensation für den 24-h-JWT, der ohne Inaktivitätssperre an einem
+  // gemeinsam genutzten Arbeitsplatz tagelang bedienbar bliebe.
+  useIdleTimeout(isAuthenticated, () => {
+    void logout();
+  });
 
   const can = useCallback(
     (key: PermissionKey): boolean => hasPermission(user, key),

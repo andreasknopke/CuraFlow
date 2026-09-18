@@ -577,6 +577,21 @@ class APIClient {
   }
 
   async logout(): Promise<{ success: boolean }> {
+    // Report the logout before discarding the token so the server can record
+    // it (P1 authentication protocol). Deliberately a bare fetch: recording
+    // the logout is best-effort and must never show toasts or retries, nor
+    // block signing out when the backend is unreachable.
+    const token = this.getToken();
+    if (token) {
+      try {
+        await fetch(`${this.baseURL}/api/auth/logout`, {
+          method: 'POST',
+          headers: { Authorization: `Bearer ${token}` },
+        });
+      } catch {
+        // Best effort only — the local token is cleared regardless.
+      }
+    }
     this.setToken(null);
     return { success: true };
   }
@@ -1529,8 +1544,52 @@ class APIClient {
     return this.request('/api/admin/optimize', { method: 'POST' });
   }
 
-  async getLogs(limit = 100): Promise<unknown> {
-    return this.request(`/api/admin/logs?limit=${limit}`);
+  /**
+   * Protokolleinträge aus der **Master**-Datenbank (P1/P2/P3/P6).
+   *
+   * Die fachlichen Einträge des Mandanten liefert der DB-Proxy
+   * (`db.SystemLog.list()`). Beide Quellen müssen im Log-Fenster zusammen-
+   * geführt werden, sonst fehlen Anmeldungen, Berechtigungsänderungen und
+   * Admin-Aktionen.
+   */
+  async getMasterLogs({
+    level,
+    search,
+    from,
+    to,
+    limit = 500,
+  }: {
+    level?: string;
+    search?: string;
+    from?: string;
+    to?: string;
+    limit?: number;
+  } = {}): Promise<unknown> {
+    const params = new URLSearchParams({ limit: String(limit) });
+    if (level) params.set('level', level);
+    if (search) params.set('search', search);
+    if (from) params.set('from', from);
+    if (to) params.set('to', to);
+    return this.request(`/api/admin/logs?${params.toString()}`);
+  }
+
+  /**
+   * Löst interne IDs aus Log-Einträgen zu Klarnamen auf.
+   *
+   * Nur Super-Admins erhalten Namen zurück; für alle anderen liefert der
+   * Server einen 403. Der Aufruf ist daher bewusst von der Log-Anzeige
+   * getrennt (Abschnitt 4.2 — Trennung „Logs sehen" von „Namen auflösen").
+   */
+  async resolveLogNames(payload: {
+    actorIds?: string[];
+    doctorIds?: string[];
+    employeeIds?: string[];
+    objectIds?: Record<string, string[]>;
+  }): Promise<unknown> {
+    return this.request('/api/admin/logs/resolve-names', {
+      method: 'POST',
+      body: JSON.stringify(payload),
+    });
   }
 
   async renamePosition(oldName: string, newName: string): Promise<unknown> {

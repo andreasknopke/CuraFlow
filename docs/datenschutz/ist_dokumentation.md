@@ -23,8 +23,8 @@
 
 | Rolle | Angabe | Status |
 | --- | --- | --- |
-| **Verantwortlicher i.S.d. Art. 4 Nr. 7 DSGVO** | Klinikum Südstadt Rostock, Südring 81, 18059 Rostock, Tel. +49 (0)381 4401 -0 | ✅ eingetragen (README, Abschnitt „Kontakt") |
-| **Ansprechpartner Technik** | Christian Knopke, christian.knopke@opnwork.de, OWC Open Work Consulting GmbH, Göthestraße 28, 18209 Bad Doberan | ✅ eingetragen |
+| **Verantwortlicher i.S.d. Art. 4 Nr. 7 DSGVO** | Klinikum Südstadt Rostock (Eigenbetrieb der Hanse- und Universitätsstadt Rostock), Südring 81, 18059 Rostock, Tel. +49 (0)381 4401 -0 | ✅ eingetragen |
+| **Ansprechpartner Technik** | Christian Knopke, christian.knopke@opnwork.de, OWC Open Work Consulting GmbH, Göthestraße 28, 18209 Bad Doberan; Handelsregister HRB 283707 B, Amtsgericht Charlottenburg; USt-IdNr. DE 463 870 054 | ✅ eingetragen |
 | **Datenschutz-Kontakt** | datenschutz@kliniksued-rostock.de | ✅ eingetragen |
 
 ### 1.3 Deployment
@@ -362,7 +362,7 @@ MySQL
 | ~~Google Calendar~~ | **entfernt** (Platzhalter war ohne Funktion) | – | – | – |
 | Analytics/Tracking | **keine** gefunden (keine Sentry/Telemetry/gtag-Pakete) | – | – | – |
 
-> **Zusammenfassung (AVV-Status IST):** Es wurden **keine dokumentierten Auftragsverarbeitungsverträge** im Repo gefunden. Für **Brevo** (E-Mail) ist ein AVV nach Art. 28 DSGVO **erforderlich** (derzeit als fehlend zu bewerten). Für **Jitsi/CoWork** entfällt der AVV-Bedarf, da die Funktion **abgeschaltet** wurde (siehe Tabelle oben). Tisoware/PPUGV/Stammdaten sind **Krankenhaus-interne Systeme** — hier ist zu klären, ob eine interne Vereinbarung/AVV vorliegt. Alle Angaben sind durch den/die Datenschutzbeauftragte zu verifizieren.
+> **Zusammenfassung (AVV-Status IST):** Ein AVV nach Art. 28 DSGVO liegt als **Vorlage** zwischen Klinikum Südstadt Rostock (Verantwortlicher) und dem Auftragsverarbeiter vor (`AVV_KSR ab 29.08.2025_.docx` in `docs/datenschutz/`). Die Pflichtfelder (Vertragsgegenstand, Datenkategorien, betroffene Personen) und die Subunternehmer-Liste (z. B. **Brevo** für den E-Mail-Versand) sind darin noch auszufüllen. Tisoware/PPUGV/Stammdaten sind **Krankenhaus-interne Systeme** — hier ist zu klären, ob eine interne Vereinbarung/AVV vorliegt. Alle Angaben sind durch den/die Datenschutzbeauftragte zu verifizieren.
 
 ---
 

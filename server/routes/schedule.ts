@@ -22,6 +22,7 @@ import {
   resolveScheduleExportNameLayout,
 } from '../utils/scheduleNameLabels.js';
 import { buildScheduleSections, parseWorkplaceCategories, calculateScheduleRowHeight, EXPORT_DAY_COLUMN_WIDTH, normalizeScheduleRowPosition } from '../utils/scheduleExportSections.js';
+import { logDataExport } from '../utils/auditEvents.js';
 
 const router = express.Router();
 router.use(authMiddleware);
@@ -465,6 +466,15 @@ router.post('/export', async (req: Request, res: Response, next: NextFunction): 
     // Generate buffer and convert to base64
     const buffer = await workbook.xlsx.writeBuffer();
     const base64 = Buffer.from(buffer).toString('base64');
+
+    // P4: an export of person-related planning data is part of the
+    // accountability record (Art. 15). Logged only once the file was built.
+    await logDataExport(dbPool, {
+      actorId: extReq.user?.sub as string,
+      exportType: 'schedule_excel',
+      format: 'xlsx',
+      scope: { from: String(startDate), to: String(endDate) },
+    });
 
     // Return as JSON with base64 file (matching old Base44 format)
     res.json({ file: base64 });

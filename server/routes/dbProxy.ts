@@ -527,7 +527,14 @@ router.post('/', async (req: Request, res: Response, next: NextFunction) => {
     
   } catch (error) {
     console.error("DB Proxy Error:", (error as Error).message, "Stack:", (error as Error).stack);
-    console.error("Request body:", JSON.stringify(req.body || {}).substring(0, 500));
+    // Kein Request-Body im Log: er kann personenbezogene Daten enthalten
+    // (Mitarbeiternamen, E-Mail-Adressen). Tabelle und Aktion genügen zur
+    // Diagnose und sind selbst keine personenbezogenen Daten.
+    const bodyContext = (req.body ?? {}) as Record<string, unknown>;
+    console.error("DB Proxy Error context:", {
+      table: bodyContext.entity || bodyContext.table || null,
+      action: bodyContext.action || bodyContext.operation || null,
+    });
     
     // If this is an access denied error and we have a custom DB token, remove it from cache
     if (((error as CuraDbError).code === 'ER_ACCESS_DENIED_ERROR' || (error as CuraDbError).code === 'ER_DBACCESS_DENIED_ERROR') && creq.dbToken) {

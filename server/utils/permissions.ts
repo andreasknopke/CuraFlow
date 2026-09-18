@@ -87,6 +87,47 @@ export function clampPermissionsToGranter(
   return clamped;
 }
 
+/**
+ * Set of permission keys explicitly denied (`false`) in a stored permissions
+ * value. Keys that are absent or `null` are NOT denied — per the lockout-safe
+ * semantics above they grant access.
+ */
+function deniedPermissionKeys(stored: unknown): Set<PermissionKey> {
+  let parsed: unknown = stored;
+  if (typeof stored === 'string') {
+    try {
+      parsed = JSON.parse(stored);
+    } catch {
+      parsed = null;
+    }
+  }
+  if (!isPermissionObject(parsed)) return new Set();
+  return new Set(PERMISSION_KEYS.filter((key) => parsed[key] === false));
+}
+
+/**
+ * Diff two stored `app_users.permissions` values (P2 — Berechtigungsänderungen).
+ *
+ * A key counts as **granted** when it was denied before and is not denied
+ * afterwards, and as **revoked** in the opposite case. Absent keys are treated
+ * as granted, so `null → { can_manage_users: false }` reports a revocation
+ * while `null → {}` reports no change.
+ *
+ * @param before - Stored permissions before the change (object or JSON string).
+ * @param after - Stored permissions after the change (object or JSON string).
+ */
+export function diffPermissionChanges(
+  before: unknown,
+  after: unknown,
+): { granted: PermissionKey[]; revoked: PermissionKey[] } {
+  const beforeDenied = deniedPermissionKeys(before);
+  const afterDenied = deniedPermissionKeys(after);
+  return {
+    granted: PERMISSION_KEYS.filter((key) => beforeDenied.has(key) && !afterDenied.has(key)),
+    revoked: PERMISSION_KEYS.filter((key) => !beforeDenied.has(key) && afterDenied.has(key)),
+  };
+}
+
 // ─── Super-Admin helpers ─────────────────────────────────────────────────────
 
 /**
@@ -242,7 +283,7 @@ export function requirePermission(permissionKey: PermissionKey): RequestHandler 
     const result = await checkAdminPermission(db, authReq.user.sub, permissionKey);
 
     if (result.allowed) {
-      console.debug('[permissions] GRANTED:', authReq.user.email, 'key:', permissionKey, 'via:', result.reason);
+      console.debug('[permissions] GRANTED:', authReq.user.sub, 'key:', permissionKey, 'via:', result.reason);
       next();
       return;
     }
@@ -252,7 +293,7 @@ export function requirePermission(permissionKey: PermissionKey): RequestHandler 
       return;
     }
 
-    console.debug('[permissions] DENIED:', authReq.user.email, 'key:', permissionKey, 'reason:', result.reason);
+    console.debug('[permissions] DENIED:', authReq.user.sub, 'key:', permissionKey, 'reason:', result.reason);
     res.status(403).json({
       error: 'Ihnen fehlt die Berechtigung für diese Aktion',
       missingPermission: permissionKey,
@@ -291,7 +332,7 @@ export function requireSuperAdmin(): RequestHandler {
     }
 
     if (!row || !row.is_active || !isSuperAdmin(row.email)) {
-      console.debug('[permissions] DENIED (super-admin only):', authReq.user.email);
+      console.debug('[permissions] DENIED (super-admin only):', authReq.user.sub);
       res.status(403).json({ error: 'Nur Super-Administratoren haben Zugriff auf diese Funktion' });
       return;
     }

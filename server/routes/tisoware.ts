@@ -28,6 +28,7 @@ import {
 import { authMiddleware } from './auth.js';
 import { requireSuperAdmin } from '../utils/permissions.js';
 import { checkPhpAvailable } from '../utils/tisowarePhpProxy.js';
+import { logDataExport } from '../utils/auditEvents.js';
 
 interface CuraRequest extends Request {
   user?: {
@@ -357,6 +358,13 @@ router.get('/dump', async (req: CuraRequest, res: Response, next: NextFunction):
 
     const filename = `tisoware_dump_${new Date().toISOString().replace(/[:.]/g, '-').substring(0, 19)}.sql`;
 
+    // P4: the dump contains external HR data, so exporting it is recorded.
+    await logDataExport(db, {
+      actorId: String(req.user?.sub ?? ''),
+      exportType: 'tisoware_dump',
+      format: 'sql',
+    });
+
     res.setHeader('Content-Type', 'application/sql; charset=utf-8');
     res.setHeader('Content-Disposition', `attachment; filename="${filename}"`);
     res.setHeader('Content-Length', Buffer.byteLength(sql, 'utf-8'));
@@ -402,7 +410,7 @@ router.post('/import/employee-search', async (req: CuraRequest, res: Response, n
         ) as [RowDataPacket[], unknown];
         if (employees.length > 0 && employees[0].payroll_id) {
           const emp = employees[0];
-          console.log(`[Tisoware employee-search] UUID ${trimmedUuid} → payroll_id=${emp.payroll_id} (${emp.last_name}, ${emp.first_name})`);
+          console.log(`[Tisoware employee-search] UUID ${trimmedUuid} → payroll_id=${emp.payroll_id}`);
           q = emp.payroll_id as string;
         } else {
           // UUID not found or has no payroll_id
