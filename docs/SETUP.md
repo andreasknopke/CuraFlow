@@ -257,6 +257,39 @@ wird der erste Proxy ausgewertet statt des Clients. Das Panel meldet das
 ausdrücklich; in dem Fall muss `trust proxy` an die reale Kette angepasst werden,
 bevor `TRUSTED_NETWORKS` wirkt.
 
+### Sonderfall: private Gegenstelle, öffentliche Client-IP (NAT)
+
+Zeigt das Panel als TCP-Peer eine **private** Adresse und als ausgewertete
+Client-IP eine **öffentliche**, liegt zwischen Endgerät und Proxy eine
+NAT-Stufe:
+
+```
+TCP-Peer                10.0.1.17        ← privater Proxy
+Ausgewertete Client-IP  195.50.166.45    ← öffentliche Ausgangsadresse
+```
+
+Die Adresse des Endgeräts (z.B. `10.10.240.26` im Kliniknetz) wird auf dem Weg
+nach außen ersetzt und erreicht den Server **nie**. Ein Eintrag des internen
+Netzes in `TRUSTED_NETWORKS` kann daher niemals treffen — die Erkennung bliebe
+dauerhaft wirkungslos, ohne dass ein Fehler sichtbar würde.
+
+In diesem Fall ist die **öffentliche Ausgangsadresse** einzutragen
+(`TRUSTED_NETWORKS=195.50.166.45/32`) — vorausgesetzt, sie ist statisch und
+exklusiv diesem Standort zugeordnet. Bei mehreren Internetanschlüssen
+(Redundanz) müssen alle Ausgangsadressen aufgeführt werden.
+
+> ⚠️ Vor dem Eintragen einer öffentlichen Adresse unbedingt mit der IT klären,
+> ob sie **statisch** und **nicht geteilt** ist. Eine geteilte Adresse (z.B.
+> Provider-NAT, an dem weitere Einrichtungen hängen) würde den zweiten Faktor
+> für fremde Nutzer desselben Anschlusses öffnen. Bei dynamischen Adressen
+> bricht der Login-Vorteil nach jeder Änderung.
+>
+> Auf einen Test aus einem **anderen** Netz (z.B. Mobilfunk ohne WLAN) achten:
+> Eine abweichende IP dort zeigt, dass die Weiterleitung funktioniert und die
+> beobachtete Adresse tatsächlich der Standort ist. Eine **identische** IP
+> bedeutet, dass eine Stufe einen festen Wert setzt — dann ist eine
+> Unterscheidung über `TRUSTED_NETWORKS` auf diesem Weg nicht möglich.
+
 > ⚠️ Niemals die Adresse des Proxys selbst in `TRUSTED_NETWORKS` aufnehmen. Sie
 > wäre in der gesamten Fehlkonfiguration für **jeden** Request ein Treffer und
 > würde den zweiten Faktor faktisch für alle abschalten.

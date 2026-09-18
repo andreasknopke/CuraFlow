@@ -185,4 +185,49 @@ describe('describeConnectionFacts', () => {
     expect(result.trustedNetworks.enabled).toBe(false);
     expect(result.matched).toBe(false);
   });
+
+  it('explains the NAT case: private peer with a public evaluated address', () => {
+    // Observed in production: a client on 10.10.240.26 in the hospital LAN, a
+    // proxy on a private 10.0.1.17, and an evaluated address of 195.50.166.45.
+    const result = factsFor('', {
+      ip: '195.50.166.45',
+      socketRemoteAddress: '::ffff:10.0.1.17',
+      forwardedFor: '195.50.166.45',
+      trustedProxyChain: ['195.50.166.45'],
+      trustProxy: 1,
+    });
+
+    expect(result.verdict).toBe('forwarded');
+    expect(result.matched).toBe(false);
+
+    const natWarning = result.warnings.find((w) => w.includes('NAT-Stufe'));
+    expect(natWarning).toBeDefined();
+    expect(natWarning).toContain('10.0.1.17');
+    expect(natWarning).toContain('195.50.166.45');
+    // The generic "a proxy is in front" message would hide the actual problem.
+    expect(result.warnings.some((w) => w.includes('steht mindestens ein Proxy'))).toBe(false);
+  });
+
+  it('does not report NAT when the peer itself is public', () => {
+    const result = factsFor(LAN, {
+      socketRemoteAddress: '203.0.113.7',
+      forwardedFor: '10.10.240.26',
+      trustedProxyChain: ['10.10.240.26'],
+      trustProxy: 1,
+    });
+
+    expect(result.warnings.some((w) => w.includes('NAT-Stufe'))).toBe(false);
+  });
+
+  it('treats carrier-grade NAT addresses as private', () => {
+    const result = factsFor('', {
+      ip: '195.50.166.45',
+      socketRemoteAddress: '100.64.12.9',
+      forwardedFor: '195.50.166.45',
+      trustedProxyChain: ['195.50.166.45'],
+      trustProxy: 1,
+    });
+
+    expect(result.warnings.some((w) => w.includes('NAT-Stufe'))).toBe(true);
+  });
 });

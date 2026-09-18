@@ -58,6 +58,8 @@ describe('ConnectionDiagnostics', () => {
     expect(await screen.findByTestId('connection-diagnostics-classification')).toHaveTextContent(
       'Als intern erkannt',
     );
+    // Wording must not claim "echte Client-IP": a NAT boundary can replace it.
+    expect(screen.getByText('Über Proxy – die weitergereichte Adresse wird verwendet')).toBeInTheDocument();
     expect(screen.getByText('Treffer auf Netz:')).toBeInTheDocument();
     // The address legitimately appears several times (evaluated IP, peer chain,
     // raw header), so assert presence rather than uniqueness.
@@ -116,5 +118,29 @@ describe('ConnectionDiagnostics', () => {
     render();
 
     expect(await screen.findByText('203.0.113.9 → 10.10.240.26')).toBeInTheDocument();
+  });
+
+  it('shows the NAT warning for a private peer with a public evaluated address', async () => {
+    // Production observation: hospital LAN client behind NAT.
+    mocks.apiRequest.mockResolvedValue(
+      payload({
+        clientIp: '195.50.166.45',
+        socketRemoteAddress: '::ffff:10.0.1.17',
+        forwardedFor: '195.50.166.45',
+        trustedProxyChain: ['195.50.166.45'],
+        matched: false,
+        matchedNetwork: null,
+        warnings: [
+          'Der TCP-Peer (::ffff:10.0.1.17) ist eine private Adresse, die ausgewertete Client-IP (195.50.166.45) eine öffentliche. Zwischen Endgerät und Proxy liegt damit eine NAT-Stufe.',
+        ],
+      }),
+    );
+
+    render();
+
+    expect(await screen.findByText(/NAT-Stufe/)).toBeInTheDocument();
+    expect(screen.getByTestId('connection-diagnostics-classification')).toHaveTextContent(
+      'Als extern eingestuft',
+    );
   });
 });

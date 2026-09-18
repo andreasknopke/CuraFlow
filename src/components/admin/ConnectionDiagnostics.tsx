@@ -29,8 +29,10 @@ interface ConnectionDiagnosticsPayload {
 
 const VERDICT_LABEL: Record<ConnectionDiagnosticsPayload['verdict'], string> = {
   direct: 'Direktverbindung – keine Weiterleitung erkannt',
-  forwarded: 'Über Proxy – echte Client-IP wird verwendet',
-  'forwarding-ignored': 'Über Proxy – echte Client-IP wird NICHT verwendet',
+  // Deliberately not "echte Client-IP": with a NAT boundary in front of the
+  // proxy the evaluated address identifies the site's egress, not the device.
+  forwarded: 'Über Proxy – die weitergereichte Adresse wird verwendet',
+  'forwarding-ignored': 'Über Proxy – die weitergereichte Adresse wird NICHT verwendet',
 };
 
 function Fact({ label, value, mono = true }: { label: string; value: string; mono?: boolean }) {

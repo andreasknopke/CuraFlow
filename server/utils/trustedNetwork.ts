@@ -42,6 +42,31 @@ function normalizeIp(raw: string): string {
   return ip;
 }
 
+/**
+ * True for addresses that are not globally routable: RFC 1918 private ranges,
+ * loopback, link-local and the RFC 6598 carrier-grade NAT block.
+ *
+ * Used by the diagnostics to distinguish "the peer is an internal address from
+ * further inside the network" from "the peer is a public address", which is
+ * what reveals a NAT boundary between the end device and the first proxy.
+ */
+function isPrivateIpv4(rawIp: string): boolean {
+  const ip = parseIpv4(normalizeIp(rawIp));
+  if (ip === null) return false;
+  const inRange = (base: string, maskBits: number): boolean => {
+    const baseValue = parseIpv4(base);
+    if (baseValue === null) return false;
+    const mask = maskBits === 0 ? 0 : (0xffffffff << (32 - maskBits)) >>> 0;
+    return ((ip & mask) >>> 0) === ((baseValue & mask) >>> 0);
+  };
+  return inRange('10.0.0.0', 8)
+    || inRange('172.16.0.0', 12)
+    || inRange('192.168.0.0', 16)
+    || inRange('127.0.0.0', 8)
+    || inRange('169.254.0.0', 16)
+    || inRange('100.64.0.0', 10);
+}
+
 function parseCidr(cidr: string): { base: number; mask: number; cidr: string } | null {
   const [ipPart, prefixPart] = cidr.trim().split('/');
   const ip = normalizeIp(ipPart);
@@ -194,9 +219,21 @@ export function describeConnectionFacts(facts: ConnectionFacts): ConnectionDiagn
     );
   }
   if (verdict === 'forwarded' && socketRemoteAddress && clientIp && socketRemoteAddress !== clientIp) {
-    warnings.push(
-      `Der TCP-Peer (${socketRemoteAddress}) unterscheidet sich von der verwendeten Client-IP (${clientIp}). Zwischen Client und App steht mindestens ein Proxy.`,
-    );
+    // A private peer with a public evaluated address means a NAT boundary sits
+    // between the end device and the first proxy. The end device's own address
+    // is rewritten on the way out and never reaches the server, so trusting the
+    // internal range can never match — the public egress address is the only
+    // usable value. Reported as its own case because the generic "a proxy is in
+    // front" message hides this and invites exactly the wrong configuration.
+    if (isPrivateIpv4(socketRemoteAddress) && !isPrivateIpv4(clientIp)) {
+      warnings.push(
+        `Der TCP-Peer (${socketRemoteAddress}) ist eine private Adresse, die ausgewertete Client-IP (${clientIp}) eine öffentliche. Zwischen Endgerät und Proxy liegt damit eine NAT-Stufe: Die Adresse des Endgeräts (z. B. im Kliniknetz) erreicht den Server nicht. TRUSTED_NETWORKS muss deshalb auf die öffentliche Ausgangsadresse gesetzt werden, nicht auf das interne Netz.`,
+      );
+    } else {
+      warnings.push(
+        `Der TCP-Peer (${socketRemoteAddress}) unterscheidet sich von der verwendeten Client-IP (${clientIp}). Zwischen Client und App steht mindestens ein Proxy.`,
+      );
+    }
   }
   // A proxy appends the address it received the request from, so the raw header
   // holds one entry per proxy. Express only keeps the entries it is configured
