@@ -107,6 +107,12 @@ describe('AccountMenu', () => {
 
     expect(screen.getByTestId('account-menu-auto-logout')).toBeInTheDocument();
   });
+
+  it('shows the report-data entry', () => {
+    renderMenu();
+
+    expect(screen.getByTestId('account-menu-report-data')).toBeInTheDocument();
+  });
 });
 
 // Isolated from the block above so the added cases stay readable.

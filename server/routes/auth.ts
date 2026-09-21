@@ -10,6 +10,7 @@ import { loadUserGroupContext, listUserGroups } from '../utils/tenantGroups.js';
 import { parseAllowedTenants, listAccessibleTenantTokens } from '../utils/tenantAccess.js';
 import { requirePermission, isSuperAdmin, loadPermissions, clampPermissionsToGranter, diffPermissionChanges, ALL_PERMISSIONS_TRUE, requireSuperAdmin, denySuperAdmin } from '../utils/permissions.js';
 import { logAuthEvent, logPermissionChange, logPersonalDataDeletion, requestContext } from '../utils/auditEvents.js';
+import { writeAuditLog } from '../utils/auditLog.js';
 import {
   getTwoFactorStatus,
   startTotpSetup,
@@ -984,7 +985,96 @@ router.patch('/me', authMiddleware, async (req: Request, res: Response, next: Ne
     next(error);
   }
 });
+// ============ REPORT DATA ISSUE (Art. 16 DSGVO) ============
+// Einfache Einweg-Meldung an die Administratoren: Nutzer melden fehlerhafte
+// personenbezogene Daten. Die Meldung wird per E-Mail an aktive Admins und
+// Super-Admins gesendet und zusätzlich als SystemLog-Eintrag vermerkt (ohne
+// den Freitext-Inhalt, um keine personenbezogenen Daten in das Log zu ziehen).
+router.post('/report-data-issue', authMiddleware, async (req: Request, res: Response, next: NextFunction): Promise<void> => {
+  try {
+    const authReq = req as AuthRequest;
+    const { description, correction } = (req.body ?? {}) as Record<string, unknown>;
 
+    const desc = typeof description === 'string' ? description.trim() : '';
+    const corr = typeof correction === 'string' ? correction.trim() : '';
+
+    if (!desc) {
+      res.status(400).json({ error: 'Bitte beschreiben Sie, welche Daten fehlerhaft sind.' });
+      return;
+    }
+    if (desc.length > 2000 || corr.length > 2000) {
+      res.status(422).json({ error: 'Die Meldung ist zu lang (max. 2000 Zeichen).' });
+      return;
+    }
+
+    const [reporterRows] = await db.execute(
+      'SELECT id, email, full_name, allowed_tenants FROM app_users WHERE id = ?',
+      [authReq.user?.sub],
+    ) as [Record<string, unknown>[], unknown];
+    const reporter = reporterRows[0];
+    const reporterEmail = typeof reporter?.email === 'string' ? reporter.email : '';
+    const reporterName = (typeof reporter?.full_name === 'string' && reporter.full_name.trim())
+      ? reporter.full_name
+      : reporterEmail;
+    const reporterAllowedTenants = reporter?.allowed_tenants;
+
+    // Empfänger: aktive Admins, die sich DIESELBE Abteilung (Mandant) mit dem
+    // Melder teilen, plus konfigurierte Super-Admins (dedupliziert). So erhält
+    // ein Planer einer Abteilung keine Meldungen fremder Abteilungen — die
+    // Rolle `admin` ist je Abteilung (allowed_tenants) begrenzt. Super-Admins
+    // (leere/null-Allowlist = Vollzugriff) teilen Zugriff mit allen.
+    const [adminRows] = await db.execute(
+      "SELECT email, allowed_tenants FROM app_users WHERE is_active = 1 AND role = 'admin'",
+    ) as [Record<string, unknown>[], unknown];
+
+    const superAdminEmails = (process.env.SUPER_ADMINS_EMAILS || '')
+      .split(';')
+      .map((s) => s.trim().toLowerCase())
+      .filter(Boolean);
+
+    const recipients = new Set<string>();
+    for (const row of adminRows) {
+      const email = String(row.email ?? '').trim().toLowerCase();
+      if (!email) continue;
+      if (usersShareTenantAccess(reporterAllowedTenants, row.allowed_tenants)) {
+        recipients.add(email);
+      }
+    }
+    for (const email of superAdminEmails) recipients.add(email);
+
+    if (recipients.size === 0) {
+      res.status(503).json({ error: 'Kein zuständiger Administrator für Ihre Abteilung gefunden.' });
+      return;
+    }
+
+    await sendEmail({
+      to: [...recipients],
+      subject: `[CuraFlow] Meldung fehlerhafter Daten von ${reporterEmail || 'unbekannt'}`,
+      text: [
+        'Meldung fehlerhafter personenbezogener Daten (Art. 16 DSGVO)',
+        '',
+        `Gemeldet von: ${reporterName}${reporterEmail ? ` <${reporterEmail}>` : ''}`,
+        '',
+        'Beschreibung des Fehlers:',
+        desc,
+        corr ? `\nKorrekturvorschlag:\n${corr}` : '',
+      ].join('\n'),
+    });
+
+    await writeAuditLog(db, {
+      level: 'audit',
+      source: 'Datenkorrektur',
+      message: `Meldung fehlerhafter Daten an Administratoren gesendet (${desc.length} Zeichen)`,
+      actorId: typeof authReq.user?.sub === 'string' ? authReq.user.sub : undefined,
+    });
+
+    res.json({ success: true });
+  } catch (error) {
+    next(error);
+  }
+});
+
+// ============ 
 // ============ CHANGE PASSWORD ============
 router.post('/change-password', authMiddleware, async (req: Request, res: Response, next: NextFunction): Promise<void> => {
   try {

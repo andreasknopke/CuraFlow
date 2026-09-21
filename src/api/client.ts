@@ -576,6 +576,13 @@ class APIClient {
     });
   }
 
+  async reportDataIssue(description: string, correction?: string): Promise<unknown> {
+    return this.request('/api/auth/report-data-issue', {
+      method: 'POST',
+      body: JSON.stringify({ description, correction }),
+    });
+  }
+
   async logout(): Promise<{ success: boolean }> {
     // Report the logout before discarding the token so the server can record
     // it (P1 authentication protocol). Deliberately a bare fetch: recording

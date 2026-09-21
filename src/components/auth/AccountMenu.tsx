@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { Link } from 'react-router-dom';
 import { useAuth } from '@/components/AuthProvider';
-import { User, LogOut, Lock, Mail, ShieldCheck, Monitor, Timer, FileText } from 'lucide-react';
+import { User, LogOut, Lock, Mail, ShieldCheck, Monitor, Timer, FileText, AlertTriangle } from 'lucide-react';
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -14,6 +14,7 @@ import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { Textarea } from "@/components/ui/textarea";
 import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
 import { useToast } from "@/components/ui/use-toast";
 import { api } from "@/api/client";
@@ -54,10 +55,15 @@ export default function AccountMenu() {
   const [isTwoFactorDialogOpen, setIsTwoFactorDialogOpen] = useState(false);
   const [isTrustedDevicesDialogOpen, setIsTrustedDevicesDialogOpen] = useState(false);
   const [isAutoLogoutDialogOpen, setIsAutoLogoutDialogOpen] = useState(false);
+  const [isDataIssueDialogOpen, setIsDataIssueDialogOpen] = useState(false);
   const [isChangingPassword, setIsChangingPassword] = useState(false);
   const [isChangingEmail, setIsChangingEmail] = useState(false);
   const [isSavingAutoLogout, setIsSavingAutoLogout] = useState(false);
   const [autoLogoutChoice, setAutoLogoutChoice] = useState<AutoLogoutChoice>('15');
+
+  // Data-issue form state
+  const [dataIssueForm, setDataIssueForm] = useState({ description: '', correction: '' });
+  const [isSendingDataIssue, setIsSendingDataIssue] = useState(false);
 
   // Password form state
   const [passwordForm, setPasswordForm] = useState({
@@ -195,6 +201,40 @@ export default function AccountMenu() {
     }
   };
 
+  const handleDataIssueSubmit = async (e: React.FormEvent) => {
+    e.preventDefault();
+
+    if (!dataIssueForm.description.trim()) {
+      toast({
+        title: "Fehler",
+        description: "Bitte beschreiben Sie, welche Daten fehlerhaft sind",
+        variant: "destructive"
+      });
+      return;
+    }
+
+    setIsSendingDataIssue(true);
+    try {
+      await api.reportDataIssue(dataIssueForm.description.trim(), dataIssueForm.correction.trim() || undefined);
+
+      toast({
+        title: "Erfolg",
+        description: "Ihre Meldung wurde an die Administratoren weitergeleitet"
+      });
+
+      setIsDataIssueDialogOpen(false);
+      setDataIssueForm({ description: '', correction: '' });
+    } catch (error) {
+      toast({
+        title: "Fehler",
+        description: (error as Error).message || "Meldung konnte nicht gesendet werden",
+        variant: "destructive"
+      });
+    } finally {
+      setIsSendingDataIssue(false);
+    }
+  };
+
   return (
     <>
       <DropdownMenu>
@@ -252,6 +292,10 @@ export default function AccountMenu() {
           <DropdownMenuItem data-testid="account-menu-auto-logout" onClick={openAutoLogoutDialog}>
             <Timer className="mr-2 h-4 w-4" />
             Automatisches Abmelden konfigurieren
+          </DropdownMenuItem>
+          <DropdownMenuItem data-testid="account-menu-report-data" onClick={() => { setIsDataIssueDialogOpen(true); }}>
+            <AlertTriangle className="mr-2 h-4 w-4" />
+            Falsche Daten melden
           </DropdownMenuItem>
           <DropdownMenuItem asChild>
             <Link to="/nutzungsrichtlinie" className="flex items-center gap-2">
@@ -430,6 +474,56 @@ export default function AccountMenu() {
               {isSavingAutoLogout ? 'Wird gespeichert...' : 'Speichern'}
             </Button>
           </div>
+        </DialogContent>
+      </Dialog>
+
+      {/* Report Data Issue Dialog */}
+      <Dialog open={isDataIssueDialogOpen} onOpenChange={setIsDataIssueDialogOpen}>
+        <DialogContent>
+          <DialogHeader>
+            <DialogTitle>Falsche Daten melden</DialogTitle>
+            <DialogDescription>
+              Beschreiben Sie, welche Ihrer Daten fehlerhaft sind. Die Meldung wird an die Administratoren weitergeleitet.
+            </DialogDescription>
+          </DialogHeader>
+          <form onSubmit={handleDataIssueSubmit} className="space-y-4">
+            <div>
+              <Label htmlFor="dataIssueDescription">Welche Daten sind fehlerhaft?</Label>
+              <Textarea
+                id="dataIssueDescription"
+                value={dataIssueForm.description}
+                onChange={(e) => { setDataIssueForm({ ...dataIssueForm, description: e.target.value }); }}
+                required
+                disabled={isSendingDataIssue}
+                placeholder="z. B. Meine Adresse / Geburtsdatum / Vertragsart ist nicht korrekt ..."
+                rows={4}
+              />
+            </div>
+            <div>
+              <Label htmlFor="dataIssueCorrection">Korrekturvorschlag (optional)</Label>
+              <Textarea
+                id="dataIssueCorrection"
+                value={dataIssueForm.correction}
+                onChange={(e) => { setDataIssueForm({ ...dataIssueForm, correction: e.target.value }); }}
+                disabled={isSendingDataIssue}
+                placeholder="Wie lautet der korrekte Wert?"
+                rows={3}
+              />
+            </div>
+            <div className="flex justify-end gap-2">
+              <Button
+                type="button"
+                variant="outline"
+                onClick={() => { setIsDataIssueDialogOpen(false); }}
+                disabled={isSendingDataIssue}
+              >
+                Abbrechen
+              </Button>
+              <Button type="submit" disabled={isSendingDataIssue}>
+                {isSendingDataIssue ? 'Wird gesendet...' : 'Meldung senden'}
+              </Button>
+            </div>
+          </form>
         </DialogContent>
       </Dialog>
 
