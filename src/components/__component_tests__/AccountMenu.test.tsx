@@ -17,6 +17,7 @@ vi.mock('@/components/AuthProvider', () => ({
     user: authMock.user,
     logout: vi.fn(),
     refreshUser: vi.fn(),
+    updateMe: vi.fn(),
   }),
 }));
 
@@ -99,6 +100,12 @@ describe('AccountMenu', () => {
     renderMenu();
 
     expect(screen.queryByText(/Build /)).not.toBeInTheDocument();
+  });
+
+  it('shows the auto-logout configuration entry', () => {
+    renderMenu();
+
+    expect(screen.getByTestId('account-menu-auto-logout')).toBeInTheDocument();
   });
 });
 

@@ -919,7 +919,8 @@ router.patch('/me', authMiddleware, async (req: Request, res: Response, next: Ne
       'schedule_hidden_rows', 'schedule_show_sidebar', 'schedule_show_time_account', 'highlight_my_name',
       'grid_font_size', 'wish_show_occupied', 'wish_show_absences', 'wish_hidden_doctors', 'wish_default_position',
       'schedule_initials_only', 'schedule_sort_doctors_alphabetically',
-      'schedule_name_mode_week', 'schedule_name_mode_day'
+      'schedule_name_mode_week', 'schedule_name_mode_day',
+      'auto_logout_minutes', 'auto_logout_disabled_until'
     ];
 
     // Validate name-mode values before persisting
@@ -928,6 +929,23 @@ router.patch('/me', authMiddleware, async (req: Request, res: Response, next: Ne
       const value = (data as Record<string, unknown>)[key];
       if (value !== undefined && !validNameModes.includes(value as string)) {
         res.status(400).json({ error: `Ungültiger Wert für ${key}` });
+        return;
+      }
+    }
+
+    // Validate auto-logout preferences before persisting.
+    const autoLogoutMinutes = (data as Record<string, unknown>).auto_logout_minutes;
+    if (autoLogoutMinutes !== undefined && autoLogoutMinutes !== null) {
+      const allowedMinutes = [15, 30, 60];
+      if (typeof autoLogoutMinutes !== 'number' || !allowedMinutes.includes(autoLogoutMinutes)) {
+        res.status(400).json({ error: 'Ungültiger Wert für auto_logout_minutes' });
+        return;
+      }
+    }
+    const autoLogoutDisabledUntil = (data as Record<string, unknown>).auto_logout_disabled_until;
+    if (autoLogoutDisabledUntil !== undefined && autoLogoutDisabledUntil !== null) {
+      if (typeof autoLogoutDisabledUntil !== 'string' || Number.isNaN(Date.parse(autoLogoutDisabledUntil))) {
+        res.status(400).json({ error: 'Ungültiger Wert für auto_logout_disabled_until' });
         return;
       }
     }

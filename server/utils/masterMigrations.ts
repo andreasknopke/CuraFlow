@@ -157,6 +157,12 @@ export async function runMasterMigrations(dbPool: Pool): Promise<Array<{migratio
     return changed || SKIPPED;
   }, { duplicateCodes: ['ER_DUP_FIELDNAME'], duplicateReason: 'Spalte bereits vorhanden', skippedReason: 'Spalte bereits vorhanden' });
 
+  await run('add_auto_logout_preferences', async () => {
+    const addedMinutes = await addColumnIfMissing('app_users', 'auto_logout_minutes', 'INT DEFAULT NULL');
+    const addedDisabledUntil = await addColumnIfMissing('app_users', 'auto_logout_disabled_until', 'DATETIME DEFAULT NULL');
+    return addedMinutes || addedDisabledUntil || SKIPPED;
+  }, { duplicateCodes: ['ER_DUP_FIELDNAME'], duplicateReason: 'Spalten bereits vorhanden', skippedReason: 'Spalten bereits vorhanden' });
+
   await run('create_email_verification_table', async () => {
     await dbPool.execute(`
       CREATE TABLE IF NOT EXISTS EmailVerification (

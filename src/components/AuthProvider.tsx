@@ -34,6 +34,8 @@ export interface User {
   schedule_sort_doctors_alphabetically?: boolean;
   permissions?: Record<string, boolean> | null;
   is_super_admin?: boolean;
+  auto_logout_minutes?: number | null;
+  auto_logout_disabled_until?: string | null;
   [key: string]: unknown;
 }
 
@@ -409,9 +411,14 @@ const JWTAuthProviderInner: React.FC<{ children: React.ReactNode }> = ({ childre
 
   // Auto-Logoff: nach Inaktivität wird die Sitzung clientseitig beendet.
   // Als Kompensation für den 24-h-JWT, der ohne Inaktivitätssperre an einem
-  // gemeinsam genutzten Arbeitsplatz tagelang bedienbar bliebe.
+  // gemeinsam genutzten Arbeitsplatz tagelang bedienbar bliebe. Die Dauer ist
+  // benutzerkonfigurierbar (auto_logout_minutes) und kann für den laufenden
+  // Tag ausgesetzt werden (auto_logout_disabled_until).
   useIdleTimeout(isAuthenticated, () => {
     void logout();
+  }, {
+    minutes: typeof user?.auto_logout_minutes === 'number' ? user.auto_logout_minutes : null,
+    disabledUntil: typeof user?.auto_logout_disabled_until === 'string' ? user.auto_logout_disabled_until : null,
   });
 
   const can = useCallback(
