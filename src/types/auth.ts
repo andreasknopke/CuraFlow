@@ -29,6 +29,10 @@ export interface AppUser {
   wish_show_absences: boolean;
   wish_default_position?: string | null;
 
+  // Auto-logout (Automatisches Abmelden)
+  auto_logout_minutes?: number | null;
+  auto_logout_disabled_until?: string | null;
+
   // Multi-tenant
   allowed_tenants?: string[] | null;
 
@@ -71,6 +75,10 @@ export interface AuthUser {
   wish_show_occupied: boolean;
   wish_show_absences: boolean;
   wish_default_position?: string | null;
+
+  // Auto-logout (Automatisches Abmelden)
+  auto_logout_minutes?: number | null;
+  auto_logout_disabled_until?: string | null;
 }
 
 /** JWT token payload */

@@ -84,4 +84,33 @@ describe('useIdleTimeout', () => {
 
     expect(onTimeout).toHaveBeenCalledTimes(1);
   });
+
+  it('uses a per-user minutes override instead of the env value', () => {
+    vi.stubEnv('VITE_IDLE_TIMEOUT_MINUTES', '2');
+    const onTimeout = vi.fn();
+    renderHook(() => useIdleTimeout(true, onTimeout, { minutes: 60 }));
+
+    // 60-Minuten-Override: nach 2 Minuten noch kein Timeout.
+    act(() => {
+      vi.advanceTimersByTime(2 * 60 * 1000);
+    });
+    expect(onTimeout).not.toHaveBeenCalled();
+
+    act(() => {
+      vi.advanceTimersByTime(58 * 60 * 1000);
+    });
+    expect(onTimeout).toHaveBeenCalledTimes(1);
+  });
+
+  it('suspends the timer while disabledUntil lies in the future', () => {
+    const onTimeout = vi.fn();
+    const future = new Date(Date.now() + 60 * 60 * 1000).toISOString();
+    renderHook(() => useIdleTimeout(true, onTimeout, { disabledUntil: future }));
+
+    act(() => {
+      vi.advanceTimersByTime(24 * 60 * 60 * 1000);
+    });
+
+    expect(onTimeout).not.toHaveBeenCalled();
+  });
 });

@@ -14,14 +14,19 @@ import { useEffect, useRef } from 'react';
 
 const DEFAULT_IDLE_MINUTES = 15;
 
-function resolveIdleMillis(): number {
+/** Resolve the idle window in minutes: explicit override > env > default. */
+function resolveMinutes(override?: number | null): number {
+  if (typeof override === 'number' && Number.isFinite(override) && override > 0) {
+    return override;
+  }
+
   const raw: unknown = import.meta.env.VITE_IDLE_TIMEOUT_MINUTES;
-  if (typeof raw !== 'string' || raw === '') return DEFAULT_IDLE_MINUTES * 60_000;
+  if (typeof raw === 'string' && raw !== '') {
+    const parsed = Number(raw);
+    if (Number.isFinite(parsed) && parsed > 0) return parsed;
+  }
 
-  const parsed = Number(raw);
-  if (!Number.isFinite(parsed) || parsed <= 0) return DEFAULT_IDLE_MINUTES * 60_000;
-
-  return parsed * 60_000;
+  return DEFAULT_IDLE_MINUTES;
 }
 
 // Activity events that reset the countdown. Any real user interaction counts;
@@ -37,16 +42,34 @@ const ACTIVITY_EVENTS = [
   'mousemove',
 ] as const;
 
+export interface IdleTimeoutOptions {
+  /** Explicit duration override (minutes). Falls back to env/default when unset. */
+  minutes?: number | null;
+  /** Timestamp until which the auto-logout is suspended ("heute nicht"). */
+  disabledUntil?: string | null;
+}
+
 /**
- * @param enabled   Whether the session is active (only then is the timer armed).
+ * @param enabled  Whether the session is active (only then is the timer armed).
  * @param onTimeout Callback fired after the idle window elapses.
+ * @param options  Per-user overrides (duration and one-day suspension).
  */
-export function useIdleTimeout(enabled: boolean, onTimeout: () => void): void {
+export function useIdleTimeout(
+  enabled: boolean,
+  onTimeout: () => void,
+  options: IdleTimeoutOptions = {},
+): void {
   const callbackRef = useRef(onTimeout);
   callbackRef.current = onTimeout;
 
+  const minutes = resolveMinutes(options.minutes);
+  const suspended =
+    typeof options.disabledUntil === 'string' &&
+    options.disabledUntil !== '' &&
+    new Date(options.disabledUntil).getTime() > Date.now();
+
   useEffect(() => {
-    if (!enabled) return;
+    if (!enabled || suspended) return;
 
     let timer: ReturnType<typeof setTimeout> | null = null;
 
@@ -54,7 +77,7 @@ export function useIdleTimeout(enabled: boolean, onTimeout: () => void): void {
       if (timer) clearTimeout(timer);
       timer = setTimeout(() => {
         callbackRef.current();
-      }, resolveIdleMillis());
+      }, minutes * 60_000);
     };
 
     const onActivity = (): void => {
@@ -74,5 +97,5 @@ export function useIdleTimeout(enabled: boolean, onTimeout: () => void): void {
         window.removeEventListener(event, onActivity);
       }
     };
-  }, [enabled]);
+  }, [enabled, suspended, minutes]);
 }

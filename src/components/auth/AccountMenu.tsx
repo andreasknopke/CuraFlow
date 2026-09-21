@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { useAuth } from '@/components/AuthProvider';
-import { User, LogOut, Lock, Mail, ShieldCheck, Monitor } from 'lucide-react';
+import { User, LogOut, Lock, Mail, ShieldCheck, Monitor, Timer } from 'lucide-react';
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -13,6 +13,7 @@ import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
 import { useToast } from "@/components/ui/use-toast";
 import { api } from "@/api/client";
 import { getBuildInfo } from '@/lib/buildInfo';
@@ -20,8 +21,24 @@ import { validatePasswordPolicy } from '@/utils/passwordPolicy';
 import TwoFactorSetupDialog from '@/components/auth/TwoFactorSetupDialog';
 import TrustedDevicesDialog from '@/components/auth/TrustedDevicesDialog';
 
+type AutoLogoutChoice = '15' | '30' | '60' | 'off';
+
+const AUTO_LOGOUT_OPTIONS: { value: AutoLogoutChoice; label: string }[] = [
+  { value: '15', label: '15 Minuten' },
+  { value: '30', label: '30 Minuten' },
+  { value: '60', label: '1 Stunde' },
+  { value: 'off', label: 'Heute nicht' },
+];
+
+/** Format a Date as the MySQL DATETIME string the backend stores verbatim. */
+function toMysqlDateTime(date: Date): string {
+  const pad = (n: number): string => String(n).padStart(2, '0');
+  return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())} `
+    + `${pad(date.getHours())}:${pad(date.getMinutes())}:${pad(date.getSeconds())}`;
+}
+
 export default function AccountMenu() {
-  const { user, logout } = useAuth();
+  const { user, logout, updateMe } = useAuth();
   const { toast } = useToast();
   const { commitSha, commitShortSha } = getBuildInfo();
 
@@ -35,8 +52,11 @@ export default function AccountMenu() {
   const [isEmailDialogOpen, setIsEmailDialogOpen] = useState(false);
   const [isTwoFactorDialogOpen, setIsTwoFactorDialogOpen] = useState(false);
   const [isTrustedDevicesDialogOpen, setIsTrustedDevicesDialogOpen] = useState(false);
+  const [isAutoLogoutDialogOpen, setIsAutoLogoutDialogOpen] = useState(false);
   const [isChangingPassword, setIsChangingPassword] = useState(false);
   const [isChangingEmail, setIsChangingEmail] = useState(false);
+  const [isSavingAutoLogout, setIsSavingAutoLogout] = useState(false);
+  const [autoLogoutChoice, setAutoLogoutChoice] = useState<AutoLogoutChoice>('15');
 
   // Password form state
   const [passwordForm, setPasswordForm] = useState({
@@ -134,6 +154,46 @@ export default function AccountMenu() {
     }
   };
 
+  const openAutoLogoutDialog = () => {
+    const disabledUntil = user?.auto_logout_disabled_until;
+    if (typeof disabledUntil === 'string' && disabledUntil !== '' && new Date(disabledUntil).getTime() > Date.now()) {
+      setAutoLogoutChoice('off');
+    } else if (user?.auto_logout_minutes === 30) {
+      setAutoLogoutChoice('30');
+    } else if (user?.auto_logout_minutes === 60) {
+      setAutoLogoutChoice('60');
+    } else {
+      setAutoLogoutChoice('15');
+    }
+    setIsAutoLogoutDialogOpen(true);
+  };
+
+  const handleAutoLogoutSave = async () => {
+    setIsSavingAutoLogout(true);
+    try {
+      if (autoLogoutChoice === 'off') {
+        const endOfToday = new Date();
+        endOfToday.setHours(23, 59, 59, 0);
+        await updateMe({ auto_logout_minutes: null, auto_logout_disabled_until: toMysqlDateTime(endOfToday) });
+      } else {
+        await updateMe({ auto_logout_minutes: Number(autoLogoutChoice), auto_logout_disabled_until: null });
+      }
+      toast({
+        title: "Erfolg",
+        description: "Automatisches Abmelden wurde aktualisiert"
+      });
+      setIsAutoLogoutDialogOpen(false);
+    } catch (error) {
+      toast({
+        title: "Fehler",
+        description: (error as Error).message || "Einstellung konnte nicht gespeichert werden",
+        variant: "destructive"
+      });
+    } finally {
+      setIsSavingAutoLogout(false);
+    }
+  };
+
   return (
     <>
       <DropdownMenu>
@@ -187,6 +247,10 @@ export default function AccountMenu() {
           <DropdownMenuItem data-testid="account-menu-trusted-devices" onClick={() => { setIsTrustedDevicesDialogOpen(true); }}>
             <Monitor className="mr-2 h-4 w-4" />
             Vertraute Geräte
+          </DropdownMenuItem>
+          <DropdownMenuItem data-testid="account-menu-auto-logout" onClick={openAutoLogoutDialog}>
+            <Timer className="mr-2 h-4 w-4" />
+            Automatisches Abmelden konfigurieren
           </DropdownMenuItem>
           <DropdownMenuSeparator />
           <DropdownMenuItem
@@ -320,6 +384,45 @@ export default function AccountMenu() {
               </Button>
             </div>
           </form>
+        </DialogContent>
+      </Dialog>
+
+      {/* Auto-Logout Configuration Dialog */}
+      <Dialog open={isAutoLogoutDialogOpen} onOpenChange={setIsAutoLogoutDialogOpen}>
+        <DialogContent>
+          <DialogHeader>
+            <DialogTitle>Automatisches Abmelden konfigurieren</DialogTitle>
+            <DialogDescription>
+              Nach welcher Zeit ohne Aktivität sollen Sie automatisch abgemeldet werden?
+            </DialogDescription>
+          </DialogHeader>
+          <RadioGroup
+            value={autoLogoutChoice}
+            onValueChange={(value) => { setAutoLogoutChoice(value as AutoLogoutChoice); }}
+            className="gap-3"
+          >
+            {AUTO_LOGOUT_OPTIONS.map((option) => (
+              <div key={option.value} className="flex items-center space-x-2">
+                <RadioGroupItem value={option.value} id={`auto-logout-${option.value}`} disabled={isSavingAutoLogout} />
+                <Label htmlFor={`auto-logout-${option.value}`} className="font-normal">
+                  {option.label}
+                </Label>
+              </div>
+            ))}
+          </RadioGroup>
+          <div className="flex justify-end gap-2">
+            <Button
+              type="button"
+              variant="outline"
+              onClick={() => { setIsAutoLogoutDialogOpen(false); }}
+              disabled={isSavingAutoLogout}
+            >
+              Abbrechen
+            </Button>
+            <Button type="button" onClick={handleAutoLogoutSave} disabled={isSavingAutoLogout}>
+              {isSavingAutoLogout ? 'Wird gespeichert...' : 'Speichern'}
+            </Button>
+          </div>
         </DialogContent>
       </Dialog>
 
