@@ -5,7 +5,7 @@ import { DragDropContext, Droppable, Draggable } from '@hello-pangea/dnd';
 import type { DragStart, BeforeCapture } from '@hello-pangea/dnd';
 import { format, addDays, subDays, startOfWeek, isSameDay, startOfMonth, endOfMonth, addMonths, eachDayOfInterval, isValid } from 'date-fns';
 import { de } from 'date-fns/locale';
-import { ChevronLeft, ChevronRight, ChevronDown, Wand2, Loader2, Trash2, Eye, EyeOff, Layout, Calendar, LayoutList, StickyNote, AlertTriangle, Download, Undo, ExternalLink, X, Lock, Unlock, Settings2, Globe2, Filter, Check, ChevronsUpDown, ShieldCheck } from 'lucide-react';
+import { ChevronLeft, ChevronRight, ChevronDown, Wand2, Loader2, Trash2, Eye, EyeOff, Layout, Calendar, LayoutList, StickyNote, AlertTriangle, Download, FileSpreadsheet, Undo, ExternalLink, X, Lock, Unlock, Settings2, Globe2, Filter, Check, ChevronsUpDown, ShieldCheck } from 'lucide-react';
 import { toast } from "sonner";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { Command, CommandEmpty, CommandInput, CommandItem, CommandList } from "@/components/ui/command";
@@ -3804,31 +3804,41 @@ export default function ScheduleBoard() {
                     </Badge>
                 )}
              </Button>
-              <Button 
-                 variant="outline"
-                 size="sm"
-                 onClick={handleExportExcel}
-                 disabled={isExporting}
-                 title="Export nach Excel"
-                 className="h-9"
-                 data-testid="schedule-export"
-              >
-                {isExporting ? <Loader2 className="w-4 h-4 animate-spin" /> : <Download className="w-4 h-4" />}
-                <span className="hidden sm:inline ml-1">Export</span>
-             </Button>
-              <ExportSettingsDialog
-                  trigger={
+              <DropdownMenu>
+                  <DropdownMenuTrigger asChild>
                       <Button
                           variant="outline"
-                          size="icon"
-                          title="Excel-Export Einstellungen"
-                          className="h-9 w-9"
-                          data-testid="schedule-export-settings"
+                          size="sm"
+                          disabled={isExporting}
+                          title="Export nach Excel"
+                          className="h-9"
+                          data-testid="schedule-export"
                       >
-                          <Settings2 className="h-4 w-4" />
+                          {isExporting ? <Loader2 className="w-4 h-4 animate-spin" /> : <Download className="w-4 h-4" />}
+                          <span className="hidden sm:inline ml-1">Export</span>
                       </Button>
-                  }
-              />
+                  </DropdownMenuTrigger>
+                  <DropdownMenuContent align="end" className="w-56">
+                      <DropdownMenuLabel>Excel-Export</DropdownMenuLabel>
+                      <DropdownMenuSeparator />
+                      <DropdownMenuItem
+                          onClick={() => { void handleExportExcel(); }}
+                          data-testid="schedule-export-excel"
+                      >
+                          <FileSpreadsheet className="w-4 h-4 mr-2 text-slate-500" />
+                          Nach Excel exportieren
+                      </DropdownMenuItem>
+                      <DropdownMenuSeparator />
+                      <ExportSettingsDialog
+                          trigger={
+                              <DropdownMenuItem onSelect={(e) => { e.preventDefault(); }} data-testid="schedule-export-settings">
+                                  <Settings2 className="w-4 h-4 mr-2 text-slate-500" />
+                                  Einstellungen
+                              </DropdownMenuItem>
+                          }
+                      />
+                  </DropdownMenuContent>
+              </DropdownMenu>
               {currentWeekShifts.length > 0 && !isReadOnly && (
                   <Button 
                      variant="ghost" 

@@ -486,7 +486,22 @@ describe('ScheduleBoard rendering (Pre-PR 3.0B)', () => {
     expect(trigger).not.toBeDisabled();
   });
 
-  // ---- 7. Undo button ----
+  // ---- 7. Export dropdown trigger renders and is enabled ----
+
+  it('renders the export dropdown trigger in the toolbar', async () => {
+    renderBoard();
+
+    expect(await screen.findByTestId('schedule-toolbar')).toBeInTheDocument();
+
+    // The Excel export action lives in a dropdown (mirroring AutoFill), so the
+    // trigger must stay a directly reachable button in the toolbar.
+    // Dropdown content itself is not queryable here (see Portal note above).
+    const trigger = await screen.findByTestId('schedule-export');
+    expect(trigger.tagName).toBe('BUTTON');
+    expect(trigger).not.toBeDisabled();
+  });
+
+  // ---- 8. Undo button ----
 
   it('renders undo button as disabled when undo stack is empty', async () => {
     renderBoard();
