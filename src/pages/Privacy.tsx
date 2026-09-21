@@ -158,6 +158,10 @@ export default function PrivacyPage() {
           </section>
 
           <div className="rounded-lg border border-slate-200 bg-white p-6 text-sm">
+            <Link to="/nutzungsrichtlinie" className="font-medium text-indigo-600 hover:underline">
+              Zur IT- und Datenschutz-Nutzungsrichtlinie →
+            </Link>
+            <span className="mx-2 text-slate-300">|</span>
             <Link to="/impressum" className="font-medium text-indigo-600 hover:underline">
               Zum Impressum →
             </Link>

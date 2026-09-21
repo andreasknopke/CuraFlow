@@ -155,5 +155,6 @@ Siehe `TOM.md` und `TOM_Checkliste_ausgefuellt.md`. Kernmaßnahmen:
 - `docs/datenschutz/vorlaeufiges_loeschkonzept.md` — Lösch-/Aufbewahrungsfristen
 - `docs/datenschutz/TOM.md` + `TOM_Checkliste_ausgefuellt.md` — technische/organisatorische Maßnahmen
 - `docs/datenschutz/Berechtigungskonzept.md` — Rollen-/Berechtigungsmodell
+- `docs/datenschutz/Nutzungsrichtlinie.md` — IT- und Datenschutz-Nutzungsrichtlinie (Regelungen für Beschäftigte)
 - `docs/datenschutz/AVV_KSR ab 29.08.2025_.docx` — AVV-Vorlage
 - `docs/datenschutz/CL Curaflow.docx` — Datenschutz-Checkliste des Krankenhauses
