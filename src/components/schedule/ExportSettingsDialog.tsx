@@ -23,6 +23,7 @@ import {
     EXPORT_NAME_MODE_SETTING_KEY,
     EXPORT_INCLUDE_TIMESLOTS_SETTING_KEY,
     EXPORT_NAME_LAYOUT_SETTING_KEY,
+    EXPORT_INCLUDE_DEMO_TIMES_SETTING_KEY,
     EXPORT_NAME_LAYOUT_OPTIONS,
     getScheduleExportSettingsFromSettings,
 } from '@/components/schedule/exportSettings';
@@ -56,7 +57,7 @@ export default function ExportSettingsDialog({ trigger }: ExportSettingsDialogPr
         onSuccess: () => queryClient.invalidateQueries({ queryKey: ['systemSettings'] }),
     });
 
-    const { nameMode, includeTimeslots, nameLayout } = getScheduleExportSettingsFromSettings(settings);
+    const { nameMode, includeTimeslots, nameLayout, includeDemoTimes } = getScheduleExportSettingsFromSettings(settings);
 
     return (
         <Dialog>
@@ -131,6 +132,23 @@ export default function ExportSettingsDialog({ trigger }: ExportSettingsDialogPr
                                 id="export-include-timeslots"
                                 checked={includeTimeslots}
                                 onCheckedChange={(checked) => { updateSettingMutation.mutate({ key: EXPORT_INCLUDE_TIMESLOTS_SETTING_KEY, value: checked ? 'true' : 'false' }); }}
+                            />
+                        </div>
+                    </div>
+
+                    <div className="border p-4 rounded-lg bg-slate-50 space-y-3">
+                        <div className="space-y-0.5">
+                            <Label htmlFor="export-include-demo-times" className="text-sm font-semibold text-slate-700">Demonstrationen &amp; Konsile</Label>
+                            <p className="text-xs text-slate-500">
+                                Zeigt die hinterlegte Uhrzeit neben dem Zeilennamen an, so wie im Wochenplan. Ist kein Zeitangaben-Export gewünscht, bleibt diese Option unabhängig davon wirksam.
+                            </p>
+                        </div>
+                        <div className="flex items-center justify-between">
+                            <span className="text-sm text-slate-700">Uhrzeiten mit abbilden</span>
+                            <Switch
+                                id="export-include-demo-times"
+                                checked={includeDemoTimes}
+                                onCheckedChange={(checked) => { updateSettingMutation.mutate({ key: EXPORT_INCLUDE_DEMO_TIMES_SETTING_KEY, value: checked ? 'true' : 'false' }); }}
                             />
                         </div>
                     </div>

@@ -7,6 +7,7 @@ import {
   normalizeScheduleRowPosition,
   STATIC_ABSENCES,
   BUILT_IN_CATEGORIES,
+  DEMO_CONSULT_CATEGORY,
   EXPORT_DAY_CELL_CHARS_PER_LINE,
 } from '../utils/scheduleExportSections.js';
 
@@ -201,5 +202,7 @@ describe('buildScheduleSections', () => {
 
   it('exports BUILT_IN_CATEGORIES in the expected order', () => {
     expect(BUILT_IN_CATEGORIES).toEqual(['Dienste', 'Rotationen', 'Demonstrationen & Konsile']);
+    expect(DEMO_CONSULT_CATEGORY).toBe('Demonstrationen & Konsile');
+    expect(BUILT_IN_CATEGORIES).toContain(DEMO_CONSULT_CATEGORY);
   });
 });

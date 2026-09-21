@@ -81,6 +81,13 @@ export const SCHEDULE_EXPORT_INCLUDE_TIMESLOTS_SETTING_KEY = 'excel_export_inclu
 /** SystemSetting key for the multi-staff cell layout (stacked vs inline). */
 export const SCHEDULE_EXPORT_NAME_LAYOUT_SETTING_KEY = 'excel_export_name_layout';
 
+/**
+ * SystemSetting key for exporting the times of "Demonstrationen & Konsile".
+ * Those workplaces store their time as free text on the workplace instead of
+ * a timeslot, so it needs its own switch.
+ */
+export const SCHEDULE_EXPORT_INCLUDE_DEMO_TIMES_SETTING_KEY = 'excel_export_include_demo_times';
+
 /** Valid multi-staff cell layouts — must match `exportSettings.ts`. */
 export const SCHEDULE_EXPORT_NAME_LAYOUTS = ['stacked', 'inline'];
 
@@ -92,6 +99,9 @@ export const DEFAULT_SCHEDULE_EXPORT_NAME_LAYOUT = 'stacked';
 
 /** True when no tenant setting (and no request override) exists. */
 export const DEFAULT_SCHEDULE_EXPORT_INCLUDE_TIMESLOTS = true;
+
+/** Demo/Konsil times are exported when no tenant setting exists yet. */
+export const DEFAULT_SCHEDULE_EXPORT_INCLUDE_DEMO_TIMES = true;
 
 /**
  * Validate a stored name-mode SystemSetting value.
@@ -110,6 +120,18 @@ export const resolveScheduleExportNameMode = (value) =>
  * @returns {boolean | null} The parsed flag, or null when unset/invalid.
  */
 export const resolveScheduleExportIncludeTimeslots = (value) => {
+  if (value === true || value === 'true') return true;
+  if (value === false || value === 'false') return false;
+  return null;
+};
+
+/**
+ * Validate a stored include-demo-times SystemSetting value.
+ *
+ * @param {unknown} value
+ * @returns {boolean | null} The parsed flag, or null when unset/invalid.
+ */
+export const resolveScheduleExportIncludeDemoTimes = (value) => {
   if (value === true || value === 'true') return true;
   if (value === false || value === 'false') return false;
   return null;
@@ -165,4 +187,17 @@ export const getShiftTimeLabel = (shift, timeslotById = new Map(), workplace = n
     }
   }
   return null;
+};
+
+/**
+ * Build the time label shown next to the row name for workplaces that keep
+ * their time as free text in `Workplace.time` (Demonstrationen & Konsile).
+ * Mirrors the "{time} Uhr" hint in the week plan's row header.
+ *
+ * @param {object | null | undefined} workplace
+ * @returns {string | null} e.g. "14:30 Uhr", or null when no time is stored.
+ */
+export const getDemoTimeLabel = (workplace) => {
+  const time = typeof workplace?.time === 'string' ? workplace.time.trim() : '';
+  return time ? `${time} Uhr` : null;
 };

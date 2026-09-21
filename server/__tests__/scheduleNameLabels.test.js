@@ -2,17 +2,21 @@ import { describe, expect, it } from 'vitest';
 import {
   getScheduleNameLabel,
   getShiftTimeLabel,
+  getDemoTimeLabel,
   isScheduleNameMode,
   SCHEDULE_NAME_MODES,
   SCHEDULE_EXPORT_NAME_MODE_SETTING_KEY,
   SCHEDULE_EXPORT_INCLUDE_TIMESLOTS_SETTING_KEY,
   SCHEDULE_EXPORT_NAME_LAYOUT_SETTING_KEY,
+  SCHEDULE_EXPORT_INCLUDE_DEMO_TIMES_SETTING_KEY,
   DEFAULT_SCHEDULE_EXPORT_NAME_MODE,
   DEFAULT_SCHEDULE_EXPORT_INCLUDE_TIMESLOTS,
   DEFAULT_SCHEDULE_EXPORT_NAME_LAYOUT,
+  DEFAULT_SCHEDULE_EXPORT_INCLUDE_DEMO_TIMES,
   resolveScheduleExportNameMode,
   resolveScheduleExportIncludeTimeslots,
   resolveScheduleExportNameLayout,
+  resolveScheduleExportIncludeDemoTimes,
 } from '../utils/scheduleNameLabels.js';
 
 describe('isScheduleNameMode', () => {
@@ -127,10 +131,12 @@ describe('tenant-wide Excel export settings helpers', () => {
     expect(SCHEDULE_EXPORT_NAME_MODE_SETTING_KEY).toBe('excel_export_name_mode');
     expect(SCHEDULE_EXPORT_INCLUDE_TIMESLOTS_SETTING_KEY).toBe('excel_export_include_timeslots');
     expect(SCHEDULE_EXPORT_NAME_LAYOUT_SETTING_KEY).toBe('excel_export_name_layout');
+    expect(SCHEDULE_EXPORT_INCLUDE_DEMO_TIMES_SETTING_KEY).toBe('excel_export_include_demo_times');
     expect(SCHEDULE_NAME_MODES).toContain(DEFAULT_SCHEDULE_EXPORT_NAME_MODE);
     expect(DEFAULT_SCHEDULE_EXPORT_NAME_MODE).toBe('initials');
     expect(DEFAULT_SCHEDULE_EXPORT_INCLUDE_TIMESLOTS).toBe(true);
     expect(DEFAULT_SCHEDULE_EXPORT_NAME_LAYOUT).toBe('stacked');
+    expect(DEFAULT_SCHEDULE_EXPORT_INCLUDE_DEMO_TIMES).toBe(true);
   });
 
   it('resolves valid stored name modes and rejects invalid ones', () => {
@@ -163,5 +169,36 @@ describe('tenant-wide Excel export settings helpers', () => {
     expect(resolveScheduleExportNameLayout('')).toBeNull();
     expect(resolveScheduleExportNameLayout('diagonal')).toBeNull();
     expect(resolveScheduleExportNameLayout(7)).toBeNull();
+  });
+
+  it('parses include-demo-times flags accepting strings and booleans', () => {
+    expect(resolveScheduleExportIncludeDemoTimes('true')).toBe(true);
+    expect(resolveScheduleExportIncludeDemoTimes('false')).toBe(false);
+    expect(resolveScheduleExportIncludeDemoTimes(true)).toBe(true);
+    expect(resolveScheduleExportIncludeDemoTimes(false)).toBe(false);
+    expect(resolveScheduleExportIncludeDemoTimes(undefined)).toBeNull();
+    expect(resolveScheduleExportIncludeDemoTimes(null)).toBeNull();
+    expect(resolveScheduleExportIncludeDemoTimes('')).toBeNull();
+    expect(resolveScheduleExportIncludeDemoTimes('yes')).toBeNull();
+    expect(resolveScheduleExportIncludeDemoTimes(1)).toBeNull();
+  });
+});
+
+describe('getDemoTimeLabel', () => {
+  it('formats the free-text workplace time like the week plan row header', () => {
+    expect(getDemoTimeLabel({ time: '14:30' })).toBe('14:30 Uhr');
+  });
+
+  it('trims surrounding whitespace', () => {
+    expect(getDemoTimeLabel({ time: ' 13:00 ' })).toBe('13:00 Uhr');
+  });
+
+  it('returns null when the workplace has no time', () => {
+    expect(getDemoTimeLabel({ time: '' })).toBeNull();
+    expect(getDemoTimeLabel({ time: '   ' })).toBeNull();
+    expect(getDemoTimeLabel({ time: null })).toBeNull();
+    expect(getDemoTimeLabel({})).toBeNull();
+    expect(getDemoTimeLabel(null)).toBeNull();
+    expect(getDemoTimeLabel(undefined)).toBeNull();
   });
 });

@@ -11,17 +11,21 @@ import {
   getScheduleNameLabel,
   isScheduleNameMode,
   getShiftTimeLabel,
+  getDemoTimeLabel,
   SCHEDULE_EXPORT_NAME_MODE_SETTING_KEY,
   SCHEDULE_EXPORT_INCLUDE_TIMESLOTS_SETTING_KEY,
   SCHEDULE_EXPORT_NAME_LAYOUT_SETTING_KEY,
+  SCHEDULE_EXPORT_INCLUDE_DEMO_TIMES_SETTING_KEY,
   DEFAULT_SCHEDULE_EXPORT_NAME_MODE,
   DEFAULT_SCHEDULE_EXPORT_INCLUDE_TIMESLOTS,
   DEFAULT_SCHEDULE_EXPORT_NAME_LAYOUT,
+  DEFAULT_SCHEDULE_EXPORT_INCLUDE_DEMO_TIMES,
   resolveScheduleExportNameMode,
   resolveScheduleExportIncludeTimeslots,
   resolveScheduleExportNameLayout,
+  resolveScheduleExportIncludeDemoTimes,
 } from '../utils/scheduleNameLabels.js';
-import { buildScheduleSections, parseWorkplaceCategories, calculateScheduleRowHeight, EXPORT_DAY_COLUMN_WIDTH, normalizeScheduleRowPosition } from '../utils/scheduleExportSections.js';
+import { buildScheduleSections, parseWorkplaceCategories, calculateScheduleRowHeight, EXPORT_DAY_COLUMN_WIDTH, normalizeScheduleRowPosition, DEMO_CONSULT_CATEGORY } from '../utils/scheduleExportSections.js';
 import { logDataExport } from '../utils/auditEvents.js';
 
 const router = express.Router();
@@ -54,6 +58,7 @@ interface WorkplaceRow {
   name: string;
   order?: number;
   category?: string;
+  time?: string | null;
   [key: string]: unknown;
 }
 
@@ -137,10 +142,11 @@ router.post('/export', async (req: Request, res: Response, next: NextFunction): 
     let tenantNameMode: string | null = null;
     let tenantIncludeTimeslots: boolean = DEFAULT_SCHEDULE_EXPORT_INCLUDE_TIMESLOTS;
     let tenantNameLayout: string = DEFAULT_SCHEDULE_EXPORT_NAME_LAYOUT;
+    let tenantIncludeDemoTimes: boolean = DEFAULT_SCHEDULE_EXPORT_INCLUDE_DEMO_TIMES;
     try {
       const [settingRows] = await dbPool.execute(
-        `SELECT \`key\`, value FROM SystemSetting WHERE \`key\` IN (?, ?, ?)`,
-        [SCHEDULE_EXPORT_NAME_MODE_SETTING_KEY, SCHEDULE_EXPORT_INCLUDE_TIMESLOTS_SETTING_KEY, SCHEDULE_EXPORT_NAME_LAYOUT_SETTING_KEY]
+        `SELECT \`key\`, value FROM SystemSetting WHERE \`key\` IN (?, ?, ?, ?)`,
+        [SCHEDULE_EXPORT_NAME_MODE_SETTING_KEY, SCHEDULE_EXPORT_INCLUDE_TIMESLOTS_SETTING_KEY, SCHEDULE_EXPORT_NAME_LAYOUT_SETTING_KEY, SCHEDULE_EXPORT_INCLUDE_DEMO_TIMES_SETTING_KEY]
       ) as [Array<{ key?: string; value?: string | null }>, unknown];
       for (const row of settingRows) {
         if (row.key === SCHEDULE_EXPORT_NAME_MODE_SETTING_KEY) {
@@ -151,6 +157,9 @@ router.post('/export', async (req: Request, res: Response, next: NextFunction): 
         } else if (row.key === SCHEDULE_EXPORT_NAME_LAYOUT_SETTING_KEY) {
           const layout = resolveScheduleExportNameLayout(row.value);
           if (layout !== null) tenantNameLayout = layout;
+        } else if (row.key === SCHEDULE_EXPORT_INCLUDE_DEMO_TIMES_SETTING_KEY) {
+          const parsed = resolveScheduleExportIncludeDemoTimes(row.value);
+          if (parsed !== null) tenantIncludeDemoTimes = parsed;
         }
       }
     } catch (e) {
@@ -395,7 +404,17 @@ router.post('/export', async (req: Request, res: Response, next: NextFunction): 
       section.rows.forEach((rowName: string) => {
         if ((hiddenRows as string[]).includes(rowName)) return;
 
-        const rowData: Record<string, string> = { pos: rowName };
+        // Demonstrationen & Konsile keep their time as free text on the
+        // workplace instead of a timeslot, and the week plan shows it next to
+        // the row name — mirror that hint in the export when enabled.
+        const rowWorkplace = workplaceByName.get(rowName);
+        const demoTimeLabel = tenantIncludeDemoTimes && rowWorkplace?.category === DEMO_CONSULT_CATEGORY
+          ? getDemoTimeLabel(rowWorkplace)
+          : null;
+
+        const rowData: Record<string, string> = {
+          pos: demoTimeLabel ? `${rowName} (${demoTimeLabel})` : rowName
+        };
         days.forEach((day, i) => {
           const dateStr = format(day, 'yyyy-MM-dd');
           rowData[`day_${i}`] = findContent(rowName, dateStr);

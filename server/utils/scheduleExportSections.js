@@ -24,8 +24,11 @@ export const normalizeScheduleRowPosition = (position) => {
   return value.toLowerCase() === 'schichturlaub' ? 'Urlaub' : value;
 };
 
+/** Category of the "Demonstrationen & Konsile" workplaces. */
+export const DEMO_CONSULT_CATEGORY = 'Demonstrationen & Konsile';
+
 /** Built-in workplace categories, in display order. */
-export const BUILT_IN_CATEGORIES = ['Dienste', 'Rotationen', 'Demonstrationen & Konsile'];
+export const BUILT_IN_CATEGORIES = ['Dienste', 'Rotationen', DEMO_CONSULT_CATEGORY];
 
 /** Row height per wrapped line in the Excel export (px). */
 export const ROW_HEIGHT_PER_LINE = 20;
