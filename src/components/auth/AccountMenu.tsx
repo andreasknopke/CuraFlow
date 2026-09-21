@@ -1,6 +1,7 @@
 import { useState } from 'react';
+import { Link } from 'react-router-dom';
 import { useAuth } from '@/components/AuthProvider';
-import { User, LogOut, Lock, Mail, ShieldCheck, Monitor, Timer } from 'lucide-react';
+import { User, LogOut, Lock, Mail, ShieldCheck, Monitor, Timer, FileText } from 'lucide-react';
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -251,6 +252,12 @@ export default function AccountMenu() {
           <DropdownMenuItem data-testid="account-menu-auto-logout" onClick={openAutoLogoutDialog}>
             <Timer className="mr-2 h-4 w-4" />
             Automatisches Abmelden konfigurieren
+          </DropdownMenuItem>
+          <DropdownMenuItem asChild>
+            <Link to="/nutzungsrichtlinie" className="flex items-center gap-2">
+              <FileText className="mr-2 h-4 w-4" />
+              IT- und Datenschutz-Nutzungsrichtlinie
+            </Link>
           </DropdownMenuItem>
           <DropdownMenuSeparator />
           <DropdownMenuItem

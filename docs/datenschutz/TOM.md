@@ -175,5 +175,6 @@
 - `docs/datenschutz/ist_dokumentation.md` — IST-Aufnahme (Abschnitt 7 ist hierdurch überholt)
 - `docs/datenschutz/protokollierungskonzept.md` — Logging-Konzept (P1–P8)
 - `docs/datenschutz/vorlaeufiges_loeschkonzept.md` — Lösch-/Aufbewahrungsfristen (vorläufig)
+- `docs/datenschutz/Nutzungsrichtlinie.md` — IT- und Datenschutz-Nutzungsrichtlinie (Beschäftigtenregelungen)
 - `docs/SECURITY_REVIEW_SYSTEM.md` — technische Sicherheitsbewertung
 - `docs/SECURITY_REVIEW_ADMIN_PERMISSIONS.md` — Berechtigungsmodell
