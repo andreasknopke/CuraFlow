@@ -3,9 +3,11 @@ import {
     EXPORT_NAME_MODE_SETTING_KEY,
     EXPORT_INCLUDE_TIMESLOTS_SETTING_KEY,
     EXPORT_NAME_LAYOUT_SETTING_KEY,
+    EXPORT_INCLUDE_DEMO_TIMES_SETTING_KEY,
     DEFAULT_EXPORT_NAME_MODE,
     DEFAULT_EXPORT_INCLUDE_TIMESLOTS,
     DEFAULT_EXPORT_NAME_LAYOUT,
+    DEFAULT_EXPORT_INCLUDE_DEMO_TIMES,
     getScheduleExportSettingsFromSettings,
 } from '../exportSettings';
 
@@ -15,16 +17,19 @@ describe('getScheduleExportSettingsFromSettings', () => {
             nameMode: 'initials',
             includeTimeslots: true,
             nameLayout: 'stacked',
+            includeDemoTimes: true,
         });
         expect(getScheduleExportSettingsFromSettings(null)).toEqual({
             nameMode: DEFAULT_EXPORT_NAME_MODE,
             includeTimeslots: DEFAULT_EXPORT_INCLUDE_TIMESLOTS,
             nameLayout: DEFAULT_EXPORT_NAME_LAYOUT,
+            includeDemoTimes: DEFAULT_EXPORT_INCLUDE_DEMO_TIMES,
         });
         expect(getScheduleExportSettingsFromSettings(undefined)).toEqual({
             nameMode: DEFAULT_EXPORT_NAME_MODE,
             includeTimeslots: DEFAULT_EXPORT_INCLUDE_TIMESLOTS,
             nameLayout: DEFAULT_EXPORT_NAME_LAYOUT,
+            includeDemoTimes: DEFAULT_EXPORT_INCLUDE_DEMO_TIMES,
         });
     });
 
@@ -33,11 +38,13 @@ describe('getScheduleExportSettingsFromSettings', () => {
             { key: EXPORT_NAME_MODE_SETTING_KEY, value: 'lastNameWithInitial' },
             { key: EXPORT_INCLUDE_TIMESLOTS_SETTING_KEY, value: 'false' },
             { key: EXPORT_NAME_LAYOUT_SETTING_KEY, value: 'inline' },
+            { key: EXPORT_INCLUDE_DEMO_TIMES_SETTING_KEY, value: 'false' },
         ];
         expect(getScheduleExportSettingsFromSettings(settings)).toEqual({
             nameMode: 'lastNameWithInitial',
             includeTimeslots: false,
             nameLayout: 'inline',
+            includeDemoTimes: false,
         });
     });
 
@@ -59,6 +66,21 @@ describe('getScheduleExportSettingsFromSettings', () => {
         expect(getScheduleExportSettingsFromSettings(settings).nameLayout).toBe('stacked');
     });
 
+    it('keeps the default when the include-demo-times value is invalid', () => {
+        const settings = [{ key: EXPORT_INCLUDE_DEMO_TIMES_SETTING_KEY, value: 'maybe' }];
+        expect(getScheduleExportSettingsFromSettings(settings).includeDemoTimes).toBe(true);
+    });
+
+    it('expresses the demo-times switch independently of the shift times', () => {
+        const settings = [
+            { key: EXPORT_INCLUDE_TIMESLOTS_SETTING_KEY, value: 'false' },
+            { key: EXPORT_INCLUDE_DEMO_TIMES_SETTING_KEY, value: 'true' },
+        ];
+        const result = getScheduleExportSettingsFromSettings(settings);
+        expect(result.includeTimeslots).toBe(false);
+        expect(result.includeDemoTimes).toBe(true);
+    });
+
     it('ignores unrelated settings', () => {
         const settings = [
             { key: 'workplace_categories', value: '[]' },
@@ -68,6 +90,7 @@ describe('getScheduleExportSettingsFromSettings', () => {
             nameMode: 'initials',
             includeTimeslots: true,
             nameLayout: 'stacked',
+            includeDemoTimes: true,
         });
     });
 });

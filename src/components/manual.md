@@ -129,7 +129,7 @@ A: Gehe zu "Administration". Dort gibt es den Bereich "Server Backup", wo du man
   - **Ansicht-Umschalter:** Wechselt zwischen der kompakten Wochenansicht und der detaillierten Tagesansicht.
   - **Zoom/Schriftgröße:** Über das "Auge"-Menü kann die Schriftgröße des gesamten Plans stufenlos angepasst werden, um mehr Übersicht auf kleinen Bildschirmen zu schaffen.
 - **Toolbar-Funktionen:**
-  - **Excel-Export:** Generiert eine .xlsx Datei des aktuellen Zeitraums. Beachtet dabei ausgeblendete Zeilen.
+  - **Excel-Export:** Über das "Export"-Menü wird eine .xlsx Datei des aktuellen Zeitraums erzeugt. Beachtet dabei ausgeblendete Zeilen. Im selben Menü liegen die mandantenweiten Export-Einstellungen: Namensdarstellung, Anordnung mehrerer Mitarbeiter pro Zelle, Zeitangaben sowie die Uhrzeiten von "Demonstrationen & Konsile".
   - **AutoFill (Zauberstab-Icon):** Startet die automatische Planfüllung. Ergebnisse erscheinen als Preview-Einträge (halbtransparent, gestrichelt), die vor der Übernahme verschoben werden können.
   - **Woche leeren (Mülleimer):** Löscht mit einer Bestätigung alle Dienste der angezeigten Woche. **Achtung:** Abwesenheiten (Urlaub/Krank) bleiben zum Schutz meist erhalten.
   - **Zeilen-Filter (Auge-Icon):** Hier können ganze Zeilen (z.B. "Sonstiges" oder selten genutzte Geräte) ausgeblendet werden, um den Plan übersichtlicher zu gestalten.
