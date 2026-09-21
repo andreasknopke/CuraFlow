@@ -1,6 +1,6 @@
 # Protokollierungskonzept — CuraFlow
 
-> **Status:** Entwurf zur fachlichen Abstimmung · **Stand:** 2026-09-15
+> **Status:** Entwurf zur fachlichen Abstimmung · **Stand:** 2026-09-21
 > **Zweck:** Beantwortung der abgestimmten Fragen zum Protokollierungskonzept für den Betrieb von CuraFlow im Klinikum Südstadt Rostock:
 > 1. Welche Logfiles sind erforderlich?
 > 2. Wer hat Zugriff?
@@ -18,14 +18,14 @@ CuraFlow protokolliert heute an **zwei Stellen**: eine Datenbanktabelle `SystemL
 
 | # | Feststellung | Bewertung |
 |---|---|---|
-| A | **Kein Anmelde-/Zugriffsprotokoll.** Login, Logout und fehlgeschlagene Anmeldungen werden nicht protokolliert; es gibt kein Zugriffsprotokoll auf personenbezogene Daten. | 🔴 Kernlücke — Art. 32 Abs. 1 lit. b, § 26 BDSG nicht belegt |
-| B | **Keine Aufbewahrungsbegrenzung.** `SystemLog` und Container-Logs werden nie bereinigt bzw. rotiert; es gibt keine Löschfunktion. | 🔴 Art. 5 Abs. 1 lit. e |
-| C | **PII in technischen Logs.** Request-Bodies (404-Fehler), Empfänger- und Admin-E-Mail-Adressen, Token-Präfixe. | 🔴 Art. 5 Abs. 1 lit. c |
-| D | **`SystemLog` ist für jeden angemeldeten Nutzer über die API lesbar** — am Admin-Berechtigungskonzept vorbei. | 🟠 Art. 32, § 22 BDSG |
-| E | **Keine automatisierte Auswertung.** Nur manuelle Sicht in der App (max. 500 Einträge); kein Alerting. | 🟠 Art. 32 |
+| A | **Anmeldeprotokoll (P1) vorhanden, Zugriffsprotokoll fehlt.** Login/Logout/Fehlversuche werden inzwischen protokolliert (`utils/auditEvents.ts`); ein Lesezugriffsprotokoll auf personenbezogene Daten („wer sah wann welchen Betroffenen") fehlt weiterhin. | 🟠 Art. 32 Abs. 1 lit. b, § 26 BDSG teilweise belegt |
+| B | **Keine Aufbewahrungsbegrenzung.** `SystemLog` und Container-Logs werden nie bereinigt bzw. rotiert; die Löschfunktion in der UI ist funktionslos. | 🔴 Art. 5 Abs. 1 lit. e |
+| C | **PII in technischen Logs (teilweise behoben).** Der 404-Handler loggt keinen `req.body` mehr; Empfänger-/Admin-E-Mail-Adressen und Token-Präfixe verbleiben in `email.ts`/`admin.ts`/`master.ts`. | 🟠 Art. 5 Abs. 1 lit. c |
+| D | **`SystemLog` (Mandant) weiterhin für jeden angemeldeten Nutzer über den DB-Proxy lesbar.** Die sensiblen Master-Einträge (P1/P2/P3/P6) sind inzwischen über `can_manage_system` abgesichert; die Mandanten-Tabelle (P5, Lösch-Audit) hat kein Lese-Permission-Gate. | 🟠 Art. 32, § 22 BDSG |
+| E | **Keine automatisierte Auswertung.** Nur manuelle Sicht in der App; kein Alerting, kein SIEM. | 🟠 Art. 32 |
 | F | **Externe Übermittlung von Konsolen-Logs** an ein Ticket-System (letzte 50 Log-Zeilen + Nutzerkontext). | 🟠 Art. 28/44 — Auftragsverarbeitung zu prüfen |
 
-Die vier Ausgangsfragen lassen sich damit heute **nur als Lückenliste** beantworten. Kapitel 3–6 stellen jeweils IST und SOLL gegenüber; Kapitel 7 enthält den priorisierten Umsetzungsplan.
+Die fachlichen Protokolle P1–P6 (Kapitel 3.2) sind inzwischen implementiert (Kapitel 2.4); die vier Ausgangsfragen lassen sich damit teilweise beantworten. Kapitel 3–6 stellen jeweils IST und SOLL gegenüber; Kapitel 7 enthält den priorisierten Umsetzungsplan.
 
 ---
 
@@ -75,18 +75,30 @@ Enthält u. a.:
 | Gelöschte Mitarbeiter mit **Name und E-Mail** | `server/routes/master.ts:2419, 2509` |
 | Cron-Ausgaben (Wunsch-Erinnerungen, Tisoware-Import) | `server/index.ts:794-804`, `server/utils/tisowareCron.ts` |
 
-### 2.4 Nicht vorhandene Protokolle
+### 2.4 Inzwischen implementierte Protokolle (P1–P6) und verbleibende Lücken
 
-| Fehlt vollständig | Beleg |
+Seit der Ersterstellung (2026-09-15) wurden die erforderlichen fachlichen Protokolle implementiert. Zentral sind `server/utils/auditEvents.ts` (ein Helfer pro Protokoll) und `server/utils/auditLog.ts` (`writeAuditLog`, gemeinsamer Schreibpfad). Eigene `SystemLog.level`-Werte (`auth`, `permission`, `deletion`, `export`, `plan`, `admin`) halten die Kategorien für die Aufbewahrungsregeln (Kapitel 6.2) trennbar.
+
+| Protokoll | Status | Fundstelle |
+|---|---|---|
+| P1 Authentifizierung (Login/Logout/2FA/Fehlversuch) | ✅ implementiert | `server/routes/auth.ts:385–593` |
+| P2 Berechtigungsänderungen (Rolle/Aktivierung/Permissions) | ✅ implementiert | `server/routes/auth.ts:749, 1174` |
+| P3 Löschung personenbezogener Daten (Art. 17) | ✅ implementiert | `auth.ts:1210`, `master.ts:2398` |
+| P4 Datenexport/Auskunft (Art. 15) | ✅ implementiert | `master.ts:4752/4808/5185`, `schedule.ts`, `tisoware.ts`, `masterDbDump.ts` |
+| P5 Planrelevante Änderungen (Wünsche/Abwesenheiten anlegen/ändern/löschen) | ✅ implementiert | `absenceRequests.ts`, `groups.ts`, `entityDescriptors.ts`, `registry.ts` |
+| P6 Admin-/Systemaktionen | ✅ implementiert | `admin.ts` (mehrfach), `master.ts` |
+
+Weiterhin nicht protokolliert:
+
+| Fehlt weiterhin | Beleg |
 |---|---|
-| Anmeldung/Abmeldung, fehlgeschlagene Anmeldungen | `server/routes/auth.ts` schreibt nur `UPDATE app_users SET last_login = NOW(), last_seen_at = NOW()` (Zeile 348) — Feldaktualisierung, kein Ereignisprotokoll. Kein `INSERT INTO SystemLog` im Login-Pfad. Nur IP-Rate-Limit (30 Versuche/15 min, `index.ts:612-613, 682`) |
-| Lesezugriffe auf personenbezogene Daten („wer hat wann welchen Betroffenen eingesehen") | Kein Code vorhanden |
-| Plan-*Änderungen* (wer hat welche Schicht geändert) | Nur Löschungen werden auditiert, keine Updates |
-| Berechtigungs-/Rollenänderungen | Nur indirekt über generisches Delete-Audit |
-| Datenexporte, Auskunfts- und Löschvorgänge | Kein Code vorhanden |
-| Protokollierung des Log-Zugriffs selbst | Kein Code vorhanden |
+| Lesezugriffe auf personenbezogene Daten („wer hat wann welDie für ein Klinikum erforderlichen fachlichen Protokolle P1–P6 (Abschnitt 2.4) sind inzwischen implementiert und schreiben strukturiert (JSON, Akteur als interne ID) in `SystemLog`. Ein Konzept, das Zwecke, Erforderlichkeit und Rechtsgrundlage je Logfile festlegt, wird in Abschnitt 3.2 festgelegt. Noch offen sind P7 (strukturiertes, PII-freies Fehler-Logging), P8 (Lösch-/Aufbewahrungsnachweis) sowie die Lesezugriffs-, Lösch- und Rotationsmaßnahmen (Kapitel 4–6)
+| Plan-*Änderungen an Schichten* (`ShiftEntry`-Update/Drag&Drop) | Bewusst ausgenommen: ein Drag&Drop im Plan darf den Log nicht fluten; nur Schicht-Löschungen erfasst der Lösch-Audit (`auditEvents.ts` → `logPlanChange`-Kommentar) |
+| Protokollierung des Log-Zugriffs selbst (wer liest die Logs) | Kein Code vorhanden |
 
 ---
+
+> **Umsetzungsstand:** P1–P6 sind implementiert (Abschnitt 2.4); P7 und P8 sind offen. Die Aufbewahrungsfristen in Kapitel 6.2 sind noch nicht technisch durchgesetzt.
 
 ## 3. Frage 1 — Welche Logfiles sind erforderlich?
 
@@ -124,18 +136,20 @@ Es existieren **zwei** Protokollierungswege (L1/L2 und L3). Ein Konzept, das Zwe
 
 ### 4.1 IST
 
-**a) In der Anwendung** — Admin-Bereich → Tab „System-Logs" (`src/components/admin/SystemLogs.tsx`, eingebettet in `src/pages/Admin.tsx`):
+**a) In der Anwendung** — Admin-Bereich → Tab „System-Logs" (`src/components/admin/SystemLogs.tsx`, eingebettet in `src/pages/Admin.tsx`). Das Fenster fasst **zwei Quellen** zusammen (`SystemLogs.tsx:93–128`):
 
 | Ebene | Beschränkung | Fundstelle |
 |---|---|---|
-| Frontend-Seite | `user.role === 'admin'` | `src/pages/Admin.tsx:17` |
-| Backend `/api/admin/*` | `authMiddleware` **+** `requirePermission('can_manage_system')` → Rolle `admin` **und** Permission; Super-Admins (`SUPER_ADMINS_EMAILS`) immer | `server/routes/admin.ts:415-416`; `server/utils/permissions.ts:218` |
+| Frontend-Seite | `user.role === 'admin'` | `src/pages/Admin.tsx` |
+| Backend `/api/admin/logs` (Master-Einträge P1/P2/P3/P6) | `authMiddleware` **+** `requirePermission('can_manage_system')`; funktioniert inzwischen (zuvor `ER_NO_SUCH_TABLE`) | `server/routes/admin.ts:422, 474` |
+| Backend `/api/admin/logs/resolve-names` (ID → Klarname) | **nur Super-Admins** (`requireSuperAdmin`) | `server/routes/admin.ts:548` |
+| Backend DB-Proxy `db.SystemLog.list()` (Mandanten-Einträge, P5/Lösch-Audit) | **nur gültiges JWT, kein Permission-Gate auf Leseoperationen** | `server/routes/dbProxy.ts:420` |
 
-> 🔴 **Umgehung:** Das Frontend lädt die Logs **nicht** über `/api/admin`, sondern über den generischen Datenbank-Proxy (`db.SystemLog.list()` → `src/api/client.ts:1535`). Dort ist die einzige Hürde ein gültiges JWT. Für **Lese**operationen existiert kein Permission-Gate — `PROTECTED_WRITE_TABLES` (`server/routes/dbProxy.ts:805`) deckt nur Schreibzugriffe auf `ShiftEntry`, `WishRequest` und `AbsenceRequest` ab. **Jeder angemeldete Nutzer** (auch Read-only) kann `SystemLog` per API vollständig auslesen.
+> 🟠 **Verbleibende Umgehung:** Die Mandanten-`SystemLog` (P5-Planänderungen, Lösch-Audit inkl. aufgelöster Namen) wird weiterhin über den generischen DB-Proxy gelesen (`db.SystemLog.list()` → `src/api/client.ts:1713`). Für **Lese**operationen existiert dort kein Permission-Gate — `PROTECTED_WRITE_TABLES` deckt nur Schreibzugriffe ab. **Jeder angemeldete Nutzer** (auch Read-only) kann die Mandanten-`SystemLog` per API auslesen. Die sensiblen Master-Einträge sind dagegen über `can_manage_system` abgesichert.
 
 **b) Direkter Datenbankzugriff:** Wer MySQL-Zugangsdaten besitzt (bereitgestellt über `db_tokens`, AES-256-GCM-verschlüsselt mit Schlüssel `SHA256(JWT_SECRET)`), kann `SystemLog` lesen **und verändern oder löschen**. Es gibt keine Append-only-Sicherung und keine Protokollierung dieser Zugriffe.
 
-**c) Container-Logs (L3) und Reverse-Proxy-Logs (L4):** Zugriff haben die Administratoren der Hosting-Infrastruktur (lokaler Server, Docker/Coolify) — also die IT des Klinikums. Es gibt **keine rollenbasierte Trennung und keine Protokollierung des Log-Zugriffs**. Da L3 PII enthält (Abschnitt 2.3), ist dies der sensibelste Zugriffsweg.
+**Behobener Nebenbefund:** `GET /api/admin/logs` fragt inzwischen korrekt `SystemLog` ab und liefert die Master-Einträge (P1/P2/P3/P6); der frühere Fehler (`system_logs` → `ER_NO_SUCH_TABLE`) ist behoben. Zusätzlich löst `POST /api/admin/logs/resolve-names` interne IDs erst beim Auswerten zu Klarnamen auf (nur Super-Admins, Abschnitt 3.3 Nr. 3)
 
 **Nebenbefund:** `GET /api/admin/logs` (`server/routes/admin.ts:457`) ist trotz korrekter Berechtigung **funktionslos** — die Abfrage `SELECT * FROM system_logs` (Kleinschreibung) trifft die Tabelle `SystemLog` nicht (MySQL-Tabellennamen sind unter Linux case-sensitive) und liefert nach `ER_NO_SUCH_TABLE` ein leeres Array. Der Endpunkt suggeriert eine Zugriffsmöglichkeit, die tatsächlich nicht existiert.
 
@@ -165,13 +179,13 @@ Es existieren **zwei** Protokollierungswege (L1/L2 und L3). Ein Konzept, das Zwe
 ### 5.1 IST
 
 **Ausschließlich manuell, in der Anwendung.**
+der **Mandanten-** und **Master**-Logs (zusammengeführt, dedupliziert über `id`), max. 500 je Quelle
+- Client-seitige Volltextsuche über `message` und `source`
+- Level-Filter (inkl. der neuen Level `auth`, `permission`, `deletion`, `export`, `plan`, `admin`)
+- Zeitraumfilter (von/bis), manueller Refresh
+- **Namen-Auflösung** interner IDs nur für Super-Admins (`resolve-names`, `SystemLogs.tsx:134`)
 
-`src/components/admin/SystemLogs.tsx` bietet:
-- Laden von **max. 500** Einträgen, sortiert nach `created_date DESC` (Zeile 71)
-- Client-seitige Volltextsuche über `message` und `source` (Zeile 109)
-- Level-Filter (error, warning, info, override, audit, wish_request)
-- Zeitraumfilter (von/bis)
-- Manueller Refresh-Button
+Button „Logs löschen"
 
 Button „Logs löschen" (Zeile 77) ruft `POST /api/functions/adminTools` mit `action: 'delete_old_logs'`.
 
@@ -259,22 +273,22 @@ Anschlussfähig an `vorlaeufiges_loeschkonzept.md`:
 
 ## 7. Umsetzungsplan
 
-| Prio | Maßnahme | Aufwand | Adressiert |
-|---|---|---|---|
-| **P1** | PII aus technischen Logs entfernen (`req.body` in 404-/DB-Proxy-Handler, E-Mail-Adressen in `email.ts`/`admin.ts`/`master.ts` → interne IDs) | klein | C |
-| **P1** | Authentifizierungsprotokoll (Login/Logout/Fehlversuch) implementieren | mittel | A, P1 |
-| **P1** | Aufbewahrungs-Cronjob für `SystemLog` (6 Monate anonymisieren, 2 Jahre löschen) + Host-Log-Rotation für L3/L4 | mittel | B, Frage 4 |
-| **P2** | Lesezugriff auf `SystemLog` über den DB-Proxy sperren; berechtigungsgeprüften Leseendpunkt bereitstellen | klein | D |
-| **P2** | Funktionslosen Löschbutton entfernen oder echten Endpunkt implementieren | klein | Frage 4 |
-| **P2** | Berechtigungsänderungen (P2), Löschungen (P3) und Exporte (P4) protokollieren | mittel | Frage 1 |
-| **P2** | Strukturiertes Logging (JSON, zentrale Pipeline, Level) einführen | mittel | Frage 3 |
-| **P3** | Automatisiertes Alerting für die Trigger aus Abschnitt 5.2a | mittel | E |
-| **P3** | Auswertungsoberfläche: serverseitige Filter/Pagination statt 500er-Limit, Zeitraumexport | mittel | E |
-| **P3** | Planrelevante *Änderungen* (P5) auditieren — bisher nur Löschungen | mittel | Frage 1 |
-| **P3** | Zugriff auf Logs selbst protokollieren | klein | Frage 2 |
-| **P3** | Regelmäßige Sichtungsprozesse etablieren (wöchentlich/monatlich/quartalsweise) | organisatorisch | Frage 3 |
-| **P3** | Lösch-/Aufbewahrungsnachweis (P8) implementieren | klein | Frage 4 |
-| **P3** | Betriebsvereinbarung/BetrVG-Abstimmung zur beschäftigtenbezogenen Protokollierung | organisatorisch | Rechtsgrundlage |
+| Prio | Maßnahme | Status | Aufwand | Adressiert |
+|---|---|---|---|---|
+| **P1** | PII aus technischen Logs entfernen (`req.body` in 404-/DB-Proxy-Handler, E-Mail-Adressen in `email.ts`/`admin.ts`/`master.ts` → interne IDs) | 🟠 teilweise (404 erledigt, E-Mails offen) | klein | C |
+| **P1** | Authentifizierungsprotokoll (Login/Logout/Fehlversuch) implementieren | ✅ erledigt (`auditEvents.ts` P1) | mittel | A, P1 |
+| **P1** | Aufbewahrungs-Cronjob für `SystemLog` (6 Monate anonymisieren, 2 Jahre löschen) + Host-Log-Rotation für L3/L4 | ⬜ offen | mittel | B, Frage 4 |
+| **P2** | Lesezugriff auf `SystemLog` über den DB-Proxy sperren; berechtigungsgeprüften Leseendpunkt bereitstellen | 🟠 teilweise (Master über `can_manage_system`, Mandant offen) | klein | D |
+| **P2** | Funktionslosen Löschbutton entfernen oder echten Endpunkt implementieren | ⬜ offen | klein | Frage 4 |
+| **P2** | Berechtigungsänderungen (P2), Löschungen (P3) und Exporte (P4) protokollieren | ✅ erledigt (`auditEvents.ts` P2/P3/P4) | mittel | Frage 1 |
+| **P2** | Strukturiertes Logging (JSON, zentrale Pipeline, Level) einführen | 🟠 teilweise (JSON-Details + Level, keine zentrale Pipeline) | mittel | Frage 3 |
+| **P3** | Automatisiertes Alerting für die Trigger aus Abschnitt 5.2a | ⬜ offen | mittel | E |
+| **P3** | Auswertungsoberfläche: serverseitige Filter/Pagination statt 500er-Limit, Zeitraumexport | ⬜ offen | mittel | E |
+| **P3** | Planrelevante *Änderungen* (P5) auditieren — bisher nur Löschungen | ✅ erledigt (Wünsche/Abwesenheiten; Schicht-Drag&Drop bewusst ausgenommen) | mittel | Frage 1 |
+| **P3** | Zugriff auf Logs selbst protokollieren | ⬜ offen | klein | Frage 2 |
+| **P3** | Regelmäßige Sichtungsprozesse etablieren (wöchentlich/monatlich/quartalsweise) | ⬜ offen | organisatorisch | Frage 3 |
+| **P3** | Lösch-/Aufbewahrungsnachweis (P8) implementieren | ⬜ offen | klein | Frage 4 |
+| **P3** | Betriebsvereinbarung/BetrVG-Abstimmung zur beschäftigtenbezogenen Protokollierung | ⬜ offen | organisatorisch | Rechtsgrundlage |
 
 ---
 
