@@ -4,7 +4,7 @@ import type { Pool, RowDataPacket } from 'mysql2/promise';
 import jwt from 'jsonwebtoken';
 import bcrypt from 'bcryptjs';
 import crypto from 'crypto';
-import { db } from '../index.js';
+import { db, getTenantDb } from '../index.js';
 import { broadcastUserEvent, buildRealtimeScope, registerRealtimeClient } from '../utils/realtime.js';
 import { getEmailProviderInfo, sendEmail } from '../utils/email.js';
 import { loadUserGroupContext, listUserGroups } from '../utils/tenantGroups.js';
@@ -1100,19 +1100,32 @@ router.get('/my-personal-data', authMiddleware, async (req: Request, res: Respon
     let employee: RowDataPacket | null = null;
 
     if (doctorId) {
-      // Doctor lives in the tenant DB; only available when a tenant pool is
-      // active (isCustomDb). Without it we fall back to master-side resolution.
-      // SELECT * keeps this resilient to schema drift (columns may vary per
-      // tenant: `fte`, `part_time_model` are added by tenant migrations).
-      if (authReq.isCustomDb && authReq.db) {
+      // The Doctor lives in a tenant DB. `/api/auth/*` requests do NOT carry
+      // the X-DB-Token header (`shouldAttachDbToken` in the client excludes
+      // them), so `req.db` is the master pool here and can never find the
+      // doctor. Resolve it instead by scanning the tenant pools the user is
+      // actually allowed to access — `doctor_id` is globally unique (UUID), so
+      // the first tenant that contains it is the right one.
+      const { tokens } = await listAccessibleTenantTokens(db, userId);
+      for (const token of tokens) {
+        let pool: Pool;
         try {
-          const [doctorRows] = await authReq.db.execute<RowDataPacket[]>(
+          pool = getTenantDb(String(token.token));
+        } catch {
+          continue;
+        }
+        if (!pool || pool === db) continue;
+        try {
+          const [doctorRows] = await pool.execute<RowDataPacket[]>(
             'SELECT * FROM Doctor WHERE id = ? LIMIT 1',
             [doctorId],
           );
-          doctor = doctorRows[0] ?? null;
+          if (doctorRows.length > 0) {
+            doctor = doctorRows[0];
+            break;
+          }
         } catch {
-          doctor = null;
+          // Table missing / schema drift on this tenant — try the next one.
         }
       }
 
