@@ -583,6 +583,12 @@ class APIClient {
     });
   }
 
+  async getMyPersonalData(): Promise<unknown> {
+    return this.request('/api/auth/my-personal-data', {
+      method: 'GET',
+    });
+  }
+
   async logout(): Promise<{ success: boolean }> {
     // Report the logout before discarding the token so the server can record
     // it (P1 authentication protocol). Deliberately a bare fetch: recording

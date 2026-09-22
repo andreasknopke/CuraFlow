@@ -1,7 +1,10 @@
 import { useState } from 'react';
 import { Link } from 'react-router-dom';
 import { useAuth } from '@/components/AuthProvider';
-import { User, LogOut, Lock, Mail, ShieldCheck, Monitor, Timer, FileText, AlertTriangle } from 'lucide-react';
+import {
+  User, LogOut, Lock, Mail, ShieldCheck, Monitor, Timer, FileText, AlertTriangle,
+  Settings, Info, IdCard,
+} from 'lucide-react';
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -32,11 +35,79 @@ const AUTO_LOGOUT_OPTIONS: { value: AutoLogoutChoice; label: string }[] = [
   { value: 'off', label: 'Heute nicht' },
 ];
 
+/** Technischer Ansprechpartner (Betreiber/IT). Quelle: docs/datenschutz/VVT.md §1. */
+const TECHNICAL_CONTACT = {
+  name: 'Christian Knopke',
+  company: 'OWC Open Work Consulting GmbH',
+  address: 'Göthestraße 28, 18209 Bad Doberan',
+};
+
+interface PersonalData {
+  account: { email?: string | null; full_name?: string | null; role?: string | null } | null;
+  doctor: {
+    name?: string | null;
+    initials?: string | null;
+    email?: string | null;
+    phone?: string | null;
+    role?: string | null;
+    fte?: number | null;
+    target_weekly_hours?: number | null;
+    part_time_model?: string | null;
+  } | null;
+  employee: Record<string, unknown> | null;
+}
+
 /** Format a Date as the MySQL DATETIME string the backend stores verbatim. */
 function toMysqlDateTime(date: Date): string {
   const pad = (n: number): string => String(n).padStart(2, '0');
   return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())} `
     + `${pad(date.getHours())}:${pad(date.getMinutes())}:${pad(date.getSeconds())}`;
+}
+
+/** Human-readable German label for a contract_type enum value. */
+const CONTRACT_TYPE_LABELS: Record<string, string> = {
+  vollzeit: 'Vollzeit',
+  teilzeit: 'Teilzeit',
+  minijob: 'Minijob',
+  werkstudent: 'Werkstudent',
+  praktikant: 'Praktikant',
+  honorar: 'Honorar',
+};
+
+/** Human-readable label for the Doctor `part_time_model` value. */
+const PART_TIME_MODEL_LABELS: Record<string, string> = {
+  reduced_daily: 'Täglich reduziert',
+  full_days_off: 'Volle Tage mit freien Tagen',
+};
+
+/** Format the FTE ("Stellenanteil") as a German decimal, e.g. 1.0 → "1,0". */
+function formatFte(value: unknown): string {
+  if (value === null || value === undefined || value === '') return '—';
+  const num = Number(value);
+  if (!Number.isFinite(num)) return '—';
+  return num.toLocaleString('de-DE', { minimumFractionDigits: 1, maximumFractionDigits: 2 });
+}
+
+/** Human-readable German label for a user role. */
+const ROLE_LABELS: Record<string, string> = {
+  admin: 'Administrator',
+  user: 'Benutzer',
+  readonly: 'Leseberechtigt',
+};
+
+function formatDate(value: unknown): string {
+  if (typeof value !== 'string' || !value) return '—';
+  return value.substring(0, 10);
+}
+
+/** A single label/value row for the read-only personal-data view. */
+function Row({ label, value }: { label: string; value: string }) {
+  return (
+    <div className="flex items-start justify-between gap-4 border-b border-slate-100 py-1">
+      <dt className="text-slate-500">{label}</dt>
+      <dd className="text-right font-medium text-slate-800">{value}</dd>
+    </div>
+  );
 }
 
 export default function AccountMenu() {
@@ -50,6 +121,10 @@ export default function AccountMenu() {
   // unenrolled one has to be told rather than locked out.
   const needsTwoFactorEnrolment = user?.is_super_admin === true && user?.two_factor_enabled !== true;
 
+  const [isSettingsOpen, setIsSettingsOpen] = useState(false);
+  const [isPersonalDataOpen, setIsPersonalDataOpen] = useState(false);
+  const [isInfoOpen, setIsInfoOpen] = useState(false);
+
   const [isPasswordDialogOpen, setIsPasswordDialogOpen] = useState(false);
   const [isEmailDialogOpen, setIsEmailDialogOpen] = useState(false);
   const [isTwoFactorDialogOpen, setIsTwoFactorDialogOpen] = useState(false);
@@ -60,6 +135,10 @@ export default function AccountMenu() {
   const [isChangingEmail, setIsChangingEmail] = useState(false);
   const [isSavingAutoLogout, setIsSavingAutoLogout] = useState(false);
   const [autoLogoutChoice, setAutoLogoutChoice] = useState<AutoLogoutChoice>('15');
+
+  // Personal-data view state
+  const [personalData, setPersonalData] = useState<PersonalData | null>(null);
+  const [isLoadingPersonalData, setIsLoadingPersonalData] = useState(false);
 
   // Data-issue form state
   const [dataIssueForm, setDataIssueForm] = useState({ description: '', correction: '' });
@@ -77,6 +156,28 @@ export default function AccountMenu() {
     newEmail: '',
     password: ''
   });
+
+  // Load the personal data once when the "Persönliche Daten" panel opens.
+  const openPersonalData = () => {
+    setIsPersonalDataOpen(true);
+    setIsLoadingPersonalData(true);
+    api.getMyPersonalData()
+      .then((data) => { setPersonalData(data as PersonalData); })
+      .catch((error) => {
+        toast({
+          title: "Fehler",
+          description: (error as Error).message || "Persönliche Daten konnten nicht geladen werden",
+          variant: "destructive"
+        });
+      })
+      .finally(() => { setIsLoadingPersonalData(false); });
+  };
+
+  /** Close the hub dialog, then open the target dialog after the modal closes. */
+  const openFromSettings = (openFn: () => void) => {
+    setIsSettingsOpen(false);
+    setTimeout(openFn, 150);
+  };
 
   const handlePasswordChange = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -265,43 +366,17 @@ export default function AccountMenu() {
             </div>
           </DropdownMenuLabel>
           <DropdownMenuSeparator />
-          <DropdownMenuItem onClick={() => { setIsEmailDialogOpen(true); }}>
-            <Mail className="mr-2 h-4 w-4" />
-            E-Mail ändern
+          <DropdownMenuItem data-testid="account-menu-settings" onClick={() => { setIsSettingsOpen(true); }}>
+            <Settings className="mr-2 h-4 w-4" />
+            Einstellungen
           </DropdownMenuItem>
-          <DropdownMenuItem onClick={() => { setIsPasswordDialogOpen(true); }}>
-            <Lock className="mr-2 h-4 w-4" />
-            Passwort ändern
+          <DropdownMenuItem data-testid="account-menu-personal-data" onClick={openPersonalData}>
+            <IdCard className="mr-2 h-4 w-4" />
+            Persönliche Daten
           </DropdownMenuItem>
-          <DropdownMenuItem data-testid="account-menu-two-factor" onClick={() => { setIsTwoFactorDialogOpen(true); }}>
-            <ShieldCheck className="mr-2 h-4 w-4" />
-            Zwei-Faktor einrichten
-            {needsTwoFactorEnrolment && (
-              <span
-                data-testid="account-menu-two-factor-required"
-                className="ml-auto rounded bg-amber-100 px-1.5 py-0.5 text-[11px] font-medium text-amber-800"
-              >
-                erforderlich
-              </span>
-            )}
-          </DropdownMenuItem>
-          <DropdownMenuItem data-testid="account-menu-trusted-devices" onClick={() => { setIsTrustedDevicesDialogOpen(true); }}>
-            <Monitor className="mr-2 h-4 w-4" />
-            Vertraute Geräte
-          </DropdownMenuItem>
-          <DropdownMenuItem data-testid="account-menu-auto-logout" onClick={openAutoLogoutDialog}>
-            <Timer className="mr-2 h-4 w-4" />
-            Automatisches Abmelden konfigurieren
-          </DropdownMenuItem>
-          <DropdownMenuItem data-testid="account-menu-report-data" onClick={() => { setIsDataIssueDialogOpen(true); }}>
-            <AlertTriangle className="mr-2 h-4 w-4" />
-            Falsche Daten melden
-          </DropdownMenuItem>
-          <DropdownMenuItem asChild>
-            <Link to="/nutzungsrichtlinie" className="flex items-center gap-2">
-              <FileText className="mr-2 h-4 w-4" />
-              IT- und Datenschutz-Nutzungsrichtlinie
-            </Link>
+          <DropdownMenuItem data-testid="account-menu-info" onClick={() => { setIsInfoOpen(true); }}>
+            <Info className="mr-2 h-4 w-4" />
+            Info
           </DropdownMenuItem>
           <DropdownMenuSeparator />
           <DropdownMenuItem
@@ -314,6 +389,197 @@ export default function AccountMenu() {
           </DropdownMenuItem>
         </DropdownMenuContent>
       </DropdownMenu>
+
+      {/* Einstellungen hub dialog */}
+      <Dialog open={isSettingsOpen} onOpenChange={setIsSettingsOpen}>
+        <DialogContent>
+          <DialogHeader>
+            <DialogTitle>Einstellungen</DialogTitle>
+            <DialogDescription>
+              Verwalten Sie Ihr Konto und Ihre Sicherheitseinstellungen.
+            </DialogDescription>
+          </DialogHeader>
+          <div className="flex flex-col gap-2">
+            <Button
+              variant="outline"
+              className="justify-start"
+              onClick={() => { openFromSettings(() => { setIsEmailDialogOpen(true); }); }}
+            >
+              <Mail className="mr-2 h-4 w-4" />
+              E-Mail ändern
+            </Button>
+            <Button
+              variant="outline"
+              className="justify-start"
+              onClick={() => { openFromSettings(() => { setIsPasswordDialogOpen(true); }); }}
+            >
+              <Lock className="mr-2 h-4 w-4" />
+              Passwort ändern
+            </Button>
+            <Button
+              variant="outline"
+              className="justify-start"
+              onClick={() => { openFromSettings(() => { setIsTwoFactorDialogOpen(true); }); }}
+            >
+              <ShieldCheck className="mr-2 h-4 w-4" />
+              Zwei-Faktor einrichten
+              {needsTwoFactorEnrolment && (
+                <span
+                  data-testid="account-menu-two-factor-required"
+                  className="ml-auto rounded bg-amber-100 px-1.5 py-0.5 text-[11px] font-medium text-amber-800"
+                >
+                  erforderlich
+                </span>
+              )}
+            </Button>
+            <Button
+              variant="outline"
+              className="justify-start"
+              onClick={() => { openFromSettings(() => { setIsTrustedDevicesDialogOpen(true); }); }}
+            >
+              <Monitor className="mr-2 h-4 w-4" />
+              Vertraute Geräte
+            </Button>
+            <Button
+              variant="outline"
+              className="justify-start"
+              onClick={() => { openFromSettings(openAutoLogoutDialog); }}
+            >
+              <Timer className="mr-2 h-4 w-4" />
+              Automatisches Abmelden konfigurieren
+            </Button>
+          </div>
+        </DialogContent>
+      </Dialog>
+
+      {/* Persönliche Daten dialog */}
+      <Dialog open={isPersonalDataOpen} onOpenChange={setIsPersonalDataOpen}>
+        <DialogContent className="max-h-[85vh] overflow-y-auto">
+          <DialogHeader>
+            <DialogTitle>Persönliche Daten</DialogTitle>
+            <DialogDescription>
+              Ihre hinterlegten Daten im Überblick (nur zur Einsicht).
+            </DialogDescription>
+          </DialogHeader>
+
+          {isLoadingPersonalData ? (
+            <p className="text-sm text-slate-500">Daten werden geladen …</p>
+          ) : (
+            <div className="space-y-4">
+              {/* Konto */}
+              <section>
+                <h3 className="mb-2 text-sm font-semibold text-slate-700">Konto</h3>
+                <dl className="space-y-1 text-sm">
+                  <Row label="Name" value={(personalData?.account?.full_name as string) || '—'} />
+                  <Row label="E-Mail" value={(personalData?.account?.email as string) || '—'} />
+                  <Row label="Rolle" value={personalData?.account?.role ? (ROLE_LABELS[personalData.account.role as string] || String(personalData.account.role)) : '—'} />
+                </dl>
+              </section>
+
+              {/* Verknüpfte Person (Doctor/Teammitglied) */}
+              <section>
+                <h3 className="mb-2 text-sm font-semibold text-slate-700">Verknüpfte Person</h3>
+                {personalData?.doctor ? (
+                  <dl className="space-y-1 text-sm">
+                    <Row label="Name" value={personalData.doctor.name || '—'} />
+                    <Row label="Kürzel" value={personalData.doctor.initials || '—'} />
+                    <Row label="Funktion" value={personalData.doctor.role || '—'} />
+                    <Row label="Stellenanteil (1.0 = Vollzeit)" value={formatFte(personalData.doctor.fte)} />
+                    <Row label="Wochen-h (Soll)" value={personalData.doctor.target_weekly_hours != null ? String(personalData.doctor.target_weekly_hours) : '—'} />
+                    <Row
+                      label="Arbeitszeitmodell"
+                      value={personalData.doctor.part_time_model
+                        ? (PART_TIME_MODEL_LABELS[personalData.doctor.part_time_model] || personalData.doctor.part_time_model)
+                        : '—'}
+                    />
+                  </dl>
+                ) : (
+                  <p className="text-sm text-slate-500">Kein Teammitglied mit Account verknüpft.</p>
+                )}
+              </section>
+
+              {/* Stammdaten (Employee) */}
+              {personalData?.employee && (
+                <section>
+                  <h3 className="mb-2 text-sm font-semibold text-slate-700">Stammdaten</h3>
+                  <dl className="space-y-1 text-sm">
+                    <Row label="Vorname" value={(personalData.employee.first_name as string) || '—'} />
+                    <Row label="Nachname" value={(personalData.employee.last_name as string) || '—'} />
+                    <Row label="Geburtsname" value={(personalData.employee.former_name as string) || '—'} />
+                    <Row label="Geburtsdatum" value={formatDate(personalData.employee.date_of_birth)} />
+                    <Row label="E-Mail" value={(personalData.employee.email as string) || '—'} />
+                    <Row label="Telefon" value={(personalData.employee.phone as string) || '—'} />
+                    <Row label="Adresse" value={(personalData.employee.address as string) || '—'} />
+                    <Row label="Vertragsart" value={personalData.employee.contract_type ? (CONTRACT_TYPE_LABELS[String(personalData.employee.contract_type)] || String(personalData.employee.contract_type)) : '—'} />
+                    <Row label="Position" value={(personalData.employee.position as string) || '—'} />
+                    <Row label="Personalnummer" value={(personalData.employee.payroll_id as string) || '—'} />
+                    <Row label="Wochenstunden" value={personalData.employee.target_hours_per_week != null ? String(personalData.employee.target_hours_per_week) : '—'} />
+                    <Row label="Urlaubsanspruch (Tage/Jahr)" value={personalData.employee.vacation_days_annual != null ? String(personalData.employee.vacation_days_annual) : '—'} />
+                    <Row label="Vertragsbeginn" value={formatDate(personalData.employee.contract_start)} />
+                    <Row label="Vertragsende" value={formatDate(personalData.employee.contract_end)} />
+                  </dl>
+                </section>
+              )}
+
+              {!personalData?.employee && (
+                <p className="text-sm text-slate-500">
+                  Für Ihr Konto sind derzeit keine weiteren Stammdaten hinterlegt.
+                </p>
+              )}
+
+              <Button
+                variant="outline"
+                className="w-full justify-start text-amber-700 hover:text-amber-700"
+                onClick={() => {
+                  setIsPersonalDataOpen(false);
+                  setTimeout(() => { setIsDataIssueDialogOpen(true); }, 150);
+                }}
+              >
+                <AlertTriangle className="mr-2 h-4 w-4" />
+                Falsche Daten melden
+              </Button>
+            </div>
+          )}
+        </DialogContent>
+      </Dialog>
+
+      {/* Info dialog */}
+      <Dialog open={isInfoOpen} onOpenChange={setIsInfoOpen}>
+        <DialogContent>
+          <DialogHeader>
+            <DialogTitle>Info</DialogTitle>
+            <DialogDescription>
+              Ansprechpartner und Dokumente.
+            </DialogDescription>
+          </DialogHeader>
+          <div className="space-y-4">
+            <section>
+              <h3 className="mb-2 text-sm font-semibold text-slate-700">Technischer Ansprechpartner</h3>
+              <p className="text-sm leading-relaxed text-slate-700">
+                {TECHNICAL_CONTACT.name}
+                <br />
+                {TECHNICAL_CONTACT.company}
+                <br />
+                {TECHNICAL_CONTACT.address}
+              </p>
+            </section>
+            <div className="flex flex-col gap-2">
+              <Button asChild variant="outline" className="justify-start">
+                <Link to="/nutzungsrichtlinie">
+                  <FileText className="mr-2 h-4 w-4" />
+                  IT- und Datenschutz-Nutzungsrichtlinie
+                </Link>
+              </Button>
+              <Button asChild variant="outline" className="justify-start">
+                <Link to="/datenschutz">
+                  <ShieldCheck className="mr-2 h-4 w-4" />
+                  Datenschutzerklärung
+                </Link>
+              </Button>
+            </div>
+          </div>
+        </DialogContent>
+      </Dialog>
 
       {/* Password Change Dialog */}
       <Dialog open={isPasswordDialogOpen} onOpenChange={setIsPasswordDialogOpen}>

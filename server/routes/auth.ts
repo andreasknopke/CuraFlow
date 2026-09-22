@@ -1,9 +1,10 @@
 import express from 'express';
 import type { Request, Response, NextFunction } from 'express';
+import type { Pool, RowDataPacket } from 'mysql2/promise';
 import jwt from 'jsonwebtoken';
 import bcrypt from 'bcryptjs';
 import crypto from 'crypto';
-import { db } from '../index.js';
+import { db, getTenantDb } from '../index.js';
 import { broadcastUserEvent, buildRealtimeScope, registerRealtimeClient } from '../utils/realtime.js';
 import { getEmailProviderInfo, sendEmail } from '../utils/email.js';
 import { loadUserGroupContext, listUserGroups } from '../utils/tenantGroups.js';
@@ -1069,6 +1070,102 @@ router.post('/report-data-issue', authMiddleware, async (req: Request, res: Resp
     });
 
     res.json({ success: true });
+  } catch (error) {
+    next(error);
+  }
+});
+
+// ============ GET MY PERSONAL DATA (Art. 15 DSGVO – Auskunft) ============
+// Read-only view of the calling user's own stored data. Resolves, in order:
+//   1. the account row (`app_users`, master) — email / full name / role;
+//   2. the linked doctor (`Doctor`, tenant via the active pool) — name / email
+//      / phone / role;
+//   3. the central employee (`Employee`, master) via `Doctor.central_employee_id`
+//      — the HR master data (name, birth date, address, contract, …).
+// Only ever returns the CURRENT user's own data (resolved from the JWT), never
+// another person's. Missing links simply yield `null` for that section.
+router.get('/my-personal-data', authMiddleware, async (req: Request, res: Response, next: NextFunction): Promise<void> => {
+  try {
+    const authReq = req as AuthRequest & { db?: Pool; isCustomDb?: boolean };
+    const userId = typeof authReq.user?.sub === 'string' ? authReq.user.sub : '';
+    const doctorId = typeof authReq.user?.doctor_id === 'string' ? authReq.user.doctor_id : '';
+
+    const [accountRows] = await db.execute<RowDataPacket[]>(
+      'SELECT email, full_name, role FROM app_users WHERE id = ?',
+      [userId],
+    );
+    const account = accountRows[0] ?? null;
+
+    let doctor: RowDataPacket | null = null;
+    let employee: RowDataPacket | null = null;
+
+    if (doctorId) {
+      // The Doctor lives in a tenant DB. `/api/auth/*` requests do NOT carry
+      // the X-DB-Token header (`shouldAttachDbToken` in the client excludes
+      // them), so `req.db` is the master pool here and can never find the
+      // doctor. Resolve it instead by scanning the tenant pools the user is
+      // actually allowed to access — `doctor_id` is globally unique (UUID), so
+      // the first tenant that contains it is the right one.
+      const { tokens } = await listAccessibleTenantTokens(db, userId);
+      for (const token of tokens) {
+        let pool: Pool;
+        try {
+          pool = getTenantDb(String(token.token));
+        } catch {
+          continue;
+        }
+        if (!pool || pool === db) continue;
+        try {
+          const [doctorRows] = await pool.execute<RowDataPacket[]>(
+            'SELECT * FROM Doctor WHERE id = ? LIMIT 1',
+            [doctorId],
+          );
+          if (doctorRows.length > 0) {
+            doctor = doctorRows[0];
+            break;
+          }
+        } catch {
+          // Table missing / schema drift on this tenant — try the next one.
+        }
+      }
+
+      let centralEmployeeId = doctor?.central_employee_id ? String(doctor.central_employee_id) : '';
+      if (!centralEmployeeId) {
+        // Fallback: EmployeeTenantAssignment links the tenant doctor id to the
+        // central employee, and lives in the master DB.
+        const [assignmentRows] = await db.execute<RowDataPacket[]>(
+          'SELECT employee_id FROM EmployeeTenantAssignment WHERE tenant_doctor_id = ? ORDER BY is_primary DESC LIMIT 1',
+          [doctorId],
+        );
+        centralEmployeeId = assignmentRows[0]?.employee_id ? String(assignmentRows[0].employee_id) : '';
+      }
+
+      if (centralEmployeeId) {
+        const [employeeRows] = await db.execute<RowDataPacket[]>(
+          `SELECT first_name, last_name, former_name, date_of_birth, email, phone,
+                  address, contract_type, position, payroll_id, target_hours_per_week,
+                  vacation_days_annual, contract_start, contract_end
+             FROM Employee WHERE id = ? LIMIT 1`,
+          [centralEmployeeId],
+        );
+        employee = employeeRows[0] ?? null;
+      }
+    }
+
+    res.json({
+      account,
+      doctor: doctor ? {
+        name: doctor.name ?? null,
+        initials: doctor.initials ?? null,
+        email: doctor.email ?? null,
+        phone: doctor.phone ?? null,
+        role: doctor.role ?? null,
+        fte: doctor.fte ?? null,
+        target_weekly_hours: doctor.target_weekly_hours ?? null,
+        part_time_model: doctor.part_time_model ?? null,
+      } : null,
+      employee,
+    });
   } catch (error) {
     next(error);
   }

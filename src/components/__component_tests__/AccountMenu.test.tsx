@@ -60,6 +60,8 @@ vi.mock('@/api/client', () => ({
   api: {
     changePassword: vi.fn(),
     changeEmail: vi.fn(),
+    getMyPersonalData: vi.fn(async () => ({ account: null, doctor: null, employee: null })),
+    reportDataIssue: vi.fn(),
   },
 }));
 
@@ -102,16 +104,12 @@ describe('AccountMenu', () => {
     expect(screen.queryByText(/Build /)).not.toBeInTheDocument();
   });
 
-  it('shows the auto-logout configuration entry', () => {
+  it('shows the grouped hub entries', () => {
     renderMenu();
 
-    expect(screen.getByTestId('account-menu-auto-logout')).toBeInTheDocument();
-  });
-
-  it('shows the report-data entry', () => {
-    renderMenu();
-
-    expect(screen.getByTestId('account-menu-report-data')).toBeInTheDocument();
+    expect(screen.getByTestId('account-menu-settings')).toBeInTheDocument();
+    expect(screen.getByTestId('account-menu-personal-data')).toBeInTheDocument();
+    expect(screen.getByTestId('account-menu-info')).toBeInTheDocument();
   });
 });
 
