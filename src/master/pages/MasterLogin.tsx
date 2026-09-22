@@ -1,17 +1,25 @@
 import { useState } from 'react';
 import { useMasterAuth } from '@/master/MasterAuthProvider';
+import TwoFactorLoginStep from '@/components/auth/TwoFactorLoginStep';
+import { api } from '@/api/client';
 import { Shield, AlertCircle } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
 
+interface PendingTwoFactor {
+  twoFactorToken: string;
+  methods: ('totp' | 'email')[];
+}
+
 export default function MasterLogin() {
-  const { login } = useMasterAuth();
+  const { login, completeTwoFactorLogin } = useMasterAuth();
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [error, setError] = useState<string>('');
   const [loading, setLoading] = useState<boolean>(false);
+  const [pendingTwoFactor, setPendingTwoFactor] = useState<PendingTwoFactor | null>(null);
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -20,10 +28,13 @@ export default function MasterLogin() {
 
     try {
       console.debug('[MasterLogin] Starting login for', email);
-      await login(email, password);
+      const result = await login(email, password);
+      // Second factor required: show the 2FA step instead of redirecting.
+      if ('requiresTwoFactor' in result && result.requiresTwoFactor) {
+        setPendingTwoFactor({ twoFactorToken: result.twoFactorToken, methods: result.methods });
+        return;
+      }
       console.debug('[MasterLogin] Login successful, redirecting to /master/');
-      console.debug('[MasterLogin] window.location.origin:', window.location.origin);
-      console.debug('[MasterLogin] window.location.pathname:', window.location.pathname);
       console.debug('[MasterLogin] JWT token present:', !!localStorage.getItem('radioplan_jwt_token'));
       window.location.href = '/master/';
     } catch (err: unknown) {
@@ -33,6 +44,23 @@ export default function MasterLogin() {
     } finally {
       setLoading(false);
     }
+  };
+
+  const handleTwoFactorSubmit = async (code: string, method: 'totp' | 'email', rememberDevice: boolean) => {
+    if (!pendingTwoFactor) return;
+    await completeTwoFactorLogin(pendingTwoFactor.twoFactorToken, code, method, rememberDevice);
+    window.location.href = '/master/';
+  };
+
+  const handleSendEmailCode = async () => {
+    if (!pendingTwoFactor) return;
+    await api.sendTwoFactorEmailCode(pendingTwoFactor.twoFactorToken);
+  };
+
+  const handleCancelTwoFactor = () => {
+    setPendingTwoFactor(null);
+    setPassword('');
+    setError('');
   };
 
   return (
@@ -48,6 +76,14 @@ export default function MasterLogin() {
           </CardDescription>
         </CardHeader>
         <CardContent>
+          {pendingTwoFactor ? (
+            <TwoFactorLoginStep
+              methods={pendingTwoFactor.methods}
+              onSubmit={handleTwoFactorSubmit}
+              onSendEmailCode={handleSendEmailCode}
+              onCancel={handleCancelTwoFactor}
+            />
+          ) : (
           <form onSubmit={handleSubmit} className="space-y-4">
             {error && (
               <div className="flex items-center gap-2 p-3 bg-red-50 text-red-700 rounded-lg text-sm">
@@ -85,6 +121,7 @@ export default function MasterLogin() {
               {loading ? 'Anmeldung…' : 'Anmelden'}
             </Button>
           </form>
+          )}
         </CardContent>
       </Card>
     </div>
