@@ -44,7 +44,16 @@ const TECHNICAL_CONTACT = {
 
 interface PersonalData {
   account: { email?: string | null; full_name?: string | null; role?: string | null } | null;
-  doctor: { name?: string | null; email?: string | null; phone?: string | null; role?: string | null } | null;
+  doctor: {
+    name?: string | null;
+    initials?: string | null;
+    email?: string | null;
+    phone?: string | null;
+    role?: string | null;
+    fte?: number | null;
+    target_weekly_hours?: number | null;
+    part_time_model?: string | null;
+  } | null;
   employee: Record<string, unknown> | null;
 }
 
@@ -64,6 +73,20 @@ const CONTRACT_TYPE_LABELS: Record<string, string> = {
   praktikant: 'Praktikant',
   honorar: 'Honorar',
 };
+
+/** Human-readable label for the Doctor `part_time_model` value. */
+const PART_TIME_MODEL_LABELS: Record<string, string> = {
+  reduced_daily: 'Täglich reduziert',
+  full_days_off: 'Volle Tage mit freien Tagen',
+};
+
+/** Format the FTE ("Stellenanteil") as a German decimal, e.g. 1.0 → "1,0". */
+function formatFte(value: unknown): string {
+  if (value === null || value === undefined || value === '') return '—';
+  const num = Number(value);
+  if (!Number.isFinite(num)) return '—';
+  return num.toLocaleString('de-DE', { minimumFractionDigits: 1, maximumFractionDigits: 2 });
+}
 
 /** Human-readable German label for a user role. */
 const ROLE_LABELS: Record<string, string> = {
@@ -453,18 +476,27 @@ export default function AccountMenu() {
                 </dl>
               </section>
 
-              {/* Dienstplan-Konto (Doctor) */}
-              {personalData?.doctor && (
-                <section>
-                  <h3 className="mb-2 text-sm font-semibold text-slate-700">Dienstplan-Konto</h3>
+              {/* Verknüpfte Person (Doctor/Teammitglied) */}
+              <section>
+                <h3 className="mb-2 text-sm font-semibold text-slate-700">Verknüpfte Person</h3>
+                {personalData?.doctor ? (
                   <dl className="space-y-1 text-sm">
                     <Row label="Name" value={personalData.doctor.name || '—'} />
-                    <Row label="E-Mail" value={personalData.doctor.email || '—'} />
-                    <Row label="Telefon" value={personalData.doctor.phone || '—'} />
-                    <Row label="Rolle" value={personalData.doctor.role || '—'} />
+                    <Row label="Kürzel" value={personalData.doctor.initials || '—'} />
+                    <Row label="Funktion" value={personalData.doctor.role || '—'} />
+                    <Row label="Stellenanteil (1.0 = Vollzeit)" value={formatFte(personalData.doctor.fte)} />
+                    <Row label="Wochen-h (Soll)" value={personalData.doctor.target_weekly_hours != null ? String(personalData.doctor.target_weekly_hours) : '—'} />
+                    <Row
+                      label="Arbeitszeitmodell"
+                      value={personalData.doctor.part_time_model
+                        ? (PART_TIME_MODEL_LABELS[personalData.doctor.part_time_model] || personalData.doctor.part_time_model)
+                        : '—'}
+                    />
                   </dl>
-                </section>
-              )}
+                ) : (
+                  <p className="text-sm text-slate-500">Kein Teammitglied mit Account verknüpft.</p>
+                )}
+              </section>
 
               {/* Stammdaten (Employee) */}
               {personalData?.employee && (
@@ -489,7 +521,7 @@ export default function AccountMenu() {
                 </section>
               )}
 
-              {!personalData?.doctor && !personalData?.employee && (
+              {!personalData?.employee && (
                 <p className="text-sm text-slate-500">
                   Für Ihr Konto sind derzeit keine weiteren Stammdaten hinterlegt.
                 </p>

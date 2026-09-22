@@ -1102,10 +1102,12 @@ router.get('/my-personal-data', authMiddleware, async (req: Request, res: Respon
     if (doctorId) {
       // Doctor lives in the tenant DB; only available when a tenant pool is
       // active (isCustomDb). Without it we fall back to master-side resolution.
+      // SELECT * keeps this resilient to schema drift (columns may vary per
+      // tenant: `fte`, `part_time_model` are added by tenant migrations).
       if (authReq.isCustomDb && authReq.db) {
         try {
           const [doctorRows] = await authReq.db.execute<RowDataPacket[]>(
-            'SELECT name, email, phone, role, central_employee_id FROM Doctor WHERE id = ? LIMIT 1',
+            'SELECT * FROM Doctor WHERE id = ? LIMIT 1',
             [doctorId],
           );
           doctor = doctorRows[0] ?? null;
@@ -1141,9 +1143,13 @@ router.get('/my-personal-data', authMiddleware, async (req: Request, res: Respon
       account,
       doctor: doctor ? {
         name: doctor.name ?? null,
+        initials: doctor.initials ?? null,
         email: doctor.email ?? null,
         phone: doctor.phone ?? null,
         role: doctor.role ?? null,
+        fte: doctor.fte ?? null,
+        target_weekly_hours: doctor.target_weekly_hours ?? null,
+        part_time_model: doctor.part_time_model ?? null,
       } : null,
       employee,
     });
