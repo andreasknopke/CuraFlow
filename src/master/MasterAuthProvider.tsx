@@ -2,11 +2,26 @@ import { createContext, useContext, useState, useEffect } from 'react';
 import { api } from '@/api/client';
 import type { AdminUser } from '@/types/master';
 
+interface PendingTwoFactor {
+  requiresTwoFactor: true;
+  twoFactorToken: string;
+  methods: ('totp' | 'email')[];
+}
+
 interface MasterAuthContextType {
   isAuthenticated: boolean;
   user: AdminUser | null;
   isLoading: boolean;
-  login: (email: string, password: string) => Promise<{ token?: string; user?: AdminUser }>;
+  login: (
+    email: string,
+    password: string,
+  ) => Promise<{ token?: string; user?: AdminUser } | PendingTwoFactor>;
+  completeTwoFactorLogin: (
+    twoFactorToken: string,
+    code: string,
+    method: 'totp' | 'email',
+    rememberDevice?: boolean,
+  ) => Promise<{ token?: string; user?: AdminUser }>;
   logout: () => void;
 }
 
@@ -15,6 +30,7 @@ const MasterAuthContext = createContext<MasterAuthContextType>({
   user: null,
   isLoading: true,
   login: async () => ({}),
+  completeTwoFactorLogin: async () => ({}),
   logout: () => {},
 });
 
@@ -106,22 +122,65 @@ export default function MasterAuthProvider({ children }: { children: React.React
     };
   }, [isAuthenticated, user?.id]);
 
-  const login = async (email: string, password: string): Promise<{ token?: string; user?: AdminUser }> => {
-    console.debug('[MasterAuth] login() called for', email);
-    const data = (await api.login(email, password)) as { token?: string; user?: AdminUser };
-    console.debug('[MasterAuth] api.login() returned, user role:', data.user?.role);
-    
+  // Establish an authenticated master session from a login/2FA response that
+  // carries a real JWT and user. The token is already persisted by the api
+  // client; here we enforce the admin-only rule and set the auth state.
+  const establishSession = (data: { token?: string; user?: AdminUser }) => {
     if (data.user?.role !== 'admin') {
       api.setToken(null);
       console.warn('[MasterAuth] Login rejected: user is not admin');
       throw new Error('Zugriff nur für Administratoren. Bitte melden Sie sich mit einem Admin-Konto an.');
     }
-    
-    if (data.user) {
-      setUser(data.user);
-    }
+
+    setUser(data.user);
     setIsAuthenticated(true);
     console.debug('[MasterAuth] isAuthenticated set to true for', data.user?.email);
+  };
+
+  const login = async (
+    email: string,
+    password: string,
+  ): Promise<{ token?: string; user?: AdminUser } | PendingTwoFactor> => {
+    console.debug('[MasterAuth] login() called for', email);
+    const data = (await api.login(email, password)) as {
+      token?: string;
+      user?: AdminUser;
+      requiresTwoFactor?: boolean;
+      twoFactorToken?: string;
+      methods?: ('totp' | 'email')[];
+    };
+    console.debug('[MasterAuth] api.login() returned, user role:', data.user?.role);
+
+    // Password OK but second factor pending: do NOT establish a session yet.
+    // Hand the short-lived token back to the caller so it can collect the code.
+    if (data.requiresTwoFactor && data.twoFactorToken) {
+      console.debug('[MasterAuth] Password OK, second factor required');
+      return {
+        requiresTwoFactor: true,
+        twoFactorToken: data.twoFactorToken,
+        methods: data.methods && data.methods.length > 0 ? data.methods : ['totp'],
+      };
+    }
+
+    establishSession(data);
+    return data;
+  };
+
+  // Exchange a pending 2FA token + code for a real master session.
+  const completeTwoFactorLogin = async (
+    twoFactorToken: string,
+    code: string,
+    method: 'totp' | 'email',
+    rememberDevice = false,
+  ): Promise<{ token?: string; user?: AdminUser }> => {
+    const data = (await api.verifyTwoFactorLogin(twoFactorToken, code, method, rememberDevice)) as {
+      token?: string;
+      user?: AdminUser;
+    };
+    if (!data.token || !data.user) {
+      throw new Error('Zwei-Faktor-Authentifizierung fehlgeschlagen');
+    }
+    establishSession(data);
     return data;
   };
 
@@ -133,7 +192,7 @@ export default function MasterAuthProvider({ children }: { children: React.React
   };
 
   return (
-    <MasterAuthContext.Provider value={{ isAuthenticated, user, isLoading, login, logout }}>
+    <MasterAuthContext.Provider value={{ isAuthenticated, user, isLoading, login, completeTwoFactorLogin, logout }}>
       {children}
     </MasterAuthContext.Provider>
   );
