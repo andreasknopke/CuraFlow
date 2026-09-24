@@ -18,6 +18,7 @@ import AppSettingsDialog from '@/components/settings/AppSettingsDialog';
 import ConflictDialog, { categorizeConflict } from '@/components/vacation/ConflictDialog';
 import WeekdayRecurrenceDialog from '@/components/vacation/WeekdayRecurrenceDialog';
 import { parseAnnualVacationDays, computeVacationBalance, decidePositionsForUrlaubsDays } from '@/components/vacation/vacationBalance';
+import { findWithdrawableRequests, READ_ONLY_ABSENCE_POSITIONS } from '@/components/vacation/absenceRequestUtils';
 
 import { useHolidays } from '@/components/useHolidays';
 import { DEFAULT_COLORS } from '@/components/settings/ColorSettingsDialog';
@@ -27,6 +28,9 @@ import { isAlphabeticalDoctorSortingEnabled, sortDoctorsAlphabetically } from '@
 import { clampRangeToContract, getTrainingContractInfo, isDateWithinContract } from '@/components/training/trainingContractUtils';
 import { useQualifications, useAllDoctorQualifications } from '@/hooks/useQualifications';
 import { getAvailabilityWarnings } from '@/utils/staffingUtils';
+
+/** Absence types a read-only user may select in the planner. */
+const RO_SELECTABLE_TYPES: string[] = [...READ_ONLY_ABSENCE_POSITIONS, 'DELETE'];
 
 export default function VacationPage() {
   const { isReadOnly, user } = useAuth();
@@ -864,11 +868,20 @@ export default function VacationPage() {
 
       // ─── Read-Only-Branch: Bereichsantrag ───────────────────────────────
       if (isReadOnly) {
+        // Löschen-Modus: eigene (ausstehende/abgelehnte) Anträge im Bereich
+        // zurückziehen. Bestätigte Einträge bleiben Admins vorbehalten.
         if (activeType === 'DELETE') {
-          toast.info('Sie können keine Einträge löschen. Bitte wenden Sie sich an einen Admin.');
+          const dates = eachDayOfInterval({ start, end }).map(d => format(d, 'yyyy-MM-dd'));
+          const deletable = findWithdrawableRequests(myAbsenceRequests, dates);
+          if (deletable.length === 0) {
+            toast.info('Keine eigenen Anträge im ausgewählten Bereich.');
+            return;
+          }
+          if (!confirm(`${deletable.length} eigene Anträge zurückziehen?`)) return;
+          deletable.forEach(r => deleteRequestMutation.mutate(r.id));
           return;
         }
-        const RO_POSITIONS = ['Urlaub', 'Frei', 'Dienstreise'];
+        const RO_POSITIONS: string[] = [...READ_ONLY_ABSENCE_POSITIONS];
         if (!RO_POSITIONS.includes(activeType)) {
           toast.error(`Sie können nur Anträge für ${RO_POSITIONS.join(', ')} stellen.`);
           return;
@@ -1019,9 +1032,21 @@ export default function VacationPage() {
 
     // ─── Read-Only-Branch: Antrag statt Direkteintrag ─────────────────────
     if (isReadOnly) {
-      // RO-User darf nicht löschen
+      // Löschen-Modus: eigenen (ausstehenden/abgelehnten) Antrag zurückziehen.
+      // Bestätigte Einträge bleiben Admins vorbehalten.
       if (activeType === 'DELETE') {
-        toast.info('Sie können keine Einträge löschen. Bitte wenden Sie sich an einen Admin.');
+        const [deletable] = findWithdrawableRequests(myAbsenceRequests, [dateStr]);
+        if (deletable) {
+          if (!confirm(`Antrag (${deletable.position}) für den ${dateStr} zurückziehen?`)) return;
+          deleteRequestMutation.mutate(deletable.id);
+          return;
+        }
+        const relevantShifts = doctorId ? allShifts.filter(s => s.doctor_id === targetDoctorId) : yearShifts;
+        if (relevantShifts.some(s => s.date === dateStr)) {
+          toast.info('Bestätigte Einträge können nur Admins löschen.');
+        } else {
+          toast.info('Für diesen Tag existiert kein eigener Antrag.');
+        }
         return;
       }
       // Nur Zukunftstermine
@@ -1030,7 +1055,7 @@ export default function VacationPage() {
         return;
       }
       // Nur erlaubte Positionen
-      const RO_POSITIONS = ['Urlaub', 'Frei', 'Dienstreise'];
+      const RO_POSITIONS: string[] = [...READ_ONLY_ABSENCE_POSITIONS];
       if (!RO_POSITIONS.includes(activeType)) {
         toast.error(`Sie können nur Anträge für ${RO_POSITIONS.join(', ')} stellen.`);
         return;
@@ -1287,15 +1312,15 @@ export default function VacationPage() {
           const color = customColors[id] || { backgroundColor: '#64748b', color: '#ffffff' };
           return { id, label: id, bgColor: color.backgroundColor, textColor: color.color };
       });
-      if (!isReadOnly) {
-        types.push({ 
-            id: 'DELETE', 
-            label: 'Löschen', 
-            bgColor: '#f1f5f9',
-            textColor: '#0f172a',
-            isDelete: true,
-        });
-      }
+      // Admins löschen damit Einträge, Read-Only-User ziehen damit ihre eigenen
+      // (ausstehenden/abgelehnten) Anträge zurück – Button daher in beiden Rollen.
+      types.push({ 
+          id: 'DELETE', 
+          label: 'Löschen', 
+          bgColor: '#f1f5f9',
+          textColor: '#0f172a',
+          isDelete: true,
+      });
       return types;
   }, [customColors, isReadOnly]);
 
@@ -1412,16 +1437,15 @@ export default function VacationPage() {
                    data-testid={`vacation-type-${String(type.id).toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '')}`}
                    variant={activeType === type.id ? "default" : "outline"}
                   onClick={() => {
-                    if (isReadOnly) {
-                      const RO_POSITIONS = ['Urlaub', 'Frei', 'Dienstreise'];
-                      if (RO_POSITIONS.includes(type.id)) setActiveType(type.id);
-                    } else {
+                    // Read-Only-User dürfen zusätzlich in den Löschen-Modus
+                    // wechseln, um eigene Anträge zurückzuziehen.
+                    if (!isReadOnly || RO_SELECTABLE_TYPES.includes(type.id)) {
                       setActiveType(type.id);
                     }
                   }}
-                  className={`gap-2 ${activeType === type.id ? 'border-transparent shadow-sm' : 'hover:bg-slate-50'} ${isReadOnly ? 'cursor-default opacity-100 hover:bg-transparent' : ''}`}
+                  className={`gap-2 ${activeType === type.id ? 'border-transparent shadow-sm' : 'hover:bg-slate-50'} ${isReadOnly && type.id !== 'DELETE' ? 'cursor-default opacity-100 hover:bg-transparent' : ''}`}
                   style={activeType === type.id ? { backgroundColor: type.bgColor, color: type.textColor, borderColor: 'transparent' } : {}}
-                  disabled={isReadOnly && !['Urlaub', 'Frei', 'Dienstreise'].includes(type.id)}
+                  disabled={isReadOnly && !RO_SELECTABLE_TYPES.includes(type.id)}
               >
                   {type.id === 'DELETE' ? <Eraser className="w-4 h-4" /> : <div className="w-3 h-3 rounded-full" style={{ backgroundColor: type.bgColor }} />}
                   {type.label}
