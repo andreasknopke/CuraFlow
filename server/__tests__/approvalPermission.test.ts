@@ -9,11 +9,16 @@ import { describe, it, expect } from 'vitest';
 import {
   approvalWriteRequiresPermission,
   APPROVAL_DECISION_STATUSES,
+  BOOKKEEPING_UPDATE_FIELDS,
 } from '../utils/approvalPermission.js';
 
 describe('approvalWriteRequiresPermission (pure module)', () => {
   it('exposes the decision statuses', () => {
     expect(APPROVAL_DECISION_STATUSES).toEqual(['approved', 'rejected']);
+  });
+
+  it('exposes the bookkeeping update fields', () => {
+    expect(BOOKKEEPING_UPDATE_FIELDS).toEqual(['user_viewed']);
   });
 
   describe('create', () => {
@@ -75,6 +80,38 @@ describe('approvalWriteRequiresPermission (pure module)', () => {
         data: { status: 'pending' },
         existingStatus: 'pending',
       })).toBe(false);
+    });
+
+    it('does not require permission when only marking an approved record as viewed', () => {
+      expect(approvalWriteRequiresPermission({
+        action: 'update',
+        data: { user_viewed: true },
+        existingStatus: 'approved',
+      })).toBe(false);
+    });
+
+    it('does not require permission when only marking a rejected record as viewed', () => {
+      expect(approvalWriteRequiresPermission({
+        action: 'update',
+        data: { user_viewed: false },
+        existingStatus: 'rejected',
+      })).toBe(false);
+    });
+
+    it('still requires permission when a bookkeeping update is bundled with other fields', () => {
+      expect(approvalWriteRequiresPermission({
+        action: 'update',
+        data: { user_viewed: true, reason: 'changed' },
+        existingStatus: 'approved',
+      })).toBe(true);
+    });
+
+    it('still requires permission for an empty update payload on a decided record', () => {
+      expect(approvalWriteRequiresPermission({
+        action: 'update',
+        data: {},
+        existingStatus: 'approved',
+      })).toBe(true);
     });
   });
 
