@@ -18,6 +18,7 @@ import { clearActiveDbToken } from '@/components/dbTokenStorage';
 import { hasPermission } from '@/lib/permissions';
 import type { PermissionKey } from '@/lib/permissions';
 import { useIdleTimeout } from '@/hooks/useIdleTimeout';
+import { resolveIdleMinutes } from '@/utils/autoLogout';
 
 // ─── Configuration ───────────────────────────────────────────────────────────
 
@@ -417,7 +418,7 @@ const JWTAuthProviderInner: React.FC<{ children: React.ReactNode }> = ({ childre
   useIdleTimeout(isAuthenticated, () => {
     void logout();
   }, {
-    minutes: typeof user?.auto_logout_minutes === 'number' ? user.auto_logout_minutes : null,
+    minutes: resolveIdleMinutes(user),
     disabledUntil: typeof user?.auto_logout_disabled_until === 'string' ? user.auto_logout_disabled_until : null,
   });
 

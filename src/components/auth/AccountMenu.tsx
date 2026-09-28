@@ -22,6 +22,11 @@ import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
 import { useToast } from "@/components/ui/use-toast";
 import { api } from "@/api/client";
 import { getBuildInfo } from '@/lib/buildInfo';
+import {
+  endOfTodayMysqlDateTime,
+  resolveAutoLogoutChoice,
+  setCachedAutoLogoutChoice,
+} from '@/utils/autoLogout';
 import { validatePasswordPolicy } from '@/utils/passwordPolicy';
 import TwoFactorSetupDialog from '@/components/auth/TwoFactorSetupDialog';
 import TrustedDevicesDialog from '@/components/auth/TrustedDevicesDialog';
@@ -55,13 +60,6 @@ interface PersonalData {
     part_time_model?: string | null;
   } | null;
   employee: Record<string, unknown> | null;
-}
-
-/** Format a Date as the MySQL DATETIME string the backend stores verbatim. */
-function toMysqlDateTime(date: Date): string {
-  const pad = (n: number): string => String(n).padStart(2, '0');
-  return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())} `
-    + `${pad(date.getHours())}:${pad(date.getMinutes())}:${pad(date.getSeconds())}`;
 }
 
 /** Human-readable German label for a contract_type enum value. */
@@ -263,16 +261,7 @@ export default function AccountMenu() {
   };
 
   const openAutoLogoutDialog = () => {
-    const disabledUntil = user?.auto_logout_disabled_until;
-    if (typeof disabledUntil === 'string' && disabledUntil !== '' && new Date(disabledUntil).getTime() > Date.now()) {
-      setAutoLogoutChoice('off');
-    } else if (user?.auto_logout_minutes === 30) {
-      setAutoLogoutChoice('30');
-    } else if (user?.auto_logout_minutes === 60) {
-      setAutoLogoutChoice('60');
-    } else {
-      setAutoLogoutChoice('15');
-    }
+    setAutoLogoutChoice(resolveAutoLogoutChoice(user));
     setIsAutoLogoutDialogOpen(true);
   };
 
@@ -280,12 +269,13 @@ export default function AccountMenu() {
     setIsSavingAutoLogout(true);
     try {
       if (autoLogoutChoice === 'off') {
-        const endOfToday = new Date();
-        endOfToday.setHours(23, 59, 59, 0);
-        await updateMe({ auto_logout_minutes: null, auto_logout_disabled_until: toMysqlDateTime(endOfToday) });
+        await updateMe({ auto_logout_minutes: null, auto_logout_disabled_until: endOfTodayMysqlDateTime() });
       } else {
         await updateMe({ auto_logout_minutes: Number(autoLogoutChoice), auto_logout_disabled_until: null });
       }
+      // Mirror the explicit choice locally: the server-side suspension expires at
+      // the end of the day, and without this the dialog would reset to 15 minutes.
+      setCachedAutoLogoutChoice(user?.id, autoLogoutChoice);
       toast({
         title: "Erfolg",
         description: "Automatisches Abmelden wurde aktualisiert"
