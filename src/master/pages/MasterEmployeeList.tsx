@@ -13,9 +13,10 @@ import { Button } from '@/components/ui/button';
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
 import { Command, CommandInput, CommandList, CommandEmpty, CommandGroup, CommandItem } from '@/components/ui/command';
 import { toast } from 'sonner';
+import { filterByCostCenters } from '@/master/utils/costCenterFilter';
 import {
   Users, Loader2, Building2, Search, ChevronRight, ArrowUpDown,
-  Clock, UserCheck, UserX, Plus, Upload, ArrowUpRight, Trash2, Eye, EyeOff, RefreshCw, Scale, Briefcase, Check, Database,
+  Clock, UserCheck, UserX, Plus, Upload, ArrowUpRight, Trash2, Eye, EyeOff, RefreshCw, Scale, Briefcase, Check, Database, Landmark,
 } from 'lucide-react';
 import type { CentralEmployee, StaffEntry, Tenant, PayscaleTariff } from '@/types/master';
 
@@ -23,6 +24,8 @@ type EnrichedCentralEmployee = CentralEmployee & {
   assignments?: { tenant_id: string | number; tenant_name?: string; tenant_doctor_id?: string | number; fte_share?: number }[];
   work_time_model_name?: string;
   name?: string;
+  cost_center?: string | null;
+  cost_center_name?: string | null;
 };
 
 type LegacyStaffItem = StaffEntry & { target_hours_per_week?: number | null };
@@ -38,6 +41,7 @@ export default function MasterEmployeeList() {
   const [sortDir, setSortDir] = useState('asc');
   const [showInactive, setShowInactive] = useState(false);
   const [selectedPositions, setSelectedPositions] = useState<string[]>([]);
+  const [selectedCostCenters, setSelectedCostCenters] = useState<string[]>([]);
   const [tariffDialogOpen, setTariffDialogOpen] = useState(false);
   const [selectedTariffId, setSelectedTariffId] = useState('');
   const [dumpLoading, setDumpLoading] = useState(false);
@@ -107,6 +111,22 @@ export default function MasterEmployeeList() {
     return Array.from(posSet).sort();
   }, [centralEmployees]);
 
+  // Alle verfügbaren Kostenstellen aus den zentralen Mitarbeitern extrahieren
+  const allCostCenters = useMemo(() => {
+    const ccSet = new Set<string>();
+    const labelMap = new Map<string, string>();
+    centralEmployees.forEach(e => {
+      if (e.cost_center && e.cost_center.trim()) {
+        const code = e.cost_center.trim();
+        ccSet.add(code);
+        if (e.cost_center_name && !labelMap.has(code)) {
+          labelMap.set(code, e.cost_center_name);
+        }
+      }
+    });
+    return { codes: Array.from(ccSet).sort(), labels: labelMap };
+  }, [centralEmployees]);
+
   // Sortier-Helfer
   const toggleSort = (field: string) => {
     if (sortField === field) {
@@ -167,6 +187,9 @@ export default function MasterEmployeeList() {
       );
     }
 
+    // Kostenstellen-Filter
+    list = filterByCostCenters(list, selectedCostCenters);
+
     // Sortierung
     const cmp = (a: EnrichedCentralEmployee, b: EnrichedCentralEmployee) => {
       let va, vb;
@@ -194,7 +217,7 @@ export default function MasterEmployeeList() {
       return sortDir === 'asc' ? r : -r;
     };
     return [...list].sort(cmp);
-  }, [centralEmployees, showInactive, selectedTenant, searchQuery, selectedPositions, sortField, sortDir]);
+  }, [centralEmployees, showInactive, selectedTenant, searchQuery, selectedPositions, selectedCostCenters, sortField, sortDir]);
 
   // Gefilterte + sortierte Legacy-Mitarbeiter
   const filteredLegacy = useMemo(() => {
@@ -546,6 +569,59 @@ export default function MasterEmployeeList() {
                             {isSelected && <Check className="w-3 h-3 text-white" />}
                           </div>
                           <span>{pos}</span>
+                        </CommandItem>
+                      );
+                    })}
+                  </CommandGroup>
+                </CommandList>
+              </Command>
+            </PopoverContent>
+          </Popover>
+        )}
+
+        {viewMode === 'central' && allCostCenters.codes.length > 0 && (
+          <Popover>
+            <PopoverTrigger asChild>
+              <Button variant="outline" size="sm" className="text-xs font-normal">
+                <Landmark className="w-3.5 h-3.5 mr-1.5 text-slate-400" />
+                {selectedCostCenters.length === 0
+                  ? 'Alle Kostenstellen'
+                  : `${selectedCostCenters.length} Kostenstelle${selectedCostCenters.length > 1 ? 'n' : ''}`
+                }
+                {selectedCostCenters.length > 0 && (
+                  <span className="ml-1.5 rounded-full bg-indigo-100 text-indigo-700 px-1.5 py-0.5 text-[10px] font-semibold">
+                    {selectedCostCenters.length}
+                  </span>
+                )}
+              </Button>
+            </PopoverTrigger>
+            <PopoverContent className="w-64 p-0" align="start">
+              <Command>
+                <CommandInput placeholder="Kostenstelle suchen…" />
+                <CommandList>
+                  <CommandEmpty>Keine Kostenstellen gefunden</CommandEmpty>
+                  <CommandGroup>
+                    {allCostCenters.codes.map((code) => {
+                      const isSelected = selectedCostCenters.includes(code);
+                      const name = allCostCenters.labels.get(code);
+                      return (
+                        <CommandItem
+                          key={code}
+                          value={`${code} ${name ?? ''}`}
+                          onSelect={() => {
+                            setSelectedCostCenters(prev =>
+                              prev.includes(code)
+                                ? prev.filter(c => c !== code)
+                                : [...prev, code]
+                            );
+                          }}
+                        >
+                          <div className={`w-4 h-4 rounded border flex items-center justify-center mr-2 transition-colors ${
+                            isSelected ? 'bg-indigo-600 border-indigo-600' : 'border-slate-300'
+                          }`}>
+                            {isSelected && <Check className="w-3 h-3 text-white" />}
+                          </div>
+                          <span>{code}{name ? ` — ${name}` : ''}</span>
                         </CommandItem>
                       );
                     })}

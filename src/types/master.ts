@@ -33,6 +33,8 @@ export interface CentralEmployee {
   address?: string | null;
   contract_type?: string | null;
   position?: string | null;
+  cost_center?: string | null;
+  cost_center_name?: string | null;
   contract_start?: string | null;
   contract_end?: string | null;
   probation_end?: string | null;
