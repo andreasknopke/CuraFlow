@@ -22,7 +22,7 @@ import { clampRangeToContract, getTrainingContractInfo, isDateWithinContract } f
 import { resolveWishDefaultPosition } from '@/components/wishlist/wishPreferences';
 import { useAllDoctorQualifications, useAllWorkplaceQualifications } from '@/hooks/useQualifications';
 import { filterQualifiedWishServiceTypes } from '@/components/wishlist/wishQualificationFilter';
-import { buildSubmissionDiff, getNoServiceWishStatus, getServiceWishStatus, parseApprovalRules } from '@/components/wishlist/wishSubmission';
+import { buildSubmissionDiff, getNoServiceWishStatus, getServiceWishStatus, parseApprovalRules, resolveDefaultTimeWindow, resolveRequestedTimeWindow } from '@/components/wishlist/wishSubmission';
 
 const getDateRangeDays = (startDate, endDate) => {
     if (!startDate || !endDate) return [];
@@ -687,13 +687,27 @@ export default function WishListPage() {
   const autoCreateShiftOnApproval = approvalRules?.auto_create_shift_on_approval === true;
 
   // Auswählbare Dienste im Dialog (lokale + Verbund-Dienste mit Label).
+  // default_start_time/end_time tragen das Standard-Arbeitszeitfenster des
+  // zugehörigen Arbeitsplatzes für die Vorbelegung im Wunschdialog.
   const dialogPositionOptions = React.useMemo(() => {
       const keys = viewMode === 'month' ? allServiceTypes : serviceTypes;
-      return keys.map(key => ({
-          value: key,
-          label: isCrossTenantTab(key) ? crossTenantTabLabel(key) : key,
-      }));
-  }, [viewMode, allServiceTypes, serviceTypes, crossTenantTabLabel]);
+      const localByName = new Map(workplaces.map(w => [w.name, w]));
+      const crossTenantById = new Map(crossTenantServiceWorkplaces.map(w => [String(w.id), w]));
+      return keys.map(key => {
+          const workplace = isCrossTenantTab(key)
+              ? crossTenantById.get(key.slice(3))
+              : localByName.get(key);
+          return {
+              value: key,
+              label: isCrossTenantTab(key) ? crossTenantTabLabel(key) : key,
+              default_start_time: workplace?.start_time || null,
+              default_end_time: workplace?.end_time || null,
+          };
+      });
+  }, [viewMode, allServiceTypes, serviceTypes, crossTenantTabLabel, workplaces, crossTenantServiceWorkplaces]);
+
+  const defaultWindowForPosition = (position) =>
+      resolveDefaultTimeWindow(position ? [position] : [], dialogPositionOptions);
 
     const handleDateClick = (date, doctorIdOverride = null, dragDateKeys = null) => {
         const targetDoctorId = doctorIdOverride || selectedDoctorId;
@@ -772,7 +786,7 @@ export default function WishListPage() {
   };
 
   // Helper: Create shift from approved wish
-  const createShiftFromWish = async (doctorId, date, position) => {
+  const createShiftFromWish = async (doctorId, date, position, timeWindow = null) => {
       // Check if shift already exists
       const existing = await db.ShiftEntry.filter({ 
           date: date, 
@@ -785,7 +799,8 @@ export default function WishListPage() {
           date: date,
           doctor_id: doctorId,
           position: position,
-          note: 'Aus genehmigtem Wunsch'
+          note: 'Aus genehmigtem Wunsch',
+          ...(timeWindow ? { start_time: timeWindow.start, end_time: timeWindow.end } : {}),
       });
       queryClient.invalidateQueries({ queryKey: ['shifts'] });
   };
@@ -976,6 +991,13 @@ export default function WishListPage() {
               : (t.type === 'no_service'
                   ? getNoServiceWishStatus(approvalRules, isAdmin)
                   : getServiceWishStatus(t.position || '', approvalRules, isAdmin));
+          // NULL = Standard-Zeitfenster des Dienstes verwenden.
+          const requestedWindow = t.type === 'service'
+              ? resolveRequestedTimeWindow(
+                  { start: dataToSave.requested_time_window_start, end: dataToSave.requested_time_window_end },
+                  defaultWindowForPosition(t.position),
+              )
+              : null;
           await db.WishRequest.create({
               doctor_id: dialogDoctorId,
               date: t.date,
@@ -985,10 +1007,12 @@ export default function WishListPage() {
               priority: dataToSave.priority || 'medium',
               reason: dataToSave.reason || '',
               admin_comment: isAdmin ? (dataToSave.admin_comment || '') : '',
+              requested_time_window_start: requestedWindow?.start ?? null,
+              requested_time_window_end: requestedWindow?.end ?? null,
               user_viewed: false,
           });
           if (status === 'approved' && autoCreateShiftOnApproval && t.type === 'service') {
-              await createShiftFromWish(dialogDoctorId, t.date, t.position);
+              await createShiftFromWish(dialogDoctorId, t.date, t.position, requestedWindow);
           }
       }
 
@@ -996,6 +1020,12 @@ export default function WishListPage() {
           const existing = allWishes.find(w => w.id === u.id);
           const prevStatus = existing?.status || 'pending';
           const nextStatus = isAdmin ? (dataToSave.status || prevStatus) : prevStatus;
+          const requestedWindow = u.type === 'service'
+              ? resolveRequestedTimeWindow(
+                  { start: dataToSave.requested_time_window_start, end: dataToSave.requested_time_window_end },
+                  defaultWindowForPosition(u.position),
+              )
+              : null;
           await db.WishRequest.update(u.id, {
               doctor_id: dialogDoctorId,
               date: u.date,
@@ -1005,10 +1035,12 @@ export default function WishListPage() {
               priority: dataToSave.priority || 'medium',
               reason: dataToSave.reason || '',
               admin_comment: isAdmin ? (dataToSave.admin_comment || '') : (existing?.admin_comment || ''),
+              requested_time_window_start: requestedWindow?.start ?? null,
+              requested_time_window_end: requestedWindow?.end ?? null,
               user_viewed: false,
           });
           if (prevStatus !== 'approved' && nextStatus === 'approved' && autoCreateShiftOnApproval && u.type === 'service') {
-              await createShiftFromWish(dialogDoctorId, u.date, u.position);
+              await createShiftFromWish(dialogDoctorId, u.date, u.position, requestedWindow);
           }
       }
 

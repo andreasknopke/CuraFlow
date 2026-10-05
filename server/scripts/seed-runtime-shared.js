@@ -149,6 +149,8 @@ export async function ensureTenantBaseTables(tenantPool) {
       user_viewed TINYINT(1) DEFAULT 0,
       range_start DATE DEFAULT NULL,
       range_end DATE DEFAULT NULL,
+      requested_time_window_start TIME DEFAULT NULL,
+      requested_time_window_end TIME DEFAULT NULL,
       approved_by VARCHAR(255) DEFAULT NULL,
       approved_date DATETIME DEFAULT NULL,
       created_date DATETIME(3) DEFAULT CURRENT_TIMESTAMP(3),
@@ -383,6 +385,8 @@ export async function ensureTenantBaseTables(tenantPool) {
     ['user_viewed', 'TINYINT(1) DEFAULT 0'],
     ['range_start', 'DATE DEFAULT NULL'],
     ['range_end', 'DATE DEFAULT NULL'],
+    ['requested_time_window_start', 'TIME DEFAULT NULL'],
+    ['requested_time_window_end', 'TIME DEFAULT NULL'],
     ['approved_by', 'VARCHAR(255) DEFAULT NULL'],
     ['approved_date', 'DATETIME DEFAULT NULL'],
   ]);

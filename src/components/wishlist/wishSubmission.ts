@@ -9,7 +9,63 @@ export interface WishPositionOption {
   value: string;
   /** Display label (already stripped of the "Dienst " prefix for ct: tabs). */
   label: string;
+  /** Standard time window of the underlying workplace (HH:MM), if known. */
+  default_start_time?: string | null;
+  default_end_time?: string | null;
 }
+
+/** Time-of-day window (HH:MM). */
+export interface WishTimeWindow {
+  start: string;
+  end: string;
+}
+
+/**
+ * Normalize a TIME value to `HH:MM`. Accepts `HH:MM` and `HH:MM:SS`.
+ * Returns '' for missing/invalid input.
+ */
+export const normalizeTimeValue = (value?: string | null): string => {
+  if (!value) return '';
+  const match = /^(\d{1,2}):(\d{2})/.exec(String(value));
+  if (!match) return '';
+  return `${match[1].padStart(2, '0')}:${match[2]}`;
+};
+
+/**
+ * Standard time window of the first selected position that carries one.
+ * Used to prefill the dialog and to detect "unchanged = use standard".
+ */
+export const resolveDefaultTimeWindow = (
+  selectedPositions: string[],
+  options: WishPositionOption[],
+): WishTimeWindow | undefined => {
+  const byValue = new Map(options.map((option) => [option.value, option]));
+  for (const value of selectedPositions) {
+    const option = byValue.get(value);
+    const start = normalizeTimeValue(option?.default_start_time);
+    const end = normalizeTimeValue(option?.default_end_time);
+    if (start && end) return { start, end };
+  }
+  return undefined;
+};
+
+/**
+ * Requested time window to persist, or null when it must not be stored.
+ * Returns null when the window is incomplete or identical to the standard
+ * window — NULL in the DB means "use the workplace's standard time window".
+ */
+export const resolveRequestedTimeWindow = (
+  requested: { start?: string | null; end?: string | null } | undefined,
+  fallback: WishTimeWindow | undefined,
+): WishTimeWindow | null => {
+  const start = normalizeTimeValue(requested?.start);
+  const end = normalizeTimeValue(requested?.end);
+  if (!start || !end) return null;
+  const fallbackStart = normalizeTimeValue(fallback?.start);
+  const fallbackEnd = normalizeTimeValue(fallback?.end);
+  if (start === fallbackStart && end === fallbackEnd) return null;
+  return { start, end };
+};
 
 export interface WishApprovalRules {
   service_requires_approval?: boolean;

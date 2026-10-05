@@ -53,5 +53,11 @@ describe('ensureTenantBaseTables', () => {
     expect(wishPatches).toContain(
       "ALTER TABLE `WishRequest` ADD COLUMN `approved_date` DATETIME DEFAULT NULL"
     );
+    expect(wishPatches).toContain(
+      "ALTER TABLE `WishRequest` ADD COLUMN `requested_time_window_start` TIME DEFAULT NULL"
+    );
+    expect(wishPatches).toContain(
+      "ALTER TABLE `WishRequest` ADD COLUMN `requested_time_window_end` TIME DEFAULT NULL"
+    );
   });
 });

@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
 import { Label } from "@/components/ui/label";
@@ -14,6 +14,7 @@ import { useQuery } from "@tanstack/react-query";
 import { db } from "@/api/client";
 import { clampRangeToContract, isDateWithinContract } from '@/components/training/trainingContractUtils';
 import type { WishPositionOption } from '@/components/wishlist/wishSubmission';
+import { normalizeTimeValue, resolveDefaultTimeWindow } from '@/components/wishlist/wishSubmission';
 import type { SystemSetting } from '@/types';
 
 interface WishFormData {
@@ -26,6 +27,8 @@ interface WishFormData {
     range_enabled: boolean;
     range_start: string;
     range_end: string;
+    requested_time_window_start?: string;
+    requested_time_window_end?: string;
 }
 
 interface WishEntry {
@@ -39,6 +42,8 @@ interface WishEntry {
     admin_comment?: string;
     range_start?: string;
     range_end?: string;
+    requested_time_window_start?: string | null;
+    requested_time_window_end?: string | null;
 }
 
 interface ContractInfo {
@@ -92,7 +97,9 @@ export default function WishRequestDialog({
         admin_comment: '',
         range_enabled: false,
         range_start: '',
-        range_end: ''
+        range_end: '',
+        requested_time_window_start: '',
+        requested_time_window_end: '',
     });
 
     const { data: settings = [] } = useQuery({
@@ -126,37 +133,51 @@ export default function WishRequestDialog({
     })();
 
     useEffect(() => {
-        if (isOpen) {
-            if (wish) {
-                setFormData({
-                    type: wish.type || 'service',
-                    positions: wish.type === 'service'
-                        ? (initialDraft?.positions?.length ? initialDraft.positions : (wish.position ? [wish.position] : (activePosition ? [activePosition] : [])))
-                        : [],
-                    priority: wish.priority || 'medium',
-                    reason: wish.reason || '',
-                    status: wish.status || 'pending',
-                    admin_comment: wish.admin_comment || '',
-                    range_enabled: initialDraft?.range_enabled ?? !!(wish.range_start || wish.range_end),
-                    range_start: initialDraft?.range_start || wish.range_start || wish.date || '',
-                    range_end: initialDraft?.range_end || wish.range_end || wish.date || ''
-                });
-            } else {
-                const dateStr = date ? format(date, 'yyyy-MM-dd') : '';
-                setFormData({
-                    type: initialDraft?.type || 'service',
-                    positions: initialDraft?.positions?.length ? initialDraft.positions : (activePosition ? [activePosition] : []),
-                    priority: initialDraft?.priority || 'medium',
-                    reason: initialDraft?.reason || '',
-                    status: initialDraft?.status || 'pending',
-                    admin_comment: initialDraft?.admin_comment || '',
-                    range_enabled: initialDraft?.range_enabled || false,
-                    range_start: initialDraft?.range_start || dateStr,
-                    range_end: initialDraft?.range_end || dateStr
-                });
-            }
+        if (!isOpen) return;
+
+        const wishPositions = wish?.type === 'service'
+            ? (initialDraft?.positions?.length ? initialDraft.positions : (wish.position ? [wish.position] : (activePosition ? [activePosition] : [])))
+            : [];
+        const draftPositions = initialDraft?.positions?.length ? initialDraft.positions : (activePosition ? [activePosition] : []);
+        const initialDefault = resolveDefaultTimeWindow(wish ? wishPositions : draftPositions, positions);
+
+        if (wish) {
+            setFormData({
+                type: wish.type || 'service',
+                positions: wishPositions,
+                priority: wish.priority || 'medium',
+                reason: wish.reason || '',
+                status: wish.status || 'pending',
+                admin_comment: wish.admin_comment || '',
+                range_enabled: initialDraft?.range_enabled ?? !!(wish.range_start || wish.range_end),
+                range_start: initialDraft?.range_start || wish.range_start || wish.date || '',
+                range_end: initialDraft?.range_end || wish.range_end || wish.date || '',
+                requested_time_window_start: normalizeTimeValue(wish.requested_time_window_start) || initialDefault?.start || '',
+                requested_time_window_end: normalizeTimeValue(wish.requested_time_window_end) || initialDefault?.end || ''
+            });
+        } else {
+            const dateStr = date ? format(date, 'yyyy-MM-dd') : '';
+            setFormData({
+                type: initialDraft?.type || 'service',
+                positions: draftPositions,
+                priority: initialDraft?.priority || 'medium',
+                reason: initialDraft?.reason || '',
+                status: initialDraft?.status || 'pending',
+                admin_comment: initialDraft?.admin_comment || '',
+                range_enabled: initialDraft?.range_enabled || false,
+                range_start: initialDraft?.range_start || dateStr,
+                range_end: initialDraft?.range_end || dateStr,
+                requested_time_window_start: initialDefault?.start || '',
+                requested_time_window_end: initialDefault?.end || ''
+            });
         }
-    }, [isOpen, wish, activePosition, initialDraft, date]);
+    }, [isOpen, wish, activePosition, initialDraft, date, positions]);
+
+    // Standard-Arbeitszeitfenster des aktuell gewählten Dienstes (für Hinweis).
+    const defaultTimeWindow = useMemo(
+        () => resolveDefaultTimeWindow(formData.positions, positions),
+        [formData.positions, positions]
+    );
 
     useEffect(() => {
         if (!isOpen) return;
@@ -205,6 +226,11 @@ export default function WishRequestDialog({
         if (!formData.range_enabled) {
             dataToSave.range_start = '';
             dataToSave.range_end = '';
+        }
+
+        if (formData.type !== 'service') {
+            dataToSave.requested_time_window_start = '';
+            dataToSave.requested_time_window_end = '';
         }
 
         onSave(dataToSave);
@@ -372,6 +398,46 @@ export default function WishRequestDialog({
                                     {formData.positions.length} {formData.positions.length === 1 ? 'Dienst' : 'Dienste'} × {rangeDayCount} {rangeDayCount === 1 ? 'Tag' : 'Tage'} = {formData.positions.length * rangeDayCount} Einträge
                                 </p>
                             )}
+                        </div>
+                    )}
+
+                    {formData.type === 'service' && (
+                        <div className="space-y-3 border rounded-lg p-3 bg-slate-50 min-w-0">
+                            <div className="flex items-center justify-between gap-3">
+                                <Label className="cursor-default">Gewünschtes Zeitfenster (optional)</Label>
+                                {defaultTimeWindow && (
+                                    <span className="text-xs text-slate-500">Standard: {defaultTimeWindow.start}–{defaultTimeWindow.end}</span>
+                                )}
+                            </div>
+                            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                                <div className="space-y-1">
+                                    <Label htmlFor="wish-time-window-start" className="text-xs text-slate-500">Von</Label>
+                                    <Input
+                                        id="wish-time-window-start"
+                                        data-testid="wish-time-window-start"
+                                        type="time"
+                                        value={formData.requested_time_window_start || ''}
+                                        onChange={(e) => { setFormData({ ...formData, requested_time_window_start: e.target.value }); }}
+                                        disabled={(isReadOnly && !isAdmin) || isBlockedByDeadline || isBlockedByContract}
+                                        className="bg-white"
+                                    />
+                                </div>
+                                <div className="space-y-1">
+                                    <Label htmlFor="wish-time-window-end" className="text-xs text-slate-500">Bis</Label>
+                                    <Input
+                                        id="wish-time-window-end"
+                                        data-testid="wish-time-window-end"
+                                        type="time"
+                                        value={formData.requested_time_window_end || ''}
+                                        onChange={(e) => { setFormData({ ...formData, requested_time_window_end: e.target.value }); }}
+                                        disabled={(isReadOnly && !isAdmin) || isBlockedByDeadline || isBlockedByContract}
+                                        className="bg-white"
+                                    />
+                                </div>
+                            </div>
+                            <p className="text-[11px] text-slate-500">
+                                Leer lassen bzw. unverändert = Standard-Arbeitszeit des Dienstes verwenden. Die Abweichung wird dem Planer angezeigt.
+                            </p>
                         </div>
                     )}
 
