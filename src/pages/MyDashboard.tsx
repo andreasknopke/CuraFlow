@@ -16,6 +16,7 @@ import { Switch } from "@/components/ui/switch";
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { useToast } from "@/components/ui/use-toast";
 import { getWishStartDate, getWishEndDate, hasWishRange } from '@/utils/wishRange';
+import { describeRequestedWindow, normalizeTimeValue } from '@/components/wishlist/wishSubmission';
 import { isAlphabeticalDoctorSortingEnabled, sortDoctorsAlphabetically } from '@/utils/doctorSorting';
 import { groupWishesByDoctor } from '@/utils/wishGrouping';
 import { HolidayCalculator } from '@/components/schedule/holidayUtils';
@@ -66,7 +67,7 @@ const expandWishDates = (wish) => {
 };
 
 // Admin Tasks Component with "show more" functionality
-function AdminTasksSection({ allPendingWishes, isLoadingPending, doctors, handleQuickDecision, handleBulkDecision, silentDeleteWishMutation, isUpdating }) {
+function AdminTasksSection({ allPendingWishes, isLoadingPending, doctors, handleQuickDecision, handleBulkDecision, silentDeleteWishMutation, isUpdating, standardWindowByPosition }) {
     const [showAll, setShowAll] = useState(false);
     const MAX_VISIBLE = 6;
     const MAX_WISHES_VISIBLE = 3;
@@ -214,6 +215,27 @@ function AdminTasksSection({ allPendingWishes, isLoadingPending, doctors, handle
                                                                         <span className={wish.type === 'service' ? "text-green-600" : "text-red-600"}>
                                                                             {wish.type === 'service' ? (wish.position ? `Dienst: ${wish.position}` : 'Dienstwunsch') : 'Kein Dienst'}
                                                                         </span>
+                                                                        {(() => {
+                                                                            const windowDisplay = wish.type === 'service'
+                                                                                ? describeRequestedWindow(
+                                                                                    { start: wish.requested_time_window_start, end: wish.requested_time_window_end },
+                                                                                    wish.position ? standardWindowByPosition?.get(wish.position) : null,
+                                                                                )
+                                                                                : null;
+                                                                            if (!windowDisplay) return null;
+                                                                            return (
+                                                                                <Badge
+                                                                                    variant="outline"
+                                                                                    className="ml-2 bg-cyan-50 text-cyan-700 border-cyan-200"
+                                                                                    title={windowDisplay.standard
+                                                                                        ? `Gewünschtes Zeitfenster: ${windowDisplay.window} (Standard: ${windowDisplay.standard})`
+                                                                                        : `Gewünschtes Zeitfenster: ${windowDisplay.window}`}
+                                                                                    data-testid={`admin-task-time-window-${wish.id}`}
+                                                                                >
+                                                                                    ⏰ {windowDisplay.window}{windowDisplay.standard ? ` statt ${windowDisplay.standard}` : ''}
+                                                                                </Badge>
+                                                                            );
+                                                                        })()}
                                                                         {wish.priority === 'high' && (
                                                                             <Badge variant="outline" className="ml-2 bg-red-50 text-red-700 border-red-200">Hohe Prio</Badge>
                                                                         )}
@@ -578,6 +600,32 @@ export default function MyDashboardPage() {
         return names.length > 0 ? names : ['Dienst Vordergrund', 'Dienst Hintergrund', 'Spätdienst'];
     }, [dashboardWorkplaces]);
 
+    // Timeslots define a service's standard working-time window. Used to show
+    // the deviation on the admin dashboard ("08:00–16:00 statt 07:00–15:00").
+    const { data: dashboardTimeslots = [] } = useQuery({
+        queryKey: ['workplaceTimeslots'],
+        queryFn: () => db.WorkplaceTimeslot.list(),
+        staleTime: 1000 * 60 * 5
+    });
+
+    const standardWindowByPosition = React.useMemo(() => {
+        const firstSlotByWorkplaceId = new Map();
+        for (const ts of dashboardTimeslots) {
+            const current = firstSlotByWorkplaceId.get(ts.workplace_id);
+            if (!current || (ts.order || 0) < (current.order || 0)) {
+                firstSlotByWorkplaceId.set(ts.workplace_id, ts);
+            }
+        }
+        const map = new Map();
+        for (const w of dashboardWorkplaces) {
+            const slot = firstSlotByWorkplaceId.get(w.id);
+            if (slot?.start_time && slot?.end_time) {
+                map.set(w.name, { start: slot.start_time, end: slot.end_time });
+            }
+        }
+        return map;
+    }, [dashboardWorkplaces, dashboardTimeslots]);
+
     // User: Fetch Shift Notifications
     const { data: notifications = [], isLoading: isLoadingNotifications } = useQuery({
         queryKey: ['shiftNotifications', selectedDoctorId],
@@ -677,11 +725,20 @@ export default function MyDashboardPage() {
         const conflict = existingShifts.find(s => s.position === wish.position);
         if (conflict) return; // Already exists
 
+        // Übernahme des gewünschten Zeitfensters (nur gesetzt, wenn es vom
+        // Standard abweicht). Ohne Wunsch-Zeit bleibt die Standardzeit.
+        const requestedStart = normalizeTimeValue(wish.requested_time_window_start);
+        const requestedEnd = normalizeTimeValue(wish.requested_time_window_end);
+        const requestedTime = requestedStart && requestedEnd
+            ? { start_time: requestedStart, end_time: requestedEnd }
+            : {};
+
         await db.ShiftEntry.create({
             date: dateStr,
             position: wish.position,
             doctor_id: wish.doctor_id,
-            note: 'Durch Wunschgenehmigung erstellt'
+            note: 'Durch Wunschgenehmigung erstellt',
+            ...requestedTime,
         });
 
         // 2. Check for Auto-Off
@@ -923,6 +980,7 @@ export default function MyDashboardPage() {
                     handleBulkDecision={handleBulkDecision}
                     silentDeleteWishMutation={silentDeleteWishMutation}
                     isUpdating={updateWishMutation.isPending || deleteWishMutation.isPending || silentDeleteWishMutation.isPending}
+                    standardWindowByPosition={standardWindowByPosition}
                 />
             )}
 

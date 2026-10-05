@@ -98,6 +98,32 @@ export const resolveRequestedTimeWindow = (
   return { start, end };
 };
 
+/** A requested time window formatted for display, with the standard window when it differs. */
+export interface WishRequestedWindowDisplay {
+  /** Requested window, e.g. "08:00–16:00". */
+  window: string;
+  /** Standard window when known and different from the requested one. */
+  standard: string | null;
+}
+
+/**
+ * Display info for a wish's requested time window. Returns null when the wish
+ * has no (complete) requested window. `standard` is only filled when it is
+ * known and differs from the requested window.
+ */
+export const describeRequestedWindow = (
+  requested: { start?: string | null; end?: string | null } | undefined,
+  standard?: { start?: string | null; end?: string | null } | null,
+): WishRequestedWindowDisplay | null => {
+  const start = normalizeTimeValue(requested?.start);
+  const end = normalizeTimeValue(requested?.end);
+  if (!start || !end) return null;
+  const stdStart = normalizeTimeValue(standard?.start);
+  const stdEnd = normalizeTimeValue(standard?.end);
+  const differs = !!stdStart && !!stdEnd && (stdStart !== start || stdEnd !== end);
+  return { window: `${start}–${end}`, standard: differs ? `${stdStart}–${stdEnd}` : null };
+};
+
 export interface WishApprovalRules {
   service_requires_approval?: boolean;
   no_service_requires_approval?: boolean;

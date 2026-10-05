@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import {
   buildSubmissionDiff,
+  describeRequestedWindow,
   describeServiceWindows,
   formatServiceWindows,
   getNoServiceWishStatus,
@@ -248,6 +249,33 @@ describe('formatServiceWindows / describeServiceWindows', () => {
 
   it('includes the labels in the description', () => {
     expect(describeServiceWindows(windows)).toBe('Früh 07:00–15:00 · Spät 13:00–21:00');
+  });
+});
+
+describe('describeRequestedWindow', () => {
+  it('returns null when the requested window is incomplete', () => {
+    expect(describeRequestedWindow({ start: '08:00', end: '' })).toBeNull();
+    expect(describeRequestedWindow({ start: '', end: '' })).toBeNull();
+    expect(describeRequestedWindow(undefined)).toBeNull();
+  });
+
+  it('returns the window without a standard when none is known', () => {
+    expect(describeRequestedWindow({ start: '08:00:00', end: '16:00:00' })).toEqual({
+      window: '08:00–16:00',
+      standard: null,
+    });
+  });
+
+  it('includes the standard when it differs', () => {
+    expect(
+      describeRequestedWindow({ start: '08:00', end: '16:00' }, { start: '07:00', end: '15:00' }),
+    ).toEqual({ window: '08:00–16:00', standard: '07:00–15:00' });
+  });
+
+  it('omits the standard when it is identical', () => {
+    expect(
+      describeRequestedWindow({ start: '07:00', end: '15:00' }, { start: '07:00:00', end: '15:00:00' }),
+    ).toEqual({ window: '07:00–15:00', standard: null });
   });
 });
 
