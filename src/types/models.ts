@@ -103,6 +103,9 @@ export interface WishRequest extends Auditable {
   admin_comment?: string | null;
   range_start?: string | null;
   range_end?: string | null;
+  /** Optional custom time window requested by the employee (HH:MM:SS). NULL = standard. */
+  requested_time_window_start?: string | null;
+  requested_time_window_end?: string | null;
   user_viewed: boolean;
 }
 

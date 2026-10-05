@@ -3,9 +3,13 @@ import {
   buildSubmissionDiff,
   getNoServiceWishStatus,
   getServiceWishStatus,
+  normalizeTimeValue,
   parseApprovalRules,
+  resolveDefaultTimeWindow,
+  resolveRequestedTimeWindow,
   type ExistingWishLike,
   type WishApprovalRules,
+  type WishPositionOption,
 } from '@/components/wishlist/wishSubmission';
 
 const makeWish = (id: string, date: string, type: string, position?: string | null): ExistingWishLike => ({
@@ -193,5 +197,66 @@ describe('buildSubmissionDiff', () => {
 
     expect(diff.update.map((u) => u.id)).toEqual(['w1']);
     expect(diff.delete).toEqual([]);
+  });
+});
+
+describe('normalizeTimeValue', () => {
+  it('accepts HH:MM and HH:MM:SS and pads the hour', () => {
+    expect(normalizeTimeValue('08:00')).toBe('08:00');
+    expect(normalizeTimeValue('8:00')).toBe('08:00');
+    expect(normalizeTimeValue('08:00:00')).toBe('08:00');
+  });
+
+  it('returns an empty string for missing or invalid input', () => {
+    expect(normalizeTimeValue(undefined)).toBe('');
+    expect(normalizeTimeValue(null)).toBe('');
+    expect(normalizeTimeValue('')).toBe('');
+    expect(normalizeTimeValue('not-a-time')).toBe('');
+  });
+});
+
+describe('resolveDefaultTimeWindow', () => {
+  const options: WishPositionOption[] = [
+    { value: 'CT', label: 'CT', default_start_time: '07:00:00', default_end_time: '15:00:00' },
+    { value: 'MRT', label: 'MRT', default_start_time: null, default_end_time: null },
+  ];
+
+  it('returns the standard window of the first selected position that has one', () => {
+    expect(resolveDefaultTimeWindow(['MRT', 'CT'], options)).toEqual({ start: '07:00', end: '15:00' });
+  });
+
+  it('returns undefined when no selected position carries a window', () => {
+    expect(resolveDefaultTimeWindow(['MRT'], options)).toBeUndefined();
+    expect(resolveDefaultTimeWindow([], options)).toBeUndefined();
+    expect(resolveDefaultTimeWindow(['unknown'], options)).toBeUndefined();
+  });
+});
+
+describe('resolveRequestedTimeWindow', () => {
+  const fallback = { start: '07:00', end: '15:00' };
+
+  it('returns the window when it differs from the standard', () => {
+    expect(resolveRequestedTimeWindow({ start: '08:00', end: '16:00' }, fallback)).toEqual({
+      start: '08:00',
+      end: '16:00',
+    });
+  });
+
+  it('returns null when the window equals the standard (NULL = standard)', () => {
+    expect(resolveRequestedTimeWindow({ start: '07:00', end: '15:00' }, fallback)).toBeNull();
+    expect(resolveRequestedTimeWindow({ start: '07:00:00', end: '15:00:00' }, fallback)).toBeNull();
+  });
+
+  it('returns null when the window is incomplete', () => {
+    expect(resolveRequestedTimeWindow({ start: '08:00', end: '' }, fallback)).toBeNull();
+    expect(resolveRequestedTimeWindow({ start: '', end: '' }, fallback)).toBeNull();
+    expect(resolveRequestedTimeWindow(undefined, fallback)).toBeNull();
+  });
+
+  it('returns the window when no standard is known', () => {
+    expect(resolveRequestedTimeWindow({ start: '08:00', end: '16:00' }, undefined)).toEqual({
+      start: '08:00',
+      end: '16:00',
+    });
   });
 });

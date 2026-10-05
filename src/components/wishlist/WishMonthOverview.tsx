@@ -9,6 +9,7 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from "
 import { api } from "@/api/client";
 import { isWishOnDate } from '@/utils/wishRange';
 import { resolveWishForCell } from '@/components/wishlist/wishCellResolution';
+import { normalizeTimeValue } from '@/components/wishlist/wishSubmission';
 import { isDateWithinContract } from '@/components/training/trainingContractUtils';
 import type { ContractInfo } from '@/components/training/trainingContractUtils';
 import type { Doctor, WishRequest, ShiftEntry } from '@/types';
@@ -266,6 +267,12 @@ export default function WishMonthOverview({
             borderColor = 'border-amber-400 border-dashed border-2';
         }
 
+        const customWindow = wish.type === 'service'
+            && !!normalizeTimeValue(wish.requested_time_window_start)
+            && !!normalizeTimeValue(wish.requested_time_window_end)
+            ? `${normalizeTimeValue(wish.requested_time_window_start)}–${normalizeTimeValue(wish.requested_time_window_end)}`
+            : null;
+
         return (
             <TooltipProvider>
                 <Tooltip delayDuration={0}>
@@ -278,6 +285,9 @@ export default function WishMonthOverview({
                             {wish.status === 'pending' && (
                                 <div className="absolute top-0.5 right-0.5 w-1.5 h-1.5 bg-amber-500 rounded-full animate-pulse" />
                             )}
+                            {customWindow && (
+                                <div className="absolute bottom-0.5 left-0.5 w-1.5 h-1.5 bg-cyan-500 rounded-full" title={`Abweichendes Zeitfenster: ${customWindow}`} />
+                            )}
                         </div>
                     </TooltipTrigger>
                     <TooltipContent side="top">
@@ -287,6 +297,9 @@ export default function WishMonthOverview({
                             <div className="my-1 border-t border-white/20 pt-1">
                                 {wish.type === 'service' ? <span className="text-green-300 font-bold">Dienstwunsch: {wish.position || 'Allgemein'}</span> : <span className="text-red-300 font-bold">Kein Dienst</span>}
                             </div>
+                            {customWindow && (
+                                <div className="text-cyan-300">Zeitfenster: {customWindow}</div>
+                            )}
                             <div className="italic opacity-90">Status: {
                                 wish.status === 'pending' ? 'Ausstehend' : 
                                 wish.status === 'approved' ? 'Genehmigt' : 'Abgelehnt'
