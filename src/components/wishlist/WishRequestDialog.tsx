@@ -374,7 +374,11 @@ export default function WishRequestDialog({
                                 Dienste (Mehrfachauswahl möglich)
                             </Label>
                             <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
-                                {positions.map(option => (
+                                {positions.map(option => {
+                                    const windowStart = normalizeTimeValue(option.default_start_time);
+                                    const windowEnd = normalizeTimeValue(option.default_end_time);
+                                    const windowLabel = windowStart && windowEnd ? `${windowStart}–${windowEnd}` : null;
+                                    return (
                                     <label
                                         key={option.value}
                                         className="flex items-center gap-2 cursor-pointer rounded-md border border-slate-200 bg-white px-2 py-1.5 text-sm text-slate-700 hover:bg-slate-50 select-none"
@@ -390,8 +394,12 @@ export default function WishRequestDialog({
                                             disabled={(isReadOnly && !isAdmin) || isBlockedByDeadline || isBlockedByContract}
                                         />
                                         <span className="truncate">{option.label}</span>
+                                        {windowLabel && (
+                                            <span className="ml-auto shrink-0 text-[10px] text-slate-400">{windowLabel}</span>
+                                        )}
                                     </label>
-                                ))}
+                                    );
+                                })}
                             </div>
                             {formData.range_enabled && formData.positions.length > 0 && rangeDayCount > 0 && (
                                 <p className="text-xs text-slate-500">

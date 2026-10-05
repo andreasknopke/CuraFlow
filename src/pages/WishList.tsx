@@ -22,7 +22,7 @@ import { clampRangeToContract, getTrainingContractInfo, isDateWithinContract } f
 import { resolveWishDefaultPosition } from '@/components/wishlist/wishPreferences';
 import { useAllDoctorQualifications, useAllWorkplaceQualifications } from '@/hooks/useQualifications';
 import { filterQualifiedWishServiceTypes } from '@/components/wishlist/wishQualificationFilter';
-import { buildSubmissionDiff, getNoServiceWishStatus, getServiceWishStatus, parseApprovalRules, resolveDefaultTimeWindow, resolveRequestedTimeWindow } from '@/components/wishlist/wishSubmission';
+import { buildSubmissionDiff, getNoServiceWishStatus, getServiceWishStatus, normalizeTimeValue, parseApprovalRules, resolveDefaultTimeWindow, resolveRequestedTimeWindow } from '@/components/wishlist/wishSubmission';
 
 const getDateRangeDays = (startDate, endDate) => {
     if (!startDate || !endDate) return [];
@@ -709,6 +709,20 @@ export default function WishListPage() {
   const defaultWindowForPosition = (position) =>
       resolveDefaultTimeWindow(position ? [position] : [], dialogPositionOptions);
 
+  // Standard-Arbeitszeitfenster je Dienst-Schlüssel (lokaler Name bzw. `ct:<id>`)
+  // für die Anzeige in der Wunschkiste — der Nutzer sieht die Erwartungshaltung.
+  const serviceWindowByKey = React.useMemo(() => {
+      const map = new Map();
+      const add = (key, time) => {
+          const start = normalizeTimeValue(time.start_time);
+          const end = normalizeTimeValue(time.end_time);
+          if (start && end) map.set(key, `${start}–${end}`);
+      };
+      for (const w of workplaces) add(w.name, w);
+      for (const w of crossTenantServiceWorkplaces) add(`ct:${w.id}`, w);
+      return map;
+  }, [workplaces, crossTenantServiceWorkplaces]);
+
     const handleDateClick = (date, doctorIdOverride = null, dragDateKeys = null) => {
         const targetDoctorId = doctorIdOverride || selectedDoctorId;
         if (!targetDoctorId || !canEdit) return;
@@ -1156,6 +1170,7 @@ export default function WishListPage() {
           <div className="flex flex-wrap gap-2">
               {(isAdmin && viewMode === 'month' ? allServiceTypes : serviceTypes).map(type => {
                   const isActive = activeTabs.includes(type);
+                  const windowLabel = serviceWindowByKey.get(type);
                   return (
                       <label
                           key={type}
@@ -1174,6 +1189,11 @@ export default function WishListPage() {
                           {isCrossTenantTab(type)
                               ? crossTenantTabLabel(type)
                               : type.replace('Dienst ', '')}
+                          {windowLabel && (
+                              <span className={`text-[11px] font-normal ${isActive ? 'text-indigo-400' : 'text-slate-400'}`}>
+                                  {windowLabel}
+                              </span>
+                          )}
                       </label>
                   );
               })}
