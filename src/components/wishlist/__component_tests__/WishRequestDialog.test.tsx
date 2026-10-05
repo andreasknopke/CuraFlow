@@ -51,24 +51,39 @@ describe('WishRequestDialog requested time window', () => {
     mocks.systemSettings.mockResolvedValue([]);
   });
 
-  it('prefills the standard window of the active position', async () => {
+  it('starts with both optional sections collapsed', async () => {
     renderDialog();
 
-    expect(await screen.findByTestId('wish-time-window-start')).toBeInTheDocument();
+    expect(await screen.findByTestId('wish-range-toggle')).toBeInTheDocument();
+    expect(screen.getByTestId('wish-time-window-toggle')).toBeInTheDocument();
+    // Both sections are closed → their inputs are not rendered.
+    expect(screen.queryByTestId('wish-time-window-start')).not.toBeInTheDocument();
+    expect(screen.queryByTestId('wish-range-start')).not.toBeInTheDocument();
+  });
+
+  it('shows the standard window in the collapsed header and expands on click', async () => {
+    const user = userEvent.setup();
+    renderDialog();
+
+    const toggle = await screen.findByTestId('wish-time-window-toggle');
+    expect(toggle).toHaveTextContent('Arbeitszeit ändern');
+    expect(toggle).toHaveTextContent('Standard: 07:00–15:00');
+
+    await user.click(toggle);
+
     expect(timeValue('wish-time-window-start')).toBe('07:00');
     expect(timeValue('wish-time-window-end')).toBe('15:00');
-    expect(screen.getByText(/Standard: 07:00–15:00/)).toBeInTheDocument();
   });
 
   it('shows the standard window next to each service option that has one', async () => {
     renderDialog();
 
-    expect(await screen.findByTestId('wish-time-window-start')).toBeInTheDocument();
+    // The service option list is rendered above the collapsible sections.
     // CT carries a window, MRT does not.
-    expect(screen.getByText('07:00–15:00')).toBeInTheDocument();
+    expect(await screen.findByText('07:00–15:00')).toBeInTheDocument();
   });
 
-  it('prefills a stored custom window when editing an existing wish', async () => {
+  it('starts expanded with a stored custom window when editing an existing wish', async () => {
     renderDialog({
       wish: {
         id: 'w1',
@@ -84,14 +99,15 @@ describe('WishRequestDialog requested time window', () => {
     expect(await screen.findByTestId('wish-time-window-start')).toBeInTheDocument();
     expect(timeValue('wish-time-window-start')).toBe('08:00');
     expect(timeValue('wish-time-window-end')).toBe('16:00');
+    expect(screen.getByTestId('wish-time-window-toggle')).toHaveTextContent('08:00–16:00 statt 07:00–15:00');
   });
 
   it('passes the edited window through on save', async () => {
     const user = userEvent.setup();
     const { onSave } = renderDialog();
 
-    const start = await screen.findByTestId('wish-time-window-start');
-    fireEvent.change(start, { target: { value: '08:00' } });
+    await user.click(await screen.findByTestId('wish-time-window-toggle'));
+    fireEvent.change(screen.getByTestId('wish-time-window-start'), { target: { value: '08:00' } });
     fireEvent.change(screen.getByTestId('wish-time-window-end'), { target: { value: '16:00' } });
 
     await user.click(screen.getByTestId('wish-save-button'));
@@ -106,7 +122,6 @@ describe('WishRequestDialog requested time window', () => {
     const user = userEvent.setup();
     const { onSave } = renderDialog();
 
-    await screen.findByTestId('wish-time-window-start');
     await user.click(screen.getByLabelText('Kein Dienst'));
     await user.click(screen.getByTestId('wish-save-button'));
 

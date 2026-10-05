@@ -9,7 +9,7 @@ import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
 import { Input } from "@/components/ui/input";
 import { format, addMonths, isBefore, startOfDay, startOfMonth } from "date-fns";
 import { de } from "date-fns/locale";
-import { CheckCircle2, XCircle, Trash2, AlertCircle, AlertTriangle } from "lucide-react";
+import { CheckCircle2, XCircle, Trash2, AlertCircle, AlertTriangle, ChevronDown, CalendarRange, Clock } from "lucide-react";
 import { useQuery } from "@tanstack/react-query";
 import { db } from "@/api/client";
 import { clampRangeToContract, isDateWithinContract } from '@/components/training/trainingContractUtils';
@@ -88,6 +88,7 @@ export default function WishRequestDialog({
     rangeWishes
 }: WishRequestDialogProps) {
     const dialogContentRef = useRef<HTMLDivElement | null>(null);
+    const [timeWindowOpen, setTimeWindowOpen] = useState(false);
     const [formData, setFormData] = useState<WishFormData>({
         type: 'service',
         positions: [],
@@ -141,6 +142,10 @@ export default function WishRequestDialog({
         const draftPositions = initialDraft?.positions?.length ? initialDraft.positions : (activePosition ? [activePosition] : []);
         const initialDefault = resolveDefaultTimeWindow(wish ? wishPositions : draftPositions, positions);
 
+        // Beide Zusatz-Sektionen starten zugeklappt; nur bei bereits gespeicherten
+        // Werten wird das Arbeitszeit-Fenster automatisch aufgeklappt.
+        setTimeWindowOpen(!!(normalizeTimeValue(wish?.requested_time_window_start) && normalizeTimeValue(wish?.requested_time_window_end)));
+
         if (wish) {
             setFormData({
                 type: wish.type || 'service',
@@ -178,6 +183,34 @@ export default function WishRequestDialog({
         () => resolveDefaultTimeWindow(formData.positions, positions),
         [formData.positions, positions]
     );
+
+    // Zusammenfassung für den zugeklappten "Arbeitszeit ändern"-Header.
+    const requestedWindowLabel = useMemo(() => {
+        const start = normalizeTimeValue(formData.requested_time_window_start);
+        const end = normalizeTimeValue(formData.requested_time_window_end);
+        return start && end ? `${start}–${end}` : null;
+    }, [formData.requested_time_window_start, formData.requested_time_window_end]);
+
+    const timeWindowSummary = useMemo(() => {
+        const standardLabel = defaultTimeWindow ? `${defaultTimeWindow.start}–${defaultTimeWindow.end}` : null;
+        if (requestedWindowLabel && standardLabel && requestedWindowLabel !== standardLabel) {
+            return `${requestedWindowLabel} statt ${standardLabel}`;
+        }
+        if (standardLabel) return `Standard: ${standardLabel}`;
+        if (requestedWindowLabel) return requestedWindowLabel;
+        return 'Kein Standard-Zeitfenster hinterlegt';
+    }, [requestedWindowLabel, defaultTimeWindow]);
+
+    // Mehrere-Tage-Auswahl: der Header-Toggle schaltet den Zeitraum ein/aus.
+    const applyRangeEnabled = (enabled: boolean) => {
+        const dateStr = date ? format(date, 'yyyy-MM-dd') : '';
+        setFormData((prev) => ({
+            ...prev,
+            range_enabled: enabled,
+            range_start: enabled ? (prev.range_start || dateStr) : dateStr,
+            range_end: enabled ? (prev.range_end || dateStr) : dateStr,
+        }));
+    };
 
     useEffect(() => {
         if (!isOpen) return;
@@ -315,59 +348,6 @@ export default function WishRequestDialog({
                         </RadioGroup>
                     </div>
 
-                    <div className="space-y-3 border rounded-lg p-3 bg-slate-50 min-w-0">
-                        <div className="flex items-center justify-between gap-3">
-                            <Label htmlFor="range-enabled" className="cursor-pointer">Zeitraum auswählen</Label>
-                                <input
-                                    id="range-enabled"
-                                    data-testid="wish-range-enabled"
-                                    type="checkbox"
-                                    checked={formData.range_enabled}
-                                    onChange={(e) => {
-                                        const checked = e.target.checked;
-                                        const dateStr = date ? format(date, 'yyyy-MM-dd') : '';
-                                        setFormData({
-                                            ...formData,
-                                            range_enabled: checked,
-                                            range_start: checked ? (formData.range_start || dateStr) : dateStr,
-                                            range_end: checked ? (formData.range_end || dateStr) : dateStr
-                                        });
-                                    }}
-                                    disabled={(isReadOnly && !isAdmin) || isBlockedByDeadline || isBlockedByContract}
-                                    className="h-4 w-4"
-                                />
-                            </div>
-
-                            {formData.range_enabled && (
-                                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                                    <div className="space-y-1">
-                                        <Label>Von</Label>
-                                        <Input
-                                            data-testid="wish-range-start"
-                                            type="date"
-                                            value={formData.range_start || ''}
-                                            onChange={(e) => { setFormData({ ...formData, range_start: e.target.value }); }}
-                                            min={contractStartInput}
-                                            max={contractEndInput}
-                                            disabled={(isReadOnly && !isAdmin) || isBlockedByDeadline || isBlockedByContract}
-                                        />
-                                    </div>
-                                    <div className="space-y-1">
-                                        <Label>Bis</Label>
-                                        <Input
-                                            data-testid="wish-range-end"
-                                            type="date"
-                                            value={formData.range_end || ''}
-                                            onChange={(e) => { setFormData({ ...formData, range_end: e.target.value }); }}
-                                            min={contractStartInput}
-                                            max={contractEndInput}
-                                            disabled={(isReadOnly && !isAdmin) || isBlockedByDeadline || isBlockedByContract}
-                                        />
-                                    </div>
-                                </div>
-                            )}
-                        </div>
-
                     {formData.type === 'service' && positions.length > 0 && (
                         <div className="space-y-2 min-w-0">
                             <Label className="text-xs uppercase tracking-wider font-semibold text-slate-500">
@@ -407,47 +387,117 @@ export default function WishRequestDialog({
                         </div>
                     )}
 
+                    {/* Zusatzoption: mehrere Tage auswählen (einklappbar) */}
+                    <div className="rounded-lg border bg-slate-50 min-w-0 overflow-hidden">
+                        <button
+                            type="button"
+                            data-testid="wish-range-toggle"
+                            aria-expanded={formData.range_enabled}
+                            onClick={() => { applyRangeEnabled(!formData.range_enabled); }}
+                            disabled={(isReadOnly && !isAdmin) || isBlockedByDeadline || isBlockedByContract}
+                            className="flex w-full items-center justify-between gap-3 p-3 text-left disabled:cursor-not-allowed disabled:opacity-60"
+                        >
+                            <div className="flex items-center gap-2 min-w-0">
+                                <CalendarRange className="w-4 h-4 shrink-0 text-slate-500" />
+                                <div className="min-w-0">
+                                    <div className="text-sm font-medium text-slate-800">Mehrere Tage auswählen</div>
+                                    <div className="truncate text-xs text-slate-500">
+                                        {formData.range_enabled && formData.range_start && formData.range_end
+                                            ? `${format(new Date(formData.range_start), 'dd.MM.yyyy')} – ${format(new Date(formData.range_end), 'dd.MM.yyyy')}`
+                                            : 'Standard: nur der angeklickte Tag'}
+                                    </div>
+                                </div>
+                            </div>
+                            <ChevronDown className={`w-4 h-4 shrink-0 text-slate-400 transition-transform ${formData.range_enabled ? 'rotate-180' : ''}`} />
+                        </button>
+                        {formData.range_enabled && (
+                            <div className="border-t px-3 pb-3 pt-3">
+                                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                                    <div className="space-y-1">
+                                        <Label>Von</Label>
+                                        <Input
+                                            data-testid="wish-range-start"
+                                            type="date"
+                                            value={formData.range_start || ''}
+                                            onChange={(e) => { setFormData({ ...formData, range_start: e.target.value }); }}
+                                            min={contractStartInput}
+                                            max={contractEndInput}
+                                            disabled={(isReadOnly && !isAdmin) || isBlockedByDeadline || isBlockedByContract}
+                                            className="bg-white"
+                                        />
+                                    </div>
+                                    <div className="space-y-1">
+                                        <Label>Bis</Label>
+                                        <Input
+                                            data-testid="wish-range-end"
+                                            type="date"
+                                            value={formData.range_end || ''}
+                                            onChange={(e) => { setFormData({ ...formData, range_end: e.target.value }); }}
+                                            min={contractStartInput}
+                                            max={contractEndInput}
+                                            disabled={(isReadOnly && !isAdmin) || isBlockedByDeadline || isBlockedByContract}
+                                            className="bg-white"
+                                        />
+                                    </div>
+                                </div>
+                            </div>
+                        )}
+                    </div>
+
+                    {/* Zusatzoption: Arbeitszeit ändern (einklappbar) */}
                     {formData.type === 'service' && (
-                        <div className="space-y-3 border rounded-lg p-3 bg-slate-50 min-w-0">
-                            <div className="flex items-center justify-between gap-3">
-                                <Label className="cursor-default">Gewünschtes Zeitfenster (optional)</Label>
-                                {defaultTimeWindow && (
-                                    <span className="text-xs text-slate-500">Standard: {defaultTimeWindow.start}–{defaultTimeWindow.end}</span>
-                                )}
-                            </div>
-                            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                                <div className="space-y-1">
-                                    <Label htmlFor="wish-time-window-start" className="text-xs text-slate-500">Von</Label>
-                                    <Input
-                                        id="wish-time-window-start"
-                                        data-testid="wish-time-window-start"
-                                        type="time"
-                                        value={formData.requested_time_window_start || ''}
-                                        onChange={(e) => { setFormData({ ...formData, requested_time_window_start: e.target.value }); }}
-                                        disabled={(isReadOnly && !isAdmin) || isBlockedByDeadline || isBlockedByContract}
-                                        className="bg-white"
-                                    />
+                        <div className="rounded-lg border bg-slate-50 min-w-0 overflow-hidden">
+                            <button
+                                type="button"
+                                data-testid="wish-time-window-toggle"
+                                aria-expanded={timeWindowOpen}
+                                onClick={() => { setTimeWindowOpen((prev) => !prev); }}
+                                className="flex w-full items-center justify-between gap-3 p-3 text-left"
+                            >
+                                <div className="flex items-center gap-2 min-w-0">
+                                    <Clock className="w-4 h-4 shrink-0 text-slate-500" />
+                                    <div className="min-w-0">
+                                        <div className="text-sm font-medium text-slate-800">Arbeitszeit ändern</div>
+                                        <div className="truncate text-xs text-slate-500">{timeWindowSummary}</div>
+                                    </div>
                                 </div>
-                                <div className="space-y-1">
-                                    <Label htmlFor="wish-time-window-end" className="text-xs text-slate-500">Bis</Label>
-                                    <Input
-                                        id="wish-time-window-end"
-                                        data-testid="wish-time-window-end"
-                                        type="time"
-                                        value={formData.requested_time_window_end || ''}
-                                        onChange={(e) => { setFormData({ ...formData, requested_time_window_end: e.target.value }); }}
-                                        disabled={(isReadOnly && !isAdmin) || isBlockedByDeadline || isBlockedByContract}
-                                        className="bg-white"
-                                    />
+                                <ChevronDown className={`w-4 h-4 shrink-0 text-slate-400 transition-transform ${timeWindowOpen ? 'rotate-180' : ''}`} />
+                            </button>
+                            {timeWindowOpen && (
+                                <div className="border-t px-3 pb-3 pt-3 space-y-3">
+                                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                                        <div className="space-y-1">
+                                            <Label htmlFor="wish-time-window-start" className="text-xs text-slate-500">Von</Label>
+                                            <Input
+                                                id="wish-time-window-start"
+                                                data-testid="wish-time-window-start"
+                                                type="time"
+                                                value={formData.requested_time_window_start || ''}
+                                                onChange={(e) => { setFormData({ ...formData, requested_time_window_start: e.target.value }); }}
+                                                disabled={(isReadOnly && !isAdmin) || isBlockedByDeadline || isBlockedByContract}
+                                                className="bg-white"
+                                            />
+                                        </div>
+                                        <div className="space-y-1">
+                                            <Label htmlFor="wish-time-window-end" className="text-xs text-slate-500">Bis</Label>
+                                            <Input
+                                                id="wish-time-window-end"
+                                                data-testid="wish-time-window-end"
+                                                type="time"
+                                                value={formData.requested_time_window_end || ''}
+                                                onChange={(e) => { setFormData({ ...formData, requested_time_window_end: e.target.value }); }}
+                                                disabled={(isReadOnly && !isAdmin) || isBlockedByDeadline || isBlockedByContract}
+                                                className="bg-white"
+                                            />
+                                        </div>
+                                    </div>
+                                    <p className="text-[11px] text-slate-500">
+                                        Unverändert lassen = Standard-Arbeitszeit des Dienstes verwenden. Die Abweichung wird dem Planer angezeigt.
+                                    </p>
                                 </div>
-                            </div>
-                            <p className="text-[11px] text-slate-500">
-                                Leer lassen bzw. unverändert = Standard-Arbeitszeit des Dienstes verwenden. Die Abweichung wird dem Planer angezeigt.
-                            </p>
+                            )}
                         </div>
                     )}
-
-
 
                     <div className="space-y-2">
                         <Label>Begründung (Optional)</Label>
