@@ -60,6 +60,14 @@ describe('WishRequestDialog requested time window', () => {
     expect(screen.getByText(/Standard: 07:00–15:00/)).toBeInTheDocument();
   });
 
+  it('shows the standard window next to each service option that has one', async () => {
+    renderDialog();
+
+    expect(await screen.findByTestId('wish-time-window-start')).toBeInTheDocument();
+    // CT carries a window, MRT does not.
+    expect(screen.getByText('07:00–15:00')).toBeInTheDocument();
+  });
+
   it('prefills a stored custom window when editing an existing wish', async () => {
     renderDialog({
       wish: {
