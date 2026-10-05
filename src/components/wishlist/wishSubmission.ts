@@ -4,14 +4,20 @@
  * testable.
  */
 
+export interface WishServiceWindow {
+  /** Optional timeslot label (e.g. "Früh"). */
+  label?: string | null;
+  start: string;
+  end: string;
+}
+
 export interface WishPositionOption {
   /** Tab key: local workplace name or `ct:<shared_workplace_id>`. */
   value: string;
   /** Display label (already stripped of the "Dienst " prefix for ct: tabs). */
   label: string;
-  /** Standard time window of the underlying workplace (HH:MM), if known. */
-  default_start_time?: string | null;
-  default_end_time?: string | null;
+  /** Standard time windows of the underlying workplace (ordered), if any. */
+  windows?: WishServiceWindow[];
 }
 
 /** Time-of-day window (HH:MM). */
@@ -31,6 +37,29 @@ export const normalizeTimeValue = (value?: string | null): string => {
   return `${match[1].padStart(2, '0')}:${match[2]}`;
 };
 
+/** Compact display of a service's standard windows, e.g. "07:00–15:00 · 13:00–21:00". */
+export const formatServiceWindows = (windows?: WishServiceWindow[] | null): string =>
+  (windows || [])
+    .map((window) => {
+      const start = normalizeTimeValue(window.start);
+      const end = normalizeTimeValue(window.end);
+      return start && end ? `${start}–${end}` : '';
+    })
+    .filter(Boolean)
+    .join(' · ');
+
+/** Like {@link formatServiceWindows} but includes the timeslot labels (for tooltips). */
+export const describeServiceWindows = (windows?: WishServiceWindow[] | null): string =>
+  (windows || [])
+    .map((window) => {
+      const start = normalizeTimeValue(window.start);
+      const end = normalizeTimeValue(window.end);
+      if (!start || !end) return '';
+      return `${window.label ? `${window.label} ` : ''}${start}–${end}`;
+    })
+    .filter(Boolean)
+    .join(' · ');
+
 /**
  * Standard time window of the first selected position that carries one.
  * Used to prefill the dialog and to detect "unchanged = use standard".
@@ -41,10 +70,12 @@ export const resolveDefaultTimeWindow = (
 ): WishTimeWindow | undefined => {
   const byValue = new Map(options.map((option) => [option.value, option]));
   for (const value of selectedPositions) {
-    const option = byValue.get(value);
-    const start = normalizeTimeValue(option?.default_start_time);
-    const end = normalizeTimeValue(option?.default_end_time);
-    if (start && end) return { start, end };
+    const windows = byValue.get(value)?.windows;
+    if (windows && windows.length > 0) {
+      const start = normalizeTimeValue(windows[0].start);
+      const end = normalizeTimeValue(windows[0].end);
+      if (start && end) return { start, end };
+    }
   }
   return undefined;
 };

@@ -22,7 +22,8 @@ import { clampRangeToContract, getTrainingContractInfo, isDateWithinContract } f
 import { resolveWishDefaultPosition } from '@/components/wishlist/wishPreferences';
 import { useAllDoctorQualifications, useAllWorkplaceQualifications } from '@/hooks/useQualifications';
 import { filterQualifiedWishServiceTypes } from '@/components/wishlist/wishQualificationFilter';
-import { buildSubmissionDiff, getNoServiceWishStatus, getServiceWishStatus, normalizeTimeValue, parseApprovalRules, resolveDefaultTimeWindow, resolveRequestedTimeWindow } from '@/components/wishlist/wishSubmission';
+import { buildSubmissionDiff, describeServiceWindows, formatServiceWindows, getNoServiceWishStatus, getServiceWishStatus, parseApprovalRules, resolveDefaultTimeWindow, resolveRequestedTimeWindow } from '@/components/wishlist/wishSubmission';
+import type { WorkplaceTimeslot } from '@/types';
 
 const getDateRangeDays = (startDate, endDate) => {
     if (!startDate || !endDate) return [];
@@ -155,6 +156,32 @@ export default function WishListPage() {
       queryKey: ['workplaces'],
       queryFn: () => db.Workplace.list(null, 1000),
   });
+
+  // Timeslots define a service's standard working-time window(s) (Früh/Spät/…).
+  const { data: workplaceTimeslots = [] } = useQuery<WorkplaceTimeslot[]>({
+      queryKey: ['workplaceTimeslots'],
+      queryFn: () => db.WorkplaceTimeslot.list() as unknown as Promise<WorkplaceTimeslot[]>,
+      staleTime: 10 * 60 * 1000,
+      refetchOnWindowFocus: false,
+  });
+
+  const workplaceTimeslotsByWorkplaceId = React.useMemo(() => {
+      const map = new Map();
+      for (const ts of workplaceTimeslots) {
+          const list = map.get(ts.workplace_id) || [];
+          list.push(ts);
+          map.set(ts.workplace_id, list);
+      }
+      for (const [key, list] of map) {
+          map.set(key, [...list].sort((a, b) => (a.order || 0) - (b.order || 0)));
+      }
+      return map;
+  }, [workplaceTimeslots]);
+
+  const windowsForWorkplaceId = React.useCallback((workplaceId) =>
+      (workplaceTimeslotsByWorkplaceId.get(workplaceId) || [])
+          .map(ts => ({ label: ts.label, start: ts.start_time, end: ts.end_time })),
+      [workplaceTimeslotsByWorkplaceId]);
 
   // Alle Dienstarten (ungefiltert nach Qualifikation) für die Filter-Buttons
   const allServiceTypes = React.useMemo(() => {
@@ -687,8 +714,8 @@ export default function WishListPage() {
   const autoCreateShiftOnApproval = approvalRules?.auto_create_shift_on_approval === true;
 
   // Auswählbare Dienste im Dialog (lokale + Verbund-Dienste mit Label).
-  // default_start_time/end_time tragen das Standard-Arbeitszeitfenster des
-  // zugehörigen Arbeitsplatzes für die Vorbelegung im Wunschdialog.
+  // windows tragen das Standard-Arbeitszeitfenster (WorkplaceTimeslot) des
+  // zugehörigen Arbeitsplatzes für Vorbelegung und Anzeige im Wunschdialog.
   const dialogPositionOptions = React.useMemo(() => {
       const keys = viewMode === 'month' ? allServiceTypes : serviceTypes;
       const localByName = new Map(workplaces.map(w => [w.name, w]));
@@ -700,28 +727,24 @@ export default function WishListPage() {
           return {
               value: key,
               label: isCrossTenantTab(key) ? crossTenantTabLabel(key) : key,
-              default_start_time: workplace?.start_time || null,
-              default_end_time: workplace?.end_time || null,
+              windows: workplace ? windowsForWorkplaceId(workplace.id) : [],
           };
       });
-  }, [viewMode, allServiceTypes, serviceTypes, crossTenantTabLabel, workplaces, crossTenantServiceWorkplaces]);
+  }, [viewMode, allServiceTypes, serviceTypes, crossTenantTabLabel, workplaces, crossTenantServiceWorkplaces, windowsForWorkplaceId]);
 
   const defaultWindowForPosition = (position) =>
       resolveDefaultTimeWindow(position ? [position] : [], dialogPositionOptions);
 
-  // Standard-Arbeitszeitfenster je Dienst-Schlüssel (lokaler Name bzw. `ct:<id>`)
-  // für die Anzeige in der Wunschkiste — der Nutzer sieht die Erwartungshaltung.
-  const serviceWindowByKey = React.useMemo(() => {
+  // Standard-Arbeitszeitfenster je lokalem Dienst (für die Anzeige in der
+  // Wunschkiste) — der Nutzer sieht so die Erwartungshaltung des Dienstes.
+  const serviceWindowsByName = React.useMemo(() => {
       const map = new Map();
-      const add = (key, time) => {
-          const start = normalizeTimeValue(time.start_time);
-          const end = normalizeTimeValue(time.end_time);
-          if (start && end) map.set(key, `${start}–${end}`);
-      };
-      for (const w of workplaces) add(w.name, w);
-      for (const w of crossTenantServiceWorkplaces) add(`ct:${w.id}`, w);
+      for (const w of workplaces) {
+          const windows = windowsForWorkplaceId(w.id);
+          if (windows.length > 0) map.set(w.name, windows);
+      }
       return map;
-  }, [workplaces, crossTenantServiceWorkplaces]);
+  }, [workplaces, windowsForWorkplaceId]);
 
     const handleDateClick = (date, doctorIdOverride = null, dragDateKeys = null) => {
         const targetDoctorId = doctorIdOverride || selectedDoctorId;
@@ -1170,11 +1193,13 @@ export default function WishListPage() {
           <div className="flex flex-wrap gap-2">
               {(isAdmin && viewMode === 'month' ? allServiceTypes : serviceTypes).map(type => {
                   const isActive = activeTabs.includes(type);
-                  const windowLabel = serviceWindowByKey.get(type);
+                  const windows = serviceWindowsByName.get(type);
+                  const windowLabel = formatServiceWindows(windows);
                   return (
                       <label
                           key={type}
                           data-testid={`wishlist-service-chip-${type.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '')}`}
+                          title={describeServiceWindows(windows) || undefined}
                           className={`flex items-center gap-2 rounded-md border px-2.5 py-1.5 cursor-pointer select-none text-sm whitespace-nowrap transition-colors ${
                               isActive
                                   ? 'border-indigo-300 bg-indigo-50 text-indigo-700'

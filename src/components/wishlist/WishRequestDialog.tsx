@@ -14,7 +14,7 @@ import { useQuery } from "@tanstack/react-query";
 import { db } from "@/api/client";
 import { clampRangeToContract, isDateWithinContract } from '@/components/training/trainingContractUtils';
 import type { WishPositionOption } from '@/components/wishlist/wishSubmission';
-import { normalizeTimeValue, resolveDefaultTimeWindow } from '@/components/wishlist/wishSubmission';
+import { formatServiceWindows, normalizeTimeValue, resolveDefaultTimeWindow } from '@/components/wishlist/wishSubmission';
 import type { SystemSetting } from '@/types';
 
 interface WishFormData {
@@ -375,9 +375,7 @@ export default function WishRequestDialog({
                             </Label>
                             <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
                                 {positions.map(option => {
-                                    const windowStart = normalizeTimeValue(option.default_start_time);
-                                    const windowEnd = normalizeTimeValue(option.default_end_time);
-                                    const windowLabel = windowStart && windowEnd ? `${windowStart}–${windowEnd}` : null;
+                                    const windowLabel = formatServiceWindows(option.windows);
                                     return (
                                     <label
                                         key={option.value}

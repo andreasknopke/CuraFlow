@@ -19,8 +19,8 @@ vi.mock('@/api/client', () => ({
 const DATE = new Date('2026-08-05T00:00:00.000Z');
 
 const POSITIONS = [
-  { value: 'CT', label: 'CT', default_start_time: '07:00:00', default_end_time: '15:00:00' },
-  { value: 'MRT', label: 'MRT', default_start_time: null, default_end_time: null },
+  { value: 'CT', label: 'CT', windows: [{ label: 'Früh', start: '07:00:00', end: '15:00:00' }] },
+  { value: 'MRT', label: 'MRT', windows: [] },
 ];
 
 function timeValue(testId: string): string {
