@@ -1,0 +1,76 @@
+{
+  "ticket_id": "2c406c59-b9ad-4a20-a2d9-f8cf51b5b4bb",
+  "title": "Arbeitszeiten bei Pool-Diensten übertragen",
+  "type": "feature",
+  "urgency": "normal",
+  "system": {
+    "id": 1,
+    "name": "CuraFlow",
+    "repo": "andreasknopke/CuraFlow"
+  },
+  "run": {
+    "id": 318,
+    "started_at": "2026-09-24 10:19:25",
+    "current_stage": "triage",
+    "recommended_executor": null
+  },
+  "steps": [
+    {
+      "id": 1522,
+      "stage": "triage",
+      "status": "done",
+      "executor_kind": "ai",
+      "staff_id": 5,
+      "staff_name": "Triage-Bot",
+      "provider": "openai_local",
+      "model": "local",
+      "duration_ms": 21456
+    },
+    {
+      "id": 1523,
+      "stage": "security",
+      "status": "done",
+      "executor_kind": "ai",
+      "staff_id": 7,
+      "staff_name": "Security-Bot",
+      "provider": "openai_local",
+      "model": "local",
+      "duration_ms": 32928
+    },
+    {
+      "id": 1524,
+      "stage": "planning",
+      "status": "done",
+      "executor_kind": "ai",
+      "staff_id": 6,
+      "staff_name": "Architect-Bot",
+      "provider": "openai_local",
+      "model": "local",
+      "duration_ms": 162770
+    },
+    {
+      "id": 1525,
+      "stage": "integration",
+      "status": "done",
+      "executor_kind": "ai",
+      "staff_id": 8,
+      "staff_name": "Integration-Bot",
+      "provider": "openai_local",
+      "model": "local",
+      "duration_ms": 83148
+    },
+    {
+      "id": 1526,
+      "stage": "approval",
+      "status": "waiting_human",
+      "executor_kind": "human",
+      "staff_id": 1,
+      "staff_name": "Christian",
+      "provider": null,
+      "model": null,
+      "duration_ms": null
+    }
+  ],
+  "exported_at": "2026-10-05T11:33:45.994Z",
+  "dispatch_note": null
+}
