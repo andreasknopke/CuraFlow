@@ -1,0 +1,76 @@
+{
+  "ticket_id": "42a1dd2c-3981-4755-b711-0faf88e03caa",
+  "title": "Wunsch mit Zeitfenster",
+  "type": "feature",
+  "urgency": "normal",
+  "system": {
+    "id": 1,
+    "name": "CuraFlow",
+    "repo": "andreasknopke/CuraFlow"
+  },
+  "run": {
+    "id": 320,
+    "started_at": "2026-09-24 13:03:48",
+    "current_stage": "triage",
+    "recommended_executor": null
+  },
+  "steps": [
+    {
+      "id": 1532,
+      "stage": "triage",
+      "status": "done",
+      "executor_kind": "ai",
+      "staff_id": 5,
+      "staff_name": "Triage-Bot",
+      "provider": "openai_local",
+      "model": "local",
+      "duration_ms": 67209
+    },
+    {
+      "id": 1533,
+      "stage": "security",
+      "status": "done",
+      "executor_kind": "ai",
+      "staff_id": 7,
+      "staff_name": "Security-Bot",
+      "provider": "openai_local",
+      "model": "local",
+      "duration_ms": 21069
+    },
+    {
+      "id": 1534,
+      "stage": "planning",
+      "status": "done",
+      "executor_kind": "ai",
+      "staff_id": 6,
+      "staff_name": "Architect-Bot",
+      "provider": "openai_local",
+      "model": "local",
+      "duration_ms": 210454
+    },
+    {
+      "id": 1535,
+      "stage": "integration",
+      "status": "done",
+      "executor_kind": "ai",
+      "staff_id": 8,
+      "staff_name": "Integration-Bot",
+      "provider": "openai_local",
+      "model": "local",
+      "duration_ms": 106855
+    },
+    {
+      "id": 1536,
+      "stage": "approval",
+      "status": "waiting_human",
+      "executor_kind": "human",
+      "staff_id": 4,
+      "staff_name": "Michael",
+      "provider": null,
+      "model": null,
+      "duration_ms": null
+    }
+  ],
+  "exported_at": "2026-10-05T07:51:29.465Z",
+  "dispatch_note": null
+}
