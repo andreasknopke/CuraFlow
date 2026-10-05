@@ -1,6 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import {
   buildSubmissionDiff,
+  describeServiceWindows,
+  formatServiceWindows,
   getNoServiceWishStatus,
   getServiceWishStatus,
   normalizeTimeValue,
@@ -217,8 +219,8 @@ describe('normalizeTimeValue', () => {
 
 describe('resolveDefaultTimeWindow', () => {
   const options: WishPositionOption[] = [
-    { value: 'CT', label: 'CT', default_start_time: '07:00:00', default_end_time: '15:00:00' },
-    { value: 'MRT', label: 'MRT', default_start_time: null, default_end_time: null },
+    { value: 'CT', label: 'CT', windows: [{ label: 'Früh', start: '07:00:00', end: '15:00:00' }] },
+    { value: 'MRT', label: 'MRT', windows: [] },
   ];
 
   it('returns the standard window of the first selected position that has one', () => {
@@ -229,6 +231,23 @@ describe('resolveDefaultTimeWindow', () => {
     expect(resolveDefaultTimeWindow(['MRT'], options)).toBeUndefined();
     expect(resolveDefaultTimeWindow([], options)).toBeUndefined();
     expect(resolveDefaultTimeWindow(['unknown'], options)).toBeUndefined();
+  });
+});
+
+describe('formatServiceWindows / describeServiceWindows', () => {
+  const windows = [
+    { label: 'Früh', start: '07:00:00', end: '15:00:00' },
+    { label: 'Spät', start: '13:00:00', end: '21:00:00' },
+  ];
+
+  it('joins the time ranges', () => {
+    expect(formatServiceWindows(windows)).toBe('07:00–15:00 · 13:00–21:00');
+    expect(formatServiceWindows([])).toBe('');
+    expect(formatServiceWindows(undefined)).toBe('');
+  });
+
+  it('includes the labels in the description', () => {
+    expect(describeServiceWindows(windows)).toBe('Früh 07:00–15:00 · Spät 13:00–21:00');
   });
 });
 
