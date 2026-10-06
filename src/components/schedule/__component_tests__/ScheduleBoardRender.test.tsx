@@ -154,6 +154,7 @@ function createSeedEntities() {
 function renderBoard(overrides = {}) {
   const entities = (overrides as any).entities ?? createSeedEntities();
   const route = (overrides as any).route ?? `/schedule?view=week&date=${FOCUS_DATE}`;
+  const extraGetHandlers: any[] = (overrides as any).extraGetHandlers ?? [];
 
   server.use(
     ...createDbHandlers({ entities }),
@@ -164,6 +165,7 @@ function renderBoard(overrides = {}) {
     createRouteHandler('post', '*/api/auth/presence', () =>
       Response.json({ success: true })
     ),
+    ...extraGetHandlers,
     catchAllGet,
     catchAllPatch
   );
@@ -438,6 +440,42 @@ describe('ScheduleBoard rendering (Pre-PR 3.0B)', () => {
       expect(documentText).toContain('Abwesenheiten');
       expect(documentText).toContain('Anwesenheiten');
     });
+  });
+
+  // ---- 3b. Pool rotation rows show the concrete rotation name ----
+
+  it('shows the concrete rotation name instead of "Springerpool" for non-write users', async () => {
+    renderBoard({
+      extraGetHandlers: [
+        createRouteHandler('get', '*/api/rotations/visible-rotations', () =>
+          Response.json({
+            workplaces: [
+              {
+                id: 'rw-geri',
+                name: 'geri 1/2 pflege',
+                group_id: 5,
+                ward_tenant_id: 'tenant-1',
+                timeslots_enabled: false,
+                timeslots: [],
+                canWrite: false,
+                canDemand: true,
+              },
+            ],
+            assignments: [],
+            demands: [],
+            tenantId: 'tenant-1',
+            groupIds: [5],
+          })
+        ),
+      ],
+    });
+
+    expect(await screen.findByTestId('schedule-toolbar')).toBeInTheDocument();
+
+    await waitFor(() => {
+      expect(document.body.textContent).toContain('geri 1/2 pflege');
+    });
+    expect(document.body.textContent).not.toContain('Springerpool');
   });
 
   // ---- 4. Switch to month view ----

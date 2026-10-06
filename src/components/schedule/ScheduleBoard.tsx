@@ -1157,17 +1157,16 @@ export default function ScheduleBoard() {
 
       // Append Springerpool-Rotationen — je nach Rolle in den passenden Bereich.
       // Pool-Administratoren (canWrite=true) sehen die Zeilen als normale
-      // Rotationszeilen im Bereich "Rotationen" (Header = Name wie "Gyn 3", damit
-      // der Pool-Planer die Stationen unterscheiden kann).
-      // Stations-Mandanten (canWrite=false) sehen ihre eigene Zeile im Bereich
-      // "Pool-Rotationen" — dort ist der Workplace-Name redundant (sie sehen eh nur
-      // ihre eigene Zeile), daher zeigen wir den Header "Springerpool" an.
+      // Rotationszeilen im Bereich "Rotationen".
+      // Stations-Mandanten und normale Pool-Mitarbeiter (canWrite=false) sehen
+      // ihre Zeile(n) im Bereich "Pool-Rotationen". Der Header zeigt den konkreten
+      // Rotationsnamen (z. B. "geri 1/2 pflege"), damit die Zeilen unterscheidbar sind.
       const poolRotationRows = [];
       const wardRotationRows = [];
       for (const wp of rotationWorkplaces) {
           const row = {
               name: `__rotation_${wp.id}`,
-              displayName: wp.canWrite ? wp.name : 'Springerpool',
+              displayName: wp.name,
               timeslotId: null,
               isTimeslotRow: false,
               isTimeslotGroupHeader: false,
