@@ -1,18 +1,29 @@
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useMemo } from 'react';
 import { format, getDaysInMonth, addMonths, subMonths, isSameDay, isWeekend } from 'date-fns';
 import { de } from 'date-fns/locale';
-import { ChevronLeft, ChevronRight, XCircle, Eye, CheckSquare, Square } from 'lucide-react';
+import { ChevronLeft, ChevronRight, XCircle, Eye, CheckSquare, Square, Clock } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { StickyHorizontalScrollbar } from '@/components/ui/sticky-horizontal-scrollbar';
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from "@/components/ui/dialog";
+import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { api } from "@/api/client";
 import { isWishOnDate } from '@/utils/wishRange';
 import { resolveWishForCell } from '@/components/wishlist/wishCellResolution';
 import { normalizeTimeValue } from '@/components/wishlist/wishSubmission';
 import { isDateWithinContract } from '@/components/training/trainingContractUtils';
 import type { ContractInfo } from '@/components/training/trainingContractUtils';
-import type { Doctor, WishRequest, ShiftEntry } from '@/types';
+import {
+    DEFAULT_WISHLIST_HOURS_SETTINGS,
+    formatHours,
+    parseWishlistHoursSettings,
+    serializeWishlistHoursSettings,
+    summariseWishlistHours,
+    weekRangesInMonth,
+    monthRange,
+} from '@/components/wishlist/wishlistHours';
+import type { HoursMetric, HoursSummary, WishlistHoursSettings } from '@/components/wishlist/wishlistHours';
+import type { Doctor, WishRequest, ShiftEntry, Workplace, WorkplaceTimeslot } from '@/types';
 
 interface WishMonthOverviewProps {
     year: number;
@@ -26,7 +37,22 @@ interface WishMonthOverviewProps {
     isSchoolHoliday?: (date: Date) => boolean;
     isPublicHoliday?: (date: Date) => boolean;
     activeTypes?: string[];
+    workplaces?: Workplace[];
+    workplaceTimeslots?: WorkplaceTimeslot[];
 }
+
+const METRIC_LABELS: Record<HoursMetric, string> = {
+    worked: 'Geleistet',
+    planned: 'Geplant',
+    wished: 'Gewünscht',
+    weekends: 'Wochenenden',
+};
+
+const PERIOD_LABELS: Record<WishlistHoursSettings['period'], string> = {
+    week: 'Pro Woche',
+    month: 'Pro Monat',
+    both: 'Woche und Monat',
+};
 
 export default function WishMonthOverview({ 
     year, 
@@ -39,11 +65,14 @@ export default function WishMonthOverview({
     onToggle,
     isSchoolHoliday,
     isPublicHoliday,
-    activeTypes
+    activeTypes,
+    workplaces = [],
+    workplaceTimeslots = [],
 }: WishMonthOverviewProps) {
     const [hiddenDoctorIds, setHiddenDoctorIds] = useState<string[]>([]);
     const [isConfigOpen, setIsConfigOpen] = useState(false);
     const [showAbsences, setShowAbsences] = useState(true);
+    const [hoursSettings, setHoursSettings] = useState<WishlistHoursSettings>(DEFAULT_WISHLIST_HOURS_SETTINGS);
     const showOccupiedDates = false;
 
     useEffect(() => {
@@ -51,11 +80,14 @@ export default function WishMonthOverview({
             try {
                 const user = await api.me() as Record<string, unknown> | null;
                 if (user) {
-                    if (user.wish_overview_show_absences !== undefined) {
-                        setShowAbsences(Boolean(user.wish_overview_show_absences));
+                    if (user.wish_show_absences !== undefined) {
+                        setShowAbsences(Boolean(user.wish_show_absences));
                     }
-                    if (user.wish_overview_hidden_doctors && Array.isArray(user.wish_overview_hidden_doctors)) {
-                        setHiddenDoctorIds(user.wish_overview_hidden_doctors as string[]);
+                    if (user.wish_hidden_doctors && Array.isArray(user.wish_hidden_doctors)) {
+                        setHiddenDoctorIds(user.wish_hidden_doctors as string[]);
+                    }
+                    if (user.wish_hours_display !== undefined && user.wish_hours_display !== null) {
+                        setHoursSettings(parseWishlistHoursSettings(user.wish_hours_display));
                     }
                 }
             } catch (e) {
@@ -64,6 +96,15 @@ export default function WishMonthOverview({
         };
         loadPreferences();
     }, []);
+
+    const saveHoursSettings = async (next: WishlistHoursSettings) => {
+        setHoursSettings(next);
+        try {
+            await api.updateMe({ data: { wish_hours_display: serializeWishlistHoursSettings(next) } });
+        } catch (e) {
+            console.error("Could not save preference", e);
+        }
+    };
 
     const handleShowAbsencesChange = async (checked: boolean) => {
         setShowAbsences(checked);
@@ -99,6 +140,78 @@ export default function WishMonthOverview({
 
     const visibleDoctors = doctors.filter((d: Doctor) => !hiddenDoctorIds.includes(d.id));
     const areAllDoctorsVisible = doctors.length > 0 && hiddenDoctorIds.length === 0;
+
+    // ── Stundenübersicht (optional, standardmäßig aus) ──────────────────
+    const hoursLookups = useMemo(() => {
+        const timeslotById = new Map<string, { id: string; start_time?: string | null; end_time?: string | null }>();
+        for (const ts of workplaceTimeslots) {
+            timeslotById.set(String(ts.id), ts);
+        }
+        const defaultTimeslotIdByWorkplaceName = new Map<string, string>();
+        const sorted = [...workplaceTimeslots].sort((a, b) => (a.order || 0) - (b.order || 0));
+        for (const ts of sorted) {
+            const workplace = workplaces.find((w) => String(w.id) === String(ts.workplace_id));
+            if (!workplace?.name) continue;
+            if (!defaultTimeslotIdByWorkplaceName.has(workplace.name)) {
+                defaultTimeslotIdByWorkplaceName.set(workplace.name, String(ts.id));
+            }
+        }
+        return { timeslotById, defaultTimeslotIdByWorkplaceName };
+    }, [workplaceTimeslots, workplaces]);
+
+    const enabledMetrics = useMemo(
+        () => (Object.keys(METRIC_LABELS) as HoursMetric[]).filter((metric) => hoursSettings.metrics[metric]),
+        [hoursSettings.metrics],
+    );
+
+    // Per period range (month and/or weeks) → per doctor → summary.
+    const hoursByRange = useMemo(() => {
+        if (!hoursSettings.enabled || enabledMetrics.length === 0) return [];
+
+        const today = format(new Date(), 'yyyy-MM-dd');
+        const ranges = [
+            ...(hoursSettings.period === 'week' ? [] : [monthRange(year, month)]),
+            ...(hoursSettings.period === 'month' ? [] : weekRangesInMonth(year, month)),
+        ];
+
+        return ranges.map((range) => ({
+            range,
+            byDoctorId: new Map<string, HoursSummary>(
+                visibleDoctors.map((doctor: Doctor) => [
+                    String(doctor.id),
+                    summariseWishlistHours({
+                        shifts,
+                        wishes,
+                        doctorId: String(doctor.id),
+                        from: range.from,
+                        to: range.to,
+                        today,
+                        lookups: hoursLookups,
+                    }),
+                ]),
+            ),
+        }));
+    }, [hoursSettings, enabledMetrics.length, year, month, visibleDoctors, shifts, wishes, hoursLookups]);
+
+    const formatMetricValue = (summary: HoursSummary, metric: HoursMetric): string => {
+        switch (metric) {
+            case 'worked': return formatHours(summary.workedMinutes);
+            case 'planned': return formatHours(summary.plannedMinutes);
+            case 'wished': return formatHours(summary.wishedMinutes);
+            case 'weekends': return String(summary.weekendsWorked);
+            default: return '';
+        }
+    };
+
+    const metricTooltip = (metric: HoursMetric): string => {
+        switch (metric) {
+            case 'worked': return 'Bereits geleistete Stunden (Schichten vor heute)';
+            case 'planned': return 'Geplante Stunden (Schichten ab heute)';
+            case 'wished': return 'Gewünschte Stunden aus offenen Wünschen';
+            case 'weekends': return 'Anzahl gearbeiteter Wochenendtage';
+            default: return '';
+        }
+    };
 
     const getWish = (doctor: Doctor, date: Date) => resolveWishForCell(wishes, doctor.id, date, activeTypes);
 
@@ -344,6 +457,71 @@ export default function WishMonthOverview({
                         <Eye className="w-4 h-4" />
                         <span className="hidden sm:inline">Personal</span>
                     </Button>
+                    <Popover>
+                        <PopoverTrigger asChild>
+                            <Button
+                                variant={hoursSettings.enabled ? 'default' : 'outline'}
+                                size="sm"
+                                className="h-8 gap-2"
+                                data-testid="wishlist-hours-settings-trigger"
+                            >
+                                <Clock className="w-4 h-4" />
+                                <span className="hidden sm:inline">Stunden</span>
+                            </Button>
+                        </PopoverTrigger>
+                        <PopoverContent align="end" className="w-64 space-y-3">
+                            <label className="flex items-center justify-between gap-2 text-sm font-medium cursor-pointer select-none">
+                                Stunden anzeigen
+                                <input
+                                    type="checkbox"
+                                    checked={hoursSettings.enabled}
+                                    onChange={(e) => { saveHoursSettings({ ...hoursSettings, enabled: e.target.checked }); }}
+                                    className="rounded border-slate-300 text-indigo-600 focus:ring-indigo-500"
+                                    data-testid="wishlist-hours-enabled"
+                                />
+                            </label>
+
+                            {hoursSettings.enabled && (
+                                <>
+                                    <div className="space-y-1 border-t border-slate-100 pt-2">
+                                        <div className="text-xs font-medium uppercase tracking-wide text-slate-500">Zeitraum</div>
+                                        {(['week', 'month', 'both'] as const).map((period) => (
+                                            <label key={period} className="flex items-center gap-2 text-sm cursor-pointer select-none">
+                                                <input
+                                                    type="radio"
+                                                    name="wishlist-hours-period"
+                                                    checked={hoursSettings.period === period}
+                                                    onChange={() => { saveHoursSettings({ ...hoursSettings, period }); }}
+                                                    className="border-slate-300 text-indigo-600 focus:ring-indigo-500"
+                                                    data-testid={`wishlist-hours-period-${period}`}
+                                                />
+                                                {PERIOD_LABELS[period]}
+                                            </label>
+                                        ))}
+                                    </div>
+
+                                    <div className="space-y-1 border-t border-slate-100 pt-2">
+                                        <div className="text-xs font-medium uppercase tracking-wide text-slate-500">Kennzahlen</div>
+                                        {(Object.keys(METRIC_LABELS) as HoursMetric[]).map((metric) => (
+                                            <label key={metric} className="flex items-center gap-2 text-sm cursor-pointer select-none">
+                                                <input
+                                                    type="checkbox"
+                                                    checked={hoursSettings.metrics[metric]}
+                                                    onChange={(e) => { saveHoursSettings({
+                                                        ...hoursSettings,
+                                                        metrics: { ...hoursSettings.metrics, [metric]: e.target.checked },
+                                                    }); }}
+                                                    className="rounded border-slate-300 text-indigo-600 focus:ring-indigo-500"
+                                                    data-testid={`wishlist-hours-metric-${metric}`}
+                                                />
+                                                {METRIC_LABELS[metric]}
+                                            </label>
+                                        ))}
+                                    </div>
+                                </>
+                            )}
+                        </PopoverContent>
+                    </Popover>
                     <div className="w-px h-6 bg-slate-200 mx-1" />
                     <div className="flex items-center bg-white rounded-md border border-slate-200 shadow-sm p-0.5">
                         <Button variant="ghost" size="icon" className="h-7 w-7" onClick={handlePrevMonth}>
@@ -443,6 +621,56 @@ export default function WishMonthOverview({
                             );
                         })}
                     </div>
+
+                    {hoursSettings.enabled && enabledMetrics.length > 0 && hoursByRange.length > 0 && (
+                        <div className="border-t-2 border-slate-300 bg-slate-50/80" data-testid="wishlist-hours-summary">
+                            {hoursByRange.map(({ range, byDoctorId }) => (
+                                <div key={range.key}>
+                                    <div className="flex bg-slate-100/80">
+                                        <div className="w-[80px] flex-shrink-0 p-1 text-[10px] font-bold uppercase tracking-wide text-slate-500 border-r border-slate-200 sticky left-0 z-10 bg-slate-100/80 flex items-center">
+                                            {range.label}
+                                        </div>
+                                        {visibleDoctors.map((doc: Doctor) => (
+                                            <div key={`${range.key}-${doc.id}-hdr`} className="w-[45px] flex-shrink-0 border-r border-slate-100 last:border-r-0" />
+                                        ))}
+                                    </div>
+                                    {enabledMetrics.map((metric) => (
+                                        <div key={`${range.key}-${metric}`} className="flex border-t border-slate-100">
+                                            <div
+                                                className="w-[80px] flex-shrink-0 p-1 text-[10px] text-slate-500 border-r border-slate-200 sticky left-0 z-10 bg-slate-50/95 flex items-center"
+                                                title={metricTooltip(metric)}
+                                            >
+                                                {METRIC_LABELS[metric]}
+                                            </div>
+                                            {visibleDoctors.map((doc: Doctor) => {
+                                                const summary = byDoctorId.get(String(doc.id));
+                                                const value = summary ? formatMetricValue(summary, metric) : '–';
+                                                return (
+                                                    <TooltipProvider key={`${range.key}-${metric}-${doc.id}`}>
+                                                        <Tooltip delayDuration={0}>
+                                                            <TooltipTrigger asChild>
+                                                                <div
+                                                                    className="w-[45px] flex-shrink-0 p-1 text-center text-[10px] font-medium tabular-nums text-slate-700 border-r border-slate-100 last:border-r-0 cursor-help"
+                                                                    data-testid={`wishlist-hours-${range.key}-${metric}-${doc.id}`}
+                                                                >
+                                                                    {value}{metric === 'weekends' ? '' : ' h'}
+                                                                </div>
+                                                            </TooltipTrigger>
+                                                            <TooltipContent>
+                                                                <div className="font-bold">{doc.name}</div>
+                                                                <div>{METRIC_LABELS[metric]} · {range.label}</div>
+                                                                <div className="text-xs opacity-80">{metricTooltip(metric)}</div>
+                                                            </TooltipContent>
+                                                        </Tooltip>
+                                                    </TooltipProvider>
+                                                );
+                                            })}
+                                        </div>
+                                    ))}
+                                </div>
+                            ))}
+                        </div>
+                    )}
                 </div>
             </StickyHorizontalScrollbar>
 

@@ -1274,6 +1274,8 @@ export default function WishListPage() {
                       }}
                       isSchoolHoliday={isSchoolHoliday}
                       isPublicHoliday={isPublicHoliday}
+                      workplaces={workplaces}
+                      workplaceTimeslots={workplaceTimeslots}
                   />
               </TabsContent>
           </Tabs>
