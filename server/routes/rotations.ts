@@ -641,11 +641,17 @@ router.get('/visible-rotations', async (req: Request, res: Response): Promise<vo
       canDemand: canReadRotationGroupForDemand(ctx, Number(r.group_id)),
     }));
 
-    // Load assignments for these workplaces in date range
-    let assignments: Array<Record<string, unknown>> = [];
-    if (wpIds.length > 0) {
+    // Load assignments for these workplaces in date range.
+    //
+    // `assignments` excludes released rows: a released assignment has been taken
+    // out of the shared pool, so it must not render as a pool chip anywhere.
+    // `releasedAssignments` is returned separately purely so a ward can still
+    // resolve the NAME of its own Dienst entry that came from the pool —
+    // dropping it would make that entry disappear from the ward's grid.
+    const loadAssignments = async (released: boolean): Promise<Array<Record<string, unknown>>> => {
+      if (wpIds.length === 0) return [];
       const wpPlaceholders = wpIds.map(() => '?').join(',');
-      const [aRows] = await db.execute(
+      const [rows] = await db.execute(
         `SELECT a.id, a.rotation_workplace_id, a.date, a.employee_id,
                 a.timeslot_id, a.start_time, a.end_time, a.note,
                 w.name AS workplace_name, w.group_id,
@@ -658,12 +664,13 @@ router.get('/visible-rotations', async (req: Request, res: Response): Promise<vo
            LEFT JOIN Employee e ON e.id = eta.employee_id
            LEFT JOIN Employee e_direct ON e_direct.id COLLATE utf8mb4_unicode_ci = a.employee_id COLLATE utf8mb4_unicode_ci
           WHERE a.rotation_workplace_id IN (${wpPlaceholders})
-            AND a.released_at IS NULL
+            AND a.released_at IS ${released ? 'NOT NULL' : 'NULL'}
             ${dateWhere}
           ORDER BY a.date ASC, w.name ASC`,
         [...wpIds, ...dateParams]
       ) as [Record<string, unknown>[], unknown];
-      assignments = aRows.map((r) => ({
+
+      const mapped = rows.map((r) => ({
         id: r.id,
         rotation_workplace_id: r.rotation_workplace_id,
         group_id: Number(r.group_id),
@@ -682,10 +689,14 @@ router.get('/visible-rotations', async (req: Request, res: Response): Promise<vo
 
       // Ward tenants cannot resolve pool employees themselves (see helper).
       await resolvePoolEmployeeNames(
-        assignments,
+        mapped,
         new Map(workplaceRows.map((wp) => [String(wp.id), Number(wp.group_id)]))
       );
-    }
+      return mapped;
+    };
+
+    const assignments = await loadAssignments(false);
+    const releasedAssignments = isPoolForAnyGroup ? [] : await loadAssignments(true);
 
     // Load demands — ward tenants see only own; pool tenants see all in their groups
     let demands: Array<Record<string, unknown>> = [];
@@ -736,6 +747,7 @@ router.get('/visible-rotations', async (req: Request, res: Response): Promise<vo
     res.json({
       workplaces,
       assignments,
+      releasedAssignments,
       demands,
       tenantId: activeTenantId,
       groupIds: accessibleGroupIds,

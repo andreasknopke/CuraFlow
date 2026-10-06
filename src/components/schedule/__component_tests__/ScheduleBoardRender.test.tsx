@@ -760,6 +760,53 @@ describe('ScheduleBoard rendering (Pre-PR 3.0B)', () => {
     expect(document.querySelector('[data-rfd-draggable-id="pool-springer-a-1"]')).toBeNull();
   });
 
+  it('keeps the ward Dienst entry visible after the Springer was released', async () => {
+    // Regression: the released assignment is gone from `assignments`, so the
+    // grid shift could no longer resolve a name and was dropped entirely.
+    const entities = createSeedEntities();
+    (entities as any).ShiftEntry = [
+      ...(entities as any).ShiftEntry,
+      {
+        id: 'shift-springer', date: FOCUS_DATE, position: 'Notaufnahme',
+        doctor_id: 'central-emp-9', start_time: '08:00', end_time: '15:00',
+      },
+    ];
+
+    renderBoard({
+      entities,
+      extraGetHandlers: [
+        createRouteHandler('get', '*/api/rotations/visible-rotations', () =>
+          Response.json({
+            workplaces: [
+              {
+                id: 'rw-gyn1', name: 'Gyn 1', group_id: 5, ward_tenant_id: 'tenant-1',
+                timeslots_enabled: true,
+                timeslots: [{ id: 'ts-frueh', label: 'Frühdienst', start_time: '07:00:00', end_time: '14:00:00' }],
+                canWrite: false, canDemand: true,
+              },
+            ],
+            assignments: [],
+            releasedAssignments: [
+              {
+                id: 'a-released', rotation_workplace_id: 'rw-gyn1', group_id: 5, date: FOCUS_DATE,
+                employee_id: 'central-emp-9', employee_name: 'Springer 4', employee_initials: 'SP4',
+                timeslot_id: 'ts-frueh', start_time: null, end_time: null,
+              },
+            ],
+            demands: [],
+            tenantId: 'tenant-1',
+            groupIds: [5],
+          })
+        ),
+      ],
+    });
+
+    expect(await screen.findByTestId('schedule-toolbar')).toBeInTheDocument();
+
+    // The Dienst entry survives and shows the Springer's Kürzel.
+    expect(await screen.findByText('SP4')).toBeInTheDocument();
+  });
+
   // ---- 4. Switch to month view ----
 
   it('switches to month view and shows month label', async () => {

@@ -275,6 +275,8 @@ interface RotationAssignment {
   date: string;
   employee_id: string;
   employee_name?: string;
+  /** Kürzel resolved server-side from the pool tenant's Doctor row. */
+  employee_initials?: string | null;
   group_id: string | number;
   timeslot_id?: string | null;
   start_time?: string | null;
@@ -305,6 +307,12 @@ interface RotationWorkplace {
 interface VisibleRotationsResponse {
   workplaces: RotationWorkplace[];
   assignments: RotationAssignment[];
+  /**
+   * Assignments already taken out of the shared pool (the ward scheduled the
+   * Springer in one of its own Dienste). Not rendered as pool chips, but used
+   * to resolve the name of that Dienst entry.
+   */
+  releasedAssignments?: RotationAssignment[];
   demands: RotationDemand[];
 }
 
@@ -721,6 +729,7 @@ export default function ScheduleBoard() {
 
     const rotationWorkplaces = visibleRotationData?.workplaces || [];
     const rotationAssignments = visibleRotationData?.assignments || [];
+    const releasedRotationAssignments = visibleRotationData?.releasedAssignments || [];
     const rotationDemands = visibleRotationData?.demands || [];
 
     // Map assignments by `${rotation_workplace_id}|${date}` for fast cell lookup.
@@ -2466,8 +2475,25 @@ export default function ScheduleBoard() {
                 }
             }
         }
+        // Released pool assignments no longer render as pool chips, but the ward's
+        // own Dienst entry still references the Springer. Without this the entry
+        // cannot resolve a name and the grid silently drops the shift.
+        for (const assignment of releasedRotationAssignments) {
+            const empId = String(assignment.employee_id);
+            if (map.has(empId)) continue;
+            const name = assignment.employee_name && !assignment.employee_name.startsWith('#')
+                ? assignment.employee_name
+                : `#${empId}`;
+            map.set(empId, {
+                id: empId,
+                name,
+                role: 'Arzt',
+                initials: assignment.employee_initials || formatEmployeeChipLabel(name),
+                _isSpringer: true,
+            });
+        }
         return map;
-    }, [springerChipsByDate]);
+    }, [springerChipsByDate, releasedRotationAssignments]);
 
     // Springer assignment IDs whose central employee already has a local ShiftEntry
     // for the same date. Derived from currentWeekShifts so that deleting a shift
