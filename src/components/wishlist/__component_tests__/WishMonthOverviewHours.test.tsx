@@ -244,6 +244,15 @@ describe('WishMonthOverview hours summary', () => {
       await waitFor(() => {
         expect(screen.getByTestId('wishlist-year-week-hours-2026-W41')).toHaveTextContent('KW 41 (14h)');
       });
+      // Worked hours stay grey, planned dark green.
+      expect(
+        screen.getByTestId('wishlist-year-week-hours-2026-W41').querySelector('[data-tone="worked"]'),
+      ).toHaveClass('text-slate-500');
+      // The KW sits in the same grid row as the days of that calendar week.
+      const weekRow = screen.getByTestId('wishlist-year-week-hours-2026-W41').parentElement!;
+      expect(weekRow.className).toContain('contents');
+      expect(weekRow.contains(screen.getByTestId('wishlist-day-2026-10-05'))).toBe(true);
+      expect(weekRow.parentElement!.style.gridTemplateColumns).toBe('3.6rem repeat(7, minmax(0, 1fr))');
       // Weeks-only mode leaves the month name bare.
       expect(screen.getByText('Oktober')).toBeInTheDocument();
       expect(screen.queryByTestId('wishlist-year-month-hours-2026-10')).toBeNull();
