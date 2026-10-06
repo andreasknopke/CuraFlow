@@ -1,12 +1,11 @@
 import { useState, useEffect, useMemo } from 'react';
 import { format, getDaysInMonth, addMonths, subMonths, isSameDay, isWeekend } from 'date-fns';
 import { de } from 'date-fns/locale';
-import { ChevronLeft, ChevronRight, XCircle, Eye, CheckSquare, Square, Clock } from 'lucide-react';
+import { ChevronLeft, ChevronRight, XCircle, Eye, CheckSquare, Square } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { StickyHorizontalScrollbar } from '@/components/ui/sticky-horizontal-scrollbar';
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from "@/components/ui/dialog";
-import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { api } from "@/api/client";
 import { isWishOnDate } from '@/utils/wishRange';
 import { resolveWishForCell } from '@/components/wishlist/wishCellResolution';
@@ -14,15 +13,16 @@ import { normalizeTimeValue } from '@/components/wishlist/wishSubmission';
 import { isDateWithinContract } from '@/components/training/trainingContractUtils';
 import type { ContractInfo } from '@/components/training/trainingContractUtils';
 import {
-    DEFAULT_WISHLIST_HOURS_SETTINGS,
     formatHours,
-    parseWishlistHoursSettings,
-    serializeWishlistHoursSettings,
+    HOURS_METRIC_LABELS,
+    HOURS_METRIC_TOOLTIPS,
     summariseWishlistHours,
     weekRangesInMonth,
     monthRange,
 } from '@/components/wishlist/wishlistHours';
-import type { HoursMetric, HoursSummary, WishlistHoursSettings } from '@/components/wishlist/wishlistHours';
+import type { HoursMetric, HoursSummary } from '@/components/wishlist/wishlistHours';
+import { useWishlistHoursSettings } from '@/components/wishlist/useWishlistHoursSettings';
+import WishHoursSettingsPopover from '@/components/wishlist/WishHoursSettingsPopover';
 import type { Doctor, WishRequest, ShiftEntry, Workplace, WorkplaceTimeslot } from '@/types';
 
 interface WishMonthOverviewProps {
@@ -41,20 +41,7 @@ interface WishMonthOverviewProps {
     workplaceTimeslots?: WorkplaceTimeslot[];
 }
 
-const METRIC_LABELS: Record<HoursMetric, string> = {
-    worked: 'Geleistet',
-    planned: 'Geplant',
-    wished: 'Gewünscht',
-    weekends: 'Wochenenden',
-};
-
-const PERIOD_LABELS: Record<WishlistHoursSettings['period'], string> = {
-    week: 'Pro Woche',
-    month: 'Pro Monat',
-    both: 'Woche und Monat',
-};
-
-export default function WishMonthOverview({ 
+export default function WishMonthOverview({
     year, 
     month, 
     doctors, 
@@ -72,7 +59,6 @@ export default function WishMonthOverview({
     const [hiddenDoctorIds, setHiddenDoctorIds] = useState<string[]>([]);
     const [isConfigOpen, setIsConfigOpen] = useState(false);
     const [showAbsences, setShowAbsences] = useState(true);
-    const [hoursSettings, setHoursSettings] = useState<WishlistHoursSettings>(DEFAULT_WISHLIST_HOURS_SETTINGS);
     const showOccupiedDates = false;
 
     useEffect(() => {
@@ -86,9 +72,6 @@ export default function WishMonthOverview({
                     if (user.wish_hidden_doctors && Array.isArray(user.wish_hidden_doctors)) {
                         setHiddenDoctorIds(user.wish_hidden_doctors as string[]);
                     }
-                    if (user.wish_hours_display !== undefined && user.wish_hours_display !== null) {
-                        setHoursSettings(parseWishlistHoursSettings(user.wish_hours_display));
-                    }
                 }
             } catch (e) {
                 console.error("Could not load preferences", e);
@@ -97,14 +80,7 @@ export default function WishMonthOverview({
         loadPreferences();
     }, []);
 
-    const saveHoursSettings = async (next: WishlistHoursSettings) => {
-        setHoursSettings(next);
-        try {
-            await api.updateMe({ data: { wish_hours_display: serializeWishlistHoursSettings(next) } });
-        } catch (e) {
-            console.error("Could not save preference", e);
-        }
-    };
+    const { settings: hoursSettings, update: updateHoursSettings } = useWishlistHoursSettings();
 
     const handleShowAbsencesChange = async (checked: boolean) => {
         setShowAbsences(checked);
@@ -160,7 +136,7 @@ export default function WishMonthOverview({
     }, [workplaceTimeslots, workplaces]);
 
     const enabledMetrics = useMemo(
-        () => (Object.keys(METRIC_LABELS) as HoursMetric[]).filter((metric) => hoursSettings.metrics[metric]),
+        () => (Object.keys(HOURS_METRIC_LABELS) as HoursMetric[]).filter((metric) => hoursSettings.metrics[metric]),
         [hoursSettings.metrics],
     );
 
@@ -203,15 +179,7 @@ export default function WishMonthOverview({
         }
     };
 
-    const metricTooltip = (metric: HoursMetric): string => {
-        switch (metric) {
-            case 'worked': return 'Bereits geleistete Stunden (Schichten vor heute)';
-            case 'planned': return 'Geplante Stunden (Schichten ab heute)';
-            case 'wished': return 'Gewünschte Stunden aus offenen Wünschen';
-            case 'weekends': return 'Anzahl gearbeiteter Wochenendtage';
-            default: return '';
-        }
-    };
+    const metricTooltip = (metric: HoursMetric): string => HOURS_METRIC_TOOLTIPS[metric];
 
     const getWish = (doctor: Doctor, date: Date) => resolveWishForCell(wishes, doctor.id, date, activeTypes);
 
@@ -457,71 +425,7 @@ export default function WishMonthOverview({
                         <Eye className="w-4 h-4" />
                         <span className="hidden sm:inline">Personal</span>
                     </Button>
-                    <Popover>
-                        <PopoverTrigger asChild>
-                            <Button
-                                variant={hoursSettings.enabled ? 'default' : 'outline'}
-                                size="sm"
-                                className="h-8 gap-2"
-                                data-testid="wishlist-hours-settings-trigger"
-                            >
-                                <Clock className="w-4 h-4" />
-                                <span className="hidden sm:inline">Stunden</span>
-                            </Button>
-                        </PopoverTrigger>
-                        <PopoverContent align="end" className="w-64 space-y-3">
-                            <label className="flex items-center justify-between gap-2 text-sm font-medium cursor-pointer select-none">
-                                Stunden anzeigen
-                                <input
-                                    type="checkbox"
-                                    checked={hoursSettings.enabled}
-                                    onChange={(e) => { saveHoursSettings({ ...hoursSettings, enabled: e.target.checked }); }}
-                                    className="rounded border-slate-300 text-indigo-600 focus:ring-indigo-500"
-                                    data-testid="wishlist-hours-enabled"
-                                />
-                            </label>
-
-                            {hoursSettings.enabled && (
-                                <>
-                                    <div className="space-y-1 border-t border-slate-100 pt-2">
-                                        <div className="text-xs font-medium uppercase tracking-wide text-slate-500">Zeitraum</div>
-                                        {(['week', 'month', 'both'] as const).map((period) => (
-                                            <label key={period} className="flex items-center gap-2 text-sm cursor-pointer select-none">
-                                                <input
-                                                    type="radio"
-                                                    name="wishlist-hours-period"
-                                                    checked={hoursSettings.period === period}
-                                                    onChange={() => { saveHoursSettings({ ...hoursSettings, period }); }}
-                                                    className="border-slate-300 text-indigo-600 focus:ring-indigo-500"
-                                                    data-testid={`wishlist-hours-period-${period}`}
-                                                />
-                                                {PERIOD_LABELS[period]}
-                                            </label>
-                                        ))}
-                                    </div>
-
-                                    <div className="space-y-1 border-t border-slate-100 pt-2">
-                                        <div className="text-xs font-medium uppercase tracking-wide text-slate-500">Kennzahlen</div>
-                                        {(Object.keys(METRIC_LABELS) as HoursMetric[]).map((metric) => (
-                                            <label key={metric} className="flex items-center gap-2 text-sm cursor-pointer select-none">
-                                                <input
-                                                    type="checkbox"
-                                                    checked={hoursSettings.metrics[metric]}
-                                                    onChange={(e) => { saveHoursSettings({
-                                                        ...hoursSettings,
-                                                        metrics: { ...hoursSettings.metrics, [metric]: e.target.checked },
-                                                    }); }}
-                                                    className="rounded border-slate-300 text-indigo-600 focus:ring-indigo-500"
-                                                    data-testid={`wishlist-hours-metric-${metric}`}
-                                                />
-                                                {METRIC_LABELS[metric]}
-                                            </label>
-                                        ))}
-                                    </div>
-                                </>
-                            )}
-                        </PopoverContent>
-                    </Popover>
+                    <WishHoursSettingsPopover settings={hoursSettings} onChange={updateHoursSettings} />
                     <div className="w-px h-6 bg-slate-200 mx-1" />
                     <div className="flex items-center bg-white rounded-md border border-slate-200 shadow-sm p-0.5">
                         <Button variant="ghost" size="icon" className="h-7 w-7" onClick={handlePrevMonth}>
@@ -640,7 +544,7 @@ export default function WishMonthOverview({
                                                 className="w-[80px] flex-shrink-0 p-1 text-[10px] text-slate-500 border-r border-slate-200 sticky left-0 z-10 bg-slate-50/95 flex items-center"
                                                 title={metricTooltip(metric)}
                                             >
-                                                {METRIC_LABELS[metric]}
+                                                {HOURS_METRIC_LABELS[metric]}
                                             </div>
                                             {visibleDoctors.map((doc: Doctor) => {
                                                 const summary = byDoctorId.get(String(doc.id));
@@ -658,7 +562,7 @@ export default function WishMonthOverview({
                                                             </TooltipTrigger>
                                                             <TooltipContent>
                                                                 <div className="font-bold">{doc.name}</div>
-                                                                <div>{METRIC_LABELS[metric]} · {range.label}</div>
+                                                                <div>{HOURS_METRIC_LABELS[metric]} · {range.label}</div>
                                                                 <div className="text-xs opacity-80">{metricTooltip(metric)}</div>
                                                             </TooltipContent>
                                                         </Tooltip>

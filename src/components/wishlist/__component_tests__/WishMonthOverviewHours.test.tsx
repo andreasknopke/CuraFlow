@@ -3,6 +3,7 @@ import { screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 
 import WishMonthOverview from '@/components/wishlist/WishMonthOverview';
+import WishYearView from '@/components/wishlist/WishYearView';
 import { renderWithProviders } from '@/test-utils/renderWithProviders';
 
 const mocks = vi.hoisted(() => ({
@@ -46,6 +47,19 @@ function renderOverview() {
       wishes={[]}
       shifts={SHIFTS as never}
       onDateChange={() => {}}
+      workplaces={WORKPLACES as never}
+      workplaceTimeslots={TIMESLOTS as never}
+    />,
+  );
+}
+
+function renderYearView() {
+  return renderWithProviders(
+    <WishYearView
+      doctor={DOCTORS[0] as never}
+      year={2026}
+      wishes={[]}
+      shifts={SHIFTS as never}
       workplaces={WORKPLACES as never}
       workplaceTimeslots={TIMESLOTS as never}
     />,
@@ -161,5 +175,51 @@ describe('WishMonthOverview hours summary', () => {
       });
     });
     expect(await screen.findByTestId('wishlist-hours-summary')).toBeInTheDocument();
+  });
+
+  describe('year view', () => {
+    it('offers the gear and stays hidden by default', async () => {
+      renderYearView();
+
+      expect(await screen.findByTestId('wishlist-hours-settings-trigger')).toBeInTheDocument();
+      expect(screen.queryByTestId('wishlist-hours-summary')).toBeNull();
+    });
+
+    it('shows the year totals for the displayed employee', async () => {
+      mocks.me.mockResolvedValue({
+        wish_hours_display: JSON.stringify({
+          enabled: true,
+          period: 'month',
+          metrics: { worked: true, planned: true, wished: false, weekends: true },
+        }),
+      });
+
+      renderYearView();
+
+      const summary = await screen.findByTestId('wishlist-hours-summary');
+      expect(summary).toBeInTheDocument();
+
+      // Two 7 h shifts in the year, both in the past for the pinned date.
+      await waitFor(() => {
+        expect(screen.getByTestId('wishlist-year-hours-worked')).toHaveTextContent('14 h');
+      });
+      expect(screen.getByTestId('wishlist-year-hours-planned')).toHaveTextContent('0 h');
+      // Weekends render as a bare count.
+      expect(screen.getByTestId('wishlist-year-hours-weekends')).toHaveTextContent('0');
+      // Disabled metric is not rendered at all.
+      expect(screen.queryByTestId('wishlist-year-hours-wished')).toBeNull();
+    });
+
+    it('can be enabled from the year view', async () => {
+      const user = userEvent.setup();
+      renderYearView();
+
+      await screen.findByTestId('wishlist-hours-settings-trigger');
+      await user.click(screen.getByTestId('wishlist-hours-settings-trigger'));
+      await user.click(await screen.findByTestId('wishlist-hours-enabled'));
+
+      expect(await screen.findByTestId('wishlist-hours-summary')).toBeInTheDocument();
+      expect(screen.getByTestId('wishlist-year-hours-worked')).toBeInTheDocument();
+    });
   });
 });

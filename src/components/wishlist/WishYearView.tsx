@@ -5,7 +5,17 @@ import { de } from 'date-fns/locale';
 import { cn } from "@/lib/utils";
 import { isWishOnDate, hasWishRange, getWishStartDate, getWishEndDate } from '@/utils/wishRange';
 import { isDateWithinContract } from '@/components/training/trainingContractUtils';
-import type { Doctor, WishRequest, ShiftEntry } from '@/types/models';
+import WishHoursSettingsPopover from '@/components/wishlist/WishHoursSettingsPopover';
+import { useWishlistHoursSettings } from '@/components/wishlist/useWishlistHoursSettings';
+import {
+  formatHours,
+  HOURS_METRIC_LABELS,
+  HOURS_METRIC_TOOLTIPS,
+  isHourMetric,
+  summariseWishlistHours,
+} from '@/components/wishlist/wishlistHours';
+import type { HoursMetric } from '@/components/wishlist/wishlistHours';
+import type { Doctor, WishRequest, ShiftEntry, Workplace, WorkplaceTimeslot } from '@/types/models';
 
 interface ContractInfo {
   contractStart?: string;
@@ -34,6 +44,8 @@ interface WishYearViewProps {
   activeType?: string;
   isSchoolHoliday?: (date: Date) => boolean;
   isPublicHoliday?: (date: Date) => boolean;
+  workplaces?: Workplace[];
+  workplaceTimeslots?: WorkplaceTimeslot[];
 }
 
 interface MonthCalendarProps {
@@ -52,9 +64,41 @@ interface MonthCalendarProps {
   showOccupiedDates: boolean;
 }
 
-export default function WishYearView({ doctor, year, wishes, shifts, contractInfo, occupiedWishDates, onToggle, onRangeSelect, minSelectableDate, activeType, isSchoolHoliday, isPublicHoliday }: WishYearViewProps) {
+export default function WishYearView({ doctor, year, wishes, shifts, contractInfo, occupiedWishDates, onToggle, onRangeSelect, minSelectableDate, activeType, isSchoolHoliday, isPublicHoliday, workplaces = [], workplaceTimeslots = [] }: WishYearViewProps) {
   // Wunschmarkierung ist immer ausgeschaltet
   const showOccupiedDates = false;
+
+  // ── Stundenübersicht (optional, standardmäßig aus) ──────────────────
+  const { settings: hoursSettings, update: updateHoursSettings } = useWishlistHoursSettings();
+  const hoursSummary = useMemo(() => {
+    if (!hoursSettings.enabled) return null;
+
+    const timeslotById = new Map<string, { id: string; start_time?: string | null; end_time?: string | null }>();
+    for (const ts of workplaceTimeslots) timeslotById.set(String(ts.id), ts);
+    const defaultTimeslotIdByWorkplaceName = new Map<string, string>();
+    for (const ts of [...workplaceTimeslots].sort((a, b) => (a.order || 0) - (b.order || 0))) {
+      const workplace = workplaces.find((w) => String(w.id) === String(ts.workplace_id));
+      if (!workplace?.name) continue;
+      if (!defaultTimeslotIdByWorkplaceName.has(workplace.name)) {
+        defaultTimeslotIdByWorkplaceName.set(workplace.name, String(ts.id));
+      }
+    }
+
+    return summariseWishlistHours({
+      shifts,
+      wishes,
+      doctorId: String(doctor.id),
+      from: `${year}-01-01`,
+      to: `${year}-12-31`,
+      today: format(new Date(), 'yyyy-MM-dd'),
+      lookups: { timeslotById, defaultTimeslotIdByWorkplaceName },
+    });
+  }, [hoursSettings.enabled, shifts, wishes, doctor.id, year, workplaces, workplaceTimeslots]);
+
+  const enabledHourMetrics = useMemo(
+    () => (Object.keys(HOURS_METRIC_LABELS) as HoursMetric[]).filter((m) => hoursSettings.metrics[m]),
+    [hoursSettings.metrics],
+  );
   const months = eachMonthOfInterval({
     start: startOfYear(new Date(year, 0, 1)),
     end: endOfYear(new Date(year, 0, 1))
@@ -165,7 +209,35 @@ export default function WishYearView({ doctor, year, wishes, shifts, contractInf
               )}
           </div>
         </div>
+        <WishHoursSettingsPopover settings={hoursSettings} onChange={updateHoursSettings} />
       </div>
+
+      {hoursSummary && enabledHourMetrics.length > 0 && (
+        <div
+          className="mb-6 flex flex-wrap gap-3 rounded-lg border border-slate-200 bg-slate-50/70 p-3"
+          data-testid="wishlist-hours-summary"
+        >
+          {enabledHourMetrics.map((metric) => (
+            <div
+              key={metric}
+              className="min-w-[104px] flex-1 rounded-md border border-slate-200 bg-white px-3 py-2"
+              title={HOURS_METRIC_TOOLTIPS[metric]}
+              data-testid={`wishlist-year-hours-${metric}`}
+            >
+              <div className="text-[10px] font-medium uppercase tracking-wide text-slate-500">
+                {HOURS_METRIC_LABELS[metric]}
+              </div>
+              <div className="text-lg font-semibold tabular-nums text-slate-900">
+                {metric === 'worked' ? formatHours(hoursSummary.workedMinutes)
+                  : metric === 'planned' ? formatHours(hoursSummary.plannedMinutes)
+                    : metric === 'wished' ? formatHours(hoursSummary.wishedMinutes)
+                      : String(hoursSummary.weekendsWorked)}
+                {isHourMetric(metric) ? ' h' : ''}
+              </div>
+            </div>
+          ))}
+        </div>
+      )}
 
       <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6">
         {months.map(month => (

@@ -21,6 +21,29 @@ export type HoursMetric = 'worked' | 'planned' | 'wished' | 'weekends';
 /** Which periods the summary breaks down into. */
 export type HoursPeriod = 'week' | 'month' | 'both';
 
+export const HOURS_METRIC_LABELS: Record<HoursMetric, string> = {
+  worked: 'Geleistet',
+  planned: 'Geplant',
+  wished: 'Gewünscht',
+  weekends: 'Wochenenden',
+};
+
+export const HOURS_PERIOD_LABELS: Record<HoursPeriod, string> = {
+  week: 'Pro Woche',
+  month: 'Pro Monat',
+  both: 'Woche und Monat',
+};
+
+export const HOURS_METRIC_TOOLTIPS: Record<HoursMetric, string> = {
+  worked: 'Bereits geleistete Stunden (Schichten vor heute)',
+  planned: 'Geplante Stunden (Schichten ab heute)',
+  wished: 'Gewünschte Stunden aus offenen Wünschen',
+  weekends: 'Anzahl gearbeiteter Wochenendtage',
+};
+
+/** True for metrics that count hours (as opposed to days). */
+export const isHourMetric = (metric: HoursMetric): boolean => metric !== 'weekends';
+
 export interface WishlistHoursSettings {
   enabled: boolean;
   period: HoursPeriod;

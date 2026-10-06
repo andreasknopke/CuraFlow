@@ -1251,6 +1251,8 @@ export default function WishListPage() {
                         isSchoolHoliday={isSchoolHoliday}
                         isPublicHoliday={isPublicHoliday}
                          activeType={activeTabs[0]}
+                         workplaces={workplaces}
+                         workplaceTimeslots={workplaceTimeslots}
                      />
                   ) : (
                     <div className="text-center py-12 text-slate-500">
@@ -1293,6 +1295,8 @@ export default function WishListPage() {
                 isSchoolHoliday={isSchoolHoliday}
                 isPublicHoliday={isPublicHoliday}
                  activeType={activeTabs[0]}
+                 workplaces={workplaces}
+                 workplaceTimeslots={workplaceTimeslots}
              />
         ) : (
             <div className="text-center py-12 text-slate-500">
