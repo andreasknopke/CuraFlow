@@ -2,10 +2,10 @@ export const MIN_CUSTOM_TIMESLOT_DURATION_MINUTES = 5;
 
 interface TimeslotOption {
     id?: string;
-    effectiveStartMinutes?: number;
-    slotStartMinutes?: number;
-    slotEndMinutes?: number;
-    effectiveEndMinutes?: number;
+    effectiveStartMinutes?: number | null;
+    slotStartMinutes?: number | null;
+    slotEndMinutes?: number | null;
+    effectiveEndMinutes?: number | null;
 }
 
 interface InitialSelection {

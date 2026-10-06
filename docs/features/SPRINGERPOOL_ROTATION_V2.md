@@ -185,16 +185,22 @@ Alle Endpunkte unter `/api/rotations`, alle mit `authMiddleware`.
 ### Zeitfenster: anpassbare Slot-Zeiten
 
 Beim Ziehen eines Mitarbeiters auf eine Pool-Rotationszelle öffnet sich der Dialog
-„Zeitfenster wählen". Er listet die `rotation_timeslot`-Einträge der Rotation
-(z. B. Früh/Mittel/Spät/Nacht) — jeweils mit „Standard übernehmen" und einem
-editierbaren Start-/Ende-Paar:
+„Zeitfenster wählen". Er zeigt die `rotation_timeslot`-Einträge der Rotation als
+kompakte Auswahlliste (eine Zeile pro Slot, Zeit je einmal); das ausgewählte
+Fenster hat genau eine Editor-Zeile, in der Start und Ende angepasst werden:
 
 ```
-Früh (07:00–14:00)   [Start 07:00] [Ende 14:00]   ← editierbar
+( ) Mittelschicht                    12:00–20:00
+(•) Frühdienst          Aktuell       07:00–15:00
+( ) Spätdienst                       15:00–23:00
+    ─────────────────────────────────────────────
+    START [08:00]   ENDE [16:30]   Zurücksetzen
+    Abweichend von 07:00–15:00 – der Bedarf gilt weiterhin als erfüllt.
 ```
 
 Der Planner kann die Zeiten für **diesen einen** Mitarbeiter anpassen, z. B.
-`07:00–14:00 → 08:00–15:00`, wenn der Springer eine Stunde später kommt.
+`07:00–15:00 → 08:00–16:30`, wenn der Springer später kommt. Ein einziger
+Button „Übernehmen" wendet den Slot unverändert an oder übernimmt die Anpassung.
 
 - **`timeslot_id` bleibt gesetzt.** Deshalb gilt der Bedarf der Station für
   diesen Slot weiterhin als erfüllt (`markDemandFulfilledForCell`) — obwohl die
@@ -209,6 +215,9 @@ Der Planner kann die Zeiten für **diesen einen** Mitarbeiter anpassen, z. B.
   die Zeiten des Slots selbst (andere Zuweisungen bleiben unberührt).
 - Hat eine Rotation keine Timeslots (`timeslots_enabled = false`), gibt es
   keine Zeitauswahl — wie zuvor.
+- Der Dialog ist als `src/components/schedule/TimeslotSelectionDialog.tsx`
+  gekapselt und wird von der Mandanten-Rotation mitgenutzt (dort steuert
+  `allowCustomEditing`, ob editiert werden darf).
 - Zuweisungen **ohne** `timeslot_id` (z. B. angelegt, bevor Timeslots aktiviert
   wurden) erscheinen in der Stations-Ansicht in einer Zeile „Ohne Zeitfenster",
   damit die Station sie nicht übersieht.
@@ -316,6 +325,7 @@ Lauscht auf `rotation-demand`-Events und invalidiert die Rotations-Queries, soda
 | `server/__tests__/timeOfDay.test.js` | 8 | Validierung/Normalisierung von `HH:MM`-Werten für `start_time`/`end_time` |
 | `src/components/schedule/__tests__/poolTimeslotOptions.test.ts` | 6 | Timeslot-Optionen (anpassbar, kein „Individuell"), Grenzen, Nacht-Slots |
 | `src/components/schedule/__component_tests__/RotationAssignmentDialog.test.tsx` | 8 | Verfügbarkeits-Markierung, Zeit-Override speichern/zurücksetzen |
+| `src/components/schedule/__component_tests__/TimeslotSelectionDialog.test.tsx` | 11 | Kompakte Slot-Liste (keine Doppel-Anzeige), Editor nur für die Auswahl, Override speichern/zurücksetzen, Ende über Slot-Ende |
 | `src/components/schedule/__tests__/RotationDemandDialog.test.jsx` | 6 | Null-Guard, Create/Cancel/Fulfilled-Modi, Notiz-Textarea, Timeslot-Label |
 
 ## Designentscheidungen

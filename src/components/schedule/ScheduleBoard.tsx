@@ -11,15 +11,6 @@ import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover
 import { Command, CommandEmpty, CommandInput, CommandItem, CommandList } from "@/components/ui/command";
 import { Badge } from "@/components/ui/badge";
 import { Button } from '@/components/ui/button';
-import { Input } from '@/components/ui/input';
-import {
-    Dialog,
-    DialogContent,
-    DialogDescription,
-    DialogFooter,
-    DialogHeader,
-    DialogTitle,
-} from '@/components/ui/dialog';
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -44,6 +35,7 @@ import { useAuth } from '@/components/AuthProvider';
 import DraggableDoctor from './DraggableDoctor';
 import DroppableCell from './DroppableCell';
 import PoolShiftEditDialog from './PoolShiftEditDialog';
+import TimeslotSelectionDialog from './TimeslotSelectionDialog';
 import RotationAssignmentDialog from './RotationAssignmentDialog';
 import RotationDemandDialog from './RotationDemandDialog';
 import WorkplaceConfigDialog from '@/components/settings/WorkplaceConfigDialog';
@@ -78,7 +70,7 @@ import { getWorkplaceCategoriesFromSettings, getWorkplaceCategoryNames, workplac
 import { isNonWorkingShiftPosition } from '@/utils/shiftPositionUtils';
 import { applyAlwaysVisibleRowsToSections, parseAlwaysVisibleRows, ALWAYS_VISIBLE_ROWS_KEY } from '@/components/schedule/sectionVisibility';
 import { createScheduleShiftLookup, getShiftsForScheduleCell, normalizeScheduleRowPosition } from '@/components/schedule/scheduleShiftLookup';
-import { buildInitialCustomTimeslotEndMinutesByOption, buildInitialCustomTimeslotStartMinutesByOption, getDefaultCustomTimeslotEndMinutes, normalizeCustomTimeslotEndMinutes, normalizeCustomTimeslotStartMinutes } from '@/components/schedule/timeslotSelectionUtils';
+import { buildInitialCustomTimeslotEndMinutesByOption, buildInitialCustomTimeslotStartMinutesByOption } from '@/components/schedule/timeslotSelectionUtils';
 import {
   withPanelPrefix,
   stripPanelPrefix,
@@ -94,8 +86,6 @@ import {
   formatEmployeeChipLabel,
   buildDoctorChipLabelMap,
   formatTimeslotTimeRange,
-  formatMinutesAsTime,
-  parseTimeToMinutes,
   mergePlannedIntervals,
   buildShiftInterval,
   getExpandedTimeslotRowLabel,
@@ -232,6 +222,8 @@ interface TimeslotSelectionDialogState {
   customEndMinutesByOptionId: Record<string, number>;
   customStartMinutesByOptionId: Record<string, number>;
   activeTimeslotId: string | null;
+  /** Slot currently selected in the dialog's editor (null → first option). */
+  selectedTimeslotId?: string | null;
 }
 
 interface BlockContextMenuState {
@@ -824,6 +816,7 @@ export default function ScheduleBoard() {
             customEndMinutesByOptionId: {},
             customStartMinutesByOptionId: {},
             activeTimeslotId: null,
+            selectedTimeslotId: null,
         });
     };
 
@@ -833,65 +826,12 @@ export default function ScheduleBoard() {
         }
     };
 
-    const handleTimeslotDialogSelect = (timeslotId: string): void => {
+    // Single exit point for the dialog: the pending callback receives either a
+    // bare slot id (applied as-is) or the edited time window.
+    const handleTimeslotDialogApply = (selection: any): void => {
         const callback = pendingTimeslotSelectionRef.current;
         closeTimeslotSelectionDialog();
-        callback?.(timeslotId);
-    };
-
-    const handleTimeslotCustomEndChange = (timeslotId: string, option: any, value: string): void => {
-        // Nur den reinen Minutenwert parsen, OHNE die start+5min-Floor-Logik.
-        // Die Floor-Logik in normalizeCustomTimeslotEndMinutes würde sonst
-        // während des Tippens einen Zwischenwert (z. B. Browser liefert "01:00"
-        // bei Eingabe von "1") auf start+5min hochclampen und das Feld zurücksetzen.
-        const parsedMinutes = parseTimeToMinutes(value);
-        if (!Number.isFinite(parsedMinutes)) return;
-
-        setTimeslotSelectionDialog((current: any) => ({
-            ...current,
-            customEndMinutesByOptionId: {
-                ...current.customEndMinutesByOptionId,
-                [timeslotId]: parsedMinutes,
-            },
-        }));
-    };
-
-    const handleTimeslotCustomStartChange = (timeslotId: string, option: any, value: string): void => {
-        const parsedMinutes = parseTimeToMinutes(value);
-        if (!Number.isFinite(parsedMinutes)) return;
-
-        const normalizedStartMinutes = normalizeCustomTimeslotStartMinutes(option, value);
-
-        setTimeslotSelectionDialog((current: any) => ({
-            ...current,
-            customStartMinutesByOptionId: {
-                ...current.customStartMinutesByOptionId,
-                [timeslotId]: normalizedStartMinutes,
-            },
-        }));
-    };
-
-    const handleTimeslotCustomApply = (option: any): void => {
-        const callback = pendingTimeslotSelectionRef.current;
-        if (!callback || !option?.id) return;
-
-        // Rohwert aus dem Dialog (während des Tippens ohne Floor gespeichert)
-        const rawEndMinutes = timeslotSelectionDialog.customEndMinutesByOptionId?.[option.id];
-        const customEndMinutes = Number.isFinite(rawEndMinutes)
-            ? normalizeCustomTimeslotEndMinutes(option, formatMinutesAsTime(rawEndMinutes))
-            : getDefaultCustomTimeslotEndMinutes(option);
-        const customStartMinutes = timeslotSelectionDialog.customStartMinutesByOptionId?.[option.id]
-            ?? option.effectiveStartMinutes ?? option.slotStartMinutes;
-        if (!Number.isFinite(customStartMinutes) || !Number.isFinite(customEndMinutes)) return;
-
-        closeTimeslotSelectionDialog();
-        callback({
-            timeslotId: option.id,
-            startTime: formatMinutesAsTime(customStartMinutes),
-            endTime: formatMinutesAsTime(customEndMinutes),
-            breakMinutes: option.customBreakMinutes ?? 0,
-            isCustom: true,
-        });
+        callback?.(selection);
     };
 
     // Map of date → Set of central_employee_ids busy on that date. Used to
@@ -2183,8 +2123,8 @@ export default function ScheduleBoard() {
             open: true,
             workplaceName: positionName,
             description: formattedDate
-                ? `${positionName} am ${formattedDate} hat mehrere Zeitfenster.`
-                : `${positionName} hat mehrere Zeitfenster.`,
+                ? `${positionName} · ${formattedDate}`
+                : positionName,
             options,
             allowCustomEditing,
             customEndMinutesByOptionId: buildInitialCustomTimeslotEndMinutesByOption(options, initialSelection) as any,
@@ -4797,138 +4737,18 @@ export default function ScheduleBoard() {
           shiftLabels={shiftLabelMap}
       />
 
-      <Dialog open={timeslotSelectionDialog.open} onOpenChange={handleTimeslotDialogOpenChange}>
-          <DialogContent className="sm:max-w-2xl" data-testid="schedule-timeslot-selection-dialog">
-              <DialogHeader>
-                  <DialogTitle>Zeitfenster wählen</DialogTitle>
-                  <DialogDescription>{timeslotSelectionDialog.description}</DialogDescription>
-              </DialogHeader>
-              {(() => {
-                  return (
-                      <div className="space-y-4">
-                          <div className="space-y-3">
-                              {timeslotSelectionDialog.options.map((timeslot: any) => (
-                                  (() => {
-                                      const customEndMinutes = timeslotSelectionDialog.customEndMinutesByOptionId?.[timeslot.id]
-                                          ?? getDefaultCustomTimeslotEndMinutes(timeslot);
-                                      const customStartMinutes = timeslotSelectionDialog.customStartMinutesByOptionId?.[timeslot.id]
-                                          ?? timeslot.effectiveStartMinutes ?? timeslot.slotStartMinutes;
-                                      const customTimeRange = Number.isFinite(customStartMinutes) && Number.isFinite(customEndMinutes)
-                                          ? `${formatMinutesAsTime(customStartMinutes)}-${formatMinutesAsTime(customEndMinutes)}`
-                                          : null;
-                                      const slotEndHint = Number.isFinite(timeslot.slotEndMinutes)
-                                          ? `${formatMinutesAsTime(timeslot.slotEndMinutes)}${timeslot.slotEndMinutes >= (24 * 60) ? ' +1' : ''}`
-                                          : null;
-
-                                      return (
-                                          <div
-                                              key={timeslot.id}
-                                              className={cn(
-                                                  'rounded-xl border p-4 transition-colors',
-                                                  timeslot.leavesEarly
-                                                      ? 'border-amber-200 bg-amber-50/70'
-                                                      : 'border-slate-200 bg-white',
-                                                  timeslotSelectionDialog.activeTimeslotId === timeslot.id
-                                                      ? 'ring-2 ring-emerald-500 border-emerald-400'
-                                                      : ''
-                                              )}
-                                          >
-                                              <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
-                                                  <div className="space-y-1">
-                                                      <div className="flex items-center gap-2">
-                                                          <div className="font-medium text-slate-900">{timeslot.label || 'Zeitfenster'}</div>
-                                                          {timeslotSelectionDialog.activeTimeslotId === timeslot.id && (
-                                                              <span className="inline-flex items-center gap-1 rounded-full bg-emerald-100 px-2 py-0.5 text-[11px] font-medium text-emerald-700">
-                                                                  Aktuell
-                                                              </span>
-                                                          )}
-                                                          {timeslot.leavesEarly && (
-                                                              <span className="inline-flex items-center gap-1 rounded-full bg-amber-100 px-2 py-0.5 text-[11px] font-medium text-amber-800">
-                                                                  <AlertTriangle className="h-3.5 w-3.5" />
-                                                                  Verkürzter Einsatz
-                                                              </span>
-                                                          )}
-                                                      </div>
-                                                      {timeslot.timeRange && (
-                                                          <div className="text-sm text-slate-500">Slot: {timeslot.timeRange}</div>
-                                                      )}
-                                                      {timeslot.effectiveTimeRange && timeslot.effectiveTimeRange !== timeslot.timeRange && (
-                                                          <div className="text-sm font-medium text-indigo-700">Geplanter Einsatz: {timeslot.effectiveTimeRange}</div>
-                                                      )}
-                                                      {timeslotSelectionDialog.allowCustomEditing && customTimeRange && (
-                                                          <div className="text-sm font-medium text-slate-900">Manueller Einsatz: {customTimeRange}</div>
-                                                      )}
-                                                  </div>
-                                                  <div className="flex shrink-0 flex-wrap gap-2">
-                                                      <Button
-                                                          type="button"
-                                                          size="sm"
-                                                          onClick={() => { handleTimeslotDialogSelect(timeslot.id); }}
-                                                          data-testid={`schedule-timeslot-option-${timeslot.id}`}
-                                                      >
-                                                          Standard übernehmen
-                                                      </Button>
-                                                  </div>
-                                              </div>
-
-                                              {timeslotSelectionDialog.allowCustomEditing && timeslot.canCustomize && (
-                                                  <div className="mt-3 flex flex-wrap items-center gap-2 border-t border-slate-100 pt-3">
-                                                      <label className="flex items-center gap-2 text-xs font-medium uppercase tracking-wide text-slate-500">
-                                                          Start
-                                                          <Input
-                                                              type="time"
-                                                              step={300}
-                                                              value={Number.isFinite(customStartMinutes) ? (formatMinutesAsTime(customStartMinutes) ?? '') : ''}
-                                                              onChange={(event) => { handleTimeslotCustomStartChange(timeslot.id, timeslot, event.target.value); }}
-                                                              className="h-8 w-[124px]"
-                                                              data-testid={`schedule-timeslot-custom-start-${timeslot.id}`}
-                                                          />
-                                                      </label>
-                                                      <label className="flex items-center gap-2 text-xs font-medium uppercase tracking-wide text-slate-500">
-                                                          Ende
-                                                          <Input
-                                                              type="time"
-                                                              step={300}
-                                                              value={Number.isFinite(customEndMinutes) ? (formatMinutesAsTime(customEndMinutes) ?? '') : ''}
-                                                              onChange={(event) => { handleTimeslotCustomEndChange(timeslot.id, timeslot, event.target.value); }}
-                                                              className="h-8 w-[124px]"
-                                                              data-testid={`schedule-timeslot-custom-end-${timeslot.id}`}
-                                                          />
-                                                      </label>
-                                                      <Button
-                                                          type="button"
-                                                          size="sm"
-                                                          className="h-8 px-3"
-                                                          onClick={() => { handleTimeslotCustomApply(timeslot); }}
-                                                          data-testid={`schedule-timeslot-custom-apply-${timeslot.id}`}
-                                                      >
-                                                          Speichern
-                                                      </Button>
-                                                      {customTimeRange && (
-                                                          <span className="text-xs text-slate-500">
-                                                              {customTimeRange}
-                                                          </span>
-                                                      )}
-                                                      {slotEndHint && (
-                                                          <span className="text-xs text-slate-400">
-                                                              bis {slotEndHint}
-                                                          </span>
-                                                      )}
-                                                  </div>
-                                              )}
-                                          </div>
-                                      );
-                                  })()
-                              ))}
-                          </div>
-                      </div>
-                  );
-              })()}
-              <DialogFooter>
-                  <Button variant="outline" onClick={closeTimeslotSelectionDialog}>Abbrechen</Button>
-              </DialogFooter>
-          </DialogContent>
-      </Dialog>
+      <TimeslotSelectionDialog
+          key={`${timeslotSelectionDialog.open ? 'open' : 'closed'}|${timeslotSelectionDialog.options.map((option: any) => option.id).join(',')}`}
+          open={timeslotSelectionDialog.open}
+          onOpenChange={handleTimeslotDialogOpenChange}
+          description={timeslotSelectionDialog.description}
+          options={timeslotSelectionDialog.options as any}
+          allowCustomEditing={timeslotSelectionDialog.allowCustomEditing}
+          activeTimeslotId={timeslotSelectionDialog.activeTimeslotId}
+          initialStartMinutesByOption={timeslotSelectionDialog.customStartMinutesByOptionId}
+          initialEndMinutesByOption={timeslotSelectionDialog.customEndMinutesByOptionId}
+          onApply={handleTimeslotDialogApply}
+      />
 
       {/* Schedule Block & Info Context Menu */}
       {blockContextMenu && (
