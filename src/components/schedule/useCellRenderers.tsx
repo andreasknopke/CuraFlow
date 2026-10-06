@@ -279,26 +279,39 @@ export function useCellRenderers(ctx: ScheduleBoardContextValue) {
         const hasTimeslots = workplace.timeslots_enabled && workplace.timeslots?.length > 0;
         const { isToday, isWeekend, isAlternate, baseClassName, baseStyle } = extraProps;
 
-        const getEmpName = (a: any) => {
+        const resolveEmp = (a: any) => {
             // The server falls back to '#<employee_id>' when it cannot resolve a
             // name. Treat that as unresolved so the local maps get a chance —
             // otherwise the raw id leaks into the UI.
             const serverName = typeof a.employee_name === 'string' ? a.employee_name.trim() : '';
-            if (serverName && !serverName.startsWith('#')) return serverName;
+            const hasServerName = Boolean(serverName) && !serverName.startsWith('#');
 
-            const jokerDoc = jokerDoctorById.get(String(a.employee_id))
-                || doctorByCentralEmployeeId.get(String(a.employee_id))
-                || doctorById.get(String(a.employee_id));
-            if (jokerDoc?.name) return jokerDoc.name;
+            const localDoc = doctorById.get(String(a.employee_id))
+                || jokerDoctorById.get(String(a.employee_id))
+                || doctorByCentralEmployeeId.get(String(a.employee_id));
 
             const centralEmployee = centralEmployeesById.get(String(a.employee_id));
-            if (centralEmployee) {
-                const centralName = [centralEmployee.first_name, centralEmployee.last_name]
-                    .filter(Boolean).join(' ').trim();
-                if (centralName) return centralName;
-            }
+            const centralName = centralEmployee
+                ? [centralEmployee.first_name, centralEmployee.last_name].filter(Boolean).join(' ').trim()
+                : '';
 
-            return `#${a.employee_id}`;
+            const name = (hasServerName ? serverName : '')
+                || localDoc?.name
+                || centralName
+                || `#${a.employee_id}`;
+            const initials = String(a.employee_initials || '').trim() || localDoc?.initials || '';
+
+            return { name, initials, role: localDoc?.role };
+        };
+
+        const getEmpName = (a: any) => resolveEmp(a).name;
+
+        // Compact chip label (Kürzel) — same helper the rest of the grid uses,
+        // so the ward sees the same abbreviation as the pool planner.
+        const getEmpChipLabel = (a: any) => {
+            const { name, initials, role } = resolveEmp(a);
+            const label = getDoctorChipLabel({ id: a.employee_id, name, initials, role } as any);
+            return label || name;
         };
 
         // Collect demands for this cell
@@ -641,6 +654,7 @@ export function useCellRenderers(ctx: ScheduleBoardContextValue) {
                                         <div className="flex flex-1 flex-wrap gap-0.5">
                                             {tsAssignments.map((assignment: any) => {
                                                 const empName = getEmpName(assignment);
+                                                const chipLabel = getEmpChipLabel(assignment);
                                                 const timeDisplay = getRotationTimeDisplay(assignment, ts);
                                                 const isOpenReturn = tsDemand?.status === 'open'
                                                     && tsDemand?.return_requested_assignment_id
@@ -654,14 +668,14 @@ export function useCellRenderers(ctx: ScheduleBoardContextValue) {
                                                 return (
                                                     <span
                                                         key={assignment.id}
-                                                        className={`inline-flex items-center gap-1 px-1 py-0.5 rounded border max-w-full ${
+                                                        className={`inline-flex items-center gap-1 px-1 py-0.5 rounded border max-w-full font-medium ${
                                                             isOpenReturn
                                                                 ? 'bg-purple-100 border-purple-300 text-purple-800'
                                                                 : 'bg-teal-100 border-teal-200 text-teal-800'
                                                         }`}
                                                         title={chipTitle}
                                                     >
-                                                        <span className="truncate">{empName}</span>
+                                                        <span className="truncate">{chipLabel}</span>
                                                         {timeDisplay.label && (
                                                             <span
                                                                 className={cn(
@@ -701,14 +715,15 @@ export function useCellRenderers(ctx: ScheduleBoardContextValue) {
                             <div className="flex flex-1 flex-wrap gap-0.5">
                                 {customWindowAssignments.map((assignment: any) => {
                                     const empName = getEmpName(assignment);
+                                    const chipLabel = getEmpChipLabel(assignment);
                                     const timeDisplay = getRotationTimeDisplay(assignment, null);
                                     return (
                                         <span
                                             key={assignment.id}
-                                            className="inline-flex items-center gap-1 px-1 py-0.5 rounded border bg-teal-100 border-teal-200 text-teal-800 max-w-full"
+                                            className="inline-flex items-center gap-1 px-1 py-0.5 rounded border bg-teal-100 border-teal-200 text-teal-800 max-w-full font-medium"
                                             title={[empName, timeDisplay.label].filter(Boolean).join(' · ')}
                                         >
-                                            <span className="truncate">{empName}</span>
+                                            <span className="truncate">{chipLabel}</span>
                                             {timeDisplay.label && (
                                                 <span className="shrink-0 tabular-nums opacity-70">{timeDisplay.label}</span>
                                             )}

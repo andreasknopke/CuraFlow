@@ -614,7 +614,7 @@ describe('ScheduleBoard rendering (Pre-PR 3.0B)', () => {
         wardRotationHandler([
           {
             id: 'a-1', rotation_workplace_id: 'rw-gyn1', group_id: 5, date: FOCUS_DATE,
-            employee_id: 'doc-1', employee_name: 'Springer 4',
+            employee_id: 'doc-1', employee_name: 'Springer 4', employee_initials: 'SP4',
             timeslot_id: 'ts-frueh', start_time: null, end_time: null,
           },
         ]),
@@ -623,9 +623,30 @@ describe('ScheduleBoard rendering (Pre-PR 3.0B)', () => {
 
     expect(await screen.findByTestId('schedule-toolbar')).toBeInTheDocument();
 
+    // Kürzel on the chip (like the pool planner sees), full name in the tooltip.
     const chip = await screen.findByTitle('Springer 4 · 7–14');
-    expect(chip).toHaveTextContent('Springer 4');
+    expect(chip).toHaveTextContent('SP4');
     expect(chip).toHaveTextContent('7–14');
+    expect(chip).not.toHaveTextContent('Springer 4');
+  });
+
+  it('uses the local initials when the server sends none', async () => {
+    renderBoard({
+      extraGetHandlers: [
+        wardRotationHandler([
+          {
+            id: 'a-1', rotation_workplace_id: 'rw-gyn1', group_id: 5, date: FOCUS_DATE,
+            employee_id: 'doc-1', employee_name: 'Dr. Anna Adler', employee_initials: null,
+            timeslot_id: 'ts-frueh', start_time: null, end_time: null,
+          },
+        ]),
+      ],
+    });
+
+    expect(await screen.findByTestId('schedule-toolbar')).toBeInTheDocument();
+
+    const chip = await screen.findByTitle('Dr. Anna Adler · 7–14');
+    expect(chip).toHaveTextContent('AA');
   });
 
   it('falls back to local maps instead of leaking a raw "#id" from the server', async () => {
@@ -635,7 +656,7 @@ describe('ScheduleBoard rendering (Pre-PR 3.0B)', () => {
           {
             id: 'a-1', rotation_workplace_id: 'rw-gyn1', group_id: 5, date: FOCUS_DATE,
             // Server could not resolve the name, but the board knows doc-1.
-            employee_id: 'doc-1', employee_name: '#doc-1',
+            employee_id: 'doc-1', employee_name: '#doc-1', employee_initials: null,
             timeslot_id: 'ts-frueh', start_time: null, end_time: null,
           },
         ]),
@@ -656,7 +677,7 @@ describe('ScheduleBoard rendering (Pre-PR 3.0B)', () => {
         wardRotationHandler([
           {
             id: 'a-1', rotation_workplace_id: 'rw-gyn1', group_id: 5, date: FOCUS_DATE,
-            employee_id: 'doc-1', employee_name: 'Springer 4',
+            employee_id: 'doc-1', employee_name: 'Springer 4', employee_initials: 'SP4',
             timeslot_id: 'ts-frueh', start_time: '08:00:00', end_time: '12:00:00',
           },
         ]),

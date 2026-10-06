@@ -88,7 +88,7 @@ async function resolvePoolEmployeeNames(
     tenantIdsByGroup.set(Number(row.group_id), list);
   }
 
-  const namesByEmployeeId = new Map<string, string>();
+  const namesByEmployeeId = new Map<string, { name: string; initials: string | null }>();
   const tenantCache = new Map<string, Record<string, unknown> | null>();
 
   for (const assignment of unresolved) {
@@ -96,7 +96,9 @@ async function resolvePoolEmployeeNames(
     const employeeId = String(assignment.employee_id);
     if (!Number.isFinite(groupId)) continue;
     if (namesByEmployeeId.has(employeeId)) {
-      assignment.employee_name = namesByEmployeeId.get(employeeId);
+      const cached = namesByEmployeeId.get(employeeId);
+      assignment.employee_name = cached?.name;
+      assignment.employee_initials = cached?.initials ?? null;
       continue;
     }
 
@@ -116,14 +118,15 @@ async function resolvePoolEmployeeNames(
         const doctor = rows[0];
         if (!doctor) return null;
         const fullName = String(doctor.name || '').trim();
-        if (fullName) return fullName;
         const initials = String(doctor.initials || '').trim();
-        return initials || null;
-      }).catch(() => null);
+        if (!fullName && !initials) return null;
+        return { name: fullName || initials, initials: initials || null };
+      }).catch(() => null) as { name: string; initials: string | null } | null;
 
       if (resolved) {
-        namesByEmployeeId.set(employeeId, String(resolved));
-        assignment.employee_name = String(resolved);
+        namesByEmployeeId.set(employeeId, resolved);
+        assignment.employee_name = resolved.name;
+        assignment.employee_initials = resolved.initials;
         break;
       }
     }
@@ -664,6 +667,8 @@ router.get('/visible-rotations', async (req: Request, res: Response): Promise<vo
         date: r.date ? String(r.date).slice(0, 10) : null,
         employee_id: r.employee_id,
         employee_name: [r.first_name, r.last_name].filter(Boolean).join(' ') || unresolvedEmployeeName(r.employee_id),
+        // Kürzel for the compact ward chips; filled in below for pool employees.
+        employee_initials: null as string | null,
         timeslot_id: r.timeslot_id ? String(r.timeslot_id) : null,
         start_time: r.start_time ? String(r.start_time) : null,
         end_time: r.end_time ? String(r.end_time) : null,
