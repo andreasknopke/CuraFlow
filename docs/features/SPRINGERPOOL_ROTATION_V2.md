@@ -107,9 +107,9 @@ Zuweisung eines Springers zu einer Rotationszelle (Workplace + Datum + Timeslot)
 | `employee_id` | INT | Mitarbeiter-ID |
 | `employee_name` | VARCHAR(255) | Name (denormalisiert für Anzeige) |
 | `date` | DATE | Datum der Schicht |
-| `timeslot_id` | INT NULL FK → `rotation_timeslot.id` | NULL = ganzer Tag oder individuelles Zeitfenster |
-| `start_time` | TIME NULL | Start des individuellen Zeitfensters („Individuell") |
-| `end_time` | TIME NULL | Ende des individuellen Zeitfensters („Individuell") |
+| `timeslot_id` | INT NULL FK → `rotation_timeslot.id` | NULL = keinem Zeitfenster zugeordnet (z. B. Rotation ohne Timeslots) |
+| `start_time` | TIME NULL | Abweichender Beginn **dieser** Zuweisung (Override) |
+| `end_time` | TIME NULL | Abweichendes Ende **dieser** Zuweisung (Override) |
 | `note` | TEXT NULL | Notiz |
 | `created_by` | INT NULL | User-ID des Erstellers |
 | `created_at` | TIMESTAMP | |
@@ -178,29 +178,40 @@ Alle Endpunkte unter `/api/rotations`, alle mit `authMiddleware`.
 | Methode | Pfad | Berechtigung | Beschreibung |
 |---------|------|--------------|--------------|
 | GET | `/visible-rotations` | auth | Pool sieht alle, Ward sieht nur eigene Zeile |
-| POST | `/:groupId/assignments` | write access | Springer zuweisen (erfüllt automatisch offenen Bedarf; erbt Pool-Qualifikationen in den Ward-Mandanten). Optional `start_time`/`end_time` (`HH:MM`) für ein individuelles Zeitfenster — nur gemeinsam gültig |
-| PATCH | `/:groupId/assignments/:assignmentId` | write access | Zuweisung aktualisieren (bei Mitarbeiterwechsel: Qualifikations-Vererbung erneut). `start_time`/`end_time` mit `null` löscht ein individuelles Zeitfenster |
+| POST | `/:groupId/assignments` | write access | Springer zuweisen (erfüllt automatisch offenen Bedarf; erbt Pool-Qualifikationen in den Ward-Mandanten). Optional `start_time`/`end_time` (`HH:MM`) als Zeit-Override — nur gemeinsam gültig |
+| PATCH | `/:groupId/assignments/:assignmentId` | write access | Zuweisung aktualisieren (bei Mitarbeiterwechsel: Qualifikations-Vererbung erneut). `start_time`/`end_time` mit `null` entfernt den Override |
 | DELETE | `/:groupId/assignments/:assignmentId` | write access | Zuweisung löschen (öffnet Bedarf wieder) |
 
-### Zeitfenster („Individuell")
+### Zeitfenster: anpassbare Slot-Zeiten
 
 Beim Ziehen eines Mitarbeiters auf eine Pool-Rotationszelle öffnet sich der Dialog
 „Zeitfenster wählen". Er listet die `rotation_timeslot`-Einträge der Rotation
-(z. B. Früh/Mittel/Spät) und zusätzlich den Eintrag **„Individuell"**: dort legt
-der Pool-Planer Start- und Ende-Zeit frei für diesen einen Mitarbeiter fest
-(ganztägig möglich, über Mitternacht erlaubt).
+(z. B. Früh/Mittel/Spät/Nacht) — jeweils mit „Standard übernehmen" und einem
+editierbaren Start-/Ende-Paar:
 
-- Gespeichert wird das Fenster in `rotation_assignment.start_time`/`end_time`;
-  `timeslot_id` bleibt dabei `NULL`.
-- Die Auswahl ist jederzeit nachträglich änderbar: Doppelklick auf den Chip im
-  Wochenplan öffnet denselben Dialogteil. Ein Wechsel zurück auf einen Timeslot
-  löscht das individuelle Fenster.
-- Chips zeigen das individuelle Fenster anstelle der Slot-Zeit.
-- In der **Stations-Ansicht** erscheinen Zuweisungen ohne `timeslot_id` in einer
-  zusätzlichen Zeile „Individuell", damit die Station den Springer sieht.
-- Ein individuelles Zeitfenster erfüllt **keinen** timeslot-gebundenen
-  Stationsbedarf (`markDemandFulfilledForCell` matcht exakt auf `timeslot_id`) —
-  ein offener Bedarf bleibt offen.
+```
+Früh (07:00–14:00)   [Start 07:00] [Ende 14:00]   ← editierbar
+```
+
+Der Planner kann die Zeiten für **diesen einen** Mitarbeiter anpassen, z. B.
+`07:00–14:00 → 08:00–15:00`, wenn der Springer eine Stunde später kommt.
+
+- **`timeslot_id` bleibt gesetzt.** Deshalb gilt der Bedarf der Station für
+  diesen Slot weiterhin als erfüllt (`markDemandFulfilledForCell`) — obwohl die
+  Zeiten abweichen. Eine Verspätung ist kein offener Bedarf mehr.
+- Der Override steht in `rotation_assignment.start_time`/`end_time`.
+  Unveränderte Zeiten werden als `null` gespeichert, damit der Timeslot die
+  einzige Quelle der Wahrheit bleibt und spätere Slot-Änderungen greifen.
+- Nachträglich änderbar: Doppelklick auf den Chip im Wochenplan. „Zurücksetzen"
+  bzw. ein anderer Slot entfernt den Override wieder.
+- Chips zeigen den abweichenden Zeitraum, damit die Abweichung sichtbar ist.
+- Ein Override verlängert oder verkürzt nur den Einsatz; er verschiebt **nicht**
+  die Zeiten des Slots selbst (andere Zuweisungen bleiben unberührt).
+- Hat eine Rotation keine Timeslots (`timeslots_enabled = false`), gibt es
+  keine Zeitauswahl — wie zuvor.
+- Zuweisungen **ohne** `timeslot_id` (z. B. angelegt, bevor Timeslots aktiviert
+  wurden) erscheinen in der Stations-Ansicht in einer Zeile „Ohne Zeitfenster",
+  damit die Station sie nicht übersieht.
 
 ### Qualifikations-Vererbung (Pool → Ward)
 
@@ -291,7 +302,8 @@ Lauscht auf `rotation-demand`-Events und invalidiert die Rotations-Queries, soda
 5. **Timeslots pro Rotation aktivieren** (falls gewünscht):
    - `timeslots_enabled = true`
    - Timeslots: Früh (07:00–15:00), Mittel (09:00–17:00), Spät (15:00–23:00)
-   - Im Planungsboard steht zusätzlich „Individuell" zur freien Zeiteingabe bereit.
+   - Im Planungsboard sind die Zeiten jedes Slots beim Zuweisen editierbar
+     (z. B. Früh 07:00–14:00 → 08:00–15:00 bei späterem Beginn).
 6. **Bedarf anmelden**: Station öffnet das Planungsboard, klickt auf ihre Zeile → "Springer-Bedarf anmelden".
 7. **Bedarf erfüllen**: Pool-Planer sieht den Bedarf (orange Badge), klickt auf die Zelle → Springer zuweisen. Bedarf wird automatisch auf `fulfilled` gesetzt.
 
@@ -302,8 +314,8 @@ Lauscht auf `rotation-demand`-Events und invalidiert die Rotations-Queries, soda
 | `server/__tests__/rotationDemand.test.js` | 12 | Whitelist, assertNoOpenDemandForCell, markDemandFulfilledForCell, reopenDemandOnAssignmentDelete, SQL-Injection-Prävention |
 | `server/__tests__/rotationGroups.test.js` | 15 | parseAllowedRotationGroups, parseRotationAdminGroups, canReadRotationGroup, canWriteRotationGroup |
 | `server/__tests__/timeOfDay.test.js` | 8 | Validierung/Normalisierung von `HH:MM`-Werten für `start_time`/`end_time` |
-| `src/components/schedule/__tests__/poolTimeslotOptions.test.ts` | 6 | Timeslot-Optionen inkl. „Individuell", Defaults, Nacht-Slots |
-| `src/components/schedule/__component_tests__/RotationAssignmentDialog.test.tsx` | 7 | Verfügbarkeits-Markierung, Zeitfenster-Auswahl und individuelles Fenster |
+| `src/components/schedule/__tests__/poolTimeslotOptions.test.ts` | 6 | Timeslot-Optionen (anpassbar, kein „Individuell"), Grenzen, Nacht-Slots |
+| `src/components/schedule/__component_tests__/RotationAssignmentDialog.test.tsx` | 8 | Verfügbarkeits-Markierung, Zeit-Override speichern/zurücksetzen |
 | `src/components/schedule/__tests__/RotationDemandDialog.test.jsx` | 6 | Null-Guard, Create/Cancel/Fulfilled-Modi, Notiz-Textarea, Timeslot-Label |
 
 ## Designentscheidungen

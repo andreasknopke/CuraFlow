@@ -39,9 +39,6 @@ const toTimeInputValue = (value: string | null | undefined): string => {
     return match ? match[1] : '';
 };
 
-/** Select value for the free "Individuell" time window. */
-const CUSTOM_TIME_VALUE = '__custom__';
-
 interface RotationWorkplace {
   id: string;
   name: string;
@@ -87,14 +84,17 @@ export default function RotationAssignmentDialog({
     const [employeeId, setEmployeeId] = useState('');
     const [note, setNote] = useState('');
     const [errorMsg, setErrorMsg] = useState('');
-    // Time window: either a configured rotation_timeslot or a free "Individuell" window.
-    const [timeMode, setTimeMode] = useState<'slot' | 'custom'>('slot');
+    // Chosen rotation_timeslot. Its times are shown editable and may be
+    // overridden for this one assignment (e.g. Früh 07:00–14:00 → 08:00–15:00).
+    // The slot reference is always kept so ward demands still count as fulfilled.
     const [selectedTimeslotId, setSelectedTimeslotId] = useState('');
     const [customStart, setCustomStart] = useState('');
     const [customEnd, setCustomEnd] = useState('');
 
     const timeslotOptions = workplace?.timeslots_enabled ? (workplace.timeslots ?? []) : [];
     const hasTimeslots = timeslotOptions.length > 0;
+
+    const findSlot = (id: string) => timeslotOptions.find((ts) => String(ts.id) === String(id)) ?? null;
 
     // Reset form when dialog opens or target changes.
     // Use defaultEmployeeId from drag-drop when no existing assignment.
@@ -104,20 +104,32 @@ export default function RotationAssignmentDialog({
         setNote(assignment?.note || '');
         setErrorMsg('');
 
-        const existingStart = toTimeInputValue(assignment?.start_time);
-        const existingEnd = toTimeInputValue(assignment?.end_time);
-        if (existingStart && existingEnd) {
-            setTimeMode('custom');
-            setSelectedTimeslotId('');
-            setCustomStart(existingStart);
-            setCustomEnd(existingEnd);
-        } else {
-            setTimeMode('slot');
-            setSelectedTimeslotId(assignment?.timeslot_id ?? timeslotId ?? '');
-            setCustomStart('');
-            setCustomEnd('');
-        }
+        const nextTimeslotId = assignment?.timeslot_id ?? timeslotId ?? '';
+        setSelectedTimeslotId(nextTimeslotId);
+
+        const start = toTimeInputValue(assignment?.start_time);
+        const end = toTimeInputValue(assignment?.end_time);
+        const slot = timeslotOptions.find((ts) => String(ts.id) === String(nextTimeslotId)) ?? null;
+        // Prefer a stored override; otherwise fall back to the slot's own times.
+        setCustomStart(start || toTimeInputValue(slot?.start_time));
+        setCustomEnd(end || toTimeInputValue(slot?.end_time));
     }, [open, assignment, defaultEmployeeId, timeslotId]);
+
+    // Switching slot re-seeds the editable times from that slot.
+    const handleTimeslotChange = (value: string) => {
+        setSelectedTimeslotId(value);
+        const slot = timeslotOptions.find((ts) => String(ts.id) === String(value)) ?? null;
+        setCustomStart(toTimeInputValue(slot?.start_time));
+        setCustomEnd(toTimeInputValue(slot?.end_time));
+    };
+
+    const selectedSlot = findSlot(selectedTimeslotId);
+    const slotStart = toTimeInputValue(selectedSlot?.start_time);
+    const slotEnd = toTimeInputValue(selectedSlot?.end_time);
+    const isTimeOverridden = Boolean(selectedSlot)
+        && (customStart !== slotStart || customEnd !== slotEnd);
+    const hasInvalidWindow = isTimeOverridden
+        && (!customStart || !customEnd || customStart === customEnd);
 
     // Load all employees (pool planner picks from the full list).
     // The rotation system does not have a qualification-based eligible-staff
@@ -194,16 +206,16 @@ export default function RotationAssignmentDialog({
 
     const saveMutation = useMutation({
         mutationFn: async () => {
-            // "Individuell" stores a free window and no timeslot reference;
-            // a slot pick clears any previously stored custom window.
-            const useCustomWindow = timeMode === 'custom';
+            // Keep the slot reference even when the times are adjusted, so the
+            // assignment still fulfils a ward demand for that slot. Unchanged
+            // times send null, leaving the slot as the single source of truth.
             const payload = {
                 rotation_workplace_id: workplace!.id,
                 date,
                 employee_id: employeeId,
-                timeslot_id: useCustomWindow ? null : (selectedTimeslotId || null),
-                start_time: useCustomWindow ? customStart : null,
-                end_time: useCustomWindow ? customEnd : null,
+                timeslot_id: selectedTimeslotId || null,
+                start_time: isTimeOverridden ? customStart : null,
+                end_time: isTimeOverridden ? customEnd : null,
                 note: note.trim() || null,
             };
             if (isEdit) {
@@ -245,9 +257,7 @@ export default function RotationAssignmentDialog({
     // CRITICAL: null guard AFTER all hooks (lesson from V1 crash).
     if (!workplace || !date) return null;
 
-    const canSubmit = !!employeeId
-        && (timeMode !== 'custom' || (!!customStart && !!customEnd && customStart !== customEnd))
-        && !saveMutation.isPending;
+    const canSubmit = !!employeeId && !hasInvalidWindow && !saveMutation.isPending;
     const dateLabel = format(new Date(date), 'EEEE, d. MMMM yyyy', { locale: de });
 
     return (
@@ -307,21 +317,7 @@ export default function RotationAssignmentDialog({
                     {hasTimeslots && (
                         <div className="space-y-2">
                             <Label htmlFor="rotation-assignment-timeslot">Zeitfenster</Label>
-                            <Select
-                                value={timeMode === 'custom' ? CUSTOM_TIME_VALUE : selectedTimeslotId}
-                                onValueChange={(value) => {
-                                    if (value === CUSTOM_TIME_VALUE) {
-                                        setTimeMode('custom');
-                                        // Seed with sensible defaults so the planner
-                                        // only has to adjust the bounds.
-                                        if (!customStart) setCustomStart('07:00');
-                                        if (!customEnd) setCustomEnd('15:30');
-                                        return;
-                                    }
-                                    setTimeMode('slot');
-                                    setSelectedTimeslotId(value);
-                                }}
-                            >
+                            <Select value={selectedTimeslotId} onValueChange={handleTimeslotChange}>
                                 <SelectTrigger id="rotation-assignment-timeslot">
                                     <SelectValue placeholder="Zeitfenster wählen" />
                                 </SelectTrigger>
@@ -331,38 +327,61 @@ export default function RotationAssignmentDialog({
                                             {ts.label} ({toTimeInputValue(ts.start_time)}–{toTimeInputValue(ts.end_time)})
                                         </SelectItem>
                                     ))}
-                                    <SelectItem value={CUSTOM_TIME_VALUE}>Individuell</SelectItem>
                                 </SelectContent>
                             </Select>
 
-                            {timeMode === 'custom' && (
-                                <div className="flex flex-wrap items-center gap-3 pt-1">
-                                    <label className="flex items-center gap-2 text-xs font-medium uppercase tracking-wide text-slate-500">
-                                        Start
-                                        <Input
-                                            type="time"
-                                            step={300}
-                                            value={customStart}
-                                            onChange={(e) => { setCustomStart(e.target.value); }}
-                                            className="h-8 w-[124px]"
-                                            data-testid="rotation-assignment-custom-start"
-                                        />
-                                    </label>
-                                    <label className="flex items-center gap-2 text-xs font-medium uppercase tracking-wide text-slate-500">
-                                        Ende
-                                        <Input
-                                            type="time"
-                                            step={300}
-                                            value={customEnd}
-                                            onChange={(e) => { setCustomEnd(e.target.value); }}
-                                            className="h-8 w-[124px]"
-                                            data-testid="rotation-assignment-custom-end"
-                                        />
-                                    </label>
+                            {selectedSlot && (
+                                <div className="rounded-lg border border-slate-200 bg-slate-50/60 p-3 space-y-2">
+                                    <div className="flex flex-wrap items-center gap-3">
+                                        <label className="flex items-center gap-2 text-xs font-medium uppercase tracking-wide text-slate-500">
+                                            Start
+                                            <Input
+                                                type="time"
+                                                step={300}
+                                                value={customStart}
+                                                onChange={(e) => { setCustomStart(e.target.value); }}
+                                                className="h-8 w-[124px]"
+                                                data-testid="rotation-assignment-custom-start"
+                                            />
+                                        </label>
+                                        <label className="flex items-center gap-2 text-xs font-medium uppercase tracking-wide text-slate-500">
+                                            Ende
+                                            <Input
+                                                type="time"
+                                                step={300}
+                                                value={customEnd}
+                                                onChange={(e) => { setCustomEnd(e.target.value); }}
+                                                className="h-8 w-[124px]"
+                                                data-testid="rotation-assignment-custom-end"
+                                            />
+                                        </label>
+                                        {isTimeOverridden && (
+                                            <Button
+                                                type="button"
+                                                variant="ghost"
+                                                size="sm"
+                                                className="h-8 px-2 text-slate-600"
+                                                onClick={() => {
+                                                    setCustomStart(slotStart);
+                                                    setCustomEnd(slotEnd);
+                                                }}
+                                                data-testid="rotation-assignment-reset-times"
+                                            >
+                                                Zurücksetzen
+                                            </Button>
+                                        )}
+                                    </div>
+                                    <p className="text-xs text-slate-500">
+                                        {isTimeOverridden
+                                            ? `Abweichend von ${selectedSlot.label} (${slotStart}–${slotEnd}). Der Bedarf gilt weiterhin als erfüllt.`
+                                            : `Standard-Zeiten von ${selectedSlot.label}. Bei Bedarf anpassen, z. B. bei späterem Beginn.`}
+                                    </p>
+                                    {hasInvalidWindow && (
+                                        <p className="text-xs text-rose-600">
+                                            Start und Ende müssen gesetzt und unterschiedlich sein.
+                                        </p>
+                                    )}
                                 </div>
-                            )}
-                            {timeMode === 'custom' && !!customStart && !!customEnd && customStart === customEnd && (
-                                <p className="text-xs text-rose-600">Start und Ende dürfen nicht identisch sein.</p>
                             )}
                         </div>
                     )}
