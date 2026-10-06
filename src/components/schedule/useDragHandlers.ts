@@ -974,13 +974,19 @@ export function useDragHandlers(deps: DragHandlersDeps) {
     }
 
     // 2. Dragged from Sidebar OR Available to Grid (Create)
-    if (sourceDroppableId === 'sidebar' || sourceDroppableId.startsWith('available__')) {
+    if (sourceDroppableId === 'sidebar' || sourceDroppableId.startsWith('available__') || normalizedDraggableId.startsWith('pool-springer-')) {
         // Ignore dragging to trash, unknown destinations, available lists, or back to sidebar
         if (destinationDroppableId! === 'trash' || destinationDroppableId! === 'trash-overlay' || destinationDroppableId! === 'sidebar' || !destinationDroppableId!.includes('__') || destinationDroppableId!.endsWith('__Verfügbar') || destinationDroppableId!.startsWith('available__')) return;
 
         let doctorId;
+        // Drag source: the ward's own pool-rotation row. Resolved below.
+        let poolSpringerAssignment = null;
         if (sourceDroppableId === 'sidebar') {
             doctorId = normalizedDraggableId.replace('sidebar-doc-', '');
+        } else if (normalizedDraggableId.startsWith('pool-springer-')) {
+            const poolAssignmentId = normalizedDraggableId.replace('pool-springer-', '');
+            poolSpringerAssignment = rotationAssignments.find((a: any) => String(a.id) === poolAssignmentId) || null;
+            doctorId = poolSpringerAssignment ? String(poolSpringerAssignment.employee_id) : null;
         } else {
             doctorId = parseAvailableDoctorId(normalizedDraggableId);
         }
@@ -995,7 +1001,9 @@ export function useDragHandlers(deps: DragHandlersDeps) {
         // Springer chips are only valid on the day they come from.
         // Also capture the assignment ID so we can hide the chip on success.
         let springerAssignmentId = null;
-        if (sourceDroppableId.startsWith('available__')) {
+        if (poolSpringerAssignment) {
+            springerAssignmentId = poolSpringerAssignment.id;
+        } else if (sourceDroppableId.startsWith('available__')) {
             const springerSourceDate = sourceDroppableId.replace('available__', '');
             const springerDoc = (allDisplayDocsByDate.get(springerSourceDate) || [])[source.index];
             if (springerDoc?._isSpringer) {
@@ -1196,6 +1204,30 @@ export function useDragHandlers(deps: DragHandlersDeps) {
                             if (springerAssignmentId) {
                                 setHiddenSpringerChipIds((prev) => new Set([...prev, springerAssignmentId]));
                             }
+                            // The pool is a shared availability container: taking the
+                            // Springer out of it for this Dienst releases him on the
+                            // pool side too. The ward cannot delete the pool
+                            // assignment (read-only there), so this is a return request.
+                            if (poolSpringerAssignment) {
+                                api.createRotationDemand({
+                                    rotation_workplace_id: poolSpringerAssignment.rotation_workplace_id,
+                                    date: dateStr,
+                                    timeslot_id: poolSpringerAssignment.timeslot_id || null,
+                                    return_requested_assignment_id: poolSpringerAssignment.id,
+                                    note: `In ${position} übernommen`,
+                                }).then(() => {
+                                    queryClient.invalidateQueries({ queryKey: ['rotations', 'demands'] });
+                                    queryClient.invalidateQueries({ queryKey: ['rotations', 'visible-rotations'] });
+                                    toast.success('Aus dem Springerpool übernommen', {
+                                        description: 'Der Pool wurde über die Freigabe informiert.',
+                                    });
+                                }).catch((demandErr: any) => {
+                                    // 409 = a return was already requested; not fatal.
+                                    if (demandErr?.status !== 409) {
+                                        toast.error('Freigabe im Pool konnte nicht angefordert werden.');
+                                    }
+                                });
+                            }
                             if (updateAutoFreiNeeded && existingAutoFreiShift) {
                                 if (window.confirm(`Für den Folgetag (${format(new Date(autoFreiDateStr!), 'dd.MM.')}) existiert bereits ein Eintrag "${existingAutoFreiShift.position}". Soll dieser durch "Frei" ersetzt werden?`)) {
                                     updateAutoFreiMutation.mutate({
@@ -1221,8 +1253,9 @@ export function useDragHandlers(deps: DragHandlersDeps) {
             const springerSourceDate = sourceDroppableId.startsWith('available__')
                 ? sourceDroppableId.replace('available__', '')
                 : '';
-            const isSpringerDrop = springerSourceDate
-                && ((allDisplayDocsByDate.get(springerSourceDate) || [])[source.index] || {})._isSpringer;
+            const isSpringerDrop = Boolean(poolSpringerAssignment)
+                || Boolean(springerSourceDate
+                    && ((allDisplayDocsByDate.get(springerSourceDate) || [])[source.index] || {})._isSpringer);
 
             if (!isSpringerDrop) {
                 const hasConflict = await checkConflictsWithOverride(doctorId, dateStr, position, null, executeShiftCreation);
@@ -1235,12 +1268,33 @@ export function useDragHandlers(deps: DragHandlersDeps) {
             executeShiftCreation();
         };
 
+        // Pool-row drags carry the Springer's pool window so the ward can
+        // transfer it into their own Dienst.
+        const poolSpringerWorkplace = poolSpringerAssignment
+            ? rotationWorkplaces.find((w: any) => String(w.id) === String(poolSpringerAssignment.rotation_workplace_id))
+            : null;
+        const poolSpringerSlot = poolSpringerWorkplace?.timeslots?.find(
+            (t: any) => String(t.id) === String(poolSpringerAssignment?.timeslot_id)
+        );
+        const poolSpringerWindow = poolSpringerAssignment
+            ? (poolSpringerAssignment.start_time && poolSpringerAssignment.end_time
+                ? { startTime: String(poolSpringerAssignment.start_time), endTime: String(poolSpringerAssignment.end_time) }
+                : (poolSpringerSlot?.start_time && poolSpringerSlot?.end_time
+                    ? { startTime: String(poolSpringerSlot.start_time), endTime: String(poolSpringerSlot.end_time) }
+                    : null))
+            : null;
+
         if (!resolveTimeslotSelection({
             positionName: position,
             dateStr,
             requestedTimeslotId: rawTimeslotId,
             onResolved: executeCreateDrop,
             doctorId,
+            // Let the ward transfer/adjust the Springer's pool window.
+            allowCustomEditing: Boolean(poolSpringerWindow),
+            suggestedWindow: poolSpringerWindow
+                ? { ...poolSpringerWindow, label: poolSpringerAssignment?.employee_name || null }
+                : null,
         })) {
             return;
         }

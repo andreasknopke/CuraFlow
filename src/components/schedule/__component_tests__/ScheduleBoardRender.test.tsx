@@ -696,6 +696,70 @@ describe('ScheduleBoard rendering (Pre-PR 3.0B)', () => {
     expect(deviating.className).toContain('font-bold');
   });
 
+  it('makes the ward pool chip a drag source for its own Dienst rows', async () => {
+    renderBoard({
+      extraGetHandlers: [
+        wardRotationHandler([
+          {
+            id: 'a-1', rotation_workplace_id: 'rw-gyn1', group_id: 5, date: FOCUS_DATE,
+            employee_id: 'doc-1', employee_name: 'Springer 4', employee_initials: 'SP4',
+            timeslot_id: 'ts-frueh', start_time: null, end_time: null,
+          },
+        ]),
+      ],
+    });
+
+    expect(await screen.findByTestId('schedule-toolbar')).toBeInTheDocument();
+    await screen.findByTitle('Springer 4 · 7–14');
+
+    // Dragging him into a Dienst takes him out of the shared pool, so the chip
+    // must be a dnd source (the pool planner side always was).
+    const chip = document.querySelector('[data-rfd-draggable-id="pool-springer-a-1"]');
+    expect(chip).not.toBeNull();
+  });
+
+  it('keeps a chip with an open return request static', async () => {
+    renderBoard({
+      extraGetHandlers: [
+        createRouteHandler('get', '*/api/rotations/visible-rotations', () =>
+          Response.json({
+            workplaces: [
+              {
+                id: 'rw-gyn1', name: 'Gyn 1', group_id: 5, ward_tenant_id: 'tenant-1',
+                timeslots_enabled: true,
+                timeslots: [{ id: 'ts-frueh', label: 'Frühdienst', start_time: '07:00:00', end_time: '14:00:00' }],
+                canWrite: false, canDemand: true,
+              },
+            ],
+            assignments: [
+              {
+                id: 'a-1', rotation_workplace_id: 'rw-gyn1', group_id: 5, date: FOCUS_DATE,
+                employee_id: 'doc-1', employee_name: 'Springer 4', employee_initials: 'SP4',
+                timeslot_id: 'ts-frueh', start_time: null, end_time: null,
+              },
+            ],
+            demands: [
+              {
+                id: 'd-1', rotation_workplace_id: 'rw-gyn1', group_id: 5, date: FOCUS_DATE,
+                timeslot_id: 'ts-frueh', status: 'open', return_requested_assignment_id: 'a-1',
+              },
+            ],
+            tenantId: 'tenant-1',
+            groupIds: [5],
+          })
+        ),
+      ],
+    });
+
+    expect(await screen.findByTestId('schedule-toolbar')).toBeInTheDocument();
+
+    // A second return request would 409 — the chip stays static.
+    await waitFor(() => {
+      expect(document.querySelector('[title="Springer 4 · 7–14 · Rückgabe angefordert"]')).not.toBeNull();
+    });
+    expect(document.querySelector('[data-rfd-draggable-id="pool-springer-a-1"]')).toBeNull();
+  });
+
   // ---- 4. Switch to month view ----
 
   it('switches to month view and shows month label', async () => {
