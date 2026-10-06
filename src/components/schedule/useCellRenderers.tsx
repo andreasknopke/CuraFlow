@@ -372,9 +372,15 @@ export function useCellRenderers(ctx: ScheduleBoardContextValue) {
                             const ts = hasTimeslots && assignment.timeslot_id
                                 ? workplace.timeslots.find((t: any) => String(t.id) === String(assignment.timeslot_id))
                                 : null;
-                            const timeLabel = ts
-                                ? `${formatRotationTime(ts.start_time)}–${formatRotationTime(ts.end_time)}`
-                                : null;
+                            // "Individuell": a free window stored on the assignment
+                            // takes precedence over the referenced timeslot.
+                            const customStart = formatRotationTime(assignment.start_time);
+                            const customEnd = formatRotationTime(assignment.end_time);
+                            const timeLabel = customStart && customEnd
+                                ? `${customStart}–${customEnd}`
+                                : (ts
+                                    ? `${formatRotationTime(ts.start_time)}–${formatRotationTime(ts.end_time)}`
+                                    : null);
                             const doctor = doctorById.get(assignment.employee_id)
                                 || jokerDoctorById.get(String(assignment.employee_id))
                                 || doctorByCentralEmployeeId.get(String(assignment.employee_id));
@@ -579,6 +585,11 @@ export function useCellRenderers(ctx: ScheduleBoardContextValue) {
         //  um die Rückgabe an den Pool anzufordern.
         // ============================================================
         if (hasTimeslots) {
+            // Assignments without a timeslot carry a free "Individuell" window
+            // (see the pool planner's Zeitfenster dialog). They belong to no
+            // sub-row, so surface them separately — otherwise the ward would
+            // not see the Springer at all.
+            const customWindowAssignments = assignments.filter((a: any) => !a.timeslot_id);
             return (
                 <div className="min-h-[40px] flex flex-col gap-0.5 p-0.5">
                     {workplace.timeslots.map((ts: any) => {
@@ -654,6 +665,28 @@ export function useCellRenderers(ctx: ScheduleBoardContextValue) {
                             </DroppableCell>
                         );
                     })}
+                    {customWindowAssignments.length > 0 && (
+                        <div className="flex items-center gap-1 text-[10px] rounded px-1 py-0.5 bg-slate-50/60 w-full">
+                            <span className="font-medium text-[9px] text-slate-500 w-12 shrink-0">Individuell</span>
+                            <div className="flex flex-1 flex-wrap gap-0.5">
+                                {customWindowAssignments.map((assignment: any) => {
+                                    const empName = getEmpName(assignment);
+                                    const rangeLabel = assignment.start_time && assignment.end_time
+                                        ? `${String(assignment.start_time).slice(0, 5)}–${String(assignment.end_time).slice(0, 5)}`
+                                        : null;
+                                    return (
+                                        <span
+                                            key={assignment.id}
+                                            className="inline-block px-1 py-0.5 rounded border bg-teal-100 border-teal-200 text-teal-800 max-w-[100px] truncate"
+                                            title={rangeLabel ? `${empName} · ${rangeLabel}` : empName}
+                                        >
+                                            {empName}
+                                        </span>
+                                    );
+                                })}
+                            </div>
+                        </div>
+                    )}
                 </div>
             );
         }

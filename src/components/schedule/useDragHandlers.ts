@@ -14,6 +14,7 @@ import {
   applyTimeslotSelectionToCreateData,
   applyTimeslotSelectionToUpdateData,
 } from './scheduleBoardHelpers';
+import { buildPoolTimeslotOptions } from './poolTimeslotOptions';
 import { getWorkplaceCategoriesFromSettings, workplaceAllowsMultiple } from '@/utils/workplaceCategoryUtils';
 
 // Re-using the mutations result type via structural typing. We import the
@@ -350,14 +351,20 @@ export function useDragHandlers(deps: DragHandlersDeps) {
 
         const hasTimeslots = Boolean(wp.timeslots_enabled) && (wp.timeslots?.length ?? 0) > 0;
 
-        // Build callback for timeslot selection (or direct creation)
-        const doCreate = (timeslotId: string | null) => {
+        // Build callback for timeslot selection (or direct creation).
+        // Receives either a bare timeslot id (string) or a full selection
+        // object when the planner chose "Individuell" with a free window.
+        const doCreate = (selection: any) => {
+            const normalized = normalizeTimeslotSelection(selection);
             const executeCreate = () => {
                 api.createRotationAssignment(String(wp.group_id), {
                     rotation_workplace_id: wp.id,
                     date: destDate,
                     employee_id: doctorId,
-                    timeslot_id: timeslotId || null,
+                    timeslot_id: normalized.timeslotId || null,
+                    ...(normalized.isCustom
+                        ? { start_time: normalized.startTime, end_time: normalized.endTime }
+                        : {}),
                 }).then(() => {
                     queryClient.invalidateQueries({ queryKey: ['rotations', 'visible-rotations'] });
                     queryClient.invalidateQueries({ queryKey: ['rotations', 'demands'] });
@@ -412,21 +419,16 @@ export function useDragHandlers(deps: DragHandlersDeps) {
         }
 
         if (hasTimeslots) {
-            const options = (wp.timeslots ?? []).map((ts: any) => ({
-                id: ts.id,
-                label: ts.label,
-                start_time: ts.start_time,
-                end_time: ts.end_time,
-                canCustomize: false,
-            }));
+            const options = buildPoolTimeslotOptions(wp.timeslots ?? []);
             pendingTimeslotSelectionRef.current = doCreate;
             (setTimeslotSelectionDialog as any)({
                 open: true,
                 workplaceName: wp.name,
-                description: `${wp.name} am ${format(new Date(destDate + 'T00:00:00'), 'dd.MM.yyyy')} hat mehrere Zeitfenster.`,
+                description: `${wp.name} am ${format(new Date(destDate + 'T00:00:00'), 'dd.MM.yyyy')} – Zeitfenster wählen oder „Individuell" festlegen.`,
                 options,
-                allowCustomEditing: false,
+                allowCustomEditing: true,
                 customEndMinutesByOptionId: {},
+                customStartMinutesByOptionId: {},
             });
         } else {
             doCreate(null);

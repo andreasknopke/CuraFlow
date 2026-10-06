@@ -46,6 +46,7 @@ import {
 import { syncRotationAssignmentQualifications } from '../utils/rotationQualificationSync.js';
 import { findUnavailableAbsenceForAssignment } from '../utils/rotationAbsenceGuard.js';
 import { broadcastUserEvent, broadcastPlanUpdate, buildRealtimeScope } from '../utils/realtime.js';
+import { normalizeTimeOfDay } from '../utils/timeOfDay.js';
 
 const router = express.Router();
 
@@ -560,7 +561,7 @@ router.get('/visible-rotations', async (req: Request, res: Response): Promise<vo
       const wpPlaceholders = wpIds.map(() => '?').join(',');
       const [aRows] = await db.execute(
         `SELECT a.id, a.rotation_workplace_id, a.date, a.employee_id,
-                a.timeslot_id, a.note,
+                a.timeslot_id, a.start_time, a.end_time, a.note,
                 w.name AS workplace_name, w.group_id,
                 COALESCE(e.first_name, e_direct.first_name) AS first_name,
                 COALESCE(e.last_name, e_direct.last_name) AS last_name
@@ -583,6 +584,8 @@ router.get('/visible-rotations', async (req: Request, res: Response): Promise<vo
         employee_id: r.employee_id,
         employee_name: [r.first_name, r.last_name].filter(Boolean).join(' ') || `#${r.employee_id}`,
         timeslot_id: r.timeslot_id ? String(r.timeslot_id) : null,
+        start_time: r.start_time ? String(r.start_time) : null,
+        end_time: r.end_time ? String(r.end_time) : null,
         note: r.note || null,
         workplace_name: r.workplace_name,
         canManage: poolGroupIds.has(Number(r.group_id)) && canWriteRotationGroup(ctx, Number(r.group_id)),
@@ -657,7 +660,7 @@ router.post('/:groupId/assignments', async (req: Request, res: Response): Promis
     const ctx = await loadCtx(req as AuthRequest, res);
     if (!ctx) return;
     requireRotationGroupWriteAccess(ctx, req.params.groupId as string);
-    const { rotation_workplace_id, date, employee_id, timeslot_id, note } = req.body || {};
+    const { rotation_workplace_id, date, employee_id, timeslot_id, note, start_time, end_time } = req.body || {};
     if (!rotation_workplace_id) {
       res.status(400).json({ error: 'rotation_workplace_id ist erforderlich' });
       return;
@@ -668,6 +671,20 @@ router.post('/:groupId/assignments', async (req: Request, res: Response): Promis
     }
     if (!employee_id) {
       res.status(400).json({ error: 'employee_id ist erforderlich' });
+      return;
+    }
+
+    // Optional "Individuell" time window. Both bounds must be provided together.
+    const hasStart = start_time !== undefined && start_time !== null;
+    const hasEnd = end_time !== undefined && end_time !== null;
+    if (hasStart !== hasEnd) {
+      res.status(400).json({ error: 'start_time und end_time müssen gemeinsam angegeben werden' });
+      return;
+    }
+    const normalizedStart = hasStart ? normalizeTimeOfDay(start_time) : null;
+    const normalizedEnd = hasEnd ? normalizeTimeOfDay(end_time) : null;
+    if ((hasStart && !normalizedStart) || (hasEnd && !normalizedEnd)) {
+      res.status(400).json({ error: 'start_time/end_time müssen im Format HH:MM vorliegen' });
       return;
     }
 
@@ -688,10 +705,10 @@ router.post('/:groupId/assignments', async (req: Request, res: Response): Promis
 
     const id = crypto.randomUUID();
     await db.execute(
-      `INSERT INTO rotation_assignment (id, rotation_workplace_id, date, employee_id, timeslot_id, note, created_by)
-       VALUES (?, ?, ?, ?, ?, ?, ?)`,
+      `INSERT INTO rotation_assignment (id, rotation_workplace_id, date, employee_id, timeslot_id, start_time, end_time, note, created_by)
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`,
       [id, String(rotation_workplace_id), date, String(employee_id),
-       timeslot_id ? String(timeslot_id) : null, note || null,
+       timeslot_id ? String(timeslot_id) : null, normalizedStart, normalizedEnd, note || null,
        (req as AuthRequest).user?.email || (req as AuthRequest).user?.sub || null]
     );
 
@@ -738,13 +755,28 @@ router.patch('/:groupId/assignments/:assignmentId', async (req: Request, res: Re
     const ctx = await loadCtx(req as AuthRequest, res);
     if (!ctx) return;
     requireRotationGroupWriteAccess(ctx, req.params.groupId as string);
-    const allowed = ['date', 'employee_id', 'timeslot_id', 'note'];
+    const allowed = ['date', 'employee_id', 'timeslot_id', 'note', 'start_time', 'end_time'];
     const fields: string[] = [];
     const values: unknown[] = [];
     for (const key of allowed) {
       if (req.body[key] === undefined) continue;
+      let value = req.body[key];
+      // start_time/end_time carry the optional "Individuell" window.
+      // null/'' clears it (falling back to the referenced timeslot).
+      if (key === 'start_time' || key === 'end_time') {
+        if (value === null || value === '') {
+          value = null;
+        } else {
+          const normalizedTime = normalizeTimeOfDay(value);
+          if (!normalizedTime) {
+            res.status(400).json({ error: `${key} muss im Format HH:MM vorliegen` });
+            return;
+          }
+          value = normalizedTime;
+        }
+      }
       fields.push(`${key} = ?`);
-      values.push(req.body[key]);
+      values.push(value);
     }
     if (fields.length === 0) {
       res.status(400).json({ error: 'Keine Änderungen' });

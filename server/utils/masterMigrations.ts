@@ -1158,6 +1158,16 @@ export async function runMasterMigrations(dbPool: Pool): Promise<Array<{migratio
     ).catch(() => { /* older MySQL without IF NOT EXISTS on index — ignore */ });
   }, { duplicateCodes: ['ER_DUP_FIELDNAME', 'ER_DUP_KEYNAME'], duplicateReason: 'Spalte/Index bereits vorhanden' });
 
+  // Individual time window on a rotation assignment ("Individuell").
+  // Normally the assigned time is derived from the referenced rotation_timeslot.
+  // When the pool planner picks a free time instead, start_time/end_time hold it
+  // and timeslot_id stays NULL.
+  await run('add_rotation_assignment_custom_times', async () => {
+    const startAdded = await addColumnIfMissing('rotation_assignment', 'start_time', 'TIME DEFAULT NULL');
+    const endAdded = await addColumnIfMissing('rotation_assignment', 'end_time', 'TIME DEFAULT NULL');
+    return startAdded || endAdded || SKIPPED;
+  }, { duplicateCodes: ['ER_DUP_FIELDNAME'], duplicateReason: 'Spalte bereits vorhanden', skippedReason: 'Spalte bereits vorhanden' });
+
   // ===== PHASE: Workplace Links (read-only cross-tenant staffing mirror) =====
   // Lets e.g. a Radiology tenant's "CT" workplace show the staffing of the
   // MTR tenant's "CT1"/"CT2" workplaces (and vice versa) in the day view.

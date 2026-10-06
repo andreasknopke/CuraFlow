@@ -194,7 +194,7 @@ interface RotationAssignmentDialogState {
   open: boolean;
   workplace: Workplace | null;
   date: string | null;
-  assignment: { id: string; employee_id?: string; employee_name?: string; note?: string } | null;
+  assignment: { id: string; employee_id?: string; employee_name?: string; note?: string; timeslot_id?: string | null; start_time?: string | null; end_time?: string | null } | null;
   timeslotId: string | null;
   defaultEmployeeId: string | null;
 }
@@ -283,6 +283,8 @@ interface RotationAssignment {
   employee_name?: string;
   group_id: string | number;
   timeslot_id?: string | null;
+  start_time?: string | null;
+  end_time?: string | null;
 }
 
 interface RotationDemand {
@@ -884,7 +886,8 @@ export default function ScheduleBoard() {
 
         closeTimeslotSelectionDialog();
         callback({
-            timeslotId: option.id,
+            // "Individuell" carries no rotation_timeslot — only the free window.
+            timeslotId: option.isCustomOption ? null : option.id,
             startTime: formatMinutesAsTime(customStartMinutes),
             endTime: formatMinutesAsTime(customEndMinutes),
             breakMinutes: option.customBreakMinutes ?? 0,
@@ -4858,14 +4861,16 @@ export default function ScheduleBoard() {
                                                       )}
                                                   </div>
                                                   <div className="flex shrink-0 flex-wrap gap-2">
-                                                      <Button
-                                                          type="button"
-                                                          size="sm"
-                                                          onClick={() => { handleTimeslotDialogSelect(timeslot.id); }}
-                                                          data-testid={`schedule-timeslot-option-${timeslot.id}`}
-                                                      >
-                                                          Standard übernehmen
-                                                      </Button>
+                                                      {!timeslot.isCustomOption && (
+                                                          <Button
+                                                              type="button"
+                                                              size="sm"
+                                                              onClick={() => { handleTimeslotDialogSelect(timeslot.id); }}
+                                                              data-testid={`schedule-timeslot-option-${timeslot.id}`}
+                                                          >
+                                                              Standard übernehmen
+                                                          </Button>
+                                                      )}
                                                   </div>
                                               </div>
 
