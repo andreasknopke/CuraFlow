@@ -7,6 +7,7 @@ import {
   parseRotationAdminGroups,
   canReadRotationGroup,
   canWriteRotationGroup,
+  canReleaseRotationAssignment,
 } from '../../server/utils/rotationGroups.js';
 
 describe('parseAllowedRotationGroups', () => {
@@ -92,6 +93,52 @@ describe('canWriteRotationGroup', () => {
 
   it('denies write when ctx is null', () => {
     expect(canWriteRotationGroup(null, 1)).toBe(false);
+  });
+});
+
+describe('canReleaseRotationAssignment', () => {
+  it('allows the ward that owns the workplace', () => {
+    const ctx = { isMasterAdmin: false, allowedGroups: [5], adminGroups: null };
+    expect(canReleaseRotationAssignment(ctx, 5, {
+      wardTenantId: 'tenant-1',
+      activeTenantId: 'tenant-1',
+    })).toBe(true);
+  });
+
+  it('denies a ward that does not own the workplace', () => {
+    const ctx = { isMasterAdmin: false, allowedGroups: [5], adminGroups: null };
+    expect(canReleaseRotationAssignment(ctx, 5, {
+      wardTenantId: 'tenant-1',
+      activeTenantId: 'tenant-2',
+    })).toBe(false);
+  });
+
+  it('allows a rotation admin even for a foreign workplace', () => {
+    const ctx = { isMasterAdmin: false, adminGroups: [5] };
+    expect(canReleaseRotationAssignment(ctx, 5, {
+      wardTenantId: 'tenant-1',
+      activeTenantId: 'tenant-2',
+    })).toBe(true);
+  });
+
+  it('allows a master admin', () => {
+    const ctx = { isMasterAdmin: true, adminGroups: null };
+    expect(canReleaseRotationAssignment(ctx, 5, {
+      wardTenantId: 'tenant-1',
+      activeTenantId: 'tenant-2',
+    })).toBe(true);
+  });
+
+  it('denies when the tenant is unknown', () => {
+    const ctx = { isMasterAdmin: false, adminGroups: null };
+    expect(canReleaseRotationAssignment(ctx, 5, { wardTenantId: 'tenant-1', activeTenantId: null })).toBe(false);
+    expect(canReleaseRotationAssignment(ctx, 5, { wardTenantId: null, activeTenantId: 'tenant-1' })).toBe(false);
+    expect(canReleaseRotationAssignment(ctx, 5, {})).toBe(false);
+  });
+
+  it('compares ids as strings', () => {
+    const ctx = { isMasterAdmin: false, adminGroups: null };
+    expect(canReleaseRotationAssignment(ctx, 5, { wardTenantId: 7, activeTenantId: '7' })).toBe(true);
   });
 });
 

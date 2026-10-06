@@ -112,6 +112,21 @@ export function canWriteRotationGroup(ctx: UserRotationContext | null, groupId: 
   return Array.isArray(list) && list.includes(Number(groupId));
 }
 
+/**
+ * Who may release a Springer from the shared pool (takes him out of it for the
+ * other side). The receiving ward may do so for its own workplaces; rotation
+ * admins may always release.
+ */
+export function canReleaseRotationAssignment(
+  ctx: UserRotationContext | null,
+  groupId: number | string,
+  { wardTenantId, activeTenantId }: { wardTenantId?: unknown; activeTenantId?: unknown }
+): boolean {
+  if (!activeTenantId || !wardTenantId) return false;
+  if (String(wardTenantId) === String(activeTenantId)) return true;
+  return canWriteRotationGroup(ctx, groupId);
+}
+
 interface RotationGroupRow extends RowDataPacket {
   id: number;
   name: string;

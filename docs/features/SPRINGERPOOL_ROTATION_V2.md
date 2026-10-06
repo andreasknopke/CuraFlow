@@ -180,6 +180,7 @@ Alle Endpunkte unter `/api/rotations`, alle mit `authMiddleware`.
 | GET | `/visible-rotations` | auth | Pool sieht alle, Ward sieht nur eigene Zeile |
 | POST | `/:groupId/assignments` | write access | Springer zuweisen (erfüllt automatisch offenen Bedarf; erbt Pool-Qualifikationen in den Ward-Mandanten). Optional `start_time`/`end_time` (`HH:MM`) als Zeit-Override — nur gemeinsam gültig |
 | PATCH | `/:groupId/assignments/:assignmentId` | write access | Zuweisung aktualisieren (bei Mitarbeiterwechsel: Qualifikations-Vererbung erneut). `start_time`/`end_time` mit `null` entfernt den Override |
+| POST | `/:groupId/assignments/:assignmentId/release` | ward (eigener Arbeitsplatz) oder write access | Springer sofort aus dem Pool freigeben (Station, die ihn in einen eigenen Dienst übernommen hat) |
 | DELETE | `/:groupId/assignments/:assignmentId` | write access | Zuweisung löschen (öffnet Bedarf wieder) |
 
 ### Zeit-Transfer (bestehende Arbeitszeit übernehmen)
@@ -230,10 +231,27 @@ gezogen:
    (z. B. `08:00–15:00`) — auch wenn der Dienst nur ein einziges Zeitfenster hat.
 2. Nach „Übernehmen" entsteht der Dienst-Eintrag im Stations-Mandanten mit den
    übernommenen (oder angepassten) Zeiten.
-3. Zusätzlich wird eine **Rückgabe-Anforderung** an den Pool gestellt
-   (`rotation_demand.return_requested_assignment_id`), damit der Mitarbeiter dort
-   freigegeben wird. Die Station hat im Pool nur Lesezugriff und kann die
-   Zuweisung nicht selbst löschen.
+3. Die Pool-Einteilung wird **sofort freigegeben**
+   (`POST /:groupId/assignments/:assignmentId/release`). Kein Bestätigungsschritt
+   durch den Pool-Planer: der Mitarbeiter verschwindet unmittelbar aus der
+   Pool-Planung, damit er der anderen Seite nicht mehr angeboten wird.
+
+Zur Freigabe-Berechtigung (`canReleaseRotationAssignment`):
+
+| Akteur | Darf freigeben |
+|--------|----------------|
+| Station, deren `ward_tenant_id` zum Arbeitsplatz passt | ✅ |
+| Rotations-Admin des Verbunds | ✅ |
+| Master-Admin | ✅ |
+| andere Station | ❌ |
+
+Die Freigabe räumt auf wie ein normales Löschen der Einteilung: offene Bedarfe
+werden wieder geöffnet und offene Rückgabe-Anforderungen storniert. Die
+Pool-Seite wird per Realtime-Event informiert und lädt neu.
+
+Seiteneffekt: Ein späteres Löschen des Dienst-Eintrags im Stations-Mandanten
+holt den Mitarbeiter **nicht** automatisch in den Pool zurück — er müsste dort
+neu zugewiesen werden.
 
 Chips mit bereits offener Rückgabe-Anforderung sind **statisch** (ein zweiter
 Request würde mit 409 scheitern). Alternativ bleibt der Weg über die
