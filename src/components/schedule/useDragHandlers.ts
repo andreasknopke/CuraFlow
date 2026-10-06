@@ -424,7 +424,7 @@ export function useDragHandlers(deps: DragHandlersDeps) {
             (setTimeslotSelectionDialog as any)({
                 open: true,
                 workplaceName: wp.name,
-                description: `${wp.name} am ${format(new Date(destDate + 'T00:00:00'), 'dd.MM.yyyy')} – Zeitfenster wählen, Zeiten bei Bedarf anpassen.`,
+                description: `${wp.name} · ${format(new Date(destDate + 'T00:00:00'), 'dd.MM.yyyy')}`,
                 options,
                 allowCustomEditing: true,
                 customEndMinutesByOptionId: {},
