@@ -33,6 +33,7 @@ import {
   resolveTenantIdFromToken,
   loadVisibleRotationGroupIdsForTenant,
   canWriteRotationGroup,
+  canReleaseRotationAssignment,
   getRotationAdminUserIds,
 } from '../utils/rotationGroups.js';
 import {
@@ -945,35 +946,118 @@ router.patch('/:groupId/assignments/:assignmentId', async (req: Request, res: Re
 });
 
 // DELETE /:groupId/assignments/:assignmentId (rotation admin)
+/**
+ * Tear a rotation assignment down: reopen the demand it fulfilled, cancel any
+ * open return request, then delete the row. Returns affected rows.
+ */
+async function deleteRotationAssignmentRow(groupId: string, assignmentId: string): Promise<number> {
+  // Reopen any demand fulfilled by this assignment
+  try {
+    const reopened = await reopenDemandOnAssignmentDelete(db, assignmentId);
+    if (reopened > 0) {
+      console.log(`[rotations] Reopened ${reopened} demand(s) for deleted assignment ${assignmentId}`);
+    }
+  } catch (demandErr) {
+    console.error('[rotations] reopenDemandOnAssignmentDelete error:', (demandErr as Error).message);
+  }
+  // Cancel any open return-request ("Rückgabe anfordern") for this assignment
+  try {
+    const cancelled = await cancelReturnRequestOnAssignmentDelete(db, assignmentId);
+    if (cancelled > 0) {
+      console.log(`[rotations] Cancelled ${cancelled} return-request(s) for deleted assignment ${assignmentId}`);
+    }
+  } catch (retErr) {
+    console.error('[rotations] cancelReturnRequestOnAssignmentDelete error:', (retErr as Error).message);
+  }
+
+  const [result] = await db.execute(
+    `DELETE a FROM rotation_assignment a
+       JOIN rotation_workplace w ON w.id = a.rotation_workplace_id
+      WHERE a.id = ? AND w.group_id = ?`,
+    [assignmentId, groupId]
+  ) as [any, unknown];
+  return Number(result?.affectedRows ?? 0);
+}
+
 router.delete('/:groupId/assignments/:assignmentId', async (req: Request, res: Response): Promise<void> => {
   try {
     const ctx = await loadCtx(req as AuthRequest, res);
     if (!ctx) return;
     requireRotationGroupWriteAccess(ctx, req.params.groupId as string);
-    // Reopen any demand fulfilled by this assignment
-    try {
-      const reopened = await reopenDemandOnAssignmentDelete(db, req.params.assignmentId as string);
-      if (reopened > 0) {
-        console.log(`[rotations] Reopened ${reopened} demand(s) for deleted assignment ${req.params.assignmentId}`);
-      }
-    } catch (demandErr) {
-      console.error('[rotations] reopenDemandOnAssignmentDelete error:', (demandErr as Error).message);
-    }
-    // Cancel any open return-request ("Rückgabe anfordern") for this assignment
-    try {
-      const cancelled = await cancelReturnRequestOnAssignmentDelete(db, req.params.assignmentId as string);
-      if (cancelled > 0) {
-        console.log(`[rotations] Cancelled ${cancelled} return-request(s) for deleted assignment ${req.params.assignmentId}`);
-      }
-    } catch (retErr) {
-      console.error('[rotations] cancelReturnRequestOnAssignmentDelete error:', (retErr as Error).message);
-    }
-    await db.execute(
-      `DELETE a FROM rotation_assignment a
-         JOIN rotation_workplace w ON w.id = a.rotation_workplace_id
-        WHERE a.id = ? AND w.group_id = ?`,
-      [req.params.assignmentId, req.params.groupId as string]
+    await deleteRotationAssignmentRow(req.params.groupId as string, req.params.assignmentId as string);
+    res.status(204).end();
+  } catch (err) {
+    handleError(res, err);
+  }
+});
+
+// POST /:groupId/assignments/:assignmentId/release
+//
+// Ward-initiated release. The pool is a SHARED availability container between
+// the Springerpool tenant and the receiving ward: once the ward schedules the
+// Springer in one of its own Dienste, he must no longer be offered on the pool
+// side. The ward has read-only access to the pool, so it cannot delete the
+// assignment itself — this endpoint is the sanctioned way out, and it takes
+// effect immediately (no pool-planner confirmation).
+router.post('/:groupId/assignments/:assignmentId/release', async (req: Request, res: Response): Promise<void> => {
+  try {
+    const ctx = await loadCtx(req as AuthRequest, res);
+    if (!ctx) return;
+
+    const activeTenantId = await resolveTenantIdFromToken(
+      db,
+      req.headers['x-db-token'] as string | undefined
     );
+    if (!activeTenantId) {
+      res.status(403).json({ error: 'Kein aktiver Mandant' });
+      return;
+    }
+
+    const [rows] = await db.execute(
+      `SELECT a.id, w.ward_tenant_id
+         FROM rotation_assignment a
+         JOIN rotation_workplace w ON w.id = a.rotation_workplace_id
+        WHERE a.id = ? AND w.group_id = ?
+        LIMIT 1`,
+      [req.params.assignmentId, req.params.groupId as string]
+    ) as [Array<Record<string, unknown>>, unknown];
+    if (rows.length === 0) {
+      res.status(404).json({ error: 'Einteilung nicht gefunden' });
+      return;
+    }
+
+    // Allowed for the ward that owns the workplace, or for a rotation admin.
+    if (!canReleaseRotationAssignment(ctx, req.params.groupId as string, {
+      wardTenantId: rows[0].ward_tenant_id,
+      activeTenantId,
+    })) {
+      res.status(403).json({ error: 'Keine Berechtigung zum Freigeben dieser Einteilung' });
+      return;
+    }
+
+    const deleted = await deleteRotationAssignmentRow(
+      req.params.groupId as string,
+      req.params.assignmentId as string
+    );
+    if (deleted === 0) {
+      res.status(404).json({ error: 'Einteilung nicht gefunden' });
+      return;
+    }
+
+    // Let the pool side drop the Springer from its planning immediately.
+    try {
+      const adminUserIds = await getRotationAdminUserIds(db, req.params.groupId as string);
+      if (adminUserIds.length > 0) {
+        broadcastUserEvent({
+          eventName: 'rotation-demand',
+          payload: { releasedAssignmentId: req.params.assignmentId, groupId: req.params.groupId },
+          userIds: adminUserIds,
+        });
+      }
+    } catch (realtimeErr) {
+      console.error('[rotations] release broadcast error:', (realtimeErr as Error).message);
+    }
+
     res.status(204).end();
   } catch (err) {
     handleError(res, err);

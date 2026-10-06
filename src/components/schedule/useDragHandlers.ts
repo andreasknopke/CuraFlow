@@ -1206,26 +1206,19 @@ export function useDragHandlers(deps: DragHandlersDeps) {
                             }
                             // The pool is a shared availability container: taking the
                             // Springer out of it for this Dienst releases him on the
-                            // pool side too. The ward cannot delete the pool
-                            // assignment (read-only there), so this is a return request.
+                            // pool side immediately — no confirmation round-trip.
                             if (poolSpringerAssignment) {
-                                api.createRotationDemand({
-                                    rotation_workplace_id: poolSpringerAssignment.rotation_workplace_id,
-                                    date: dateStr,
-                                    timeslot_id: poolSpringerAssignment.timeslot_id || null,
-                                    return_requested_assignment_id: poolSpringerAssignment.id,
-                                    note: `In ${position} übernommen`,
-                                }).then(() => {
-                                    queryClient.invalidateQueries({ queryKey: ['rotations', 'demands'] });
+                                api.releaseRotationAssignment(
+                                    String(poolSpringerAssignment.group_id ?? ''),
+                                    String(poolSpringerAssignment.id),
+                                ).then(() => {
                                     queryClient.invalidateQueries({ queryKey: ['rotations', 'visible-rotations'] });
+                                    queryClient.invalidateQueries({ queryKey: ['rotations', 'demands'] });
                                     toast.success('Aus dem Springerpool übernommen', {
-                                        description: 'Der Pool wurde über die Freigabe informiert.',
+                                        description: 'Der Mitarbeiter ist im Pool freigegeben.',
                                     });
-                                }).catch((demandErr: any) => {
-                                    // 409 = a return was already requested; not fatal.
-                                    if (demandErr?.status !== 409) {
-                                        toast.error('Freigabe im Pool konnte nicht angefordert werden.');
-                                    }
+                                }).catch((releaseErr: any) => {
+                                    toast.error('Freigabe im Pool fehlgeschlagen: ' + (releaseErr?.message || ''));
                                 });
                             }
                             if (updateAutoFreiNeeded && existingAutoFreiShift) {

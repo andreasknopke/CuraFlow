@@ -1102,6 +1102,20 @@ class APIClient {
     );
   }
 
+  /**
+   * Release a Springer from the shared pool, initiated by the receiving ward.
+   * Takes effect immediately — no pool-planner confirmation.
+   */
+  async releaseRotationAssignment(
+    groupId: string,
+    assignmentId: string,
+  ): Promise<unknown> {
+    return this.request(
+      `/api/rotations/${encodeURIComponent(groupId)}/assignments/${encodeURIComponent(assignmentId)}/release`,
+      { method: 'POST' },
+    );
+  }
+
   async getRotationDemands({
     from,
     to,
