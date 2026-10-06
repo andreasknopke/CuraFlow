@@ -43,10 +43,92 @@ import {
   markDemandFulfilledForCell,
   reopenDemandOnAssignmentDelete,
 } from '../utils/rotationDemand.js';
+import { loadTenantTokenById, withTenantDb } from '../utils/rotationQualificationSync.js';
 import { syncRotationAssignmentQualifications } from '../utils/rotationQualificationSync.js';
 import { findUnavailableAbsenceForAssignment } from '../utils/rotationAbsenceGuard.js';
 import { broadcastUserEvent, broadcastPlanUpdate, buildRealtimeScope } from '../utils/realtime.js';
 import { normalizeTimeOfDay } from '../utils/timeOfDay.js';
+
+/** Name shown when an employee cannot be resolved anywhere. */
+const unresolvedEmployeeName = (employeeId: unknown): string => `#${employeeId}`;
+
+/**
+ * Fill in display names for assignments the master DB could not resolve.
+ *
+ * A pool employee's id is a `Doctor.id` of the POOL tenant, so the ward's client
+ * (which only knows its own doctors) can never resolve it. Ask the pool tenant
+ * of each affected group directly.
+ */
+async function resolvePoolEmployeeNames(
+  assignments: Array<Record<string, unknown>>,
+  workplaceGroupById: Map<string, number>,
+): Promise<void> {
+  const unresolved = assignments.filter((a) => String(a.employee_name || '').startsWith('#'));
+  if (unresolved.length === 0) return;
+
+  const groupIds = [...new Set(
+    unresolved
+      .map((a) => workplaceGroupById.get(String(a.rotation_workplace_id)))
+      .filter((id): id is number => Number.isFinite(id))
+  )];
+  if (groupIds.length === 0) return;
+
+  const groupPlaceholders = groupIds.map(() => '?').join(',');
+  const [poolRows] = await db.execute(
+    `SELECT DISTINCT group_id, tenant_id
+       FROM rotation_group_member
+      WHERE role = 'pool' AND group_id IN (${groupPlaceholders})`,
+    groupIds
+  ) as [Array<{ group_id: number; tenant_id: string }>, unknown];
+
+  const tenantIdsByGroup = new Map<number, string[]>();
+  for (const row of poolRows) {
+    const list = tenantIdsByGroup.get(Number(row.group_id)) || [];
+    list.push(String(row.tenant_id));
+    tenantIdsByGroup.set(Number(row.group_id), list);
+  }
+
+  const namesByEmployeeId = new Map<string, string>();
+  const tenantCache = new Map<string, Record<string, unknown> | null>();
+
+  for (const assignment of unresolved) {
+    const groupId = workplaceGroupById.get(String(assignment.rotation_workplace_id));
+    const employeeId = String(assignment.employee_id);
+    if (!Number.isFinite(groupId)) continue;
+    if (namesByEmployeeId.has(employeeId)) {
+      assignment.employee_name = namesByEmployeeId.get(employeeId);
+      continue;
+    }
+
+    for (const tenantId of tenantIdsByGroup.get(groupId as number) || []) {
+      if (!tenantCache.has(tenantId)) {
+        tenantCache.set(tenantId, await loadTenantTokenById(db, tenantId).catch(() => null));
+      }
+      const cachedToken = tenantCache.get(tenantId) as { token?: unknown; name?: string } | null | undefined;
+      const tokenString = typeof cachedToken?.token === 'string' ? cachedToken.token : null;
+      if (!tokenString) continue;
+
+      const resolved = await withTenantDb({ ...cachedToken, token: tokenString }, async (pool) => {
+        const [rows] = await pool.execute(
+          'SELECT id, name, initials FROM Doctor WHERE id = ? LIMIT 1',
+          [employeeId]
+        ) as [Array<{ name?: string; initials?: string }>, unknown];
+        const doctor = rows[0];
+        if (!doctor) return null;
+        const fullName = String(doctor.name || '').trim();
+        if (fullName) return fullName;
+        const initials = String(doctor.initials || '').trim();
+        return initials || null;
+      }).catch(() => null);
+
+      if (resolved) {
+        namesByEmployeeId.set(employeeId, String(resolved));
+        assignment.employee_name = String(resolved);
+        break;
+      }
+    }
+  }
+}
 
 const router = express.Router();
 
@@ -69,8 +151,7 @@ function handleError(res: Response, error: unknown): void {
   res.status(500).json({ error: 'Interner Serverfehler' });
 }
 
-async function loadCtx(req: AuthRequest, res: Response): Promise<UserRotationContext | null> {
-  const ctx = await loadUserRotationContext(db, req.user?.sub as string | null | undefined);
+async function loadCtx(req: AuthRequest, res: Response): Promise<UserRotationContext | null> {  const ctx = await loadUserRotationContext(db, req.user?.sub as string | null | undefined);
   if (!ctx) {
     res.status(401).json({ error: 'Benutzer nicht gefunden' });
     return null;
@@ -582,7 +663,7 @@ router.get('/visible-rotations', async (req: Request, res: Response): Promise<vo
         group_id: Number(r.group_id),
         date: r.date ? String(r.date).slice(0, 10) : null,
         employee_id: r.employee_id,
-        employee_name: [r.first_name, r.last_name].filter(Boolean).join(' ') || `#${r.employee_id}`,
+        employee_name: [r.first_name, r.last_name].filter(Boolean).join(' ') || unresolvedEmployeeName(r.employee_id),
         timeslot_id: r.timeslot_id ? String(r.timeslot_id) : null,
         start_time: r.start_time ? String(r.start_time) : null,
         end_time: r.end_time ? String(r.end_time) : null,
@@ -590,6 +671,12 @@ router.get('/visible-rotations', async (req: Request, res: Response): Promise<vo
         workplace_name: r.workplace_name,
         canManage: poolGroupIds.has(Number(r.group_id)) && canWriteRotationGroup(ctx, Number(r.group_id)),
       }));
+
+      // Ward tenants cannot resolve pool employees themselves (see helper).
+      await resolvePoolEmployeeNames(
+        assignments,
+        new Map(workplaceRows.map((wp) => [String(wp.id), Number(wp.group_id)]))
+      );
     }
 
     // Load demands — ward tenants see only own; pool tenants see all in their groups

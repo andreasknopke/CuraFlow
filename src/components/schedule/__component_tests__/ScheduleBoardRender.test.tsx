@@ -583,6 +583,93 @@ describe('ScheduleBoard rendering (Pre-PR 3.0B)', () => {
     expect([...flaggedTimes]).toEqual(['8–15']);
   });
 
+  // ---- 3d. Ward side: names and times ----
+
+  function wardRotationHandler(assignments: any[]) {
+    return createRouteHandler('get', '*/api/rotations/visible-rotations', () =>
+      Response.json({
+        workplaces: [
+          {
+            id: 'rw-gyn1',
+            name: 'Gyn 1',
+            group_id: 5,
+            ward_tenant_id: 'tenant-1',
+            timeslots_enabled: true,
+            timeslots: [{ id: 'ts-frueh', label: 'Frühdienst', start_time: '07:00:00', end_time: '14:00:00' }],
+            canWrite: false,
+            canDemand: true,
+          },
+        ],
+        assignments,
+        demands: [],
+        tenantId: 'tenant-1',
+        groupIds: [5],
+      })
+    );
+  }
+
+  it('shows the resolved name and the slot time on the ward side', async () => {
+    renderBoard({
+      extraGetHandlers: [
+        wardRotationHandler([
+          {
+            id: 'a-1', rotation_workplace_id: 'rw-gyn1', group_id: 5, date: FOCUS_DATE,
+            employee_id: 'doc-1', employee_name: 'Springer 4',
+            timeslot_id: 'ts-frueh', start_time: null, end_time: null,
+          },
+        ]),
+      ],
+    });
+
+    expect(await screen.findByTestId('schedule-toolbar')).toBeInTheDocument();
+
+    const chip = await screen.findByTitle('Springer 4 · 7–14');
+    expect(chip).toHaveTextContent('Springer 4');
+    expect(chip).toHaveTextContent('7–14');
+  });
+
+  it('falls back to local maps instead of leaking a raw "#id" from the server', async () => {
+    renderBoard({
+      extraGetHandlers: [
+        wardRotationHandler([
+          {
+            id: 'a-1', rotation_workplace_id: 'rw-gyn1', group_id: 5, date: FOCUS_DATE,
+            // Server could not resolve the name, but the board knows doc-1.
+            employee_id: 'doc-1', employee_name: '#doc-1',
+            timeslot_id: 'ts-frueh', start_time: null, end_time: null,
+          },
+        ]),
+      ],
+    });
+
+    expect(await screen.findByTestId('schedule-toolbar')).toBeInTheDocument();
+
+    await waitFor(() => {
+      expect(document.body.textContent).not.toContain('#doc-1');
+    });
+    expect(screen.getByTitle('Dr. Anna Adler · 7–14')).toBeInTheDocument();
+  });
+
+  it('highlights an adjusted time on the ward side too', async () => {
+    renderBoard({
+      extraGetHandlers: [
+        wardRotationHandler([
+          {
+            id: 'a-1', rotation_workplace_id: 'rw-gyn1', group_id: 5, date: FOCUS_DATE,
+            employee_id: 'doc-1', employee_name: 'Springer 4',
+            timeslot_id: 'ts-frueh', start_time: '08:00:00', end_time: '12:00:00',
+          },
+        ]),
+      ],
+    });
+
+    expect(await screen.findByTestId('schedule-toolbar')).toBeInTheDocument();
+
+    const chip = await screen.findByTitle('Springer 4 · 8–12 · Abweichung von 7–14');
+    const deviating = within(chip).getByText('8–12');
+    expect(deviating.className).toContain('text-red-600');
+  });
+
   // ---- 4. Switch to month view ----
 
   it('switches to month view and shows month label', async () => {
