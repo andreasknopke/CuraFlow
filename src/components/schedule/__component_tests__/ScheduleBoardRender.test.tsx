@@ -608,7 +608,7 @@ describe('ScheduleBoard rendering (Pre-PR 3.0B)', () => {
     );
   }
 
-  it('shows the resolved name and the slot time on the ward side', async () => {
+  it('prints the slot window in the row label and no time on standard chips', async () => {
     renderBoard({
       extraGetHandlers: [
         wardRotationHandler([
@@ -623,11 +623,15 @@ describe('ScheduleBoard rendering (Pre-PR 3.0B)', () => {
 
     expect(await screen.findByTestId('schedule-toolbar')).toBeInTheDocument();
 
-    // Kürzel on the chip (like the pool planner sees), full name in the tooltip.
+    // The window is printed once per day in the sub-row label: "Frühdienst (7–14)".
+    const rowLabels = await screen.findAllByText('(7–14)');
+    expect(rowLabels.length).toBeGreaterThan(0);
+    expect(rowLabels[0].parentElement).toHaveTextContent('Frühdienst');
+
+    // The chip stays compact (Kürzel only) — full name in the tooltip.
     const chip = await screen.findByTitle('Springer 4 · 7–14');
     expect(chip).toHaveTextContent('SP4');
-    expect(chip).toHaveTextContent('7–14');
-    expect(chip).not.toHaveTextContent('Springer 4');
+    expect(chip).not.toHaveTextContent('7–14');
   });
 
   it('uses the local initials when the server sends none', async () => {
@@ -689,6 +693,7 @@ describe('ScheduleBoard rendering (Pre-PR 3.0B)', () => {
     const chip = await screen.findByTitle('Springer 4 · 8–12 · Abweichung von 7–14');
     const deviating = within(chip).getByText('8–12');
     expect(deviating.className).toContain('text-red-600');
+    expect(deviating.className).toContain('font-bold');
   });
 
   // ---- 4. Switch to month view ----

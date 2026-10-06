@@ -629,6 +629,9 @@ export function useCellRenderers(ctx: ScheduleBoardContextValue) {
                         const demandStatus = tsDemand?.status;
                         const hasReturnRequest = tsDemand?.status === 'open'
                             && tsDemand?.return_requested_assignment_id;
+                        // The slot's own window is shown once in the row label, so
+                        // chips only print a time when they deviate from it.
+                        const standardRange = getRotationTimeDisplay(null, ts).standardLabel;
                         return (
                             <DroppableCell
                                 key={ts.id}
@@ -648,9 +651,14 @@ export function useCellRenderers(ctx: ScheduleBoardContextValue) {
                                     <div
                                         className={`flex items-center gap-1 text-[10px] rounded px-1 py-0.5 transition-colors w-full ${canDemand ? 'cursor-pointer hover:bg-amber-50/40' : ''} ${isCovered ? 'bg-teal-50/30' : ''}`}
                                         onClick={() => { openDemandFor(ts); }}
-                                        title={`${ts.label}${tsDemand ? ` · ${hasReturnRequest ? 'Rückgabe angefordert' : tsDemand.status === 'open' ? 'Bedarf offen' : 'Bedarf erfüllt'}` : ''}`}
+                                        title={`${ts.label}${standardRange ? ` (${standardRange})` : ''}${tsDemand ? ` · ${hasReturnRequest ? 'Rückgabe angefordert' : tsDemand.status === 'open' ? 'Bedarf offen' : 'Bedarf erfüllt'}` : ''}`}
                                     >
-                                        <span className="font-medium text-[9px] text-slate-500 w-12 shrink-0">{ts.label}</span>
+                                        <span className="flex w-12 shrink-0 flex-col leading-tight">
+                                            <span className="truncate font-medium text-[9px] text-slate-500">{ts.label}</span>
+                                            {standardRange && (
+                                                <span className="text-[8px] tabular-nums text-slate-400">({standardRange})</span>
+                                            )}
+                                        </span>
                                         <div className="flex flex-1 flex-wrap gap-0.5">
                                             {tsAssignments.map((assignment: any) => {
                                                 const empName = getEmpName(assignment);
@@ -676,13 +684,8 @@ export function useCellRenderers(ctx: ScheduleBoardContextValue) {
                                                         title={chipTitle}
                                                     >
                                                         <span className="truncate">{chipLabel}</span>
-                                                        {timeDisplay.label && (
-                                                            <span
-                                                                className={cn(
-                                                                    'shrink-0 tabular-nums',
-                                                                    timeDisplay.isDeviation ? 'font-bold text-red-600' : 'opacity-70',
-                                                                )}
-                                                            >
+                                                        {timeDisplay.isDeviation && timeDisplay.label && (
+                                                            <span className="shrink-0 font-bold tabular-nums text-red-600">
                                                                 {timeDisplay.label}
                                                             </span>
                                                         )}
