@@ -19,13 +19,20 @@
 
 ## Stundenübersicht (optional)
 
-In der **Monatsübersicht** lässt sich eine Stundenübersicht als Fußzeile
-einblenden. Standard: **aus**. Zahnrad/„Stunden"-Popover in der Toolbar:
+In der Wunschkiste lässt sich eine Stundenübersicht einblenden. Standard: **aus**.
+Das Zahnrad/„Stunden"-Popover sitzt in **beiden** Ansichten an derselben Stelle:
+
+- **Jahresansicht (Einzel)** → Kennzahlen-Kacheln unter dem Kopfbereich, für das
+  **Jahr** des angezeigten Mitarbeiters.
+- **Monatsübersicht (Alle)** → Fußzeile unter den Tageszeilen, für den
+  gewählten Monat und/oder die Kalenderwochen.
+
+Ein Klick auf das Zahnrad zeigt:
 
 | Option | Werte |
 |--------|-------|
 | Stunden anzeigen | aus / an (Standard: aus) |
-| Zeitraum | Pro Woche · Pro Monat · Woche und Monat |
+| Zeitraum | Pro Woche · Pro Monat · Woche und Monat (nur Monatsübersicht) |
 | Kennzahlen | Geleistet · Geplant · Gewünscht · Wochenenden |
 
 Bedeutung der Kennzahlen (je Mitarbeiter):
@@ -62,6 +69,8 @@ Persistenz: `app_users.wish_hours_display` (JSON) über `PATCH /api/auth/me`.
 | `src/components/wishlist/WishMonthOverview.jsx` | Monatsübersicht aller Mitarbeitenden |
 | `src/components/wishlist/WishRequestDialog.jsx` | Dialog zum Eintragen/Bearbeiten eines Wunsches |
 | `src/components/wishlist/wishlistHours.ts` | Reine Berechnung der Stundenübersicht (geleistet/geplant/gewünscht/Wochenenden) |
+| `src/components/wishlist/useWishlistHoursSettings.ts` | Gemeinsame Einstellung (Laden/Speichern) für beide Ansichten |
+| `src/components/wishlist/WishHoursSettingsPopover.tsx` | Zahnrad/„Stunden"-Popover (an/aus, Zeitraum, Kennzahlen) |
 | `src/components/wishlist/WishReminderStatus.jsx` | Anzeige Erinnerungs-Status |
 | `src/components/useHolidays.jsx` | Feiertags-Hook (shared mit Vacation, Schedule) |
 | `src/components/settings/TeamRoleSettings.jsx` | Rollen-Prioritäten (für Sortierung) |
