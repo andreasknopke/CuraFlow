@@ -302,7 +302,7 @@ CREATE TABLE IF NOT EXISTS CentralAbsenceEntry (
 - **`shared_workplace_qualification`** / **`shared_workplace_quota`** — Qualifikations-/Quotenregeln im Verbund.
 - **`rotation_group` / `rotation_group_member`** — Springerpool-Gruppen.
 - **`rotation_workplace` / `rotation_timeslot`** — Rotationsarbeitsplätze mit Zeitfenstern.
-- **`rotation_assignment`** — Rotationszuordnungen (`id`, `rotation_workplace_id`, `date`, `employee_id`, `timeslot_id`, `note`, …).
+- **`rotation_assignment`** — Rotationszuordnungen (`id`, `rotation_workplace_id`, `date`, `employee_id`, `timeslot_id`, `start_time`, `end_time`, `note`, …). `start_time`/`end_time` tragen ein individuelles Zeitfenster („Individuell"); dann ist `timeslot_id` `NULL`.
 - **`rotation_demand`** — Bedarfs-/Rückkehranfragen im Pool.
 - **`workplace_link_group` / `workplace_link_member`** — Read-only Plan-Spiegelung zwischen Mandanten.
 

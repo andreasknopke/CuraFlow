@@ -213,4 +213,24 @@ describe('runMasterMigrations', () => {
     );
     expect(modifyCall).toBeDefined();
   });
+
+  it('adds the individual time window columns to rotation_assignment', async () => {
+    const dbPool = createMockDbPool();
+
+    await runMasterMigrations(dbPool);
+
+    const columnChecks = dbPool.calls.filter(
+      ({ sql, params }) =>
+        sql.includes('FROM information_schema.COLUMNS')
+        && params[0] === 'rotation_assignment'
+        && (params[1] === 'start_time' || params[1] === 'end_time')
+    );
+    expect(columnChecks.map(({ params }) => params[1])).toEqual(['start_time', 'end_time']);
+
+    const alters = dbPool.calls.filter(({ sql }) =>
+      sql.includes('ALTER TABLE `rotation_assignment` ADD COLUMN `start_time` TIME DEFAULT NULL')
+      || sql.includes('ALTER TABLE `rotation_assignment` ADD COLUMN `end_time` TIME DEFAULT NULL')
+    );
+    expect(alters).toHaveLength(2);
+  });
 });
