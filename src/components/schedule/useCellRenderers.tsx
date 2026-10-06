@@ -280,11 +280,24 @@ export function useCellRenderers(ctx: ScheduleBoardContextValue) {
         const { isToday, isWeekend, isAlternate, baseClassName, baseStyle } = extraProps;
 
         const getEmpName = (a: any) => {
-            if (a.employee_name) return a.employee_name;
-            // Joker assignments use central_employee_id — resolve from doctors
+            // The server falls back to '#<employee_id>' when it cannot resolve a
+            // name. Treat that as unresolved so the local maps get a chance —
+            // otherwise the raw id leaks into the UI.
+            const serverName = typeof a.employee_name === 'string' ? a.employee_name.trim() : '';
+            if (serverName && !serverName.startsWith('#')) return serverName;
+
             const jokerDoc = jokerDoctorById.get(String(a.employee_id))
-                || doctorByCentralEmployeeId.get(String(a.employee_id));
+                || doctorByCentralEmployeeId.get(String(a.employee_id))
+                || doctorById.get(String(a.employee_id));
             if (jokerDoc?.name) return jokerDoc.name;
+
+            const centralEmployee = centralEmployeesById.get(String(a.employee_id));
+            if (centralEmployee) {
+                const centralName = [centralEmployee.first_name, centralEmployee.last_name]
+                    .filter(Boolean).join(' ').trim();
+                if (centralName) return centralName;
+            }
+
             return `#${a.employee_id}`;
         };
 
@@ -628,20 +641,37 @@ export function useCellRenderers(ctx: ScheduleBoardContextValue) {
                                         <div className="flex flex-1 flex-wrap gap-0.5">
                                             {tsAssignments.map((assignment: any) => {
                                                 const empName = getEmpName(assignment);
+                                                const timeDisplay = getRotationTimeDisplay(assignment, ts);
                                                 const isOpenReturn = tsDemand?.status === 'open'
                                                     && tsDemand?.return_requested_assignment_id
                                                     && String(tsDemand.return_requested_assignment_id) === String(assignment.id);
+                                                const chipTitle = [
+                                                    empName,
+                                                    timeDisplay.label,
+                                                    timeDisplay.isDeviation ? `Abweichung von ${timeDisplay.standardLabel}` : null,
+                                                    isOpenReturn ? 'Rückgabe angefordert' : null,
+                                                ].filter(Boolean).join(' · ');
                                                 return (
                                                     <span
                                                         key={assignment.id}
-                                                        className={`inline-block px-1 py-0.5 rounded border max-w-[100px] truncate ${
+                                                        className={`inline-flex items-center gap-1 px-1 py-0.5 rounded border max-w-full ${
                                                             isOpenReturn
                                                                 ? 'bg-purple-100 border-purple-300 text-purple-800'
                                                                 : 'bg-teal-100 border-teal-200 text-teal-800'
                                                         }`}
-                                                        title={isOpenReturn ? `${empName} · Rückgabe angefordert` : empName}
+                                                        title={chipTitle}
                                                     >
-                                                        {empName}
+                                                        <span className="truncate">{empName}</span>
+                                                        {timeDisplay.label && (
+                                                            <span
+                                                                className={cn(
+                                                                    'shrink-0 tabular-nums',
+                                                                    timeDisplay.isDeviation ? 'font-bold text-red-600' : 'opacity-70',
+                                                                )}
+                                                            >
+                                                                {timeDisplay.label}
+                                                            </span>
+                                                        )}
                                                     </span>
                                                 );
                                             })}
@@ -671,16 +701,17 @@ export function useCellRenderers(ctx: ScheduleBoardContextValue) {
                             <div className="flex flex-1 flex-wrap gap-0.5">
                                 {customWindowAssignments.map((assignment: any) => {
                                     const empName = getEmpName(assignment);
-                                    const rangeLabel = assignment.start_time && assignment.end_time
-                                        ? `${String(assignment.start_time).slice(0, 5)}–${String(assignment.end_time).slice(0, 5)}`
-                                        : null;
+                                    const timeDisplay = getRotationTimeDisplay(assignment, null);
                                     return (
                                         <span
                                             key={assignment.id}
-                                            className="inline-block px-1 py-0.5 rounded border bg-teal-100 border-teal-200 text-teal-800 max-w-[100px] truncate"
-                                            title={rangeLabel ? `${empName} · ${rangeLabel}` : empName}
+                                            className="inline-flex items-center gap-1 px-1 py-0.5 rounded border bg-teal-100 border-teal-200 text-teal-800 max-w-full"
+                                            title={[empName, timeDisplay.label].filter(Boolean).join(' · ')}
                                         >
-                                            {empName}
+                                            <span className="truncate">{empName}</span>
+                                            {timeDisplay.label && (
+                                                <span className="shrink-0 tabular-nums opacity-70">{timeDisplay.label}</span>
+                                            )}
                                         </span>
                                     );
                                 })}
