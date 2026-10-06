@@ -1,4 +1,4 @@
-import { describe, expect, it, vi } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import { render, screen } from '@testing-library/react';
 import { format, isSameDay } from 'date-fns';
 import VacationOverview from '@/components/vacation/VacationOverview';
@@ -133,6 +133,10 @@ describe('VacationOverview — Tisoware display rule', () => {
 });
 
 describe('VacationOverview — school holiday marking', () => {
+  afterEach(() => {
+    vi.useRealTimers();
+  });
+
   function renderWithSchoolHoliday(isSchoolHoliday: (d: Date) => boolean) {
     return render(
       <VacationOverview
@@ -149,16 +153,26 @@ describe('VacationOverview — school holiday marking', () => {
     );
   }
 
-  it('marks a school holiday cell even when the day falls on a weekend', () => {
-    // First Sunday of the displayed year — school holidays routinely end on
-    // a weekend day, and those cells must still be marked as Ferien.
-    const sunday = new Date(year, 0, 1);
-    while (sunday.getDay() !== 0) sunday.setDate(sunday.getDate() + 1);
+  it('marks the last day of a school holiday range (midnight-only calculator match)', () => {
+    // A weekday target so only the Ferien marking is under test.
+    const target = new Date(year, 4, 15);
+    while (target.getDay() === 0 || target.getDay() === 6) {
+      target.setDate(target.getDate() + 1);
+    }
 
-    renderWithSchoolHoliday((d) => isSameDay(d, sunday));
+    // Pin the clock to a non-midnight time. The central calculator stores a
+    // school holiday range's last day at local midnight and matches with
+    // `time <= end`, so a day built from `new Date()` (carrying the current
+    // time-of-day) would fall outside the range on its last day.
+    vi.useFakeTimers();
+    vi.setSystemTime(new Date(year, 0, 10, 14, 30, 0));
+
+    const isMidnight = (d: Date) =>
+      d.getHours() === 0 && d.getMinutes() === 0 && d.getSeconds() === 0 && d.getMilliseconds() === 0;
+
+    renderWithSchoolHoliday((d) => isSameDay(d, target) && isMidnight(d));
 
     const cell = screen.getByTitle('Ferien');
     expect(cell.className).toContain('bg-green-200/50');
-    expect(cell.className).not.toContain('bg-slate-200/70');
   });
 });

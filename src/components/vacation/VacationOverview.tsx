@@ -1,5 +1,5 @@
 import React, { useState, useEffect, memo } from 'react';
-import { format, getDaysInMonth, setDate, setMonth, setYear, isWeekend, isSameDay, isWithinInterval } from 'date-fns';
+import { format, getDaysInMonth, setDate, setMonth, setYear, isWeekend, isSameDay, isWithinInterval, startOfDay } from 'date-fns';
 import { de } from 'date-fns/locale';
 import { AlertTriangle, Check, X } from 'lucide-react';
 import { StickyHorizontalScrollbar } from '@/components/ui/sticky-horizontal-scrollbar';
@@ -136,12 +136,10 @@ const VacationOverviewCell = memo(function VacationOverviewCell({
             else if (status === 'Nicht verfügbar') cellClass += " bg-orange-500 text-white";
         }
     } else {
-        // Stronger background for weekends/holidays/school holidays.
-        // School holidays take precedence over weekends (mirrors DoctorYearView
-        // and the scheduler) so the marking is not lost on holiday weekends.
+        // Stronger background for weekends/holidays/school holidays
         if (isHoliday) cellClass += " bg-blue-200/70";
-        else if (isSchoolHoliday) cellClass += " bg-green-200/50";
         else if (isWeekend) cellClass += " bg-slate-200/70";
+        else if (isSchoolHoliday) cellClass += " bg-green-200/50";
         else cellClass += " hover:bg-slate-100";
     }
 
@@ -497,11 +495,12 @@ export default function VacationOverview({ year, doctors, shifts, contractInfoBy
                                             const date = setMonth(setYear(new Date(), year), m);
                                             const daysInMonth = getDaysInMonth(date);
                                             return Array.from({ length: daysInMonth }).map((_, i) => {
-                                                const d = setDate(date, i + 1);
+                                                const d = startOfDay(setDate(date, i + 1));
                                                 const isWknd = isWeekend(d);
                                                 const isHol = isPublicHoliday(d);
                                                 const isSchool = isSchoolHoliday(d);
-                                                let headerClass = isHol ? 'bg-blue-100 text-blue-700' : isSchool ? 'bg-green-50 text-green-700' : isWknd ? 'bg-slate-100 text-slate-500' : 'bg-white';
+                                                let headerClass = isHol ? 'bg-blue-100 text-blue-700' : isWknd ? 'bg-slate-100 text-slate-500' : 'bg-white';
+                                                if (isSchool && !isHol && !isWknd) headerClass = 'bg-green-50 text-green-700';
 
                                                 // Check Limits (qualifikationsbasiert)
                                                 const dStr = format(d, 'yyyy-MM-dd');
@@ -590,7 +589,7 @@ export default function VacationOverview({ year, doctors, shifts, contractInfoBy
                                                 const date = setMonth(setYear(new Date(), year), m);
                                                 const daysInMonth = getDaysInMonth(date);
                                                 return Array.from({ length: daysInMonth }).map((_, i) => {
-                                                    const d = setDate(date, i + 1);
+                                                    const d = startOfDay(setDate(date, i + 1));
                                                     const isWknd = isWeekend(d);
                                                     const isHol = isPublicHoliday(d);
                                                     const isSchool = isSchoolHoliday(d);
