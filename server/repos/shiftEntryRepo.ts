@@ -34,6 +34,8 @@ import {
   bulkInsert,
 } from '../utils/queryHelpers.js';
 import { fromSqlRow } from '../utils/sqlMarshal.js';
+import { resolveTenantIdFromToken } from '../utils/tenantAccess.js';
+import { returnReleasedPoolAssignment } from '../utils/rotationRelease.js';
 
 export const SHIFT_ENTRY_TABLE = 'ShiftEntry';
 
@@ -507,6 +509,23 @@ export async function deleteShiftEntry({ dbPool, masterDb, req, id }: DeleteShif
   const existing = await selectRow(dbPool, SHIFT_ENTRY_TABLE, id);
   const deletedRecord = existing ? (fromSqlRow(existing) as SqlRow) : null;
   await deleteRow(dbPool, SHIFT_ENTRY_TABLE, id);
+
+  // The ward is removing its Dienst entry. If that entry came from the shared
+  // pool, the Springer belongs back in it (the pool is a shared availability
+  // container). Best effort: a failure here must not break the delete.
+  if (deletedRecord) {
+    try {
+      const tenantId = req.dbToken ? await resolveTenantIdFromToken(masterDb, req.dbToken) : null;
+      await returnReleasedPoolAssignment(masterDb, {
+        tenantId,
+        employeeId: deletedRecord.doctor_id ? String(deletedRecord.doctor_id) : null,
+        date: deletedRecord.date ? String(deletedRecord.date).slice(0, 10) : null,
+      });
+    } catch (releaseErr) {
+      console.error('[shiftEntryRepo] returnReleasedPoolAssignment error:', (releaseErr as Error).message);
+    }
+  }
+
   return { central: false, deletedRecord };
 }
 

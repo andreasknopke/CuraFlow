@@ -1168,6 +1168,19 @@ export async function runMasterMigrations(dbPool: Pool): Promise<Array<{migratio
     return startAdded || endAdded || SKIPPED;
   }, { duplicateCodes: ['ER_DUP_FIELDNAME'], duplicateReason: 'Spalte bereits vorhanden', skippedReason: 'Spalte bereits vorhanden' });
 
+  // Soft release: the receiving ward took the Springer into one of its own
+  // Dienste. The pool is a shared availability container, so he must disappear
+  // from it — but the row is kept so deleting the ward's Dienst entry can put
+  // him back (see utils/rotationRelease.ts).
+  await run('add_rotation_assignment_release_columns', async () => {
+    const releasedAdded = await addColumnIfMissing('rotation_assignment', 'released_at', 'DATETIME(3) DEFAULT NULL');
+    const tenantAdded = await addColumnIfMissing('rotation_assignment', 'released_tenant_id', 'VARCHAR(36) DEFAULT NULL');
+    await dbPool.execute(
+      'CREATE INDEX IF NOT EXISTS idx_ra_released ON rotation_assignment (released_at, released_tenant_id)'
+    ).catch(() => { /* older MySQL without IF NOT EXISTS on index — ignore */ });
+    return releasedAdded || tenantAdded || SKIPPED;
+  }, { duplicateCodes: ['ER_DUP_FIELDNAME', 'ER_DUP_KEYNAME'], duplicateReason: 'Spalte/Index bereits vorhanden', skippedReason: 'Spalte/Index bereits vorhanden' });
+
   // ===== PHASE: Workplace Links (read-only cross-tenant staffing mirror) =====
   // Lets e.g. a Radiology tenant's "CT" workplace show the staffing of the
   // MTR tenant's "CT1"/"CT2" workplaces (and vice versa) in the day view.

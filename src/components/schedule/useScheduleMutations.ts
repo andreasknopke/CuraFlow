@@ -408,6 +408,9 @@ export function useScheduleMutations({
         }
         setTimeout(() => {
             queryClient.invalidateQueries({ queryKey: shiftsQueryKey });
+            // Deleting a Dienst entry may have put a Springer back into the
+            // shared pool (see server/repos/shiftEntryRepo.ts).
+            queryClient.invalidateQueries({ queryKey: ['rotations', 'visible-rotations'] });
         }, 100);
     },
     onError: (error, id, context) => {

@@ -233,4 +233,24 @@ describe('runMasterMigrations', () => {
     );
     expect(alters).toHaveLength(2);
   });
+
+  it('adds the soft-release columns to rotation_assignment', async () => {
+    const dbPool = createMockDbPool();
+
+    await runMasterMigrations(dbPool);
+
+    const columnChecks = dbPool.calls.filter(
+      ({ sql, params }) =>
+        sql.includes('FROM information_schema.COLUMNS')
+        && params[0] === 'rotation_assignment'
+        && (params[1] === 'released_at' || params[1] === 'released_tenant_id')
+    );
+    expect(columnChecks.map(({ params }) => params[1])).toEqual(['released_at', 'released_tenant_id']);
+
+    const alters = dbPool.calls.filter(({ sql }) =>
+      sql.includes('ALTER TABLE `rotation_assignment` ADD COLUMN `released_at` DATETIME(3) DEFAULT NULL')
+      || sql.includes('ALTER TABLE `rotation_assignment` ADD COLUMN `released_tenant_id` VARCHAR(36) DEFAULT NULL')
+    );
+    expect(alters).toHaveLength(2);
+  });
 });
