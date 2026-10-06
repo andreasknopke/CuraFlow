@@ -113,6 +113,12 @@ Zuweisung eines Springers zu einer Rotationszelle (Workplace + Datum + Timeslot)
 | `released_at` | DATETIME(3) NULL | Gesetzt = von einer Station übernommen, aus dem geteilten Pool genommen |
 | `released_tenant_id` | VARCHAR(36) NULL | Mandant, der freigegeben hat (für den automatischen Rückweg) |
 | `note` | TEXT NULL | Notiz |
+
+Freigegebene Einteilungen werden über `GET /visible-rotations` **nicht** mehr als
+Pool-Chip geliefert (`assignments` filtert sie aus), aber zusätzlich als
+`releasedAssignments` mitgegeben: der Dienst-Eintrag der Station verweist auf
+denselben Mitarbeiter und braucht den Namen/das Kürzel zur Anzeige. Ohne diese
+separate Liste würde der Eintrag im Stationsplan verschwinden.
 | `created_by` | INT NULL | User-ID des Erstellers |
 | `created_at` | TIMESTAMP | |
 | `updated_at` | TIMESTAMP | |
