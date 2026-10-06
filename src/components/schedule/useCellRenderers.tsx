@@ -604,6 +604,64 @@ export function useCellRenderers(ctx: ScheduleBoardContextValue) {
             );
         }
 
+        // ── Ward chip (drag source) ────────────────────────────────────
+        // Pulling a Springer out of the pool row into one of the ward's own
+        // Dienst rows takes him out of the shared pool (see useDragHandlers).
+        // Chips with an open return request must not be dragged again.
+        const renderWardSpringerChip = (assignment: any, timeslot: any, index: number, isOpenReturn: boolean) => {
+            const empName = getEmpName(assignment);
+            const chipLabel = getEmpChipLabel(assignment);
+            const timeDisplay = getRotationTimeDisplay(assignment, timeslot);
+            const chipTitle = [
+                empName,
+                timeDisplay.label,
+                timeDisplay.isDeviation ? `Abweichung von ${timeDisplay.standardLabel}` : null,
+                isOpenReturn ? 'Rückgabe angefordert' : null,
+            ].filter(Boolean).join(' · ');
+            const chipClass = isOpenReturn
+                ? 'bg-purple-100 border-purple-300 text-purple-800'
+                : 'bg-teal-100 border-teal-200 text-teal-800';
+
+            const content = (
+                <>
+                    <span className="truncate">{chipLabel}</span>
+                    {timeDisplay.isDeviation && timeDisplay.label && (
+                        <span className="shrink-0 font-bold tabular-nums text-red-600">{timeDisplay.label}</span>
+                    )}
+                </>
+            );
+
+            // Already being returned → static, no second request from a drag.
+            if (isOpenReturn) {
+                return (
+                    <span key={assignment.id} className={`inline-flex items-center gap-1 px-1 py-0.5 rounded border max-w-full font-medium ${chipClass}`} title={chipTitle}>
+                        {content}
+                    </span>
+                );
+            }
+
+            return (
+                <Draggable key={assignment.id} draggableId={`pool-springer-${assignment.id}`} index={index}>
+                    {(chipProvided: DraggableProvided, chipSnapshot: DraggableStateSnapshot) => (
+                        <span
+                            ref={chipProvided.innerRef}
+                            {...chipProvided.draggableProps}
+                            {...chipProvided.dragHandleProps}
+                            className={cn(
+                                'inline-flex items-center gap-1 px-1 py-0.5 rounded border max-w-full font-medium cursor-grab active:cursor-grabbing',
+                                chipClass,
+                                chipSnapshot.isDragging && 'shadow-lg ring-2 ring-indigo-400',
+                            )}
+                            style={chipProvided.draggableProps.style}
+                            title={chipTitle}
+                        >
+                            {content}
+                        </span>
+                    )}
+                </Draggable>
+            );
+        };
+
         // ============================================================
         //  STATIONS-ANSICHT (!canWrite) — Timeslot-Sub-Zeilen
         //  Jedes Timeslot-Sub-Feld ist einzeln droppable, damit ein
@@ -660,37 +718,13 @@ export function useCellRenderers(ctx: ScheduleBoardContextValue) {
                                             )}
                                         </span>
                                         <div className="flex flex-1 flex-wrap gap-0.5">
-                                            {tsAssignments.map((assignment: any) => {
-                                                const empName = getEmpName(assignment);
-                                                const chipLabel = getEmpChipLabel(assignment);
-                                                const timeDisplay = getRotationTimeDisplay(assignment, ts);
-                                                const isOpenReturn = tsDemand?.status === 'open'
+                                            {tsAssignments.map((assignment: any, chipIndex: number) => {
+                                                const isOpenReturn = Boolean(
+                                                    tsDemand?.status === 'open'
                                                     && tsDemand?.return_requested_assignment_id
-                                                    && String(tsDemand.return_requested_assignment_id) === String(assignment.id);
-                                                const chipTitle = [
-                                                    empName,
-                                                    timeDisplay.label,
-                                                    timeDisplay.isDeviation ? `Abweichung von ${timeDisplay.standardLabel}` : null,
-                                                    isOpenReturn ? 'Rückgabe angefordert' : null,
-                                                ].filter(Boolean).join(' · ');
-                                                return (
-                                                    <span
-                                                        key={assignment.id}
-                                                        className={`inline-flex items-center gap-1 px-1 py-0.5 rounded border max-w-full font-medium ${
-                                                            isOpenReturn
-                                                                ? 'bg-purple-100 border-purple-300 text-purple-800'
-                                                                : 'bg-teal-100 border-teal-200 text-teal-800'
-                                                        }`}
-                                                        title={chipTitle}
-                                                    >
-                                                        <span className="truncate">{chipLabel}</span>
-                                                        {timeDisplay.isDeviation && timeDisplay.label && (
-                                                            <span className="shrink-0 font-bold tabular-nums text-red-600">
-                                                                {timeDisplay.label}
-                                                            </span>
-                                                        )}
-                                                    </span>
+                                                    && String(tsDemand.return_requested_assignment_id) === String(assignment.id)
                                                 );
+                                                return renderWardSpringerChip(assignment, ts, chipIndex, isOpenReturn);
                                             })}
                                         </div>
                                         {demandStatus === 'open' && !hasReturnRequest && (
@@ -716,23 +750,9 @@ export function useCellRenderers(ctx: ScheduleBoardContextValue) {
                         <div className="flex items-center gap-1 text-[10px] rounded px-1 py-0.5 bg-slate-50/60 w-full">
                             <span className="font-medium text-[9px] text-slate-500 w-12 shrink-0">Ohne Zeitfenster</span>
                             <div className="flex flex-1 flex-wrap gap-0.5">
-                                {customWindowAssignments.map((assignment: any) => {
-                                    const empName = getEmpName(assignment);
-                                    const chipLabel = getEmpChipLabel(assignment);
-                                    const timeDisplay = getRotationTimeDisplay(assignment, null);
-                                    return (
-                                        <span
-                                            key={assignment.id}
-                                            className="inline-flex items-center gap-1 px-1 py-0.5 rounded border bg-teal-100 border-teal-200 text-teal-800 max-w-full font-medium"
-                                            title={[empName, timeDisplay.label].filter(Boolean).join(' · ')}
-                                        >
-                                            <span className="truncate">{chipLabel}</span>
-                                            {timeDisplay.label && (
-                                                <span className="shrink-0 tabular-nums opacity-70">{timeDisplay.label}</span>
-                                            )}
-                                        </span>
-                                    );
-                                })}
+                                {customWindowAssignments.map((assignment: any, chipIndex: number) =>
+                                    renderWardSpringerChip(assignment, null, chipIndex, false)
+                                )}
                             </div>
                         </div>
                     )}

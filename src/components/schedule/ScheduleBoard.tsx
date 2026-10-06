@@ -2099,11 +2099,15 @@ export default function ScheduleBoard() {
         }));
     };
 
-    const resolveTimeslotSelection = ({ positionName, dateStr = null, requestedTimeslotId = null, onResolved, doctorId = null, initialSelection = null, forceDialog = false, allowCustomEditing = false }: {
-        positionName: string; dateStr?: string | null; requestedTimeslotId?: string | null; onResolved: (selection: any) => void; doctorId?: string | null; initialSelection?: any; forceDialog?: boolean; allowCustomEditing?: boolean;
+    const resolveTimeslotSelection = ({ positionName, dateStr = null, requestedTimeslotId = null, onResolved, doctorId = null, initialSelection = null, forceDialog = false, allowCustomEditing = false, suggestedWindow = null }: {
+        positionName: string; dateStr?: string | null; requestedTimeslotId?: string | null; onResolved: (selection: any) => void; doctorId?: string | null; initialSelection?: any; forceDialog?: boolean; allowCustomEditing?: boolean; suggestedWindow?: { startTime: string | null; endTime: string | null; label?: string | null } | null;
     }): boolean => {
         const normalizedTimeslotId = requestedTimeslotId === '__unassigned__' ? null : requestedTimeslotId;
-        if (normalizedTimeslotId && !forceDialog) {
+        // A transfer offer must reach the dialog even when the Dienst has a
+        // single timeslot — otherwise the shortcut below would swallow it.
+        const mustAsk = forceDialog || Boolean(suggestedWindow?.startTime && suggestedWindow?.endTime);
+
+        if (normalizedTimeslotId && !mustAsk) {
             onResolved(normalizedTimeslotId);
             return true;
         }
@@ -2114,7 +2118,7 @@ export default function ScheduleBoard() {
             return true;
         }
 
-        if (options.length === 1 && !forceDialog) {
+        if (options.length === 1 && !mustAsk) {
             onResolved(options[0].id);
             return true;
         }
@@ -2132,6 +2136,7 @@ export default function ScheduleBoard() {
             customEndMinutesByOptionId: buildInitialCustomTimeslotEndMinutesByOption(options, initialSelection) as any,
             customStartMinutesByOptionId: buildInitialCustomTimeslotStartMinutesByOption(options, initialSelection) as any,
             activeTimeslotId: initialSelection?.timeslotId ?? null,
+            suggestedWindow: suggestedWindow ?? null,
         });
         return false;
     };

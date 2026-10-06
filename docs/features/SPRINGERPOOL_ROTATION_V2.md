@@ -214,6 +214,32 @@ Zieht der Pool-Planer eine bestehende Schicht aus dem Mandantenplan (z. B.
   der Seitenleiste oder ein Springer-Chip) gibt es keinen Vorschlag.
 - Sichtbar nur mit `allowCustomEditing`.
 
+### Springer aus dem Pool in einen eigenen Dienst übernehmen
+
+Der Pool ist ein **geteilter Verfügbarkeits-Container**: er wird zwischen dem
+Springerpool-Mandanten und dem Ziel-Mandanten geteilt. Wird der Mitarbeiter auf
+einer der beiden Seiten aus dem Pool genommen, steht er der anderen nicht mehr
+zur Verfügung.
+
+Auf der Empfängerseite (Station) ist der Springer-Chip in der Pool-Rotation
+**ziehbar** (`pool-springer-<assignmentId>`). Wird er auf einen eigenen Dienst
+gezogen:
+
+1. Es öffnet sich der „Zeitfenster wählen"-Dialog des Dienstes mit dem Vorschlag
+   **„Bestehende Arbeitszeit übernehmen?"** und dem Pool-Zeitfenster
+   (z. B. `08:00–15:00`) — auch wenn der Dienst nur ein einziges Zeitfenster hat.
+2. Nach „Übernehmen" entsteht der Dienst-Eintrag im Stations-Mandanten mit den
+   übernommenen (oder angepassten) Zeiten.
+3. Zusätzlich wird eine **Rückgabe-Anforderung** an den Pool gestellt
+   (`rotation_demand.return_requested_assignment_id`), damit der Mitarbeiter dort
+   freigegeben wird. Die Station hat im Pool nur Lesezugriff und kann die
+   Zuweisung nicht selbst löschen.
+
+Chips mit bereits offener Rückgabe-Anforderung sind **statisch** (ein zweiter
+Request würde mit 409 scheitern). Alternativ bleibt der Weg über die
+Verfügbar-Reihe: dort ist der Chip ebenfalls ziehbar, überträgt aber keine
+Zeiten aus der Pool-Zuweisung.
+
 ### Zeitfenster: anpassbare Slot-Zeiten
 
 Beim Ziehen eines Mitarbeiters auf eine Pool-Rotationszelle öffnet sich der Dialog
@@ -260,7 +286,8 @@ Button „Übernehmen" wendet den Slot unverändert an oder übernimmt die Anpas
   ihre Zeit rot dahinter. Das spart Platz, weil die Zeit nicht mehr auf jedem
   Chip wiederholt wird. Der Chip selbst zeigt das **Kürzel** (aus
   `Doctor.initials` des Pool-Mandanten, geliefert als `employee_initials`); der
-  vollständige Name steht im Tooltip.
+  vollständige Name steht im Tooltip. Die Chips sind ziehbar (siehe
+  „Springer aus dem Pool in einen eigenen Dienst übernehmen").
 - **Namensauflösung**: Die Employee-ID einer Pool-Zuweisung ist eine
   `Doctor.id` des **Pool-Mandanten**, die ein Stations-Mandant nicht kennt.
   `visible-rotations` löst solche Namen deshalb serverseitig über die
