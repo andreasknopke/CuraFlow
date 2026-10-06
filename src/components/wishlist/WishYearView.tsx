@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from 'react';
 import type { MouseEvent } from 'react';
-import { format, startOfYear, endOfYear, eachMonthOfInterval, startOfMonth, endOfMonth, eachDayOfInterval, getDay, isWeekend, parseISO, isAfter, addDays } from 'date-fns';
+import { format, startOfYear, endOfYear, eachMonthOfInterval, startOfMonth, endOfMonth, startOfWeek, isWeekend, parseISO, isAfter, addDays } from 'date-fns';
 import { de } from 'date-fns/locale';
 import { cn } from "@/lib/utils";
 import { isWishOnDate, hasWishRange, getWishStartDate, getWishEndDate } from '@/utils/wishRange';
@@ -9,7 +9,7 @@ import WishHoursSettingsPopover from '@/components/wishlist/WishHoursSettingsPop
 import { useWishlistHoursSettings } from '@/components/wishlist/useWishlistHoursSettings';
 import {
   formatHours,
-  formatHoursPair,
+  formatHoursSegments,
   HOURS_METRIC_LABELS,
   HOURS_METRIC_TOOLTIPS,
   isHourMetric,
@@ -17,7 +17,8 @@ import {
   summariseWishlistHours,
   weekRangesInMonth,
 } from '@/components/wishlist/wishlistHours';
-import type { HoursMetric } from '@/components/wishlist/wishlistHours';
+import type { HoursMetric, HoursSegment } from '@/components/wishlist/wishlistHours';
+import HoursSegments, { HOURS_TONE_CLASSES } from '@/components/wishlist/HoursSegments';
 import type { Doctor, WishRequest, ShiftEntry, Workplace, WorkplaceTimeslot } from '@/types/models';
 
 interface ContractInfo {
@@ -65,12 +66,10 @@ interface MonthCalendarProps {
   isSchoolHoliday?: (date: Date) => boolean;
   isPublicHoliday?: (date: Date) => boolean;
   showOccupiedDates: boolean;
-  /** "95h+15h" for the month, or null when the summary is off. */
-  hoursLabel?: string | null;
+  /** Segments for the month, or null when the summary is off. */
+  hoursLabel?: HoursSegment[] | null;
   /** Per calendar week of this month, in display order. */
-  weekHoursLabels?: Array<{ key: string; label: string }>;
-  /** e.g. "2 Wochenenden", when that metric is enabled. */
-  weekendsLabel?: string | null;
+  weekHoursLabels?: Array<{ key: string; label: string; segments: HoursSegment[] }>;
 }
 
 export default function WishYearView({ doctor, year, wishes, shifts, contractInfo, occupiedWishDates, onToggle, onRangeSelect, minSelectableDate, activeType, isSchoolHoliday, isPublicHoliday, workplaces = [], workplaceTimeslots = [] }: WishYearViewProps) {
@@ -118,21 +117,18 @@ export default function WishYearView({ doctor, year, wishes, shifts, contractInf
     })
   ), [shifts, wishes, doctor.id, today, looks]);
 
-  /** "95h+15h" for a range: worked + the still upcoming part (planned + wished). */
-  const rangeLabel = useMemo(() => (
-    (from: string, to: string): string => {
-      const summary = summariseRange(from, to);
-      const upcoming = (hoursSettings.metrics.planned ? summary.plannedMinutes : 0)
-        + (hoursSettings.metrics.wished ? summary.wishedMinutes : 0);
-      const worked = hoursSettings.metrics.worked ? summary.workedMinutes : 0;
-      const weekends = hoursSettings.metrics.weekends ? `, ${summary.weekendsWorked} WE` : '';
-      return `(${formatHoursPair(worked, upcoming)}${weekends})`;
-    }
+  /** Segments for a range: worked (grey) + planned (dark green) + wished (light green). */
+  const rangeSegments = useMemo(() => (
+    (from: string, to: string): HoursSegment[] =>
+      formatHoursSegments(summariseRange(from, to), hoursSettings.metrics)
   ), [summariseRange, hoursSettings.metrics]);
 
-  /** Month → compact label plus its calendar weeks (when that period is on). */
+  /** Month → its segments plus the segments of each calendar week. */
   const hoursByMonth = useMemo(() => {
-    const map = new Map<string, { monthLabel: string | null; weeks: Array<{ key: string; label: string }> }>();
+    const map = new Map<string, {
+      monthSegments: HoursSegment[] | null;
+      weeks: Array<{ key: string; label: string; segments: HoursSegment[] }>;
+    }>();
     if (!hoursSettings.enabled || enabledHourMetrics.length === 0) return map;
 
     const showMonth = hoursSettings.period !== 'week';
@@ -143,16 +139,17 @@ export default function WishYearView({ doctor, year, wishes, shifts, contractInf
       const weeks = showWeeks
         ? weekRangesInMonth(month.getFullYear(), month.getMonth()).map((week) => ({
           key: week.key,
-          label: `${week.label} ${rangeLabel(week.from, week.to)}`,
+          label: week.label,
+          segments: rangeSegments(week.from, week.to),
         }))
         : [];
       map.set(format(month, 'yyyy-MM'), {
-        monthLabel: showMonth ? rangeLabel(range.from, range.to) : null,
+        monthSegments: showMonth ? rangeSegments(range.from, range.to) : null,
         weeks,
       });
     }
     return map;
-  }, [hoursSettings.enabled, hoursSettings.period, enabledHourMetrics.length, months, rangeLabel]);
+  }, [hoursSettings.enabled, hoursSettings.period, enabledHourMetrics.length, months, rangeSegments]);
 
   const yearSummary = useMemo(
     () => (hoursSettings.enabled ? summariseRange(`${year}-01-01`, `${year}-12-31`) : null),
@@ -283,7 +280,12 @@ export default function WishYearView({ doctor, year, wishes, shifts, contractInf
                 data-testid={`wishlist-year-hours-${metric}`}
               >
                 <span className="text-slate-500">{HOURS_METRIC_LABELS[metric]}:</span>{' '}
-                <span className="font-semibold tabular-nums text-slate-900">
+                <span
+                  className={cn(
+                    'font-semibold tabular-nums',
+                    HOURS_TONE_CLASSES[metric === 'planned' ? 'planned' : metric === 'wished' ? 'wished' : metric === 'weekends' ? 'weekends' : 'worked'],
+                  )}
+                >
                   {metric === 'worked' ? formatHours(yearSummary.workedMinutes)
                     : metric === 'planned' ? formatHours(yearSummary.plannedMinutes)
                       : metric === 'wished' ? formatHours(yearSummary.wishedMinutes)
@@ -312,7 +314,7 @@ export default function WishYearView({ doctor, year, wishes, shifts, contractInf
             isSchoolHoliday={isSchoolHoliday}
             isPublicHoliday={isPublicHoliday}
             showOccupiedDates={showOccupiedDates}
-            hoursLabel={hoursByMonth.get(format(month, 'yyyy-MM'))?.monthLabel ?? null}
+            hoursLabel={hoursByMonth.get(format(month, 'yyyy-MM'))?.monthSegments ?? null}
             weekHoursLabels={hoursByMonth.get(format(month, 'yyyy-MM'))?.weeks ?? []}
           />
         ))}
@@ -322,187 +324,208 @@ export default function WishYearView({ doctor, year, wishes, shifts, contractInf
 }
 
 function MonthCalendar({ month, getDayStatus, occupiedWishDates, onDateClick, onDayMouseDown, onDayMouseEnter, onDayMouseUp, dragSelectedDateKeys, minSelectableDate, contractInfo, isSchoolHoliday: checkSchoolHoliday, isPublicHoliday: checkPublicHoliday, showOccupiedDates, hoursLabel, weekHoursLabels = [] }: MonthCalendarProps) {
-  const days = eachDayOfInterval({
-    start: startOfMonth(month),
-    end: endOfMonth(month)
-  });
+  const weeks = useMemo(() => {
+    const firstOfMonth = startOfMonth(month);
+    const lastOfMonth = endOfMonth(month);
+    const result: Array<{ key: string; days: Array<Date | null> }> = [];
+    let cursor = startOfWeek(firstOfMonth, { weekStartsOn: 1 });
+    while (cursor <= lastOfMonth) {
+      const weekDays: Array<Date | null> = [];
+      for (let offset = 0; offset < 7; offset += 1) {
+        const day = addDays(cursor, offset);
+        weekDays.push(day >= firstOfMonth && day <= lastOfMonth ? day : null);
+      }
+      result.push({ key: format(cursor, "yyyy-'W'II"), days: weekDays });
+      cursor = addDays(cursor, 7);
+    }
+    return result;
+  }, [month]);
 
-  const startDay = getDay(startOfMonth(month));
-  const emptyDays = (startDay + 6) % 7;
+  // The KW gutter is only reserved while week labels are shown.
+  const hasWeekLabels = weekHoursLabels.length > 0;
+  const weekColumn = hasWeekLabels ? '3.6rem repeat(7, minmax(0, 1fr))' : 'repeat(7, minmax(0, 1fr))';
+  const weekHoursByKey = new Map(weekHoursLabels.map((week) => [week.key, week]));
+
+  const renderDayCell = (date: Date) => {
+    const status = getDayStatus(date);
+    const isWeekendDay = isWeekend(date);
+    const isHoliday = checkPublicHoliday ? checkPublicHoliday(date) : false;
+    const isSchoolHoliday = checkSchoolHoliday ? checkSchoolHoliday(date) : false;
+
+    let colorClass = "";
+    const content = format(date, 'd');
+    let title = isHoliday ? 'Feiertag' : isSchoolHoliday ? 'Ferien' : '';
+    let style: React.CSSProperties = {};
+
+    // Green border if ANYONE has a wish here (only if enabled)
+    const dateStr = format(date, 'yyyy-MM-dd');
+    const minSelectableDateStr = minSelectableDate ? format(minSelectableDate, 'yyyy-MM-dd') : null;
+    const isBeforeDeadline = !!minSelectableDateStr && dateStr < minSelectableDateStr;
+    const isBoundaryDate = !!minSelectableDateStr && dateStr === minSelectableDateStr;
+    const isContractDisabled = !isDateWithinContract(date, contractInfo?.contractStart, contractInfo?.contractEnd);
+    const isContractEnd = Boolean(contractInfo?.contractEnd) && dateStr === contractInfo!.contractEnd;
+    const isOccupied = showOccupiedDates && occupiedWishDates && occupiedWishDates.has(dateStr);
+    const borderClass = isOccupied ? "ring-2 ring-emerald-400/60 z-10" : "";
+    const isDragSelected = dragSelectedDateKeys?.has(dateStr);
+
+    // Find the actual wish object if status is 'wish'
+    // We need to pass the wish object in getDayStatus to access priority/status
+    // But getDayStatus currently returns { type, label }. 
+    // Let's modify getDayStatus in parent or fetch it here if passed.
+    // Actually, status currently comes from parent getDayStatus. 
+    // We need to update getDayStatus signature in parent WishList.js (wait, it's in WishYearView.js)
+
+    // Wait, `getDayStatus` is defined inside `WishYearView` component in the same file.
+    // I need to update `getDayStatus` in `WishYearView` to return the full wish object.
+
+    // Wait, `getDayStatus` is defined inside `WishYearView` component in the same file.
+    // I need to update `getDayStatus` in `WishYearView` to return the full wish object.
+
+      if (isContractDisabled) {
+        colorClass = "text-slate-300 cursor-not-allowed";
+        style = {
+          backgroundColor: '#f8fafc',
+          backgroundImage: 'repeating-linear-gradient(135deg, rgba(148, 163, 184, 0.22) 0, rgba(148, 163, 184, 0.22) 4px, transparent 4px, transparent 10px)'
+        };
+        title = 'Außerhalb der Vertragslaufzeit';
+      } else if (status) {
+        if (status.type === 'absence') {
+            colorClass = "bg-slate-100 text-slate-400 cursor-not-allowed"; 
+            title = `${status.label} (Abwesenheit)`;
+        } else if (status.type === 'wish') {
+            const wish = status.data; // Needs update in getDayStatus
+            const isApproved = wish?.status === 'approved';
+            const isRejected = wish?.status === 'rejected';
+            const isPending = wish?.status === 'pending' || !wish?.status;
+
+            let baseColor = "";
+            let ringColor = "";
+
+            if (status.label === 'service') {
+                baseColor = isRejected ? "bg-green-50 text-green-300" : "bg-green-100 text-green-700";
+                ringColor = "ring-green-600";
+                title = `Dienstwunsch (${wish?.priority || 'mittel'})`;
+            } else {
+                baseColor = isRejected ? "bg-red-50 text-red-300" : "bg-red-100 text-red-700";
+                ringColor = "ring-red-600";
+                title = `Kein Dienst (${wish?.priority || 'mittel'})`;
+            }
+
+            if (isRejected) {
+                colorClass = `${baseColor} ring-1 ring-slate-200 relative overflow-hidden`;
+                // Strikethrough effect via CSS or class
+                title += " - Abgelehnt";
+            } else if (isApproved) {
+                colorClass = `${baseColor} ring-2 ${ringColor} font-extrabold hover:brightness-95`;
+                title += " - Genehmigt";
+            } else {
+                // Pending
+                colorClass = `${baseColor} ring-1 ${ringColor} border-dashed border-2 border-white hover:brightness-95`;
+                title += " - Ausstehend";
+            }
+
+            if (wish?.reason) title += `\nGrund: ${wish.reason}`;
+              if (hasWishRange(wish)) title += `\nZeitraum: ${getWishStartDate(wish)} bis ${getWishEndDate(wish)}`;
+            if (wish?.admin_comment) title += `\nAdmin: ${wish.admin_comment}`;
+        }
+    } else {
+        // Base colors
+        if (isHoliday) {
+            colorClass = "text-blue-900 hover:bg-blue-100";
+            style = { 
+                backgroundColor: '#eff6ff', // blue-50
+                backgroundImage: 'repeating-linear-gradient(45deg, transparent, transparent 5px, rgba(59, 130, 246, 0.1) 5px, rgba(59, 130, 246, 0.1) 10px)'
+            };
+        } else if (isSchoolHoliday) {
+            colorClass = "text-green-900 hover:bg-green-100";
+            style = { 
+                backgroundColor: '#f0fdf4', // green-50
+                backgroundImage: 'repeating-linear-gradient(45deg, transparent, transparent 5px, rgba(34, 197, 94, 0.1) 5px, rgba(34, 197, 94, 0.1) 10px)'
+            };
+        } else if (isWeekendDay) {
+            colorClass = "bg-slate-50 text-slate-400 hover:bg-slate-100";
+        } else {
+            colorClass = "hover:bg-slate-100 text-slate-700";
+        }
+    }
+
+    const finalStyle: React.CSSProperties = {
+        ...style,
+        ...(status ? {} : (isOccupied ? { boxShadow: "inset 0 0 0 2px #34d399" } : {}))
+    };
+
+    return (
+      <button
+        key={date.toString()}
+        data-testid={`wishlist-day-${dateStr}`}
+        onMouseDown={(e) => !isBeforeDeadline && !isContractDisabled && onDayMouseDown?.(date, e)}
+        onMouseEnter={() => !isBeforeDeadline && !isContractDisabled && onDayMouseEnter?.(date)}
+        onMouseUp={() => onDayMouseUp?.()}
+        onDragStart={(e) => { e.preventDefault(); }}
+        className={cn(
+          "aspect-square flex items-center justify-center rounded-sm transition-colors text-xs sm:text-sm select-none relative",
+          colorClass,
+          !status && borderClass,
+          isDragSelected && !isContractDisabled && "ring-2 ring-indigo-500 bg-indigo-100 text-indigo-900",
+          isBeforeDeadline && "opacity-35 cursor-not-allowed hover:bg-transparent",
+          isBoundaryDate && "ring-2 ring-cyan-500"
+        )}
+        style={finalStyle}
+        title={
+          (isBeforeDeadline ? `Gesperrt bis ${minSelectableDateStr}. ` : '') +
+          (isContractDisabled ? 'Außerhalb der Vertragslaufzeit. ' : '') +
+          title + ' ' + format(date, 'dd.MM.yyyy') +
+          (isBoundaryDate ? ' (ab hier aktiv)' : '') +
+          (isOccupied ? ' (Wunsch vorhanden)' : '')
+        }
+      >
+        {content}
+        {isContractEnd && (
+            <span className="pointer-events-none absolute inset-y-0 right-0 w-[2px] bg-rose-500" aria-hidden="true" />
+        )}
+      </button>
+    );
+  };
 
   return (
     <div className="border rounded-md p-3">
       <div className="font-bold text-center mb-2 text-slate-700 capitalize">
         {format(month, 'MMMM', { locale: de })}
         {hoursLabel && (
-          <span
-            className="ml-1.5 font-medium tabular-nums text-slate-500"
-            data-testid={`wishlist-year-month-hours-${format(month, 'yyyy-MM')}`}
-          >
-            {hoursLabel}
-          </span>
+          <HoursSegments
+            segments={hoursLabel}
+            className="ml-1.5 text-xs font-normal"
+            testId={`wishlist-year-month-hours-${format(month, 'yyyy-MM')}`}
+            parentheses
+          />
         )}
       </div>
-      {weekHoursLabels.length > 0 && (
-        <div className="mb-2 space-y-0.5 text-[10px] text-slate-500">
-          {weekHoursLabels.map((week) => (
-            <div
-              key={week.key}
-              className="text-center tabular-nums"
-              data-testid={`wishlist-year-week-hours-${week.key}`}
-            >
-              {week.label}
-            </div>
-          ))}
-        </div>
-      )}
-      <div className="grid grid-cols-7 gap-1 text-xs mb-1">
+      <div className="grid gap-x-1 gap-y-1 text-xs mb-1" style={{ gridTemplateColumns: weekColumn }}>
+        {hasWeekLabels && <div />}
         {['Mo', 'Di', 'Mi', 'Do', 'Fr', 'Sa', 'So'].map(d => (
           <div key={d} className="text-center text-slate-400 font-medium">{d}</div>
         ))}
       </div>
-      <div className="grid grid-cols-7 gap-1 text-sm">
-        {Array(emptyDays).fill(null).map((_, i) => <div key={`empty-${i}`} />)}
-        {days.map(date => {
-          const status = getDayStatus(date);
-          const isWeekendDay = isWeekend(date);
-          const isHoliday = checkPublicHoliday ? checkPublicHoliday(date) : false;
-          const isSchoolHoliday = checkSchoolHoliday ? checkSchoolHoliday(date) : false;
-          
-          let colorClass = "";
-          const content = format(date, 'd');
-          let title = isHoliday ? 'Feiertag' : isSchoolHoliday ? 'Ferien' : '';
-          let style: React.CSSProperties = {};
-
-          // Green border if ANYONE has a wish here (only if enabled)
-          const dateStr = format(date, 'yyyy-MM-dd');
-          const minSelectableDateStr = minSelectableDate ? format(minSelectableDate, 'yyyy-MM-dd') : null;
-          const isBeforeDeadline = !!minSelectableDateStr && dateStr < minSelectableDateStr;
-          const isBoundaryDate = !!minSelectableDateStr && dateStr === minSelectableDateStr;
-          const isContractDisabled = !isDateWithinContract(date, contractInfo?.contractStart, contractInfo?.contractEnd);
-          const isContractEnd = Boolean(contractInfo?.contractEnd) && dateStr === contractInfo!.contractEnd;
-          const isOccupied = showOccupiedDates && occupiedWishDates && occupiedWishDates.has(dateStr);
-          const borderClass = isOccupied ? "ring-2 ring-emerald-400/60 z-10" : "";
-          const isDragSelected = dragSelectedDateKeys?.has(dateStr);
-          
-          // Find the actual wish object if status is 'wish'
-          // We need to pass the wish object in getDayStatus to access priority/status
-          // But getDayStatus currently returns { type, label }. 
-          // Let's modify getDayStatus in parent or fetch it here if passed.
-          // Actually, status currently comes from parent getDayStatus. 
-          // We need to update getDayStatus signature in parent WishList.js (wait, it's in WishYearView.js)
-          
-          // Wait, `getDayStatus` is defined inside `WishYearView` component in the same file.
-          // I need to update `getDayStatus` in `WishYearView` to return the full wish object.
-          
-          // Wait, `getDayStatus` is defined inside `WishYearView` component in the same file.
-          // I need to update `getDayStatus` in `WishYearView` to return the full wish object.
-          
-            if (isContractDisabled) {
-              colorClass = "text-slate-300 cursor-not-allowed";
-              style = {
-                backgroundColor: '#f8fafc',
-                backgroundImage: 'repeating-linear-gradient(135deg, rgba(148, 163, 184, 0.22) 0, rgba(148, 163, 184, 0.22) 4px, transparent 4px, transparent 10px)'
-              };
-              title = 'Außerhalb der Vertragslaufzeit';
-            } else if (status) {
-              if (status.type === 'absence') {
-                  colorClass = "bg-slate-100 text-slate-400 cursor-not-allowed"; 
-                  title = `${status.label} (Abwesenheit)`;
-              } else if (status.type === 'wish') {
-                  const wish = status.data; // Needs update in getDayStatus
-                  const isApproved = wish?.status === 'approved';
-                  const isRejected = wish?.status === 'rejected';
-                  const isPending = wish?.status === 'pending' || !wish?.status;
-                  
-                  let baseColor = "";
-                  let ringColor = "";
-
-                  if (status.label === 'service') {
-                      baseColor = isRejected ? "bg-green-50 text-green-300" : "bg-green-100 text-green-700";
-                      ringColor = "ring-green-600";
-                      title = `Dienstwunsch (${wish?.priority || 'mittel'})`;
-                  } else {
-                      baseColor = isRejected ? "bg-red-50 text-red-300" : "bg-red-100 text-red-700";
-                      ringColor = "ring-red-600";
-                      title = `Kein Dienst (${wish?.priority || 'mittel'})`;
-                  }
-
-                  if (isRejected) {
-                      colorClass = `${baseColor} ring-1 ring-slate-200 relative overflow-hidden`;
-                      // Strikethrough effect via CSS or class
-                      title += " - Abgelehnt";
-                  } else if (isApproved) {
-                      colorClass = `${baseColor} ring-2 ${ringColor} font-extrabold hover:brightness-95`;
-                      title += " - Genehmigt";
-                  } else {
-                      // Pending
-                      colorClass = `${baseColor} ring-1 ${ringColor} border-dashed border-2 border-white hover:brightness-95`;
-                      title += " - Ausstehend";
-                  }
-                  
-                  if (wish?.reason) title += `\nGrund: ${wish.reason}`;
-                    if (hasWishRange(wish)) title += `\nZeitraum: ${getWishStartDate(wish)} bis ${getWishEndDate(wish)}`;
-                  if (wish?.admin_comment) title += `\nAdmin: ${wish.admin_comment}`;
-              }
-          } else {
-              // Base colors
-              if (isHoliday) {
-                  colorClass = "text-blue-900 hover:bg-blue-100";
-                  style = { 
-                      backgroundColor: '#eff6ff', // blue-50
-                      backgroundImage: 'repeating-linear-gradient(45deg, transparent, transparent 5px, rgba(59, 130, 246, 0.1) 5px, rgba(59, 130, 246, 0.1) 10px)'
-                  };
-              } else if (isSchoolHoliday) {
-                  colorClass = "text-green-900 hover:bg-green-100";
-                  style = { 
-                      backgroundColor: '#f0fdf4', // green-50
-                      backgroundImage: 'repeating-linear-gradient(45deg, transparent, transparent 5px, rgba(34, 197, 94, 0.1) 5px, rgba(34, 197, 94, 0.1) 10px)'
-                  };
-              } else if (isWeekendDay) {
-                  colorClass = "bg-slate-50 text-slate-400 hover:bg-slate-100";
-              } else {
-                  colorClass = "hover:bg-slate-100 text-slate-700";
-              }
-          }
-
-          const finalStyle: React.CSSProperties = {
-              ...style,
-              ...(status ? {} : (isOccupied ? { boxShadow: "inset 0 0 0 2px #34d399" } : {}))
-          };
-
+      <div className="grid gap-1 text-sm" style={{ gridTemplateColumns: weekColumn }}>
+        {weeks.map(week => {
+          const weekHours = weekHoursByKey.get(week.key);
           return (
-            <button
-              key={date.toString()}
-              data-testid={`wishlist-day-${dateStr}`}
-              onMouseDown={(e) => !isBeforeDeadline && !isContractDisabled && onDayMouseDown?.(date, e)}
-              onMouseEnter={() => !isBeforeDeadline && !isContractDisabled && onDayMouseEnter?.(date)}
-              onMouseUp={() => onDayMouseUp?.()}
-              onDragStart={(e) => { e.preventDefault(); }}
-              className={cn(
-                "aspect-square flex items-center justify-center rounded-sm transition-colors text-xs sm:text-sm select-none relative",
-                colorClass,
-                !status && borderClass,
-                isDragSelected && !isContractDisabled && "ring-2 ring-indigo-500 bg-indigo-100 text-indigo-900",
-                isBeforeDeadline && "opacity-35 cursor-not-allowed hover:bg-transparent",
-                isBoundaryDate && "ring-2 ring-cyan-500"
+            <div key={week.key} className="contents">
+              {hasWeekLabels && (
+                <div
+                  className="flex flex-col items-end justify-center pr-1 text-[9px] leading-tight text-slate-400"
+                  data-testid={`wishlist-year-week-hours-${week.key}`}
+                >
+                  <span className="font-medium text-slate-500">{`${weekHours?.label ?? ''} `}</span>
+                  {weekHours && (
+                    <HoursSegments segments={weekHours.segments} className="text-[9px]" parentheses />
+                  )}
+                </div>
               )}
-              style={finalStyle}
-              title={
-                (isBeforeDeadline ? `Gesperrt bis ${minSelectableDateStr}. ` : '') +
-                (isContractDisabled ? 'Außerhalb der Vertragslaufzeit. ' : '') +
-                title + ' ' + format(date, 'dd.MM.yyyy') +
-                (isBoundaryDate ? ' (ab hier aktiv)' : '') +
-                (isOccupied ? ' (Wunsch vorhanden)' : '')
-              }
-            >
-              {content}
-              {isContractEnd && (
-                  <span className="pointer-events-none absolute inset-y-0 right-0 w-[2px] bg-rose-500" aria-hidden="true" />
-              )}
-            </button>
+              {week.days.map((day, dayIndex) => (day ? renderDayCell(day) : <div key={`gap-${week.key}-${dayIndex}`} />))}
+            </div>
           );
-          })}
+        })}
       </div>
     </div>
   );

@@ -3,7 +3,7 @@ import {
   DEFAULT_WISHLIST_HOURS_SETTINGS,
   emptyHoursSummary,
   formatHours,
-  formatHoursPair,
+  formatHoursSegments,
   getShiftMinutes,
   getWishMinutes,
   monthRange,
@@ -271,24 +271,58 @@ describe('formatHours', () => {
   });
 });
 
-describe('formatHoursPair', () => {
-  it('joins done and upcoming hours', () => {
-    expect(formatHoursPair(95 * 60, 15 * 60)).toBe('95h+15h');
+const ALL_METRICS = { worked: true, planned: true, wished: true, weekends: true };
+
+describe('formatHoursSegments', () => {
+  it('splits a period into worked and planned segments', () => {
+    const segments = formatHoursSegments(
+      { workedMinutes: 95 * 60, plannedMinutes: 15 * 60, wishedMinutes: 0, weekendsWorked: 0 },
+      ALL_METRICS,
+    );
+    expect(segments).toEqual([
+      { key: 'worked', text: '95h', tone: 'worked' },
+      { key: 'planned', text: '+15h', tone: 'planned' },
+    ]);
   });
 
-  it('prints only the done part when nothing is upcoming', () => {
-    expect(formatHoursPair(35 * 60, 0)).toBe('35h');
+  it('keeps wishes in a separate light green segment', () => {
+    const segments = formatHoursSegments(
+      { workedMinutes: 0, plannedMinutes: 0, wishedMinutes: 15 * 60, weekendsWorked: 0 },
+      ALL_METRICS,
+    );
+    expect(segments).toEqual([{ key: 'wished', text: '+15h', tone: 'wished' }]);
   });
 
-  it('prints only the upcoming part with a leading plus', () => {
-    expect(formatHoursPair(0, 15 * 60)).toBe('+15h');
+  it('omits zero values and prints a neutral zero for an empty period', () => {
+    expect(
+      formatHoursSegments(
+        { workedMinutes: 0, plannedMinutes: 0, wishedMinutes: 0, weekendsWorked: 0 },
+        ALL_METRICS,
+      ),
+    ).toEqual([{ key: 'zero', text: '0h', tone: 'worked' }]);
   });
 
-  it('prints a zero when the period is empty', () => {
-    expect(formatHoursPair(0, 0)).toBe('0h');
+  it('respects the enabled metrics', () => {
+    const breakdown = {
+      workedMinutes: 35 * 60,
+      plannedMinutes: 10 * 60,
+      wishedMinutes: 5 * 60,
+      weekendsWorked: 2,
+    };
+    const keys = formatHoursSegments(breakdown, {
+      worked: true,
+      planned: false,
+      wished: false,
+      weekends: true,
+    }).map((segment) => segment.key);
+    expect(keys).toEqual(['worked', 'weekends']);
   });
 
   it('keeps one decimal', () => {
-    expect(formatHoursPair((7.5) * 60, (2.5) * 60)).toBe('7,5h+2,5h');
+    const segments = formatHoursSegments(
+      { workedMinutes: 7.5 * 60, plannedMinutes: 2.5 * 60, wishedMinutes: 0, weekendsWorked: 0 },
+      ALL_METRICS,
+    );
+    expect(segments.map((segment) => segment.text)).toEqual(['7,5h', '+2,5h']);
   });
 });

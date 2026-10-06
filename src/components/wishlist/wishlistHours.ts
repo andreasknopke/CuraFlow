@@ -321,13 +321,48 @@ export const formatHours = (minutes: number): string => {
   return String(hours).replace('.', ',');
 };
 
+/** Tone of a period label segment — drives its colour in the UI. */
+export type HoursTone = 'worked' | 'planned' | 'wished' | 'weekends';
+
+export interface HoursSegment {
+  key: string;
+  text: string;
+  tone: HoursTone;
+}
+
 /**
- * Compact "done + upcoming" pair for a period label:
- * `95h+15h` (both), `35h` (nothing upcoming), `+15h` (nothing done yet).
+ * Break a period into coloured segments for a compact label:
+ * worked (grey), planned (dark green), wished (light green), weekends.
+ *
+ * `enabled` mirrors the user's metric checkboxes. Only non-zero values are
+ * emitted; an empty period yields a single neutral `0h` segment.
  */
-export const formatHoursPair = (workedMinutes: number, upcomingMinutes: number): string => {
-  const worked = workedMinutes > 0 ? `${formatHours(workedMinutes)}h` : '';
-  const upcoming = upcomingMinutes > 0 ? `+${formatHours(upcomingMinutes)}h` : '';
-  if (!worked && !upcoming) return '0h';
-  return `${worked}${upcoming}`;
+export const formatHoursSegments = (
+  breakdown: {
+    workedMinutes: number;
+    plannedMinutes: number;
+    wishedMinutes: number;
+    weekendsWorked: number;
+  },
+  enabled: Record<HoursMetric, boolean>,
+): HoursSegment[] => {
+  const segments: HoursSegment[] = [];
+
+  if (enabled.worked && breakdown.workedMinutes > 0) {
+    segments.push({ key: 'worked', text: `${formatHours(breakdown.workedMinutes)}h`, tone: 'worked' });
+  }
+  if (enabled.planned && breakdown.plannedMinutes > 0) {
+    segments.push({ key: 'planned', text: `+${formatHours(breakdown.plannedMinutes)}h`, tone: 'planned' });
+  }
+  if (enabled.wished && breakdown.wishedMinutes > 0) {
+    segments.push({ key: 'wished', text: `+${formatHours(breakdown.wishedMinutes)}h`, tone: 'wished' });
+  }
+  if (enabled.weekends && breakdown.weekendsWorked > 0) {
+    segments.push({ key: 'weekends', text: `${breakdown.weekendsWorked} WE`, tone: 'weekends' });
+  }
+
+  if (segments.length === 0) {
+    segments.push({ key: 'zero', text: '0h', tone: 'worked' });
+  }
+  return segments;
 };

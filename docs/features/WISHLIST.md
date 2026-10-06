@@ -23,20 +23,29 @@ In der Wunschkiste lässt sich eine Stundenübersicht einblenden. Standard: **au
 Das Zahnrad/„Stunden"-Popover sitzt in **beiden** Ansichten an derselben Stelle:
 
 - **Jahresansicht (Einzel)** → Jahreswerte kompakt im Kopfbereich, und **an jedem
-  Monat** die Monatssumme; bei aktivem Wochen-Zeitraum zusätzlich die
-  Kalenderwochen des Monats darunter.
+  Monat** die Monatssumme; bei aktivem Wochen-Zeitraum zusätzlich je Kalenderwoche
+  eine schmale Spalte links neben der Woche (`KW 23 (35h)`).
 - **Monatsübersicht (Alle)** → Fußzeile unter den Tageszeilen, für den
   gewählten Monat und/oder die Kalenderwochen.
 
-Darstellung als „geleistet + offen":
+Darstellung als farbige Segmente direkt an Monat bzw. Kalenderwoche:
 
 ```
 Juni (95h+15h)     ← 95 h geleistet, 15 h geplant/gewünscht
-  KW 23 (35h)
-  KW 24 (30h)
-  KW 25 (30h)
-  KW 26 (+15h)     ← noch nichts geleistet, nur offen
+KW 23 (35h)
+KW 24 (30h)
+KW 25 (30h)
+KW 26 (+15h)       ← noch nichts geleistet, nur offen
 ```
+
+Farben (identisch in Jahres- und Monatsansicht):
+
+| Kennzahl | Farbe |
+|----------|-------|
+| Geleistet | grau (`text-slate-500`) |
+| Geplant | dunkelgrün (`text-emerald-700`) |
+| Gewünscht | hellgrün (`text-emerald-400`) |
+| Wochenenden | grau (`text-slate-400`)
 
 Ein Klick auf das Zahnrad zeigt:
 
@@ -63,7 +72,7 @@ Bedeutung der Kennzahlen (je Mitarbeiter):
 - Die Kurzform `(95h+15h)` zeigt **geleistet + offen**, wobei „offen" die
   aktivierten Kennzahlen *Geplant* und *Gewünscht* summiert. Ist eine Seite 0,
   wird sie weggelassen (`(35h)` bzw. `(+15h)`); die Kennzahl *Wochenenden*
-  hängt als `, 2 WE` an.
+  hängt als `2 WE` an. Jede Kennzahl ist eigenständig eingefärbt.
 - Ein Wunsch für einen Tag, der schon eine Schicht hat, wird **nicht** zusätzlich
   gezählt (sonst Doppelzählung desselben Tages).
 - Kein Abzug von Pausen; die Zahl entspricht der geplanten Anwesenheit.
@@ -84,6 +93,7 @@ Persistenz: `app_users.wish_hours_display` (JSON) über `PATCH /api/auth/me`.
 | `src/components/wishlist/WishMonthOverview.jsx` | Monatsübersicht aller Mitarbeitenden |
 | `src/components/wishlist/WishRequestDialog.jsx` | Dialog zum Eintragen/Bearbeiten eines Wunsches |
 | `src/components/wishlist/wishlistHours.ts` | Reine Berechnung der Stundenübersicht (geleistet/geplant/gewünscht/Wochenenden) |
+| `src/components/wishlist/HoursSegments.tsx` | Farbige Darstellung einer Zeitraumsumme (grau/hellgrün/dunkelgrün) |
 | `src/components/wishlist/useWishlistHoursSettings.ts` | Gemeinsame Einstellung (Laden/Speichern) für beide Ansichten |
 | `src/components/wishlist/WishHoursSettingsPopover.tsx` | Zahnrad/„Stunden"-Popover (an/aus, Zeitraum, Kennzahlen) |
 | `src/components/wishlist/WishReminderStatus.jsx` | Anzeige Erinnerungs-Status |
