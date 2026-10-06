@@ -49,6 +49,7 @@ import { syncRotationAssignmentQualifications } from '../utils/rotationQualifica
 import { findUnavailableAbsenceForAssignment } from '../utils/rotationAbsenceGuard.js';
 import { broadcastUserEvent, broadcastPlanUpdate, buildRealtimeScope } from '../utils/realtime.js';
 import { normalizeTimeOfDay } from '../utils/timeOfDay.js';
+import { releasePoolAssignment } from '../utils/rotationRelease.js';
 
 /** Name shown when an employee cannot be resolved anywhere. */
 const unresolvedEmployeeName = (employeeId: unknown): string => `#${employeeId}`;
@@ -657,6 +658,7 @@ router.get('/visible-rotations', async (req: Request, res: Response): Promise<vo
            LEFT JOIN Employee e ON e.id = eta.employee_id
            LEFT JOIN Employee e_direct ON e_direct.id COLLATE utf8mb4_unicode_ci = a.employee_id COLLATE utf8mb4_unicode_ci
           WHERE a.rotation_workplace_id IN (${wpPlaceholders})
+            AND a.released_at IS NULL
             ${dateWhere}
           ORDER BY a.date ASC, w.name ASC`,
         [...wpIds, ...dateParams]
@@ -1035,15 +1037,29 @@ router.post('/:groupId/assignments/:assignmentId/release', async (req: Request, 
       return;
     }
 
-    const deleted = await deleteRotationAssignmentRow(
-      req.params.groupId as string,
-      req.params.assignmentId as string
+    // Take him out of the shared pool. Soft release: the row stays so that
+    // deleting the ward's Dienst entry puts him back (rotationRelease.ts).
+    // Teardown mirrors a deletion, because he no longer covers this slot.
+    const released = await releasePoolAssignment(
+      db,
+      req.params.assignmentId as string,
+      activeTenantId
     );
-    if (deleted === 0) {
-      res.status(404).json({ error: 'Einteilung nicht gefunden' });
+    if (released === 0) {
+      res.status(404).json({ error: 'Einteilung nicht gefunden oder bereits freigegeben' });
       return;
     }
 
+    try {
+      await reopenDemandOnAssignmentDelete(db, req.params.assignmentId as string);
+    } catch (demandErr) {
+      console.error('[rotations] reopenDemandOnAssignmentDelete (release) error:', (demandErr as Error).message);
+    }
+    try {
+      await cancelReturnRequestOnAssignmentDelete(db, req.params.assignmentId as string);
+    } catch (retErr) {
+      console.error('[rotations] cancelReturnRequestOnAssignmentDelete (release) error:', (retErr as Error).message);
+    }
     // Let the pool side drop the Springer from its planning immediately.
     try {
       const adminUserIds = await getRotationAdminUserIds(db, req.params.groupId as string);

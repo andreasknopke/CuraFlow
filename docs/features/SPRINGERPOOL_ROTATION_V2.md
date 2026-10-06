@@ -110,6 +110,8 @@ Zuweisung eines Springers zu einer Rotationszelle (Workplace + Datum + Timeslot)
 | `timeslot_id` | INT NULL FK → `rotation_timeslot.id` | NULL = keinem Zeitfenster zugeordnet (z. B. Rotation ohne Timeslots) |
 | `start_time` | TIME NULL | Abweichender Beginn **dieser** Zuweisung (Override) |
 | `end_time` | TIME NULL | Abweichendes Ende **dieser** Zuweisung (Override) |
+| `released_at` | DATETIME(3) NULL | Gesetzt = von einer Station übernommen, aus dem geteilten Pool genommen |
+| `released_tenant_id` | VARCHAR(36) NULL | Mandant, der freigegeben hat (für den automatischen Rückweg) |
 | `note` | TEXT NULL | Notiz |
 | `created_by` | INT NULL | User-ID des Erstellers |
 | `created_at` | TIMESTAMP | |
@@ -236,6 +238,23 @@ gezogen:
    durch den Pool-Planer: der Mitarbeiter verschwindet unmittelbar aus der
    Pool-Planung, damit er der anderen Seite nicht mehr angeboten wird.
 
+Die Freigabe ist ein **Soft-Release**: die `rotation_assignment`-Zeile bleibt
+erhalten (`released_at`, `released_tenant_id`), wird aber aus
+`visible-rotations` ausgefiltert — also aus dem geteilten Container genommen.
+Dadurch ist der Rückweg möglich:
+
+**Automatischer Rückweg:** Wird der Dienst-Eintrag im Stations-Mandanten wieder
+gelöscht, holt `returnReleasedPoolAssignment` die passende freigegebene Einteilung
+zurück in den Pool (`released_at = NULL`). Das passiert serverseitig im
+Löschpfad der `ShiftEntry` (`repos/shiftEntryRepo.ts`) und damit unabhängig davon,
+über welchen Weg gelöscht wird (Drag in den Papierkorb, Kontextmenü, Bulk).
+Der Treffer wird über Mitarbeiter + Datum + freigebenden Mandanten gebildet.
+
+| Aktion | Wirkung |
+|--------|---------|
+| Station zieht aus der Pool-Zeile in einen Dienst | Dienst-Eintrag entsteht, Pool-Einteilung wird freigegeben (unsichtbar) |
+| Station löscht den Dienst-Eintrag | Pool-Einteilung wird wieder sichtbar |
+
 Zur Freigabe-Berechtigung (`canReleaseRotationAssignment`):
 
 | Akteur | Darf freigeben |
@@ -248,10 +267,6 @@ Zur Freigabe-Berechtigung (`canReleaseRotationAssignment`):
 Die Freigabe räumt auf wie ein normales Löschen der Einteilung: offene Bedarfe
 werden wieder geöffnet und offene Rückgabe-Anforderungen storniert. Die
 Pool-Seite wird per Realtime-Event informiert und lädt neu.
-
-Seiteneffekt: Ein späteres Löschen des Dienst-Eintrags im Stations-Mandanten
-holt den Mitarbeiter **nicht** automatisch in den Pool zurück — er müsste dort
-neu zugewiesen werden.
 
 Chips mit bereits offener Rückgabe-Anforderung sind **statisch** (ein zweiter
 Request würde mit 409 scheitern). Alternativ bleibt der Weg über die
@@ -424,6 +439,7 @@ Lauscht auf `rotation-demand`-Events und invalidiert die Rotations-Queries, soda
 | `server/__tests__/rotationDemand.test.js` | 12 | Whitelist, assertNoOpenDemandForCell, markDemandFulfilledForCell, reopenDemandOnAssignmentDelete, SQL-Injection-Prävention |
 | `server/__tests__/rotationGroups.test.js` | 15 | parseAllowedRotationGroups, parseRotationAdminGroups, canReadRotationGroup, canWriteRotationGroup |
 | `server/__tests__/timeOfDay.test.js` | 8 | Validierung/Normalisierung von `HH:MM`-Werten für `start_time`/`end_time` |
+| `server/__tests__/rotationRelease.test.js` | 8 | Soft-Release und automatischer Rückweg (Mandanten-Scope, fehlende Eingaben) |
 | `src/components/schedule/__tests__/poolTimeslotOptions.test.ts` | 6 | Timeslot-Optionen (anpassbar, kein „Individuell"), Grenzen, Nacht-Slots |
 | `src/components/schedule/__component_tests__/RotationAssignmentDialog.test.tsx` | 8 | Verfügbarkeits-Markierung, Zeit-Override speichern/zurücksetzen |
 | `src/components/schedule/__component_tests__/TimeslotSelectionDialog.test.tsx` | 18 | Kompakte Slot-Liste (keine Doppel-Anzeige), Editor nur für die Auswahl, Override speichern/zurücksetzen, Ende über Slot-Ende, Zeit-Transfer |
