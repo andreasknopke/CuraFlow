@@ -210,7 +210,9 @@ Button „Übernehmen" wendet den Slot unverändert an oder übernimmt die Anpas
   einzige Quelle der Wahrheit bleibt und spätere Slot-Änderungen greifen.
 - Nachträglich änderbar: Doppelklick auf den Chip im Wochenplan. „Zurücksetzen"
   bzw. ein anderer Slot entfernt den Override wieder.
-- Chips zeigen den abweichenden Zeitraum, damit die Abweichung sichtbar ist.
+- Chips zeigen den abweichenden Zeitraum **rot fett** (mit Tooltip „Abweichung
+  von 7–14"), damit die Abweichung im Wochenplan sofort auffällt. Bei
+  Einzel- und Mehrfachbelegung identisch.
 - Ein Override verlängert oder verkürzt nur den Einsatz; er verschiebt **nicht**
   die Zeiten des Slots selbst (andere Zuweisungen bleiben unberührt).
 - Hat eine Rotation keine Timeslots (`timeslots_enabled = false`), gibt es
@@ -326,6 +328,7 @@ Lauscht auf `rotation-demand`-Events und invalidiert die Rotations-Queries, soda
 | `src/components/schedule/__tests__/poolTimeslotOptions.test.ts` | 6 | Timeslot-Optionen (anpassbar, kein „Individuell"), Grenzen, Nacht-Slots |
 | `src/components/schedule/__component_tests__/RotationAssignmentDialog.test.tsx` | 8 | Verfügbarkeits-Markierung, Zeit-Override speichern/zurücksetzen |
 | `src/components/schedule/__component_tests__/TimeslotSelectionDialog.test.tsx` | 11 | Kompakte Slot-Liste (keine Doppel-Anzeige), Editor nur für die Auswahl, Override speichern/zurücksetzen, Ende über Slot-Ende |
+| `src/components/schedule/__tests__/rotationTimeDisplay.test.ts` | 12 | Zeit-Rendering und Abweichungserkennung (verkürzt, verschoben, Nacht-Slot, ohne Slot) |
 | `src/components/schedule/__tests__/RotationDemandDialog.test.jsx` | 6 | Null-Guard, Create/Cancel/Fulfilled-Modi, Notiz-Textarea, Timeslot-Label |
 
 ## Designentscheidungen

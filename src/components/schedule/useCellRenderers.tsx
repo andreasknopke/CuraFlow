@@ -15,6 +15,8 @@ import { Button } from '@/components/ui/button';
 import DraggableShift from './DraggableShift';
 import DroppableCell from './DroppableCell';
 import { LateAvailabilityBadge } from './scheduleBoardHelpers';
+import { getRotationTimeDisplay } from './rotationTimeDisplay';
+import { cn } from '@/lib/utils';
 import {
   getShiftTimeRangeLabel,
   getShiftNameDisplay,
@@ -271,15 +273,6 @@ export function useCellRenderers(ctx: ScheduleBoardContextValue) {
     //   Station (canWrite=false)      → Timeslot-Sub-Zeilen mit Bedarf
     // ================================================================
 
-    const formatRotationTime = (timeStr: any) => {
-        if (!timeStr) return null;
-        const parts = String(timeStr).split(':');
-        if (parts.length < 2) return null;
-        const h = parseInt(parts[0], 10);
-        const m = parseInt(parts[1], 10);
-        return m === 0 ? `${h}` : `${h}:${String(m).padStart(2, '0')}`;
-    };
-
     const renderRotationCell = (workplace: any, dateStr: any, extraProps: any = {}) => {
         const assignments = rotationAssignmentsByCell.get(`${workplace.id}|${dateStr}`) || [];
         const canWrite = !isReadOnly && (workplace.canWrite !== false);
@@ -372,15 +365,9 @@ export function useCellRenderers(ctx: ScheduleBoardContextValue) {
                             const ts = hasTimeslots && assignment.timeslot_id
                                 ? workplace.timeslots.find((t: any) => String(t.id) === String(assignment.timeslot_id))
                                 : null;
-                            // A stored start/end is a deliberate deviation from
-                            // the slot's own times — show the actual window.
-                            const customStart = formatRotationTime(assignment.start_time);
-                            const customEnd = formatRotationTime(assignment.end_time);
-                            const timeLabel = customStart && customEnd
-                                ? `${customStart}–${customEnd}`
-                                : (ts
-                                    ? `${formatRotationTime(ts.start_time)}–${formatRotationTime(ts.end_time)}`
-                                    : null);
+                            // A stored window deviating from the slot is flagged so the
+                            // pool planner spots a late/early start at a glance.
+                            const timeDisplay = getRotationTimeDisplay(assignment, ts);
                             const doctor = doctorById.get(assignment.employee_id)
                                 || jokerDoctorById.get(String(assignment.employee_id))
                                 || doctorByCentralEmployeeId.get(String(assignment.employee_id));
@@ -486,9 +473,16 @@ export function useCellRenderers(ctx: ScheduleBoardContextValue) {
                                                                 {empName}
                                                             </span>
                                                         </div>
-                                                        {timeLabel && (
-                                                            <div className="flex-shrink-0 flex items-center justify-end pr-1.5 opacity-70" style={{ fontSize: `${Math.max(displayFontSize * 0.65, 8)}px` }}>
-                                                                {timeLabel}
+                                                        {timeDisplay.label && (
+                                                            <div
+                                                                className={cn(
+                                                                    'flex-shrink-0 flex items-center justify-end pr-1.5',
+                                                                    timeDisplay.isDeviation ? 'font-bold text-red-600' : 'opacity-70',
+                                                                )}
+                                                                style={{ fontSize: `${Math.max(displayFontSize * 0.65, 8)}px` }}
+                                                                title={timeDisplay.isDeviation ? `Abweichung von ${timeDisplay.standardLabel}` : undefined}
+                                                            >
+                                                                {timeDisplay.label}
                                                             </div>
                                                         )}
                                                     </>
@@ -499,10 +493,16 @@ export function useCellRenderers(ctx: ScheduleBoardContextValue) {
                                                             <span className="px-0.5 leading-none text-center whitespace-nowrap" style={{ fontSize: `${displayFontSize}px` }}>
                                                                 {chipLabel}
                                                             </span>
-                                                            {timeLabel && (
-                                                                <span className="leading-none text-center whitespace-nowrap opacity-60"
-                                                                      style={{ fontSize: `${Math.max(displayFontSize * 0.55, 7)}px`, marginTop: '1px' }}>
-                                                                    {timeLabel}
+                                                            {timeDisplay.label && (
+                                                                <span
+                                                                    className={cn(
+                                                                        'leading-none text-center whitespace-nowrap',
+                                                                        timeDisplay.isDeviation ? 'font-bold text-red-600' : 'opacity-60',
+                                                                    )}
+                                                                    style={{ fontSize: `${Math.max(displayFontSize * 0.55, 7)}px`, marginTop: '1px' }}
+                                                                    title={timeDisplay.isDeviation ? `Abweichung von ${timeDisplay.standardLabel}` : undefined}
+                                                                >
+                                                                    {timeDisplay.label}
                                                                 </span>
                                                             )}
                                                         </div>
