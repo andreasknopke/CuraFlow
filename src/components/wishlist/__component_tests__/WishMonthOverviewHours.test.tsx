@@ -210,6 +210,62 @@ describe('WishMonthOverview hours summary', () => {
       expect(screen.queryByTestId('wishlist-year-hours-wished')).toBeNull();
     });
 
+    it('prints the month total next to the month name', async () => {
+      mocks.me.mockResolvedValue({
+        wish_hours_display: JSON.stringify({
+          enabled: true,
+          period: 'month',
+          metrics: { worked: true, planned: true, wished: true, weekends: false },
+        }),
+      });
+
+      renderYearView();
+
+      // October carries both shifts → 14 h worked, nothing upcoming.
+      await waitFor(() => {
+        expect(screen.getByTestId('wishlist-year-month-hours-2026-10')).toHaveTextContent('(14h)');
+      });
+      // A month without data shows a zero.
+      expect(screen.getByTestId('wishlist-year-month-hours-2026-06')).toHaveTextContent('(0h)');
+    });
+
+    it('lists the calendar weeks of a month when the week period is on', async () => {
+      mocks.me.mockResolvedValue({
+        wish_hours_display: JSON.stringify({
+          enabled: true,
+          period: 'week',
+          metrics: { worked: true, planned: true, wished: true, weekends: false },
+        }),
+      });
+
+      renderYearView();
+
+      // The 5th/6th of October 2026 fall in KW 41; the week is clipped to the month.
+      await waitFor(() => {
+        expect(screen.getByTestId('wishlist-year-week-hours-2026-W41')).toHaveTextContent('KW 41 (14h)');
+      });
+      // Weeks-only mode leaves the month name bare.
+      expect(screen.getByText('Oktober')).toBeInTheDocument();
+      expect(screen.queryByTestId('wishlist-year-month-hours-2026-10')).toBeNull();
+    });
+
+    it('lists weeks under the month when both periods are on', async () => {
+      mocks.me.mockResolvedValue({
+        wish_hours_display: JSON.stringify({
+          enabled: true,
+          period: 'both',
+          metrics: { worked: true, planned: true, wished: true, weekends: false },
+        }),
+      });
+
+      renderYearView();
+
+      await waitFor(() => {
+        expect(screen.getByTestId('wishlist-year-month-hours-2026-10')).toHaveTextContent('(14h)');
+      });
+      expect(screen.getByTestId('wishlist-year-week-hours-2026-W41')).toHaveTextContent('KW 41 (14h)');
+    });
+
     it('can be enabled from the year view', async () => {
       const user = userEvent.setup();
       renderYearView();

@@ -9,10 +9,13 @@ import WishHoursSettingsPopover from '@/components/wishlist/WishHoursSettingsPop
 import { useWishlistHoursSettings } from '@/components/wishlist/useWishlistHoursSettings';
 import {
   formatHours,
+  formatHoursPair,
   HOURS_METRIC_LABELS,
   HOURS_METRIC_TOOLTIPS,
   isHourMetric,
+  monthRange,
   summariseWishlistHours,
+  weekRangesInMonth,
 } from '@/components/wishlist/wishlistHours';
 import type { HoursMetric } from '@/components/wishlist/wishlistHours';
 import type { Doctor, WishRequest, ShiftEntry, Workplace, WorkplaceTimeslot } from '@/types/models';
@@ -62,17 +65,32 @@ interface MonthCalendarProps {
   isSchoolHoliday?: (date: Date) => boolean;
   isPublicHoliday?: (date: Date) => boolean;
   showOccupiedDates: boolean;
+  /** "95h+15h" for the month, or null when the summary is off. */
+  hoursLabel?: string | null;
+  /** Per calendar week of this month, in display order. */
+  weekHoursLabels?: Array<{ key: string; label: string }>;
+  /** e.g. "2 Wochenenden", when that metric is enabled. */
+  weekendsLabel?: string | null;
 }
 
 export default function WishYearView({ doctor, year, wishes, shifts, contractInfo, occupiedWishDates, onToggle, onRangeSelect, minSelectableDate, activeType, isSchoolHoliday, isPublicHoliday, workplaces = [], workplaceTimeslots = [] }: WishYearViewProps) {
   // Wunschmarkierung ist immer ausgeschaltet
   const showOccupiedDates = false;
 
+  const months = eachMonthOfInterval({
+    start: startOfYear(new Date(year, 0, 1)),
+    end: endOfYear(new Date(year, 0, 1))
+  });
+
   // ── Stundenübersicht (optional, standardmäßig aus) ──────────────────
   const { settings: hoursSettings, update: updateHoursSettings } = useWishlistHoursSettings();
-  const hoursSummary = useMemo(() => {
-    if (!hoursSettings.enabled) return null;
 
+  const enabledHourMetrics = useMemo(
+    () => (Object.keys(HOURS_METRIC_LABELS) as HoursMetric[]).filter((m) => hoursSettings.metrics[m]),
+    [hoursSettings.metrics],
+  );
+
+  const looks = useMemo(() => {
     const timeslotById = new Map<string, { id: string; start_time?: string | null; end_time?: string | null }>();
     for (const ts of workplaceTimeslots) timeslotById.set(String(ts.id), ts);
     const defaultTimeslotIdByWorkplaceName = new Map<string, string>();
@@ -83,26 +101,63 @@ export default function WishYearView({ doctor, year, wishes, shifts, contractInf
         defaultTimeslotIdByWorkplaceName.set(workplace.name, String(ts.id));
       }
     }
+    return { timeslotById, defaultTimeslotIdByWorkplaceName };
+  }, [workplaceTimeslots, workplaces]);
 
-    return summariseWishlistHours({
+  const today = format(new Date(), 'yyyy-MM-dd');
+
+  const summariseRange = useMemo(() => (
+    (from: string, to: string) => summariseWishlistHours({
       shifts,
       wishes,
       doctorId: String(doctor.id),
-      from: `${year}-01-01`,
-      to: `${year}-12-31`,
-      today: format(new Date(), 'yyyy-MM-dd'),
-      lookups: { timeslotById, defaultTimeslotIdByWorkplaceName },
-    });
-  }, [hoursSettings.enabled, shifts, wishes, doctor.id, year, workplaces, workplaceTimeslots]);
+      from,
+      to,
+      today,
+      lookups: looks,
+    })
+  ), [shifts, wishes, doctor.id, today, looks]);
 
-  const enabledHourMetrics = useMemo(
-    () => (Object.keys(HOURS_METRIC_LABELS) as HoursMetric[]).filter((m) => hoursSettings.metrics[m]),
-    [hoursSettings.metrics],
+  /** "95h+15h" for a range: worked + the still upcoming part (planned + wished). */
+  const rangeLabel = useMemo(() => (
+    (from: string, to: string): string => {
+      const summary = summariseRange(from, to);
+      const upcoming = (hoursSettings.metrics.planned ? summary.plannedMinutes : 0)
+        + (hoursSettings.metrics.wished ? summary.wishedMinutes : 0);
+      const worked = hoursSettings.metrics.worked ? summary.workedMinutes : 0;
+      const weekends = hoursSettings.metrics.weekends ? `, ${summary.weekendsWorked} WE` : '';
+      return `(${formatHoursPair(worked, upcoming)}${weekends})`;
+    }
+  ), [summariseRange, hoursSettings.metrics]);
+
+  /** Month → compact label plus its calendar weeks (when that period is on). */
+  const hoursByMonth = useMemo(() => {
+    const map = new Map<string, { monthLabel: string | null; weeks: Array<{ key: string; label: string }> }>();
+    if (!hoursSettings.enabled || enabledHourMetrics.length === 0) return map;
+
+    const showMonth = hoursSettings.period !== 'week';
+    const showWeeks = hoursSettings.period !== 'month';
+
+    for (const month of months) {
+      const range = monthRange(month.getFullYear(), month.getMonth());
+      const weeks = showWeeks
+        ? weekRangesInMonth(month.getFullYear(), month.getMonth()).map((week) => ({
+          key: week.key,
+          label: `${week.label} ${rangeLabel(week.from, week.to)}`,
+        }))
+        : [];
+      map.set(format(month, 'yyyy-MM'), {
+        monthLabel: showMonth ? rangeLabel(range.from, range.to) : null,
+        weeks,
+      });
+    }
+    return map;
+  }, [hoursSettings.enabled, hoursSettings.period, enabledHourMetrics.length, months, rangeLabel]);
+
+  const yearSummary = useMemo(
+    () => (hoursSettings.enabled ? summariseRange(`${year}-01-01`, `${year}-12-31`) : null),
+    [hoursSettings.enabled, summariseRange, year],
   );
-  const months = eachMonthOfInterval({
-    start: startOfYear(new Date(year, 0, 1)),
-    end: endOfYear(new Date(year, 0, 1))
-  });
 
   const [isDragging, setIsDragging] = useState<boolean>(false);
   const [dragStartDate, setDragStartDate] = useState<Date | null>(null);
@@ -212,30 +267,31 @@ export default function WishYearView({ doctor, year, wishes, shifts, contractInf
         <WishHoursSettingsPopover settings={hoursSettings} onChange={updateHoursSettings} />
       </div>
 
-      {hoursSummary && enabledHourMetrics.length > 0 && (
+      {yearSummary && enabledHourMetrics.length > 0 && (
         <div
-          className="mb-6 flex flex-wrap gap-3 rounded-lg border border-slate-200 bg-slate-50/70 p-3"
+          className="mb-6 flex flex-wrap items-center gap-x-4 gap-y-2 rounded-lg border border-slate-200 bg-slate-50/70 px-3 py-2"
           data-testid="wishlist-hours-summary"
         >
-          {enabledHourMetrics.map((metric) => (
-            <div
-              key={metric}
-              className="min-w-[104px] flex-1 rounded-md border border-slate-200 bg-white px-3 py-2"
-              title={HOURS_METRIC_TOOLTIPS[metric]}
-              data-testid={`wishlist-year-hours-${metric}`}
-            >
-              <div className="text-[10px] font-medium uppercase tracking-wide text-slate-500">
-                {HOURS_METRIC_LABELS[metric]}
-              </div>
-              <div className="text-lg font-semibold tabular-nums text-slate-900">
-                {metric === 'worked' ? formatHours(hoursSummary.workedMinutes)
-                  : metric === 'planned' ? formatHours(hoursSummary.plannedMinutes)
-                    : metric === 'wished' ? formatHours(hoursSummary.wishedMinutes)
-                      : String(hoursSummary.weekendsWorked)}
-                {isHourMetric(metric) ? ' h' : ''}
-              </div>
-            </div>
-          ))}
+          <span className="text-[10px] font-medium uppercase tracking-wide text-slate-500">Jahr {year}</span>
+          {(Object.keys(HOURS_METRIC_LABELS) as HoursMetric[])
+            .filter((metric) => hoursSettings.metrics[metric])
+            .map((metric) => (
+              <span
+                key={metric}
+                className="text-sm text-slate-700"
+                title={HOURS_METRIC_TOOLTIPS[metric]}
+                data-testid={`wishlist-year-hours-${metric}`}
+              >
+                <span className="text-slate-500">{HOURS_METRIC_LABELS[metric]}:</span>{' '}
+                <span className="font-semibold tabular-nums text-slate-900">
+                  {metric === 'worked' ? formatHours(yearSummary.workedMinutes)
+                    : metric === 'planned' ? formatHours(yearSummary.plannedMinutes)
+                      : metric === 'wished' ? formatHours(yearSummary.wishedMinutes)
+                        : String(yearSummary.weekendsWorked)}
+                  {isHourMetric(metric) ? ' h' : ''}
+                </span>
+              </span>
+            ))}
         </div>
       )}
 
@@ -256,6 +312,8 @@ export default function WishYearView({ doctor, year, wishes, shifts, contractInf
             isSchoolHoliday={isSchoolHoliday}
             isPublicHoliday={isPublicHoliday}
             showOccupiedDates={showOccupiedDates}
+            hoursLabel={hoursByMonth.get(format(month, 'yyyy-MM'))?.monthLabel ?? null}
+            weekHoursLabels={hoursByMonth.get(format(month, 'yyyy-MM'))?.weeks ?? []}
           />
         ))}
       </div>
@@ -263,7 +321,7 @@ export default function WishYearView({ doctor, year, wishes, shifts, contractInf
   );
 }
 
-function MonthCalendar({ month, getDayStatus, occupiedWishDates, onDateClick, onDayMouseDown, onDayMouseEnter, onDayMouseUp, dragSelectedDateKeys, minSelectableDate, contractInfo, isSchoolHoliday: checkSchoolHoliday, isPublicHoliday: checkPublicHoliday, showOccupiedDates }: MonthCalendarProps) {
+function MonthCalendar({ month, getDayStatus, occupiedWishDates, onDateClick, onDayMouseDown, onDayMouseEnter, onDayMouseUp, dragSelectedDateKeys, minSelectableDate, contractInfo, isSchoolHoliday: checkSchoolHoliday, isPublicHoliday: checkPublicHoliday, showOccupiedDates, hoursLabel, weekHoursLabels = [] }: MonthCalendarProps) {
   const days = eachDayOfInterval({
     start: startOfMonth(month),
     end: endOfMonth(month)
@@ -276,7 +334,28 @@ function MonthCalendar({ month, getDayStatus, occupiedWishDates, onDateClick, on
     <div className="border rounded-md p-3">
       <div className="font-bold text-center mb-2 text-slate-700 capitalize">
         {format(month, 'MMMM', { locale: de })}
+        {hoursLabel && (
+          <span
+            className="ml-1.5 font-medium tabular-nums text-slate-500"
+            data-testid={`wishlist-year-month-hours-${format(month, 'yyyy-MM')}`}
+          >
+            {hoursLabel}
+          </span>
+        )}
       </div>
+      {weekHoursLabels.length > 0 && (
+        <div className="mb-2 space-y-0.5 text-[10px] text-slate-500">
+          {weekHoursLabels.map((week) => (
+            <div
+              key={week.key}
+              className="text-center tabular-nums"
+              data-testid={`wishlist-year-week-hours-${week.key}`}
+            >
+              {week.label}
+            </div>
+          ))}
+        </div>
+      )}
       <div className="grid grid-cols-7 gap-1 text-xs mb-1">
         {['Mo', 'Di', 'Mi', 'Do', 'Fr', 'Sa', 'So'].map(d => (
           <div key={d} className="text-center text-slate-400 font-medium">{d}</div>

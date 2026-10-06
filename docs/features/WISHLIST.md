@@ -22,10 +22,21 @@
 In der Wunschkiste lässt sich eine Stundenübersicht einblenden. Standard: **aus**.
 Das Zahnrad/„Stunden"-Popover sitzt in **beiden** Ansichten an derselben Stelle:
 
-- **Jahresansicht (Einzel)** → Kennzahlen-Kacheln unter dem Kopfbereich, für das
-  **Jahr** des angezeigten Mitarbeiters.
+- **Jahresansicht (Einzel)** → Jahreswerte kompakt im Kopfbereich, und **an jedem
+  Monat** die Monatssumme; bei aktivem Wochen-Zeitraum zusätzlich die
+  Kalenderwochen des Monats darunter.
 - **Monatsübersicht (Alle)** → Fußzeile unter den Tageszeilen, für den
   gewählten Monat und/oder die Kalenderwochen.
+
+Darstellung als „geleistet + offen":
+
+```
+Juni (95h+15h)     ← 95 h geleistet, 15 h geplant/gewünscht
+  KW 23 (35h)
+  KW 24 (30h)
+  KW 25 (30h)
+  KW 26 (+15h)     ← noch nichts geleistet, nur offen
+```
 
 Ein Klick auf das Zahnrad zeigt:
 
@@ -49,6 +60,10 @@ Bedeutung der Kennzahlen (je Mitarbeiter):
   Arbeitsplatzes; ein Nacht-Dienst wird als Folgetag gerechnet.
 - Wochen werden auf die Monatsgrenzen gekürzt, damit Wochensummen den
   Monatswert ergeben.
+- Die Kurzform `(95h+15h)` zeigt **geleistet + offen**, wobei „offen" die
+  aktivierten Kennzahlen *Geplant* und *Gewünscht* summiert. Ist eine Seite 0,
+  wird sie weggelassen (`(35h)` bzw. `(+15h)`); die Kennzahl *Wochenenden*
+  hängt als `, 2 WE` an.
 - Ein Wunsch für einen Tag, der schon eine Schicht hat, wird **nicht** zusätzlich
   gezählt (sonst Doppelzählung desselben Tages).
 - Kein Abzug von Pausen; die Zahl entspricht der geplanten Anwesenheit.
