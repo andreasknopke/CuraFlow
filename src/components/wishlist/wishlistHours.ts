@@ -320,3 +320,14 @@ export const formatHours = (minutes: number): string => {
   const hours = Math.round((minutes / 60) * 10) / 10;
   return String(hours).replace('.', ',');
 };
+
+/**
+ * Compact "done + upcoming" pair for a period label:
+ * `95h+15h` (both), `35h` (nothing upcoming), `+15h` (nothing done yet).
+ */
+export const formatHoursPair = (workedMinutes: number, upcomingMinutes: number): string => {
+  const worked = workedMinutes > 0 ? `${formatHours(workedMinutes)}h` : '';
+  const upcoming = upcomingMinutes > 0 ? `+${formatHours(upcomingMinutes)}h` : '';
+  if (!worked && !upcoming) return '0h';
+  return `${worked}${upcoming}`;
+};

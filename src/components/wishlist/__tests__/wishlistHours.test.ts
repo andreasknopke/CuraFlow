@@ -3,6 +3,7 @@ import {
   DEFAULT_WISHLIST_HOURS_SETTINGS,
   emptyHoursSummary,
   formatHours,
+  formatHoursPair,
   getShiftMinutes,
   getWishMinutes,
   monthRange,
@@ -267,5 +268,27 @@ describe('formatHours', () => {
     expect(formatHours(7 * 60)).toBe('7');
     expect(formatHours((7.5) * 60)).toBe('7,5');
     expect(formatHours(0)).toBe('0');
+  });
+});
+
+describe('formatHoursPair', () => {
+  it('joins done and upcoming hours', () => {
+    expect(formatHoursPair(95 * 60, 15 * 60)).toBe('95h+15h');
+  });
+
+  it('prints only the done part when nothing is upcoming', () => {
+    expect(formatHoursPair(35 * 60, 0)).toBe('35h');
+  });
+
+  it('prints only the upcoming part with a leading plus', () => {
+    expect(formatHoursPair(0, 15 * 60)).toBe('+15h');
+  });
+
+  it('prints a zero when the period is empty', () => {
+    expect(formatHoursPair(0, 0)).toBe('0h');
+  });
+
+  it('keeps one decimal', () => {
+    expect(formatHoursPair((7.5) * 60, (2.5) * 60)).toBe('7,5h+2,5h');
   });
 });
