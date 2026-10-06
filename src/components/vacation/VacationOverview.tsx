@@ -136,10 +136,12 @@ const VacationOverviewCell = memo(function VacationOverviewCell({
             else if (status === 'Nicht verfügbar') cellClass += " bg-orange-500 text-white";
         }
     } else {
-        // Stronger background for weekends/holidays/school holidays
+        // Stronger background for weekends/holidays/school holidays.
+        // School holidays take precedence over weekends (mirrors DoctorYearView
+        // and the scheduler) so the marking is not lost on holiday weekends.
         if (isHoliday) cellClass += " bg-blue-200/70";
-        else if (isWeekend) cellClass += " bg-slate-200/70";
         else if (isSchoolHoliday) cellClass += " bg-green-200/50";
+        else if (isWeekend) cellClass += " bg-slate-200/70";
         else cellClass += " hover:bg-slate-100";
     }
 
@@ -499,8 +501,7 @@ export default function VacationOverview({ year, doctors, shifts, contractInfoBy
                                                 const isWknd = isWeekend(d);
                                                 const isHol = isPublicHoliday(d);
                                                 const isSchool = isSchoolHoliday(d);
-                                                let headerClass = isHol ? 'bg-blue-100 text-blue-700' : isWknd ? 'bg-slate-100 text-slate-500' : 'bg-white';
-                                                if (isSchool && !isHol && !isWknd) headerClass = 'bg-green-50 text-green-700';
+                                                let headerClass = isHol ? 'bg-blue-100 text-blue-700' : isSchool ? 'bg-green-50 text-green-700' : isWknd ? 'bg-slate-100 text-slate-500' : 'bg-white';
 
                                                 // Check Limits (qualifikationsbasiert)
                                                 const dStr = format(d, 'yyyy-MM-dd');

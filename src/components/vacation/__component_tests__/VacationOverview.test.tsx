@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from 'vitest';
 import { render, screen } from '@testing-library/react';
-import { format } from 'date-fns';
+import { format, isSameDay } from 'date-fns';
 import VacationOverview from '@/components/vacation/VacationOverview';
 import type { Doctor, ShiftEntry } from '@/types';
 
@@ -129,5 +129,36 @@ describe('VacationOverview — Tisoware display rule', () => {
 
     expect(screen.queryAllByTitle('Urlaub')).toHaveLength(0);
     expect(screen.getByText('/0')).toBeInTheDocument();
+  });
+});
+
+describe('VacationOverview — school holiday marking', () => {
+  function renderWithSchoolHoliday(isSchoolHoliday: (d: Date) => boolean) {
+    return render(
+      <VacationOverview
+        year={year}
+        doctors={[doctor]}
+        shifts={[]}
+        entitlementByDoctorId={{ 'doc-1': 30 }}
+        isSchoolHoliday={isSchoolHoliday}
+        isPublicHoliday={() => false}
+        onToggle={vi.fn()}
+        onRangeSelect={vi.fn()}
+        monthsPerRow={12}
+      />
+    );
+  }
+
+  it('marks a school holiday cell even when the day falls on a weekend', () => {
+    // First Sunday of the displayed year — school holidays routinely end on
+    // a weekend day, and those cells must still be marked as Ferien.
+    const sunday = new Date(year, 0, 1);
+    while (sunday.getDay() !== 0) sunday.setDate(sunday.getDate() + 1);
+
+    renderWithSchoolHoliday((d) => isSameDay(d, sunday));
+
+    const cell = screen.getByTitle('Ferien');
+    expect(cell.className).toContain('bg-green-200/50');
+    expect(cell.className).not.toContain('bg-slate-200/70');
   });
 });
