@@ -213,15 +213,18 @@ Button „Übernehmen" wendet den Slot unverändert an oder übernimmt die Anpas
 - Chips zeigen den abweichenden Zeitraum **rot fett** (mit Tooltip „Abweichung
   von 7–14"), damit die Abweichung im Wochenplan sofort auffällt. Bei
   Einzel- und Mehrfachbelegung identisch.
-- **Stations-Ansicht**: Jeder Chip zeigt den Namen **und** die Zeit (rot bei
-  Abweichung). Die Zeit wird nicht mehr abgeschnitten — bei knappem Platz
-  kürzt sich der Name, die Zeit bleibt sichtbar.
+- **Stations-Ansicht**: Jeder Chip zeigt das **Kürzel** und die Zeit (rot bei
+  Abweichung). Das Kürzel kommt aus `Doctor.initials` des Pool-Mandanten
+  (`visible-rotations` liefert es als `employee_initials` mit) und fällt auf die
+  lokalen Initialen bzw. den Namen zurück. Der vollständige Name steht im
+  Tooltip. Die Zeit wird nie abgeschnitten — bei knappem Platz kürzt sich das
+  Kürzel.
 - **Namensauflösung**: Die Employee-ID einer Pool-Zuweisung ist eine
   `Doctor.id` des **Pool-Mandanten**, die ein Stations-Mandant nicht kennt.
   `visible-rotations` löst solche Namen deshalb serverseitig über die
-  Pool-Mandanten-DB auf (`Doctor.name`, ersatzweise `initials`). Bleibt ein
-  Name unauflösbar, versucht das Frontend lokale Zuordnungen, bevor es
-  `#<id>` anzeigt.
+  Pool-Mandanten-DB auf (`Doctor.name` + `Doctor.initials`). Bleibt ein Name
+  unauflösbar, versucht das Frontend lokale Zuordnungen, bevor es `#<id>`
+  anzeigt.
 - Ein Override verlängert oder verkürzt nur den Einsatz; er verschiebt **nicht**
   die Zeiten des Slots selbst (andere Zuweisungen bleiben unberührt).
 - Hat eine Rotation keine Timeslots (`timeslots_enabled = false`), gibt es
