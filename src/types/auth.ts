@@ -28,6 +28,8 @@ export interface AppUser {
   wish_show_occupied: boolean;
   wish_show_absences: boolean;
   wish_default_position?: string | null;
+  /** Wunschkiste hours summary settings (JSON string), see wishlistHours.ts. */
+  wish_hours_display?: string | null;
 
   // Auto-logout (Automatisches Abmelden)
   auto_logout_minutes?: number | null;
@@ -75,6 +77,8 @@ export interface AuthUser {
   wish_show_occupied: boolean;
   wish_show_absences: boolean;
   wish_default_position?: string | null;
+  /** Wunschkiste hours summary settings (JSON string), see wishlistHours.ts. */
+  wish_hours_display?: string | null;
 
   // Auto-logout (Automatisches Abmelden)
   auto_logout_minutes?: number | null;

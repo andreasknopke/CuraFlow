@@ -17,6 +17,40 @@
 
 ---
 
+## Stundenübersicht (optional)
+
+In der **Monatsübersicht** lässt sich eine Stundenübersicht als Fußzeile
+einblenden. Standard: **aus**. Zahnrad/„Stunden"-Popover in der Toolbar:
+
+| Option | Werte |
+|--------|-------|
+| Stunden anzeigen | aus / an (Standard: aus) |
+| Zeitraum | Pro Woche · Pro Monat · Woche und Monat |
+| Kennzahlen | Geleistet · Geplant · Gewünscht · Wochenenden |
+
+Bedeutung der Kennzahlen (je Mitarbeiter):
+
+| Kennzahl | Definition |
+|----------|------------|
+| Geleistet | Summe der Schichtdauern **vor heute** |
+| Geplant | Summe der Schichtdauern **ab heute** |
+| Gewünscht | Summe der Zeitfenster **offener** Dienstwünsche, die noch keine Schicht am Tag haben |
+| Wochenenden | Anzahl der Wochenendtage im Zeitraum mit Schicht |
+
+- Die Dauer einer Schicht ist ihr eigenes Zeitfenster (individuell angepasst),
+  sonst das Zeitfenster ihres Timeslots, sonst das Standard-Zeitfenster des
+  Arbeitsplatzes; ein Nacht-Dienst wird als Folgetag gerechnet.
+- Wochen werden auf die Monatsgrenzen gekürzt, damit Wochensummen den
+  Monatswert ergeben.
+- Ein Wunsch für einen Tag, der schon eine Schicht hat, wird **nicht** zusätzlich
+  gezählt (sonst Doppelzählung desselben Tages).
+- Kein Abzug von Pausen; die Zahl entspricht der geplanten Anwesenheit.
+
+Berechnung: `src/components/wishlist/wishlistHours.ts` (rein, ohne UI).
+Persistenz: `app_users.wish_hours_display` (JSON) über `PATCH /api/auth/me`.
+
+---
+
 ## Implementierung
 
 ### Relevante Dateien
@@ -27,6 +61,7 @@
 | `src/components/wishlist/WishYearView.jsx` | Jahreskalender-Darstellung |
 | `src/components/wishlist/WishMonthOverview.jsx` | Monatsübersicht aller Mitarbeitenden |
 | `src/components/wishlist/WishRequestDialog.jsx` | Dialog zum Eintragen/Bearbeiten eines Wunsches |
+| `src/components/wishlist/wishlistHours.ts` | Reine Berechnung der Stundenübersicht (geleistet/geplant/gewünscht/Wochenenden) |
 | `src/components/wishlist/WishReminderStatus.jsx` | Anzeige Erinnerungs-Status |
 | `src/components/useHolidays.jsx` | Feiertags-Hook (shared mit Vacation, Schedule) |
 | `src/components/settings/TeamRoleSettings.jsx` | Rollen-Prioritäten (für Sortierung) |

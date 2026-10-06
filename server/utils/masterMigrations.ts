@@ -163,6 +163,14 @@ export async function runMasterMigrations(dbPool: Pool): Promise<Array<{migratio
     return addedMinutes || addedDisabledUntil || SKIPPED;
   }, { duplicateCodes: ['ER_DUP_FIELDNAME'], duplicateReason: 'Spalten bereits vorhanden', skippedReason: 'Spalten bereits vorhanden' });
 
+  // Per-user display settings for the hours summary in the Wunschkiste
+  // (enabled + period + which metrics). Stored as a JSON string so the shape
+  // can evolve without a migration per option.
+  await run('add_wish_hours_display', async () => {
+    const changed = await addColumnIfMissing('app_users', 'wish_hours_display', 'TEXT DEFAULT NULL');
+    return changed || SKIPPED;
+  }, { duplicateCodes: ['ER_DUP_FIELDNAME'], duplicateReason: 'Spalte bereits vorhanden', skippedReason: 'Spalte bereits vorhanden' });
+
   await run('create_email_verification_table', async () => {
     await dbPool.execute(`
       CREATE TABLE IF NOT EXISTS EmailVerification (

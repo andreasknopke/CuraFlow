@@ -1,0 +1,165 @@
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { screen, waitFor } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
+
+import WishMonthOverview from '@/components/wishlist/WishMonthOverview';
+import { renderWithProviders } from '@/test-utils/renderWithProviders';
+
+const mocks = vi.hoisted(() => ({
+  me: vi.fn(),
+  updateMe: vi.fn(),
+}));
+
+vi.mock('@/api/client', () => ({
+  api: {
+    me: mocks.me,
+    updateMe: mocks.updateMe,
+  },
+  db: {},
+}));
+
+const DOCTORS = [
+  { id: 'doc-1', name: 'Dr. Anna Adler', initials: 'AA', role: 'Facharzt' },
+  { id: 'doc-2', name: 'Dr. Ben Braun', initials: 'BB', role: 'Facharzt' },
+];
+
+const WORKPLACES = [
+  { id: 'wp-1', name: 'Notaufnahme', category: 'Dienste', timeslots_enabled: true },
+];
+
+const TIMESLOTS = [
+  { id: 'ts-frueh', workplace_id: 'wp-1', label: 'Früh', start_time: '08:00:00', end_time: '15:00:00', order: 0 },
+];
+
+// October 2026: 2026-10-05 is a Monday in KW 41.
+const SHIFTS = [
+  { id: 's-1', doctor_id: 'doc-1', date: '2026-10-05', position: 'Notaufnahme', timeslot_id: 'ts-frueh' },
+  { id: 's-2', doctor_id: 'doc-1', date: '2026-10-06', position: 'Notaufnahme', timeslot_id: 'ts-frueh' },
+];
+
+function renderOverview() {
+  return renderWithProviders(
+    <WishMonthOverview
+      year={2026}
+      month={9}
+      doctors={DOCTORS as never}
+      wishes={[]}
+      shifts={SHIFTS as never}
+      onDateChange={() => {}}
+      workplaces={WORKPLACES as never}
+      workplaceTimeslots={TIMESLOTS as never}
+    />,
+  );
+}
+
+describe('WishMonthOverview hours summary', () => {
+  beforeEach(() => {
+    // Pin "today" so worked/planned do not drift with the real clock.
+    vi.useFakeTimers({ shouldAdvanceTime: true });
+    vi.setSystemTime(new Date('2026-10-20T12:00:00'));
+    mocks.me.mockResolvedValue({});
+    mocks.updateMe.mockResolvedValue({});
+  });
+
+  afterEach(() => {
+    vi.useRealTimers();
+  });
+
+  it('is hidden by default', async () => {
+    renderOverview();
+
+    await screen.findByText('Monatsübersicht');
+    expect(screen.queryByTestId('wishlist-hours-summary')).toBeNull();
+  });
+
+  it('shows the month totals for every doctor when enabled', async () => {
+    mocks.me.mockResolvedValue({
+      wish_hours_display: JSON.stringify({
+        enabled: true,
+        period: 'month',
+        metrics: { worked: true, planned: true, wished: true, weekends: false },
+      }),
+    });
+
+    renderOverview();
+
+    const summary = await screen.findByTestId('wishlist-hours-summary');
+    expect(summary).toBeInTheDocument();
+
+    // Oct 5 + 6 are in the past for "today", so they count as worked → 7 h each.
+    await waitFor(() => {
+      expect(screen.getByTestId('wishlist-hours-2026-10-worked-doc-1')).toHaveTextContent('14 h');
+    });
+    expect(screen.getByTestId('wishlist-hours-2026-10-planned-doc-1')).toHaveTextContent('0 h');
+    expect(screen.getByTestId('wishlist-hours-2026-10-worked-doc-2')).toHaveTextContent('0 h');
+  });
+
+  it('renders one block per week when the period is "week"', async () => {
+    mocks.me.mockResolvedValue({
+      wish_hours_display: JSON.stringify({
+        enabled: true,
+        period: 'week',
+        metrics: { worked: true, planned: false, wished: false, weekends: false },
+      }),
+    });
+
+    renderOverview();
+
+    await screen.findByTestId('wishlist-hours-summary');
+
+    // No month block in week mode …
+    expect(screen.queryByTestId('wishlist-hours-2026-10-worked-doc-1')).toBeNull();
+    // … but the week containing the 5th/6th.
+    expect(screen.getByTestId('wishlist-hours-2026-W41-worked-doc-1')).toHaveTextContent('14 h');
+  });
+
+  it('renders both blocks when the period is "both"', async () => {
+    mocks.me.mockResolvedValue({
+      wish_hours_display: JSON.stringify({
+        enabled: true,
+        period: 'both',
+        metrics: { worked: true, planned: false, wished: false, weekends: false },
+      }),
+    });
+
+    renderOverview();
+
+    await screen.findByTestId('wishlist-hours-summary');
+    expect(screen.getByTestId('wishlist-hours-2026-10-worked-doc-1')).toBeInTheDocument();
+    expect(screen.getByTestId('wishlist-hours-2026-W41-worked-doc-1')).toBeInTheDocument();
+  });
+
+  it('only renders the enabled metrics', async () => {
+    mocks.me.mockResolvedValue({
+      wish_hours_display: JSON.stringify({
+        enabled: true,
+        period: 'month',
+        metrics: { worked: false, planned: false, wished: true, weekends: true },
+      }),
+    });
+
+    renderOverview();
+
+    await screen.findByTestId('wishlist-hours-summary');
+    expect(screen.queryByTestId('wishlist-hours-2026-10-worked-doc-1')).toBeNull();
+    expect(screen.getByTestId('wishlist-hours-2026-10-wished-doc-1')).toBeInTheDocument();
+    // Weekend counter renders a bare number, without the "h" suffix.
+    expect(screen.getByTestId('wishlist-hours-2026-10-weekends-doc-1')).toHaveTextContent('0');
+  });
+
+  it('enables the summary from the settings popover and persists it', async () => {
+    const user = userEvent.setup();
+    renderOverview();
+
+    await screen.findByText('Monatsübersicht');
+    await user.click(screen.getByTestId('wishlist-hours-settings-trigger'));
+    await user.click(await screen.findByTestId('wishlist-hours-enabled'));
+
+    await waitFor(() => {
+      expect(mocks.updateMe).toHaveBeenCalledWith({
+        data: { wish_hours_display: expect.stringContaining('"enabled":true') },
+      });
+    });
+    expect(await screen.findByTestId('wishlist-hours-summary')).toBeInTheDocument();
+  });
+});

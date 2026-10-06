@@ -922,6 +922,7 @@ router.patch('/me', authMiddleware, async (req: Request, res: Response, next: Ne
       'grid_font_size', 'wish_show_occupied', 'wish_show_absences', 'wish_hidden_doctors', 'wish_default_position',
       'schedule_initials_only', 'schedule_sort_doctors_alphabetically',
       'schedule_name_mode_week', 'schedule_name_mode_day',
+      'wish_hours_display',
       'auto_logout_minutes', 'auto_logout_disabled_until'
     ];
 
@@ -952,6 +953,34 @@ router.patch('/me', authMiddleware, async (req: Request, res: Response, next: Ne
       }
     }
     
+    // Validate the Wunschkiste hours preference before persisting. Accepts an
+    // object (stored as JSON) or a JSON string.
+    const wishHoursDisplay = (data as Record<string, unknown>).wish_hours_display;
+    if (wishHoursDisplay !== undefined && wishHoursDisplay !== null) {
+      let parsedHours: unknown = wishHoursDisplay;
+      if (typeof wishHoursDisplay === 'string') {
+        try {
+          parsedHours = JSON.parse(wishHoursDisplay);
+        } catch {
+          res.status(400).json({ error: 'Ungültiger Wert für wish_hours_display' });
+          return;
+        }
+      }
+      const candidate = parsedHours as Record<string, unknown> | null;
+      const validPeriods = ['week', 'month', 'both'];
+      const metrics = candidate?.metrics as Record<string, unknown> | undefined;
+      const metricsValid = metrics === undefined
+        || (typeof metrics === 'object' && metrics !== null
+          && Object.values(metrics).every((value) => typeof value === 'boolean'));
+      if (!candidate || typeof candidate !== 'object'
+        || (candidate.enabled !== undefined && typeof candidate.enabled !== 'boolean')
+        || (candidate.period !== undefined && !validPeriods.includes(candidate.period as string))
+        || !metricsValid) {
+        res.status(400).json({ error: 'Ungültiger Wert für wish_hours_display' });
+        return;
+      }
+    }
+
     const updates: string[] = [];
     const values: unknown[] = [];
     
