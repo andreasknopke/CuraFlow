@@ -352,8 +352,8 @@ export function useDragHandlers(deps: DragHandlersDeps) {
         const hasTimeslots = Boolean(wp.timeslots_enabled) && (wp.timeslots?.length ?? 0) > 0;
 
         // Build callback for timeslot selection (or direct creation).
-        // Receives either a bare timeslot id (string) or a full selection
-        // object when the planner chose "Individuell" with a free window.
+        // Receives a bare timeslot id (string) when the slot is applied as-is,
+        // or a full selection object when its times were adjusted.
         const doCreate = (selection: any) => {
             const normalized = normalizeTimeslotSelection(selection);
             const executeCreate = () => {
@@ -424,7 +424,7 @@ export function useDragHandlers(deps: DragHandlersDeps) {
             (setTimeslotSelectionDialog as any)({
                 open: true,
                 workplaceName: wp.name,
-                description: `${wp.name} am ${format(new Date(destDate + 'T00:00:00'), 'dd.MM.yyyy')} – Zeitfenster wählen oder „Individuell" festlegen.`,
+                description: `${wp.name} am ${format(new Date(destDate + 'T00:00:00'), 'dd.MM.yyyy')} – Zeitfenster wählen, Zeiten bei Bedarf anpassen.`,
                 options,
                 allowCustomEditing: true,
                 customEndMinutesByOptionId: {},

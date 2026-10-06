@@ -54,7 +54,7 @@ const TIMESLOT_WORKPLACE = {
   canWrite: true,
   timeslots_enabled: true,
   timeslots: [
-    { id: 'ts-frueh', label: 'Früh', start_time: '07:00:00', end_time: '15:00:00' },
+    { id: 'ts-frueh', label: 'Früh', start_time: '07:00:00', end_time: '14:00:00' },
     { id: 'ts-spaet', label: 'Spät', start_time: '15:00:00', end_time: '23:00:00' },
   ],
 };
@@ -135,19 +135,19 @@ describe('RotationAssignmentDialog', () => {
     expect(screen.queryByText(/· nicht verfügbar/)).toBeNull();
   });
 
-  describe('Zeitfenster (Individuell)', () => {
-    it('offers the rotation timeslots plus "Individuell"', async () => {
+  describe('Zeitfenster (anpassbare Slot-Zeiten)', () => {
+    it('offers the rotation timeslots with their times and no "Individuell"', async () => {
       const user = userEvent.setup();
 
       renderTimeslotDialog();
 
       await user.click(screen.getByLabelText('Zeitfenster'));
-      expect(await screen.findByText('Früh (07:00–15:00)')).toBeInTheDocument();
+      expect(await screen.findByText('Früh (07:00–14:00)')).toBeInTheDocument();
       expect(screen.getByText('Spät (15:00–23:00)')).toBeInTheDocument();
-      expect(screen.getByText('Individuell')).toBeInTheDocument();
+      expect(screen.queryByText('Individuell')).toBeNull();
     });
 
-    it('saves an individual window without a timeslot reference', async () => {
+    it('keeps the slot reference but stores adjusted times', async () => {
       const user = userEvent.setup();
 
       renderTimeslotDialog();
@@ -157,36 +157,64 @@ describe('RotationAssignmentDialog', () => {
       await user.click(await screen.findByText('Anna Meyer'));
 
       await user.click(screen.getByLabelText('Zeitfenster'));
-      await user.click(await screen.findByText('Individuell'));
+      await user.click(await screen.findByText('Früh (07:00–14:00)'));
 
-      fireEvent.change(screen.getByTestId('rotation-assignment-custom-start'), { target: { value: '09:30' } });
-      fireEvent.change(screen.getByTestId('rotation-assignment-custom-end'), { target: { value: '17:15' } });
+      // Prefilled from the slot …
+      expect(screen.getByTestId('rotation-assignment-custom-start')).toHaveValue('07:00');
+      expect(screen.getByTestId('rotation-assignment-custom-end')).toHaveValue('14:00');
+
+      // … then adjusted to a later start (e.g. the Springer comes an hour later).
+      fireEvent.change(screen.getByTestId('rotation-assignment-custom-start'), { target: { value: '08:00' } });
+      fireEvent.change(screen.getByTestId('rotation-assignment-custom-end'), { target: { value: '15:00' } });
 
       await user.click(screen.getByRole('button', { name: 'Speichern' }));
 
       await waitFor(() => { expect(mocks.createAssignment).toHaveBeenCalledTimes(1); });
       expect(mocks.createAssignment).toHaveBeenCalledWith(7, expect.objectContaining({
         employee_id: 'doc-1',
-        timeslot_id: null,
-        start_time: '09:30',
-        end_time: '17:15',
+        timeslot_id: 'ts-frueh',
+        start_time: '08:00',
+        end_time: '15:00',
       }));
     });
 
-    it('clears a stored individual window when a timeslot is picked instead', async () => {
+    it('sends no override when the slot times are left unchanged', async () => {
+      const user = userEvent.setup();
+
+      renderTimeslotDialog();
+
+      await user.click(await screen.findByLabelText('Mitarbeiter'));
+      await user.click(await screen.findByText('Anna Meyer'));
+
+      await user.click(screen.getByLabelText('Zeitfenster'));
+      await user.click(await screen.findByText('Früh (07:00–14:00)'));
+
+      await user.click(screen.getByRole('button', { name: 'Speichern' }));
+
+      await waitFor(() => { expect(mocks.createAssignment).toHaveBeenCalledTimes(1); });
+      expect(mocks.createAssignment).toHaveBeenCalledWith(7, expect.objectContaining({
+        timeslot_id: 'ts-frueh',
+        start_time: null,
+        end_time: null,
+      }));
+    });
+
+    it('drops the override when the planner resets to the slot times', async () => {
       const user = userEvent.setup();
 
       renderTimeslotDialog({
         id: 'a-1',
         employee_id: 'doc-1',
-        timeslot_id: null,
-        start_time: '09:30:00',
-        end_time: '17:15:00',
+        timeslot_id: 'ts-frueh',
+        start_time: '08:00:00',
+        end_time: '15:00:00',
       });
 
-      await user.click(screen.getByLabelText('Zeitfenster'));
-      await user.click(await screen.findByText('Früh (07:00–15:00)'));
+      // Stored override is shown as an editable, prefilled deviation.
+      expect(screen.getByTestId('rotation-assignment-custom-start')).toHaveValue('08:00');
+      expect(screen.getByTestId('rotation-assignment-custom-end')).toHaveValue('15:00');
 
+      await user.click(screen.getByTestId('rotation-assignment-reset-times'));
       await user.click(screen.getByRole('button', { name: 'Speichern' }));
 
       await waitFor(() => { expect(mocks.updateAssignment).toHaveBeenCalledTimes(1); });
@@ -197,17 +225,17 @@ describe('RotationAssignmentDialog', () => {
       }));
     });
 
-    it('restores a stored individual window when editing', () => {
+    it('falls back to the slot times when the assignment has no stored override', () => {
       renderTimeslotDialog({
         id: 'a-1',
         employee_id: 'doc-1',
-        timeslot_id: null,
-        start_time: '09:30:00',
-        end_time: '17:15:00',
+        timeslot_id: 'ts-spaet',
+        start_time: null,
+        end_time: null,
       });
 
-      expect(screen.getByTestId('rotation-assignment-custom-start')).toHaveValue('09:30');
-      expect(screen.getByTestId('rotation-assignment-custom-end')).toHaveValue('17:15');
+      expect(screen.getByTestId('rotation-assignment-custom-start')).toHaveValue('15:00');
+      expect(screen.getByTestId('rotation-assignment-custom-end')).toHaveValue('23:00');
     });
   });
 });

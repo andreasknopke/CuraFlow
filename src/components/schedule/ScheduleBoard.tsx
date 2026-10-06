@@ -886,8 +886,7 @@ export default function ScheduleBoard() {
 
         closeTimeslotSelectionDialog();
         callback({
-            // "Individuell" carries no rotation_timeslot — only the free window.
-            timeslotId: option.isCustomOption ? null : option.id,
+            timeslotId: option.id,
             startTime: formatMinutesAsTime(customStartMinutes),
             endTime: formatMinutesAsTime(customEndMinutes),
             breakMinutes: option.customBreakMinutes ?? 0,
@@ -4861,16 +4860,14 @@ export default function ScheduleBoard() {
                                                       )}
                                                   </div>
                                                   <div className="flex shrink-0 flex-wrap gap-2">
-                                                      {!timeslot.isCustomOption && (
-                                                          <Button
-                                                              type="button"
-                                                              size="sm"
-                                                              onClick={() => { handleTimeslotDialogSelect(timeslot.id); }}
-                                                              data-testid={`schedule-timeslot-option-${timeslot.id}`}
-                                                          >
-                                                              Standard übernehmen
-                                                          </Button>
-                                                      )}
+                                                      <Button
+                                                          type="button"
+                                                          size="sm"
+                                                          onClick={() => { handleTimeslotDialogSelect(timeslot.id); }}
+                                                          data-testid={`schedule-timeslot-option-${timeslot.id}`}
+                                                      >
+                                                          Standard übernehmen
+                                                      </Button>
                                                   </div>
                                               </div>
 

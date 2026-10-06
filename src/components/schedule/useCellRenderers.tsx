@@ -372,8 +372,8 @@ export function useCellRenderers(ctx: ScheduleBoardContextValue) {
                             const ts = hasTimeslots && assignment.timeslot_id
                                 ? workplace.timeslots.find((t: any) => String(t.id) === String(assignment.timeslot_id))
                                 : null;
-                            // "Individuell": a free window stored on the assignment
-                            // takes precedence over the referenced timeslot.
+                            // A stored start/end is a deliberate deviation from
+                            // the slot's own times — show the actual window.
                             const customStart = formatRotationTime(assignment.start_time);
                             const customEnd = formatRotationTime(assignment.end_time);
                             const timeLabel = customStart && customEnd
@@ -585,10 +585,10 @@ export function useCellRenderers(ctx: ScheduleBoardContextValue) {
         //  um die Rückgabe an den Pool anzufordern.
         // ============================================================
         if (hasTimeslots) {
-            // Assignments without a timeslot carry a free "Individuell" window
-            // (see the pool planner's Zeitfenster dialog). They belong to no
-            // sub-row, so surface them separately — otherwise the ward would
-            // not see the Springer at all.
+            // Assignments without a timeslot_id can still exist (created while
+            // the rotation had no timeslots, or by the retired "Individuell"
+            // option). They belong to no sub-row, so surface them separately —
+            // otherwise the ward would not see the Springer at all.
             const customWindowAssignments = assignments.filter((a: any) => !a.timeslot_id);
             return (
                 <div className="min-h-[40px] flex flex-col gap-0.5 p-0.5">
@@ -667,7 +667,7 @@ export function useCellRenderers(ctx: ScheduleBoardContextValue) {
                     })}
                     {customWindowAssignments.length > 0 && (
                         <div className="flex items-center gap-1 text-[10px] rounded px-1 py-0.5 bg-slate-50/60 w-full">
-                            <span className="font-medium text-[9px] text-slate-500 w-12 shrink-0">Individuell</span>
+                            <span className="font-medium text-[9px] text-slate-500 w-12 shrink-0">Ohne Zeitfenster</span>
                             <div className="flex flex-1 flex-wrap gap-0.5">
                                 {customWindowAssignments.map((assignment: any) => {
                                     const empName = getEmpName(assignment);

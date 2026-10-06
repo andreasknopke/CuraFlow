@@ -4,6 +4,7 @@ import {
     buildInitialCustomTimeslotEndMinutesByOption,
     getDefaultCustomTimeslotEndMinutes,
     normalizeCustomTimeslotEndMinutes,
+    normalizeCustomTimeslotStartMinutes,
 } from '../timeslotSelectionUtils';
 
 describe('timeslotSelectionUtils', () => {
@@ -27,6 +28,21 @@ describe('timeslotSelectionUtils', () => {
         expect(normalizeCustomTimeslotEndMinutes(option, '07:00')).toBe((8 * 60) + 5);
         expect(normalizeCustomTimeslotEndMinutes(option, '17:30')).toBe((17 * 60) + 30);
         expect(normalizeCustomTimeslotEndMinutes(option, '14:45')).toBe((14 * 60) + 45);
+    });
+
+    it('allows extending a slot end past the slot end (Früh 07–14 → 08–15)', () => {
+        // Regression guard for the Springerpool case: the planner moves the
+        // whole window an hour later for one employee. The slot reference is
+        // kept, so the ward demand still counts as fulfilled.
+        const option = {
+            slotStartMinutes: 7 * 60,
+            slotEndMinutes: 14 * 60,
+            effectiveStartMinutes: 7 * 60,
+            effectiveEndMinutes: 14 * 60,
+        };
+
+        expect(normalizeCustomTimeslotEndMinutes(option, '15:00')).toBe(15 * 60);
+        expect(normalizeCustomTimeslotStartMinutes(option, '08:00')).toBe(8 * 60);
     });
 
     it('interprets overnight custom end times as next-day values within the slot', () => {
