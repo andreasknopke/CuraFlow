@@ -13,6 +13,7 @@ import {
   normalizeTimeslotSelection,
   applyTimeslotSelectionToCreateData,
   applyTimeslotSelectionToUpdateData,
+  getShiftTimeWindow,
 } from './scheduleBoardHelpers';
 import { buildPoolTimeslotOptions } from './poolTimeslotOptions';
 import { getWorkplaceCategoriesFromSettings, workplaceAllowsMultiple } from '@/utils/workplaceCategoryUtils';
@@ -55,6 +56,8 @@ export interface DragHandlersDeps {
   springerDoctorById: Map<any, any>;
   allDisplayDocsByDate: Map<any, any>;
   workplaceTimeslotsByWorkplaceId: Map<any, any>;
+  workTimeModelMap: Map<string, any>;
+  centralEmployeesById: Map<string, any>;
   rotationWorkplaces: any[];
   rotationAssignments: any[];
   queryClient: import('@tanstack/react-query').QueryClient;
@@ -113,6 +116,8 @@ export function useDragHandlers(deps: DragHandlersDeps) {
     springerDoctorById,
     allDisplayDocsByDate,
     workplaceTimeslotsByWorkplaceId,
+    workTimeModelMap,
+    centralEmployeesById,
     rotationWorkplaces,
     rotationAssignments,
     queryClient,
@@ -427,6 +432,24 @@ export function useDragHandlers(deps: DragHandlersDeps) {
         if (hasTimeslots) {
             const options = buildPoolTimeslotOptions(wp.timeslots ?? []);
             pendingTimeslotSelectionRef.current = doCreate;
+
+            // Offer the employee's current window for transfer. A shift with a
+            // standard Dienst time stores no start/end — resolve it from its
+            // timeslot (or the workplace default) like the chip does.
+            const sourceWorkplace = sourceShift
+                ? workplaceByName.get(sourceShift.position)
+                : null;
+            const sourceWindow = sourceShift
+                ? getShiftTimeWindow(
+                    sourceShift,
+                    doctorById.get(String(doctorId)),
+                    sourceWorkplace as any,
+                    (workplaceTimeslotsByWorkplaceId.get((sourceWorkplace as any)?.id) || []) as any,
+                    workTimeModelMap as any,
+                    centralEmployeesById as any,
+                )
+                : null;
+
             (setTimeslotSelectionDialog as any)({
                 open: true,
                 workplaceName: wp.name,
@@ -435,12 +458,10 @@ export function useDragHandlers(deps: DragHandlersDeps) {
                 allowCustomEditing: true,
                 customEndMinutesByOptionId: {},
                 customStartMinutesByOptionId: {},
-                // Offer the employee's current window (from the dragged shift)
-                // for transfer into the pool workplace.
-                suggestedWindow: sourceShift?.start_time && sourceShift?.end_time
+                suggestedWindow: sourceWindow
                     ? {
-                        startTime: String(sourceShift.start_time),
-                        endTime: String(sourceShift.end_time),
+                        startTime: sourceWindow.startTime,
+                        endTime: sourceWindow.endTime,
                         label: sourceShift.position || null,
                     }
                     : null,

@@ -797,41 +797,78 @@ export const applyTimeslotSelectionToUpdateData = (data: Record<string, unknown>
 
 // ── Shift display helpers ──────────────────────────────────────────
 
-export const getShiftTimeRangeLabel = (shift: ShiftEntry, doctor: Doctor | undefined, workplace: Workplace | undefined | null, workplaceTimeslots: WorkplaceTimeslot[], workTimeModelMap: Map<string, WorkTimeModel>, centralEmployeesById: Map<string, CentralEmployee>): string | null => {
+export interface ShiftTimeWindow {
+    startTime: string;
+    endTime: string;
+}
+
+/** Resolve a timeslot (or the workplace's default one) to a concrete window. */
+const resolveTimeslotWindow = (
+    timeslot: WorkplaceTimeslot | undefined,
+    doctor: Doctor | undefined,
+    workplace: Workplace | undefined | null,
+    workTimeModelMap: Map<string, WorkTimeModel>,
+    centralEmployeesById: Map<string, CentralEmployee>,
+): ShiftTimeWindow | null => {
+    if (!timeslot) return null;
+    const timeRange = getTimeslotDerivedTimeRange(timeslot, doctor, workplace, workTimeModelMap, centralEmployeesById);
+    if (!timeRange) {
+        const rawRange = formatTimeslotTimeRange(timeslot.start_time, timeslot.end_time);
+        if (!rawRange) return null;
+        const [startTime, endTime] = rawRange.split('-');
+        return startTime && endTime ? { startTime, endTime } : null;
+    }
+
+    const startLabel = formatMinutesAsTime(timeRange.start);
+    const endLabel = formatMinutesAsTime(timeRange.displayEnd ?? timeRange.end);
+    if (!startLabel || !endLabel) return null;
+    return { startTime: startLabel, endTime: endLabel };
+};
+
+/**
+ * Effective working window of a shift: its explicit times when set, otherwise
+ * the window of its timeslot (FTE-scaled), otherwise the workplace's default
+ * timeslot. This is what the chip shows and what the Zeit-Transfer offers.
+ */
+export const getShiftTimeWindow = (
+    shift: ShiftEntry,
+    doctor: Doctor | undefined,
+    workplace: Workplace | undefined | null,
+    workplaceTimeslots: WorkplaceTimeslot[],
+    workTimeModelMap: Map<string, WorkTimeModel>,
+    centralEmployeesById: Map<string, CentralEmployee>,
+): ShiftTimeWindow | null => {
     if (shift?.start_time && shift?.end_time) {
-        return formatTimeslotTimeRange(shift.start_time, shift.end_time);
+        const startTime = formatTimeslotStartTime(shift.start_time);
+        const endTime = formatTimeslotStartTime(shift.end_time);
+        if (startTime && endTime) return { startTime, endTime };
     }
 
     if (shift?.timeslot_id) {
-        const timeslot = workplaceTimeslots.find((entry) => entry.id === shift.timeslot_id);
-        const timeRange = getTimeslotDerivedTimeRange(timeslot, doctor, workplace, workTimeModelMap, centralEmployeesById);
-        if (!timeRange) return formatTimeslotTimeRange(timeslot?.start_time, timeslot?.end_time);
-
-        const startLabel = formatMinutesAsTime(timeRange.start);
-        const endLabel = formatMinutesAsTime(timeRange.displayEnd ?? timeRange.end);
-        if (!startLabel || !endLabel) return null;
-
-        return `${startLabel}-${endLabel}`;
+        // The shift points at a specific slot — never silently substitute a
+        // different one when it cannot be resolved.
+        return resolveTimeslotWindow(
+            workplaceTimeslots.find((entry) => entry.id === shift.timeslot_id),
+            doctor, workplace, workTimeModelMap, centralEmployeesById,
+        );
     }
 
     // Fallback fuer bestehende Shifts ohne timeslot_id bei Workplaces mit
-    // timeslots_enabled=true (z.B. nach Backfill-Migration): Zeige den
-    // ersten/Default-Timeslot des Arbeitsplatzes an.
+    // timeslots_enabled=true (z.B. nach Backfill-Migration): nutze den
+    // ersten/Default-Timeslot des Arbeitsplatzes.
     if (workplace?.timeslots_enabled && workplace?.id) {
-        const defaultTimeslot = workplaceTimeslots.find((entry) => entry.workplace_id === workplace.id);
-        if (defaultTimeslot) {
-            const timeRange = getTimeslotDerivedTimeRange(defaultTimeslot, doctor, workplace, workTimeModelMap, centralEmployeesById);
-            if (!timeRange) return formatTimeslotTimeRange(defaultTimeslot?.start_time, defaultTimeslot?.end_time);
-
-            const startLabel = formatMinutesAsTime(timeRange.start);
-            const endLabel = formatMinutesAsTime(timeRange.displayEnd ?? timeRange.end);
-            if (!startLabel || !endLabel) return null;
-
-            return `${startLabel}-${endLabel}`;
-        }
+        return resolveTimeslotWindow(
+            workplaceTimeslots.find((entry) => entry.workplace_id === workplace.id),
+            doctor, workplace, workTimeModelMap, centralEmployeesById,
+        );
     }
 
     return null;
+};
+
+export const getShiftTimeRangeLabel = (shift: ShiftEntry, doctor: Doctor | undefined, workplace: Workplace | undefined | null, workplaceTimeslots: WorkplaceTimeslot[], workTimeModelMap: Map<string, WorkTimeModel>, centralEmployeesById: Map<string, CentralEmployee>): string | null => {
+    const window = getShiftTimeWindow(shift, doctor, workplace, workplaceTimeslots, workTimeModelMap, centralEmployeesById);
+    return window ? `${window.startTime}-${window.endTime}` : null;
 };
 
 export const getLateRotationIndicator = (shift: ShiftEntry, workplace: Workplace | undefined | null, workplaceTimeslots: WorkplaceTimeslot[]): { show: boolean; tooltip: string | null } => {
