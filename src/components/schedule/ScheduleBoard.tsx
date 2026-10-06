@@ -2780,6 +2780,8 @@ export default function ScheduleBoard() {
     springerDoctorById,
     allDisplayDocsByDate,
     workplaceTimeslotsByWorkplaceId,
+    workTimeModelMap,
+    centralEmployeesById,
     rotationWorkplaces,
     rotationAssignments,
     queryClient,

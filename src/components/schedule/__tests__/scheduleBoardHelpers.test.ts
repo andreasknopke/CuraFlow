@@ -9,6 +9,7 @@ import {
   getInitialNameMode,
   getMultiStaffLayout,
   getMultiStaffNameDisplay,
+  getShiftTimeWindow,
   MIN_NAME_FONT_SIZE,
 } from '../scheduleBoardHelpers';
 
@@ -221,6 +222,65 @@ describe('getMultiStaffNameDisplay', () => {
 
   it('keeps the base font size when the cell width is unknown', () => {
     expect(getMultiStaffNameDisplay({ doctor, mode: 'fullName', cellWidth: null, gridFontSize: 14, boxSize: 49, count: 2 }).fontSize).toBe(14);
+  });
+});
+
+describe('getShiftTimeWindow', () => {
+  const noModels = new Map();
+  const noEmployees = new Map();
+  const SLOT = { id: 'ts-1', workplace_id: 'wp-gyn', label: 'Früh', start_time: '08:00:00', end_time: '16:00:00' };
+  const workplace = { id: 'wp-gyn', name: 'Gyn 1', timeslots_enabled: true, work_time_percentage: 100 } as any;
+  // No part-time info → the slot's own window is used as-is (the standard case).
+  const window = (shift: any, slots: any[], wp: any = workplace) =>
+    getShiftTimeWindow(shift, undefined, wp, slots, noModels as any, noEmployees as any);
+
+  it('uses the explicit shift times when present', () => {
+    // An individually adjusted window (e.g. 05:30 instead of the slot's 07:00).
+    const shift = { id: 's1', position: 'Gyn 1', start_time: '05:30', end_time: '12:00' } as any;
+
+    expect(window(shift, [SLOT])).toEqual({ startTime: '05:30', endTime: '12:00' });
+  });
+
+  it('resolves the standard window from the shift timeslot', () => {
+    // The reported case: a standard Dienst stores no start/end on the shift.
+    const shift = { id: 's1', position: 'Gyn 1', timeslot_id: 'ts-1', start_time: null, end_time: null } as any;
+
+    expect(window(shift, [SLOT])).toEqual({ startTime: '08:00', endTime: '16:00' });
+  });
+
+  it('falls back to the workplace default timeslot when the shift has none', () => {
+    const shift = { id: 's1', position: 'Gyn 1', timeslot_id: null, start_time: null, end_time: null } as any;
+
+    expect(window(shift, [SLOT])).toEqual({ startTime: '08:00', endTime: '16:00' });
+  });
+
+  it('does not substitute another slot when the referenced one is missing', () => {
+    const shift = { id: 's1', position: 'Gyn 1', timeslot_id: 'ts-gone', start_time: null, end_time: null } as any;
+
+    expect(window(shift, [SLOT])).toBeNull();
+  });
+
+  it('returns null when there is nothing to resolve', () => {
+    const shift = { id: 's1', position: 'Gyn 1', timeslot_id: null, start_time: null, end_time: null } as any;
+
+    expect(window(shift, [], { id: 'wp-x', timeslots_enabled: false } as any)).toBeNull();
+  });
+
+  it('keeps an overnight slot window intact', () => {
+    const night = { id: 'ts-n', workplace_id: 'wp-gyn', label: 'Nacht', start_time: '23:00:00', end_time: '07:00:00' };
+    const shift = { id: 's1', position: 'Gyn 1', timeslot_id: 'ts-n', start_time: null, end_time: null } as any;
+
+    expect(window(shift, [night])).toEqual({ startTime: '23:00', endTime: '07:00' });
+  });
+
+  it('shortens the window for a part-time employee instead of using the whole slot', () => {
+    const shift = { id: 's1', position: 'Gyn 1', timeslot_id: 'ts-1', start_time: null, end_time: null } as any;
+    const partTimer = makeDoctor('Sandra Müller', 'SM');
+
+    const result = getShiftTimeWindow(shift, partTimer, workplace, [SLOT] as any, noModels as any, noEmployees as any);
+
+    expect(result?.startTime).toBe('08:00');
+    expect(result?.endTime).not.toBe('16:00');
   });
 });
 

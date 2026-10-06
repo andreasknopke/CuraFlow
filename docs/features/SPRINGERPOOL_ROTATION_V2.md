@@ -200,10 +200,17 @@ Zieht der Pool-Planer eine bestehende Schicht aus dem Mandantenplan (z. B.
   anschließend mit „Übernehmen" (oder passt weiter an).
 - Der **Slot bleibt referenziert**, die Zeiten werden zum Override — der
   Stationsbedarf gilt also weiterhin als erfüllt.
+- Die angebotene Zeit ist die **effektive** Arbeitszeit des Mitarbeiters,
+  aufgelöst über `getShiftTimeWindow`:
+  1. explizite `start_time`/`end_time` der Schicht (individuell angepasst),
+  2. sonst das Zeitfenster der Schicht (`timeslot_id`, inkl. Teilzeit-Skalierung),
+  3. sonst das Standard-Zeitfenster des Arbeitsplatzes.
+  Damit kommt der Vorschlag **auch bei Standardzeiten** (z. B. 08:00–16:00),
+  die nicht in der Schicht gespeichert sind.
 - Der Vorschlag erscheint nur, wenn er sich vom aktuell gewählten Zeitfenster
   unterscheidet. Wählt der Planner ein Fenster mit genau diesen Zeiten,
   verschwindet er (nichts zu übertragen).
-- Quelle ist die gezogene Schicht; ohne `start_time`/`end_time` (z. B. Drag aus
+- Quelle ist die gezogene Schicht; ohne auflösbares Zeitfenster (z. B. Drag aus
   der Seitenleiste oder ein Springer-Chip) gibt es keinen Vorschlag.
 - Sichtbar nur mit `allowCustomEditing`.
 
@@ -376,6 +383,7 @@ Lauscht auf `rotation-demand`-Events und invalidiert die Rotations-Queries, soda
 | `src/components/schedule/__component_tests__/RotationAssignmentDialog.test.tsx` | 8 | Verfügbarkeits-Markierung, Zeit-Override speichern/zurücksetzen |
 | `src/components/schedule/__component_tests__/TimeslotSelectionDialog.test.tsx` | 18 | Kompakte Slot-Liste (keine Doppel-Anzeige), Editor nur für die Auswahl, Override speichern/zurücksetzen, Ende über Slot-Ende, Zeit-Transfer |
 | `src/components/schedule/__tests__/rotationTimeDisplay.test.ts` | 12 | Zeit-Rendering und Abweichungserkennung (verkürzt, verschoben, Nacht-Slot, ohne Slot) |
+| `src/components/schedule/__tests__/scheduleBoardHelpers.test.ts` | 45 | u. a. `getShiftTimeWindow`: individuelle Zeit, Standard-Zeitfenster, Arbeitsplatz-Default, Nacht-Slot, Teilzeit-Skalierung |
 | `src/components/schedule/__tests__/RotationDemandDialog.test.jsx` | 6 | Null-Guard, Create/Cancel/Fulfilled-Modi, Notiz-Textarea, Timeslot-Label |
 
 ## Designentscheidungen
