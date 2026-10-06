@@ -182,6 +182,31 @@ Alle Endpunkte unter `/api/rotations`, alle mit `authMiddleware`.
 | PATCH | `/:groupId/assignments/:assignmentId` | write access | Zuweisung aktualisieren (bei Mitarbeiterwechsel: Qualifikations-Vererbung erneut). `start_time`/`end_time` mit `null` entfernt den Override |
 | DELETE | `/:groupId/assignments/:assignmentId` | write access | Zuweisung löschen (öffnet Bedarf wieder) |
 
+### Zeit-Transfer (bestehende Arbeitszeit übernehmen)
+
+Zieht der Pool-Planer eine bestehende Schicht aus dem Mandantenplan (z. B.
+`Gyn 1`, 08:00–15:00) auf eine Pool-Rotation mit Zeitfenstern, erscheint im
+„Zeitfenster wählen"-Dialog ein Vorschlag:
+
+```
+┌──────────────────────────────────────────────────┐
+│ Bestehende Arbeitszeit übernehmen?                │
+│ Der Mitarbeiter ist aktuell für Gyn 1 08:00–15:00 │
+│ eingeplant.        [ 08:00–15:00 übernehmen ]     │
+└──────────────────────────────────────────────────┘
+```
+
+- Ein Klick übernimmt die Zeiten in die Editor-Zeile; der Planner bestätigt
+  anschließend mit „Übernehmen" (oder passt weiter an).
+- Der **Slot bleibt referenziert**, die Zeiten werden zum Override — der
+  Stationsbedarf gilt also weiterhin als erfüllt.
+- Der Vorschlag erscheint nur, wenn er sich vom aktuell gewählten Zeitfenster
+  unterscheidet. Wählt der Planner ein Fenster mit genau diesen Zeiten,
+  verschwindet er (nichts zu übertragen).
+- Quelle ist die gezogene Schicht; ohne `start_time`/`end_time` (z. B. Drag aus
+  der Seitenleiste oder ein Springer-Chip) gibt es keinen Vorschlag.
+- Sichtbar nur mit `allowCustomEditing`.
+
 ### Zeitfenster: anpassbare Slot-Zeiten
 
 Beim Ziehen eines Mitarbeiters auf eine Pool-Rotationszelle öffnet sich der Dialog
@@ -349,7 +374,7 @@ Lauscht auf `rotation-demand`-Events und invalidiert die Rotations-Queries, soda
 | `server/__tests__/timeOfDay.test.js` | 8 | Validierung/Normalisierung von `HH:MM`-Werten für `start_time`/`end_time` |
 | `src/components/schedule/__tests__/poolTimeslotOptions.test.ts` | 6 | Timeslot-Optionen (anpassbar, kein „Individuell"), Grenzen, Nacht-Slots |
 | `src/components/schedule/__component_tests__/RotationAssignmentDialog.test.tsx` | 8 | Verfügbarkeits-Markierung, Zeit-Override speichern/zurücksetzen |
-| `src/components/schedule/__component_tests__/TimeslotSelectionDialog.test.tsx` | 11 | Kompakte Slot-Liste (keine Doppel-Anzeige), Editor nur für die Auswahl, Override speichern/zurücksetzen, Ende über Slot-Ende |
+| `src/components/schedule/__component_tests__/TimeslotSelectionDialog.test.tsx` | 18 | Kompakte Slot-Liste (keine Doppel-Anzeige), Editor nur für die Auswahl, Override speichern/zurücksetzen, Ende über Slot-Ende, Zeit-Transfer |
 | `src/components/schedule/__tests__/rotationTimeDisplay.test.ts` | 12 | Zeit-Rendering und Abweichungserkennung (verkürzt, verschoben, Nacht-Slot, ohne Slot) |
 | `src/components/schedule/__tests__/RotationDemandDialog.test.jsx` | 6 | Null-Guard, Create/Cancel/Fulfilled-Modi, Notiz-Textarea, Timeslot-Label |
 

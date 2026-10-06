@@ -59,9 +59,24 @@ interface TimeslotSelectionDialogProps {
     activeTimeslotId?: string | null;
     initialStartMinutesByOption?: Record<string, number>;
     initialEndMinutesByOption?: Record<string, number>;
+    /**
+     * Window the employee is already scheduled for (e.g. dragged out of their
+     * workplace). Offered as a one-click transfer so the planner does not have
+     * to retype it.
+     */
+    suggestedWindow?: { startTime: string | null; endTime: string | null; label?: string | null } | null;
     /** Receives the bare slot id when applied as-is, else the edited window. */
     onApply: (selection: string | TimeslotSelectionResult) => void;
 }
+
+/** 'HH:MM' / 'HH:MM:SS' → the 'HH:MM' an <input type="time"> expects. */
+const toTimeInputValue = (value: string | null | undefined): string => {
+    if (!value) return '';
+    const match = /^(\d{1,2}:\d{2})/.exec(String(value).trim());
+    if (!match) return '';
+    const [hours, minutes] = match[1].split(':');
+    return `${hours.padStart(2, '0')}:${minutes}`;
+};
 
 const slotStart = (option: TimeslotDialogOption | null): number | null =>
     option ? (option.effectiveStartMinutes ?? option.slotStartMinutes ?? null) : null;
@@ -78,6 +93,7 @@ export default function TimeslotSelectionDialog({
     activeTimeslotId = null,
     initialStartMinutesByOption,
     initialEndMinutesByOption,
+    suggestedWindow = null,
     onApply,
 }: TimeslotSelectionDialogProps) {
     // Seeded once per mount; the parent remounts via `key` for every open, so
@@ -109,6 +125,33 @@ export default function TimeslotSelectionDialog({
             ? `${formatMinutesAsTime(defaultStart)}-${formatMinutesAsTime(defaultEnd)}`
             : null);
 
+    // "Bestehende Arbeitszeit übernehmen?": only useful when the employee really
+    // is scheduled for a different window than the slot currently offers.
+    const suggestedStart = toTimeInputValue(suggestedWindow?.startTime);
+    const suggestedEnd = toTimeInputValue(suggestedWindow?.endTime);
+    const suggestedLabel = suggestedStart && suggestedEnd
+        ? (suggestedWindow?.label
+            ? `${suggestedWindow.label} ${suggestedStart}–${suggestedEnd}`
+            : `${suggestedStart}–${suggestedEnd}`)
+        : null;
+    const currentStartLabel = Number.isFinite(currentStart) ? formatMinutesAsTime(currentStart) : null;
+    const currentEndLabel = Number.isFinite(currentEnd) ? formatMinutesAsTime(currentEnd) : null;
+    const canTransferSuggested = Boolean(
+        allowCustomEditing
+        && selected
+        && suggestedLabel
+        && (suggestedStart !== currentStartLabel || suggestedEnd !== currentEndLabel),
+    );
+
+    const handleTransferSuggested = (): void => {
+        if (!selected || !suggestedLabel) return;
+        const startMinutes = parseTimeToMinutes(suggestedStart);
+        const endMinutes = parseTimeToMinutes(suggestedEnd);
+        if (!Number.isFinite(startMinutes) || !Number.isFinite(endMinutes)) return;
+        setStartByOption((previous) => ({ ...previous, [selected.id]: startMinutes as number }));
+        setEndByOption((previous) => ({ ...previous, [selected.id]: endMinutes as number }));
+    };
+
     const handleRowClick = (option: TimeslotDialogOption): void => {
         // Without custom editing a click is the whole interaction.
         if (!allowCustomEditing) {
@@ -133,9 +176,7 @@ export default function TimeslotSelectionDialog({
         setEndByOption((previous) => ({ ...previous, [selected.id]: parsedEnd as number }));
     };
 
-    const handleApply = (): void => {
-        if (!selected) return;
-
+    const handleApply = (): void => {        if (!selected) return;
         if (!canEditSelected) {
             onApply(selected.id);
             return;
@@ -172,6 +213,31 @@ export default function TimeslotSelectionDialog({
                 </DialogHeader>
 
                 <div className="space-y-3">
+                    {canTransferSuggested && (
+                        <div className="rounded-lg border border-indigo-200 bg-indigo-50/70 px-3 py-2.5">
+                            <div className="flex flex-wrap items-center justify-between gap-2">
+                                <div className="min-w-0">
+                                    <p className="text-sm font-medium text-indigo-900">
+                                        Bestehende Arbeitszeit übernehmen?
+                                    </p>
+                                    <p className="text-xs text-indigo-700/80">
+                                        Der Mitarbeiter ist aktuell für {suggestedLabel} eingeplant.
+                                    </p>
+                                </div>
+                                <Button
+                                    type="button"
+                                    size="sm"
+                                    variant="outline"
+                                    className="shrink-0 border-indigo-300 bg-white text-indigo-800 hover:bg-indigo-100"
+                                    onClick={handleTransferSuggested}
+                                    data-testid="schedule-timeslot-transfer-suggested"
+                                >
+                                    {suggestedStart}–{suggestedEnd} übernehmen
+                                </Button>
+                            </div>
+                        </div>
+                    )}
+
                     <div className="divide-y divide-slate-100 overflow-hidden rounded-lg border border-slate-200">
                         {options.map((option) => {
                             const isSelected = selected?.id === option.id;

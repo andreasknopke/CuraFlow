@@ -17,6 +17,7 @@ interface RenderOptions {
   activeTimeslotId?: string | null;
   initialStartMinutesByOption?: Record<string, number>;
   initialEndMinutesByOption?: Record<string, number>;
+  suggestedWindow?: { startTime: string | null; endTime: string | null; label?: string | null } | null;
 }
 
 function renderDialog({
@@ -25,6 +26,7 @@ function renderDialog({
   activeTimeslotId = null,
   initialStartMinutesByOption,
   initialEndMinutesByOption,
+  suggestedWindow = null,
 }: RenderOptions = {}) {
   const onApply = vi.fn();
   renderWithProviders(
@@ -37,6 +39,7 @@ function renderDialog({
       activeTimeslotId={activeTimeslotId}
       initialStartMinutesByOption={initialStartMinutesByOption}
       initialEndMinutesByOption={initialEndMinutesByOption}
+      suggestedWindow={suggestedWindow}
       onApply={onApply}
     />
   );
@@ -153,6 +156,80 @@ describe('TimeslotSelectionDialog', () => {
     expect(screen.getByTestId('schedule-timeslot-custom-start-ts-frueh')).toHaveValue('08:00');
     expect(screen.getByTestId('schedule-timeslot-custom-end-ts-frueh')).toHaveValue('16:00');
     expect(screen.getByText(/Abweichend von 07:00-15:00/)).toBeInTheDocument();
+  });
+
+  describe('Bestehende Arbeitszeit übernehmen', () => {
+    const SUGGESTED = { startTime: '08:00', endTime: '15:00', label: 'Gyn 1' };
+
+    it('offers the existing window when it differs from the selected slot', () => {
+      renderDialog({ suggestedWindow: SUGGESTED });
+
+      expect(screen.getByText('Bestehende Arbeitszeit übernehmen?')).toBeInTheDocument();
+      expect(screen.getByText(/aktuell für Gyn 1 08:00–15:00 eingeplant/)).toBeInTheDocument();
+      expect(screen.getByTestId('schedule-timeslot-transfer-suggested')).toHaveTextContent('08:00–15:00 übernehmen');
+    });
+
+    it('fills the editor and reports a deviation on apply', async () => {
+      // Slot 1 is "Frühdienst 07:00-15:00"; the employee is on 08:00–15:00.
+      const user = userEvent.setup();
+      const { onApply } = renderDialog({ suggestedWindow: SUGGESTED });
+
+      await user.click(screen.getByTestId('schedule-timeslot-transfer-suggested'));
+
+      expect(screen.getByTestId('schedule-timeslot-custom-start-ts-frueh')).toHaveValue('08:00');
+      expect(screen.getByTestId('schedule-timeslot-custom-end-ts-frueh')).toHaveValue('15:00');
+      expect(screen.getByText(/Abweichend von 07:00-15:00/)).toBeInTheDocument();
+
+      await user.click(screen.getByTestId('schedule-timeslot-apply'));
+
+      // The slot reference survives, so a ward demand still counts as fulfilled.
+      expect(onApply).toHaveBeenLastCalledWith(expect.objectContaining({
+        timeslotId: 'ts-frueh',
+        startTime: '08:00',
+        endTime: '15:00',
+        isCustom: true,
+      }));
+    });
+
+    it('normalises a MySQL time value to the input format', () => {
+      renderDialog({ suggestedWindow: { startTime: '08:00:00', endTime: '15:30:00', label: null } });
+
+      expect(screen.getByTestId('schedule-timeslot-transfer-suggested')).toHaveTextContent('08:00–15:30 übernehmen');
+    });
+
+    it('stays hidden without an existing window', () => {
+      renderDialog();
+
+      expect(screen.queryByText('Bestehende Arbeitszeit übernehmen?')).toBeNull();
+      expect(screen.queryByTestId('schedule-timeslot-transfer-suggested')).toBeNull();
+    });
+
+    it('stays hidden when the existing window equals the selected slot', () => {
+      // Frühdienst is 07:00-15:00 and so is the employee's window.
+      renderDialog({ suggestedWindow: { startTime: '07:00', endTime: '15:00' } });
+
+      expect(screen.queryByText('Bestehende Arbeitszeit übernehmen?')).toBeNull();
+    });
+
+    it('offers the transfer again when another slot is selected', async () => {
+      const user = userEvent.setup();
+      renderDialog({ suggestedWindow: { startTime: '15:00', endTime: '23:00' } });
+
+      // Suggested equals the active Frühdienst? No — it equals Spätdienst, so the
+      // prompt shows for the initially selected slot.
+      expect(screen.getByText('Bestehende Arbeitszeit übernehmen?')).toBeInTheDocument();
+
+      // Picking Spätdienst (the window the employee already has) hides it again.
+      await user.click(screen.getByTestId('schedule-timeslot-option-ts-spaet'));
+
+      expect(screen.queryByText('Bestehende Arbeitszeit übernehmen?')).toBeNull();
+    });
+
+    it('stays hidden when custom editing is disabled', () => {
+      renderDialog({ allowCustomEditing: false, suggestedWindow: SUGGESTED });
+
+      expect(screen.queryByText('Bestehende Arbeitszeit übernehmen?')).toBeNull();
+    });
   });
 
   it('hides the editor and applies on click when custom editing is off', async () => {

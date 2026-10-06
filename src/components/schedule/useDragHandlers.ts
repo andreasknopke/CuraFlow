@@ -236,13 +236,19 @@ export function useDragHandlers(deps: DragHandlersDeps) {
 
         // Resolve doctor from sidebar, available, or shift drag
         let doctorId = null;
+        // The dragged source shift, when the drop came from the tenant grid.
+        // Its window is offered as a transfer in the Zeitfenster dialog.
+        let sourceShift = null;
         if (normalizedDraggableId.startsWith('sidebar-doc-')) {
             doctorId = normalizedDraggableId.replace('sidebar-doc-', '');
         } else if (normalizedDraggableId.startsWith('available-doc-')) {
             doctorId = parseAvailableDoctorId(normalizedDraggableId);
         } else if (normalizedDraggableId.startsWith('shift-')) {
             const shift = currentWeekShifts.find((s: any) => s.id === normalizedDraggableId.replace('shift-', ''));
-            if (shift) doctorId = shift.doctor_id;
+            if (shift) {
+                doctorId = shift.doctor_id;
+                sourceShift = shift;
+            }
         }
 
         if (!doctorId) return;
@@ -429,6 +435,15 @@ export function useDragHandlers(deps: DragHandlersDeps) {
                 allowCustomEditing: true,
                 customEndMinutesByOptionId: {},
                 customStartMinutesByOptionId: {},
+                // Offer the employee's current window (from the dragged shift)
+                // for transfer into the pool workplace.
+                suggestedWindow: sourceShift?.start_time && sourceShift?.end_time
+                    ? {
+                        startTime: String(sourceShift.start_time),
+                        endTime: String(sourceShift.end_time),
+                        label: sourceShift.position || null,
+                    }
+                    : null,
             });
         } else {
             doCreate(null);
