@@ -224,6 +224,8 @@ interface TimeslotSelectionDialogState {
   activeTimeslotId: string | null;
   /** Slot currently selected in the dialog's editor (null → first option). */
   selectedTimeslotId?: string | null;
+  /** Window the dragged employee is already scheduled for (transfer offer). */
+  suggestedWindow?: { startTime: string | null; endTime: string | null; label?: string | null } | null;
 }
 
 interface BlockContextMenuState {
@@ -4747,6 +4749,7 @@ export default function ScheduleBoard() {
           activeTimeslotId={timeslotSelectionDialog.activeTimeslotId}
           initialStartMinutesByOption={timeslotSelectionDialog.customStartMinutesByOptionId}
           initialEndMinutesByOption={timeslotSelectionDialog.customEndMinutesByOptionId}
+          suggestedWindow={timeslotSelectionDialog.suggestedWindow ?? null}
           onApply={handleTimeslotDialogApply}
       />
 
