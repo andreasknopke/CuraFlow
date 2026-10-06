@@ -478,6 +478,111 @@ describe('ScheduleBoard rendering (Pre-PR 3.0B)', () => {
     expect(document.body.textContent).not.toContain('Springerpool');
   });
 
+  // ---- 3c. Rotation chip flags a window that deviates from its slot ----
+
+  const FOCUS_DATE_PLUS_1 = '2026-07-07';
+
+  function rotationHandlerWith(assignments: any[]) {
+    return createRouteHandler('get', '*/api/rotations/visible-rotations', () =>
+      Response.json({
+        workplaces: [
+          {
+            id: 'rw-gyn1',
+            name: 'Gyn 1',
+            group_id: 5,
+            ward_tenant_id: 'tenant-1',
+            timeslots_enabled: true,
+            timeslots: [{ id: 'ts-frueh', label: 'Frühdienst', start_time: '07:00:00', end_time: '14:00:00' }],
+            canWrite: true,
+            canDemand: false,
+          },
+        ],
+        assignments,
+        demands: [],
+        tenantId: 'tenant-1',
+        groupIds: [5],
+      })
+    );
+  }
+
+  it('highlights a rotation time that deviates from its slot', async () => {
+    renderBoard({
+      extraGetHandlers: [
+        rotationHandlerWith([
+          {
+            id: 'a-dev', rotation_workplace_id: 'rw-gyn1', group_id: 5, date: FOCUS_DATE,
+            employee_id: 'doc-1', employee_name: 'Dr. Anna Adler',
+            timeslot_id: 'ts-frueh', start_time: '08:00:00', end_time: '12:00:00',
+          },
+        ]),
+      ],
+    });
+
+    expect(await screen.findByTestId('schedule-toolbar')).toBeInTheDocument();
+
+    // 8–12 instead of 7–14 → flagged, with the standard time in the tooltip.
+    const deviating = await screen.findByText('8–12');
+    expect(deviating.className).toContain('text-red-600');
+    expect(deviating).toHaveAttribute('title', 'Abweichung von 7–14');
+  });
+
+  it('does not highlight a rotation time that matches its slot', async () => {
+    renderBoard({
+      extraGetHandlers: [
+        rotationHandlerWith([
+          {
+            id: 'a-std', rotation_workplace_id: 'rw-gyn1', group_id: 5, date: FOCUS_DATE,
+            employee_id: 'doc-1', employee_name: 'Dr. Anna Adler',
+            timeslot_id: 'ts-frueh', start_time: null, end_time: null,
+          },
+        ]),
+      ],
+    });
+
+    expect(await screen.findByTestId('schedule-toolbar')).toBeInTheDocument();
+
+    const standard = await screen.findByText('7–14');
+    expect(standard.className).not.toContain('text-red-600');
+    expect(standard).not.toHaveAttribute('title');
+  });
+
+  it('highlights the deviation on a shared cell too', async () => {
+    renderBoard({
+      extraGetHandlers: [
+        rotationHandlerWith([
+          {
+            id: 'a-dev', rotation_workplace_id: 'rw-gyn1', group_id: 5, date: FOCUS_DATE_PLUS_1,
+            employee_id: 'doc-1', employee_name: 'Dr. Anna Adler',
+            timeslot_id: 'ts-frueh', start_time: '08:00:00', end_time: '15:00:00',
+          },
+          {
+            id: 'a-std', rotation_workplace_id: 'rw-gyn1', group_id: 5, date: FOCUS_DATE_PLUS_1,
+            employee_id: 'doc-2', employee_name: 'Dr. Ben Braun',
+            timeslot_id: 'ts-frueh', start_time: null, end_time: null,
+          },
+        ]),
+      ],
+    });
+
+    expect(await screen.findByTestId('schedule-toolbar')).toBeInTheDocument();
+
+    // Two assignments on one cell use the compact chip layout.
+    const deviating = await screen.findByText('8–15');
+    expect(deviating.className).toContain('text-red-600');
+    expect(deviating).toHaveAttribute('title', 'Abweichung von 7–14');
+
+    // Only the deviating window is flagged — the sibling keeps its time plain.
+    // Walk up from the found node: the board renders into its own container.
+    let root: HTMLElement = deviating;
+    while (root.parentElement) root = root.parentElement;
+    const flaggedTimes = new Set(
+      Array.from(root.querySelectorAll('span'))
+        .filter((span) => /text-red-(600|700)/.test(span.className))
+        .map((span) => span.textContent),
+    );
+    expect([...flaggedTimes]).toEqual(['8–15']);
+  });
+
   // ---- 4. Switch to month view ----
 
   it('switches to month view and shows month label', async () => {
