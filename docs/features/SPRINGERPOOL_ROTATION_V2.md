@@ -198,6 +198,16 @@ Fenster hat genau eine Editor-Zeile, in der Start und Ende angepasst werden:
     Abweichend von 07:00–15:00 – der Bedarf gilt weiterhin als erfüllt.
 ```
 
+Die Stationszeile fasst das zusammen:
+
+```
+Frühdienst      SP4         ← Standard: Zeit nur in der Zeilenbeschriftung
+(7–14)
+
+Frühdienst      SP4  8–12   ← Abweichler: Zeit rot am Chip
+(7–14)
+```
+
 Der Planner kann die Zeiten für **diesen einen** Mitarbeiter anpassen, z. B.
 `07:00–15:00 → 08:00–16:30`, wenn der Springer später kommt. Ein einziger
 Button „Übernehmen" wendet den Slot unverändert an oder übernimmt die Anpassung.
@@ -213,12 +223,12 @@ Button „Übernehmen" wendet den Slot unverändert an oder übernimmt die Anpas
 - Chips zeigen den abweichenden Zeitraum **rot fett** (mit Tooltip „Abweichung
   von 7–14"), damit die Abweichung im Wochenplan sofort auffällt. Bei
   Einzel- und Mehrfachbelegung identisch.
-- **Stations-Ansicht**: Jeder Chip zeigt das **Kürzel** und die Zeit (rot bei
-  Abweichung). Das Kürzel kommt aus `Doctor.initials` des Pool-Mandanten
-  (`visible-rotations` liefert es als `employee_initials` mit) und fällt auf die
-  lokalen Initialen bzw. den Namen zurück. Der vollständige Name steht im
-  Tooltip. Die Zeit wird nie abgeschnitten — bei knappem Platz kürzt sich das
-  Kürzel.
+- **Stations-Ansicht**: Die Standardzeit steht **einmal pro Zeile** unter dem
+  Dienstnamen (`Frühdienst` / `(7–14)`); nur abweichende Chips zeigen zusätzlich
+  ihre Zeit rot dahinter. Das spart Platz, weil die Zeit nicht mehr auf jedem
+  Chip wiederholt wird. Der Chip selbst zeigt das **Kürzel** (aus
+  `Doctor.initials` des Pool-Mandanten, geliefert als `employee_initials`); der
+  vollständige Name steht im Tooltip.
 - **Namensauflösung**: Die Employee-ID einer Pool-Zuweisung ist eine
   `Doctor.id` des **Pool-Mandanten**, die ein Stations-Mandant nicht kennt.
   `visible-rotations` löst solche Namen deshalb serverseitig über die
