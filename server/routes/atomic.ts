@@ -6,6 +6,7 @@ import { authMiddleware } from './auth.js';
 import { requirePermission, checkAdminPermission } from '../utils/permissions.js';
 import { writeAuditLog, enrichAuditDetails } from '../utils/auditLog.js';
 import { broadcastPlanUpdate, buildRealtimeScope, isPlanSyncEntity } from '../utils/realtime.js';
+import { notifyDashboardChange } from '../utils/webPush.js';
 import { db } from '../index.js';
 import {
   deleteCentralAbsenceById,
@@ -305,6 +306,7 @@ router.post('/', async (req: Request, res: Response, next: NextFunction): Promis
       }
 
       const result = await updateRecord(entity as string, id as string, data as Record<string, unknown>);
+      if (entity === 'ShiftEntry') notifyDashboardChange(db, curaReq.dbToken, result, current);
       if (isPlanSyncEntity(entity as string)) {
         broadcastPlanUpdate({
           scope: realtimeScope,
@@ -369,6 +371,7 @@ router.post('/', async (req: Request, res: Response, next: NextFunction): Promis
       }
 
       const result = await createRecord(entity as string, data as Record<string, unknown>);
+      if (entity === 'ShiftEntry') notifyDashboardChange(db, curaReq.dbToken, result);
       if (isPlanSyncEntity(entity as string)) {
         broadcastPlanUpdate({
           scope: realtimeScope,

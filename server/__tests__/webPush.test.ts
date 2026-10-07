@@ -5,7 +5,7 @@ vi.mock('web-push', () => ({
   default: { setVapidDetails: vi.fn(), sendNotification: (...args: unknown[]) => sendNotification(...args) },
 }));
 
-import { collectDoctorIds, notifyShiftChange, sendDashboardPush } from '../utils/webPush.js';
+import { collectDoctorIds, notifyDashboardChange, sendDashboardPush } from '../utils/webPush.js';
 
 const subscriptionRow = { id: 's1', user_id: 'u1', endpoint: 'https://push.example/1', p256dh: 'k', auth: 'a' };
 
@@ -66,9 +66,9 @@ describe('push delivery', () => {
 
   it('does not touch the database when push is unconfigured or no doctor is affected', () => {
     const pool = makePool([]);
-    notifyShiftChange(pool, 'token', { position: 'X' });
+    notifyDashboardChange(pool, 'token', { position: 'X' });
     vi.stubEnv('VAPID_PRIVATE_KEY', '');
-    notifyShiftChange(pool, 'token', { doctor_id: 'd1' });
+    notifyDashboardChange(pool, 'token', { doctor_id: 'd1' });
 
     expect((pool as unknown as { execute: ReturnType<typeof vi.fn> }).execute).not.toHaveBeenCalled();
   });
@@ -77,7 +77,7 @@ describe('push delivery', () => {
     const pool = makePool([[{ id: 'tenant-1' }], [{ id: 'u1' }], [subscriptionRow]]);
     sendNotification.mockResolvedValue({});
 
-    notifyShiftChange(pool, 'token', { doctor_id: 'd1' });
+    notifyDashboardChange(pool, 'token', { doctor_id: 'd1' });
     await vi.waitFor(() => expect(sendNotification).toHaveBeenCalledTimes(1));
   });
 });

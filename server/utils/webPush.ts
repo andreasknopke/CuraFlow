@@ -37,7 +37,7 @@ export function collectDoctorIds(...records: unknown[]): string[] {
 }
 
 /** Fire-and-forget: a push failure must never fail the schedule write. */
-export function notifyShiftChange(
+export function notifyDashboardChange(
   masterDb: Pool,
   dbToken: string | undefined,
   ...records: unknown[]
