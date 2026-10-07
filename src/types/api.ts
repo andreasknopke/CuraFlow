@@ -25,6 +25,19 @@ export interface MutationResponse {
   id?: string;
 }
 
+/** Web push configuration for the current user and tenant */
+export interface PushConfig {
+  enabled: boolean;
+  publicKey: string | null;
+  linkedToStaff: boolean;
+}
+
+/** Subscription body accepted by POST /api/push/subscriptions (no extra fields allowed) */
+export interface PushSubscriptionPayload {
+  endpoint: string;
+  keys: { p256dh: string; auth: string };
+}
+
 /** Health check response */
 export interface HealthResponse {
   status: 'ok';

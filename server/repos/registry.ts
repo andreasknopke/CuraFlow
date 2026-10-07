@@ -30,6 +30,7 @@ import { getValidColumns } from '../utils/schema.js';
 import { writeAuditLog, enrichAuditDetails } from '../utils/auditLog.js';
 import { insertRow, updateRow, deleteRow, selectRow, filterRows, bulkInsert } from '../utils/queryHelpers.js';
 import { fromSqlRow } from '../utils/sqlMarshal.js';
+import { notifyShiftChange } from '../utils/webPush.js';
 
 type SqlRow = Record<string, unknown>;
 
@@ -285,12 +286,14 @@ export async function dispatchEntityAction(ctx: EntityContext): Promise<unknown>
         actor: ctx.actor,
       });
     }
+    if (ctx.tableName === 'ShiftEntry') notifyShiftChange(ctx.masterDb, ctx.dbToken, result);
     if (descriptor?.afterCreate) await descriptor.afterCreate(ctx, result);
     return result;
   }
 
   if (ctx.action === 'update') {
     const result = await impl(ctx);
+    if (ctx.tableName === 'ShiftEntry') notifyShiftChange(ctx.masterDb, ctx.dbToken, result, ctx.data);
     if (descriptor?.afterUpdate) await descriptor.afterUpdate(ctx, result);
     if (isPlanSyncEntity(ctx.tableName)) {
       broadcastPlanUpdate({
@@ -334,6 +337,7 @@ export async function dispatchEntityAction(ctx: EntityContext): Promise<unknown>
         actorId,
       });
     }
+    if (ctx.tableName === 'ShiftEntry') notifyShiftChange(ctx.masterDb, ctx.dbToken, deletedRecord);
     if (isPlanSyncEntity(ctx.tableName)) {
       broadcastPlanUpdate({
         scope: ctx.scope,
@@ -351,6 +355,7 @@ export async function dispatchEntityAction(ctx: EntityContext): Promise<unknown>
     // Broadcast only for a non-empty batch: the old route returned `[]` early
     // (before the broadcast) for empty input and for a ShiftEntry batch that
     // the sentinel filtered down to nothing.
+    if (ctx.tableName === 'ShiftEntry' && Array.isArray(result)) notifyShiftChange(ctx.masterDb, ctx.dbToken, result);
     if (Array.isArray(result) && result.length > 0 && isPlanSyncEntity(ctx.tableName)) {
       broadcastPlanUpdate({
         scope: ctx.scope,

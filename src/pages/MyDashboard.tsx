@@ -13,6 +13,7 @@ import EmployeeSelect from '@/components/staff/EmployeeSelect';
 import { LayoutDashboard, CalendarDays, User, Clock, AlertCircle, CheckCircle2, XCircle, Loader2, Check, X, ClipboardList, Mail, Trash2, ChevronDown } from "lucide-react";
 import CertificateExpiryWidget from '@/components/dashboard/CertificateExpiryWidget';
 import { Switch } from "@/components/ui/switch";
+import PushNotificationToggle from "@/components/push/PushNotificationToggle";
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { useToast } from "@/components/ui/use-toast";
 import { getWishStartDate, getWishEndDate, hasWishRange } from '@/utils/wishRange';
@@ -952,6 +953,8 @@ export default function MyDashboardPage() {
                             />
                         </div>
                     )}
+
+                    <PushNotificationToggle />
 
                     {isAdmin && (
                         <div className="flex items-center gap-2 bg-white p-2 rounded-lg border shadow-sm">

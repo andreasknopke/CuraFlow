@@ -29,6 +29,8 @@ import type {
   ColorSetting,
   CustomHoliday,
   AppUser,
+  PushConfig,
+  PushSubscriptionPayload,
 } from '@/types';
 
 // ─── Types ───────────────────────────────────────────────────────────────────
@@ -1527,6 +1529,26 @@ class APIClient {
     return this.request('/api/staff/shift-notification', {
       method: 'POST',
       body: JSON.stringify(shiftData),
+    });
+  }
+
+  // ==================== Push notifications ====================
+
+  async getPushConfig(): Promise<PushConfig> {
+    return this.request('/api/push/config') as Promise<PushConfig>;
+  }
+
+  async savePushSubscription(subscription: PushSubscriptionPayload): Promise<unknown> {
+    return this.request('/api/push/subscriptions', {
+      method: 'POST',
+      body: JSON.stringify(subscription),
+    });
+  }
+
+  async removePushSubscription(endpoint: string): Promise<unknown> {
+    return this.request('/api/push/subscriptions', {
+      method: 'DELETE',
+      body: JSON.stringify({ endpoint }),
     });
   }
 
