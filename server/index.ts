@@ -36,6 +36,7 @@ import vacationRouter from './routes/vacation.js';
 import absenceRequestsRouter from './routes/absenceRequests.js';
 import tisowareRouter from './routes/tisoware.js';
 import masterDbDumpRouter from './routes/masterDbDump.js';
+import pushNotificationsRouter from './routes/pushNotifications.js';
 import { checkAndSendWishReminders } from './utils/wishReminder.js';
 import { startTisowareCron } from './utils/tisowareCron.js';
 import { ensureTenantBaseTables } from './scripts/seed-runtime-shared.js';
@@ -281,6 +282,8 @@ if (fs.existsSync(distPath)) {
     setHeaders: (res, filePath) => {
       if (filePath.includes('/assets/')) {
         res.setHeader('Cache-Control', 'public, max-age=31536000, immutable');
+      } else if (filePath.endsWith('/sw.js')) {
+        res.setHeader('Cache-Control', 'no-cache');
       }
     }
   }));
@@ -694,6 +697,7 @@ function wishAckHtml(title: string, message: string, success: boolean): string {
 // API Routes
 app.use('/api/auth/login', authLimiter); // Apply stricter limit to login
 app.use('/api/auth', authRouter);
+app.use('/api/push', pushNotificationsRouter);
 app.use('/api/db', dbProxyRouter);
 app.use('/api/schedule', scheduleRouter);
 app.use('/api/holidays', holidaysRouter);

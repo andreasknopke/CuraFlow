@@ -1,0 +1,83 @@
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+
+const sendNotification = vi.fn();
+vi.mock('web-push', () => ({
+  default: { setVapidDetails: vi.fn(), sendNotification: (...args: unknown[]) => sendNotification(...args) },
+}));
+
+import { collectDoctorIds, notifyShiftChange, sendDashboardPush } from '../utils/webPush.js';
+
+const subscriptionRow = { id: 's1', user_id: 'u1', endpoint: 'https://push.example/1', p256dh: 'k', auth: 'a' };
+
+function makePool(responses: unknown[][]) {
+  const execute = vi.fn();
+  for (const rows of responses) execute.mockResolvedValueOnce([rows]);
+  return { execute } as never;
+}
+
+describe('collectDoctorIds', () => {
+  it('collects doctor ids from records and arrays, skipping empty values', () => {
+    expect(collectDoctorIds({ doctor_id: 'd1' }, [{ doctor_id: 'd2' }, { doctor_id: '' }, null], undefined))
+      .toEqual(['d1', 'd2']);
+  });
+});
+
+describe('push delivery', () => {
+  beforeEach(() => {
+    sendNotification.mockReset();
+    vi.stubEnv('VAPID_PUBLIC_KEY', 'pub');
+    vi.stubEnv('VAPID_PRIVATE_KEY', 'priv');
+    vi.stubEnv('VAPID_SUBJECT', 'mailto:admin@example.org');
+  });
+
+  afterEach(() => {
+    vi.unstubAllEnvs();
+  });
+
+  it('sends a neutral payload without any shift details', async () => {
+    const pool = makePool([[{ id: 'u1' }], [subscriptionRow]]);
+    sendNotification.mockResolvedValue({});
+
+    await sendDashboardPush(pool, 'tenant-1', ['d1']);
+
+    expect(sendNotification).toHaveBeenCalledTimes(1);
+    expect(sendNotification.mock.calls[0][1]).toBe(JSON.stringify({ type: 'dashboard-update' }));
+  });
+
+  it('removes subscriptions the push service reports as gone', async () => {
+    const pool = makePool([[{ id: 'u1' }], [subscriptionRow], []]);
+    sendNotification.mockRejectedValue(Object.assign(new Error('gone'), { statusCode: 410 }));
+
+    await sendDashboardPush(pool, 'tenant-1', ['d1']);
+
+    const execute = (pool as unknown as { execute: ReturnType<typeof vi.fn> }).execute;
+    expect(execute).toHaveBeenLastCalledWith('DELETE FROM WebPushSubscription WHERE id = ?', ['s1']);
+  });
+
+  it('does nothing when VAPID keys are not configured', async () => {
+    vi.stubEnv('VAPID_PRIVATE_KEY', '');
+    const pool = makePool([]);
+
+    await sendDashboardPush(pool, 'tenant-1', ['d1']);
+
+    expect(sendNotification).not.toHaveBeenCalled();
+    expect((pool as unknown as { execute: ReturnType<typeof vi.fn> }).execute).not.toHaveBeenCalled();
+  });
+
+  it('does not touch the database when push is unconfigured or no doctor is affected', () => {
+    const pool = makePool([]);
+    notifyShiftChange(pool, 'token', { position: 'X' });
+    vi.stubEnv('VAPID_PRIVATE_KEY', '');
+    notifyShiftChange(pool, 'token', { doctor_id: 'd1' });
+
+    expect((pool as unknown as { execute: ReturnType<typeof vi.fn> }).execute).not.toHaveBeenCalled();
+  });
+
+  it('resolves the tenant and pushes for the affected doctor', async () => {
+    const pool = makePool([[{ id: 'tenant-1' }], [{ id: 'u1' }], [subscriptionRow]]);
+    sendNotification.mockResolvedValue({});
+
+    notifyShiftChange(pool, 'token', { doctor_id: 'd1' });
+    await vi.waitFor(() => expect(sendNotification).toHaveBeenCalledTimes(1));
+  });
+});

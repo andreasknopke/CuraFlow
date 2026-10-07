@@ -36,6 +36,16 @@ function createMockDbPool() {
 }
 
 describe('runMasterMigrations', () => {
+  it('creates the tenant-scoped web push subscription table', async () => {
+    const dbPool = createMockDbPool();
+
+    await runMasterMigrations(dbPool);
+
+    const migration = dbPool.calls.find(({ sql }) => sql.includes('CREATE TABLE IF NOT EXISTS WebPushSubscription'));
+    expect(migration?.sql).toContain('UNIQUE KEY uq_web_push_endpoint_tenant (endpoint_hash, tenant_id)');
+    expect(migration?.sql).toContain('INDEX idx_web_push_user_tenant (user_id, tenant_id)');
+  });
+
   it('checks app_users.wish_default_position before altering the app_users table', async () => {
     const dbPool = createMockDbPool();
 
