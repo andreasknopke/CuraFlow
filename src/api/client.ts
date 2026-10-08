@@ -31,6 +31,8 @@ import type {
   AppUser,
   PushConfig,
   PushSubscriptionPayload,
+  PushStatusInfo,
+  PushTestResult,
 } from '@/types';
 
 // ─── Types ───────────────────────────────────────────────────────────────────
@@ -1550,6 +1552,14 @@ class APIClient {
       method: 'DELETE',
       body: JSON.stringify({ endpoint }),
     });
+  }
+
+  async getPushStatus(): Promise<PushStatusInfo> {
+    return this.request('/api/push/status') as Promise<PushStatusInfo>;
+  }
+
+  async sendTestPush(): Promise<PushTestResult> {
+    return this.request('/api/push/test', { method: 'POST' }) as Promise<PushTestResult>;
   }
 
   // ==================== Voice (unused / planned) ====================

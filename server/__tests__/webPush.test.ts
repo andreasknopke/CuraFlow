@@ -5,7 +5,7 @@ vi.mock('web-push', () => ({
   default: { setVapidDetails: vi.fn(), sendNotification: (...args: unknown[]) => sendNotification(...args) },
 }));
 
-import { collectDoctorIds, notifyDashboardChange, sendDashboardPush } from '../utils/webPush.js';
+import { collectDoctorIds, notifyDashboardChange, sendDashboardPush, sendPushToUser } from '../utils/webPush.js';
 
 const subscriptionRow = { id: 's1', user_id: 'u1', endpoint: 'https://push.example/1', p256dh: 'k', auth: 'a' };
 
@@ -54,6 +54,24 @@ describe('push delivery', () => {
     expect(execute).toHaveBeenLastCalledWith('DELETE FROM WebPushSubscription WHERE id = ?', ['s1']);
   });
 
+  it('reports the delivery counts to the caller', async () => {
+    const pool = makePool([[{ id: 'u1' }], [subscriptionRow], []]);
+    sendNotification.mockRejectedValue(Object.assign(new Error('gone'), { statusCode: 410 }));
+
+    await expect(sendDashboardPush(pool, 'tenant-1', ['d1'])).resolves.toEqual({
+      subscriptions: 1, delivered: 0, removed: 1, failed: 0,
+    });
+  });
+
+  it('counts a failing delivery without throwing', async () => {
+    const pool = makePool([[{ id: 'u1' }], [subscriptionRow]]);
+    sendNotification.mockRejectedValue(Object.assign(new Error('unauthorized'), { statusCode: 403 }));
+
+    await expect(sendDashboardPush(pool, 'tenant-1', ['d1'])).resolves.toEqual({
+      subscriptions: 1, delivered: 0, removed: 0, failed: 1,
+    });
+  });
+
   it('does nothing when VAPID keys are not configured', async () => {
     vi.stubEnv('VAPID_PRIVATE_KEY', '');
     const pool = makePool([]);
@@ -79,5 +97,32 @@ describe('push delivery', () => {
 
     notifyDashboardChange(pool, 'token', { doctor_id: 'd1' });
     await vi.waitFor(() => expect(sendNotification).toHaveBeenCalledTimes(1));
+  });
+
+  it('pushes to every subscription of an account and reports the counts', async () => {
+    const pool = makePool([[subscriptionRow]]);
+    sendNotification.mockResolvedValue({});
+
+    await expect(sendPushToUser(pool, 'tenant-1', 'u1')).resolves.toEqual({
+      subscriptions: 1, delivered: 1, removed: 0, failed: 0,
+    });
+    expect(sendNotification).toHaveBeenCalledTimes(1);
+  });
+
+  it('reports an empty result when the account has no subscription', async () => {
+    const pool = makePool([[]]);
+
+    await expect(sendPushToUser(pool, 'tenant-1', 'u1')).resolves.toEqual({
+      subscriptions: 0, delivered: 0, removed: 0, failed: 0,
+    });
+    expect(sendNotification).not.toHaveBeenCalled();
+  });
+
+  it('does not query the database when the tenant is unknown', async () => {
+    const pool = makePool([]);
+
+    await sendPushToUser(pool, null, 'u1');
+
+    expect((pool as unknown as { execute: ReturnType<typeof vi.fn> }).execute).not.toHaveBeenCalled();
   });
 });

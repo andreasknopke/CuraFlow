@@ -294,6 +294,50 @@ Content-Type: application/json
 
 ---
 
+## Push-Benachrichtigungen (`/api/push`)
+
+Web-Push bei Änderungen im Dashboard (Dienste, Wunsch-Entscheidungen). Erfordert
+`VAPID_PUBLIC_KEY`, `VAPID_PRIVATE_KEY` und `VAPID_SUBJECT` (mailto:- oder
+https:-URL) als Umgebungsvariablen; ohne sie antwortet `POST /subscriptions` mit
+HTTP 503. Die Schlüssel müssen über Neustarts und Replikate hinweg stabil
+bleiben, sonst werden bestehende Abonnements ungültig.
+
+| Methode | Endpunkt | Beschreibung |
+|---|---|---|
+| GET | `/api/push/config` | Public Key, Server-Konfiguration, Mitarbeiter-Verknüpfung |
+| GET | `/api/push/status` | Diagnose: Konfiguration, Verknüpfung, Anzahl gespeicherter Abonnements |
+| POST | `/api/push/subscriptions` | Gerät registrieren |
+| DELETE | `/api/push/subscriptions` | Gerät abmelden |
+| POST | `/api/push/test` | Test-Benachrichtigung an alle Geräte des eigenen Kontos |
+
+Alle Endpunkte benötigen JWT und `X-DB-Token`; Abonnements werden pro Mandant
+gespeichert. Ein Abonnement ist an ein Gerät bzw. Browserprofil gebunden und
+wird nicht über Browser-Konten synchronisiert — jedes Gerät registriert sich
+einzeln.
+
+```json
+POST /api/push/subscriptions
+{ "endpoint": "https://fcm.googleapis.com/...", "keys": { "p256dh": "...", "auth": "..." } }
+```
+
+Antwort `201 Created`: `{ "enabled": true }`
+
+```json
+GET /api/push/status
+{ "enabled": true, "linkedToStaff": true, "subscriptions": 1 }
+```
+
+`enabled: false` = fehlende VAPID-Konfiguration auf dem Server,
+`linkedToStaff: false` = Konto ohne Mitarbeiterprofil, `subscriptions: 0` = kein
+registriertes Gerät. `POST /api/push/test` liefert die Zustellzähler
+(`subscriptions`, `delivered`, `removed`, `failed`) und antwortet mit HTTP 404,
+wenn kein Abonnement gespeichert ist.
+
+Der Push-Payload enthält bewusst keine Plandaten (nur `{ "type": "dashboard-update" }`),
+damit die Meldung auf dem Sperrbildschirm unkritisch ist.
+
+---
+
 ## Fehler-Antworten
 
 Alle Fehler folgen dem Schema:
@@ -320,4 +364,5 @@ Alle Fehler folgen dem Schema:
 
 - **Standard:** 100 Requests / 15 Minuten pro IP
 - **Login-Endpunkt:** 10 Versuche / 15 Minuten pro IP
+- **Test-Push (`POST /api/push/test`):** 10 Zustellungen / 15 Minuten pro IP
 - Bei Überschreitung: HTTP 429 mit `Retry-After` Header

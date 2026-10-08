@@ -5,6 +5,7 @@ const api = vi.hoisted(() => ({
   getPushConfig: vi.fn(),
   savePushSubscription: vi.fn(),
   removePushSubscription: vi.fn(),
+  sendTestPush: vi.fn(),
 }));
 vi.mock('@/api/client', () => ({ api }));
 
@@ -118,5 +119,18 @@ describe('usePushNotifications', () => {
     expect(api.removePushSubscription).toHaveBeenCalledWith('https://push.example/abc');
     expect(subscription.unsubscribe).toHaveBeenCalled();
     expect(result.current.status).toBe('off');
+  });
+
+  it('forwards a test push and returns the delivery counts', async () => {
+    stubBrowser('granted');
+    pushManager.getSubscription.mockResolvedValue(subscription);
+    api.sendTestPush.mockResolvedValue({ subscriptions: 2, delivered: 1, removed: 1, failed: 0 });
+    const { result } = renderHook(() => usePushNotifications());
+    await waitFor(() => { expect(result.current.status).toBe('on'); });
+
+    await expect(result.current.sendTest()).resolves.toEqual({
+      subscriptions: 2, delivered: 1, removed: 1, failed: 0,
+    });
+    expect(api.sendTestPush).toHaveBeenCalledTimes(1);
   });
 });

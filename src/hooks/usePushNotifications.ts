@@ -9,6 +9,7 @@
 
 import * as React from 'react';
 import { api } from '@/api/client';
+import type { PushTestResult } from '@/types';
 
 export type PushStatus =
   | 'loading'
@@ -64,6 +65,7 @@ export interface UsePushNotifications {
   isBusy: boolean;
   enable: () => Promise<void>;
   disable: () => Promise<void>;
+  sendTest: () => Promise<PushTestResult>;
 }
 
 export function usePushNotifications(): UsePushNotifications {
@@ -120,5 +122,14 @@ export function usePushNotifications(): UsePushNotifications {
     }
   }, []);
 
-  return { status, isBusy, enable, disable };
+  const sendTest = React.useCallback(async (): Promise<PushTestResult> => {
+    setIsBusy(true);
+    try {
+      return await api.sendTestPush();
+    } finally {
+      setIsBusy(false);
+    }
+  }, []);
+
+  return { status, isBusy, enable, disable, sendTest };
 }

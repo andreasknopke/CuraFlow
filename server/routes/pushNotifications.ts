@@ -5,11 +5,12 @@ import { db } from '../index.js';
 import { resolveTenantAccess } from '../utils/tenantAccess.js';
 import {
   PushSubscriptionConflictError,
+  countPushSubscriptions,
   pushSubscriptionSchema,
   removePushSubscription,
   savePushSubscription,
 } from '../utils/pushSubscriptions.js';
-import { getVapidPublicKey, isWebPushConfigured } from '../utils/webPush.js';
+import { getVapidPublicKey, isWebPushConfigured, sendPushToUser } from '../utils/webPush.js';
 import { authMiddleware } from './auth.js';
 
 interface PushRequest extends Request {
@@ -31,24 +32,91 @@ async function resolvePushContext(req: PushRequest): Promise<{ userId: string; t
   return { userId, tenantId: access.tenantId };
 }
 
+interface PushAccount {
+  userId: string;
+  tenantId: string;
+  doctorId: string | null;
+}
+
+/** Tenant context plus the staff link — push needs both, so every route resolves them the same way. */
+async function loadPushAccount(req: PushRequest): Promise<PushAccount | null> {
+  const context = await resolvePushContext(req);
+  if (!context) return null;
+
+  const [users] = await db.execute(
+    'SELECT doctor_id FROM app_users WHERE id = ? AND is_active = 1 LIMIT 1',
+    [context.userId],
+  ) as [Array<{ doctor_id: string | null }>, unknown];
+
+  return { ...context, doctorId: users[0]?.doctor_id ?? null };
+}
+
 router.get('/config', async (req: Request, res: Response, next: NextFunction): Promise<void> => {
   try {
-    const context = await resolvePushContext(req as PushRequest);
-    if (!context) {
+    const account = await loadPushAccount(req as PushRequest);
+    if (!account) {
       res.status(403).json({ error: 'Kein Zugriff auf den ausgewählten Mandanten' });
       return;
     }
 
-    const [users] = await db.execute(
-      'SELECT doctor_id FROM app_users WHERE id = ? AND is_active = 1 LIMIT 1',
-      [context.userId],
-    ) as [Array<{ doctor_id: string | null }>, unknown];
-
     res.json({
       enabled: isWebPushConfigured(),
       publicKey: getVapidPublicKey(),
-      linkedToStaff: Boolean(users[0]?.doctor_id),
+      linkedToStaff: Boolean(account.doctorId),
     });
+  } catch (error) {
+    next(error);
+  }
+});
+
+/**
+ * Diagnose the push setup: tells a missing server configuration, a missing
+ * staff link and a device that never registered apart — otherwise all three
+ * look identical from the client.
+ */
+router.get('/status', async (req: Request, res: Response, next: NextFunction): Promise<void> => {
+  try {
+    const account = await loadPushAccount(req as PushRequest);
+    if (!account) {
+      res.status(403).json({ error: 'Kein Zugriff auf den ausgewählten Mandanten' });
+      return;
+    }
+
+    res.json({
+      enabled: isWebPushConfigured(),
+      linkedToStaff: Boolean(account.doctorId),
+      subscriptions: await countPushSubscriptions(db, account.userId, account.tenantId),
+    });
+  } catch (error) {
+    next(error);
+  }
+});
+
+/** Send one push to every device of the signed-in account, to verify delivery end to end. */
+router.post('/test', async (req: Request, res: Response, next: NextFunction): Promise<void> => {
+  try {
+    if (!isWebPushConfigured()) {
+      res.status(503).json({ error: 'Push-Mitteilungen sind auf dem Server nicht konfiguriert' });
+      return;
+    }
+
+    const account = await loadPushAccount(req as PushRequest);
+    if (!account) {
+      res.status(403).json({ error: 'Kein Zugriff auf den ausgewählten Mandanten' });
+      return;
+    }
+    if (!account.doctorId) {
+      res.status(422).json({ error: 'Dem Konto ist kein Mitarbeitendenprofil zugeordnet' });
+      return;
+    }
+
+    const result = await sendPushToUser(db, account.tenantId, account.userId);
+    if (result.subscriptions === 0) {
+      res.status(404).json({ error: 'Für dieses Konto ist kein Push-Abonnement gespeichert' });
+      return;
+    }
+
+    res.json(result);
   } catch (error) {
     next(error);
   }
@@ -61,17 +129,12 @@ router.post('/subscriptions', async (req: Request, res: Response, next: NextFunc
       return;
     }
 
-    const context = await resolvePushContext(req as PushRequest);
-    if (!context) {
+    const account = await loadPushAccount(req as PushRequest);
+    if (!account) {
       res.status(403).json({ error: 'Kein Zugriff auf den ausgewählten Mandanten' });
       return;
     }
-
-    const [users] = await db.execute(
-      'SELECT doctor_id FROM app_users WHERE id = ? AND is_active = 1 LIMIT 1',
-      [context.userId],
-    ) as [Array<{ doctor_id: string | null }>, unknown];
-    if (!users[0]?.doctor_id) {
+    if (!account.doctorId) {
       res.status(422).json({ error: 'Dem Konto ist kein Mitarbeitendenprofil zugeordnet' });
       return;
     }
@@ -83,7 +146,7 @@ router.post('/subscriptions', async (req: Request, res: Response, next: NextFunc
     }
 
     try {
-      await savePushSubscription(db, context.userId, context.tenantId, parsed.data);
+      await savePushSubscription(db, account.userId, account.tenantId, parsed.data);
     } catch (error) {
       if (error instanceof PushSubscriptionConflictError) {
         res.status(409).json({ error: 'Dieses Gerät ist bereits einem anderen Konto zugeordnet' });
