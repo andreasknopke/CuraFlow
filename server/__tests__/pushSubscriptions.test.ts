@@ -1,5 +1,6 @@
 import { describe, expect, it, vi } from 'vitest';
 import {
+  countPushSubscriptions,
   hashPushEndpoint,
   PushSubscriptionConflictError,
   pushSubscriptionSchema,
@@ -43,6 +44,16 @@ describe('push subscription storage', () => {
     expect(execute).toHaveBeenCalledWith(
       'DELETE FROM WebPushSubscription WHERE user_id = ? AND endpoint_hash = ?',
       ['user-1', hashPushEndpoint(validSubscription.endpoint)],
+    );
+  });
+
+  it('counts the subscriptions of one account within one tenant', async () => {
+    const execute = vi.fn().mockResolvedValue([[{ total: 2 }], []]);
+
+    await expect(countPushSubscriptions({ execute } as never, 'user-1', 'tenant-1')).resolves.toBe(2);
+    expect(execute).toHaveBeenCalledWith(
+      'SELECT COUNT(*) AS total FROM WebPushSubscription WHERE user_id = ? AND tenant_id = ?',
+      ['user-1', 'tenant-1'],
     );
   });
 });

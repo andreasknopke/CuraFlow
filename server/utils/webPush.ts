@@ -15,6 +15,35 @@ interface WebPushFailure extends Error {
   statusCode?: number;
 }
 
+/** Delivery counts, so callers and the diagnostics endpoint can see what actually happened. */
+export interface PushDeliveryResult {
+  subscriptions: number;
+  delivered: number;
+  removed: number;
+  failed: number;
+}
+
+const EMPTY_DELIVERY: PushDeliveryResult = { subscriptions: 0, delivered: 0, removed: 0, failed: 0 };
+
+const DASHBOARD_PAYLOAD = JSON.stringify({ type: 'dashboard-update' });
+
+let unconfiguredWarningLogged = false;
+
+function logStep(message: string, meta: Record<string, unknown> = {}): void {
+  console.info(`[web-push] ${message}`, meta);
+}
+
+function logProblem(message: string, meta: Record<string, unknown> = {}): void {
+  console.warn(`[web-push] ${message}`, meta);
+}
+
+/** Logged once per process: without keys every notification would be skipped silently. */
+function warnUnconfiguredOnce(): void {
+  if (unconfiguredWarningLogged) return;
+  unconfiguredWarningLogged = true;
+  logProblem('disabled: VAPID_PUBLIC_KEY, VAPID_PRIVATE_KEY or VAPID_SUBJECT is not set');
+}
+
 export function getVapidPublicKey(): string | null {
   return isWebPushConfigured() ? process.env.VAPID_PUBLIC_KEY!.trim() : null;
 }
@@ -42,34 +71,90 @@ export function notifyDashboardChange(
   dbToken: string | undefined,
   ...records: unknown[]
 ): void {
-  if (!isWebPushConfigured()) return;
+  if (!isWebPushConfigured()) {
+    warnUnconfiguredOnce();
+    return;
+  }
   const doctorIds = collectDoctorIds(...records);
-  if (doctorIds.length === 0) return;
+  if (doctorIds.length === 0) {
+    logStep('skipped: the changed records carry no doctor_id');
+    return;
+  }
 
   void resolveTenantIdFromToken(masterDb, dbToken)
     .then((tenantId) => sendDashboardPush(masterDb, tenantId, doctorIds))
     .catch((error: unknown) => {
-      console.warn('[web-push] Shift change notification failed', {
+      logProblem('notification trigger failed', {
         reason: error instanceof Error ? error.message : 'unknown',
       });
     });
+}
+
+function applyVapidDetails(): void {
+  webPush.setVapidDetails(
+    process.env.VAPID_SUBJECT!.trim(),
+    process.env.VAPID_PUBLIC_KEY!.trim(),
+    process.env.VAPID_PRIVATE_KEY!.trim(),
+  );
+}
+
+/**
+ * Deliver the neutral dashboard payload to every given subscription.
+ * A push service answering 404/410 means the device is gone for good, so the
+ * record is dropped; any other failure is counted and logged.
+ */
+async function deliverSubscriptions(
+  masterDb: Pool,
+  subscriptions: PushSubscriptionRow[],
+): Promise<PushDeliveryResult> {
+  const result: PushDeliveryResult = { ...EMPTY_DELIVERY, subscriptions: subscriptions.length };
+
+  await Promise.all(subscriptions.map(async (subscription) => {
+    try {
+      await webPush.sendNotification({
+        endpoint: subscription.endpoint,
+        keys: { p256dh: subscription.p256dh, auth: subscription.auth },
+      }, DASHBOARD_PAYLOAD, { TTL: 60 });
+      result.delivered += 1;
+    } catch (error) {
+      const failure = error as WebPushFailure;
+      if (failure.statusCode === 404 || failure.statusCode === 410) {
+        await masterDb.execute('DELETE FROM WebPushSubscription WHERE id = ?', [subscription.id]);
+        result.removed += 1;
+        return;
+      }
+      result.failed += 1;
+      logProblem('delivery failed', {
+        userId: subscription.user_id,
+        statusCode: failure.statusCode ?? null,
+      });
+    }
+  }));
+
+  return result;
 }
 
 export async function sendDashboardPush(
   masterDb: Pool,
   tenantId: string | null,
   doctorIds: string[],
-): Promise<void> {
-  if (!tenantId || doctorIds.length === 0 || !isWebPushConfigured()) return;
+): Promise<PushDeliveryResult> {
+  if (!isWebPushConfigured()) {
+    warnUnconfiguredOnce();
+    return EMPTY_DELIVERY;
+  }
+  if (!tenantId) {
+    logProblem('skipped: tenant could not be resolved from the db token');
+    return EMPTY_DELIVERY;
+  }
 
   const uniqueDoctorIds = [...new Set(doctorIds.filter(Boolean))];
-  if (uniqueDoctorIds.length === 0) return;
+  if (uniqueDoctorIds.length === 0) {
+    logStep('skipped: no affected staff');
+    return EMPTY_DELIVERY;
+  }
 
-  webPush.setVapidDetails(
-    process.env.VAPID_SUBJECT!.trim(),
-    process.env.VAPID_PUBLIC_KEY!.trim(),
-    process.env.VAPID_PRIVATE_KEY!.trim(),
-  );
+  applyVapidDetails();
 
   const doctorPlaceholders = uniqueDoctorIds.map(() => '?').join(', ');
   const [users] = await masterDb.execute<RowDataPacket[]>(
@@ -77,7 +162,12 @@ export async function sendDashboardPush(
     uniqueDoctorIds,
   );
   const userIds = users.map((user) => String(user.id));
-  if (userIds.length === 0) return;
+  if (userIds.length === 0) {
+    logStep('skipped: no active app account for the affected staff', {
+      staff: uniqueDoctorIds.length,
+    });
+    return EMPTY_DELIVERY;
+  }
 
   const userPlaceholders = userIds.map(() => '?').join(', ');
   const [subscriptions] = await masterDb.execute<PushSubscriptionRow[]>(
@@ -86,23 +176,47 @@ export async function sendDashboardPush(
      WHERE tenant_id = ? AND user_id IN (${userPlaceholders})`,
     [tenantId, ...userIds],
   );
+  if (subscriptions.length === 0) {
+    logStep('skipped: no push subscription stored for the affected accounts', {
+      accounts: userIds.length,
+    });
+    return EMPTY_DELIVERY;
+  }
 
-  await Promise.all(subscriptions.map(async (subscription) => {
-    try {
-      await webPush.sendNotification({
-        endpoint: subscription.endpoint,
-        keys: { p256dh: subscription.p256dh, auth: subscription.auth },
-      }, JSON.stringify({ type: 'dashboard-update' }), { TTL: 60 });
-    } catch (error) {
-      const failure = error as WebPushFailure;
-      if (failure.statusCode === 404 || failure.statusCode === 410) {
-        await masterDb.execute('DELETE FROM WebPushSubscription WHERE id = ?', [subscription.id]);
-        return;
-      }
-      console.warn('[web-push] Delivery failed', {
-        userId: subscription.user_id,
-        statusCode: failure.statusCode ?? null,
-      });
-    }
-  }));
+  const result = await deliverSubscriptions(masterDb, subscriptions);
+  logStep('delivered', { ...result });
+  return result;
+}
+
+/** Push to every device of a single account — used by the self-test endpoint. */
+export async function sendPushToUser(
+  masterDb: Pool,
+  tenantId: string | null,
+  userId: string,
+): Promise<PushDeliveryResult> {
+  if (!isWebPushConfigured()) {
+    warnUnconfiguredOnce();
+    return EMPTY_DELIVERY;
+  }
+  if (!tenantId) {
+    logProblem('skipped: tenant could not be resolved from the db token');
+    return EMPTY_DELIVERY;
+  }
+
+  applyVapidDetails();
+
+  const [subscriptions] = await masterDb.execute<PushSubscriptionRow[]>(
+    `SELECT id, user_id, endpoint, p256dh, auth
+     FROM WebPushSubscription
+     WHERE tenant_id = ? AND user_id = ?`,
+    [tenantId, userId],
+  );
+  if (subscriptions.length === 0) {
+    logStep('skipped: no push subscription stored for this account', { userId });
+    return EMPTY_DELIVERY;
+  }
+
+  const result = await deliverSubscriptions(masterDb, subscriptions);
+  logStep('test push delivered', { ...result });
+  return result;
 }

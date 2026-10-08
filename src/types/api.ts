@@ -38,6 +38,21 @@ export interface PushSubscriptionPayload {
   keys: { p256dh: string; auth: string };
 }
 
+/** Diagnostic snapshot of the push setup for the current account and tenant */
+export interface PushStatusInfo {
+  enabled: boolean;
+  linkedToStaff: boolean;
+  subscriptions: number;
+}
+
+/** Delivery counts reported by a test push */
+export interface PushTestResult {
+  subscriptions: number;
+  delivered: number;
+  removed: number;
+  failed: number;
+}
+
 /** Health check response */
 export interface HealthResponse {
   status: 'ok';

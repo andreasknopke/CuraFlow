@@ -631,9 +631,19 @@ const authLimiter = rateLimit({
   skipSuccessfulRequests: true, // Don't count successful requests
 });
 
+// A test push calls an external push service, so keep the allowed burst small.
+const pushTestLimiter = rateLimit({
+  windowMs: 15 * 60 * 1000,
+  max: 10,
+  message: { error: 'Zu viele Test-Benachrichtigungen. Bitte später erneut versuchen.' },
+  standardHeaders: true,
+  legacyHeaders: false,
+});
+
 app.use('/api/', generalLimiter);
 app.use('/api/auth/me', internalAuthLimiter);
 app.use('/api/auth/presence', internalAuthLimiter);
+app.use('/api/push/test', pushTestLimiter);
 // @deprecated CoWork is retired — both routes answer HTTP 410 Gone.
 app.use('/api/auth/jitsi-token', internalAuthLimiter);
 app.use('/api/auth/cowork', internalAuthLimiter);

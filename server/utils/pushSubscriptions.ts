@@ -62,3 +62,12 @@ export async function removePushSubscription(pool: Pool, userId: string, endpoin
     [userId, hashPushEndpoint(endpoint)],
   );
 }
+
+/** Number of devices the server would notify for this account in this tenant. */
+export async function countPushSubscriptions(pool: Pool, userId: string, tenantId: string): Promise<number> {
+  const [rows] = await pool.execute<RowDataPacket[]>(
+    'SELECT COUNT(*) AS total FROM WebPushSubscription WHERE user_id = ? AND tenant_id = ?',
+    [userId, tenantId],
+  );
+  return Number(rows[0]?.total ?? 0);
+}
