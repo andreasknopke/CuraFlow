@@ -49,7 +49,13 @@ export interface PushStatusInfo {
  * Kinds of push messages a user can switch on/off.
  * Keep in sync with `server/utils/pushPreferences.ts`.
  */
-export type PushCategory = 'shift_changes' | 'wish_decisions';
+export type PushCategory =
+  | 'shift_changes'
+  | 'wish_decisions'
+  | 'absence_decisions'
+  | 'wish_reminder'
+  | 'wish_approvals'
+  | 'absence_approvals';
 
 /** Per-account choice of which push messages to receive. */
 export type PushPreferences = Record<PushCategory, boolean>;

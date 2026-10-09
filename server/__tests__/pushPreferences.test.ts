@@ -16,15 +16,15 @@ describe('normalizePushPreferences', () => {
 
   it('parses a JSON string and keeps explicit booleans', () => {
     expect(normalizePushPreferences('{"shift_changes":false,"wish_decisions":true}')).toEqual({
+      ...DEFAULT_PUSH_PREFERENCES,
       shift_changes: false,
-      wish_decisions: true,
     });
   });
 
   it('accepts an object and fills missing categories with the defaults', () => {
     expect(normalizePushPreferences({ shift_changes: false })).toEqual({
+      ...DEFAULT_PUSH_PREFERENCES,
       shift_changes: false,
-      wish_decisions: true,
     });
   });
 

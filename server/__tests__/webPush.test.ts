@@ -5,7 +5,21 @@ vi.mock('web-push', () => ({
   default: { setVapidDetails: vi.fn(), sendNotification: (...args: unknown[]) => sendNotification(...args) },
 }));
 
-import { collectDoctorIds, notifyDashboardChange, sendDashboardPush, sendPushToUser } from '../utils/webPush.js';
+// Mocked to avoid loading '../index.js' (permissions pulls in the DB pool).
+const perms = vi.hoisted(() => ({ listActiveAdminUserIdsForTenant: vi.fn() }));
+vi.mock('../utils/permissions.js', () => ({
+  listActiveAdminUserIdsForTenant: perms.listActiveAdminUserIdsForTenant,
+}));
+
+import {
+  collectDoctorIds,
+  notifyApprovers,
+  notifyDashboardChange,
+  sendDashboardPush,
+  sendPushToPermission,
+  sendPushToUser,
+  sendPushToUsers,
+} from '../utils/webPush.js';
 
 const subscriptionRow = { id: 's1', user_id: 'u1', endpoint: 'https://push.example/1', p256dh: 'k', auth: 'a' };
 
@@ -143,5 +157,65 @@ describe('push delivery', () => {
     await sendPushToUser(pool, null, 'u1');
 
     expect((pool as unknown as { execute: ReturnType<typeof vi.fn> }).execute).not.toHaveBeenCalled();
+  });
+});
+
+describe('approver and explicit-user delivery', () => {
+  beforeEach(() => {
+    sendNotification.mockReset();
+    perms.listActiveAdminUserIdsForTenant.mockReset();
+    vi.stubEnv('VAPID_PUBLIC_KEY', 'pub');
+    vi.stubEnv('VAPID_PRIVATE_KEY', 'priv');
+    vi.stubEnv('VAPID_SUBJECT', 'mailto:admin@example.org');
+  });
+
+  afterEach(() => {
+    vi.unstubAllEnvs();
+  });
+
+  it('pushes to explicit accounts, honouring their preferences', async () => {
+    const pool = makePool([[
+      { id: 'u1', push_preferences: null },
+      { id: 'u2', push_preferences: JSON.stringify({ wish_approvals: false }) },
+    ], [subscriptionRow]]);
+    sendNotification.mockResolvedValue({});
+
+    await expect(sendPushToUsers(pool, 'tenant-1', ['u1', 'u2'], 'wish_approvals')).resolves.toEqual({
+      subscriptions: 1, delivered: 1, removed: 0, failed: 0,
+    });
+    expect(sendNotification).toHaveBeenCalledTimes(1);
+  });
+
+  it('resolves approvers by permission and pushes the category payload', async () => {
+    perms.listActiveAdminUserIdsForTenant.mockResolvedValue(['admin-1']);
+    const pool = makePool([[{ id: 'admin-1', push_preferences: null }], [subscriptionRow]]);
+    sendNotification.mockResolvedValue({});
+
+    await expect(sendPushToPermission(pool, 'tenant-1', 'can_approve_wishes', 'wish_approvals')).resolves.toEqual({
+      subscriptions: 1, delivered: 1, removed: 0, failed: 0,
+    });
+    expect(perms.listActiveAdminUserIdsForTenant).toHaveBeenCalledWith(expect.anything(), 'tenant-1', 'can_approve_wishes');
+    expect(sendNotification.mock.calls[0][1]).toBe(JSON.stringify({ type: 'dashboard-update', category: 'wish_approvals' }));
+  });
+
+  it('does nothing when no admin holds the permission', async () => {
+    perms.listActiveAdminUserIdsForTenant.mockResolvedValue([]);
+    const pool = makePool([]);
+
+    await expect(sendPushToPermission(pool, 'tenant-1', 'can_approve_wishes', 'wish_approvals')).resolves.toEqual({
+      subscriptions: 0, delivered: 0, removed: 0, failed: 0,
+    });
+    expect(sendNotification).not.toHaveBeenCalled();
+  });
+
+  it('notifyApprovers resolves the tenant and delegates to pushToPermission', async () => {
+    perms.listActiveAdminUserIdsForTenant.mockResolvedValue(['admin-1']);
+    const pool = makePool([[{ id: 'tenant-1' }], [{ id: 'admin-1', push_preferences: null }], [subscriptionRow]]);
+    sendNotification.mockResolvedValue({});
+
+    notifyApprovers(pool, 'token', 'absence_approvals', 'can_approve_absence');
+
+    await vi.waitFor(() => expect(sendNotification).toHaveBeenCalledTimes(1));
+    expect(sendNotification.mock.calls[0][1]).toBe(JSON.stringify({ type: 'dashboard-update', category: 'absence_approvals' }));
   });
 });

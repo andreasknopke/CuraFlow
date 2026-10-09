@@ -3,6 +3,17 @@ import { de } from 'date-fns/locale';
 import crypto from 'crypto';
 import type { Pool, RowDataPacket } from 'mysql2/promise';
 import { sendEmail } from '../utils/email.js';
+import { sendDashboardPush } from './webPush.js';
+
+/**
+ * Optional push delivery alongside the reminder e-mail. The reminder loop runs
+ * against a tenant pool, so the tenant id and the master pool (which owns
+ * `app_users` / `WebPushSubscription`) must be supplied by the caller.
+ */
+export interface WishReminderPushContext {
+  masterDb: Pool;
+  tenantId: string | null;
+}
 
 interface SystemSettingRow extends RowDataPacket {
   key: string;
@@ -54,8 +65,13 @@ type WishReminderResult = WishReminderSkippedResult | WishReminderSentResult | W
  *
  * @param dbPool - MySQL connection pool
  * @param contextLabel - Label for logging (e.g. tenant name)
+ * @param push - Optional push context; when omitted the reminder is e-mail only
  */
-export async function checkAndSendWishReminders(dbPool: Pool, contextLabel = 'default'): Promise<WishReminderResult> {
+export async function checkAndSendWishReminders(
+  dbPool: Pool,
+  contextLabel = 'default',
+  push?: WishReminderPushContext,
+): Promise<WishReminderResult> {
   try {
     // 1. Read settings
     const [settingsRows] = await dbPool.execute<SystemSettingRow[]>(
@@ -118,6 +134,7 @@ export async function checkAndSendWishReminders(dbPool: Pool, contextLabel = 'de
 
     let sentCount = 0;
     const errors: WishReminderError[] = [];
+    const remindedDoctorIds: string[] = [];
 
     for (const doctor of doctors) {
       try {
@@ -176,7 +193,8 @@ export async function checkAndSendWishReminders(dbPool: Pool, contextLabel = 'de
           text,
           html,
         });
-
+remindedDoctorIds.push(String(doctor.id));
+        
         sentCount++;
       } catch (err) {
         const message = err instanceof Error ? err.message : String(err);
@@ -202,6 +220,15 @@ export async function checkAndSendWishReminders(dbPool: Pool, contextLabel = 'de
     }
 
     console.log(`[WishReminder][${contextLabel}] Erinnerung für ${targetMonthFormatted} gesendet: ${sentCount} Mails, ${errors.length} Fehler`);
+
+    // Optional in-app nudge for the same recipients (fire-and-forget; a push
+    // failure must never fail the reminder job).
+    if (push && remindedDoctorIds.length > 0) {
+      void sendDashboardPush(push.masterDb, push.tenantId, remindedDoctorIds, 'wish_reminder')
+        .catch((err: unknown) => {
+          console.error(`[WishReminder][${contextLabel}] Push fehlgeschlagen:`, err instanceof Error ? err.message : String(err));
+        });
+    }
 
     return {
       sent: true,

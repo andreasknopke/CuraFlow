@@ -3,6 +3,7 @@ import webPush from 'web-push';
 
 import { resolveTenantIdFromToken } from './tenantAccess.js';
 import { normalizePushPreferences, wantsPush, type PushCategory } from './pushPreferences.js';
+import type { PermissionKey } from './permissions.js';
 
 interface PushSubscriptionRow extends RowDataPacket {
   id: string;
@@ -28,6 +29,10 @@ const EMPTY_DELIVERY: PushDeliveryResult = { subscriptions: 0, delivered: 0, rem
 
 const DASHBOARD_PAYLOADS: Record<PushCategory, string> = {
   shift_changes: JSON.stringify({ type: 'dashboard-update', category: 'shift_changes' }),
+  absence_decisions: JSON.stringify({ type: 'dashboard-update', category: 'absence_decisions' }),
+  wish_reminder: JSON.stringify({ type: 'dashboard-update', category: 'wish_reminder' }),
+  wish_approvals: JSON.stringify({ type: 'dashboard-update', category: 'wish_approvals' }),
+  absence_approvals: JSON.stringify({ type: 'dashboard-update', category: 'absence_approvals' }),
   wish_decisions: JSON.stringify({ type: 'dashboard-update', category: 'wish_decisions' }),
 };
 
@@ -98,6 +103,31 @@ export function notifyDashboardChange(
     });
 }
 
+/**
+ * Fire-and-forget: notify every active admin who holds `permission` in the
+ * tenant behind `dbToken` — used for approval queues, where the recipients are
+ * planners rather than the person a record belongs to.
+ */
+export function notifyApprovers(
+  masterDb: Pool,
+  dbToken: string | undefined,
+  category: PushCategory,
+  permission: PermissionKey,
+): void {
+  if (!isWebPushConfigured()) {
+    warnUnconfiguredOnce();
+    return;
+  }
+
+  void resolveTenantIdFromToken(masterDb, dbToken)
+    .then((tenantId) => sendPushToPermission(masterDb, tenantId, permission, category))
+    .catch((error: unknown) => {
+      logProblem('approver notification failed', {
+        reason: error instanceof Error ? error.message : 'unknown',
+      });
+    });
+}
+
 function applyVapidDetails(): void {
   webPush.setVapidDetails(
     process.env.VAPID_SUBJECT!.trim(),
@@ -143,6 +173,49 @@ async function deliverSubscriptions(
   return result;
 }
 
+/** Keep only the accounts that still want this kind of message. */
+async function filterUserIdsByCategory(
+  masterDb: Pool,
+  userIds: string[],
+  category: PushCategory,
+): Promise<string[]> {
+  if (userIds.length === 0) return [];
+  const placeholders = userIds.map(() => '?').join(', ');
+  const [rows] = await masterDb.execute<RowDataPacket[]>(
+    `SELECT id, push_preferences FROM app_users WHERE is_active = 1 AND id IN (${placeholders})`,
+    userIds,
+  );
+  return rows
+    .filter((row) => wantsPush(normalizePushPreferences(row.push_preferences), category))
+    .map((row) => String(row.id));
+}
+
+/** Deliver a category payload to every device of the given accounts. */
+async function deliverToUserIds(
+  masterDb: Pool,
+  tenantId: string,
+  userIds: string[],
+  category: PushCategory,
+): Promise<PushDeliveryResult> {
+  if (userIds.length === 0) return EMPTY_DELIVERY;
+
+  const placeholders = userIds.map(() => '?').join(', ');
+  const [subscriptions] = await masterDb.execute<PushSubscriptionRow[]>(
+    `SELECT id, user_id, endpoint, p256dh, auth
+     FROM WebPushSubscription
+     WHERE tenant_id = ? AND user_id IN (${placeholders})`,
+    [tenantId, ...userIds],
+  );
+  if (subscriptions.length === 0) {
+    logStep('skipped: no push subscription stored for the affected accounts', {
+      accounts: userIds.length,
+    });
+    return EMPTY_DELIVERY;
+  }
+
+  return deliverSubscriptions(masterDb, subscriptions, DASHBOARD_PAYLOADS[category]);
+}
+
 export async function sendDashboardPush(
   masterDb: Pool,
   tenantId: string | null,
@@ -183,23 +256,67 @@ export async function sendDashboardPush(
     return EMPTY_DELIVERY;
   }
 
-  const userPlaceholders = userIds.map(() => '?').join(', ');
-  const [subscriptions] = await masterDb.execute<PushSubscriptionRow[]>(
-    `SELECT id, user_id, endpoint, p256dh, auth
-     FROM WebPushSubscription
-     WHERE tenant_id = ? AND user_id IN (${userPlaceholders})`,
-    [tenantId, ...userIds],
-  );
-  if (subscriptions.length === 0) {
-    logStep('skipped: no push subscription stored for the affected accounts', {
-      accounts: userIds.length,
-    });
+  const result = await deliverToUserIds(masterDb, tenantId, userIds, category);
+  logStep('delivered', { category, ...result });
+  return result;
+}
+
+/** Push a category payload to an explicit set of accounts (honours preferences). */
+export async function sendPushToUsers(
+  masterDb: Pool,
+  tenantId: string | null,
+  userIds: string[],
+  category: PushCategory,
+): Promise<PushDeliveryResult> {
+  if (!isWebPushConfigured()) {
+    warnUnconfiguredOnce();
+    return EMPTY_DELIVERY;
+  }
+  if (!tenantId) {
+    logProblem('skipped: tenant could not be resolved from the db token');
     return EMPTY_DELIVERY;
   }
 
-  const result = await deliverSubscriptions(masterDb, subscriptions, DASHBOARD_PAYLOADS[category]);
+  applyVapidDetails();
+
+  const eligible = await filterUserIdsByCategory(masterDb, [...new Set(userIds)], category);
+  if (eligible.length === 0) {
+    logStep('skipped: no account wants this notification', { category });
+    return EMPTY_DELIVERY;
+  }
+
+  const result = await deliverToUserIds(masterDb, tenantId, eligible, category);
   logStep('delivered', { category, ...result });
   return result;
+}
+
+/** Push to every active admin of the tenant who holds `permission`. */
+export async function sendPushToPermission(
+  masterDb: Pool,
+  tenantId: string | null,
+  permission: PermissionKey,
+  category: PushCategory,
+): Promise<PushDeliveryResult> {
+  if (!isWebPushConfigured()) {
+    warnUnconfiguredOnce();
+    return EMPTY_DELIVERY;
+  }
+  if (!tenantId) {
+    logProblem('skipped: tenant could not be resolved from the db token');
+    return EMPTY_DELIVERY;
+  }
+
+  // Imported lazily on purpose: a static import would create a module cycle
+  // (index → routes → registry → webPush → permissions → index) that breaks
+  // `requirePermission`'s evaluation order at boot.
+  const { listActiveAdminUserIdsForTenant } = await import('./permissions.js');
+  const userIds = await listActiveAdminUserIdsForTenant(masterDb, tenantId, permission);
+  if (userIds.length === 0) {
+    logStep('skipped: no admin account holds this permission', { category, permission });
+    return EMPTY_DELIVERY;
+  }
+
+  return sendPushToUsers(masterDb, tenantId, userIds, category);
 }
 
 /** Push to every device of a single account — used by the self-test endpoint. */

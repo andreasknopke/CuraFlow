@@ -25,10 +25,11 @@ vi.mock('../utils/sqlMarshal.js', () => ({
 }));
 vi.mock('../utils/webPush.js', () => ({
   notifyDashboardChange: vi.fn(),
+  notifyApprovers: vi.fn(),
 }));
 
 import { dispatchEntityAction, resetEntityRegistry, type EntityContext } from '../repos/registry.js';
-import { notifyDashboardChange } from '../utils/webPush.js';
+import { notifyApprovers, notifyDashboardChange } from '../utils/webPush.js';
 
 const pool = {} as unknown as Pool;
 
@@ -66,10 +67,11 @@ describe('dashboard push trigger in the registry', () => {
     expect(notifyDashboardChange).not.toHaveBeenCalled();
   });
 
-  it('does not notify when a wish is created', async () => {
+  it('notifies the planners instead of the owner when a wish is created', async () => {
     await dispatchEntityAction(makeCtx({ action: 'create', id: undefined, data: { status: 'pending', doctor_id: 'doc-1' } }));
 
     expect(notifyDashboardChange).not.toHaveBeenCalled();
+    expect(notifyApprovers).toHaveBeenCalledWith(pool, 'tenant-token', 'wish_approvals', 'can_approve_wishes');
   });
 
   it('does not notify for unrelated entities', async () => {

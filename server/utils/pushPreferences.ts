@@ -9,7 +9,14 @@
  * @module utils/pushPreferences
  */
 
-export const PUSH_CATEGORIES = ['shift_changes', 'wish_decisions'] as const;
+export const PUSH_CATEGORIES = [
+  'shift_changes',
+  'wish_decisions',
+  'absence_decisions',
+  'wish_reminder',
+  'wish_approvals',
+  'absence_approvals',
+] as const;
 
 /** The kinds of push messages a user can switch on or off. */
 export type PushCategory = (typeof PUSH_CATEGORIES)[number];
@@ -19,6 +26,10 @@ export type PushPreferences = Record<PushCategory, boolean>;
 export const DEFAULT_PUSH_PREFERENCES: PushPreferences = {
   shift_changes: true,
   wish_decisions: true,
+  absence_decisions: true,
+  wish_reminder: true,
+  wish_approvals: true,
+  absence_approvals: true,
 };
 
 function isPushCategory(value: string): value is PushCategory {

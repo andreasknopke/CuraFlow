@@ -6,7 +6,7 @@ import { describe, expect, it, beforeEach, vi } from 'vitest';
 // as a parameter, so the stub never runs.
 vi.mock('../index.js', () => ({ db: { execute: async () => [[], []] }, getTenantDb: () => ({}), removeTenantPool: () => {} }));
 
-import { checkAdminPermission, clampPermissionsToGranter, requirePermission, requireSuperAdmin, denySuperAdmin } from '../utils/permissions.js';
+import { checkAdminPermission, clampPermissionsToGranter, requirePermission, requireSuperAdmin, denySuperAdmin, listActiveAdminUserIdsForTenant } from '../utils/permissions.js';
 import { db } from '../index.js';
 
 /**
@@ -371,5 +371,35 @@ describe('denySuperAdmin — gate that excludes super-admins (2FA disable)', () 
     }
     expect(nextCalled).toBe(false);
     expect(res.statusCode).toBe(500);
+  });
+});
+
+describe('listActiveAdminUserIdsForTenant — push recipient resolution', () => {
+  const TENANT = 'tenant-1';
+
+  it('returns admins that hold the permission and may access the tenant', async () => {
+    const rows = [
+      { id: 'a1', email: 'a1@x.de', role: 'admin', permissions: null, allowed_tenants: null },
+      { id: 'a2', email: 'a2@x.de', role: 'admin', permissions: null, allowed_tenants: JSON.stringify([TENANT]) },
+      { id: 'a3', email: 'a3@x.de', role: 'admin', permissions: null, allowed_tenants: JSON.stringify(['other']) },
+    ];
+
+    await expect(listActiveAdminUserIdsForTenant(dbWith(rows), TENANT, 'can_approve_wishes'))
+      .resolves.toEqual(['a1', 'a2']);
+  });
+
+  it('excludes admins that explicitly denied the permission', async () => {
+    const rows = [
+      { id: 'a1', email: 'a1@x.de', role: 'admin', permissions: JSON.stringify({ can_approve_wishes: false }), allowed_tenants: null },
+      { id: 'a2', email: 'a2@x.de', role: 'admin', permissions: JSON.stringify({ can_approve_wishes: true }), allowed_tenants: null },
+    ];
+
+    await expect(listActiveAdminUserIdsForTenant(dbWith(rows), TENANT, 'can_approve_wishes'))
+      .resolves.toEqual(['a2']);
+  });
+
+  it('returns an empty list when no admin qualifies', async () => {
+    await expect(listActiveAdminUserIdsForTenant(dbWith([]), TENANT, 'can_approve_absence'))
+      .resolves.toEqual([]);
   });
 });
