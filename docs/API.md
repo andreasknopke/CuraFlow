@@ -372,6 +372,44 @@ Die Approval-Kategorien gehen nur an aktive Admins, die die jeweilige
 Berechtigung besitzen **und** für den Mandanten zugelassen sind
 (`allowed_tenants`).
 
+### Unterdrückung korrelierter Meldungen
+
+Eine Nutzeraktion kann zwei Datensätze ändern: das Genehmigen eines Dienstwunsches
+schreibt sowohl den `WishRequest` (`wish_decisions`) als auch den `ShiftEntry`
+(`shift_changes`) — und das Zuweisen eines Dienstes umgekehrt. Beide Meldungen
+erreichen dieselbe Person innerhalb von Millisekunden.
+
+Deshalb werden die korrelierten Kategorien `shift_changes` und `wish_decisions`
+pro Empfänger zusammengeführt: Erhält eine Person eine der beiden, wird die
+andere innerhalb von 15 Sekunden unterdrückt. Nicht korrelierte Kategorien,
+andere Empfänger und zeitlich getrennte Änderungen sind nicht betroffen. Die
+Unterdrückung ist ein In-Memory-Best-Effort pro Server-Prozess (nicht über
+Replikate hinweg).
+
+### Neuigkeiten im Dashboard und App-Badge
+
+Der rote Punkt und das Badge am App-Icon spiegeln nicht mehr nur „irgendetwas",
+sondern speisen sich aus derselben Aggregation wie die Neuigkeiten-Karte im
+Dashboard:
+
+- `ShiftNotification` mit `acknowledged = 0` → Kategorie `shift_changes`
+- `WishRequest` mit Status `approved`/`rejected` und `user_viewed = 0` → `wish_decisions`
+- `AbsenceRequest` mit Status `approved`/`rejected` und `user_viewed = 0` → `absence_decisions`
+
+Entscheidungen werden **nicht mehr beim Öffnen des Dashboards** still als
+gelesen markiert; der Nutzer quittiert sie explizit über die Neuigkeiten-Karte.
+Wünsche und Dienste nutzen dafür die bestehenden Flags (`user_viewed`,
+`acknowledged`), Abwesenheiten den Endpunkt:
+
+| Methode | Endpunkt | Beschreibung |
+|---|---|---|
+| PATCH | `/api/absence-requests/:id/viewed` | Antragsteller quittiert die Entscheidung (`user_viewed = 1`) |
+
+Der Endpunkt ist auf den eigenen Antrag begrenzt (`source_tenant_doctor_id` des
+Aufrufers); Admins dürfen jeden Antrag quittieren. Die Anzahl ungelesener
+Neuigkeiten wird über die Badging API (`navigator.setAppBadge`) auf das
+installierte App-Icon gespiegelt, sofern der Browser sie unterstützt.
+
 Welche Kategorien ein Konto erhalten möchte, steuert der Nutzer über
 `app_users.push_preferences` (JSON-Objekt, z. B.
 `{ "shift_changes": true, "wish_decisions": false }`). Fehlende Kategorien gelten

@@ -28,9 +28,11 @@ import {
   ChevronLeft,
   Palette,
 } from 'lucide-react';
-import { api, db } from '@/api/client';
+import { db } from '@/api/client';
 import { useQuery } from '@tanstack/react-query';
 import { useAuth } from '@/components/AuthProvider';
+import { useAppBadge } from '@/hooks/useAppBadge';
+import { useNewsFeed } from '@/hooks/useNewsFeed';
 import AccountMenu from '@/components/auth/AccountMenu';
 import ForcePasswordChangeDialog from '@/components/auth/ForcePasswordChangeDialog';
 import { generateThemeCss } from '@/components/themeConfig';
@@ -110,31 +112,29 @@ function LayoutContent({ children }: { children: React.ReactNode }) {
     }
   }, [user?.theme]);
 
-  // ── Dashboard alert (pending wishes / unviewed updates) ──────────────────
+  // ── Dashboard alert (pending wishes / unviewed news) ─────────────────────
+  //
+  // Non-admins get the same aggregated unread count that the dashboard's
+  // "Neuigkeiten" card shows (shifts + wish/absence decisions), so the sidebar
+  // dot and the PWA badge agree with the feed. Admins keep the simpler
+  // "pending wishes" signal, because they act on approvals rather than receive.
 
-  const { data: hasDashboardAlert } = useQuery({
+  const newsFeed = useNewsFeed((user?.doctor_id as string | undefined) ?? null, Boolean(isAuthenticated && isReadOnly));
+
+  const { data: adminPendingCount = 0 } = useQuery({
     queryKey: ['dashboardAlert', isAuthenticated, isReadOnly],
     queryFn: async () => {
-      if (!isAuthenticated) return false;
-      const currentUser = await api.me();
-      if (!currentUser) return false;
-
-      // Admin: check for pending wishes
-      if (!isReadOnly) {
-        const pending = await db.WishRequest.filter({ status: 'pending' });
-        return (pending as unknown[]).length > 0;
-      }
-      // Regular user: check for unviewed updates
-      if (!(currentUser as Record<string, unknown>).doctor_id) return false;
-      const unviewed = await db.WishRequest.filter({
-        doctor_id: (currentUser as Record<string, unknown>).doctor_id,
-        user_viewed: false,
-      });
-      return (unviewed as unknown[]).length > 0;
+      if (!isAuthenticated || isReadOnly) return 0;
+      const pending = await db.WishRequest.filter({ status: 'pending' });
+      return Array.isArray(pending) ? pending.length : 0;
     },
-    enabled: isAuthenticated,
+    enabled: isAuthenticated && !isReadOnly,
     refetchInterval: 30000,
   });
+
+  const alertCount = isReadOnly ? newsFeed.unreadCount : adminPendingCount;
+  const hasDashboardAlert = alertCount > 0;
+  useAppBadge(alertCount);
 
   // ── Auto-collapse sidebar after 3s ───────────────────────────────────────
 

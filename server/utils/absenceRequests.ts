@@ -337,10 +337,38 @@ export async function listAbsenceRequests({
   return rows;
 }
 
+// ─── MARK VIEWED (requester side) ───────────────────────────────────────────
+
+interface MarkAbsenceRequestViewedDeps {
+  masterDb: Pool;
+  requestId: string;
+}
+
+/**
+ * Setzt `user_viewed = 1` fuer einen Antrag. Wird vom Antragsteller benutzt,
+ * wenn er die Entscheidung im Dashboard gesehen hat (Art der Quittierung wie
+ * `WishRequest.user_viewed`). Der Aufrufer muss die Eigentumspruefung bereits
+ * durchgefuehrt haben — diese Funktion kennt keinen Benutzerbezug.
+ *
+ * @returns true wenn ein Datensatz aktualisiert wurde, sonst false.
+ */
+export async function markAbsenceRequestViewed({
+  masterDb,
+  requestId,
+}: MarkAbsenceRequestViewedDeps): Promise<boolean> {
+  if (!requestId) return false;
+  await ensureAbsenceRequestTables(masterDb);
+
+  const [result] = await masterDb.execute<ResultSetHeader>(
+    'UPDATE AbsenceRequest SET user_viewed = 1 WHERE id = ? AND user_viewed = 0',
+    [requestId],
+  );
+  return result.affectedRows > 0;
+}
+
 // ─── UPDATE STATUS (transaktional: Approve → CentralAbsenceEntry) ───────────
 
-interface UpdateAbsenceRequestStatusDeps {
-  masterDb: Pool;
+interface UpdateAbsenceRequestStatusDeps {  masterDb: Pool;
   requestId: string;
   status: string;
   adminUserId: string | null | undefined;

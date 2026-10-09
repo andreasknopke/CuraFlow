@@ -15,6 +15,7 @@ import {
   collectDoctorIds,
   notifyApprovers,
   notifyDashboardChange,
+  resetPushCoalescing,
   sendDashboardPush,
   sendPushToPermission,
   sendPushToUser,
@@ -39,6 +40,7 @@ describe('collectDoctorIds', () => {
 describe('push delivery', () => {
   beforeEach(() => {
     sendNotification.mockReset();
+    resetPushCoalescing();
     vi.stubEnv('VAPID_PUBLIC_KEY', 'pub');
     vi.stubEnv('VAPID_PRIVATE_KEY', 'priv');
     vi.stubEnv('VAPID_SUBJECT', 'mailto:admin@example.org');
@@ -164,6 +166,7 @@ describe('approver and explicit-user delivery', () => {
   beforeEach(() => {
     sendNotification.mockReset();
     perms.listActiveAdminUserIdsForTenant.mockReset();
+    resetPushCoalescing();
     vi.stubEnv('VAPID_PUBLIC_KEY', 'pub');
     vi.stubEnv('VAPID_PRIVATE_KEY', 'priv');
     vi.stubEnv('VAPID_SUBJECT', 'mailto:admin@example.org');
@@ -217,5 +220,106 @@ describe('approver and explicit-user delivery', () => {
 
     await vi.waitFor(() => expect(sendNotification).toHaveBeenCalledTimes(1));
     expect(sendNotification.mock.calls[0][1]).toBe(JSON.stringify({ type: 'dashboard-update', category: 'absence_approvals' }));
+  });
+});
+
+describe('correlated-category coalescing', () => {
+  beforeEach(() => {
+    sendNotification.mockReset();
+    resetPushCoalescing();
+    vi.stubEnv('VAPID_PUBLIC_KEY', 'pub');
+    vi.stubEnv('VAPID_PRIVATE_KEY', 'priv');
+    vi.stubEnv('VAPID_SUBJECT', 'mailto:admin@example.org');
+  });
+
+  afterEach(() => {
+    vi.unstubAllEnvs();
+  });
+
+  it('drops the shift_changes push that follows a wish_decisions push', async () => {
+    const wishPool = makePool([[{ id: 'u1', push_preferences: null }], [subscriptionRow]]);
+    const shiftPool = makePool([[{ id: 'u1', push_preferences: null }]]);
+    sendNotification.mockResolvedValue({});
+
+    await sendDashboardPush(wishPool, 'tenant-1', ['d1'], 'wish_decisions');
+    const second = await sendDashboardPush(shiftPool, 'tenant-1', ['d1'], 'shift_changes');
+
+    expect(second).toEqual({ subscriptions: 0, delivered: 0, removed: 0, failed: 0 });
+    expect(sendNotification).toHaveBeenCalledTimes(1);
+  });
+
+  it('drops the wish_decisions push that follows a shift_changes push', async () => {
+    const shiftPool = makePool([[{ id: 'u1', push_preferences: null }], [subscriptionRow]]);
+    const wishPool = makePool([[{ id: 'u1', push_preferences: null }]]);
+    sendNotification.mockResolvedValue({});
+
+    await sendDashboardPush(shiftPool, 'tenant-1', ['d1'], 'shift_changes');
+    const second = await sendDashboardPush(wishPool, 'tenant-1', ['d1'], 'wish_decisions');
+
+    expect(second).toEqual({ subscriptions: 0, delivered: 0, removed: 0, failed: 0 });
+    expect(sendNotification).toHaveBeenCalledTimes(1);
+  });
+
+  it('does not coalesce unrelated categories', async () => {
+    const first = makePool([[{ id: 'u1', push_preferences: null }], [subscriptionRow]]);
+    const second = makePool([[{ id: 'u1', push_preferences: null }], [subscriptionRow]]);
+    sendNotification.mockResolvedValue({});
+
+    await sendDashboardPush(first, 'tenant-1', ['d1'], 'shift_changes');
+    const result = await sendDashboardPush(second, 'tenant-1', ['d1'], 'wish_approvals');
+
+    expect(result.delivered).toBe(1);
+    expect(sendNotification).toHaveBeenCalledTimes(2);
+  });
+
+  it('coalesces per user, not per tenant', async () => {
+    const wishPool = makePool([
+      [{ id: 'u1', push_preferences: null }, { id: 'u2', push_preferences: null }],
+      [{ id: 's1', user_id: 'u1', endpoint: 'https://push.example/1', p256dh: 'k', auth: 'a' },
+       { id: 's2', user_id: 'u2', endpoint: 'https://push.example/2', p256dh: 'k', auth: 'a' }],
+    ]);
+    // Only u2 gets the follow-up shift_changes push.
+    const shiftPool = makePool([
+      [{ id: 'u2', push_preferences: null }],
+      [{ id: 's2', user_id: 'u2', endpoint: 'https://push.example/2', p256dh: 'k', auth: 'a' }],
+    ]);
+    sendNotification.mockResolvedValue({});
+
+    await sendDashboardPush(wishPool, 'tenant-1', ['d1', 'd2'], 'wish_decisions');
+    const result = await sendDashboardPush(shiftPool, 'tenant-1', ['d2'], 'shift_changes');
+
+    // u2 received wish_decisions, so its shift_changes is dropped.
+    expect(result).toEqual({ subscriptions: 0, delivered: 0, removed: 0, failed: 0 });
+    expect(sendNotification).toHaveBeenCalledTimes(2);
+  });
+
+  it('sends the correlated category again once the window has passed', async () => {
+    vi.useFakeTimers();
+    try {
+      const wishPool = makePool([[{ id: 'u1', push_preferences: null }], [subscriptionRow]]);
+      const shiftPool = makePool([[{ id: 'u1', push_preferences: null }], [subscriptionRow]]);
+      sendNotification.mockResolvedValue({});
+
+      await sendDashboardPush(wishPool, 'tenant-1', ['d1'], 'wish_decisions');
+      vi.advanceTimersByTime(20_000);
+      const result = await sendDashboardPush(shiftPool, 'tenant-1', ['d1'], 'shift_changes');
+
+      expect(result.delivered).toBe(1);
+      expect(sendNotification).toHaveBeenCalledTimes(2);
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it('does not track the self-test push', async () => {
+    const testPool = makePool([[subscriptionRow]]);
+    const shiftPool = makePool([[{ id: 'u1', push_preferences: null }], [subscriptionRow]]);
+    sendNotification.mockResolvedValue({});
+
+    await sendPushToUser(testPool, 'tenant-1', 'u1');
+    const result = await sendDashboardPush(shiftPool, 'tenant-1', ['d1'], 'shift_changes');
+
+    expect(result.delivered).toBe(1);
+    expect(sendNotification).toHaveBeenCalledTimes(2);
   });
 });
