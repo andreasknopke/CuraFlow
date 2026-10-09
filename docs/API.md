@@ -337,6 +337,24 @@ Der Push-Payload enthält bewusst keine Plandaten, nur die Art der Meldung (z. B
 `{ "type": "dashboard-update", "category": "shift_changes" }`), damit die Meldung
 auf dem Sperrbildschirm unkritisch ist.
 
+Der Service Worker (`public/sw.js`) wählt anhand der Kategorie den **Titel und
+Text** der Benachrichtigung und den **Deep Link**, der beim Antippen geöffnet
+wird. Es werden nie Namen, Daten oder Positionen angezeigt — nur die Kategorie:
+
+| Kategorie | Benachrichtigung | Öffnet |
+|---|---|---|
+| `shift_changes` | „Dienstplan aktualisiert" | `/schedule` |
+| `wish_decisions` | „Dienstwunsch bearbeitet" | `/wishlist` |
+| `absence_decisions` | „Abwesenheit bearbeitet" | `/vacation` |
+| `wish_reminder` | „Erinnerung: Dienstwünsche" | `/wishlist` |
+| `wish_approvals` | „Neue Dienstwünsche" | `/mydashboard` |
+| `absence_approvals` | „Neue Abwesenheitsanträge" | `/mydashboard` |
+
+Ohne (oder mit unbekannter) Kategorie erscheint die neutrale Meldung
+„Es gibt Neuigkeiten in Ihrem Dashboard." mit Ziel `/`. Pro Kategorie wird ein
+eigener Notification-`tag` gesetzt: eine neuere Meldung derselben Art ersetzt die
+ältere ungelesene, verschiedene Arten bleiben nebeneinander sichtbar.
+
 ### Zustellbare Meldungskategorien
 
 Jede Push-Meldung gehört genau einer Kategorie an:
