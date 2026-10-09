@@ -333,8 +333,31 @@ registriertes Gerät. `POST /api/push/test` liefert die Zustellzähler
 (`subscriptions`, `delivered`, `removed`, `failed`) und antwortet mit HTTP 404,
 wenn kein Abonnement gespeichert ist.
 
-Der Push-Payload enthält bewusst keine Plandaten (nur `{ "type": "dashboard-update" }`),
-damit die Meldung auf dem Sperrbildschirm unkritisch ist.
+Der Push-Payload enthält bewusst keine Plandaten, nur die Art der Meldung (z. B.
+`{ "type": "dashboard-update", "category": "shift_changes" }`), damit die Meldung
+auf dem Sperrbildschirm unkritisch ist.
+
+### Zustellbare Meldungskategorien
+
+Jede Push-Meldung gehört genau einer Kategorie an:
+
+| Kategorie | Auslöser |
+|---|---|
+| `shift_changes` | Ein Dienst im eigenen Plan wird erstellt, geändert oder gelöscht |
+| `wish_decisions` | Ein Dienstwunsch wird angenommen oder abgelehnt |
+
+Welche Kategorien ein Konto erhalten möchte, steuert der Nutzer über
+`app_users.push_preferences` (JSON-Objekt, z. B.
+`{ "shift_changes": true, "wish_decisions": false }`). Fehlende Kategorien gelten
+als aktiviert. Gespeichert wird die Einstellung über `PATCH /api/auth/me`:
+
+```json
+PATCH /api/auth/me
+{ "data": { "push_preferences": { "shift_changes": true, "wish_decisions": false } } }
+```
+
+Der Server filtert die Empfänger je Kategorie vor dem Versand; die
+Test-Benachrichtigung (`POST /api/push/test`) ignoriert die Auswahl bewusst.
 
 ---
 

@@ -45,6 +45,15 @@ export interface PushStatusInfo {
   subscriptions: number;
 }
 
+/**
+ * Kinds of push messages a user can switch on/off.
+ * Keep in sync with `server/utils/pushPreferences.ts`.
+ */
+export type PushCategory = 'shift_changes' | 'wish_decisions';
+
+/** Per-account choice of which push messages to receive. */
+export type PushPreferences = Record<PushCategory, boolean>;
+
 /** Delivery counts reported by a test push */
 export interface PushTestResult {
   subscriptions: number;

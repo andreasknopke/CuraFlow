@@ -3,7 +3,7 @@ import { Link } from 'react-router-dom';
 import { useAuth } from '@/components/AuthProvider';
 import {
   User, LogOut, Lock, Mail, ShieldCheck, Monitor, Timer, FileText, AlertTriangle,
-  Settings, Info, IdCard,
+  Settings, Info, IdCard, BellRing,
 } from 'lucide-react';
 import {
   DropdownMenu,
@@ -30,6 +30,7 @@ import {
 import { validatePasswordPolicy } from '@/utils/passwordPolicy';
 import TwoFactorSetupDialog from '@/components/auth/TwoFactorSetupDialog';
 import TrustedDevicesDialog from '@/components/auth/TrustedDevicesDialog';
+import PushNotificationSettingsDialog from '@/components/push/PushNotificationSettingsDialog';
 
 type AutoLogoutChoice = '15' | '30' | '60' | 'off';
 
@@ -127,6 +128,7 @@ export default function AccountMenu() {
   const [isEmailDialogOpen, setIsEmailDialogOpen] = useState(false);
   const [isTwoFactorDialogOpen, setIsTwoFactorDialogOpen] = useState(false);
   const [isTrustedDevicesDialogOpen, setIsTrustedDevicesDialogOpen] = useState(false);
+  const [isPushSettingsOpen, setIsPushSettingsOpen] = useState(false);
   const [isAutoLogoutDialogOpen, setIsAutoLogoutDialogOpen] = useState(false);
   const [isDataIssueDialogOpen, setIsDataIssueDialogOpen] = useState(false);
   const [isChangingPassword, setIsChangingPassword] = useState(false);
@@ -429,6 +431,14 @@ export default function AccountMenu() {
             >
               <Monitor className="mr-2 h-4 w-4" />
               Vertraute Geräte
+            </Button>
+            <Button
+              variant="outline"
+              className="justify-start"
+              onClick={() => { openFromSettings(() => { setIsPushSettingsOpen(true); }); }}
+            >
+              <BellRing className="mr-2 h-4 w-4" />
+              Benachrichtigungen
             </Button>
             <Button
               variant="outline"
@@ -786,6 +796,7 @@ export default function AccountMenu() {
       {/* Two-Factor Setup Dialog */}
       <TwoFactorSetupDialog open={isTwoFactorDialogOpen} onOpenChange={setIsTwoFactorDialogOpen} />
       <TrustedDevicesDialog open={isTrustedDevicesDialogOpen} onOpenChange={setIsTrustedDevicesDialogOpen} />
+      <PushNotificationSettingsDialog open={isPushSettingsOpen} onOpenChange={setIsPushSettingsOpen} />
     </>
   );
 }

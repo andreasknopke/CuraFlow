@@ -34,21 +34,40 @@ describe('push delivery', () => {
     vi.unstubAllEnvs();
   });
 
-  it('sends a neutral payload without any shift details', async () => {
+  it('sends a categorised payload without any shift details', async () => {
     const pool = makePool([[{ id: 'u1' }], [subscriptionRow]]);
     sendNotification.mockResolvedValue({});
 
-    await sendDashboardPush(pool, 'tenant-1', ['d1']);
+    await sendDashboardPush(pool, 'tenant-1', ['d1'], 'shift_changes');
 
     expect(sendNotification).toHaveBeenCalledTimes(1);
-    expect(sendNotification.mock.calls[0][1]).toBe(JSON.stringify({ type: 'dashboard-update' }));
+    expect(sendNotification.mock.calls[0][1]).toBe(JSON.stringify({ type: 'dashboard-update', category: 'shift_changes' }));
+  });
+
+  it('skips accounts that switched the category off', async () => {
+    const pool = makePool([[{ id: 'u1', push_preferences: JSON.stringify({ shift_changes: false, wish_decisions: true }) }]]);
+    sendNotification.mockResolvedValue({});
+
+    await expect(sendDashboardPush(pool, 'tenant-1', ['d1'], 'shift_changes')).resolves.toEqual({
+      subscriptions: 0, delivered: 0, removed: 0, failed: 0,
+    });
+    expect(sendNotification).not.toHaveBeenCalled();
+  });
+
+  it('still notifies accounts whose preferences were never stored', async () => {
+    const pool = makePool([[{ id: 'u1' }], [subscriptionRow]]);
+    sendNotification.mockResolvedValue({});
+
+    await expect(sendDashboardPush(pool, 'tenant-1', ['d1'], 'wish_decisions')).resolves.toEqual({
+      subscriptions: 1, delivered: 1, removed: 0, failed: 0,
+    });
   });
 
   it('removes subscriptions the push service reports as gone', async () => {
     const pool = makePool([[{ id: 'u1' }], [subscriptionRow], []]);
     sendNotification.mockRejectedValue(Object.assign(new Error('gone'), { statusCode: 410 }));
 
-    await sendDashboardPush(pool, 'tenant-1', ['d1']);
+    await sendDashboardPush(pool, 'tenant-1', ['d1'], 'shift_changes');
 
     const execute = (pool as unknown as { execute: ReturnType<typeof vi.fn> }).execute;
     expect(execute).toHaveBeenLastCalledWith('DELETE FROM WebPushSubscription WHERE id = ?', ['s1']);
@@ -58,7 +77,7 @@ describe('push delivery', () => {
     const pool = makePool([[{ id: 'u1' }], [subscriptionRow], []]);
     sendNotification.mockRejectedValue(Object.assign(new Error('gone'), { statusCode: 410 }));
 
-    await expect(sendDashboardPush(pool, 'tenant-1', ['d1'])).resolves.toEqual({
+    await expect(sendDashboardPush(pool, 'tenant-1', ['d1'], 'shift_changes')).resolves.toEqual({
       subscriptions: 1, delivered: 0, removed: 1, failed: 0,
     });
   });
@@ -67,7 +86,7 @@ describe('push delivery', () => {
     const pool = makePool([[{ id: 'u1' }], [subscriptionRow]]);
     sendNotification.mockRejectedValue(Object.assign(new Error('unauthorized'), { statusCode: 403 }));
 
-    await expect(sendDashboardPush(pool, 'tenant-1', ['d1'])).resolves.toEqual({
+    await expect(sendDashboardPush(pool, 'tenant-1', ['d1'], 'shift_changes')).resolves.toEqual({
       subscriptions: 1, delivered: 0, removed: 0, failed: 1,
     });
   });
@@ -76,7 +95,7 @@ describe('push delivery', () => {
     vi.stubEnv('VAPID_PRIVATE_KEY', '');
     const pool = makePool([]);
 
-    await sendDashboardPush(pool, 'tenant-1', ['d1']);
+    await sendDashboardPush(pool, 'tenant-1', ['d1'], 'shift_changes');
 
     expect(sendNotification).not.toHaveBeenCalled();
     expect((pool as unknown as { execute: ReturnType<typeof vi.fn> }).execute).not.toHaveBeenCalled();
@@ -84,9 +103,9 @@ describe('push delivery', () => {
 
   it('does not touch the database when push is unconfigured or no doctor is affected', () => {
     const pool = makePool([]);
-    notifyDashboardChange(pool, 'token', { position: 'X' });
+    notifyDashboardChange(pool, 'token', 'shift_changes', { position: 'X' });
     vi.stubEnv('VAPID_PRIVATE_KEY', '');
-    notifyDashboardChange(pool, 'token', { doctor_id: 'd1' });
+    notifyDashboardChange(pool, 'token', 'shift_changes', { doctor_id: 'd1' });
 
     expect((pool as unknown as { execute: ReturnType<typeof vi.fn> }).execute).not.toHaveBeenCalled();
   });
@@ -95,7 +114,7 @@ describe('push delivery', () => {
     const pool = makePool([[{ id: 'tenant-1' }], [{ id: 'u1' }], [subscriptionRow]]);
     sendNotification.mockResolvedValue({});
 
-    notifyDashboardChange(pool, 'token', { doctor_id: 'd1' });
+    notifyDashboardChange(pool, 'token', 'shift_changes', { doctor_id: 'd1' });
     await vi.waitFor(() => expect(sendNotification).toHaveBeenCalledTimes(1));
   });
 

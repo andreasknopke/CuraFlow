@@ -95,6 +95,7 @@ CREATE TABLE IF NOT EXISTS app_users (
   wish_hidden_doctors JSON DEFAULT NULL,
   wish_default_position VARCHAR(255) DEFAULT NULL,
   wish_hours_display TEXT DEFAULT NULL,
+  push_preferences TEXT DEFAULT NULL,
   email_verified TINYINT(1) DEFAULT 0,
   email_verified_date DATETIME DEFAULT NULL,
   last_login DATETIME DEFAULT NULL,

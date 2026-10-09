@@ -57,7 +57,7 @@ describe('dashboard push trigger in the registry', () => {
   it('notifies the wish owner when a wish status is decided', async () => {
     await dispatchEntityAction(makeCtx({ data: { status: 'approved', user_viewed: false } }));
 
-    expect(notifyDashboardChange).toHaveBeenCalledWith(pool, 'tenant-token', { id: 'w1', doctor_id: 'doc-1' });
+    expect(notifyDashboardChange).toHaveBeenCalledWith(pool, 'tenant-token', 'wish_decisions', { id: 'w1', doctor_id: 'doc-1' });
   });
 
   it('does not notify for wish updates without a status change', async () => {
@@ -82,5 +82,6 @@ describe('dashboard push trigger in the registry', () => {
     await dispatchEntityAction(makeCtx({ tableName: 'ShiftEntry', action: 'create', id: undefined, data: { doctor_id: 'doc-2', status: 'x' } }));
 
     expect(notifyDashboardChange).toHaveBeenCalledTimes(1);
+    expect(notifyDashboardChange.mock.calls[0][2]).toBe('shift_changes');
   });
 });

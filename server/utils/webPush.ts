@@ -2,6 +2,7 @@ import type { Pool, RowDataPacket } from 'mysql2/promise';
 import webPush from 'web-push';
 
 import { resolveTenantIdFromToken } from './tenantAccess.js';
+import { normalizePushPreferences, wantsPush, type PushCategory } from './pushPreferences.js';
 
 interface PushSubscriptionRow extends RowDataPacket {
   id: string;
@@ -25,7 +26,13 @@ export interface PushDeliveryResult {
 
 const EMPTY_DELIVERY: PushDeliveryResult = { subscriptions: 0, delivered: 0, removed: 0, failed: 0 };
 
-const DASHBOARD_PAYLOAD = JSON.stringify({ type: 'dashboard-update' });
+const DASHBOARD_PAYLOADS: Record<PushCategory, string> = {
+  shift_changes: JSON.stringify({ type: 'dashboard-update', category: 'shift_changes' }),
+  wish_decisions: JSON.stringify({ type: 'dashboard-update', category: 'wish_decisions' }),
+};
+
+/** Self-test push, not tied to any change, so it bypasses the user's preferences. */
+const TEST_PAYLOAD = JSON.stringify({ type: 'dashboard-update', category: 'test' });
 
 let unconfiguredWarningLogged = false;
 
@@ -69,6 +76,7 @@ export function collectDoctorIds(...records: unknown[]): string[] {
 export function notifyDashboardChange(
   masterDb: Pool,
   dbToken: string | undefined,
+  category: PushCategory,
   ...records: unknown[]
 ): void {
   if (!isWebPushConfigured()) {
@@ -82,7 +90,7 @@ export function notifyDashboardChange(
   }
 
   void resolveTenantIdFromToken(masterDb, dbToken)
-    .then((tenantId) => sendDashboardPush(masterDb, tenantId, doctorIds))
+    .then((tenantId) => sendDashboardPush(masterDb, tenantId, doctorIds, category))
     .catch((error: unknown) => {
       logProblem('notification trigger failed', {
         reason: error instanceof Error ? error.message : 'unknown',
@@ -106,6 +114,7 @@ function applyVapidDetails(): void {
 async function deliverSubscriptions(
   masterDb: Pool,
   subscriptions: PushSubscriptionRow[],
+  payload: string,
 ): Promise<PushDeliveryResult> {
   const result: PushDeliveryResult = { ...EMPTY_DELIVERY, subscriptions: subscriptions.length };
 
@@ -114,7 +123,7 @@ async function deliverSubscriptions(
       await webPush.sendNotification({
         endpoint: subscription.endpoint,
         keys: { p256dh: subscription.p256dh, auth: subscription.auth },
-      }, DASHBOARD_PAYLOAD, { TTL: 60 });
+      }, payload, { TTL: 60 });
       result.delivered += 1;
     } catch (error) {
       const failure = error as WebPushFailure;
@@ -138,6 +147,7 @@ export async function sendDashboardPush(
   masterDb: Pool,
   tenantId: string | null,
   doctorIds: string[],
+  category: PushCategory,
 ): Promise<PushDeliveryResult> {
   if (!isWebPushConfigured()) {
     warnUnconfiguredOnce();
@@ -158,12 +168,16 @@ export async function sendDashboardPush(
 
   const doctorPlaceholders = uniqueDoctorIds.map(() => '?').join(', ');
   const [users] = await masterDb.execute<RowDataPacket[]>(
-    `SELECT id FROM app_users WHERE is_active = 1 AND doctor_id IN (${doctorPlaceholders})`,
+    `SELECT id, push_preferences FROM app_users WHERE is_active = 1 AND doctor_id IN (${doctorPlaceholders})`,
     uniqueDoctorIds,
   );
-  const userIds = users.map((user) => String(user.id));
+  // Only accounts that kept this message category switched on receive a push.
+  const userIds = users
+    .filter((user) => wantsPush(normalizePushPreferences(user.push_preferences), category))
+    .map((user) => String(user.id));
   if (userIds.length === 0) {
-    logStep('skipped: no active app account for the affected staff', {
+    logStep('skipped: no active app account wants this notification', {
+      category,
       staff: uniqueDoctorIds.length,
     });
     return EMPTY_DELIVERY;
@@ -183,8 +197,8 @@ export async function sendDashboardPush(
     return EMPTY_DELIVERY;
   }
 
-  const result = await deliverSubscriptions(masterDb, subscriptions);
-  logStep('delivered', { ...result });
+  const result = await deliverSubscriptions(masterDb, subscriptions, DASHBOARD_PAYLOADS[category]);
+  logStep('delivered', { category, ...result });
   return result;
 }
 
@@ -216,7 +230,7 @@ export async function sendPushToUser(
     return EMPTY_DELIVERY;
   }
 
-  const result = await deliverSubscriptions(masterDb, subscriptions);
+  const result = await deliverSubscriptions(masterDb, subscriptions, TEST_PAYLOAD);
   logStep('test push delivered', { ...result });
   return result;
 }
