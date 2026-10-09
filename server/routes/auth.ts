@@ -32,6 +32,7 @@ import {
 } from '../utils/trustedDevice.js';
 import { coworkGone } from '../utils/coworkDeprecated.js';
 import { validatePasswordPolicy, generateCompliantPassword } from '../utils/passwordPolicy.js';
+import { isValidPushPreferences } from '../utils/pushPreferences.js';
 
 const router = express.Router();
 
@@ -276,7 +277,7 @@ function sanitizeUser(user: Record<string, unknown> | null): Record<string, unkn
   const { password_hash, totp_secret, ...safe } = user;
   
   // Parse JSON fields
-  const jsonFields = ['allowed_tenants', 'allowed_groups', 'group_admin_groups', 'collapsed_sections', 'schedule_hidden_rows', 'wish_hidden_doctors', 'permissions'];
+  const jsonFields = ['allowed_tenants', 'allowed_groups', 'group_admin_groups', 'collapsed_sections', 'schedule_hidden_rows', 'wish_hidden_doctors', 'permissions', 'push_preferences'];
   for (const field of jsonFields) {
     if (safe[field] && typeof safe[field] === 'string') {
       try {
@@ -922,7 +923,7 @@ router.patch('/me', authMiddleware, async (req: Request, res: Response, next: Ne
       'grid_font_size', 'wish_show_occupied', 'wish_show_absences', 'wish_hidden_doctors', 'wish_default_position',
       'schedule_initials_only', 'schedule_sort_doctors_alphabetically',
       'schedule_name_mode_week', 'schedule_name_mode_day',
-      'wish_hours_display',
+      'wish_hours_display', 'push_preferences',
       'auto_logout_minutes', 'auto_logout_disabled_until'
     ];
 
@@ -977,6 +978,25 @@ router.patch('/me', authMiddleware, async (req: Request, res: Response, next: Ne
         || (candidate.period !== undefined && !validPeriods.includes(candidate.period as string))
         || !metricsValid) {
         res.status(400).json({ error: 'Ungültiger Wert für wish_hours_display' });
+        return;
+      }
+    }
+
+    // Validate the push preferences: a JSON object of known categories mapped
+    // to booleans. Accepts an object (stored as JSON) or a JSON string.
+    const pushPreferences = (data as Record<string, unknown>).push_preferences;
+    if (pushPreferences !== undefined && pushPreferences !== null) {
+      let parsedPreferences: unknown = pushPreferences;
+      if (typeof pushPreferences === 'string') {
+        try {
+          parsedPreferences = JSON.parse(pushPreferences);
+        } catch {
+          res.status(400).json({ error: 'Ungültiger Wert für push_preferences' });
+          return;
+        }
+      }
+      if (!isValidPushPreferences(parsedPreferences)) {
+        res.status(400).json({ error: 'Ungültiger Wert für push_preferences' });
         return;
       }
     }

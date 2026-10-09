@@ -189,6 +189,13 @@ export async function runMasterMigrations(dbPool: Pool): Promise<Array<{migratio
     return changed || SKIPPED;
   }, { duplicateCodes: ['ER_DUP_FIELDNAME'], duplicateReason: 'Spalte bereits vorhanden', skippedReason: 'Spalte bereits vorhanden' });
 
+  // Which push message categories each account wants to receive, as a JSON
+  // object (see utils/pushPreferences.ts). Missing/NULL means "all categories".
+  await run('add_push_preferences', async () => {
+    const changed = await addColumnIfMissing('app_users', 'push_preferences', 'TEXT DEFAULT NULL');
+    return changed || SKIPPED;
+  }, { duplicateCodes: ['ER_DUP_FIELDNAME'], duplicateReason: 'Spalte bereits vorhanden', skippedReason: 'Spalte bereits vorhanden' });
+
   await run('create_email_verification_table', async () => {
     await dbPool.execute(`
       CREATE TABLE IF NOT EXISTS EmailVerification (

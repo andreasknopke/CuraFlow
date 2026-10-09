@@ -17,6 +17,7 @@ import { api } from '@/api/client';
 import { clearActiveDbToken } from '@/components/dbTokenStorage';
 import { hasPermission } from '@/lib/permissions';
 import type { PermissionKey } from '@/lib/permissions';
+import type { PushPreferences } from '@/types';
 import { useIdleTimeout } from '@/hooks/useIdleTimeout';
 import { resolveIdleMinutes } from '@/utils/autoLogout';
 
@@ -37,6 +38,7 @@ export interface User {
   is_super_admin?: boolean;
   auto_logout_minutes?: number | null;
   auto_logout_disabled_until?: string | null;
+  push_preferences?: PushPreferences | null;
   [key: string]: unknown;
 }
 

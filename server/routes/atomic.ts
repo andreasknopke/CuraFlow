@@ -306,7 +306,7 @@ router.post('/', async (req: Request, res: Response, next: NextFunction): Promis
       }
 
       const result = await updateRecord(entity as string, id as string, data as Record<string, unknown>);
-      if (entity === 'ShiftEntry') notifyDashboardChange(db, curaReq.dbToken, result, current);
+      if (entity === 'ShiftEntry') notifyDashboardChange(db, curaReq.dbToken, 'shift_changes', result, current);
       if (isPlanSyncEntity(entity as string)) {
         broadcastPlanUpdate({
           scope: realtimeScope,
@@ -371,7 +371,7 @@ router.post('/', async (req: Request, res: Response, next: NextFunction): Promis
       }
 
       const result = await createRecord(entity as string, data as Record<string, unknown>);
-      if (entity === 'ShiftEntry') notifyDashboardChange(db, curaReq.dbToken, result);
+      if (entity === 'ShiftEntry') notifyDashboardChange(db, curaReq.dbToken, 'shift_changes', result);
       if (isPlanSyncEntity(entity as string)) {
         broadcastPlanUpdate({
           scope: realtimeScope,

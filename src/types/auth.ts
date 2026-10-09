@@ -3,6 +3,7 @@
 // ---------------------------------------------------------------------------
 
 import type { ScheduleNameMode } from './schedule';
+import type { PushPreferences } from './api';
 
 export interface AppUser {
   id: string;
@@ -30,6 +31,10 @@ export interface AppUser {
   wish_default_position?: string | null;
   /** Wunschkiste hours summary settings (JSON string), see wishlistHours.ts. */
   wish_hours_display?: string | null;
+
+  // Push notifications
+  /** Which push message categories this account wants to receive. */
+  push_preferences?: PushPreferences | null;
 
   // Auto-logout (Automatisches Abmelden)
   auto_logout_minutes?: number | null;
@@ -79,6 +84,10 @@ export interface AuthUser {
   wish_default_position?: string | null;
   /** Wunschkiste hours summary settings (JSON string), see wishlistHours.ts. */
   wish_hours_display?: string | null;
+
+  // Push notifications
+  /** Which push message categories this account wants to receive. */
+  push_preferences?: PushPreferences | null;
 
   // Auto-logout (Automatisches Abmelden)
   auto_logout_minutes?: number | null;
