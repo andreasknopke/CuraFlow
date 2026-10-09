@@ -12,6 +12,8 @@ import { Button } from "@/components/ui/button";
 import EmployeeSelect from '@/components/staff/EmployeeSelect';
 import { LayoutDashboard, CalendarDays, User, Clock, AlertCircle, CheckCircle2, XCircle, Loader2, Check, X, ClipboardList, Mail, Trash2, ChevronDown } from "lucide-react";
 import CertificateExpiryWidget from '@/components/dashboard/CertificateExpiryWidget';
+import NewsFeed from '@/components/news/NewsFeed';
+import { useNewsFeed } from '@/hooks/useNewsFeed';
 import { Switch } from "@/components/ui/switch";
 import PushNotificationToggle from "@/components/push/PushNotificationToggle";
 import { useMutation, useQueryClient } from '@tanstack/react-query';
@@ -687,21 +689,12 @@ export default function MyDashboardPage() {
     const queryClient = useQueryClient();
     const holidayCalculatorsByYear = useMemo(() => new Map(), []);
 
-    // Mark unviewed items as viewed when user visits dashboard
-    useEffect(() => {
-        if (isAuthenticated && !isAdmin && user?.doctor_id) {
-            db.WishRequest.filter({ doctor_id: user.doctor_id, user_viewed: false })
-                .then(unviewed => {
-                    if (unviewed.length > 0) {
-                        Promise.all(unviewed.map(w => db.WishRequest.update(w.id, { user_viewed: true })))
-                            .then(() => {
-                                queryClient.invalidateQueries(['wishes']);
-                                queryClient.invalidateQueries(['dashboardAlert']);
-                            });
-                    }
-                });
-        }
-    }, [isAuthenticated, isAdmin, user]);
+    // Neuigkeiten: bewusst NICHT mehr automatisch als gelesen markieren.
+    // Frueher wurdes beim Oeffnen des Dashboards still `user_viewed=true`
+    // gesetzt — dadurch verschwand "was ist neu" sofort und die Push-Meldung
+    // war nicht mehr nachvollziehbar. Jetzt quittiert der Nutzer explizit
+    // ueber die Neuigkeiten-Karte (siehe useNewsFeed).
+    const newsFeed = useNewsFeed(selectedDoctorId, !isAdmin);
 
     const getHolidayCalculatorForYear = async (year) => {
         if (!holidayCalculatorsByYear.has(year)) {
@@ -972,6 +965,23 @@ export default function MyDashboardPage() {
                     )}
                 </div>
             </div>
+
+            {/* Neuigkeiten: was hat sich geaendert (ersetzt den stummen roten Punkt) */}
+            {!isAdmin && (
+                <NewsFeed
+                    groups={newsFeed.groups}
+                    unreadCount={newsFeed.unreadCount}
+                    isLoading={newsFeed.isLoading}
+                    isMarking={newsFeed.isMarking}
+                    onMarkGroupRead={newsFeed.markGroupRead}
+                    onMarkAllRead={newsFeed.markAllRead}
+                    onMarkItemRead={(item) => {
+                        if (item.category === 'shift_changes') newsFeed.markShiftRead(item.id);
+                        else if (item.category === 'wish_decisions') newsFeed.markWishRead(item.id);
+                        else newsFeed.markAbsenceRead(item.id);
+                    }}
+                />
+            )}
 
             {/* Admin Tasks Section */}
             {canApproveWishes && (

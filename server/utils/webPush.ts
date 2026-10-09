@@ -39,6 +39,52 @@ const DASHBOARD_PAYLOADS: Record<PushCategory, string> = {
 /** Self-test push, not tied to any change, so it bypasses the user's preferences. */
 const TEST_PAYLOAD = JSON.stringify({ type: 'dashboard-update', category: 'test' });
 
+/**
+ * One user action can write two records that each push on their own: approving
+ * a service wish flips the `WishRequest` (wish_decisions) *and* creates the
+ * `ShiftEntry` (shift_changes), and assigning a shift does the same in reverse.
+ * Both reach the same person within milliseconds.
+ *
+ * Correlated categories: when a user just received one of a pair, the sibling
+ * arriving inside the window is dropped. Unrelated categories and genuinely
+ * separate changes (later than the window) are unaffected.
+ */
+const COALESCE_WINDOW_MS = 15_000;
+const CORRELATED_CATEGORIES: Partial<Record<PushCategory, PushCategory>> = {
+  shift_changes: 'wish_decisions',
+  wish_decisions: 'shift_changes',
+};
+
+/** Most recent push per `tenantId:userId` — only read within the short window. */
+const lastPushByUser = new Map<string, { category: PushCategory; at: number }>();
+const MAX_TRACKED_USERS = 5_000;
+
+function coalesceKey(tenantId: string, userId: string): string {
+  return `${tenantId}:${userId}`;
+}
+
+/** True when the sibling of `category` was pushed to this user within the window. */
+function isCoalesced(tenantId: string, userId: string, category: PushCategory): boolean {
+  const sibling = CORRELATED_CATEGORIES[category];
+  if (!sibling) return false;
+  const last = lastPushByUser.get(coalesceKey(tenantId, userId));
+  return Boolean(last && last.category === sibling && (Date.now() - last.at) < COALESCE_WINDOW_MS);
+}
+
+function markPushed(tenantId: string, userId: string, category: PushCategory): void {
+  const now = Date.now();
+  lastPushByUser.set(coalesceKey(tenantId, userId), { category, at: now });
+  if (lastPushByUser.size <= MAX_TRACKED_USERS) return;
+  for (const [key, entry] of lastPushByUser) {
+    if (now - entry.at >= COALESCE_WINDOW_MS) lastPushByUser.delete(key);
+  }
+}
+
+/** Test hook: clears the coalescing memory so tests start from a clean slate. */
+export function resetPushCoalescing(): void {
+  lastPushByUser.clear();
+}
+
 let unconfiguredWarningLogged = false;
 
 function logStep(message: string, meta: Record<string, unknown> = {}): void {
@@ -145,6 +191,7 @@ async function deliverSubscriptions(
   masterDb: Pool,
   subscriptions: PushSubscriptionRow[],
   payload: string,
+  track?: { tenantId: string; category: PushCategory },
 ): Promise<PushDeliveryResult> {
   const result: PushDeliveryResult = { ...EMPTY_DELIVERY, subscriptions: subscriptions.length };
 
@@ -155,6 +202,7 @@ async function deliverSubscriptions(
         keys: { p256dh: subscription.p256dh, auth: subscription.auth },
       }, payload, { TTL: 60 });
       result.delivered += 1;
+      if (track) markPushed(track.tenantId, subscription.user_id, track.category);
     } catch (error) {
       const failure = error as WebPushFailure;
       if (failure.statusCode === 404 || failure.statusCode === 410) {
@@ -199,21 +247,32 @@ async function deliverToUserIds(
 ): Promise<PushDeliveryResult> {
   if (userIds.length === 0) return EMPTY_DELIVERY;
 
-  const placeholders = userIds.map(() => '?').join(', ');
-  const [subscriptions] = await masterDb.execute<PushSubscriptionRow[]>(
-    `SELECT id, user_id, endpoint, p256dh, auth
-     FROM WebPushSubscription
-     WHERE tenant_id = ? AND user_id IN (${placeholders})`,
-    [tenantId, ...userIds],
-  );
-  if (subscriptions.length === 0) {
-    logStep('skipped: no push subscription stored for the affected accounts', {
+  // Drop accounts that already received the correlated category a moment ago
+  // (approving a wish writes both the wish and the shift).
+  const targets = userIds.filter((userId) => !isCoalesced(tenantId, userId, category));
+  if (targets.length === 0) {
+    logStep('skipped: coalesced with the correlated notification', {
+      category,
       accounts: userIds.length,
     });
     return EMPTY_DELIVERY;
   }
 
-  return deliverSubscriptions(masterDb, subscriptions, DASHBOARD_PAYLOADS[category]);
+  const placeholders = targets.map(() => '?').join(', ');
+  const [subscriptions] = await masterDb.execute<PushSubscriptionRow[]>(
+    `SELECT id, user_id, endpoint, p256dh, auth
+     FROM WebPushSubscription
+     WHERE tenant_id = ? AND user_id IN (${placeholders})`,
+    [tenantId, ...targets],
+  );
+  if (subscriptions.length === 0) {
+    logStep('skipped: no push subscription stored for the affected accounts', {
+      accounts: targets.length,
+    });
+    return EMPTY_DELIVERY;
+  }
+
+  return deliverSubscriptions(masterDb, subscriptions, DASHBOARD_PAYLOADS[category], { tenantId, category });
 }
 
 export async function sendDashboardPush(

@@ -24,6 +24,7 @@ import { logPlanChange } from '../utils/auditEvents.js';
 import {
   createAbsenceRequest,
   listAbsenceRequests,
+  markAbsenceRequestViewed,
   updateAbsenceRequestStatus,
   deleteAbsenceRequest,
   REQUEST_ABSENCE_POSITIONS,
@@ -254,6 +255,38 @@ router.patch('/:id', requirePermission('can_approve_absence'), async (req: Reque
       message: (error as Error).message,
     });
     return next(error);
+  }
+});
+
+// ─── PATCH /:id/viewed — Antragsteller quittiert die Entscheidung ───────────
+
+router.patch('/:id/viewed', async (req: Request, res: Response, next: NextFunction): Promise<void> => {
+  try {
+    const requestId = req.params.id as string;
+    const extReq = req as ExtendedRequest;
+    const isAdmin = extReq.user?.role === 'admin';
+
+    // Antragsteller duerfen nur ihren eigenen Antrag quittieren.
+    if (!isAdmin) {
+      const [rows] = await db.execute(
+        'SELECT source_tenant_doctor_id FROM AbsenceRequest WHERE id = ? LIMIT 1',
+        [requestId],
+      ) as [RowDataPacket[], unknown];
+      if (rows.length === 0) {
+        res.status(404).json({ error: 'Antrag nicht gefunden.' });
+        return;
+      }
+      if (String(rows[0].source_tenant_doctor_id) !== String(extReq.user?.doctor_id)) {
+        res.status(403).json({ error: 'Sie koennen nur eigene Antraege quittieren.' });
+        return;
+      }
+    }
+
+    await markAbsenceRequestViewed({ masterDb: db, requestId });
+    res.json({ success: true });
+    return;
+  } catch (error) {
+    next(error);
   }
 });
 
