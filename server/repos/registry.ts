@@ -30,7 +30,7 @@ import { getValidColumns } from '../utils/schema.js';
 import { writeAuditLog, enrichAuditDetails } from '../utils/auditLog.js';
 import { insertRow, updateRow, deleteRow, selectRow, filterRows, bulkInsert } from '../utils/queryHelpers.js';
 import { fromSqlRow } from '../utils/sqlMarshal.js';
-import { notifyDashboardChange } from '../utils/webPush.js';
+import { notifyApprovers, notifyDashboardChange } from '../utils/webPush.js';
 
 type SqlRow = Record<string, unknown>;
 
@@ -287,6 +287,10 @@ export async function dispatchEntityAction(ctx: EntityContext): Promise<unknown>
       });
     }
     if (ctx.tableName === 'ShiftEntry') notifyDashboardChange(ctx.masterDb, ctx.dbToken, 'shift_changes', result);
+    // A new wish lands in the approval queue, so notify the planners.
+    if (ctx.tableName === 'WishRequest') {
+      notifyApprovers(ctx.masterDb, ctx.dbToken, 'wish_approvals', 'can_approve_wishes');
+    }
     if (descriptor?.afterCreate) await descriptor.afterCreate(ctx, result);
     return result;
   }

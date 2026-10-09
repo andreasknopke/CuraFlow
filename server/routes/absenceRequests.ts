@@ -17,6 +17,7 @@ import type { Request, Response, NextFunction } from 'express';
 import express from 'express';
 import { authMiddleware } from './auth.js';
 import { requirePermission } from '../utils/permissions.js';
+import { notifyApprovers, notifyDashboardChange } from '../utils/webPush.js';
 import { db } from '../index.js';
 import { resolveTenantIdFromToken } from '../utils/tenantGroups.js';
 import { logPlanChange } from '../utils/auditEvents.js';
@@ -192,6 +193,9 @@ router.post('/', async (req: Request, res: Response, next: NextFunction): Promis
       status: request.status ?? null,
     });
 
+    // A new request lands in the approval queue, so notify the planners.
+    notifyApprovers(db, req.headers['x-db-token'] as string | undefined, 'absence_approvals', 'can_approve_absence');
+
     res.status(201).json({ request });
     return;
   } catch (error) {
@@ -230,7 +234,14 @@ router.patch('/:id', requirePermission('can_approve_absence'), async (req: Reque
     await protocolAbsenceChange(req, 'updated', requestId, absenceSummary(updated), {
       status: status ?? null,
     });
+// Tell the requester their request was decided (fire-and-forget).
+    if (status === 'approved' || status === 'rejected') {
+      notifyDashboardChange(db, req.headers['x-db-token'] as string | undefined, 'absence_decisions', {
+        doctor_id: updated.source_tenant_doctor_id,
+      });
+    }
 
+    
     res.json({ request: updated });
     return;
   } catch (error) {

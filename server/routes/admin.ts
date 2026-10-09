@@ -16,7 +16,7 @@ import { runTenantMigrations } from '../utils/tenantMigrations.js';
 import { resolveMasterDbConfig } from '../utils/mysqlConfig.js';
 import { validatePasswordPolicy } from '../utils/passwordPolicy.js';
 import { ensureTenantBaseTables } from '../scripts/seed-runtime-shared.js';
-import { parseAllowedTenants, listAccessibleTenantTokens } from '../utils/tenantAccess.js';
+import { parseAllowedTenants, listAccessibleTenantTokens, resolveTenantIdFromToken } from '../utils/tenantAccess.js';
 
 interface CuraRequest extends Request {
   db: Pool;
@@ -1969,7 +1969,8 @@ router.post('/wish-reminder/check', async (req: Request, res: Response, next: Ne
     }
 
     const dbPool = (req as unknown as CuraRequest).db || db;
-    const result = await checkAndSendWishReminders(dbPool, 'manual');
+    const tenantId = await resolveTenantIdFromToken(db, req.headers['x-db-token'] as string | undefined);
+    const result = await checkAndSendWishReminders(dbPool, 'manual', { masterDb: db, tenantId });
 
     // P6: a manually triggered job is a system action.
     await logAdminAction(dbPool, {

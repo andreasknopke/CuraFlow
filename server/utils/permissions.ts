@@ -16,6 +16,7 @@
 // ─── Constants ───────────────────────────────────────────────────────────────
 
 import { db } from '../index.js';
+import { parseAllowedTenants } from './tenantAccess.js';
 import type { Pool, RowDataPacket } from 'mysql2/promise';
 import type { Request, Response, NextFunction, RequestHandler } from 'express';
 
@@ -415,10 +416,12 @@ async function loadActorRow(userId: string): Promise<AppUserRow | undefined> {
 // ─── DB-backed enforcement helper ────────────────────────────────────────────
 
 interface AppUserRow extends RowDataPacket {
+  id: string;
   email: string;
   role: string;
   is_active: number | boolean;
   permissions: unknown;
+  allowed_tenants?: unknown;
 }
 
 interface AdminPermissionResult {
@@ -475,4 +478,33 @@ export async function checkAdminPermission(
   // role from the DB row, not the JWT
   const effectiveUser = { ...row, role: row.role, permissions: row.permissions };
   return { allowed: hasPermission(effectiveUser, permissionKey), reason: 'checked' };
+}
+
+/**
+ * List the ids of active admin accounts that may access `tenantId` and hold
+ * the given permission. Used to pick push recipients for approval
+ * notifications.
+ *
+ * Applies the same rules as `requirePermission`: super-admins and admins with a
+ * missing permission object always qualify, an explicit `false` revokes, and
+ * tenant scoping uses the fail-closed `allowed_tenants` allow-list.
+ */
+export async function listActiveAdminUserIdsForTenant(
+  masterDb: Pool,
+  tenantId: string,
+  permissionKey: PermissionKey,
+): Promise<string[]> {
+  const [rows] = await masterDb.execute<AppUserRow[]>(
+    "SELECT id, email, role, permissions, allowed_tenants FROM app_users WHERE is_active = 1 AND role = 'admin'",
+  );
+  return rows
+    .filter((row) => {
+      const { fullAccess, tenantIds } = parseAllowedTenants(row.allowed_tenants);
+      if (!fullAccess && !tenantIds.includes(tenantId)) return false;
+      return hasPermission(
+        { role: row.role, email: row.email, permissions: row.permissions },
+        permissionKey,
+      );
+    })
+    .map((row) => String(row.id));
 }

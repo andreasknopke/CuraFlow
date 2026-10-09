@@ -341,10 +341,18 @@ auf dem Sperrbildschirm unkritisch ist.
 
 Jede Push-Meldung gehört genau einer Kategorie an:
 
-| Kategorie | Auslöser |
-|---|---|
-| `shift_changes` | Ein Dienst im eigenen Plan wird erstellt, geändert oder gelöscht |
-| `wish_decisions` | Ein Dienstwunsch wird angenommen oder abgelehnt |
+| Kategorie | Auslöser | Empfänger |
+|---|---|---|
+| `shift_changes` | Ein Dienst im eigenen Plan wird erstellt, geändert oder gelöscht | betroffene Person |
+| `wish_decisions` | Ein Dienstwunsch wird angenommen oder abgelehnt | Wunsch-Inhaber |
+| `absence_decisions` | Ein Urlaubs-/Frei-Antrag wird genehmigt oder abgelehnt | antragstellende Person |
+| `wish_reminder` | Erinnerung vor dem Sperrtermin für Dienstwünsche | alle Mitarbeitenden mit hinterlegter Erinnerung |
+| `wish_approvals` | Ein neuer Dienstwunsch geht zur Freigabe ein | Admins mit `can_approve_wishes` |
+| `absence_approvals` | Ein neuer Abwesenheitsantrag geht zur Freigabe ein | Admins mit `can_approve_absence` |
+
+Die Approval-Kategorien gehen nur an aktive Admins, die die jeweilige
+Berechtigung besitzen **und** für den Mandanten zugelassen sind
+(`allowed_tenants`).
 
 Welche Kategorien ein Konto erhalten möchte, steuert der Nutzer über
 `app_users.push_preferences` (JSON-Objekt, z. B.

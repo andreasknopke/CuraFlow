@@ -24,20 +24,65 @@ import { useToast } from '@/components/ui/use-toast';
 import { usePushNotifications, type PushStatus } from '@/hooks/usePushNotifications';
 import type { PushCategory, PushPreferences, PushTestResult } from '@/types';
 
-const CATEGORIES: { key: PushCategory; title: string; description: string }[] = [
+type PushCategoryGroup = 'own' | 'planning';
+
+const CATEGORIES: {
+  key: PushCategory;
+  group: PushCategoryGroup;
+  title: string;
+  description: string;
+}[] = [
   {
     key: 'shift_changes',
+    group: 'own',
     title: 'Dienstplan-Änderungen',
     description: 'Wenn sich Ihre eigenen Dienste im Plan ändern.',
   },
   {
     key: 'wish_decisions',
+    group: 'own',
     title: 'Wunsch-Entscheidungen',
     description: 'Wenn ein Dienstwunsch von Ihnen angenommen oder abgelehnt wird.',
   },
+  {
+    key: 'absence_decisions',
+    group: 'own',
+    title: 'Abwesenheits-Entscheidungen',
+    description: 'Wenn ein Urlaubs-/Frei-Antrag von Ihnen genehmigt oder abgelehnt wird.',
+  },
+  {
+    key: 'wish_reminder',
+    group: 'own',
+    title: 'Wunsch-Erinnerung',
+    description: 'Wenn die Frist zum Eintragen der Dienstwünsche abläuft.',
+  },
+  {
+    key: 'wish_approvals',
+    group: 'planning',
+    title: 'Neue Dienstwünsche',
+    description: 'Wenn ein Dienstwunsch zur Freigabe eingeht (nur Planung).',
+  },
+  {
+    key: 'absence_approvals',
+    group: 'planning',
+    title: 'Neue Abwesenheitsanträge',
+    description: 'Wenn ein Urlaubs-/Frei-Antrag zur Freigabe eingeht (nur Planung).',
+  },
 ];
 
-const DEFAULT_PREFERENCES: PushPreferences = { shift_changes: true, wish_decisions: true };
+const GROUP_LABELS: Record<PushCategoryGroup, string> = {
+  own: 'Für mich',
+  planning: 'Für die Planung',
+};
+
+const DEFAULT_PREFERENCES: PushPreferences = {
+  shift_changes: true,
+  wish_decisions: true,
+  absence_decisions: true,
+  wish_reminder: true,
+  wish_approvals: true,
+  absence_approvals: true,
+};
 
 const STATUS_HINTS: Partial<Record<PushStatus, string>> = {
   denied: 'Benachrichtigungen sind in den Browser-Einstellungen blockiert.',
@@ -110,6 +155,13 @@ function PushNotificationSettingsContent() {
 
   const masterDisabled = isBusy || status === 'denied' || status === 'unavailable' || status === 'unsupported';
 
+  // Approval messages only ever reach planners/admins, so the group is hidden
+  // for regular accounts to avoid offering a switch that can never fire.
+  const visibleCategories = CATEGORIES.filter(
+    (category) => category.group === 'own' || user?.role === 'admin',
+  );
+  const groups: PushCategoryGroup[] = [...new Set(visibleCategories.map((c) => c.group))];
+
   return (
     <>
       <DialogHeader>
@@ -152,21 +204,28 @@ function PushNotificationSettingsContent() {
           </div>
         </div>
 
-        <div className="space-y-2">
+        <div className="space-y-3">
           <p className="text-sm font-medium text-slate-700">Welche Mitteilungen</p>
-          {CATEGORIES.map(({ key, title, description }) => (
-            <div key={key} className="flex items-center justify-between gap-3 rounded-lg border p-3">
-              <div>
-                <p className="text-sm font-medium text-slate-700">{title}</p>
-                <p className="text-xs text-slate-500">{description}</p>
-              </div>
-              <Switch
-                checked={preferences[key]}
-                disabled={isSaving}
-                onCheckedChange={(checked) => { void handleCategoryChange(key, checked); }}
-                aria-label={title}
-                data-testid={`push-settings-${key}`}
-              />
+          {groups.map((group) => (
+            <div key={group} className="space-y-2">
+              <p className="text-xs font-semibold uppercase tracking-wide text-slate-400">
+                {GROUP_LABELS[group]}
+              </p>
+              {visibleCategories.filter((category) => category.group === group).map((category) => (
+                <div key={category.key} className="flex items-center justify-between gap-3 rounded-lg border p-3">
+                  <div>
+                    <p className="text-sm font-medium text-slate-700">{category.title}</p>
+                    <p className="text-xs text-slate-500">{category.description}</p>
+                  </div>
+                  <Switch
+                    checked={preferences[category.key]}
+                    disabled={isSaving}
+                    onCheckedChange={(checked) => { void handleCategoryChange(category.key, checked); }}
+                    aria-label={category.title}
+                    data-testid={`push-settings-${category.key}`}
+                  />
+                </div>
+              ))}
             </div>
           ))}
         </div>

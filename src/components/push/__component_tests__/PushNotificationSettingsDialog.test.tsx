@@ -33,6 +33,16 @@ vi.mock('@/components/ui/use-toast', () => ({
 
 import PushNotificationSettingsDialog from '@/components/push/PushNotificationSettingsDialog';
 
+/** The full preference set the dialog merges stored values onto. */
+const DEFAULT_PREFS = {
+  shift_changes: true,
+  wish_decisions: true,
+  absence_decisions: true,
+  wish_reminder: true,
+  wish_approvals: true,
+  absence_approvals: true,
+};
+
 function renderDialog() {
   return render(
     <PushNotificationSettingsDialog open onOpenChange={vi.fn()} />,
@@ -61,6 +71,29 @@ describe('PushNotificationSettingsDialog', () => {
     expect(screen.getByRole('switch', { name: 'Wunsch-Entscheidungen' })).toHaveAttribute('aria-checked', 'true');
   });
 
+  it('offers the personal categories to every user', () => {
+    renderDialog();
+
+    for (const name of ['Dienstplan-Änderungen', 'Wunsch-Entscheidungen', 'Abwesenheits-Entscheidungen', 'Wunsch-Erinnerung']) {
+      expect(screen.getByRole('switch', { name })).toBeInTheDocument();
+    }
+  });
+
+  it('hides the planning categories for non-admins', () => {
+    renderDialog();
+
+    expect(screen.queryByRole('switch', { name: 'Neue Dienstwünsche' })).not.toBeInTheDocument();
+    expect(screen.queryByRole('switch', { name: 'Neue Abwesenheitsanträge' })).not.toBeInTheDocument();
+  });
+
+  it('shows the planning categories for admins', () => {
+    authMock.user = { role: 'admin' };
+    renderDialog();
+
+    expect(screen.getByRole('switch', { name: 'Neue Dienstwünsche' })).toBeInTheDocument();
+    expect(screen.getByRole('switch', { name: 'Neue Abwesenheitsanträge' })).toBeInTheDocument();
+  });
+
   it('saves the merged preferences when a category is toggled', async () => {
     renderDialog();
 
@@ -68,7 +101,7 @@ describe('PushNotificationSettingsDialog', () => {
 
     await waitFor(() => {
       expect(authMock.updateMe).toHaveBeenCalledWith({
-        push_preferences: { shift_changes: true, wish_decisions: true },
+        push_preferences: { ...DEFAULT_PREFS, wish_decisions: true },
       });
     });
   });
