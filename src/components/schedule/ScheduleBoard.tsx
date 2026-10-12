@@ -49,7 +49,6 @@ import FreeTextCell from './FreeTextCell';
 import { isWishOnDate } from '@/utils/wishRange';
 import { isAutoFreiSource, findAutoFreiToCleanup, planAutoFreiPlacement } from '@/utils/autoFrei';
 import { useShiftValidation } from '@/components/validation/useShiftValidation';
-import { resolvePlacement } from '@/components/validation/placement/placementDecision';
 import { useOverrideValidation } from '@/components/validation/useOverrideValidation';
 import { useAllDoctorQualifications, useAllWorkplaceQualifications, useQualifications } from '@/hooks/useQualifications';
 import { buildRowQualSets, matchesRowQualFilter, getDoctorRowQualHint, getDoctorRowQualRingClass, rowKey as buildRowFilterKey } from '@/components/schedule/rowQualFilter';
@@ -102,6 +101,8 @@ import {
 import type { ScheduleViewMode, SectionTab } from './scheduleBoardHelpers';
 import { useScheduleMutations } from './useScheduleMutations';
 import { useDragHandlers } from './useDragHandlers';
+import { useSchedulePlacement } from './placement/useSchedulePlacement';
+import type { PlacementCell, PlacementWorld } from './placement/types';
 import { useCellRenderers } from './useCellRenderers';
 import { ScheduleBoardContext, type ScheduleBoardContextValue } from './ScheduleBoardContext';
 // import VoiceControl from './VoiceControl';
@@ -373,6 +374,21 @@ export default function ScheduleBoard() {
   const unlockCell = (date: string, position: string, timeslotId?: string): void => {
     const key = timeslotId ? `${date}|${position}|${timeslotId}` : `${date}|${position}`;
     cellLocksRef.current.delete(key);
+  };
+
+  /** Claims every cell a drop touches. False when any of them is already busy. */
+  const lockCells = (cells: PlacementCell[]): boolean => {
+    const keys = cells.map((c) => (c.timeslotId ? `${c.date}|${c.position}|${c.timeslotId}` : `${c.date}|${c.position}`));
+    if (keys.some((key) => cellLocksRef.current.has(key))) return false;
+    keys.forEach((key) => {
+      cellLocksRef.current.add(key);
+      setTimeout(() => cellLocksRef.current.delete(key), 3000);
+    });
+    return true;
+  };
+
+  const unlockCells = (cells: PlacementCell[]): void => {
+    cells.forEach((c) => unlockCell(c.date, c.position, c.timeslotId ?? undefined));
   };
 
   const handleUndo = async () => {
@@ -1755,151 +1771,6 @@ export default function ScheduleBoard() {
   const [isExporting, setIsExporting] = useState(false);
   const [isConflictSheetOpen, setIsConflictSheetOpen] = useState(false);
 
-  const absencePositions = ["Frei", "Krank", "Urlaub", "Dienstreise", "Nicht verfügbar"];
-
-  // Synchrone Konfliktprüfung (nur für Voice-Commands)
-  const checkConflictsVoice = (doctorId: string, dateStr: string, newPosition: string, excludeShiftId: string | null = null): boolean => {
-      const result = validate(doctorId, dateStr, newPosition, { excludeShiftId });
-      
-      if (result.blockers.length > 0) {
-          toast.error(result.blockers.join('\n'));
-          return true;
-      }
-
-      if (result.warnings.length > 0) {
-          toast.warning(result.warnings.join('\n'));
-      }
-      
-      return false;
-  };
-
-  // Konfliktprüfung mit Override-Dialog
-  // Gibt true zurück wenn blockiert (Aktion abbrechen)
-  // Wenn Override möglich: zeigt Dialog und führt onProceed bei Bestätigung aus
-  const checkConflictsWithOverride = async (doctorId: string, dateStr: string, newPosition: string, excludeShiftId: string | null = null, onProceed: (() => void) | null = null): Promise<boolean> => {
-      const result = validate(doctorId, dateStr, newPosition, { excludeShiftId });
-      const decision = resolvePlacement(result, { doctorId, dateStr, doctors, allShifts, workplaces });
-
-      // Bei Blockern: Override-Dialog anzeigen
-      if (decision.action === 'override') {
-          const { removableAbsence, rotationShiftId } = decision;
-
-          // Bei Rotationskonflikt: onProceed so wrappen, dass die Rotation vorher entfernt wird
-          const wrappedOnConfirm = async (removeUnavailable?: boolean) => {
-              if (removeUnavailable && removableAbsence) {
-                  await deleteShiftMutation.mutateAsync(removableAbsence.shiftId);
-              }
-              if (rotationShiftId && onProceed) {
-                  deleteShiftMutation.mutate(rotationShiftId);
-              }
-              onProceed?.();
-          };
-          requestOverride({
-              blockers: decision.blockers,
-              warnings: decision.warnings,
-              doctorId,
-              doctorName: decision.doctorName,
-              date: dateStr,
-              position: newPosition,
-              unavailableConflict: !!removableAbsence,
-              trainingSupervisor: decision.supervisorName,
-              onConfirm: wrappedOnConfirm as any
-          });
-          return true; // Blockiert - warte auf Override-Bestätigung
-      }
-
-      // Warnungen anzeigen (kein Blocker)
-      if (decision.warnings.length > 0) {
-          toast.warning(decision.warnings.join('\n'));
-      }
-
-      // Mandantenübergreifende Dienstkonflikt-Prüfung
-      const absencePositions = ["Frei", "Krank", "Urlaub", "Dienstreise", "Nicht verfügbar",
-                                "Fortbildung", "Kongress", "Elternzeit", "Mutterschutz", "Verfügbar"];
-      if (!absencePositions.includes(newPosition)) {
-          const crossConflicts = await checkCrossTenantConflicts(doctorId, dateStr);
-          if (crossConflicts.length > 0) {
-              const names = [...new Set(crossConflicts.map((c: any) => c.related_employee_name))].join(', ');
-              requestOverride({
-                  blockers: [`Dienstkonflikt (mandantenübergreifend): „${names}" hat eine Beziehung mit aktiviertem Dienstkonflikt und ist am selben Tag in einem anderen Mandanten ebenfalls für einen Dienst eingeteilt.`],
-                  warnings: [],
-                  doctorId,
-                  doctorName: doctors.find((d: any) => d.id === doctorId)?.name,
-                  date: dateStr,
-                  position: newPosition,
-                  onConfirm: onProceed as any
-              });
-              return true; // Blockiert - warte auf Override-Bestätigung
-          }
-      }
-      
-      return false; // Nicht blockiert
-  };
-
-  // Legacy-Wrapper für Stellen die noch nicht umgestellt sind
-  const checkConflicts = async (doctorId: string, dateStr: string, newPosition: string, isVoice: boolean = false, excludeShiftId: string | null = null): Promise<boolean> => {
-      if (isVoice) {
-          return checkConflictsVoice(doctorId, dateStr, newPosition, excludeShiftId);
-      }
-      // Für non-voice: verwende Override-Dialog ohne Callback
-      return checkConflictsWithOverride(doctorId, dateStr, newPosition, excludeShiftId, null);
-  };
-
-  // Wrapper für Abwesenheits-spezifische Staffing-Prüfung
-  const checkStaffing = (dateStr: string, doctorId: string): string | null => {
-      const result = validate(doctorId, dateStr, 'Frei', {});
-      return result.warnings.length > 0 ? result.warnings.join('\n') : null;
-  };
-
-  // Wrapper für Limit-Prüfung (jetzt nur Warnung)
-  const checkLimits = (doctorId: string, dateStr: string, position: string): string | null => {
-      const result = validate(doctorId, dateStr, position, {});
-      const limitWarnings = result.violations
-          .filter((v) => v.ruleId === 'service_limits' && v.severity === 'warning')
-          .map((v) => v.message);
-      return limitWarnings.length > 0 ? limitWarnings.join('\n') : null;
-  };
-
-  // Prüfung beim Drag in Abwesenheit: Warnung falls bestehende Einträge gelöscht werden
-  // Kombiniert Dienst-Lösch-Warnung + Staffing-Check in einem Dialog
-  const checkAbsenceDropConflicts = (doctorId: string, dateStr: string, position: string, onProceed: () => void, excludeShiftId: string | null = null): boolean => {
-      const doctor = doctors.find((d) => d.id === doctorId);
-      const shiftsToDelete = currentWeekShifts.filter((s: any) =>
-          s.doctor_id === doctorId &&
-          s.date === dateStr &&
-          s.id !== excludeShiftId &&
-          !absencePositions.includes(s.position)
-      );
-
-      // Staffing-Warnungen prüfen
-      const result = validate(doctorId, dateStr, position, {});
-      const staffingWarnings = result.violations
-          .filter((v) => v.ruleId === 'staffing_minimums' && v.severity === 'warning')
-          .map((v) => v.message);
-
-      if (shiftsToDelete.length === 0 && staffingWarnings.length === 0) {
-          return false; // Kein Konflikt
-      }
-
-      const messages = [];
-      if (shiftsToDelete.length > 0) {
-          const entries = shiftsToDelete.map((s: any) => `"${s.position}"`).join(', ');
-          messages.push(`Bestehende Einträge werden gelöscht: ${entries}`);
-      }
-      messages.push(...staffingWarnings);
-
-      requestOverride({
-          blockers: messages,
-          warnings: [],
-          doctorId,
-          doctorName: doctor?.name,
-          date: dateStr,
-          position,
-          onConfirm: onProceed
-      });
-      return true; // Blockiert - warte auf Override
-  };
-
   const handleExportExcel = async (): Promise<void> => {
       setIsExporting(true);
       try {
@@ -2620,43 +2491,6 @@ export default function ScheduleBoard() {
         return map;
     }, [weekDays, doctors, viewMode, currentDate, workTimeModelMap, centralEmployeesById, staffingPlanEntries]);
 
-  const cleanupAutoFreiOnly = (doctorId: any, dateStr: any, position: any) => {
-      const plan = planAutoFreiPlacement({ doctorId, dateStr, position, shifts: currentWeekShifts || [], workplaces, isPublicHoliday });
-      if (plan.kind === 'cleanup') {
-          deleteShiftMutation.mutate(plan.shift.id!);
-      }
-  };
-
-  const deleteShiftWithCleanup = (shift: ShiftEntry): void => {
-      // Skip if temp ID (optimistic update not yet persisted)
-      if (shift.id?.startsWith('temp-')) {
-          console.log(`[DEBUG-LOG] Skipping delete for temp shift ${shift.id}`);
-          // Cancel optimistic update
-          queryClient.setQueryData(['shifts', fetchRange.start, fetchRange.end], (old: any) => 
-              (old as any[])?.filter((s: any) => s.id !== shift.id) || []
-          );
-          return;
-      }
-
-      console.log(`[DEBUG-LOG] deleteShiftWithCleanup triggered for Shift ${shift.id} (${shift.position})`);
-      const idsToDelete = [shift.id];
-      if (isAutoOffPosition(shift.position)) {
-           const autoFreiShift = findAutoFreiToCleanup(currentWeekShifts || [], shift.doctor_id!, shift.date, shift.position, workplaces);
-           if (autoFreiShift && !autoFreiShift.id?.startsWith('temp-')) {
-               console.log(`[DEBUG-LOG] Found Auto-Frei to cleanup: ${autoFreiShift.id}`);
-               idsToDelete.push(autoFreiShift.id!);
-           }
-      }
-
-      if (idsToDelete.length === 1) {
-          console.log(`[DEBUG-LOG] Mutating Single Delete: ${idsToDelete[0]}`);
-          deleteShiftMutation.mutate(idsToDelete[0]);
-      } else {
-          console.log(`[DEBUG-LOG] Mutating Bulk Delete: ${idsToDelete.join(', ')}`);
-          bulkDeleteMutation.mutate(idsToDelete);
-      }
-  };
-
   // ============================================================
   //  PREVIEW AUTO-FREI HELPERS
   //  Mirror the DB-based auto-frei logic for in-memory preview shifts
@@ -2783,10 +2617,34 @@ export default function ScheduleBoard() {
 
     const handleDragUpdate = () => {};
 
+  // ── Shift placement module ───────────────────────────────────────────────
+  // The board's read-only view of the world the placement decision is made
+  // against. Rebuilt per drop so it always sees the freshest cache.
+  const getPlacementWorld = useCallback((): PlacementWorld => ({
+    shifts: currentWeekShifts ?? [],
+    allShifts: allShifts ?? [],
+    doctors: doctors ?? [],
+    workplaces: workplaces ?? [],
+    systemSettings: systemSettings ?? [],
+    isPublicHoliday,
+    getScheduleBlock,
+    validate,
+    crossTenantConflicts: checkCrossTenantConflicts,
+  }), [currentWeekShifts, allShifts, doctors, workplaces, systemSettings, isPublicHoliday, getScheduleBlock, validate, checkCrossTenantConflicts]);
+
+  const place = useSchedulePlacement({
+    getWorld: getPlacementWorld,
+    createShifts: mutations.bulkCreateShiftsMutation,
+    updateShift: mutations.updateShiftMutation,
+    bulkDelete: mutations.bulkDeleteMutation,
+    lockCells: lockCells,
+    unlockCells: unlockCells,
+    requestOverride,
+  });
+
   const { handleDragEnd } = useDragHandlers({
     isReadOnly,
     user,
-    isDraggingFromGrid,
     isCtrlPressed,
     previewShifts,
     currentDate,
@@ -2797,12 +2655,9 @@ export default function ScheduleBoard() {
     setHiddenJokerDoctorIds,
     setPreviewShifts,
     setPreviewCategories,
-    setUndoStack,
     setTimeslotSelectionDialog,
-    doctors,
     allShifts,
     workplaces,
-    systemSettings,
     fetchRange,
     currentWeekShifts,
     sidebarDoctors,
@@ -2816,16 +2671,8 @@ export default function ScheduleBoard() {
     rotationWorkplaces,
     rotationAssignments,
     queryClient,
-    lockCell,
     getScheduleBlock,
-    checkStaffing,
-    checkLimits,
-    checkAbsenceDropConflicts,
-    checkConflictsWithOverride,
     resolveTimeslotSelection,
-    deleteShiftWithCleanup,
-    cleanupAutoFreiOnly,
-    shouldCreateAutoFrei,
     isAutoOffPosition,
     validate,
     addPreviewAutoFrei,
@@ -2833,6 +2680,7 @@ export default function ScheduleBoard() {
     requestOverride,
     isPublicHoliday,
     pendingTimeslotSelectionRef,
+    place,
     mutations,
   });
   
@@ -3124,9 +2972,7 @@ export default function ScheduleBoard() {
   // sub-units (cell renderers, later drag handlers).
   const scheduleBoardContextValue = useMemo<ScheduleBoardContextValue>(() => ({
     isReadOnly,
-    doctors,
     currentWeekShifts,
-    workplaces,
     workplaceTimeslots,
     systemSettings,
     doctorById,
@@ -3176,9 +3022,7 @@ export default function ScheduleBoard() {
     showSidebarTimeAccount,
   }), [
     isReadOnly,
-    doctors,
     currentWeekShifts,
-    workplaces,
     workplaceTimeslots,
     systemSettings,
     doctorById,

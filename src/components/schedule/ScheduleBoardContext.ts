@@ -23,9 +23,7 @@ export interface ScheduleBoardContextValue {
   isReadOnly: boolean;
 
   // Core query data
-  doctors: Doctor[];
   currentWeekShifts: ShiftEntry[];
-  workplaces: Workplace[];
   workplaceTimeslots: WorkplaceTimeslot[];
   systemSettings: SystemSetting[];
 
