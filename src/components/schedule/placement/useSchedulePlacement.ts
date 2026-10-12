@@ -1,0 +1,107 @@
+/**
+ * Shift placement — the board-side adapter.
+ *
+ * Binds the module's two ports to the things the board already has: the TanStack
+ * mutations (which keep owning optimistic updates, undo entries, notifications
+ * and wish auto-approval) and the override dialog. Everything the board used to
+ * decide for itself — write ordering, which delete happens first, when to ask —
+ * is decided inside `place`.
+ *
+ * `place` also owns the user-facing half of an outcome: a blocked plan or a
+ * warning the plan carries becomes a toast, so no caller has to remember.
+ *
+ * @module schedule/placement/useSchedulePlacement
+ */
+
+import { useCallback, useMemo } from 'react';
+import { toast } from 'sonner';
+import type { ShiftEntry } from '@/types';
+import { usePlacement, type ConfirmPort, type PlacementWrites, type PlacementOutcome } from './usePlacement';
+import type { PlacementCell, PlacementRequest, PlacementWorld } from './types';
+
+type Mutator<TArgs, TResult> = {
+  mutateAsync(args: TArgs): Promise<TResult>;
+};
+
+export interface SchedulePlacementDeps {
+  getWorld: () => PlacementWorld;
+  createShifts: Mutator<Partial<ShiftEntry>[], ShiftEntry[]>;
+  updateShift: Mutator<{ id: string; data: Partial<ShiftEntry> }, ShiftEntry>;
+  bulkDelete: Mutator<string[], unknown>;
+  /** Claims the cells for the duration of the drop. False means someone is there. */
+  lockCells: (cells: PlacementCell[]) => boolean;
+  unlockCells: (cells: PlacementCell[]) => void;
+  requestOverride: (params: {
+    blockers: string[];
+    warnings: string[];
+    doctorId: string;
+    doctorName?: string;
+    date: string;
+    position: string;
+    unavailableConflict?: boolean;
+    trainingSupervisor?: string;
+    onConfirm?: (removeUnavailable?: boolean) => void;
+  }) => Promise<{ confirmed: boolean }>;
+}
+
+/** Turns an outcome into the message the user needs, if any. */
+function report(outcome: PlacementOutcome): void {
+  if (outcome.status === 'blocked') {
+    toast.error(outcome.reason);
+    return;
+  }
+  if (outcome.status === 'applied' && outcome.warnings.length > 0) {
+    toast.warning(outcome.warnings.join('\n'));
+  }
+}
+
+export function useSchedulePlacement(deps: SchedulePlacementDeps) {
+  const writes = useMemo<PlacementWrites>(
+    () => ({
+      createMany: (data) => deps.createShifts.mutateAsync(data).then(() => undefined),
+      update: (id, data) => deps.updateShift.mutateAsync({ id, data }).then(() => undefined),
+      remove: (ids) => deps.bulkDelete.mutateAsync(ids).then(() => undefined),
+      reorder: (updates) =>
+        Promise.all(updates.map((u) => deps.updateShift.mutateAsync({ id: u.id, data: { order: u.order } }))).then(() => undefined),
+    }),
+    [deps.createShifts, deps.updateShift, deps.bulkDelete],
+  );
+
+  const confirm = useMemo<ConfirmPort>(
+    () => async (confirmation) => {
+      let removeAbsence = false;
+      const { confirmed } = await deps.requestOverride({
+        blockers: confirmation.blockers,
+        warnings: confirmation.warnings,
+        doctorId: confirmation.doctorId,
+        doctorName: confirmation.doctorName,
+        date: confirmation.date,
+        position: confirmation.position,
+        unavailableConflict: Boolean(confirmation.removableAbsenceShiftId),
+        trainingSupervisor: confirmation.supervisorName,
+        onConfirm: (removeUnavailable) => {
+          removeAbsence = Boolean(removeUnavailable);
+        },
+      });
+      return { proceed: confirmed, removeAbsence };
+    },
+    [deps.requestOverride],
+  );
+
+  const place = usePlacement({
+    getWorld: deps.getWorld,
+    writes,
+    confirm,
+    lockCells: deps.lockCells,
+    unlockCells: deps.unlockCells,
+  });
+
+  return useCallback(
+    async (request: PlacementRequest): Promise<PlacementOutcome> => {
+      const outcome = await place(request);
+      report(outcome);
+      return outcome;
+    },
+    [place],
+  );
+}

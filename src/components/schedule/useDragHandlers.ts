@@ -4,8 +4,8 @@
 import { format, addDays, startOfWeek } from 'date-fns';
 import { toast } from 'sonner';
 import type { DropResult } from '@hello-pangea/dnd';
-import { db, api } from '@/api/client';
-import type { Doctor, ShiftEntry, Workplace, SystemSetting } from '@/types';
+import { api } from '@/api/client';
+import type { Doctor, ShiftEntry, Workplace } from '@/types';
 import {
   stripPanelPrefix,
   normalizeDraggableId,
@@ -16,7 +16,8 @@ import {
   getShiftTimeWindow,
 } from './scheduleBoardHelpers';
 import { buildPoolTimeslotOptions } from './poolTimeslotOptions';
-import { getWorkplaceCategoriesFromSettings, workplaceAllowsMultiple } from '@/utils/workplaceCategoryUtils';
+import type { PlacementOutcome } from './placement/usePlacement';
+import type { PlacementRequest } from './placement/types';
 
 // Re-using the mutations result type via structural typing. We import the
 // hook's return type indirectly by typing the deps below.
@@ -27,7 +28,6 @@ export interface DragHandlersDeps {
   // State values read
   isReadOnly: boolean;
   user: any;
-  isDraggingFromGrid: boolean;
   isCtrlPressed: boolean;
   previewShifts: ShiftEntry[] | null;
   currentDate: Date;
@@ -40,14 +40,11 @@ export interface DragHandlersDeps {
   setHiddenJokerDoctorIds: React.Dispatch<React.SetStateAction<Set<string>>>;
   setPreviewShifts: React.Dispatch<React.SetStateAction<ShiftEntry[] | null>>;
   setPreviewCategories: React.Dispatch<React.SetStateAction<string[] | null>>;
-  setUndoStack: React.Dispatch<React.SetStateAction<any[]>>;
   setTimeslotSelectionDialog: React.Dispatch<React.SetStateAction<any>>;
 
   // Query data / computed values
-  doctors: Doctor[];
   allShifts: any;
   workplaces: Workplace[];
-  systemSettings: SystemSetting[];
   fetchRange: { start: string; end: string };
   currentWeekShifts: any;
   sidebarDoctors: Doctor[];
@@ -63,22 +60,17 @@ export interface DragHandlersDeps {
   queryClient: import('@tanstack/react-query').QueryClient;
 
   // Component-level functions
-  lockCell: (date: string, position: string, timeslotId?: string) => boolean;
   getScheduleBlock: (dateStr: string, position: string, timeslotId?: string) => any;
-  checkStaffing: (dateStr: string, doctorId: string) => string | null;
-  checkLimits: (doctorId: string, dateStr: string, position: string) => string | null;
-  checkAbsenceDropConflicts: (doctorId: string, dateStr: string, position: string, onProceed: () => void, excludeShiftId?: string | null) => boolean;
-  checkConflictsWithOverride: (doctorId: string, dateStr: string, newPosition: string, excludeShiftId?: string | null, onProceed?: (() => void) | null) => Promise<boolean>;
   resolveTimeslotSelection: (config: any) => any;
-  deleteShiftWithCleanup: (shift: ShiftEntry) => void;
-  cleanupAutoFreiOnly: (doctorId: any, dateStr: any, position: any) => any;
-  shouldCreateAutoFrei: (position: string, dateStr: string, isPublicHoliday?: (date: Date) => unknown) => string | null;
   isAutoOffPosition: (position: string) => boolean;
   validate: (doctorId: string, dateStr: string, position: string, options: Record<string, unknown>) => any;
   addPreviewAutoFrei: (doctorId: string, dateStr: string, positionName: string, currentPreviews: ShiftEntry[]) => ShiftEntry[];
   removePreviewAutoFrei: (doctorId: string, dateStr: string, positionName: string, currentPreviews: ShiftEntry[]) => ShiftEntry[];
   requestOverride: (params: any) => Promise<any>;
   isPublicHoliday: (date: Date) => any;
+
+  /** The placement module: decides, confirms and writes a drop in one call. */
+  place: (request: PlacementRequest) => Promise<PlacementOutcome>;
 
   // Mutations
   mutations: Mutations;
@@ -91,7 +83,6 @@ export function useDragHandlers(deps: DragHandlersDeps) {
   const {
     isReadOnly,
     user,
-    isDraggingFromGrid,
     isCtrlPressed,
     previewShifts,
     currentDate,
@@ -102,12 +93,9 @@ export function useDragHandlers(deps: DragHandlersDeps) {
     setHiddenJokerDoctorIds,
     setPreviewShifts,
     setPreviewCategories,
-    setUndoStack,
     setTimeslotSelectionDialog,
-    doctors,
     allShifts,
     workplaces,
-    systemSettings,
     fetchRange,
     currentWeekShifts,
     sidebarDoctors,
@@ -121,16 +109,8 @@ export function useDragHandlers(deps: DragHandlersDeps) {
     rotationWorkplaces,
     rotationAssignments,
     queryClient,
-    lockCell,
     getScheduleBlock,
-    checkStaffing,
-    checkLimits,
-    checkAbsenceDropConflicts,
-    checkConflictsWithOverride,
     resolveTimeslotSelection,
-    deleteShiftWithCleanup,
-    cleanupAutoFreiOnly,
-    shouldCreateAutoFrei,
     isAutoOffPosition,
     validate,
     addPreviewAutoFrei,
@@ -141,14 +121,7 @@ export function useDragHandlers(deps: DragHandlersDeps) {
   } = deps;
 
   const mutations = deps.mutations;
-  const createShiftMutation = mutations.createShiftMutation;
-  const updateShiftMutation = mutations.updateShiftMutation;
-  const deleteShiftMutation = mutations.deleteShiftMutation;
-  const bulkDeleteMutation = mutations.bulkDeleteMutation;
-  const bulkCreateShiftsMutation = mutations.bulkCreateShiftsMutation;
-  const createAutoFreiMutation = mutations.createAutoFreiMutation;
-  const updateAutoFreiMutation = mutations.updateAutoFreiMutation;
-  const updateDoctorMutation = mutations.updateDoctorMutation;
+  const place = deps.place;
 
   const handleDragEnd = async (result: DropResult): Promise<void> => {
     setIsDraggingFromGrid(false);
@@ -411,7 +384,7 @@ export function useDragHandlers(deps: DragHandlersDeps) {
                         unavailableConflict: !!removableAbsence,
                         onConfirm: async (removeUnavailable?: boolean) => {
                             if (removeUnavailable && removableAbsence) {
-                                await deleteShiftMutation.mutateAsync(removableAbsence.shiftId);
+                                await mutations.deleteShiftMutation.mutateAsync(removableAbsence.shiftId);
                             }
                             executeCreate();
                         },
@@ -596,93 +569,6 @@ export function useDragHandlers(deps: DragHandlersDeps) {
         return;
     }
 
-      const absencePositions = ["Frei", "Krank", "Urlaub", "Dienstreise", "Nicht verfügbar"];
-
-      // Helper: Check if workplace is active on a given date (active_days + holiday check)
-      // Feiertage verhalten sich wie Sonntag (Index 0)
-      // Default active_days (wenn nicht gesetzt): Mo-Fr [1,2,3,4,5]
-      const isWorkplaceActiveOnDate = (positionName: any, dateStr: any) => {
-          const wp = workplaces.find((w: any) => w.name === positionName);
-          if (!wp) return true;
-          const activeDays = (wp.active_days && wp.active_days.length > 0) ? wp.active_days : [1, 2, 3, 4, 5];
-          const date = new Date(dateStr + 'T00:00:00');
-          const dayOfWeek = date.getDay(); // 0=So, 1=Mo, ..., 6=Sa
-          // Feiertag = wie Sonntag behandeln: An Feiertagen zählt nur, ob Sonntag (0) aktiv ist
-          if (isPublicHoliday(date)) {
-              return activeDays.some((d: any) => Number(d) === 0);
-          }
-          return activeDays.some((d: any) => Number(d) === dayOfWeek);
-      };
-
-      // Helper to find occupying shift for services or demos (for replacement)
-      const findOccupyingShift = (dateStr: any, position: any, ignoreShiftId: any = null, timeslotId: any = null) => {
-          const targetWorkplace = workplaces.find((w: any) => w.name === position);
-          if (!targetWorkplace) return null;
-
-          // Prüfe allows_multiple direkt am Workplace (mit Kategorie-Fallback)
-          const customCategories = getWorkplaceCategoriesFromSettings(systemSettings);
-          const allowsMultiple = workplaceAllowsMultiple(targetWorkplace, customCategories);
-
-          if (allowsMultiple) return null;
-
-          return currentWeekShifts.find((shift: any) => {
-               if (shift.date !== dateStr || shift.position !== position || shift.id === ignoreShiftId) {
-                   return false;
-               }
-
-               if (targetWorkplace.timeslots_enabled) {
-                   if (timeslotId) return shift.timeslot_id === timeslotId;
-                   return !shift.timeslot_id;
-               }
-
-               return true;
-          });
-      };
-
-      // Helper to cleanup other shifts when becoming absent
-      const cleanupOtherShifts = (doctorId: any, dateStr: any, currentShiftId: any = null) => {
-        const shiftsToDelete = currentWeekShifts.filter((s: any) => 
-            s.doctor_id === doctorId && 
-            s.date === dateStr && 
-            s.id !== currentShiftId
-        );
-        shiftsToDelete.forEach((s: any) => { deleteShiftMutation.mutate(s.id); });
-    };
-
-    // Helper to handle automatic "Frei" after "Dienst Vordergrund" or other auto-off shifts
-    const handlePostShiftOff = (doctorId: string, dateStr: string, positionName: string): void => {
-        // Zentrale Logik: Prüft ob Auto-Frei erstellt werden soll (inkl. Feiertag-Check, ohne Wochenend-Block)
-        const autoFreiDateStr = shouldCreateAutoFrei(positionName, dateStr, isPublicHoliday);
-        
-        if (!autoFreiDateStr) return;
-
-        const nextDay = new Date(autoFreiDateStr);
-
-        // Staffing Check for the auto-off day
-        const warning = checkStaffing(autoFreiDateStr, doctorId);
-        if (warning) {
-            alert(`${warning}\n\n(Durch automatischen Freizeitausgleich am ${format(nextDay, 'dd.MM.')})`);
-        }
-
-        const existingShift = allShifts.find((s: any) => s.date === autoFreiDateStr && s.doctor_id === doctorId);
-
-        if (!existingShift) {
-            createAutoFreiMutation.mutate({ 
-                date: autoFreiDateStr, 
-                position: 'Frei', 
-                doctor_id: doctorId,
-                note: 'Autom. Freizeitausgleich'
-            });
-        } else if (existingShift.position !== 'Frei') {
-             if (window.confirm(`Für den Folgetag (${format(nextDay, 'dd.MM.')}) existiert bereits ein Eintrag "${existingShift.position}". Soll dieser durch "Frei" ersetzt werden?`)) {
-                 updateAutoFreiMutation.mutate({
-                     id: existingShift.id,
-                     data: { position: 'Frei', note: 'Autom. Freizeitausgleich' }
-                 });
-             }
-        }
-    };
-
     // Handle Drop on Row Header (Assign Mo-Fr)
     if (destinationDroppableId!.startsWith('rowHeader__')) {
         // Format: rowHeader__position oder rowHeader__position__timeslotId
@@ -716,168 +602,24 @@ export function useDragHandlers(deps: DragHandlersDeps) {
 
         const assignWeekdaysToTimeslot = async (selection: any) => {
             const normalizedSelection = normalizeTimeslotSelection(selection);
-            const resolvedTimeslotId = normalizedSelection.timeslotId;
+            const resolvedTimeslotId = normalizedSelection.timeslotId === '__unassigned__' ? null : normalizedSelection.timeslotId;
             const monday = startOfWeek(currentDate, { weekStartsOn: 1 });
-            const allWeekDays = [0, 1, 2, 3, 4, 5, 6].map((offset: any) => addDays(monday, offset));
-            const daysToAssign = allWeekDays.filter((day: any) => isWorkplaceActiveOnDate(rowName, format(day, 'yyyy-MM-dd')));
+            const weekDays = [0, 1, 2, 3, 4, 5, 6].map((offset) => format(addDays(monday, offset), 'yyyy-MM-dd'));
 
-            // ── Phase 1: Pre-validate ALL days, collect blockers/warnings ──
-            const scheduleBlockedDays: string[] = [];
-            const validatedDays: { dateStr: string; day: Date; blockers: string[]; warnings: string[] }[] = [];
-            let allBlockers: string[] = [];
-            const allWarnings: string[] = [];
-            const removableAbsenceIds: string[] = [];
+            const outcome = await place({
+                kind: 'batch-weekdays',
+                source: sourceDroppableId === 'sidebar'
+                    ? { kind: 'sidebar', doctorId }
+                    : { kind: 'available', doctorId },
+                position: rowName,
+                timeslotId: resolvedTimeslotId,
+                weekDays,
+                data: applyTimeslotSelectionToCreateData({}, normalizedSelection),
+            });
 
-            for (const day of daysToAssign) {
-                const dateStr = format(day, 'yyyy-MM-dd');
-
-                if (getScheduleBlock(dateStr, rowName, resolvedTimeslotId ?? undefined)) {
-                    scheduleBlockedDays.push(dateStr);
-                    continue;
-                }
-
-                const result = validate(doctorId, dateStr, rowName, {});
-                if (result.removableAbsence) {
-                    removableAbsenceIds.push(result.removableAbsence.shiftId);
-                }
-                if (result.blockers.length > 0 || result.warnings.length > 0) {
-                    validatedDays.push({ dateStr, day, blockers: result.blockers, warnings: result.warnings });
-                    allBlockers = [...allBlockers, ...result.blockers.map((b: string) => `${format(day, 'dd.MM.')}: ${b}`)];
-                    allWarnings.push(...result.warnings.map((w: string) => `${format(day, 'dd.MM.')}: ${w}`));
-                } else {
-                    // No issues → can proceed directly, still track for batch create
-                    validatedDays.push({ dateStr, day, blockers: [], warnings: [] });
-                }
-            }
-
-            const effectiveDateStrs = validatedDays.map((d) => d.dateStr);
-
-            // ── Phase 2: If blockers, show ONE override dialog ──
-            if (allBlockers.length > 0) {
-                const doctor = doctors.find((d) => d.id === doctorId);
-                return new Promise<void>((resolve) => {
-                    requestOverride({
-                        blockers: allBlockers,
-                        warnings: allWarnings,
-                        doctorId,
-                        doctorName: doctor?.name,
-                        date: format(monday, 'yyyy-MM-dd'),
-                        position: `${rowName} (Mo–Fr Batch)`,
-                        unavailableConflict: removableAbsenceIds.length > 0,
-                        onConfirm: async (removeUnavailable?: boolean) => {
-                            if (removeUnavailable && removableAbsenceIds.length > 0) {
-                                await bulkDeleteMutation.mutateAsync(removableAbsenceIds);
-                            }
-                            await batchCreateShifts(
-                                effectiveDateStrs,
-                                normalizedSelection,
-                                resolvedTimeslotId,
-                                scheduleBlockedDays.length,
-                            );
-                            resolve();
-                        },
-                    });
-                });
-            }
-
-            // ── Phase 3: Warnings only or no issues → warn as toasts, then create ──
-            if (allWarnings.length > 0) {
-                toast.warning(allWarnings.join('\n'));
-            }
-
-            if (effectiveDateStrs.length === 0) {
-                toast.error('Keine Tage zum Zuweisen (alle gesperrt oder inaktiv).');
-                return;
-            }
-
-            await batchCreateShifts(
-                effectiveDateStrs,
-                normalizedSelection,
-                resolvedTimeslotId,
-                scheduleBlockedDays.length,
-            );
-        };
-
-        const batchCreateShifts = async (
-            dateStrs: string[],
-            normalizedSelection: any,
-            resolvedTimeslotId: string | null,
-            scheduleBlockedCount: number,
-        ) => {
-            const toCreate: any[] = [];
-            const toDelete: any[] = [];
-            let successCount = 0;
-            let skippedCount = 0;
-
-            for (const dateStr of dateStrs) {
-                const limitWarning = checkLimits(doctorId, dateStr, rowName);
-                if (limitWarning) {
-                    toast.warning(`Limit Warnung (${dateStr}): ${limitWarning}`);
-                }
-
-                if (absencePositions.includes(rowName)) {
-                    const staffingWarn = checkStaffing(dateStr, doctorId);
-                    if (staffingWarn) toast.warning(staffingWarn);
-
-                    currentWeekShifts
-                        .filter((s: any) => s.doctor_id === doctorId && s.date === dateStr)
-                        .forEach((s: any) => toDelete.push(s.id));
-                } else {
-                    const occupying = findOccupyingShift(dateStr, rowName, null, resolvedTimeslotId);
-                    if (occupying) {
-                        toDelete.push(occupying.id);
-                    }
-                }
-
-                const effectiveTsId = resolvedTimeslotId === '__unassigned__' ? null : resolvedTimeslotId;
-                
-                const existingShift = currentWeekShifts.find((s: any) => {
-                    if (s.date !== dateStr || s.position !== rowName || s.doctor_id !== doctorId) return false;
-                    if (effectiveTsId) return s.timeslot_id === effectiveTsId;
-                    return !s.timeslot_id;
-                });
-                if (existingShift) {
-                    skippedCount++;
-                    continue;
-                }
-
-                const cellShifts = currentWeekShifts.filter((s: any) => {
-                    if (s.date !== dateStr || s.position !== rowName) return false;
-                    if (effectiveTsId) return s.timeslot_id === effectiveTsId;
-                    return !s.timeslot_id;
-                });
-                const pendingInCell = toCreate.filter((s: any) =>
-                    s.date === dateStr && s.position === rowName && s.timeslot_id === effectiveTsId,
-                );
-
-                const maxOrder = Math.max(
-                    cellShifts.reduce((max: any, s: any) => Math.max(max, s.order || 0), -1),
-                    pendingInCell.reduce((max: any, s: any) => Math.max(max, s.order || 0), -1),
-                );
-
-                toCreate.push(applyTimeslotSelectionToCreateData(
-                    { date: dateStr, position: rowName, doctor_id: doctorId, order: maxOrder + 1 },
-                    { ...normalizedSelection, timeslotId: effectiveTsId },
-                ));
-                successCount++;
-            }
-
-            if (toDelete.length > 0) {
-                await bulkDeleteMutation.mutateAsync(toDelete);
-            }
-            if (toCreate.length > 0) {
-                const created = await db.ShiftEntry.bulkCreate(toCreate);
-                if (created && Array.isArray(created)) {
-                    setUndoStack((prev) => [...prev, { type: 'BULK_DELETE', ids: created.map((c: any) => c.id) }]);
-                }
-                setTimeout(() => queryClient.invalidateQueries({ queryKey: ['shifts', fetchRange.start, fetchRange.end] }), 100);
-            }
-
-            if (successCount > 0) toast.success(`${successCount} Tage zugewiesen (Mo–Fr)`);
-            const skippedReasons: string[] = [];
-            if (skippedCount > 0) skippedReasons.push(`${skippedCount} bereits vorhanden`);
-            if (scheduleBlockedCount > 0) skippedReasons.push(`${scheduleBlockedCount} gesperrt`);
-            if (skippedReasons.length > 0) toast.warning(`${skippedReasons.join(', ')} übersprungen`);
+            if (outcome.status !== 'applied') return;
+            const created = outcome.operations.filter((op) => op.op === 'create').length;
+            if (created > 0) toast.success(`${created} Tage zugewiesen (Mo–Fr)`);
         };
 
         const onRowHeaderResolved = (selection: any) => {
@@ -906,7 +648,7 @@ export function useDragHandlers(deps: DragHandlersDeps) {
 
         newDoctors.forEach((doc: any, index: any) => {
             if (doc.order !== index) {
-                updateDoctorMutation.mutate({ id: doc.id, data: { order: index } });
+                mutations.updateDoctorMutation.mutate({ id: doc.id, data: { order: index } });
             }
         });
         return;
@@ -938,7 +680,10 @@ export function useDragHandlers(deps: DragHandlersDeps) {
              return;
          }
 
-         const shift = currentWeekShifts.find((s: any) => s.id === shiftId);
+         const shift = currentWeekShifts.find((s: any) => s.id === shiftId)
+             // Optimistic updates that have not persisted yet are removed from the
+             // cache, not from the database.
+             ?? (shiftId.startsWith('temp-') ? { id: shiftId } as ShiftEntry : null);
 
          console.log(`[DEBUG-LOG] Drop to Trash/Sidebar. ShiftID: ${shiftId}, Found: ${!!shift}`);
 
@@ -952,7 +697,13 @@ export function useDragHandlers(deps: DragHandlersDeps) {
 	                     return next;
 	                 });
 	             }
-	             deleteShiftWithCleanup(shift);
+	             if (shift.id?.startsWith('temp-')) {
+	                 queryClient.setQueryData(['shifts', fetchRange.start, fetchRange.end], (old: any) =>
+	                     (old as any[])?.filter((s: any) => s.id !== shift.id) || []
+	                 );
+	             } else {
+	                 await place({ kind: 'delete', shiftId: shift.id! });
+	             }
 	         } else {
 	             console.error(`[DEBUG-LOG] Shift ${shiftId} not found in currentWeekShifts! Available IDs:`, currentWeekShifts.map((s: any) => s.id));
 	             // Fallback: Try finding in allShifts directly as safety net
@@ -967,7 +718,7 @@ export function useDragHandlers(deps: DragHandlersDeps) {
 	                         return next;
 	                     });
                  }
-                 deleteShiftWithCleanup(fallbackShift);
+                 await place({ kind: 'delete', shiftId: fallbackShift.id! });
              }
          }
          return;
@@ -1064,180 +815,6 @@ export function useDragHandlers(deps: DragHandlersDeps) {
             const timeslotId = normalizedSelection.timeslotId;
             console.log('Dropping Doctor:', doctorId, 'to', dateStr, position, 'timeslotId:', timeslotId);
 
-            const dropBlock = getScheduleBlock(dateStr, position, timeslotId ?? undefined);
-            if (dropBlock) {
-                toast.error('Zelle gesperrt' + (dropBlock.reason ? `: ${dropBlock.reason}` : ''));
-                return;
-            }
-
-            if (!absencePositions.includes(position) && !isWorkplaceActiveOnDate(position, dateStr)) {
-                toast.error('Diese Position ist an diesem Tag nicht aktiv.');
-                return;
-            }
-
-            if (absencePositions.includes(position)) {
-                const executeAbsenceCreation = () => {
-                    cleanupOtherShifts(doctorId, dateStr);
-
-                    const existing = currentWeekShifts.find((s: any) => 
-                        s.date === dateStr && s.doctor_id === doctorId && s.position === position
-                    );
-                    if (existing) {
-                        console.log('DEBUG: Absence already exists');
-                        return;
-                    }
-
-                    const existingInCell = currentWeekShifts.filter((s: any) => s.date === dateStr && s.position === position);
-                    const maxOrder = existingInCell.reduce((max: any, s: any) => Math.max(max, s.order || 0), -1);
-                    const newOrder = maxOrder + 1;
-
-                    createShiftMutation.mutate({ date: dateStr, position, doctor_id: doctorId, order: newOrder });
-                };
-
-                const hasConflicts = checkAbsenceDropConflicts(doctorId, dateStr, position, executeAbsenceCreation);
-                if (hasConflicts) {
-                    console.log('Absence drop conflicts - waiting for override decision');
-                    return;
-                }
-
-                executeAbsenceCreation();
-                return;
-            }
-
-            const limitWarning = checkLimits(doctorId, dateStr, position);
-            if (limitWarning) alert(limitWarning);
-
-            {
-                const effectiveTimeslotId = timeslotId === '__unassigned__' ? null : timeslotId;
-                const exists = currentWeekShifts.some((s: any) => {
-                    if (s.date !== dateStr || s.position !== position || s.doctor_id !== doctorId) return false;
-                    if (effectiveTimeslotId) return s.timeslot_id === effectiveTimeslotId;
-                    return !s.timeslot_id;
-                });
-
-                if (exists) {
-                    console.log('DEBUG: Blocked - Shift already exists for this doctor/date/position/timeslot');
-                    alert('Mitarbeiter ist in dieser Position bereits eingeteilt.');
-                    return;
-                }
-            }
-
-            const occupyingShift = findOccupyingShift(dateStr, position, null, timeslotId);
-
-            if (!occupyingShift) {
-                const effectiveLockTs = timeslotId === '__unassigned__' ? null : timeslotId;
-                if (!lockCell(dateStr, position, effectiveLockTs ?? undefined)) {
-                    console.warn('[CellLock] Blocked rapid duplicate drop:', dateStr, position);
-                    return;
-                }
-            }
-
-            const executeShiftCreation = () => {
-                if (occupyingShift) {
-                    deleteShiftWithCleanup(occupyingShift);
-                }
-
-                const shiftsToCreate = [];
-                const slotsToProcess = [timeslotId];
-
-                for (const tsId of slotsToProcess) {
-                    const effectiveTsId = tsId === '__unassigned__' ? null : tsId;
-
-                    const existsForSlot = currentWeekShifts.some((s: any) => {
-                        if (s.date !== dateStr || s.position !== position || s.doctor_id !== doctorId) return false;
-                        if (effectiveTsId) return s.timeslot_id === effectiveTsId;
-                        return !s.timeslot_id;
-                    });
-                    if (existsForSlot) {
-                        console.log('DEBUG: Skipping - Shift already exists for timeslot:', effectiveTsId);
-                        continue;
-                    }
-
-                    const existingInCell = currentWeekShifts.filter((s: any) => {
-                        if (s.date !== dateStr || s.position !== position) return false;
-                        if (effectiveTsId) return s.timeslot_id === effectiveTsId;
-                        return !s.timeslot_id;
-                    });
-                    const maxOrder = existingInCell.reduce((max: any, s: any) => Math.max(max, s.order || 0), -1);
-                    const newOrder = maxOrder + 1;
-
-                    const newShiftData = applyTimeslotSelectionToCreateData(
-                        { date: dateStr, position, doctor_id: doctorId, order: newOrder },
-                        {
-                            ...normalizedSelection,
-                            timeslotId: effectiveTsId,
-                        }
-                    );
-                    shiftsToCreate.push(newShiftData);
-                }
-
-                const autoFreiDateStr = shouldCreateAutoFrei(position, dateStr, isPublicHoliday);
-                let updateAutoFreiNeeded = false;
-                let existingAutoFreiShift = null;
-
-                if (autoFreiDateStr) {
-                    const warning = checkStaffing(autoFreiDateStr, doctorId);
-                    if (warning) {
-                        toast.warning(`${warning}\n(Durch automatischen Freizeitausgleich am ${format(new Date(autoFreiDateStr), 'dd.MM.')})`);
-                    }
-
-                    existingAutoFreiShift = allShifts.find((s: any) => s.date === autoFreiDateStr && s.doctor_id === doctorId);
-
-                    if (!existingAutoFreiShift) {
-                        shiftsToCreate.push({
-                            date: autoFreiDateStr,
-                            position: 'Frei',
-                            doctor_id: doctorId,
-                            note: 'Autom. Freizeitausgleich'
-                        });
-                    } else if (existingAutoFreiShift.position !== 'Frei') {
-                        updateAutoFreiNeeded = true;
-                    }
-                }
-
-                console.log('DEBUG: Creating shifts (Bulk)', shiftsToCreate);
-
-                if (shiftsToCreate.length > 0) {
-                    bulkCreateShiftsMutation.mutate(shiftsToCreate, {
-                        onSuccess: () => {
-                            console.log('DEBUG: Bulk Create Success');
-                            if (springerAssignmentId) {
-                                setHiddenSpringerChipIds((prev) => new Set([...prev, springerAssignmentId]));
-                            }
-                            // The pool is a shared availability container: taking the
-                            // Springer out of it for this Dienst releases him on the
-                            // pool side immediately — no confirmation round-trip.
-                            if (poolSpringerAssignment) {
-                                api.releaseRotationAssignment(
-                                    String(poolSpringerAssignment.group_id ?? ''),
-                                    String(poolSpringerAssignment.id),
-                                ).then(() => {
-                                    queryClient.invalidateQueries({ queryKey: ['rotations', 'visible-rotations'] });
-                                    queryClient.invalidateQueries({ queryKey: ['rotations', 'demands'] });
-                                    toast.success('Aus dem Springerpool übernommen', {
-                                        description: 'Der Mitarbeiter ist im Pool freigegeben.',
-                                    });
-                                }).catch((releaseErr: any) => {
-                                    toast.error('Freigabe im Pool fehlgeschlagen: ' + (releaseErr?.message || ''));
-                                });
-                            }
-                            if (updateAutoFreiNeeded && existingAutoFreiShift) {
-                                if (window.confirm(`Für den Folgetag (${format(new Date(autoFreiDateStr!), 'dd.MM.')}) existiert bereits ein Eintrag "${existingAutoFreiShift.position}". Soll dieser durch "Frei" ersetzt werden?`)) {
-                                    updateAutoFreiMutation.mutate({
-                                        id: existingAutoFreiShift.id,
-                                        data: { position: 'Frei', note: 'Autom. Freizeitausgleich' }
-                                    });
-                                }
-                            }
-                        },
-                        onError: (err: Error) => {
-                            console.error('DEBUG: Error creating shifts:', err);
-                            toast.error('Fehler beim Erstellen: ' + err.message);
-                        }
-                    });
-                }
-            };
-
             // Springer chips from rotation networks use the central employee ID
             // as doctor_id. The local doctors table doesn't know them, so the
             // "Person nicht gefunden" validator check would block. Skip validation
@@ -1250,15 +827,40 @@ export function useDragHandlers(deps: DragHandlersDeps) {
                 || Boolean(springerSourceDate
                     && ((allDisplayDocsByDate.get(springerSourceDate) || [])[source.index] || {})._isSpringer);
 
-            if (!isSpringerDrop) {
-                const hasConflict = await checkConflictsWithOverride(doctorId, dateStr, position, null, executeShiftCreation);
-                if (hasConflict) {
-                    console.log('Conflict detected - waiting for override decision');
-                    return;
-                }
-            }
+            const outcome = await place({
+                kind: 'create',
+                source: poolSpringerAssignment
+                    ? { kind: 'pool-springer', doctorId, assignmentId: String(poolSpringerAssignment.id), groupId: String(poolSpringerAssignment.group_id ?? '') }
+                    : sourceDroppableId === 'sidebar'
+                        ? { kind: 'sidebar', doctorId }
+                        : { kind: 'available', doctorId },
+                target: { date: dateStr, position, timeslotId: timeslotId === '__unassigned__' ? null : timeslotId },
+                data: applyTimeslotSelectionToCreateData({}, normalizedSelection),
+                skipValidation: isSpringerDrop,
+            });
 
-            executeShiftCreation();
+            if (outcome.status !== 'applied') return;
+
+            if (springerAssignmentId) {
+                setHiddenSpringerChipIds((prev) => new Set([...prev, springerAssignmentId]));
+            }
+            // The pool is a shared availability container: taking the Springer out
+            // of it for this Dienst releases him on the pool side immediately — no
+            // confirmation round-trip.
+            if (poolSpringerAssignment) {
+                api.releaseRotationAssignment(
+                    String(poolSpringerAssignment.group_id ?? ''),
+                    String(poolSpringerAssignment.id),
+                ).then(() => {
+                    queryClient.invalidateQueries({ queryKey: ['rotations', 'visible-rotations'] });
+                    queryClient.invalidateQueries({ queryKey: ['rotations', 'demands'] });
+                    toast.success('Aus dem Springerpool übernommen', {
+                        description: 'Der Mitarbeiter ist im Pool freigegeben.',
+                    });
+                }).catch((releaseErr: any) => {
+                    toast.error('Freigabe im Pool fehlgeschlagen: ' + (releaseErr?.message || ''));
+                });
+            }
         };
 
         // Pool-row drags carry the Springer's pool window so the ward can
@@ -1307,26 +909,23 @@ export function useDragHandlers(deps: DragHandlersDeps) {
         const executeGridDrop = async (selection: any) => {
             const normalizedSelection = normalizeTimeslotSelection(selection);
             const newTimeslotId = normalizedSelection.timeslotId;
-            if (!absencePositions.includes(newPosition) && !isWorkplaceActiveOnDate(newPosition, newDateStr)) {
-                toast.error('Diese Position ist an diesem Tag nicht aktiv.');
-                return;
-            }
+            const target = { date: newDateStr, position: newPosition, timeslotId: newTimeslotId === '__unassigned__' ? null : newTimeslotId };
+            // The dialog's window fields belong on the shift whether it is created
+            // (copy) or moved in place.
+            const shiftData: Record<string, unknown> = {
+                ...applyTimeslotSelectionToCreateData({}, normalizedSelection),
+                ...applyTimeslotSelectionToUpdateData({}, normalizedSelection),
+            };
 
-            const moveBlock = getScheduleBlock(newDateStr, newPosition, newTimeslotId ?? undefined);
-            if (moveBlock) {
-                toast.error('Zelle gesperrt' + (moveBlock.reason ? `: ${moveBlock.reason}` : ''));
-                return;
-            }
-
+            // Same-cell reorder: the cell renders ALL shifts in ONE droppable
+            // (all timeslots merged), so source.index / destination.index are
+            // global indices across all shifts in the cell regardless of timeslot.
+            // Filter by date+position only — no timeslot filter — so the indices
+            // match the rendered order.
             if (sourceDroppableId === destinationDroppableId) {
                 if (source.index === destination.index) return;
 
-                // Same-cell reorder: the cell renders ALL shifts in ONE droppable
-                // (all timeslots merged), so source.index / destination.index are
-                // global indices across all shifts in the cell regardless of timeslot.
-                // Filter by date+position only — no timeslot filter — so the indices
-                // match the rendered order.
-                const cellShifts = currentWeekShifts
+                const cellShifts: any[] = currentWeekShifts
                     .filter((s: any) => s.date === newDateStr && s.position === newPosition)
                     .sort((a: any, b: any) => (a.order || 0) - (b.order || 0));
 
@@ -1334,186 +933,23 @@ export function useDragHandlers(deps: DragHandlersDeps) {
                 const [movedShift] = newShifts.splice(source.index, 1);
                 newShifts.splice(destination.index, 0, movedShift);
 
-                newShifts.forEach((s: any, index: any) => {
-                    if (s.order !== index) {
-                        updateShiftMutation.mutate({ id: s.id, data: { order: index } });
-                    }
-                });
+                const updates = newShifts
+                    .map((s: any, index: number) => ({ id: s.id as string, order: index }))
+                    .filter((u: { id: string; order: number }, index: number) => newShifts[index].order !== index);
+                await place({ kind: 'reorder', updates });
                 return;
             }
 
             const shift = currentWeekShifts.find((s: any) => s.id === shiftId);
             if (!shift) return;
 
-            if (isCtrlPressed && sourceDroppableId !== destinationDroppableId) {
-                const alreadyInTarget = currentWeekShifts.some((s: any) => {
-                    if (s.date !== newDateStr || s.position !== newPosition || s.doctor_id !== shift.doctor_id) return false;
-                    if (newTimeslotId) return s.timeslot_id === newTimeslotId;
-                    return !s.timeslot_id;
-                });
-                if (alreadyInTarget) {
-                    alert('Mitarbeiter ist in dieser Position bereits eingeteilt.');
-                    return;
-                }
-
-                if (absencePositions.includes(newPosition)) {
-                    const executeCopyAbsence = () => {
-                        cleanupOtherShifts(shift.doctor_id, newDateStr);
-
-                        const existingInNewCell = currentWeekShifts.filter((s: any) => {
-                            if (s.date !== newDateStr || s.position !== newPosition) return false;
-                            if (newTimeslotId) return s.timeslot_id === newTimeslotId;
-                            return !s.timeslot_id;
-                        });
-                        const maxOrder = existingInNewCell.reduce((max: any, s: any) => Math.max(max, s.order || 0), -1);
-                        const newOrder = maxOrder + 1;
-
-                        const copyData = applyTimeslotSelectionToCreateData(
-                            { date: newDateStr, position: newPosition, doctor_id: shift.doctor_id, order: newOrder },
-                            normalizedSelection
-                        );
-
-                        createShiftMutation.mutate(copyData, {
-                            onSuccess: () => {
-                                handlePostShiftOff(shift.doctor_id, newDateStr, newPosition);
-                            }
-                        });
-                    };
-
-                    const hasConflicts = checkAbsenceDropConflicts(shift.doctor_id, newDateStr, newPosition, executeCopyAbsence);
-                    if (hasConflicts) return;
-
-                    executeCopyAbsence();
-                    return;
-                }
-
-                const limitWarning = checkLimits(shift.doctor_id, newDateStr, newPosition);
-                if (limitWarning) toast.warning(limitWarning);
-
-                const occupyingShift = findOccupyingShift(newDateStr, newPosition, null, newTimeslotId);
-                if (occupyingShift) {
-                    if (isAutoOffPosition(occupyingShift.position)) {
-                        cleanupAutoFreiOnly(occupyingShift.doctor_id, occupyingShift.date, occupyingShift.position);
-                    }
-                    deleteShiftMutation.mutate(occupyingShift.id);
-                }
-
-                const executeCopy = async () => {
-                    const existingInNewCell = currentWeekShifts.filter((s: any) => {
-                        if (s.date !== newDateStr || s.position !== newPosition) return false;
-                        if (newTimeslotId) return s.timeslot_id === newTimeslotId;
-                        return !s.timeslot_id;
-                    });
-                    const maxOrder = existingInNewCell.reduce((max: any, s: any) => Math.max(max, s.order || 0), -1);
-                    const newOrder = maxOrder + 1;
-
-                    const copyData = applyTimeslotSelectionToCreateData(
-                        { date: newDateStr, position: newPosition, doctor_id: shift.doctor_id, order: newOrder },
-                        normalizedSelection
-                    );
-
-                    createShiftMutation.mutate(copyData, {
-                        onSuccess: () => {
-                            handlePostShiftOff(shift.doctor_id, newDateStr, newPosition);
-                        }
-                    });
-                };
-
-                const hasConflict = await checkConflictsWithOverride(shift.doctor_id, newDateStr, newPosition, null, executeCopy);
-                if (hasConflict) return;
-
-                executeCopy();
-                return;
-            }
-
-            const wasAutoOff = isAutoOffPosition(shift.position);
-            if (wasAutoOff && (newPosition !== shift.position || newDateStr !== shift.date)) {
-                cleanupAutoFreiOnly(shift.doctor_id, shift.date, shift.position);
-            }
-
-            const positionOrTimeslotChanged = newPosition !== shift.position || newTimeslotId !== shift.timeslot_id;
-            if (positionOrTimeslotChanged) {
-                const alreadyInTarget = currentWeekShifts.some((s: any) => {
-                    if (s.date !== newDateStr || s.position !== newPosition || s.doctor_id !== shift.doctor_id || s.id === shiftId) return false;
-                    if (newTimeslotId) return s.timeslot_id === newTimeslotId;
-                    return !s.timeslot_id;
-                });
-                if (alreadyInTarget) {
-                    alert('Mitarbeiter ist in dieser Position bereits eingeteilt.');
-                    return;
-                }
-            }
-
-            if (absencePositions.includes(newPosition)) {
-                const executeMoveToAbsence = () => {
-                    cleanupOtherShifts(shift.doctor_id, newDateStr, shiftId);
-
-                    const existingInNewCell = currentWeekShifts.filter((s: any) => {
-                        if (s.date !== newDateStr || s.position !== newPosition) return false;
-                        if (newTimeslotId) return s.timeslot_id === newTimeslotId;
-                        return !s.timeslot_id;
-                    });
-                    const maxOrder = existingInNewCell.reduce((max: any, s: any) => Math.max(max, s.order || 0), -1);
-                    const newOrder = maxOrder + 1;
-
-                    const updateData = applyTimeslotSelectionToUpdateData(
-                        { date: newDateStr, position: newPosition, order: newOrder },
-                        normalizedSelection
-                    );
-
-                    updateShiftMutation.mutate(
-                        { id: shiftId, data: updateData },
-                        {
-                            onSuccess: () => {
-                                handlePostShiftOff(shift.doctor_id, newDateStr, newPosition);
-                            }
-                        }
-                    );
-                };
-
-                const hasConflicts = checkAbsenceDropConflicts(shift.doctor_id, newDateStr, newPosition, executeMoveToAbsence, shiftId);
-                if (hasConflicts) return;
-
-                executeMoveToAbsence();
-                return;
-            }
-
-            const limitWarning = checkLimits(shift.doctor_id, newDateStr, newPosition);
-            if (limitWarning) toast.warning(limitWarning);
-
-            const occupyingShift = findOccupyingShift(newDateStr, newPosition, shiftId, newTimeslotId);
-            if (occupyingShift) {
-                deleteShiftWithCleanup(occupyingShift);
-            }
-
-            const executeMove = async () => {
-                const existingInNewCell = currentWeekShifts.filter((s: any) => {
-                    if (s.date !== newDateStr || s.position !== newPosition) return false;
-                    if (newTimeslotId) return s.timeslot_id === newTimeslotId;
-                    return !s.timeslot_id;
-                });
-                const maxOrder = existingInNewCell.reduce((max: any, s: any) => Math.max(max, s.order || 0), -1);
-                const newOrder = maxOrder + 1;
-
-                const updateData = applyTimeslotSelectionToUpdateData(
-                    { date: newDateStr, position: newPosition, order: newOrder },
-                    normalizedSelection
-                );
-
-                updateShiftMutation.mutate(
-                    { id: shiftId, data: updateData },
-                    {
-                        onSuccess: () => {
-                            handlePostShiftOff(shift.doctor_id, newDateStr, newPosition);
-                        }
-                    }
-                );
-            };
-
-            const hasConflict = await checkConflictsWithOverride(shift.doctor_id, newDateStr, newPosition, shiftId, executeMove);
-            if (hasConflict) return;
-
-            executeMove();
+            await place({
+                kind: 'move',
+                shiftId,
+                target,
+                copy: isCtrlPressed,
+                data: shiftData,
+            });
         };
 
         // Same-cell reorder: if the shift already has a timeslot, skip the
