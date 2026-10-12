@@ -521,9 +521,15 @@ describe('ScheduleBoard rendering (Pre-PR 3.0B)', () => {
     expect(await screen.findByTestId('schedule-toolbar')).toBeInTheDocument();
 
     // 8–12 instead of 7–14 → flagged, with the standard time in the tooltip.
-    const deviating = await screen.findByText('8–12');
-    expect(deviating.className).toContain('text-red-600');
-    expect(deviating).toHaveAttribute('title', 'Abweichung von 7–14');
+    // Re-query inside waitFor: while the admin session is still loading, the
+    // board renders the read-only ward chip (red time, tooltip on the outer
+    // chip). The pool chip with the tooltip on the time itself is the final
+    // state the assertion targets.
+    await waitFor(() => {
+      const deviating = screen.getByText('8–12');
+      expect(deviating.className).toContain('text-red-600');
+      expect(deviating).toHaveAttribute('title', 'Abweichung von 7–14');
+    });
   });
 
   it('does not highlight a rotation time that matches its slot', async () => {
@@ -567,12 +573,16 @@ describe('ScheduleBoard rendering (Pre-PR 3.0B)', () => {
     expect(await screen.findByTestId('schedule-toolbar')).toBeInTheDocument();
 
     // Two assignments on one cell use the compact chip layout.
-    const deviating = await screen.findByText('8–15');
-    expect(deviating.className).toContain('text-red-600');
-    expect(deviating).toHaveAttribute('title', 'Abweichung von 7–14');
+    // Re-query inside waitFor for the same reason as the single-chip test.
+    await waitFor(() => {
+      const deviating = screen.getByText('8–15');
+      expect(deviating.className).toContain('text-red-600');
+      expect(deviating).toHaveAttribute('title', 'Abweichung von 7–14');
+    });
 
     // Only the deviating window is flagged — the sibling keeps its time plain.
     // Walk up from the found node: the board renders into its own container.
+    const deviating = screen.getByText('8–15');
     let root: HTMLElement = deviating;
     while (root.parentElement) root = root.parentElement;
     const flaggedTimes = new Set(
