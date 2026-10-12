@@ -23,7 +23,7 @@ import { useToast } from "@/components/ui/use-toast";
 import { api } from "@/api/client";
 import { getBuildInfo } from '@/lib/buildInfo';
 import {
-  endOfTodayMysqlDateTime,
+  suspensionUntilMysqlDateTime,
   resolveAutoLogoutChoice,
   setCachedAutoLogoutChoice,
 } from '@/utils/autoLogout';
@@ -271,12 +271,12 @@ export default function AccountMenu() {
     setIsSavingAutoLogout(true);
     try {
       if (autoLogoutChoice === 'off') {
-        await updateMe({ auto_logout_minutes: null, auto_logout_disabled_until: endOfTodayMysqlDateTime() });
+        await updateMe({ auto_logout_minutes: null, auto_logout_disabled_until: suspensionUntilMysqlDateTime() });
       } else {
         await updateMe({ auto_logout_minutes: Number(autoLogoutChoice), auto_logout_disabled_until: null });
       }
-      // Mirror the explicit choice locally: the server-side suspension expires at
-      // the end of the day, and without this the dialog would reset to 15 minutes.
+      // Mirror the explicit choice locally: the server-side suspension expires
+      // after 24 h, and without this the dialog would reset to 15 minutes.
       setCachedAutoLogoutChoice(user?.id, autoLogoutChoice);
       toast({
         title: "Erfolg",

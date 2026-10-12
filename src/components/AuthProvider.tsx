@@ -421,7 +421,7 @@ const JWTAuthProviderInner: React.FC<{ children: React.ReactNode }> = ({ childre
     void logout();
   }, {
     minutes: resolveIdleMinutes(user),
-    disabledUntil: typeof user?.auto_logout_disabled_until === 'string' ? user.auto_logout_disabled_until : null,
+    disabledUntil: user?.auto_logout_disabled_until ?? null,
   });
 
   const can = useCallback(
