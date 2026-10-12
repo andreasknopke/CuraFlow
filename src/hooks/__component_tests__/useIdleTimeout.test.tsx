@@ -103,14 +103,46 @@ describe('useIdleTimeout', () => {
   });
 
   it('suspends the timer while disabledUntil lies in the future', () => {
+    vi.stubEnv('VITE_IDLE_TIMEOUT_MINUTES', '15');
     const onTimeout = vi.fn();
     const future = new Date(Date.now() + 60 * 60 * 1000).toISOString();
     renderHook(() => useIdleTimeout(true, onTimeout, { disabledUntil: future }));
 
+    // Innerhalb der Aussetzung (hier 60 Minuten) wird nicht abgemeldet.
     act(() => {
-      vi.advanceTimersByTime(24 * 60 * 60 * 1000);
+      vi.advanceTimersByTime(60 * 60 * 1000 - 1);
     });
+    expect(onTimeout).not.toHaveBeenCalled();
+  });
 
+  it('resumes the idle countdown when the suspension expires', () => {
+    vi.stubEnv('VITE_IDLE_TIMEOUT_MINUTES', '15');
+    const onTimeout = vi.fn();
+    const future = new Date(Date.now() + 60 * 60 * 1000).toISOString();
+    renderHook(() => useIdleTimeout(true, onTimeout, { disabledUntil: future }));
+
+    // Kurz vor Ablauf der Aussetzung: noch kein Timeout.
+    act(() => {
+      vi.advanceTimersByTime(60 * 60 * 1000 - 1);
+    });
+    expect(onTimeout).not.toHaveBeenCalled();
+
+    // Nach Ablauf beginnt das 15-Minuten-Fenster von vorn.
+    act(() => {
+      vi.advanceTimersByTime(15 * 60 * 1000 + 1);
+    });
+    expect(onTimeout).toHaveBeenCalledTimes(1);
+  });
+
+  it('accepts a Date object as suspension value', () => {
+    vi.stubEnv('VITE_IDLE_TIMEOUT_MINUTES', '15');
+    const onTimeout = vi.fn();
+    const future = new Date(Date.now() + 60 * 60 * 1000);
+    renderHook(() => useIdleTimeout(true, onTimeout, { disabledUntil: future }));
+
+    act(() => {
+      vi.advanceTimersByTime(60 * 60 * 1000 - 1);
+    });
     expect(onTimeout).not.toHaveBeenCalled();
   });
 });

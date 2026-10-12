@@ -46,7 +46,20 @@ export interface IdleTimeoutOptions {
   /** Explicit duration override (minutes). Falls back to env/default when unset. */
   minutes?: number | null;
   /** Timestamp until which the auto-logout is suspended ("heute nicht"). */
-  disabledUntil?: string | null;
+  disabledUntil?: string | Date | null;
+}
+
+/**
+ * Normalise the suspension timestamp to an epoch value, or null when no active
+ * suspension exists. Accepts both MySQL DATETIME strings and Date objects so a
+ * differently-serialised value from the API cannot silently disable the check.
+ */
+function suspensionExpiry(disabledUntil: string | Date | null | undefined): number | null {
+  if (disabledUntil === null || disabledUntil === undefined || disabledUntil === '') return null;
+  const until = disabledUntil instanceof Date
+    ? disabledUntil.getTime()
+    : Date.parse(disabledUntil.replace(' ', 'T'));
+  return Number.isFinite(until) && until > Date.now() ? until : null;
 }
 
 /**
@@ -61,27 +74,39 @@ export function useIdleTimeout(
 ): void {
   const callbackRef = useRef(onTimeout);
   callbackRef.current = onTimeout;
+  const disabledUntilRef = useRef(options.disabledUntil);
+  disabledUntilRef.current = options.disabledUntil;
 
   const minutes = resolveMinutes(options.minutes);
-  const suspended =
-    typeof options.disabledUntil === 'string' &&
-    options.disabledUntil !== '' &&
-    new Date(options.disabledUntil).getTime() > Date.now();
+  const suspended = suspensionExpiry(options.disabledUntil) !== null;
 
   useEffect(() => {
-    if (!enabled || suspended) return;
+    if (!enabled) return;
 
     let timer: ReturnType<typeof setTimeout> | null = null;
-
-    const reset = (): void => {
+    const clear = (): void => {
       if (timer) clearTimeout(timer);
-      timer = setTimeout(() => {
-        callbackRef.current();
-      }, minutes * 60_000);
+      timer = null;
+    };
+
+    // One self-rescheduling scheduler: while a "heute nicht" suspension is
+    // active it wakes up exactly when the suspension expires and starts the
+    // idle window from that moment. Without the wake-up the countdown would
+    // only resume on the next re-render, which may never happen on an
+    // unattended workstation. Re-checking the ref on every wake-up also
+    // handles an extended or lifted suspension.
+    const schedule = (): void => {
+      clear();
+      const until = suspensionExpiry(disabledUntilRef.current);
+      if (until !== null) {
+        timer = setTimeout(schedule, until - Date.now());
+        return;
+      }
+      timer = setTimeout(() => callbackRef.current(), minutes * 60_000);
     };
 
     const onActivity = (): void => {
-      reset();
+      schedule();
     };
 
     for (const event of ACTIVITY_EVENTS) {
@@ -89,10 +114,10 @@ export function useIdleTimeout(
     }
 
     // Arm the initial countdown.
-    reset();
+    schedule();
 
     return () => {
-      if (timer) clearTimeout(timer);
+      clear();
       for (const event of ACTIVITY_EVENTS) {
         window.removeEventListener(event, onActivity);
       }

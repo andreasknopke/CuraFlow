@@ -2,9 +2,9 @@
  * Auto-logout ("Automatisches Abmelden") preference helpers.
  *
  * The "Heute nicht" choice is stored server-side as `auto_logout_disabled_until`
- * (a MySQL DATETIME at 23:59:59 local time). That timestamp expires at the end of
- * the day it was set for, which is the intended behaviour: the suspension covers
- * exactly one working day.
+ * (a MySQL DATETIME 24 h after it was set). The suspension therefore covers a
+ * full day regardless of when during the day it was selected — a user who picks
+ * "Heute nicht" in the evening is not logged out again the next morning.
  *
  * Because the expiry is a timestamp, the setting would otherwise fall back to the
  * 15-minute default on the next day. To keep the choice stable across days, the
@@ -30,8 +30,9 @@ export interface AutoLogoutPreferences {
 const VALID_CHOICES: readonly AutoLogoutChoice[] = ['15', '30', '60', 'off'];
 
 /** True when a `disabledUntil` timestamp is still in the future. */
-export function isAutoLogoutSuspended(disabledUntil: string | null | undefined): boolean {
-  if (typeof disabledUntil !== 'string' || disabledUntil === '') return false;
+export function isAutoLogoutSuspended(disabledUntil: string | Date | null | undefined): boolean {
+  if (disabledUntil === null || disabledUntil === undefined || disabledUntil === '') return false;
+  if (disabledUntil instanceof Date) return Number.isFinite(disabledUntil.getTime()) && disabledUntil.getTime() > Date.now();
   // MySQL DATETIME ("YYYY-MM-DD HH:mm:ss") is local time; normalise for Date.parse.
   const until = Date.parse(disabledUntil.replace(' ', 'T'));
   return Number.isFinite(until) && until > Date.now();
@@ -104,9 +105,12 @@ export function toMysqlDateTime(date: Date): string {
     + `${pad(date.getHours())}:${pad(date.getMinutes())}:${pad(date.getSeconds())}`;
 }
 
-/** Timestamp at the end of the current day — the "Heute nicht" expiry. */
-export function endOfTodayMysqlDateTime(): string {
-  const endOfToday = new Date();
-  endOfToday.setHours(23, 59, 59, 0);
-  return toMysqlDateTime(endOfToday);
+/** Hours a "Heute nicht" suspension stays active after it was selected. */
+export const AUTO_LOGOUT_SUSPENSION_HOURS = 24;
+
+/** Expiry of a "Heute nicht" suspension: 24 h from now. */
+export function suspensionUntilMysqlDateTime(): string {
+  const until = new Date();
+  until.setHours(until.getHours() + AUTO_LOGOUT_SUSPENSION_HOURS);
+  return toMysqlDateTime(until);
 }

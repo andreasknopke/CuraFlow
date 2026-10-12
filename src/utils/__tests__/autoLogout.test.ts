@@ -1,12 +1,12 @@
 import { describe, it, expect, beforeEach, vi } from 'vitest';
 import {
   AUTO_LOGOUT_CHOICE_KEY_PREFIX,
-  endOfTodayMysqlDateTime,
   getCachedAutoLogoutChoice,
   isAutoLogoutSuspended,
   resolveAutoLogoutChoice,
   resolveIdleMinutes,
   setCachedAutoLogoutChoice,
+  suspensionUntilMysqlDateTime,
   toMysqlDateTime,
 } from '../autoLogout';
 
@@ -56,6 +56,12 @@ describe('isAutoLogoutSuspended', () => {
     expect(isAutoLogoutSuspended(undefined)).toBe(false);
     expect(isAutoLogoutSuspended('')).toBe(false);
     expect(isAutoLogoutSuspended('kein datum')).toBe(false);
+  });
+
+  it('accepts a future Date object from a differently-serialised API value', () => {
+    expect(isAutoLogoutSuspended(new Date(Date.now() + 60 * 60 * 1000))).toBe(true);
+    expect(isAutoLogoutSuspended(new Date(Date.now() - 60 * 1000))).toBe(false);
+    expect(isAutoLogoutSuspended(new Date('ungültig'))).toBe(false);
   });
 });
 
@@ -157,17 +163,26 @@ describe('resolveIdleMinutes', () => {
   });
 });
 
-describe('endOfTodayMysqlDateTime', () => {
+describe('suspensionUntilMysqlDateTime', () => {
   beforeEach(() => {
     vi.useFakeTimers();
     vi.setSystemTime(NOW);
   });
 
-  it('produces an end-of-day timestamp for the current day', () => {
-    expect(endOfTodayMysqlDateTime()).toBe('2026-09-28 23:59:59');
+  it('produces a timestamp exactly 24 hours after selection', () => {
+    expect(suspensionUntilMysqlDateTime()).toBe('2026-09-29 10:00:00');
   });
 
   it('is still in the future when stored as a suspension', () => {
-    expect(isAutoLogoutSuspended(endOfTodayMysqlDateTime())).toBe(true);
+    expect(isAutoLogoutSuspended(suspensionUntilMysqlDateTime())).toBe(true);
+  });
+
+  it('keeps the suspension active the following morning', () => {
+    // 8 hours after selecting "Heute nicht" the suspension must still hold —
+    // the old end-of-day expiry would already have lapsed here.
+    vi.setSystemTime(new Date('2026-09-29T08:00:00'));
+    expect(isAutoLogoutSuspended('2026-09-29 10:00:00')).toBe(true);
+    vi.setSystemTime(new Date('2026-09-29T10:00:01'));
+    expect(isAutoLogoutSuspended('2026-09-29 10:00:00')).toBe(false);
   });
 });
