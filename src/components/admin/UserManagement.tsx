@@ -60,6 +60,7 @@ interface NewUserData {
   full_name: string;
   password: string;
   role: string;
+  allowed_tenants: string[];
   sendPasswordEmail: boolean;
 }
 
@@ -120,7 +121,7 @@ export default function UserManagement() {
     const [showGroupDialog, setShowGroupDialog] = useState<boolean>(false);
     const [tenantFilter, setTenantFilter] = useState<string>('');
     const [selectedUser, setSelectedUser] = useState<AdminUser | null>(null);
-    const [newUser, setNewUser] = useState<NewUserData>({ email: '', full_name: '', password: '', role: 'user', sendPasswordEmail: true });
+    const [newUser, setNewUser] = useState<NewUserData>({ email: '', full_name: '', password: '', role: 'user', allowed_tenants: [], sendPasswordEmail: true });
     const [createError, setCreateError] = useState<string>('');
     const [sendPasswordEmail, setSendPasswordEmail] = useState<boolean>(true);
     const [passwordEmailSending, setPasswordEmailSending] = useState<Record<string, boolean>>({});
@@ -223,7 +224,7 @@ export default function UserManagement() {
         onSuccess: () => {
             queryClient.invalidateQueries({ queryKey: ['users'] });
             setShowCreateDialog(false);
-            setNewUser({ email: '', full_name: '', password: '', role: 'user', sendPasswordEmail: true });
+            setNewUser({ email: '', full_name: '', password: '', role: 'user', allowed_tenants: [], sendPasswordEmail: true });
             setSendPasswordEmail(true);
             setCreateError('');
         },
@@ -245,6 +246,10 @@ export default function UserManagement() {
     const handleCreateUser = () => {
         if (!newUser.email || !newUser.password) {
             setCreateError('E-Mail und Passwort sind erforderlich');
+            return;
+        }
+        if (newUser.allowed_tenants.length === 0) {
+            setCreateError('Mindestens ein Mandant muss ausgewählt werden');
             return;
         }
         createUserMutation.mutate({ ...newUser, sendPasswordEmail });
@@ -570,6 +575,40 @@ export default function UserManagement() {
                                     <SelectItem value="admin">Administrator</SelectItem>
                                 </SelectContent>
                             </Select>
+                        </div>
+                        <div className="space-y-2">
+                            <Label>Mandanten *</Label>
+                            <div className="max-h-40 space-y-1 overflow-auto rounded-md border p-2" data-testid="admin-user-create-tenants">
+                                {tenants.length === 0 ? (
+                                    <p className="text-sm text-slate-500">Keine Mandanten verfügbar.</p>
+                                ) : tenants.map((tenant: DbToken) => {
+                                    const tenantId = String(tenant.id);
+                                    const checked = newUser.allowed_tenants.includes(tenantId);
+                                    return (
+                                        <label
+                                            key={tenant.id}
+                                            className="flex cursor-pointer items-center gap-2 rounded px-1 py-1 text-sm hover:bg-slate-50"
+                                        >
+                                            <Checkbox
+                                                checked={checked}
+                                                data-testid={`admin-user-create-tenant-${tenant.id}`}
+                                                onCheckedChange={() => {
+                                                    setNewUser((prev) => ({
+                                                        ...prev,
+                                                        allowed_tenants: checked
+                                                            ? prev.allowed_tenants.filter((id) => id !== tenantId)
+                                                            : [...prev.allowed_tenants, tenantId],
+                                                    }));
+                                                }}
+                                            />
+                                            <span>{tenant.name || tenantId}</span>
+                                        </label>
+                                    );
+                                })}
+                            </div>
+                            <p className="text-xs text-slate-500">
+                                Mindestens ein Mandant erforderlich. Neue Benutzer sehen ausschließlich diese Mandanten.
+                            </p>
                         </div>
                         <div className="flex items-center space-x-2 p-3 bg-indigo-50 rounded-lg border border-indigo-200">
                             <Checkbox 

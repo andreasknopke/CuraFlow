@@ -194,6 +194,10 @@ test.describe('F1 — register granter-permission clamp', () => {
         password,
         full_name: 'F1 Clamp Target',
         role: 'admin',
+        // New accounts must carry a tenant allow-list (register rejects an
+        // empty one). The granter is a full-access admin, so any tenant is
+        // grantable.
+        allowed_tenants: [getTenantId()],
         // Note: register ignores client-sent permissions and inherits the
         // granter's, so can_manage_system must come back false regardless.
       },

@@ -162,6 +162,41 @@ describe('Admin smoke tests', () => {
     expect(screen.getByTestId('admin-user-create-name')).toBeInTheDocument();
     expect(screen.getByTestId('admin-user-create-password')).toBeInTheDocument();
     expect(screen.getByTestId('admin-user-create-role')).toBeInTheDocument();
+    expect(screen.getByTestId('admin-user-create-tenants')).toBeInTheDocument();
+  });
+
+  it('UserManagement — create user requires a tenant selection', async () => {
+    (mocks.apiRequest as any).mockImplementation((url: string) => {
+      if (url === '/api/admin/db-tokens') {
+        return Promise.resolve([
+          { id: 'tenant-a', name: 'Mandant A' },
+          { id: 'tenant-b', name: 'Mandant B' },
+        ]);
+      }
+      return Promise.resolve([]);
+    });
+
+    const user = userEvent.setup();
+    renderWithProviders(<UserManagement />, {
+      withAuthProvider: false,
+      withToaster: false,
+    });
+
+    await user.click(await screen.findByTestId('admin-user-create-button'));
+    await user.type(screen.getByTestId('admin-user-create-email'), 'neu@test.de');
+    await user.type(screen.getByTestId('admin-user-create-password'), 'secret123');
+
+    // Submitting without a tenant is blocked; the server is never called.
+    await user.click(screen.getByTestId('admin-user-create-submit'));
+    expect(mocks.register).not.toHaveBeenCalled();
+    expect(await screen.findByText('Mindestens ein Mandant muss ausgewählt werden')).toBeInTheDocument();
+
+    // Selecting a tenant lets creation through with the allow-list attached.
+    await user.click(await screen.findByTestId('admin-user-create-tenant-tenant-a'));
+    await user.click(screen.getByTestId('admin-user-create-submit'));
+    expect(mocks.register).toHaveBeenCalledWith(
+      expect.objectContaining({ allowed_tenants: ['tenant-a'] }),
+    );
   });
 
   it('ServerTokenManager — renders with empty state', async () => {

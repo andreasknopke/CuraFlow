@@ -84,21 +84,18 @@ export default function BulkLoginDialog({ open, onOpenChange, doctors }: BulkLog
 
       for (const doctor of selected) {
         try {
-          const result = await api.register({
+          // Scope the new login to the active tenant at creation time. New
+          // accounts must carry a tenant allow-list (server rejects an empty
+          // one), so it is sent in the register call rather than patched after.
+          const activeTokenId = getActiveTokenId();
+          await api.register({
             email: doctor.email!.trim(),
             password,
             full_name: doctor.name,
             role: 'user',
             doctor_id: doctor.id,
-          }) as { user: { id: string } };
-
-          // Scope the new login to the active tenant only
-          const activeTokenId = getActiveTokenId();
-          if (activeTokenId && result?.user?.id) {
-            await api.updateUser(result.user.id, {
-              allowed_tenants: [activeTokenId],
-            });
-          }
+            allowed_tenants: activeTokenId ? [activeTokenId] : [],
+          });
 
           results.push({ name: doctor.name, success: true });
         } catch (err: unknown) {

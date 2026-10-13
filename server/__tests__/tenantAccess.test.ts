@@ -17,6 +17,7 @@ import {
   resolveTenantAccess,
   resolveTenantIdFromToken,
   listAccessibleTenantTokens,
+  checkTenantGrant,
 } from '../utils/tenantAccess.js';
 
 // ─── 1. parseAllowedTenants (pure) ───────────────────────────────────────────
@@ -49,6 +50,34 @@ describe('parseAllowedTenants', () => {
   it('denies on a non-array parsed value (fail-closed)', () => {
     expect(parseAllowedTenants('{"a":1}')).toEqual({ fullAccess: false, tenantIds: [] });
     expect(parseAllowedTenants(42)).toEqual({ fullAccess: false, tenantIds: [] });
+  });
+});
+
+// ─── 1b. checkTenantGrant (pure) ─────────────────────────────────────────────
+
+describe('checkTenantGrant', () => {
+  it('rejects an empty / missing selection (no account may be unrestricted)', () => {
+    expect(checkTenantGrant(undefined, ['a']).ok).toBe(false);
+    expect(checkTenantGrant([], null)).toEqual({ ok: false, reason: 'empty' });
+    expect(checkTenantGrant([], ['a', 'b'])).toEqual({ ok: false, reason: 'empty' });
+  });
+
+  it('drops blanks and coerces ids to strings', () => {
+    expect(checkTenantGrant(['a', '', 2], ['a', '2'])).toEqual({ ok: true, tenants: ['a', '2'] });
+  });
+
+  it('a full-access granter may grant any tenant', () => {
+    expect(checkTenantGrant(['x', 'y'], null)).toEqual({ ok: true, tenants: ['x', 'y'] });
+    expect(checkTenantGrant(['x'], [])).toEqual({ ok: true, tenants: ['x'] });
+  });
+
+  it('a restricted granter may grant only tenants they hold', () => {
+    expect(checkTenantGrant(['a'], ['a', 'b'])).toEqual({ ok: true, tenants: ['a'] });
+    expect(checkTenantGrant(['a', 'c'], ['a', 'b'])).toEqual({ ok: false, reason: 'out_of_scope' });
+  });
+
+  it('fails closed when the granter allow-list is corrupt', () => {
+    expect(checkTenantGrant(['a'], '{not json')).toEqual({ ok: false, reason: 'out_of_scope' });
   });
 });
 
