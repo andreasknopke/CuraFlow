@@ -18,6 +18,7 @@ import {
   resolveTenantIdFromToken,
   listAccessibleTenantTokens,
   checkTenantGrant,
+  isUserVisibleToGranter,
 } from '../utils/tenantAccess.js';
 
 // ─── 1. parseAllowedTenants (pure) ───────────────────────────────────────────
@@ -78,6 +79,34 @@ describe('checkTenantGrant', () => {
 
   it('fails closed when the granter allow-list is corrupt', () => {
     expect(checkTenantGrant(['a'], '{not json')).toEqual({ ok: false, reason: 'out_of_scope' });
+  });
+});
+
+// ─── 1c. isUserVisibleToGranter (pure) ──────────────────────────────────────
+
+describe('isUserVisibleToGranter', () => {
+  it('a full-access admin sees everyone', () => {
+    expect(isUserVisibleToGranter(null, ['a'])).toBe(true);
+    expect(isUserVisibleToGranter(null, null)).toBe(true);
+    expect(isUserVisibleToGranter([], '["a","b"]')).toBe(true);
+  });
+
+  it('a restricted admin sees users sharing one of their tenants', () => {
+    expect(isUserVisibleToGranter(['a'], ['a', 'b'])).toBe(true);
+    expect(isUserVisibleToGranter(['a', 'b'], '["b"]')).toBe(true);
+  });
+
+  it('a restricted admin does not see users of untouched tenants', () => {
+    expect(isUserVisibleToGranter(['a'], ['b'])).toBe(false);
+  });
+
+  it('a restricted admin never sees full-access (super-admin) accounts', () => {
+    expect(isUserVisibleToGranter(['a'], null)).toBe(false);
+    expect(isUserVisibleToGranter(['a'], [])).toBe(false);
+  });
+
+  it('fails closed when the granter allow-list is corrupt', () => {
+    expect(isUserVisibleToGranter('{not json', ['a'])).toBe(false);
   });
 });
 

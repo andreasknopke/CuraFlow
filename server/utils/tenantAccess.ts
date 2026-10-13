@@ -81,6 +81,23 @@ export function checkTenantGrant(requested: unknown, granterAllowedTenants: unkn
 }
 
 /**
+ * Whether a restricted admin may see another user in the user list.
+ *
+ * - A full-access admin sees everyone.
+ * - A restricted admin sees only users whose allow-list intersects their own
+ *   tenants. Full-access (super-admin) accounts are HIDDEN from restricted
+ *   admins — someone who only manages one department has no business seeing
+ *   accounts that span every tenant.
+ */
+export function isUserVisibleToGranter(granterAllowedTenants: unknown, targetAllowedTenants: unknown): boolean {
+  const granter = parseAllowedTenants(granterAllowedTenants);
+  if (granter.fullAccess) return true;
+  const target = parseAllowedTenants(targetAllowedTenants);
+  if (target.fullAccess) return false;
+  return target.tenantIds.some((id) => granter.tenantIds.includes(id));
+}
+
+/**
  * Resolve the db_tokens.id (VARCHAR(36) UUID) for a given raw token string.
  * Returns null when the token is absent or unknown. Canonical implementation;
  * `tenantGroups` and `rotationGroups` re-export this to avoid drift.

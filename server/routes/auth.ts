@@ -8,7 +8,7 @@ import { db, getTenantDb } from '../index.js';
 import { broadcastUserEvent, buildRealtimeScope, registerRealtimeClient } from '../utils/realtime.js';
 import { getEmailProviderInfo, sendEmail } from '../utils/email.js';
 import { loadUserGroupContext, listUserGroups } from '../utils/tenantGroups.js';
-import { parseAllowedTenants, listAccessibleTenantTokens, checkTenantGrant } from '../utils/tenantAccess.js';
+import { parseAllowedTenants, listAccessibleTenantTokens, checkTenantGrant, isUserVisibleToGranter } from '../utils/tenantAccess.js';
 import { requirePermission, isSuperAdmin, loadPermissions, clampPermissionsToGranter, diffPermissionChanges, ALL_PERMISSIONS_TRUE, requireSuperAdmin, denySuperAdmin } from '../utils/permissions.js';
 import { logAuthEvent, logPermissionChange, logPersonalDataDeletion, requestContext } from '../utils/auditEvents.js';
 import { writeAuditLog } from '../utils/auditLog.js';
@@ -1332,18 +1332,16 @@ router.post('/force-change-password', authMiddleware, async (req: Request, res: 
 // ============ LIST USERS (Admin only) ============
 // Scoped to the requesting admin's tenant access: a full-access admin sees
 // every user; a restricted admin only sees users that share (at least) one of
-// their tenants. Without this a restricted admin saw users of all tenants.
+// their tenants — and never full-access (super-admin) accounts, which span all
+// tenants. Without this a restricted admin saw users of all tenants.
 router.get('/users', authMiddleware, requirePermission('can_manage_users'), async (req: Request, res: Response, next: NextFunction): Promise<void> => {
   try {
     const authReq = req as AuthRequest;
     const granterAllowedTenants = await loadGranterAllowedTenants(authReq.user!);
-    const { fullAccess } = parseAllowedTenants(granterAllowedTenants);
 
     const [rows] = await db.execute('SELECT * FROM app_users WHERE is_active = 1 ORDER BY created_date DESC') as [Record<string, unknown>[], unknown];
 
-    const visible = fullAccess
-      ? rows
-      : rows.filter((row) => usersShareTenantAccess(granterAllowedTenants, row.allowed_tenants));
+    const visible = rows.filter((row) => isUserVisibleToGranter(granterAllowedTenants, row.allowed_tenants));
 
     res.json(visible.map(sanitizeUser));
   } catch (error) {

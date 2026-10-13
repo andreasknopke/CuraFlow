@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { api, db } from "@/api/client";
 import { Button } from '@/components/ui/button';
@@ -177,6 +177,8 @@ export default function UserManagement() {
         return users.filter((entry: AdminUser) => parseAllowedTenants(entry.allowed_tenants).includes(String(tenantFilter)));
     }, [tenantFilter, users]);
 
+    // A restricted admin (non-empty own allow-list) may only filter by the
+    // tenant(s) they actually hold — never "Alle Mandanten".
     // Fetch available tenants (db tokens)
     const { data: tenants = [] } = useQuery<DbToken[]>({
         queryKey: ['serverDbTokens'],
@@ -192,6 +194,16 @@ export default function UserManagement() {
         staleTime: 5 * 60 * 1000,
         refetchOnWindowFocus: false,
     });
+
+    const isRestrictedAdmin = Array.isArray(user?.allowed_tenants) && user.allowed_tenants.length > 0;
+
+    // Default a restricted admin's filter to their (first) tenant so the list
+    // starts scoped instead of showing "Alle Mandanten".
+    useEffect(() => {
+        if (isRestrictedAdmin && !tenantFilter && tenants.length > 0) {
+            setTenantFilter(String(tenants[0].id));
+        }
+    }, [isRestrictedAdmin, tenantFilter, tenants]);
 
     const { data: groupResponse } = useQuery<GroupListResponse>({
         queryKey: ['adminTenantGroupsForUsers'],
@@ -295,10 +307,12 @@ export default function UserManagement() {
                         onValueChange={(val: string) => { setTenantFilter(val === "__all__" ? "" : val); }}
                     >
                         <SelectTrigger id="tenantFilter" className="w-64" data-testid="admin-user-tenant-filter">
-                            <SelectValue placeholder="Alle Mandanten" />
+                            <SelectValue placeholder={isRestrictedAdmin ? 'Mandant' : 'Alle Mandanten'} />
                         </SelectTrigger>
                         <SelectContent>
-                            <SelectItem value="__all__">Alle Mandanten</SelectItem>
+                            {!isRestrictedAdmin && (
+                                <SelectItem value="__all__">Alle Mandanten</SelectItem>
+                            )}
                             {tenants.map((tenant: DbToken) => (
                                 <SelectItem key={tenant.id} value={String(tenant.id)}>
                                     {tenant.name || tenant.id}
