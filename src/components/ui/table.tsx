@@ -1,6 +1,7 @@
 import * as React from "react"
 
 import { cn } from "@/lib/utils"
+import { TableScrollRegion } from "@/components/ui/table-scroll-region"
 
 type TableScroll = "auto" | "page" | "region"
 
@@ -9,29 +10,42 @@ const TableScrollContext = React.createContext<TableScroll>("auto")
 const Table = React.forwardRef<
   HTMLTableElement,
   React.HTMLAttributes<HTMLTableElement> & { wrapperClassName?: string; scroll?: TableScroll }
->(({ className, wrapperClassName, scroll = "auto", ...props }, ref) => (
-  <TableScrollContext.Provider value={scroll}>
-    <div
-      className={cn(
-        "relative w-full",
-        // "auto" keeps the historic behaviour (unbounded overflow wrapper).
-        scroll === "auto" && "overflow-auto",
-        // "region" owns a bounded scrollport: pinned header + frozen columns.
-        // Isolation is provided by the .table-scroll-region class.
-        scroll === "region" && "table-scroll-region",
-        // "page" removes the wrapper's overflow so the window is the scrollport
-        // and the header can pin against the page. Contain the internal z-ladder.
-        scroll === "page" && "isolate",
-        wrapperClassName
-      )}
-    >
-      <table
-        ref={ref}
-        className={cn("w-full caption-bottom text-sm", className)}
-        {...props} />
-    </div>
-  </TableScrollContext.Provider>
-))
+>(({ className, wrapperClassName, scroll = "auto", ...props }, ref) => {
+  const table = (
+    <table
+      ref={ref}
+      className={cn("w-full caption-bottom text-sm", className)}
+      {...props} />
+  )
+
+  if (scroll === "region") {
+    // The region owns a bounded scrollport: pinned header + frozen columns +
+    // an always-reachable horizontal scrollbar.
+    return (
+      <TableScrollContext.Provider value={scroll}>
+        <TableScrollRegion className={wrapperClassName}>{table}</TableScrollRegion>
+      </TableScrollContext.Provider>
+    )
+  }
+
+  return (
+    <TableScrollContext.Provider value={scroll}>
+      <div
+        className={cn(
+          "relative w-full",
+          // "auto" keeps the historic behaviour (unbounded overflow wrapper).
+          scroll === "auto" && "overflow-auto",
+          // "page" removes the wrapper's overflow so the window is the scrollport
+          // and the header can pin against the page. Contain the internal z-ladder.
+          scroll === "page" && "isolate",
+          wrapperClassName
+        )}
+      >
+        {table}
+      </div>
+    </TableScrollContext.Provider>
+  )
+})
 
 const TableHeader = React.forwardRef<
   HTMLTableSectionElement,

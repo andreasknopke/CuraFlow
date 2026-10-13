@@ -8,6 +8,7 @@ import { format, startOfMonth, endOfMonth, eachDayOfInterval, addMonths, subMont
 import { de } from 'date-fns/locale';
 import { ChevronLeft, ChevronRight, Printer, Send, Globe2, Plus } from 'lucide-react';
 import { Button } from '@/components/ui/button';
+import { TableScrollRegion } from '@/components/ui/table-scroll-region';
 import EmployeeSelect from '@/components/staff/EmployeeSelect';
 import { useHolidays } from '@/components/useHolidays';
 import { useShiftValidation } from '@/components/validation/useShiftValidation';
@@ -691,7 +692,7 @@ export default function ServiceStaffingPage() {
                 </h1>
             </div>
 
-            <div className="table-scroll-region min-h-0 flex-1 rounded-lg border border-slate-200 bg-white shadow-sm max-h-[calc(100vh-220px)] print:max-h-none print:border-0 print:shadow-none [--table-pin-bg:#f8fafc]">
+            <TableScrollRegion className="min-h-0 flex-1 rounded-lg border border-slate-200 bg-white shadow-sm max-h-[calc(100vh-220px)] print:max-h-none print:border-0 print:shadow-none [--table-pin-bg:#f8fafc]">
                 <table className="w-full text-xs sm:text-sm text-left min-w-[600px]">
                     <thead className="table-sticky-head bg-slate-50 border-b border-slate-200 print:bg-slate-100 shadow-sm">
                         <tr>
@@ -979,7 +980,7 @@ export default function ServiceStaffingPage() {
                         })}
                     </tbody>
                 </table>
-            </div>
+            </TableScrollRegion>
             
             {/* Print Footer */}
             <div className="hidden print:block mt-8 text-xs text-slate-400 text-center">

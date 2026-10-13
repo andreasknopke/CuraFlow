@@ -1,5 +1,5 @@
 // @vitest-environment happy-dom
-import { describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it } from 'vitest';
 import { render } from '@testing-library/react';
 import {
   Table,
@@ -101,5 +101,38 @@ describe('frozen columns (pin="left")', () => {
     const { container } = renderTable({ scroll: 'region' });
     expect(container.querySelector('th')!.className).not.toContain('table-pin-left');
     expect(container.querySelector('td')!.className).not.toContain('table-pin-left');
+  });
+});
+
+describe('region horizontal scrollbar proxy', () => {
+  function stubWidths(scrollWidth: number, clientWidth: number) {
+    Object.defineProperty(HTMLElement.prototype, 'scrollWidth', {
+      configurable: true,
+      get: () => scrollWidth,
+    });
+    Object.defineProperty(HTMLElement.prototype, 'clientWidth', {
+      configurable: true,
+      get: () => clientWidth,
+    });
+  }
+
+  afterEach(() => {
+    delete (HTMLElement.prototype as { scrollWidth?: number }).scrollWidth;
+    delete (HTMLElement.prototype as { clientWidth?: number }).clientWidth;
+  });
+
+  it('renders a pinned proxy scrollbar when the content is wider than the viewport', () => {
+    stubWidths(1200, 600);
+    const { container } = renderTable({ scroll: 'region' });
+    const proxy = container.querySelector('[aria-hidden="true"]');
+    expect(proxy).not.toBeNull();
+    expect(proxy!.className).toContain('sticky');
+    expect(proxy!.className).toContain('bottom-0');
+  });
+
+  it('omits the proxy when the table fits the viewport', () => {
+    stubWidths(600, 600);
+    const { container } = renderTable({ scroll: 'region' });
+    expect(container.querySelector('[aria-hidden="true"]')).toBeNull();
   });
 });

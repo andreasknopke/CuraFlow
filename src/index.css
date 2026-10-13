@@ -177,12 +177,20 @@ button:focus-visible {
   }
 
   /* A height-bounded, scrollable region that owns its table's scrollport.
-     Gives pinned header + frozen columns + always-reachable scrollbars. */
+     Gives pinned header + frozen columns + a reachable horizontal scrollbar. */
   .table-scroll-region {
     overflow: auto;
     --scroll-offset: 0px;
     /* Contain the internal z-ladder so pinned cells never paint over app chrome. */
     isolation: isolate;
+  }
+
+  /* The region renders a synced horizontal scrollbar pinned to the bottom of
+     the visible area (see TableScrollRegion). Hide the region's own horizontal
+     scrollbar so the user sees a single, always-reachable bar. */
+  .table-scroll-region::-webkit-scrollbar:horizontal {
+    display: none;
+    height: 0;
   }
 
   /* Header band: every header cell pins to the top of the scrollport.
