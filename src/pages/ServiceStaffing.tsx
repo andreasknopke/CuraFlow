@@ -691,9 +691,9 @@ export default function ServiceStaffingPage() {
                 </h1>
             </div>
 
-            <div className="min-h-0 flex-1 overflow-auto rounded-lg border border-slate-200 bg-white shadow-sm max-h-[calc(100vh-220px)] print:max-h-none print:border-0 print:shadow-none">
+            <div className="table-scroll-region min-h-0 flex-1 rounded-lg border border-slate-200 bg-white shadow-sm max-h-[calc(100vh-220px)] print:max-h-none print:border-0 print:shadow-none [--table-pin-bg:#f8fafc]">
                 <table className="w-full text-xs sm:text-sm text-left min-w-[600px]">
-                    <thead className="bg-slate-50 border-b border-slate-200 print:bg-slate-100">
+                    <thead className="table-sticky-head bg-slate-50 border-b border-slate-200 print:bg-slate-100 shadow-sm">
                         <tr>
                             <th className="px-4 py-3 font-semibold text-slate-700 w-[120px]">Datum</th>
                             {allServiceTypes.map(type => (

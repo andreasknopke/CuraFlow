@@ -442,7 +442,7 @@ function LayoutContent({ children }: { children: React.ReactNode }) {
 
           {isAuthenticated && <AccountMenu />}
         </header>
-        <main className="p-2 sm:p-4 lg:p-8">{children}</main>
+        <main className="p-2 sm:p-4 lg:p-8 app-table-scroll-offset">{children}</main>
       </div>
 
       {/* Dialogs */}

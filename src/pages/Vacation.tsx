@@ -1592,9 +1592,9 @@ export default function VacationPage() {
                   </div>
                 </div>
               ) : (
-                <div className="h-[400px] overflow-y-auto border rounded-lg">
-                  <Table>
-                    <TableHeader className="sticky top-0 bg-white z-10">
+                <div className="h-[400px] overflow-y-auto border rounded-lg [--scroll-offset:0px]">
+                  <Table scroll="page">
+                    <TableHeader>
                       <TableRow>
                         <TableHead className="w-[100px]">Aktion</TableHead>
                         <TableHead>Mitarbeiter</TableHead>

@@ -308,8 +308,8 @@ export default function UserManagement() {
             </div>
 
             <div className="bg-white rounded-lg border shadow-sm">
-                <Table wrapperClassName="max-h-[calc(100dvh-420px)] overflow-auto">
-                    <TableHeader className="sticky top-0 bg-white z-10">
+                <Table scroll="region" wrapperClassName="max-h-[calc(100dvh-420px)]">
+                    <TableHeader>
                         <TableRow>
                             <TableHead>Name</TableHead>
                             <TableHead>Email</TableHead>

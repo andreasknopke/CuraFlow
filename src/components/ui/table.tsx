@@ -2,18 +2,51 @@ import * as React from "react"
 
 import { cn } from "@/lib/utils"
 
-const Table = React.forwardRef<HTMLTableElement, React.HTMLAttributes<HTMLTableElement> & { wrapperClassName?: string }>(({ className, wrapperClassName, ...props }, ref) => (
-  <div className={cn("relative w-full overflow-auto", wrapperClassName)}>
-    <table
-      ref={ref}
-      className={cn("w-full caption-bottom text-sm", className)}
-      {...props} />
-  </div>
+type TableScroll = "auto" | "page" | "region"
+
+const TableScrollContext = React.createContext<TableScroll>("auto")
+
+const Table = React.forwardRef<
+  HTMLTableElement,
+  React.HTMLAttributes<HTMLTableElement> & { wrapperClassName?: string; scroll?: TableScroll }
+>(({ className, wrapperClassName, scroll = "auto", ...props }, ref) => (
+  <TableScrollContext.Provider value={scroll}>
+    <div
+      className={cn(
+        "relative w-full",
+        // "auto" keeps the historic behaviour (unbounded overflow wrapper).
+        scroll === "auto" && "overflow-auto",
+        // "region" owns a bounded scrollport: pinned header + frozen columns.
+        // Isolation is provided by the .table-scroll-region class.
+        scroll === "region" && "table-scroll-region",
+        // "page" removes the wrapper's overflow so the window is the scrollport
+        // and the header can pin against the page. Contain the internal z-ladder.
+        scroll === "page" && "isolate",
+        wrapperClassName
+      )}
+    >
+      <table
+        ref={ref}
+        className={cn("w-full caption-bottom text-sm", className)}
+        {...props} />
+    </div>
+  </TableScrollContext.Provider>
 ))
 
-const TableHeader = React.forwardRef<HTMLTableSectionElement, React.HTMLAttributes<HTMLTableSectionElement>>(({ className, ...props }, ref) => (
-  <thead ref={ref} className={cn("[&_tr]:border-b", className)} {...props} />
-))
+const TableHeader = React.forwardRef<
+  HTMLTableSectionElement,
+  React.HTMLAttributes<HTMLTableSectionElement> & { sticky?: boolean }
+>(({ className, sticky, ...props }, ref) => {
+  const scroll = React.useContext(TableScrollContext)
+  // A header inside a bounded/page scroll region pins automatically.
+  const isSticky = sticky ?? (scroll === "page" || scroll === "region")
+  return (
+    <thead
+      ref={ref}
+      className={cn("[&_tr]:border-b", isSticky && "table-sticky-head", className)}
+      {...props} />
+  )
+})
 
 const TableBody = React.forwardRef<HTMLTableSectionElement, React.HTMLAttributes<HTMLTableSectionElement>>(({ className, ...props }, ref) => (
   <tbody
@@ -39,21 +72,29 @@ const TableRow = React.forwardRef<HTMLTableRowElement, React.HTMLAttributes<HTML
     {...props} />
 ))
 
-const TableHead = React.forwardRef<HTMLTableCellElement, React.ThHTMLAttributes<HTMLTableCellElement>>(({ className, ...props }, ref) => (
+const TableHead = React.forwardRef<
+  HTMLTableCellElement,
+  React.ThHTMLAttributes<HTMLTableCellElement> & { pin?: "left" }
+>(({ className, pin, ...props }, ref) => (
   <th
     ref={ref}
     className={cn(
       "h-10 px-2 text-left align-middle font-medium text-muted-foreground [&:has([role=checkbox])]:pr-0 [&>[role=checkbox]]:translate-y-[2px]",
+      pin === "left" && "table-pin-left",
       className
     )}
     {...props} />
 ))
 
-const TableCell = React.forwardRef<HTMLTableCellElement, React.TdHTMLAttributes<HTMLTableCellElement>>(({ className, ...props }, ref) => (
+const TableCell = React.forwardRef<
+  HTMLTableCellElement,
+  React.TdHTMLAttributes<HTMLTableCellElement> & { pin?: "left" }
+>(({ className, pin, ...props }, ref) => (
   <td
     ref={ref}
     className={cn(
       "p-2 align-middle [&:has([role=checkbox])]:pr-0 [&>[role=checkbox]]:translate-y-[2px]",
+      pin === "left" && "table-pin-left",
       className
     )}
     {...props} />
