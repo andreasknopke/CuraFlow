@@ -46,6 +46,9 @@ test.describe('service staffing multi-occupancy', () => {
   test.use({ storageState: storageStatePaths.admin });
 
   const date = seededSchedule.focusDate; // 2026-05-05
+  // A day with no seeded shifts for any doctor, so multi-occupancy toggles do
+  // not trigger the cross-shift conflict dialog.
+  const multiDate = '2026-05-10';
 
   test.beforeEach(async ({ serviceStaffingPage }) => {
     await serviceStaffingPage.goto();
@@ -54,20 +57,20 @@ test.describe('service staffing multi-occupancy', () => {
 
   test('adds multiple people to a multi-occupancy shift and removes one', async ({ page, request, serviceStaffingPage }) => {
     // Clean slate for this cell (no seeded Demo/Konsil shift on the focus date).
-    await deleteShifts(page, request, await fetchCellShifts(page, request, date, DEMO));
+    await deleteShifts(page, request, await fetchCellShifts(page, request, multiDate, DEMO));
 
     // Multi-select: both people can be picked without reopening the dropdown.
-    await serviceStaffingPage.toggle(date, DEMO, 'doctor-anna');
-    await serviceStaffingPage.toggle(date, DEMO, 'doctor-bruno');
+    await serviceStaffingPage.toggle(multiDate, DEMO, 'doctor-anna');
+    await serviceStaffingPage.toggle(multiDate, DEMO, 'doctor-bruno');
     // Close the popover so the chips below it are clickable.
     await page.keyboard.press('Escape');
     await page.waitForTimeout(150);
 
-    await expect(serviceStaffingPage.cell(date, DEMO)).toContainText('Anna Adler');
-    await expect(serviceStaffingPage.cell(date, DEMO)).toContainText('Bruno Berg');
-    expect(await serviceStaffingPage.chipCount(date, DEMO)).toBe(2);
+    await expect(serviceStaffingPage.cell(multiDate, DEMO)).toContainText('Anna Adler');
+    await expect(serviceStaffingPage.cell(multiDate, DEMO)).toContainText('Bruno Berg');
+    expect(await serviceStaffingPage.chipCount(multiDate, DEMO)).toBe(2);
 
-    let rows = await fetchCellShifts(page, request, date, DEMO);
+    let rows = await fetchCellShifts(page, request, multiDate, DEMO);
     expect(rows.map((r) => r.doctor_id).sort()).toEqual(['doctor-anna', 'doctor-bruno']);
 
     // Remove Anna's chip; the remaining entry must be Bruno.
@@ -76,24 +79,24 @@ test.describe('service staffing multi-occupancy', () => {
     await serviceStaffingPage.removeChip(annaRow!.id).click();
     await page.waitForTimeout(300);
 
-    expect(await serviceStaffingPage.chipCount(date, DEMO)).toBe(1);
-    await expect(serviceStaffingPage.cell(date, DEMO)).toContainText('Bruno Berg');
-    rows = await fetchCellShifts(page, request, date, DEMO);
+    expect(await serviceStaffingPage.chipCount(multiDate, DEMO)).toBe(1);
+    await expect(serviceStaffingPage.cell(multiDate, DEMO)).toContainText('Bruno Berg');
+    rows = await fetchCellShifts(page, request, multiDate, DEMO);
     expect(rows.map((r) => r.doctor_id)).toEqual(['doctor-bruno']);
 
     await deleteShifts(page, request, rows);
   });
 
   test('toggling off a checked person removes them from the multi-occupancy shift', async ({ page, request, serviceStaffingPage }) => {
-    await deleteShifts(page, request, await fetchCellShifts(page, request, date, DEMO));
+    await deleteShifts(page, request, await fetchCellShifts(page, request, multiDate, DEMO));
 
-    await serviceStaffingPage.toggle(date, DEMO, 'doctor-anna');
-    expect(await serviceStaffingPage.chipCount(date, DEMO)).toBe(1);
+    await serviceStaffingPage.toggle(multiDate, DEMO, 'doctor-anna');
+    expect(await serviceStaffingPage.chipCount(multiDate, DEMO)).toBe(1);
 
     // Re-clicking the checked person removes them again.
-    await serviceStaffingPage.toggle(date, DEMO, 'doctor-anna');
-    expect(await serviceStaffingPage.chipCount(date, DEMO)).toBe(0);
-    const rows = await fetchCellShifts(page, request, date, DEMO);
+    await serviceStaffingPage.toggle(multiDate, DEMO, 'doctor-anna');
+    expect(await serviceStaffingPage.chipCount(multiDate, DEMO)).toBe(0);
+    const rows = await fetchCellShifts(page, request, multiDate, DEMO);
     expect(rows).toHaveLength(0);
   });
 
