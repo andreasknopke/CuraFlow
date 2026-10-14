@@ -581,7 +581,7 @@ export default function ServiceStaffingPage() {
         }
 
         // Keine Blocker - direkt ausführen
-        executeAssignment(dateStr, position, doctorId, existingShift);
+        executeAssignment(dateStr, position, doctorId, existingShift, shiftId);
     };
 
     // Hilfsfunktion für die eigentliche Zuweisung (nach Validierung/Override)
