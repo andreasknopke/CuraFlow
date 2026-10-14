@@ -56,8 +56,9 @@ test.describe('service staffing multi-occupancy', () => {
     // Clean slate for this cell (no seeded Demo/Konsil shift on the focus date).
     await deleteShifts(page, request, await fetchCellShifts(page, request, date, DEMO));
 
-    await serviceStaffingPage.assign(date, DEMO, 'doctor-anna');
-    await serviceStaffingPage.assign(date, DEMO, 'doctor-bruno');
+    // Multi-select: both people can be picked without reopening the dropdown.
+    await serviceStaffingPage.toggle(date, DEMO, 'doctor-anna');
+    await serviceStaffingPage.toggle(date, DEMO, 'doctor-bruno');
 
     await expect(serviceStaffingPage.cell(date, DEMO)).toContainText('Anna Adler');
     await expect(serviceStaffingPage.cell(date, DEMO)).toContainText('Bruno Berg');
@@ -80,17 +81,17 @@ test.describe('service staffing multi-occupancy', () => {
     await deleteShifts(page, request, rows);
   });
 
-  test('does not create a duplicate when the same person is added twice', async ({ page, request, serviceStaffingPage }) => {
+  test('toggling off a checked person removes them from the multi-occupancy shift', async ({ page, request, serviceStaffingPage }) => {
     await deleteShifts(page, request, await fetchCellShifts(page, request, date, DEMO));
 
-    await serviceStaffingPage.assign(date, DEMO, 'doctor-anna');
-    await serviceStaffingPage.assign(date, DEMO, 'doctor-anna');
-
+    await serviceStaffingPage.toggle(date, DEMO, 'doctor-anna');
     expect(await serviceStaffingPage.chipCount(date, DEMO)).toBe(1);
-    const rows = await fetchCellShifts(page, request, date, DEMO);
-    expect(rows.map((r) => r.doctor_id)).toEqual(['doctor-anna']);
 
-    await deleteShifts(page, request, rows);
+    // Re-clicking the checked person removes them again.
+    await serviceStaffingPage.toggle(date, DEMO, 'doctor-anna');
+    expect(await serviceStaffingPage.chipCount(date, DEMO)).toBe(0);
+    const rows = await fetchCellShifts(page, request, date, DEMO);
+    expect(rows).toHaveLength(0);
   });
 
   test('single-assignment shift keeps only one person (replaces the previous)', async ({ page, request, serviceStaffingPage }) => {

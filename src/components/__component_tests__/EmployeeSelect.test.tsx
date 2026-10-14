@@ -47,6 +47,33 @@ describe('EmployeeSelect', () => {
     expect(handleChange).toHaveBeenCalledWith('1');
   });
 
+  it('toggles options and keeps the popover open in multi-select mode', async () => {
+    const user = userEvent.setup();
+    const handleToggle = vi.fn();
+
+    renderWithProviders(
+      <EmployeeSelect
+        value=""
+        onValueChange={() => {}}
+        options={options}
+        placeholder="Person hinzufügen"
+        multiple
+        selectedValues={['1']}
+        onToggleValue={handleToggle}
+      />
+    );
+
+    await user.click(screen.getByRole('combobox', { name: /person hinzufügen/i }));
+
+    // Clicking an already-selected entry toggles it off without closing.
+    await user.click(screen.getByText('Anna Meyer'));
+    expect(handleToggle).toHaveBeenCalledWith('1');
+
+    // Clicking an unselected entry toggles it on.
+    await user.click(screen.getByText('Beate Zimmer'));
+    expect(handleToggle).toHaveBeenCalledWith('2');
+  });
+
   it('supports descending sorting from the popover', async () => {
     const user = userEvent.setup();
 

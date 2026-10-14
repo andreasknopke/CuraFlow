@@ -36,6 +36,15 @@ interface EmployeeSelectProps {
   align?: 'start' | 'center' | 'end';
   triggerTestId?: string;
   optionTestIdPrefix?: string;
+  /**
+   * Multi-select mode. When true, clicking an option toggles it via
+   * `onToggleValue` and keeps the popover open, so several people can be
+   * picked without reopening the dropdown. `selectedValues` drives the
+   * checkbox state.
+   */
+  multiple?: boolean;
+  selectedValues?: string[];
+  onToggleValue?: (value: string) => void;
 }
 
 const normalizeText = (value: string): string =>
@@ -62,6 +71,9 @@ export default function EmployeeSelect({
   align = 'start',
   triggerTestId,
   optionTestIdPrefix,
+  multiple = false,
+  selectedValues = [],
+  onToggleValue,
 }: EmployeeSelectProps) {
   const [open, setOpen] = React.useState(false);
   const [search, setSearch] = React.useState('');
@@ -153,7 +165,9 @@ export default function EmployeeSelect({
           <CommandList>
             <CommandEmpty>{emptyText}</CommandEmpty>
             {filteredOptions.map((option) => {
-              const isSelected = option.value === value;
+              const isSelected = multiple
+                ? selectedValues.includes(option.value)
+                : option.value === value;
 
               return (
                 <CommandItem
@@ -162,6 +176,11 @@ export default function EmployeeSelect({
                   data-testid={optionTestIdPrefix ? `${optionTestIdPrefix}${option.value}` : undefined}
                   className={cn('items-start', option.itemClassName)}
                   onSelect={() => {
+                    if (multiple) {
+                      // Toggle the entry and keep the popover open for further picks.
+                      onToggleValue?.(option.value);
+                      return;
+                    }
                     onValueChange(option.value);
                     setOpen(false);
                   }}

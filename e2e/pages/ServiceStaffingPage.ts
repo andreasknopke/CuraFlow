@@ -88,7 +88,22 @@ export class ServiceStaffingPage {
     return this.page.getByTestId(`service-staffing-remove-${shiftId}`);
   }
 
-  /** Open the cell's select and pick a doctor by id. */
+  /**
+   * Open the cell's select (if not already open) and toggle a doctor by id.
+   * In multi-occupancy cells the popover stays open after a toggle, so several
+   * people can be picked without reopening it.
+   */
+  async toggle(date: string, serviceName: string, doctorId: string) {
+    const option = this.option(doctorId);
+    if (!(await option.isVisible().catch(() => false))) {
+      await this.select(date, serviceName).click();
+    }
+    await expect(option).toBeVisible();
+    await option.click();
+    await this.page.waitForTimeout(300);
+  }
+
+  /** Open the cell's select and pick a doctor by id (single-assignment cells). */
   async assign(date: string, serviceName: string, doctorId: string) {
     await this.select(date, serviceName).click();
     await expect(this.option(doctorId)).toBeVisible();

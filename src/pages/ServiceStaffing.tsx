@@ -978,6 +978,17 @@ export default function ServiceStaffingPage() {
                                                         disabled={isReadOnly}
                                                         value={isMulti ? 'unassigned' : (assignedDoctorId || 'unassigned')}
                                                         onValueChange={(val) => handleAssignment(day, type.id, val === 'unassigned' ? 'DELETE' : val)}
+                                                        multiple={isMulti}
+                                                        selectedValues={isMulti ? [...assignedIds] : undefined}
+                                                        onToggleValue={(val) => {
+                                                            if (val === 'unassigned') return;
+                                                            if (assignedIds.has(val)) {
+                                                                const entry = cellShifts.find(s => s.doctor_id === val);
+                                                                handleAssignment(day, type.id, 'DELETE', entry?.id ?? null);
+                                                            } else {
+                                                                handleAssignment(day, type.id, val);
+                                                            }
+                                                        }}
                                                         placeholder={isMulti ? 'Person hinzufügen...' : '-'}
                                                         searchPlaceholder="Mitarbeiter suchen..."
                                                         emptyText="Keine passenden Mitarbeiter gefunden."
@@ -986,13 +997,13 @@ export default function ServiceStaffingPage() {
                                                         triggerClassName={`h-8 w-full ${!isMulti && assignedDoctorId ? 'border-indigo-200 bg-indigo-50/50 text-indigo-900' : 'text-slate-400'}`}
                                                         contentClassName="w-[380px]"
                                                         options={[
-                                                            {
+                                                            ...(isMulti ? [] : [{
                                                                 value: 'unassigned',
                                                                 label: '-',
                                                                 triggerLabel: '-',
                                                                 sortLabel: '',
                                                                 keywords: ['leer', 'nicht zugewiesen'],
-                                                            },
+                                                            }]),
                                                             ...availableDoctors.map((doc) => {
                                                                 const dateStr = format(day, 'yyyy-MM-dd');
                                                                 const wish = wishes.find((entry) => entry.doctor_id === doc.id && isWishOnDate(entry, dateStr) && entry.status !== 'rejected');
