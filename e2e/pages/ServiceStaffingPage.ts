@@ -31,8 +31,8 @@ export class ServiceStaffingPage {
   }
 
   async expectLoaded() {
-    await this.root.toBeVisible();
-    await this.periodLabel.toBeVisible();
+    await expect(this.root).toBeVisible();
+    await expect(this.periodLabel).toBeVisible();
     await expectNoDatabaseProblemToast(this.page);
   }
 
