@@ -5,6 +5,7 @@ import { AppShellPage } from '../pages/AppShellPage';
 import { DashboardPage } from '../pages/DashboardPage';
 import { LoginPage } from '../pages/LoginPage';
 import { SchedulePage } from '../pages/SchedulePage';
+import { ServiceStaffingPage } from '../pages/ServiceStaffingPage';
 import { StaffPage } from '../pages/StaffPage';
 import { StatisticsPage } from '../pages/StatisticsPage';
 import { TrainingPage } from '../pages/TrainingPage';
@@ -17,6 +18,7 @@ type E2EFixtures = {
   dashboardPage: DashboardPage;
   loginPage: LoginPage;
   schedulePage: SchedulePage;
+  serviceStaffingPage: ServiceStaffingPage;
   staffPage: StaffPage;
   statisticsPage: StatisticsPage;
   trainingPage: TrainingPage;
@@ -39,6 +41,9 @@ const e2eTest = base.extend<E2EFixtures>({
   },
   schedulePage: async ({ page }, use) => {
     await use(new SchedulePage(page));
+  },
+  serviceStaffingPage: async ({ page }, use) => {
+    await use(new ServiceStaffingPage(page));
   },
   staffPage: async ({ page }, use) => {
     await use(new StaffPage(page));

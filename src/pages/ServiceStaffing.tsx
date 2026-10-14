@@ -687,13 +687,13 @@ export default function ServiceStaffingPage() {
                 
                 <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-2 sm:gap-4">
                      <div className="flex items-center justify-center bg-white p-1 rounded-lg shadow-sm border border-slate-200">
-                        <Button variant="ghost" size="icon" onClick={() => setCurrentDate(d => subMonths(d, 1))}>
+                        <Button variant="ghost" size="icon" onClick={() => setCurrentDate(d => subMonths(d, 1))} data-testid="service-staffing-nav-prev">
                             <ChevronLeft className="w-4 h-4" />
                         </Button>
-                        <span className="mx-2 sm:mx-4 font-bold text-base sm:text-lg min-w-[120px] sm:min-w-[140px] text-center">
+                        <span className="mx-2 sm:mx-4 font-bold text-base sm:text-lg min-w-[120px] sm:min-w-[140px] text-center" data-testid="service-staffing-period">
                             {format(currentDate, 'MMMM yyyy', { locale: de })}
                         </span>
-                        <Button variant="ghost" size="icon" onClick={() => setCurrentDate(d => addMonths(d, 1))}>
+                        <Button variant="ghost" size="icon" onClick={() => setCurrentDate(d => addMonths(d, 1))} data-testid="service-staffing-nav-next">
                             <ChevronRight className="w-4 h-4" />
                         </Button>
                     </div>
@@ -946,7 +946,7 @@ export default function ServiceStaffingPage() {
                                         }
                                         
                                         return (
-                                            <td key={type.id} className="px-4 py-1">
+                                            <td key={type.id} className="px-4 py-1" data-testid={`service-staffing-cell-${dateStr}-${type.id.replace(/\s+/g, '_')}`}>
                                                 <div className="print:hidden">
                                                     {isMulti && (
                                                         <div className="flex flex-wrap gap-1 mb-1">
@@ -964,6 +964,7 @@ export default function ServiceStaffingPage() {
                                                                                 onClick={() => handleAssignment(day, type.id, 'DELETE', shift.id)}
                                                                                 className="text-indigo-400 hover:text-indigo-700"
                                                                                 title="Entfernen"
+                                                                                data-testid={`service-staffing-remove-${shift.id}`}
                                                                             >
                                                                                 ×
                                                                             </button>
@@ -980,6 +981,8 @@ export default function ServiceStaffingPage() {
                                                         placeholder={isMulti ? 'Person hinzufügen...' : '-'}
                                                         searchPlaceholder="Mitarbeiter suchen..."
                                                         emptyText="Keine passenden Mitarbeiter gefunden."
+                                                        triggerTestId={`service-staffing-select-${dateStr}-${type.id.replace(/\s+/g, '_')}`}
+                                                        optionTestIdPrefix="service-staffing-option-"
                                                         triggerClassName={`h-8 w-full ${!isMulti && assignedDoctorId ? 'border-indigo-200 bg-indigo-50/50 text-indigo-900' : 'text-slate-400'}`}
                                                         contentClassName="w-[380px]"
                                                         options={[
