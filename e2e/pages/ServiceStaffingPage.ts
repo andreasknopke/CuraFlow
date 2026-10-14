@@ -39,31 +39,24 @@ export class ServiceStaffingPage {
   /** Navigate to the given target month (e.g. "Mai 2026") by stepping the pager. */
   async goToMonth(targetLabel: string) {
     await this.expectLoaded();
-    const current = (await this.periodLabel.textContent())?.trim() ?? '';
-    if (current === targetLabel) return;
+    const target = this.parseMonth(targetLabel);
+    if (target === null) {
+      throw new Error(`Could not parse target month "${targetLabel}"`);
+    }
 
-    // Determine direction from the first step, then keep clicking until reached.
-    const step = async (forward: boolean) =>
-      (forward ? this.nextPeriodButton : this.previousPeriodButton).click();
-
-    const forward = await this.isLaterThan(targetLabel);
     for (let i = 0; i < 36; i += 1) {
-      await step(forward);
-      // Let React re-render the period label before reading it again.
-      await this.page.waitForTimeout(150);
       const label = (await this.periodLabel.textContent())?.trim() ?? '';
       if (label === targetLabel) return;
-    }
-    throw new Error(`Could not navigate to month "${targetLabel}" (stuck at "${current}")`);
-  }
 
-  /** Heuristic: is the currently shown month after the target month? */
-  private async isLaterThan(targetLabel: string): Promise<boolean> {
-    const current = (await this.periodLabel.textContent())?.trim() ?? '';
-    const cur = this.parseMonth(current);
-    const target = this.parseMonth(targetLabel);
-    if (cur === null || target === null) return true;
-    return cur > target;
+      const current = this.parseMonth(label);
+      // If we cannot read the current month, default to stepping backwards.
+      const forward = current === null ? false : current < target;
+      await (forward ? this.nextPeriodButton : this.previousPeriodButton).click();
+      // Let React re-render the period label before reading it again.
+      await this.page.waitForTimeout(150);
+    }
+    const stuck = (await this.periodLabel.textContent())?.trim() ?? '';
+    throw new Error(`Could not navigate to month "${targetLabel}" (stuck at "${stuck}")`);
   }
 
   /** Parse a "Mai 2026"-style label into an absolute month index, or null. */
