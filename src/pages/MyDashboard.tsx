@@ -20,7 +20,7 @@ import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { useToast } from "@/components/ui/use-toast";
 import { getWishStartDate, getWishEndDate, hasWishRange } from '@/utils/wishRange';
 import { describeRequestedWindow, normalizeTimeValue } from '@/components/wishlist/wishSubmission';
-import { isAlphabeticalDoctorSortingEnabled, sortDoctorsAlphabetically } from '@/utils/doctorSorting';
+import { readDoctorSortMode, sortDoctorsForDisplay } from '@/utils/doctorSorting';
 import { groupWishesByDoctor } from '@/utils/wishGrouping';
 import { HolidayCalculator } from '@/components/schedule/holidayUtils';
 import { getAutoFreiDate } from '@/utils/autoFrei';
@@ -528,7 +528,7 @@ export default function MyDashboardPage() {
     });
 
     const doctorsForSelection = useMemo(() => {
-        return isAlphabeticalDoctorSortingEnabled(user) ? sortDoctorsAlphabetically(doctors) : doctors;
+        return sortDoctorsForDisplay(doctors, readDoctorSortMode(user));
     }, [doctors, user]);
 
     const doctorSelectOptions = useMemo(() => (

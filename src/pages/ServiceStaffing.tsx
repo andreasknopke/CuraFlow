@@ -21,7 +21,7 @@ import { useAllDoctorQualifications, useAllWorkplaceQualifications, useQualifica
 import { getActiveTokenId } from '@/components/dbTokenStorage';
 import { isWishOnDate } from '@/utils/wishRange';
 import { isAutoFreiSource, planAutoFreiPlacement } from '@/utils/autoFrei';
-import { isAlphabeticalDoctorSortingEnabled, sortDoctorsAlphabetically } from '@/utils/doctorSorting';
+import { readDoctorSortMode, sortDoctorsForDisplay } from '@/utils/doctorSorting';
 import PoolShiftEditDialog from '@/components/schedule/PoolShiftEditDialog';
 
 import WorkplaceConfigDialog from '@/components/settings/WorkplaceConfigDialog';
@@ -38,7 +38,7 @@ export default function ServiceStaffingPage() {
     const queryClient = useQueryClient();
     const servicesCaption = getSectionName('Dienste');
     const servicesPageTitle = servicesCaption === 'Dienste' ? 'Dienstbesetzung' : servicesCaption;
-    const alphabeticalDoctorSorting = useMemo(() => isAlphabeticalDoctorSortingEnabled(user), [user]);
+    const doctorSortMode = useMemo(() => readDoctorSortMode(user), [user]);
 
     const { data: doctors = [] } = useQuery({
         queryKey: ['doctors'],
@@ -849,8 +849,8 @@ export default function ServiceStaffingPage() {
                                         }
 
                                         // Sort: preferred ("Sollte") doctors first, discouraged ("Sollte nicht") doctors last
-                                        availableDoctors = alphabeticalDoctorSorting
-                                            ? sortDoctorsAlphabetically(availableDoctors)
+                                        availableDoctors = doctorSortMode !== 'order'
+                                            ? sortDoctorsForDisplay(availableDoctors, doctorSortMode)
                                             : availableDoctors.sort((a, b) => {
                                                 const aQuals = getDoctorQualIds(a.id);
                                                 const bQuals = getDoctorQualIds(b.id);

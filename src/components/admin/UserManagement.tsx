@@ -13,7 +13,7 @@ import { Checkbox } from '@/components/ui/checkbox';
 import { useAuth } from '@/components/AuthProvider';
 import type { Doctor } from '@/types/models';
 import EmployeeSelect from '@/components/staff/EmployeeSelect';
-import { isAlphabeticalDoctorSortingEnabled, sortDoctorsAlphabetically } from '@/utils/doctorSorting';
+import { readDoctorSortMode, sortDoctorsForDisplay } from '@/utils/doctorSorting';
 import UserPermissionsDialog from '@/components/admin/UserPermissionsDialog';
 
 // ── Local interfaces for API response shapes ──────────────────────────────────
@@ -146,7 +146,7 @@ export default function UserManagement() {
     });
 
     const doctorsForSelection = React.useMemo(() => {
-        return isAlphabeticalDoctorSortingEnabled(user) ? sortDoctorsAlphabetically(doctors) : doctors;
+        return sortDoctorsForDisplay(doctors, readDoctorSortMode(user));
     }, [doctors, user]);
 
     const doctorSelectOptions = React.useMemo(() => (

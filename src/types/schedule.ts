@@ -30,3 +30,30 @@ export const SCHEDULE_NAME_MODES: readonly ScheduleNameMode[] = [
 
 export const isScheduleNameMode = (value: unknown): value is ScheduleNameMode =>
   typeof value === 'string' && (SCHEDULE_NAME_MODES as readonly string[]).includes(value);
+
+// ---------------------------------------------------------------------------
+// Staff list ordering.
+// ---------------------------------------------------------------------------
+
+/**
+ * How staff lists are ordered (sidebar, Dienstbesetzung, Wunschkiste, …).
+ *
+ * - `order`    — the team's own order (`Doctor.order`), no re-sorting.
+ * - `fullName` — alphabetically by the stored `name` string.
+ * - `lastName` — alphabetically by the last name derived from the stored
+ *                `name` string (see `splitDoctorName`).
+ */
+export type DoctorSortMode =
+  | 'order'
+  | 'fullName'
+  | 'lastName';
+
+/** All valid values — used for validation on the server and in tests. */
+export const DOCTOR_SORT_MODES: readonly DoctorSortMode[] = [
+  'order',
+  'fullName',
+  'lastName',
+];
+
+export const isDoctorSortMode = (value: unknown): value is DoctorSortMode =>
+  typeof value === 'string' && (DOCTOR_SORT_MODES as readonly string[]).includes(value);

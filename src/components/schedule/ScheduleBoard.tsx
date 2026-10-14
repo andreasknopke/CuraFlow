@@ -27,7 +27,7 @@ import {
 } from "@/components/ui/dropdown-menu";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import { db, api } from "@/api/client";
-import type { Doctor, ShiftEntry, Workplace, WorkplaceTimeslot, WorkTimeModel, ScheduleBlock, WishRequest, ScheduleNameMode } from '@/types';
+import type { Doctor, ShiftEntry, Workplace, WorkplaceTimeslot, WorkTimeModel, ScheduleBlock, WishRequest, ScheduleNameMode, DoctorSortMode } from '@/types';
 import type { CentralEmployee } from '@/types/master';
 import { cn } from '@/lib/utils';
 import { useQuery, useQueryClient, keepPreviousData } from '@tanstack/react-query';
@@ -58,7 +58,7 @@ import { useConflictScan } from '@/components/validation/useConflictScan';
 // trackDbChange removed - MySQL mode doesn't use auto-backup
 import { useHolidays } from '@/components/useHolidays';
 import { getAvailabilityBlockingDoctorIdsByDate, getDoctorEffectiveFte, isDoctorAvailable } from './staffingUtils';
-import { sortDoctorsForDisplay } from '@/utils/doctorSorting';
+import { DOCTOR_SORT_MODE_STORAGE_KEY, readDoctorSortMode, sortDoctorsForDisplay } from '@/utils/doctorSorting';
 import { resolveDoctorTargetHoursForWeekdays, resolveDoctorTargetWeeklyHours } from './doctorWorkTime';
 import { getAvailabilityWarnings } from '@/utils/staffingUtils';
 import SectionConfigDialog, { useSectionConfig } from '@/components/settings/SectionConfigDialog';
@@ -90,6 +90,7 @@ import {
   getExpandedTimeslotRowLabel,
   getRowLabelPresentation,
   NAME_MODE_OPTIONS,
+  DOCTOR_SORT_MODE_OPTIONS,
   buildTimeslotSelectionOption,
   normalizeTimeslotSelection,
   applyTimeslotSelectionToUpdateData,
@@ -498,13 +499,10 @@ export default function ScheduleBoard() {
       readNameModePreference(user?.schedule_name_mode_day, 'radioplan_nameModeDay')
   );
 
-  const [sortDoctorsAlphabetically, setSortDoctorsAlphabetically] = useState(() => {
-      if (user?.schedule_sort_doctors_alphabetically !== undefined) return user.schedule_sort_doctors_alphabetically;
-      try {
-          const saved = localStorage.getItem('radioplan_sortDoctorsAlphabetically');
-          return saved ? JSON.parse(saved) : false;
-    } catch { return false; }
-  });
+  // Staff list ordering. Migrates from the legacy boolean "alphabetisch" flag.
+  const [doctorSortMode, setDoctorSortMode] = useState<DoctorSortMode>(() =>
+      readDoctorSortMode(user)
+  );
 
     const [showSidebarTimeAccount, setShowSidebarTimeAccount] = useState(() => {
             if (user?.schedule_show_time_account !== undefined) return user.schedule_show_time_account;
@@ -548,8 +546,8 @@ export default function ScheduleBoard() {
       if (user?.schedule_name_mode_day !== undefined) {
           setNameModeDay(user.schedule_name_mode_day as ScheduleNameMode);
       }
-      if (user?.schedule_sort_doctors_alphabetically !== undefined) {
-          setSortDoctorsAlphabetically(user.schedule_sort_doctors_alphabetically);
+      if (user?.schedule_doctor_sort_mode !== undefined) {
+          setDoctorSortMode(user.schedule_doctor_sort_mode as DoctorSortMode);
       }
       if (user?.schedule_show_time_account !== undefined) {
           setShowSidebarTimeAccount(user.schedule_show_time_account);
@@ -577,11 +575,11 @@ export default function ScheduleBoard() {
   }, [nameModeWeek, nameModeDay, updateMe, user]);
 
   useEffect(() => {
-      localStorage.setItem('radioplan_sortDoctorsAlphabetically', JSON.stringify(sortDoctorsAlphabetically));
-      if (user && user.schedule_sort_doctors_alphabetically !== sortDoctorsAlphabetically) {
-          updateMe({ schedule_sort_doctors_alphabetically: sortDoctorsAlphabetically }).catch((e) => { console.error("Pref save failed", e); });
+      localStorage.setItem(DOCTOR_SORT_MODE_STORAGE_KEY, JSON.stringify(doctorSortMode));
+      if (user && user.schedule_doctor_sort_mode !== doctorSortMode) {
+          updateMe({ schedule_doctor_sort_mode: doctorSortMode }).catch((e) => { console.error("Pref save failed", e); });
       }
-  }, [sortDoctorsAlphabetically, updateMe, user]);
+  }, [doctorSortMode, updateMe, user]);
 
   useEffect(() => {
       localStorage.setItem('radioplan_showSidebarTimeAccount', JSON.stringify(showSidebarTimeAccount));
@@ -1852,9 +1850,9 @@ export default function ScheduleBoard() {
         const checkDate = viewMode === 'month' ? currentDate : weekDays[0];
         return sortDoctorsForDisplay(
             doctors.filter((doc) => isDoctorAvailable(doc, checkDate, staffingPlanEntries)),
-            sortDoctorsAlphabetically
+            doctorSortMode
         );
-        }, [currentDate, doctors, sortDoctorsAlphabetically, staffingPlanEntries, viewMode, weekDays]);
+        }, [currentDate, doctors, doctorSortMode, staffingPlanEntries, viewMode, weekDays]);
 
     const sidebarDoctors = useMemo(() => {
         if (selectedQualificationIds.length === 0 && !rowQualFilter) return sidebarDoctorsAll;
@@ -2162,12 +2160,12 @@ export default function ScheduleBoard() {
                     // which would otherwise make the employee reappear.
                     !jokerFulfilledCentralIdsByDate.get(dateStr)?.has(String(doctor.central_employee_id || ''))
                 ),
-                sortDoctorsAlphabetically
+                doctorSortMode
             ));
         });
 
         return map;
-    }, [availabilityBlockingDoctorIdsByDate, doctors, matchesAllQualificationFilters, sortDoctorsAlphabetically, weekDays, hiddenJokerDoctorIds, jokerFulfilledCentralIdsByDate]);
+    }, [availabilityBlockingDoctorIdsByDate, doctors, matchesAllQualificationFilters, doctorSortMode, weekDays, hiddenJokerDoctorIds, jokerFulfilledCentralIdsByDate]);
 
     // Springer placeholder chips for ward tenants in rotation networks.
     // Produces doctor-like objects that flow through the SAME rendering
@@ -3724,12 +3722,26 @@ export default function ScheduleBoard() {
                            </DropdownMenuSubContent>
                        </DropdownMenuSub>
                        <DropdownMenuSeparator />
-                       <DropdownMenuCheckboxItem 
-                           checked={sortDoctorsAlphabetically}
-                           onCheckedChange={setSortDoctorsAlphabetically}
-                       >
-                           Mitarbeiter alphabetisch sortieren
-                       </DropdownMenuCheckboxItem>
+                       <DropdownMenuSub>
+                           <DropdownMenuSubTrigger>
+                               <span>Mitarbeiter sortieren</span>
+                               <span className="ml-auto text-xs font-normal text-slate-500">
+                                   {DOCTOR_SORT_MODE_OPTIONS.find((o) => o.value === doctorSortMode)?.label}
+                               </span>
+                           </DropdownMenuSubTrigger>
+                           <DropdownMenuSubContent>
+                               <DropdownMenuRadioGroup
+                                   value={doctorSortMode}
+                                   onValueChange={(value) => { setDoctorSortMode(value as DoctorSortMode); }}
+                               >
+                                   {DOCTOR_SORT_MODE_OPTIONS.map((option) => (
+                                       <DropdownMenuRadioItem key={option.value} value={option.value}>
+                                           {option.label}
+                                       </DropdownMenuRadioItem>
+                                   ))}
+                               </DropdownMenuRadioGroup>
+                           </DropdownMenuSubContent>
+                       </DropdownMenuSub>
                        <DropdownMenuCheckboxItem 
                            checked={showSidebarTimeAccount}
                            onCheckedChange={setShowSidebarTimeAccount}

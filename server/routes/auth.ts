@@ -953,6 +953,7 @@ router.patch('/me', authMiddleware, async (req: Request, res: Response, next: Ne
       'grid_font_size', 'wish_show_occupied', 'wish_show_absences', 'wish_hidden_doctors', 'wish_default_position',
       'schedule_initials_only', 'schedule_sort_doctors_alphabetically',
       'schedule_name_mode_week', 'schedule_name_mode_day',
+      'schedule_doctor_sort_mode',
       'wish_hours_display', 'push_preferences',
       'auto_logout_minutes', 'auto_logout_disabled_until'
     ];
@@ -965,6 +966,13 @@ router.patch('/me', authMiddleware, async (req: Request, res: Response, next: Ne
         res.status(400).json({ error: `Ungültiger Wert für ${key}` });
         return;
       }
+    }
+
+    // Validate sort-mode values before persisting
+    const validSortModes = ['order', 'fullName', 'lastName'];
+    if (data.schedule_doctor_sort_mode !== undefined && !validSortModes.includes(data.schedule_doctor_sort_mode as string)) {
+      res.status(400).json({ error: 'Ungültiger Wert für schedule_doctor_sort_mode' });
+      return;
     }
 
     // Validate auto-logout preferences before persisting.
@@ -1369,6 +1377,7 @@ router.patch('/users/:userId', authMiddleware, requirePermission('can_manage_use
       'grid_font_size', 'wish_show_occupied', 'wish_show_absences', 'wish_hidden_doctors', 'wish_default_position',
       'schedule_initials_only', 'schedule_sort_doctors_alphabetically',
       'schedule_name_mode_week', 'schedule_name_mode_day',
+      'schedule_doctor_sort_mode',
       'permissions',
     ];
 
@@ -1380,6 +1389,13 @@ router.patch('/users/:userId', authMiddleware, requirePermission('can_manage_use
         res.status(400).json({ error: `Ungültiger Wert für ${key}` });
         return;
       }
+    }
+
+    // Validate sort-mode values before persisting
+    const validSortModes = ['order', 'fullName', 'lastName'];
+    if (data.schedule_doctor_sort_mode !== undefined && !validSortModes.includes(data.schedule_doctor_sort_mode as string)) {
+      res.status(400).json({ error: 'Ungültiger Wert für schedule_doctor_sort_mode' });
+      return;
     }
     
     const updates: string[] = [];

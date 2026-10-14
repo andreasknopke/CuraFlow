@@ -2,7 +2,7 @@
 // Auth & user types — derived from app_users table and API responses.
 // ---------------------------------------------------------------------------
 
-import type { ScheduleNameMode } from './schedule';
+import type { DoctorSortMode, ScheduleNameMode } from './schedule';
 import type { PushPreferences } from './api';
 
 export interface AppUser {
@@ -21,6 +21,7 @@ export interface AppUser {
   schedule_show_sidebar: boolean;
   schedule_initials_only: boolean;
   schedule_sort_doctors_alphabetically: boolean;
+  schedule_doctor_sort_mode?: DoctorSortMode;
   schedule_name_mode_week?: ScheduleNameMode;
   schedule_name_mode_day?: ScheduleNameMode;
   highlight_my_name: boolean;
@@ -76,6 +77,7 @@ export interface AuthUser {
   schedule_show_sidebar: boolean;
   schedule_initials_only: boolean;
   schedule_sort_doctors_alphabetically: boolean;
+  schedule_doctor_sort_mode?: DoctorSortMode;
   highlight_my_name: boolean;
   grid_font_size?: string | null;
   wish_hidden_doctors?: string[];

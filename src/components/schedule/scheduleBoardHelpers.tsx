@@ -3,8 +3,9 @@ import { isValid, startOfWeek } from 'date-fns';
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@/components/ui/tooltip';
 import type { Doctor, ShiftEntry, Workplace, WorkplaceTimeslot, WorkTimeModel } from '@/types';
 import type { CentralEmployee } from '@/types/master';
-import { isScheduleNameMode, type ScheduleNameMode } from '@/types/schedule';
+import { isScheduleNameMode, type DoctorSortMode, type ScheduleNameMode } from '@/types/schedule';
 import { resolveDoctorTargetDailyHours } from '@/components/schedule/doctorWorkTime';
+import { splitDoctorName } from '@/utils/doctorSorting';
 
 // ── Types used by helpers ──────────────────────────────────────────
 
@@ -309,18 +310,6 @@ export const MIN_NAME_FONT_SIZE = 9;
 
 /** Horizontal padding reserved inside a full-width name bar (px). */
 const NAME_LABEL_PADDING = 16;
-
-/**
- * Split a "Vorname Nachname" string into first name (first word) and
- * last name (last word). Single-word names are treated as last names only.
- */
-export const splitDoctorName = (name: string = ''): { firstName?: string; lastName: string } => {
-    const trimmed = String(name).trim();
-    if (!trimmed) return { lastName: '' };
-    const parts = trimmed.split(/\s+/).filter(Boolean);
-    if (parts.length === 1) return { lastName: parts[0] };
-    return { firstName: parts[0], lastName: parts[parts.length - 1] };
-};
 
 /**
  * Build the display label for a doctor according to the requested name mode.
@@ -952,4 +941,11 @@ export const NAME_MODE_OPTIONS: ReadonlyArray<{ value: ScheduleNameMode; label: 
     { value: 'fullName', label: 'Volle Namen' },
     { value: 'lastName', label: 'Nur Nachname' },
     { value: 'lastNameWithInitial', label: 'Nachname + Vorname (A. Köhler)' },
+];
+
+/** Options shown in the staff-list sort selector. */
+export const DOCTOR_SORT_MODE_OPTIONS: ReadonlyArray<{ value: DoctorSortMode; label: string }> = [
+    { value: 'order', label: 'Teamsortierung' },
+    { value: 'fullName', label: 'Name (A-Z)' },
+    { value: 'lastName', label: 'Nachname (A-Z)' },
 ];

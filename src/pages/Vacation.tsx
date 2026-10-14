@@ -24,7 +24,7 @@ import { useHolidays } from '@/components/useHolidays';
 import { DEFAULT_COLORS } from '@/components/settings/ColorSettingsDialog';
 import { useTeamRoles } from '@/components/settings/TeamRoleSettings';
 import { useSectionConfig } from '@/components/settings/SectionConfigDialog';
-import { isAlphabeticalDoctorSortingEnabled, sortDoctorsAlphabetically } from '@/utils/doctorSorting';
+import { readDoctorSortMode, sortDoctorsForDisplay } from '@/utils/doctorSorting';
 import { clampRangeToContract, getTrainingContractInfo, isDateWithinContract } from '@/components/training/trainingContractUtils';
 import { useQualifications, useAllDoctorQualifications } from '@/hooks/useQualifications';
 import { getAvailabilityWarnings } from '@/utils/staffingUtils';
@@ -62,7 +62,7 @@ export default function VacationPage() {
   });
 
   const doctorsForSelection = React.useMemo(() => {
-      return isAlphabeticalDoctorSortingEnabled(user) ? sortDoctorsAlphabetically(doctors) : doctors;
+      return sortDoctorsForDisplay(doctors, readDoctorSortMode(user));
   }, [doctors, user]);
 
   // Read-Only-User sehen nur ihren eigenen zugeordneten Mitarbeiter

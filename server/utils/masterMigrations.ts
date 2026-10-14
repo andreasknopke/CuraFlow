@@ -170,6 +170,13 @@ export async function runMasterMigrations(dbPool: Pool): Promise<Array<{migratio
     return changed || SKIPPED;
   }, { duplicateCodes: ['ER_DUP_FIELDNAME'], duplicateReason: 'Spalte bereits vorhanden', skippedReason: 'Spalte bereits vorhanden' });
 
+  // NULL means "not chosen yet" — readDoctorSortMode then falls back to the
+  // legacy schedule_sort_doctors_alphabetically flag, so no data backfill is needed.
+  await run('add_schedule_doctor_sort_mode', async () => {
+    const changed = await addColumnIfMissing('app_users', 'schedule_doctor_sort_mode', 'VARCHAR(30) DEFAULT NULL');
+    return changed || SKIPPED;
+  }, { duplicateCodes: ['ER_DUP_FIELDNAME'], duplicateReason: 'Spalte bereits vorhanden', skippedReason: 'Spalte bereits vorhanden' });
+
   await run('add_wish_default_position', async () => {
     const changed = await addColumnIfMissing('app_users', 'wish_default_position', 'VARCHAR(255) DEFAULT NULL');
     return changed || SKIPPED;
