@@ -48,7 +48,7 @@ test.describe('service staffing multi-occupancy', () => {
   const date = seededSchedule.focusDate; // 2026-05-05
   // A day with no seeded shifts for any doctor, so multi-occupancy toggles do
   // not trigger the cross-shift conflict dialog.
-  const multiDate = '2026-05-10';
+  const multiDate = '2026-05-07';
 
   test.beforeEach(async ({ serviceStaffingPage }) => {
     await serviceStaffingPage.goto();
