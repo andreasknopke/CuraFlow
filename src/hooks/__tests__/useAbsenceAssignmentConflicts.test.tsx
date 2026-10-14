@@ -1,0 +1,75 @@
+// @vitest-environment happy-dom
+import { describe, expect, it, vi, beforeEach } from 'vitest';
+import { renderHook, waitFor, act } from '@testing-library/react';
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import { useAbsenceAssignmentConflicts } from '../useAbsenceAssignmentConflicts';
+
+const deleteShift = vi.fn();
+
+vi.mock('@/api/client', () => ({
+  api: {
+    getAbsenceAssignmentConflicts: vi.fn(),
+  },
+  db: {
+    ShiftEntry: { delete: (...args: unknown[]) => deleteShift(...args) },
+  },
+}));
+
+import { api } from '@/api/client';
+
+const CONFLICTS = [
+  { doctorId: 'd1', doctorName: 'Müller', employeeId: 'e1', date: '2026-03-02', absencePosition: 'Krank', workplace: 'CT', shiftId: 's1' },
+  { doctorId: 'd2', doctorName: 'Meier', employeeId: 'e2', date: '2026-03-03', absencePosition: 'Urlaub', workplace: 'MR', shiftId: 's2' },
+];
+
+function wrapper({ children }: { children: React.ReactNode }) {
+  const queryClient = new QueryClient({
+    defaultOptions: { queries: { retry: false }, mutations: { retry: false } },
+  });
+  return <QueryClientProvider client={queryClient}>{children}</QueryClientProvider>;
+}
+
+describe('useAbsenceAssignmentConflicts', () => {
+  beforeEach(() => {
+    vi.clearAllMocks();
+    vi.mocked(api.getAbsenceAssignmentConflicts).mockResolvedValue({ data: CONFLICTS });
+  });
+
+  it('exposes the loaded conflicts and the first as current', async () => {
+    const { result } = renderHook(() => useAbsenceAssignmentConflicts(true), { wrapper });
+    await waitFor(() => expect(result.current.conflicts).toHaveLength(2));
+    expect(result.current.current?.shiftId).toBe('s1');
+    expect(result.current.total).toBe(2);
+    expect(result.current.handled).toBe(0);
+  });
+
+  it('skip removes a conflict from the active list but keeps the total', async () => {
+    const { result } = renderHook(() => useAbsenceAssignmentConflicts(true), { wrapper });
+    await waitFor(() => expect(result.current.conflicts).toHaveLength(2));
+
+    act(() => { result.current.skip(result.current.conflicts[0]); });
+
+    expect(result.current.conflicts).toHaveLength(1);
+    expect(result.current.current?.shiftId).toBe('s2');
+    expect(result.current.total).toBe(2);
+    expect(result.current.handled).toBe(1);
+  });
+
+  it('remove deletes the ShiftEntry and marks the conflict resolved', async () => {
+    deleteShift.mockResolvedValue({});
+    const { result } = renderHook(() => useAbsenceAssignmentConflicts(true), { wrapper });
+    await waitFor(() => expect(result.current.conflicts).toHaveLength(2));
+
+    act(() => { result.current.remove(result.current.conflicts[0]); });
+    await waitFor(() => expect(result.current.conflicts).toHaveLength(1));
+
+    expect(deleteShift).toHaveBeenCalledWith('s1');
+    expect(result.current.current?.shiftId).toBe('s2');
+  });
+
+  it('does not fetch when disabled', async () => {
+    renderHook(() => useAbsenceAssignmentConflicts(false), { wrapper });
+    await new Promise((r) => setTimeout(r, 10));
+    expect(api.getAbsenceAssignmentConflicts).not.toHaveBeenCalled();
+  });
+});

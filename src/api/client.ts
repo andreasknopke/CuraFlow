@@ -654,6 +654,16 @@ class APIClient {
     return this.request(`/api/groups/central-absences${qs ? `?${qs}` : ''}`);
   }
 
+  /**
+   * Hard absence/assignment conflicts for the current tenant, from today
+   * onward. Surfaced to admins after login so they can clear assignments that
+   * the nightly Tisoware import left inconsistent.
+   */
+  async getAbsenceAssignmentConflicts({ from }: { from?: string } = {}): Promise<unknown> {
+    const qs = from ? `?from=${encodeURIComponent(from)}` : '';
+    return this.request(`/api/absence-conflicts${qs}`);
+  }
+
   async getGroupCentralWishes({ from, to }: { from?: string; to?: string } = {}): Promise<unknown> {
     const params = new URLSearchParams();
     if (from) params.set('from', from);

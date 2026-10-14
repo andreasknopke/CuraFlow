@@ -35,6 +35,8 @@ import { useAppBadge } from '@/hooks/useAppBadge';
 import { useNewsFeed } from '@/hooks/useNewsFeed';
 import AccountMenu from '@/components/auth/AccountMenu';
 import ForcePasswordChangeDialog from '@/components/auth/ForcePasswordChangeDialog';
+import AbsenceAssignmentConflictDialog from '@/components/AbsenceAssignmentConflictDialog';
+import { useAbsenceAssignmentConflicts } from '@/hooks/useAbsenceAssignmentConflicts';
 import { generateThemeCss } from '@/components/themeConfig';
 import ThemeSelector from '@/components/ThemeSelector';
 import { useSectionConfig } from '@/components/settings/SectionConfigDialog';
@@ -49,6 +51,7 @@ function LayoutContent({ children }: { children: React.ReactNode }) {
     isLoading,
     mustChangePassword,
     setMustChangePassword,
+    needsTenantSelection,
   } = useAuth();
   const location = useLocation();
   const navigate = useNavigate();
@@ -57,6 +60,7 @@ function LayoutContent({ children }: { children: React.ReactNode }) {
   const [isSidebarHovered, setIsSidebarHovered] = useState(false);
   const [isThemeOpen, setIsThemeOpen] = useState(false);
   const [isTicketDialogOpen, setIsTicketDialogOpen] = useState(false);
+  const [dismissedConflicts, setDismissedConflicts] = useState(false);
   const [ticketDialogType, setTicketDialogType] = useState<string | undefined>(
     undefined,
   );
@@ -135,6 +139,19 @@ function LayoutContent({ children }: { children: React.ReactNode }) {
   const alertCount = isReadOnly ? newsFeed.unreadCount : adminPendingCount;
   const hasDashboardAlert = alertCount > 0;
   useAppBadge(alertCount);
+
+  // ── Post-login absence/assignment conflict reconcile (admins only) ───────
+  //
+  // The nightly Tisoware import writes central absences without touching tenant
+  // assignments, so conflicts can pile up unattended. An admin is offered to
+  // clear them right after login, once the tenant is resolved and no password
+  // change is pending.
+
+  const conflictsEnabled =
+    isAuthenticated && !isReadOnly && !needsTenantSelection && !mustChangePassword;
+  const absenceConflicts = useAbsenceAssignmentConflicts(conflictsEnabled);
+  const showConflictDialog =
+    conflictsEnabled && !dismissedConflicts && absenceConflicts.current !== null;
 
   // ── Auto-collapse sidebar after 3s ───────────────────────────────────────
 
@@ -452,6 +469,16 @@ function LayoutContent({ children }: { children: React.ReactNode }) {
           onPasswordChanged={() => { setMustChangePassword(false); }}
         />
       )}
+      <AbsenceAssignmentConflictDialog
+        open={showConflictDialog}
+        current={absenceConflicts.current}
+        total={absenceConflicts.total}
+        handled={absenceConflicts.handled}
+        isRemoving={absenceConflicts.isRemoving}
+        onRemove={absenceConflicts.remove}
+        onSkip={absenceConflicts.skip}
+        onSkipAll={() => setDismissedConflicts(true)}
+      />
       <ThemeSelector open={isThemeOpen} onOpenChange={setIsThemeOpen} />
       <TicketDialog
         open={isTicketDialogOpen}
