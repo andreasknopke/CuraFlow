@@ -59,6 +59,9 @@ test.describe('service staffing multi-occupancy', () => {
     // Multi-select: both people can be picked without reopening the dropdown.
     await serviceStaffingPage.toggle(date, DEMO, 'doctor-anna');
     await serviceStaffingPage.toggle(date, DEMO, 'doctor-bruno');
+    // Close the popover so the chips below it are clickable.
+    await page.keyboard.press('Escape');
+    await page.waitForTimeout(150);
 
     await expect(serviceStaffingPage.cell(date, DEMO)).toContainText('Anna Adler');
     await expect(serviceStaffingPage.cell(date, DEMO)).toContainText('Bruno Berg');

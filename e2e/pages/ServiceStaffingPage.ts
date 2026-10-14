@@ -49,6 +49,8 @@ export class ServiceStaffingPage {
     const forward = await this.isLaterThan(targetLabel);
     for (let i = 0; i < 36; i += 1) {
       await step(forward);
+      // Let React re-render the period label before reading it again.
+      await this.page.waitForTimeout(150);
       const label = (await this.periodLabel.textContent())?.trim() ?? '';
       if (label === targetLabel) return;
     }
@@ -58,18 +60,24 @@ export class ServiceStaffingPage {
   /** Heuristic: is the currently shown month after the target month? */
   private async isLaterThan(targetLabel: string): Promise<boolean> {
     const current = (await this.periodLabel.textContent())?.trim() ?? '';
-    // German month names, ordered.
-    const months = ['Januar', 'Februar', 'März', 'April', 'Mai', 'Juni', 'Juli', 'August', 'September', 'Oktober', 'November', 'Dezember'];
-    const parse = (label: string) => {
-      const match = label.match(/([AÄaä][a-zä]+)\s+(\d{4})/);
-      if (!match) return null;
-      const monthIndex = months.findIndex((m) => m.toLowerCase() === match[1].toLowerCase());
-      return monthIndex < 0 ? null : Number(match[2]) * 12 + monthIndex;
-    };
-    const cur = parse(current);
-    const target = parse(targetLabel);
+    const cur = this.parseMonth(current);
+    const target = this.parseMonth(targetLabel);
     if (cur === null || target === null) return true;
     return cur > target;
+  }
+
+  /** Parse a "Mai 2026"-style label into an absolute month index, or null. */
+  private parseMonth(label: string): number | null {
+    // German month names, ordered. Match the name that the label starts with
+    // (case-insensitive) rather than relying on a first-letter regex, so names
+    // like Oktober/September/November/Dezember are recognised too.
+    const months = ['Januar', 'Februar', 'März', 'April', 'Mai', 'Juni', 'Juli', 'August', 'September', 'Oktober', 'November', 'Dezember'];
+    const lower = label.toLowerCase();
+    const monthIndex = months.findIndex((m) => lower.startsWith(m.toLowerCase()));
+    if (monthIndex < 0) return null;
+    const yearMatch = label.match(/(\d{4})/);
+    if (!yearMatch) return null;
+    return Number(yearMatch[1]) * 12 + monthIndex;
   }
 
   cell(date: string, serviceName: string): Locator {
