@@ -20,6 +20,7 @@ import { useAllDoctorQualifications, useAllWorkplaceQualifications, useQualifica
 import { getActiveTokenId } from '@/components/dbTokenStorage';
 import { isWishOnDate } from '@/utils/wishRange';
 import { isAutoFreiSource, planAutoFreiPlacement } from '@/utils/autoFrei';
+import { workplaceAllowsMultiple, getWorkplaceCategoriesFromSettings } from '@/utils/workplaceCategoryUtils';
 import { isAlphabeticalDoctorSortingEnabled, sortDoctorsAlphabetically } from '@/utils/doctorSorting';
 import PoolShiftEditDialog from '@/components/schedule/PoolShiftEditDialog';
 
@@ -124,6 +125,15 @@ export default function ServiceStaffingPage() {
         queryFn: () => db.Workplace.list(null, 1000),
     });
 
+    const { data: systemSettings = [] } = useQuery({
+        queryKey: ['systemSettings'],
+        queryFn: () => db.SystemSetting.list(),
+    });
+    const customCategories = useMemo(
+        () => getWorkplaceCategoriesFromSettings(systemSettings),
+        [systemSettings],
+    );
+
     const { validateWithUI, validate, checkCrossTenantConflicts } = useShiftValidation(allShifts, {
         workplaces,
         sharedShifts: visiblePoolData?.shifts || [],
@@ -162,12 +172,13 @@ export default function ServiceStaffingPage() {
                     color,
                     auto_off: w.auto_off,
                     category: w.category,
-                    active_days: w.active_days
+                    active_days: w.active_days,
+                    allows_multiple: workplaceAllowsMultiple(w, customCategories)
                 };
             });
 
         return [...dynamicServices, ...STATIC_SERVICE_TYPES];
-    }, [workplaces]);
+    }, [workplaces, customCategories]);
 
     // Cross-tenant (group) workplaces appended as additional columns.
     // They reuse PoolShiftEditDialog (which already does qualification-based filtering
@@ -480,7 +491,13 @@ export default function ServiceStaffingPage() {
         onError: (error) => reportMutationError('Dienst entfernen', error),
     });
 
-    const handleAssignment = async (date, position, doctorId) => {
+    // Does this position (workplace) allow multiple staff on the same day?
+    const positionAllowsMultiple = (position) => {
+        const wp = workplaces.find(w => w.name === position);
+        return wp ? workplaceAllowsMultiple(wp, customCategories) : false;
+    };
+
+    const handleAssignment = async (date, position, doctorId, shiftId = null) => {
         // Permission guard: admin without can_edit_schedule cannot edit
         if (!canEditSchedule && user?.role === 'admin') {
             toast.error('Ihnen fehlt die Berechtigung "Dienstplan bearbeiten"');
@@ -488,10 +505,12 @@ export default function ServiceStaffingPage() {
         }
 
         const dateStr = format(date, 'yyyy-MM-dd');
-        const existingShift = allShifts.find(s => 
-            s.date === dateStr && 
-            s.position === position
-        );
+        const allowsMultiple = positionAllowsMultiple(position);
+        // Single-assignment cells address one entry; multi-assignment cells may
+        // target a specific entry (e.g. removing one chip) or add a new one.
+        const existingShift = allowsMultiple
+            ? (shiftId ? allShifts.find(s => s.id === shiftId) : null)
+            : allShifts.find(s => s.date === dateStr && s.position === position);
 
         // Zentrale Validierung mit Override-Möglichkeit
         if (doctorId !== 'DELETE') {
@@ -525,7 +544,7 @@ export default function ServiceStaffingPage() {
                         if (decision.rotationShiftId) {
                             deleteShiftMutation.mutate(decision.rotationShiftId);
                         }
-                        executeAssignment(dateStr, position, doctorId, existingShift);
+                        executeAssignment(dateStr, position, doctorId, existingShift, shiftId);
                     },
                 });
                 
@@ -554,7 +573,7 @@ export default function ServiceStaffingPage() {
                     doctorName: doctor?.name,
                     date: format(date, 'dd.MM.yyyy', { locale: de }),
                     position,
-                    onConfirm: () => executeAssignment(dateStr, position, doctorId, existingShift)
+                    onConfirm: () => executeAssignment(dateStr, position, doctorId, existingShift, shiftId)
                 });
                 if (!confirmed) return;
                 return;
@@ -566,8 +585,9 @@ export default function ServiceStaffingPage() {
     };
 
     // Hilfsfunktion für die eigentliche Zuweisung (nach Validierung/Override)
-    const executeAssignment = (dateStr, position, doctorId, existingShift) => {
+    const executeAssignment = (dateStr, position, doctorId, existingShift, shiftId = null) => {
         const autoFreiInput = { doctorId, dateStr, position, shifts: allShifts, workplaces, isPublicHoliday };
+        const allowsMultiple = positionAllowsMultiple(position);
 
         // Helper to remove auto-generated Frei (zentrale Logik)
         const cleanupAutoFrei = (docId) => {
@@ -607,9 +627,30 @@ export default function ServiceStaffingPage() {
         };
 
         if (doctorId === 'DELETE') {
-            if (existingShift) {
+            if (allowsMultiple && !shiftId) {
+                // Remove every entry in this multi-assignment cell.
+                allShifts
+                    .filter(s => s.date === dateStr && s.position === position)
+                    .forEach(s => {
+                        cleanupAutoFrei(s.doctor_id);
+                        deleteShiftMutation.mutate(s.id);
+                    });
+            } else if (existingShift) {
                 cleanupAutoFrei(existingShift.doctor_id);
                 deleteShiftMutation.mutate(existingShift.id);
+            }
+        } else if (allowsMultiple) {
+            // Multi-assignment: add a new entry, but never duplicate the same
+            // doctor on the same position/day.
+            const alreadyAssigned = allShifts.some(
+                s => s.date === dateStr && s.position === position && s.doctor_id === doctorId
+            );
+            if (!alreadyAssigned) {
+                createShiftMutation.mutate({
+                    date: dateStr,
+                    position: position,
+                    doctor_id: doctorId
+                }, { onSuccess: handlePostShiftLogic });
             }
         } else if (existingShift) {
             if (existingShift.doctor_id !== doctorId) {
@@ -769,7 +810,10 @@ export default function ServiceStaffingPage() {
                                             );
                                         }
 
-                                        const assignedDoctorId = getAssignedDoctorId(day, type.id);
+                                        const cellShifts = allShifts.filter(s => s.date === dateStr && s.position === type.id);
+                                        const isMulti = !!type.allows_multiple;
+                                        const assignedDoctorId = isMulti ? undefined : getAssignedDoctorId(day, type.id);
+                                        const assignedIds = new Set(cellShifts.map(s => s.doctor_id));
                                         const assignedDoctor = doctors.find(d => d.id === assignedDoctorId);
 
                                         // Filter available doctors (exclude absent ones, but keep currently assigned)
@@ -784,8 +828,8 @@ export default function ServiceStaffingPage() {
 
                                         // Base filter: all eligible doctors (without discouraged filter)
                                         const baseDoctors = doctors.filter(doc => {
-                                            // Always keep the currently assigned doctor in the list
-                                            if (doc.id === assignedDoctorId) return true;
+                                            // Always keep the currently assigned doctor(s) in the list
+                                            if (assignedIds.has(doc.id)) return true;
                                             
                                             // Exclude roles that are excluded from statistics (e.g. Nicht-Radiologe)
                                             if (statisticsExcludedRoles.includes(doc.role)) return false;
@@ -820,13 +864,13 @@ export default function ServiceStaffingPage() {
                                         let afterDiscouragedFilter;
                                         if (discouragedQualIds.length > 0) {
                                             const nonDiscouraged = baseDoctors.filter(doc => {
-                                                if (doc.id === assignedDoctorId) return true;
+                                                if (assignedIds.has(doc.id)) return true;
                                                 const docQualIds = getDoctorQualIds(doc.id);
                                                 return !discouragedQualIds.some(qid => docQualIds.includes(qid));
                                             });
                                             // Use non-discouraged list if it has at least one selectable doctor,
                                             // otherwise fall back to full list (with warnings)
-                                            const hasNonDiscouragedChoices = nonDiscouraged.some(d => d.id !== assignedDoctorId);
+                                            const hasNonDiscouragedChoices = nonDiscouraged.some(d => !assignedIds.has(d.id));
                                             afterDiscouragedFilter = hasNonDiscouragedChoices ? nonDiscouraged : baseDoctors;
                                         } else {
                                             afterDiscouragedFilter = baseDoctors;
@@ -837,11 +881,11 @@ export default function ServiceStaffingPage() {
                                         let availableDoctors;
                                         if (preferredQualIds.length > 0) {
                                             const withPreferred = afterDiscouragedFilter.filter(doc => {
-                                                if (doc.id === assignedDoctorId) return true;
+                                                if (assignedIds.has(doc.id)) return true;
                                                 const docQualIds = getDoctorQualIds(doc.id);
                                                 return preferredQualIds.every(qid => docQualIds.includes(qid));
                                             });
-                                            const hasPreferredChoices = withPreferred.some(d => d.id !== assignedDoctorId);
+                                            const hasPreferredChoices = withPreferred.some(d => !assignedIds.has(d.id));
                                             availableDoctors = hasPreferredChoices ? withPreferred : afterDiscouragedFilter;
                                         } else {
                                             availableDoctors = afterDiscouragedFilter;
@@ -904,14 +948,39 @@ export default function ServiceStaffingPage() {
                                         return (
                                             <td key={type.id} className="px-4 py-1">
                                                 <div className="print:hidden">
+                                                    {isMulti && (
+                                                        <div className="flex flex-wrap gap-1 mb-1">
+                                                            {cellShifts.map((shift) => {
+                                                                const doc = doctors.find(d => d.id === shift.doctor_id);
+                                                                return (
+                                                                    <span
+                                                                        key={shift.id}
+                                                                        className="inline-flex items-center gap-1 text-xs px-1.5 py-0.5 rounded border border-indigo-200 bg-indigo-50 text-indigo-900 max-w-full"
+                                                                    >
+                                                                        <span className="truncate">{doc ? doc.name : shift.doctor_id}</span>
+                                                                        {!isReadOnly && (
+                                                                            <button
+                                                                                type="button"
+                                                                                onClick={() => handleAssignment(day, type.id, 'DELETE', shift.id)}
+                                                                                className="text-indigo-400 hover:text-indigo-700"
+                                                                                title="Entfernen"
+                                                                            >
+                                                                                ×
+                                                                            </button>
+                                                                        )}
+                                                                    </span>
+                                                                );
+                                                            })}
+                                                        </div>
+                                                    )}
                                                     <EmployeeSelect
                                                         disabled={isReadOnly}
-                                                        value={assignedDoctorId || 'unassigned'}
+                                                        value={isMulti ? 'unassigned' : (assignedDoctorId || 'unassigned')}
                                                         onValueChange={(val) => handleAssignment(day, type.id, val === 'unassigned' ? 'DELETE' : val)}
-                                                        placeholder="-"
+                                                        placeholder={isMulti ? 'Person hinzufügen...' : '-'}
                                                         searchPlaceholder="Mitarbeiter suchen..."
                                                         emptyText="Keine passenden Mitarbeiter gefunden."
-                                                        triggerClassName={`h-8 w-full ${assignedDoctorId ? 'border-indigo-200 bg-indigo-50/50 text-indigo-900' : 'text-slate-400'}`}
+                                                        triggerClassName={`h-8 w-full ${!isMulti && assignedDoctorId ? 'border-indigo-200 bg-indigo-50/50 text-indigo-900' : 'text-slate-400'}`}
                                                         contentClassName="w-[380px]"
                                                         options={[
                                                             {
@@ -932,11 +1001,11 @@ export default function ServiceStaffingPage() {
 
                                                                 const docQualIds = getDoctorQualIds(doc.id);
                                                                 const missingPreferred = preferredQualIds.filter((qualificationId) => !docQualIds.includes(qualificationId));
-                                                                const hasPreferredWarning = missingPreferred.length > 0 && doc.id !== assignedDoctorId;
+                                                                const hasPreferredWarning = missingPreferred.length > 0 && !assignedIds.has(doc.id);
                                                                 const missingPreferredNames = missingPreferred.map((qualificationId) => qualificationMap[qualificationId]?.name || '?').join(', ');
 
                                                                 const hasDiscouragedQual = discouragedQualIds.some((qualificationId) => docQualIds.includes(qualificationId));
-                                                                const hasDiscouragedWarning = hasDiscouragedQual && doc.id !== assignedDoctorId;
+                                                                const hasDiscouragedWarning = hasDiscouragedQual && !assignedIds.has(doc.id);
                                                                 const discouragedNames = discouragedQualIds
                                                                     .filter((qualificationId) => docQualIds.includes(qualificationId))
                                                                     .map((qualificationId) => qualificationMap[qualificationId]?.name || '?')
@@ -962,7 +1031,18 @@ export default function ServiceStaffingPage() {
                                                     />
                                                 </div>
                                                 <div className="hidden print:block text-sm">
-                                                    {assignedDoctor ? (
+                                                    {isMulti ? (
+                                                        cellShifts.length > 0 ? (
+                                                            <span className="font-medium text-slate-900">
+                                                                {cellShifts.map((shift) => {
+                                                                    const doc = doctors.find(d => d.id === shift.doctor_id);
+                                                                    return doc ? doc.name : shift.doctor_id;
+                                                                }).join(', ')}
+                                                            </span>
+                                                        ) : (
+                                                            <span className="text-slate-300">-</span>
+                                                        )
+                                                    ) : assignedDoctor ? (
                                                         <span className="font-medium text-slate-900">
                                                             {assignedDoctor.name}
                                                             {assignedDoctor.initials && <span className="text-slate-500 ml-1">({assignedDoctor.initials})</span>}
