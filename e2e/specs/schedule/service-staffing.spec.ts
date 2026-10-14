@@ -68,7 +68,7 @@ test.describe('service staffing multi-occupancy', () => {
 
     await expect(serviceStaffingPage.cell(multiDate, DEMO)).toContainText('Anna Adler');
     await expect(serviceStaffingPage.cell(multiDate, DEMO)).toContainText('Bruno Berg');
-    expect(await serviceStaffingPage.chipCount(multiDate, DEMO)).toBe(2);
+    await expect(serviceStaffingPage.chips(multiDate, DEMO)).toHaveCount(2);
 
     let rows = await fetchCellShifts(page, request, multiDate, DEMO);
     expect(rows.map((r) => r.doctor_id).sort()).toEqual(['doctor-anna', 'doctor-bruno']);
@@ -77,9 +77,8 @@ test.describe('service staffing multi-occupancy', () => {
     const annaRow = rows.find((r) => r.doctor_id === 'doctor-anna');
     expect(annaRow).toBeTruthy();
     await serviceStaffingPage.removeChip(annaRow!.id).click();
-    await page.waitForTimeout(300);
 
-    expect(await serviceStaffingPage.chipCount(multiDate, DEMO)).toBe(1);
+    await expect(serviceStaffingPage.chips(multiDate, DEMO)).toHaveCount(1);
     await expect(serviceStaffingPage.cell(multiDate, DEMO)).toContainText('Bruno Berg');
     rows = await fetchCellShifts(page, request, multiDate, DEMO);
     expect(rows.map((r) => r.doctor_id)).toEqual(['doctor-bruno']);
@@ -91,11 +90,11 @@ test.describe('service staffing multi-occupancy', () => {
     await deleteShifts(page, request, await fetchCellShifts(page, request, multiDate, DEMO));
 
     await serviceStaffingPage.toggle(multiDate, DEMO, 'doctor-anna');
-    expect(await serviceStaffingPage.chipCount(multiDate, DEMO)).toBe(1);
+    await expect(serviceStaffingPage.chips(multiDate, DEMO)).toHaveCount(1);
 
     // Re-clicking the checked person removes them again.
     await serviceStaffingPage.toggle(multiDate, DEMO, 'doctor-anna');
-    expect(await serviceStaffingPage.chipCount(multiDate, DEMO)).toBe(0);
+    await expect(serviceStaffingPage.chips(multiDate, DEMO)).toHaveCount(0);
     const rows = await fetchCellShifts(page, request, multiDate, DEMO);
     expect(rows).toHaveLength(0);
   });

@@ -112,8 +112,13 @@ export class ServiceStaffingPage {
     await this.page.waitForTimeout(300);
   }
 
+  /** Locator for the removable chips in a cell (use with expect().toHaveCount()). */
+  chips(date: string, serviceName: string): Locator {
+    return this.cell(date, serviceName).locator('button[title="Entfernen"]');
+  }
+
   /** Number of removable chips currently rendered in a cell. */
   async chipCount(date: string, serviceName: string): Promise<number> {
-    return this.cell(date, serviceName).locator('button[title="Entfernen"]').count();
+    return this.chips(date, serviceName).count();
   }
 }
