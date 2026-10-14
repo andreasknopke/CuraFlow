@@ -32,7 +32,6 @@ import certificatesRouter from './routes/certificates.js';
 import groupsRouter from './routes/groups.js';
 import rotationsRouter from './routes/rotations.js';
 import workplaceLinksRouter from './routes/workplaceLinks.js';
-import absenceConflictsRouter from './routes/absenceConflicts.js';
 import vacationRouter from './routes/vacation.js';
 import absenceRequestsRouter from './routes/absenceRequests.js';
 import tisowareRouter from './routes/tisoware.js';
@@ -725,7 +724,6 @@ app.use('/api/master/tisoware', tisowareRouter);
 app.use('/api/master/database', masterDbDumpRouter);
 app.use('/api/rotations', rotationsRouter);
 app.use('/api/workplace-links', workplaceLinksRouter);
-app.use('/api/absence-conflicts', absenceConflictsRouter);
 
 // ===== SPA fallback (Coolify / single-container deployment) =====
 if (fs.existsSync(distPath)) {
