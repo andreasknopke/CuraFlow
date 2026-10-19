@@ -13,9 +13,30 @@ import type { Doctor, ShiftEntry, WorkplaceTimeslot } from '@/types';
 import type { ScheduleNameMode } from '@/types/schedule';
 
 export const SERVICE_STAFFING_NAME_MODE_KEY = 'radioplan_serviceStaffingNameMode';
+export const SERVICE_STAFFING_DETAIL_KEY = 'radioplan_serviceStaffingDetail';
+/** Vorgänger-Schalter (Boolean) — wird beim Lesen migriert. */
 export const SERVICE_STAFFING_SHOW_TIMES_KEY = 'radioplan_serviceStaffingShowTimes';
 
 const DEFAULT_NAME_MODE: ScheduleNameMode = 'fullName';
+
+/**
+ * Zusatzinfo am Namen:
+ * - `none`     — nur der Name (Standard),
+ * - `time`     — die genaue Arbeitszeit (07:00-14:00),
+ * - `timeslot` — der Name des Zeitfensters (Früh).
+ */
+export type ServiceStaffingDetailMode = 'none' | 'time' | 'timeslot';
+
+const DEFAULT_DETAIL_MODE: ServiceStaffingDetailMode = 'none';
+
+export const SERVICE_STAFFING_DETAIL_OPTIONS: ReadonlyArray<{ value: ServiceStaffingDetailMode; label: string }> = [
+    { value: 'none', label: 'Aus' },
+    { value: 'time', label: 'Genaue Zeit' },
+    { value: 'timeslot', label: 'Zeitfenster' },
+];
+
+const isDetailMode = (value: unknown): value is ServiceStaffingDetailMode =>
+    value === 'none' || value === 'time' || value === 'timeslot';
 
 const isNameMode = (value: unknown): value is ScheduleNameMode =>
     value === 'adaptive'
@@ -63,6 +84,26 @@ export const formatServiceStaffingTimeRange = (
     return `${String(startTime).substring(0, 5)}-${String(endTime).substring(0, 5)}`;
 };
 
+/**
+ * Zusatzinfo, die neben dem Namen steht — abhängig von der Anzeige-Einstellung.
+ * Fällt auf den Zeitfenster-Namen zurück, wenn keine Uhrzeit bekannt ist
+ * (z. B. bei Einträgen ohne Zeitfenster).
+ */
+export const resolveServiceStaffingDetail = (
+    mode: ServiceStaffingDetailMode,
+    shift: Pick<ShiftEntry, 'start_time' | 'end_time'> | null | undefined,
+    timeslot: Pick<WorkplaceTimeslot, 'label' | 'start_time' | 'end_time'> | null | undefined,
+): string => {
+    if (mode === 'none') return '';
+
+    const timeslotLabel = timeslot?.label
+        || formatServiceStaffingTimeRange(null, timeslot)
+        || '';
+
+    if (mode === 'timeslot') return timeslotLabel;
+    return formatServiceStaffingTimeRange(shift, timeslot) || timeslotLabel;
+};
+
 /** Minimaler Storage-Vertrag — erlaubt Tests ohne DOM. */
 export interface PreferenceStorage {
     getItem: (key: string) => string | null;
@@ -100,22 +141,28 @@ export const writeServiceStaffingNameMode = (
     }
 };
 
-export const readServiceStaffingShowTimes = (
+export const readServiceStaffingDetailMode = (
     storage: PreferenceStorage | null = getDefaultStorage(),
-): boolean => {
+): ServiceStaffingDetailMode => {
     try {
-        return JSON.parse(storage?.getItem(SERVICE_STAFFING_SHOW_TIMES_KEY) ?? 'false') === true;
+        const stored: unknown = JSON.parse(storage?.getItem(SERVICE_STAFFING_DETAIL_KEY) ?? 'null');
+        if (isDetailMode(stored)) return stored;
+
+        // Migration: der frühere Boolean-Schalter zeigte die genaue Zeit.
+        const legacy: unknown = JSON.parse(storage?.getItem(SERVICE_STAFFING_SHOW_TIMES_KEY) ?? 'null');
+        if (legacy === true) return 'time';
     } catch {
-        return false;
+        // Unlesbarer Wert — Default verwenden.
     }
+    return DEFAULT_DETAIL_MODE;
 };
 
-export const writeServiceStaffingShowTimes = (
-    show: boolean,
+export const writeServiceStaffingDetailMode = (
+    mode: ServiceStaffingDetailMode,
     storage: PreferenceStorage | null = getDefaultStorage(),
 ): void => {
     try {
-        storage?.setItem(SERVICE_STAFFING_SHOW_TIMES_KEY, JSON.stringify(show));
+        storage?.setItem(SERVICE_STAFFING_DETAIL_KEY, JSON.stringify(mode));
     } catch {
         // siehe writeServiceStaffingNameMode
     }

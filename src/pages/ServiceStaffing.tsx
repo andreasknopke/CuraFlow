@@ -10,7 +10,6 @@ import { ChevronLeft, ChevronRight, Printer, Send, Globe2, Plus, Eye } from 'luc
 import { Button } from '@/components/ui/button';
 import {
     DropdownMenu,
-    DropdownMenuCheckboxItem,
     DropdownMenuContent,
     DropdownMenuLabel,
     DropdownMenuRadioGroup,
@@ -36,19 +35,21 @@ import { readDoctorSortMode, sortDoctorsForDisplay } from '@/utils/doctorSorting
 import { decideTimeslotPrompt } from '@/utils/serviceStaffingTimeslot';
 import { UNASSIGNED_SELECTION, resolveSingleSelectAction } from '@/utils/serviceStaffingSelection';
 import {
+    SERVICE_STAFFING_DETAIL_OPTIONS,
     formatServiceStaffingName,
-    formatServiceStaffingTimeRange,
+    readServiceStaffingDetailMode,
     readServiceStaffingNameMode,
-    readServiceStaffingShowTimes,
+    resolveServiceStaffingDetail,
+    writeServiceStaffingDetailMode,
     writeServiceStaffingNameMode,
-    writeServiceStaffingShowTimes,
 } from '@/utils/serviceStaffingView';
+import type { ServiceStaffingDetailMode } from '@/utils/serviceStaffingView';
 import { NAME_MODE_OPTIONS } from '@/components/schedule/scheduleBoardHelpers';
 import type { ScheduleNameMode } from '@/types/schedule';
 import PoolShiftEditDialog from '@/components/schedule/PoolShiftEditDialog';
 import TimeslotSelectionDialog from '@/components/schedule/TimeslotSelectionDialog';
 import { buildPoolTimeslotOptions } from '@/components/schedule/poolTimeslotOptions';
-import { applyTimeslotSelectionToCreateData, formatTimeslotTimeRange } from '@/components/schedule/scheduleBoardHelpers';
+import { applyTimeslotSelectionToCreateData } from '@/components/schedule/scheduleBoardHelpers';
 
 import WorkplaceConfigDialog from '@/components/settings/WorkplaceConfigDialog';
 import { useSectionConfig } from '@/components/settings/SectionConfigDialog';
@@ -68,9 +69,9 @@ export default function ServiceStaffingPage() {
     // Anzeige-Einstellungen (wie "Ansicht anpassen" im Wochenplan), lokal
     // gespeichert — sie gelten pro Browser, nicht pro Mandant.
     const [nameMode, setNameMode] = useState<ScheduleNameMode>(() => readServiceStaffingNameMode());
-    const [showTimes, setShowTimes] = useState<boolean>(() => readServiceStaffingShowTimes());
+    const [detailMode, setDetailMode] = useState<ServiceStaffingDetailMode>(() => readServiceStaffingDetailMode());
     useEffect(() => { writeServiceStaffingNameMode(nameMode); }, [nameMode]);
-    useEffect(() => { writeServiceStaffingShowTimes(showTimes); }, [showTimes]);
+    useEffect(() => { writeServiceStaffingDetailMode(detailMode); }, [detailMode]);
     // Zeitfenster-Dialog für Dienste mit mehreren Arbeitszeitfenstern.
     const [timeslotDialog, setTimeslotDialog] = useState({
         open: false,
@@ -569,23 +570,14 @@ export default function ServiceStaffingPage() {
         return timeslotsByWorkplaceId.get(workplace.id) || [];
     };
 
-    const timeslotLabelForShift = (shift) => {
-        const timeslot = shift?.timeslot_id ? timeslotById.get(shift.timeslot_id) : null;
-        if (!timeslot) return '';
-        return timeslot.label || formatTimeslotTimeRange(timeslot.start_time, timeslot.end_time) || '';
-    };
-
     // Anzeigename entsprechend der gewählten Namensdarstellung.
     const doctorDisplayName = (doctor) => formatServiceStaffingName(doctor, nameMode);
 
-    // Zusatzinfo am Namen: Arbeitszeit (07:00-14:00) oder das Zeitfenster-Label.
+    // Zusatzinfo am Namen: nichts, genaue Arbeitszeit (07:00-14:00) oder Zeitfenster.
     const shiftDetailLabel = (shift) => {
         if (!shift) return '';
-        if (showTimes) {
-            const timeslot = shift.timeslot_id ? timeslotById.get(shift.timeslot_id) : null;
-            return formatServiceStaffingTimeRange(shift, timeslot) || timeslotLabelForShift(shift);
-        }
-        return timeslotLabelForShift(shift);
+        const timeslot = shift.timeslot_id ? timeslotById.get(shift.timeslot_id) : null;
+        return resolveServiceStaffingDetail(detailMode, shift, timeslot);
     };
 
     /**
@@ -864,13 +856,23 @@ export default function ServiceStaffingPage() {
                             </DropdownMenuTrigger>
                             <DropdownMenuContent align="end" className="w-64">
                                 <DropdownMenuLabel>Ansicht</DropdownMenuLabel>
-                                <DropdownMenuCheckboxItem
-                                    checked={showTimes}
-                                    onCheckedChange={(checked) => setShowTimes(checked === true)}
-                                    data-testid="service-staffing-show-times"
+                                <DropdownMenuLabel className="flex justify-between items-center">
+                                    <span>Arbeitszeiten anzeigen</span>
+                                    <span className="text-xs font-normal text-slate-500">
+                                        {SERVICE_STAFFING_DETAIL_OPTIONS.find((option) => option.value === detailMode)?.label}
+                                    </span>
+                                </DropdownMenuLabel>
+                                <DropdownMenuRadioGroup
+                                    value={detailMode}
+                                    onValueChange={(value) => setDetailMode(value as ServiceStaffingDetailMode)}
+                                    data-testid="service-staffing-detail-mode"
                                 >
-                                    Arbeitszeiten anzeigen
-                                </DropdownMenuCheckboxItem>
+                                    {SERVICE_STAFFING_DETAIL_OPTIONS.map((option) => (
+                                        <DropdownMenuRadioItem key={option.value} value={option.value}>
+                                            {option.label}
+                                        </DropdownMenuRadioItem>
+                                    ))}
+                                </DropdownMenuRadioGroup>
                                 <DropdownMenuSeparator />
                                 <DropdownMenuLabel className="flex justify-between items-center">
                                     <span>Namensdarstellung</span>
