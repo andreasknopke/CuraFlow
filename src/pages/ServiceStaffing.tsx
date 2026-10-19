@@ -24,6 +24,7 @@ import { isAutoFreiSource, planAutoFreiPlacement } from '@/utils/autoFrei';
 import { workplaceAllowsMultiple, getWorkplaceCategoriesFromSettings } from '@/utils/workplaceCategoryUtils';
 import { readDoctorSortMode, sortDoctorsForDisplay } from '@/utils/doctorSorting';
 import { decideTimeslotPrompt } from '@/utils/serviceStaffingTimeslot';
+import { UNASSIGNED_SELECTION, resolveSingleSelectAction } from '@/utils/serviceStaffingSelection';
 import PoolShiftEditDialog from '@/components/schedule/PoolShiftEditDialog';
 import TimeslotSelectionDialog from '@/components/schedule/TimeslotSelectionDialog';
 import { buildPoolTimeslotOptions } from '@/components/schedule/poolTimeslotOptions';
@@ -596,9 +597,11 @@ export default function ServiceStaffingPage() {
         const allowsMultiple = positionAllowsMultiple(position);
         // Single-assignment cells address one entry; multi-assignment cells may
         // target a specific entry (e.g. removing one chip) or add a new one.
-        const existingShift = allowsMultiple
-            ? (shiftId ? allShifts.find(s => s.id === shiftId) : null)
-            : allShifts.find(s => s.date === dateStr && s.position === position);
+        // An explicit shiftId always wins, so removing a specific row (chip) or
+        // the entry shown in a timeslot-driven single cell hits that row.
+        const existingShift = shiftId
+            ? (allShifts.find(s => s.id === shiftId) ?? null)
+            : (allowsMultiple ? null : allShifts.find(s => s.date === dateStr && s.position === position));
 
         // Only a new entry needs a timeslot; existing entries keep theirs.
         const alreadyAssigned = allShifts.some(
@@ -784,6 +787,11 @@ export default function ServiceStaffingPage() {
         const dateStr = format(date, 'yyyy-MM-dd');
         const shift = allShifts.find(s => s.date === dateStr && s.position === position);
         return shift ? shift.doctor_id : undefined;
+    };
+
+    const getAssignedShiftId = (date, position) => {
+        const dateStr = format(date, 'yyyy-MM-dd');
+        return allShifts.find(s => s.date === dateStr && s.position === position)?.id ?? null;
     };
 
     const handlePrint = () => {
@@ -1092,7 +1100,18 @@ export default function ServiceStaffingPage() {
                                                         <EmployeeSelect
                                                             disabled={isReadOnly}
                                                             value={isMulti ? 'unassigned' : (assignedDoctorId || 'unassigned')}
-                                                            onValueChange={(val) => handleAssignment(day, type.id, val === 'unassigned' ? 'DELETE' : val)}
+                                                            onValueChange={(val) => {
+                                                                if (isMulti) {
+                                                                    handleAssignment(day, type.id, val === UNASSIGNED_SELECTION ? 'DELETE' : val);
+                                                                    return;
+                                                                }
+                                                                // Einzelbesetzung: derselbe Klick entfernt die Person wieder.
+                                                                if (resolveSingleSelectAction(val, assignedDoctorId) === 'remove') {
+                                                                    handleAssignment(day, type.id, 'DELETE', getAssignedShiftId(day, type.id));
+                                                                    return;
+                                                                }
+                                                                handleAssignment(day, type.id, val);
+                                                            }}
                                                             multiple={isMulti}
                                                             selectedValues={isMulti ? [...assignedIds] : undefined}
                                                             onToggleValue={(val) => {
@@ -1115,12 +1134,13 @@ export default function ServiceStaffingPage() {
                                                                 : `h-8 w-full ${!isMulti && assignedDoctorId ? 'border-indigo-200 bg-indigo-50/50 text-indigo-900' : 'text-slate-400'}`}
                                                             contentClassName="w-[380px]"
                                                             options={[
-                                                                ...(isMulti ? [] : [{
-                                                                    value: 'unassigned',
-                                                                    label: '-',
+                                                                ...(isMulti || !assignedDoctorId ? [] : [{
+                                                                    value: UNASSIGNED_SELECTION,
+                                                                    label: 'Entfernen',
                                                                     triggerLabel: '-',
                                                                     sortLabel: '',
-                                                                    keywords: ['leer', 'nicht zugewiesen'],
+                                                                    keywords: ['leer', 'nicht zugewiesen', 'entfernen', 'löschen'],
+                                                                    itemClassName: 'text-red-600',
                                                                 }]),
                                                                 ...availableDoctors.map((doc) => {
                                                                     const dateStr = format(day, 'yyyy-MM-dd');
