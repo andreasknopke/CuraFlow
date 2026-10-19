@@ -25,7 +25,7 @@ import {
   resolveScheduleExportNameLayout,
   resolveScheduleExportIncludeDemoTimes,
 } from '../utils/scheduleNameLabels.js';
-import { buildScheduleSections, filterSectionsByPositions, parseWorkplaceCategories, calculateScheduleRowHeight, EXPORT_DAY_COLUMN_WIDTH, normalizeScheduleRowPosition, DEMO_CONSULT_CATEGORY } from '../utils/scheduleExportSections.js';
+import { buildScheduleSections, filterSectionsByPositions, parseWorkplaceCategories, parseSectionOrder, calculateScheduleRowHeight, EXPORT_DAY_COLUMN_WIDTH, normalizeScheduleRowPosition, DEMO_CONSULT_CATEGORY } from '../utils/scheduleExportSections.js';
 import { logDataExport } from '../utils/auditEvents.js';
 
 const router = express.Router();
@@ -281,12 +281,18 @@ router.post('/export', async (req: Request, res: Response, next: NextFunction): 
 
     // User-defined workplace categories from the workplace_categories SystemSetting
     let customCategoryNames: string[] = [];
+    // Panel order configured in the Wochenplan (Panel-Konfiguration).
+    let sectionOrder: string[] = [];
     try {
       const [settingRows] = await dbPool.execute(
-        `SELECT value FROM SystemSetting WHERE \`key\` = 'workplace_categories' LIMIT 1`
-      ) as [Array<{ value?: string | null }>, unknown];
-      if (settingRows.length > 0) {
-        customCategoryNames = parseWorkplaceCategories(settingRows[0].value);
+        `SELECT \`key\`, value FROM SystemSetting WHERE \`key\` IN ('workplace_categories', 'section_config')`
+      ) as [Array<{ key?: string; value?: string | null }>, unknown];
+      for (const row of settingRows) {
+        if (row.key === 'workplace_categories') {
+          customCategoryNames = parseWorkplaceCategories(row.value);
+        } else if (row.key === 'section_config') {
+          sectionOrder = parseSectionOrder(row.value);
+        }
       }
     } catch (e) {
       // SystemSetting table may not exist in all setups
@@ -298,6 +304,7 @@ router.post('/export', async (req: Request, res: Response, next: NextFunction): 
       workplaces: sortedWorkplaces,
       customCategoryNames,
       shiftPositions: shiftRows.map((s) => normalizeScheduleRowPosition(s.position)),
+      sectionOrder,
     });
 
     // Prepare Days array

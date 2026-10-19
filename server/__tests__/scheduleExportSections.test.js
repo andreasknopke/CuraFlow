@@ -2,6 +2,8 @@ import { describe, expect, it } from 'vitest';
 import {
   buildScheduleSections,
   filterSectionsByPositions,
+  applySectionOrder,
+  parseSectionOrder,
   parseWorkplaceCategories,
   calculateScheduleRowHeight,
   estimateCellLineCount,
@@ -235,5 +237,95 @@ describe('filterSectionsByPositions', () => {
 
   it('returns an empty list when no position matches', () => {
     expect(filterSectionsByPositions(sections, ['Gibt es nicht'])).toEqual([]);
+  });
+});
+
+describe('parseSectionOrder', () => {
+  it('reads the configured order sorted by order', () => {
+    const raw = JSON.stringify({
+      sections: [
+        { id: 'services', defaultName: 'Dienste', order: 0, customName: '' },
+        { id: 'absences', defaultName: 'Abwesenheiten', order: 1, customName: '' },
+      ],
+    });
+    expect(parseSectionOrder(raw)).toEqual(['Dienste', 'Abwesenheiten']);
+  });
+
+  it('sorts by order regardless of array position', () => {
+    const raw = JSON.stringify({
+      sections: [
+        { defaultName: 'Sonstiges', order: 2 },
+        { defaultName: 'Dienste', order: 0 },
+        { defaultName: 'Abwesenheiten', order: 1 },
+      ],
+    });
+    expect(parseSectionOrder(raw)).toEqual(['Dienste', 'Abwesenheiten', 'Sonstiges']);
+  });
+
+  it('returns an empty list for missing or invalid values', () => {
+    expect(parseSectionOrder(null)).toEqual([]);
+    expect(parseSectionOrder(undefined)).toEqual([]);
+    expect(parseSectionOrder('')).toEqual([]);
+    expect(parseSectionOrder('{oops')).toEqual([]);
+    expect(parseSectionOrder('[]')).toEqual([]);
+  });
+});
+
+describe('applySectionOrder', () => {
+  const sections = [
+    { title: 'Abwesenheiten', rows: ['Frei'] },
+    { title: 'Dienste', rows: ['Früh'] },
+    { title: 'Rotationen', rows: ['CT'] },
+    { title: 'Sonstiges', rows: ['Sonstiges'] },
+  ];
+
+  it('keeps the given order without a preference', () => {
+    expect(applySectionOrder(sections, [])).toBe(sections);
+  });
+
+  it('applies the configured order', () => {
+    expect(applySectionOrder(sections, ['Dienste', 'Abwesenheiten', 'Rotationen', 'Sonstiges']).map((s) => s.title))
+      .toEqual(['Dienste', 'Abwesenheiten', 'Rotationen', 'Sonstiges']);
+  });
+
+  it('ignores titles that are not export sections (e.g. Anwesenheiten)', () => {
+    expect(applySectionOrder(sections, ['Anwesenheiten', 'Dienste', 'Abwesenheiten', 'Sonstiges']).map((s) => s.title))
+      .toEqual(['Dienste', 'Abwesenheiten', 'Rotationen', 'Sonstiges']);
+  });
+
+  it('inserts unknown sections before the anchor', () => {
+    const withNew = [...sections, { title: 'Neue Kategorie', rows: ['X'] }];
+    expect(applySectionOrder(withNew, ['Dienste', 'Abwesenheiten', 'Rotationen', 'Sonstiges']).map((s) => s.title))
+      .toEqual(['Dienste', 'Abwesenheiten', 'Rotationen', 'Neue Kategorie', 'Sonstiges']);
+  });
+});
+
+describe('buildScheduleSections with a configured panel order', () => {
+  const workplaces = [
+    { name: 'Notaufnahme', category: 'Dienste' },
+    { name: 'CT', category: 'Rotationen' },
+    { name: 'Konsil', category: DEMO_CONSULT_CATEGORY },
+  ];
+
+  it('follows the default order when no panel order is configured', () => {
+    const titles = buildScheduleSections({ workplaces }).map((s) => s.title);
+    expect(titles).toEqual(['Abwesenheiten', 'Dienste', 'Rotationen', DEMO_CONSULT_CATEGORY, 'Sonstiges']);
+  });
+
+  it('moves the configured sections to the front', () => {
+    const titles = buildScheduleSections({
+      workplaces,
+      sectionOrder: ['Dienste', 'Abwesenheiten', 'Rotationen', DEMO_CONSULT_CATEGORY, 'Sonstiges'],
+    }).map((s) => s.title);
+    expect(titles).toEqual(['Dienste', 'Abwesenheiten', 'Rotationen', DEMO_CONSULT_CATEGORY, 'Sonstiges']);
+  });
+
+  it('keeps the unknown-position archive at the very end', () => {
+    const titles = buildScheduleSections({
+      workplaces,
+      shiftPositions: ['Gibt es nicht'],
+      sectionOrder: ['Sonstiges', 'Dienste', 'Abwesenheiten'],
+    }).map((s) => s.title);
+    expect(titles[titles.length - 1]).toBe('Archiv / Unbekannt');
   });
 });

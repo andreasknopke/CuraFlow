@@ -117,6 +117,65 @@ export const parseWorkplaceCategories = (rawValue) => {
 };
 
 /**
+ * Parse the `section_config` SystemSetting JSON value (written by the frontend
+ * "Panel-Konfiguration") into the configured section order.
+ *
+ * Only `defaultName` is relevant for the export: custom display names are a
+ * frontend concern, the export keys sections by their default title.
+ *
+ * @param {string | null | undefined} rawValue
+ * @returns {string[]} section titles in configured order (empty when unset)
+ */
+export const parseSectionOrder = (rawValue) => {
+  if (!rawValue) return [];
+  try {
+    const parsed = JSON.parse(rawValue);
+    if (!parsed || !Array.isArray(parsed.sections)) return [];
+    return [...parsed.sections]
+      .filter((section) => section && typeof section.defaultName === 'string')
+      .sort((a, b) => (Number(a.order) || 0) - (Number(b.order) || 0))
+      .map((section) => String(section.defaultName).trim())
+      .filter(Boolean);
+  } catch {
+    return [];
+  }
+};
+
+/**
+ * Order export sections the way the Wochenplan displays them.
+ *
+ * Sections listed in `preferredOrder` appear in exactly that order; sections
+ * the configuration does not know yet (new category, "Archiv / Unbekannt") are
+ * inserted before `anchorTitle` so they stay near the end but ahead of it.
+ *
+ * @param {Array<{ title: string; rows: string[] }>} sections
+ * @param {string[]} preferredOrder
+ * @param {string} [anchorTitle]
+ * @returns {Array<{ title: string; rows: string[] }>}
+ */
+export const applySectionOrder = (sections = [], preferredOrder = [], anchorTitle = 'Sonstiges') => {
+  if (preferredOrder.length === 0) return sections;
+
+  const result = [];
+  for (const title of preferredOrder) {
+    const section = sections.find((entry) => entry.title === title);
+    if (section && !result.includes(section)) result.push(section);
+  }
+
+  for (const section of sections) {
+    if (result.includes(section)) continue;
+    const anchorIndex = result.findIndex((entry) => entry.title === anchorTitle);
+    if (anchorIndex >= 0) {
+      result.splice(anchorIndex, 0, section);
+    } else {
+      result.push(section);
+    }
+  }
+
+  return result;
+};
+
+/**
  * Build the export sections for a schedule export.
  *
  * Mirrors the frontend: built-in categories always exist as sections, then
@@ -131,9 +190,11 @@ export const parseWorkplaceCategories = (rawValue) => {
  *   from the `workplace_categories` SystemSetting.
  * @param {string[]} [params.shiftPositions] All position names referenced by
  *   shifts in the exported date range (for the "Archiv / Unbekannt" section).
+ * @param {string[]} [params.sectionOrder] Configured panel order from the
+ *   `section_config` SystemSetting (empty = default order).
  * @returns {Array<{ title: string; rows: string[] }>}
  */
-export const buildScheduleSections = ({ workplaces = [], customCategoryNames = [], shiftPositions = [] }) => {
+export const buildScheduleSections = ({ workplaces = [], customCategoryNames = [], shiftPositions = [], sectionOrder = [] }) => {
   const normalizedCustom = customCategoryNames.map((name) => String(name).trim()).filter(Boolean);
 
   const categoryRows = (category) =>
@@ -161,9 +222,13 @@ export const buildScheduleSections = ({ workplaces = [], customCategoryNames = [
     { title: 'Sonstiges', rows: ['Sonstiges'] },
   ];
 
+  // Apply the panel order configured in the Wochenplan so the workbook lists
+  // the sections in the same order the planner sees on screen.
+  const orderedSections = applySectionOrder(sections, sectionOrder);
+
   // Positions that exist in the schedule but have no section row (e.g. after
   // a workplace was renamed or removed) — collect them so nothing is lost.
-  const knownRows = new Set(sections.flatMap((section) => section.rows));
+  const knownRows = new Set(orderedSections.flatMap((section) => section.rows));
   const orphanedPositions = Array.from(new Set(
     shiftPositions
       .map((position) => normalizeScheduleRowPosition(position))
@@ -171,10 +236,10 @@ export const buildScheduleSections = ({ workplaces = [], customCategoryNames = [
   )).sort();
 
   if (orphanedPositions.length > 0) {
-    sections.push({ title: 'Archiv / Unbekannt', rows: orphanedPositions });
+    orderedSections.push({ title: 'Archiv / Unbekannt', rows: orphanedPositions });
   }
 
-  return sections;
+  return orderedSections;
 };
 
 /**
