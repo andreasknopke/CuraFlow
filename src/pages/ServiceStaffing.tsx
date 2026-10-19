@@ -6,8 +6,18 @@ import { api, db } from "@/api/client";
 import { useAuth } from '@/components/AuthProvider';
 import { format, startOfMonth, endOfMonth, eachDayOfInterval, addMonths, subMonths, isWeekend } from 'date-fns';
 import { de } from 'date-fns/locale';
-import { ChevronLeft, ChevronRight, Printer, Send, Globe2, Plus } from 'lucide-react';
+import { ChevronLeft, ChevronRight, Printer, Send, Globe2, Plus, Eye } from 'lucide-react';
 import { Button } from '@/components/ui/button';
+import {
+    DropdownMenu,
+    DropdownMenuCheckboxItem,
+    DropdownMenuContent,
+    DropdownMenuLabel,
+    DropdownMenuRadioGroup,
+    DropdownMenuRadioItem,
+    DropdownMenuSeparator,
+    DropdownMenuTrigger,
+} from '@/components/ui/dropdown-menu';
 import { TableScrollRegion } from '@/components/ui/table-scroll-region';
 import EmployeeSelect from '@/components/staff/EmployeeSelect';
 import { useHolidays } from '@/components/useHolidays';
@@ -25,6 +35,16 @@ import { workplaceAllowsMultiple, getWorkplaceCategoriesFromSettings } from '@/u
 import { readDoctorSortMode, sortDoctorsForDisplay } from '@/utils/doctorSorting';
 import { decideTimeslotPrompt } from '@/utils/serviceStaffingTimeslot';
 import { UNASSIGNED_SELECTION, resolveSingleSelectAction } from '@/utils/serviceStaffingSelection';
+import {
+    formatServiceStaffingName,
+    formatServiceStaffingTimeRange,
+    readServiceStaffingNameMode,
+    readServiceStaffingShowTimes,
+    writeServiceStaffingNameMode,
+    writeServiceStaffingShowTimes,
+} from '@/utils/serviceStaffingView';
+import { NAME_MODE_OPTIONS } from '@/components/schedule/scheduleBoardHelpers';
+import type { ScheduleNameMode } from '@/types/schedule';
 import PoolShiftEditDialog from '@/components/schedule/PoolShiftEditDialog';
 import TimeslotSelectionDialog from '@/components/schedule/TimeslotSelectionDialog';
 import { buildPoolTimeslotOptions } from '@/components/schedule/poolTimeslotOptions';
@@ -45,6 +65,12 @@ export default function ServiceStaffingPage() {
     const servicesCaption = getSectionName('Dienste');
     const servicesPageTitle = servicesCaption === 'Dienste' ? 'Dienstbesetzung' : servicesCaption;
     const doctorSortMode = useMemo(() => readDoctorSortMode(user), [user]);
+    // Anzeige-Einstellungen (wie "Ansicht anpassen" im Wochenplan), lokal
+    // gespeichert — sie gelten pro Browser, nicht pro Mandant.
+    const [nameMode, setNameMode] = useState<ScheduleNameMode>(() => readServiceStaffingNameMode());
+    const [showTimes, setShowTimes] = useState<boolean>(() => readServiceStaffingShowTimes());
+    useEffect(() => { writeServiceStaffingNameMode(nameMode); }, [nameMode]);
+    useEffect(() => { writeServiceStaffingShowTimes(showTimes); }, [showTimes]);
     // Zeitfenster-Dialog für Dienste mit mehreren Arbeitszeitfenstern.
     const [timeslotDialog, setTimeslotDialog] = useState({
         open: false,
@@ -549,6 +575,19 @@ export default function ServiceStaffingPage() {
         return timeslot.label || formatTimeslotTimeRange(timeslot.start_time, timeslot.end_time) || '';
     };
 
+    // Anzeigename entsprechend der gewählten Namensdarstellung.
+    const doctorDisplayName = (doctor) => formatServiceStaffingName(doctor, nameMode);
+
+    // Zusatzinfo am Namen: Arbeitszeit (07:00-14:00) oder das Zeitfenster-Label.
+    const shiftDetailLabel = (shift) => {
+        if (!shift) return '';
+        if (showTimes) {
+            const timeslot = shift.timeslot_id ? timeslotById.get(shift.timeslot_id) : null;
+            return formatServiceStaffingTimeRange(shift, timeslot) || timeslotLabelForShift(shift);
+        }
+        return timeslotLabelForShift(shift);
+    };
+
     /**
      * Fragt — wie im Wochenplan — das Arbeitszeitfenster ab, bevor ein neuer
      * Dienst-Eintrag entsteht. Bestehende Einträge behalten ihr Zeitfenster,
@@ -817,6 +856,40 @@ export default function ServiceStaffingPage() {
                         </Button>
                     </div>
                     <div className="flex flex-wrap gap-2">
+                        <DropdownMenu>
+                            <DropdownMenuTrigger asChild>
+                                <Button variant="outline" size="icon" title="Ansicht anpassen" data-testid="service-staffing-view-settings">
+                                    <Eye className="w-4 h-4" />
+                                </Button>
+                            </DropdownMenuTrigger>
+                            <DropdownMenuContent align="end" className="w-64">
+                                <DropdownMenuLabel>Ansicht</DropdownMenuLabel>
+                                <DropdownMenuCheckboxItem
+                                    checked={showTimes}
+                                    onCheckedChange={(checked) => setShowTimes(checked === true)}
+                                    data-testid="service-staffing-show-times"
+                                >
+                                    Arbeitszeiten anzeigen
+                                </DropdownMenuCheckboxItem>
+                                <DropdownMenuSeparator />
+                                <DropdownMenuLabel className="flex justify-between items-center">
+                                    <span>Namensdarstellung</span>
+                                    <span className="text-xs font-normal text-slate-500">
+                                        {NAME_MODE_OPTIONS.find((option) => option.value === nameMode)?.label}
+                                    </span>
+                                </DropdownMenuLabel>
+                                <DropdownMenuRadioGroup
+                                    value={nameMode}
+                                    onValueChange={(value) => setNameMode(value as ScheduleNameMode)}
+                                >
+                                    {NAME_MODE_OPTIONS.map((option) => (
+                                        <DropdownMenuRadioItem key={option.value} value={option.value}>
+                                            {option.label}
+                                        </DropdownMenuRadioItem>
+                                    ))}
+                                </DropdownMenuRadioGroup>
+                            </DropdownMenuContent>
+                        </DropdownMenu>
                         <Button onClick={handlePrint} variant="outline" className="gap-2 flex-1 sm:flex-none" size="sm">
                             <Printer className="w-4 h-4" />
                             <span className="hidden sm:inline">Drucken</span>
@@ -935,7 +1008,7 @@ export default function ServiceStaffingPage() {
                                         const assignedIds = new Set(cellShifts.map(s => s.doctor_id));
                                         const assignedDoctor = doctors.find(d => d.id === assignedDoctorId);
                                         // Gewähltes Zeitfenster des bestehenden Eintrags (Einzelbesetzung).
-                                        const assignedTimeslotLabel = isMulti ? '' : timeslotLabelForShift(cellShifts[0]);
+                                        const assignedDetailLabel = isMulti ? '' : shiftDetailLabel(cellShifts[0]);
 
                                         // Filter available doctors (exclude absent ones, but keep currently assigned)
                                         const absentIds = absencesByDate[dateStr] || new Set();
@@ -1071,16 +1144,18 @@ export default function ServiceStaffingPage() {
                                                 <div className="print:hidden flex flex-wrap items-center gap-1">
                                                     {isMulti && cellShifts.map((shift) => {
                                                         const doc = doctors.find(d => d.id === shift.doctor_id);
-                                                        const timeslotLabel = timeslotLabelForShift(shift);
+                                                        const detailLabel = shiftDetailLabel(shift);
                                                         return (
                                                             <span
                                                                 key={shift.id}
-                                                                className="inline-flex items-center gap-1 text-xs px-1.5 py-0.5 rounded border border-indigo-200 bg-indigo-50 text-indigo-900 max-w-full"
+                                                                className="inline-flex items-start gap-1 text-xs px-1.5 py-0.5 rounded border border-indigo-200 bg-indigo-50 text-indigo-900 max-w-full"
                                                             >
-                                                                <span className="truncate">{doc ? doc.name : shift.doctor_id}</span>
-                                                                {timeslotLabel && (
-                                                                    <span className="shrink-0 text-[10px] text-indigo-500">{timeslotLabel}</span>
-                                                                )}
+                                                                <span className="flex min-w-0 flex-col leading-tight">
+                                                                    <span className="truncate">{doc ? doctorDisplayName(doc) : shift.doctor_id}</span>
+                                                                    {detailLabel && (
+                                                                        <span className="text-[10px] text-indigo-500">{detailLabel}</span>
+                                                                    )}
+                                                                </span>
                                                                 {!isReadOnly && (
                                                                     <button
                                                                         type="button"
@@ -1172,9 +1247,9 @@ export default function ServiceStaffingPage() {
                                                                     return {
                                                                         value: doc.id,
                                                                         label: doc.name,
-                                                                        triggerLabel: doc.id === assignedDoctorId && assignedTimeslotLabel
-                                                                            ? `${doc.name} · ${assignedTimeslotLabel}`
-                                                                            : doc.name,
+                                                                        triggerLabel: doc.id === assignedDoctorId && assignedDetailLabel
+                                                                            ? `${doctorDisplayName(doc)} · ${assignedDetailLabel}`
+                                                                            : doctorDisplayName(doc),
                                                                         description: warningText || undefined,
                                                                         searchText: [doc.initials, doc.role, warningText].filter(Boolean).join(' '),
                                                                         sortLabel: doc.name,
@@ -1191,8 +1266,9 @@ export default function ServiceStaffingPage() {
                                                             <span className="font-medium text-slate-900">
                                                                 {cellShifts.map((shift) => {
                                                                     const doc = doctors.find(d => d.id === shift.doctor_id);
-                                                                    const timeslotLabel = timeslotLabelForShift(shift);
-                                                                    return `${doc ? doc.name : shift.doctor_id}${timeslotLabel ? ` (${timeslotLabel})` : ''}`;
+                                                                    const detailLabel = shiftDetailLabel(shift);
+                                                                    const name = doc ? doctorDisplayName(doc) : shift.doctor_id;
+                                                                    return `${name}${detailLabel ? ` (${detailLabel})` : ''}`;
                                                                 }).join(', ')}
                                                             </span>
                                                         ) : (
@@ -1200,9 +1276,9 @@ export default function ServiceStaffingPage() {
                                                         )
                                                     ) : assignedDoctor ? (
                                                         <span className="font-medium text-slate-900">
-                                                            {assignedDoctor.name}
+                                                            {doctorDisplayName(assignedDoctor)}
                                                             {assignedDoctor.initials && <span className="text-slate-500 ml-1">({assignedDoctor.initials})</span>}
-                                                            {assignedTimeslotLabel && <span className="text-slate-500 ml-1">· {assignedTimeslotLabel}</span>}
+                                                            {assignedDetailLabel && <span className="text-slate-500 ml-1">· {assignedDetailLabel}</span>}
                                                         </span>
                                                     ) : (
                                                         <span className="text-slate-300">-</span>
