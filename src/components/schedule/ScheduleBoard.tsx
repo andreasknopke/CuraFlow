@@ -3709,9 +3709,6 @@ export default function ScheduleBoard() {
                        <DropdownMenuSub>
                            <DropdownMenuSubTrigger>
                                <span>Namensdarstellung</span>
-                               <span className="ml-auto text-xs font-normal text-slate-500">
-                                   {NAME_MODE_OPTIONS.find((o) => o.value === (viewMode === 'day' ? nameModeDay : nameModeWeek))?.label}
-                               </span>
                            </DropdownMenuSubTrigger>
                            <DropdownMenuSubContent>
                                <DropdownMenuRadioGroup
@@ -3734,9 +3731,6 @@ export default function ScheduleBoard() {
                        <DropdownMenuSub>
                            <DropdownMenuSubTrigger>
                                <span>Mitarbeiter sortieren</span>
-                               <span className="ml-auto text-xs font-normal text-slate-500">
-                                   {DOCTOR_SORT_MODE_OPTIONS.find((o) => o.value === doctorSortMode)?.label}
-                               </span>
                            </DropdownMenuSubTrigger>
                            <DropdownMenuSubContent>
                                <DropdownMenuRadioGroup
@@ -3751,23 +3745,24 @@ export default function ScheduleBoard() {
                                </DropdownMenuRadioGroup>
                            </DropdownMenuSubContent>
                        </DropdownMenuSub>
-                       <DropdownMenuLabel className="flex justify-between items-center">
-                           <span>Zeitkonten-Information</span>
-                           <span className="text-xs font-normal text-slate-500">
-                               {SCHEDULE_TIME_DISPLAY_OPTIONS.find((option) => option.value === timeDisplayMode)?.label}
-                           </span>
-                       </DropdownMenuLabel>
-                       <DropdownMenuRadioGroup
-                           value={timeDisplayMode}
-                           onValueChange={(value) => { setTimeDisplayMode(value as ScheduleTimeDisplayMode); }}
-                           data-testid="schedule-time-display-mode"
-                       >
-                           {SCHEDULE_TIME_DISPLAY_OPTIONS.map((option) => (
-                               <DropdownMenuRadioItem key={option.value} value={option.value}>
-                                   {option.label}
-                               </DropdownMenuRadioItem>
-                           ))}
-                       </DropdownMenuRadioGroup>
+                       <DropdownMenuSub>
+                           <DropdownMenuSubTrigger>
+                               <span>Zeitkonten-Information</span>
+                           </DropdownMenuSubTrigger>
+                           <DropdownMenuSubContent>
+                               <DropdownMenuRadioGroup
+                                   value={timeDisplayMode}
+                                   onValueChange={(value) => { setTimeDisplayMode(value as ScheduleTimeDisplayMode); }}
+                                   data-testid="schedule-time-display-mode"
+                               >
+                                   {SCHEDULE_TIME_DISPLAY_OPTIONS.map((option) => (
+                                       <DropdownMenuRadioItem key={option.value} value={option.value}>
+                                           {option.label}
+                                       </DropdownMenuRadioItem>
+                                   ))}
+                               </DropdownMenuRadioGroup>
+                           </DropdownMenuSubContent>
+                       </DropdownMenuSub>
                        <DropdownMenuSeparator />
 
                        <DropdownMenuLabel className="flex justify-between items-center">

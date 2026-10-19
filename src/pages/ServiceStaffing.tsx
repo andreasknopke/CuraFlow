@@ -14,7 +14,9 @@ import {
     DropdownMenuLabel,
     DropdownMenuRadioGroup,
     DropdownMenuRadioItem,
-    DropdownMenuSeparator,
+    DropdownMenuSub,
+    DropdownMenuSubContent,
+    DropdownMenuSubTrigger,
     DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu';
 import { TableScrollRegion } from '@/components/ui/table-scroll-region';
@@ -855,40 +857,41 @@ export default function ServiceStaffingPage() {
                             </DropdownMenuTrigger>
                             <DropdownMenuContent align="end" className="w-64">
                                 <DropdownMenuLabel>Ansicht</DropdownMenuLabel>
-                                <DropdownMenuLabel className="flex justify-between items-center">
-                                    <span>Arbeitszeiten anzeigen</span>
-                                    <span className="text-xs font-normal text-slate-500">
-                                        {SCHEDULE_TIME_DISPLAY_OPTIONS.find((option) => option.value === detailMode)?.label}
-                                    </span>
-                                </DropdownMenuLabel>
-                                <DropdownMenuRadioGroup
-                                    value={detailMode}
-                                    onValueChange={(value) => setDetailMode(value as ScheduleTimeDisplayMode)}
-                                    data-testid="service-staffing-detail-mode"
-                                >
-                                    {SCHEDULE_TIME_DISPLAY_OPTIONS.map((option) => (
-                                        <DropdownMenuRadioItem key={option.value} value={option.value}>
-                                            {option.label}
-                                        </DropdownMenuRadioItem>
-                                    ))}
-                                </DropdownMenuRadioGroup>
-                                <DropdownMenuSeparator />
-                                <DropdownMenuLabel className="flex justify-between items-center">
-                                    <span>Namensdarstellung</span>
-                                    <span className="text-xs font-normal text-slate-500">
-                                        {NAME_MODE_OPTIONS.find((option) => option.value === nameMode)?.label}
-                                    </span>
-                                </DropdownMenuLabel>
-                                <DropdownMenuRadioGroup
-                                    value={nameMode}
-                                    onValueChange={(value) => setNameMode(value as ScheduleNameMode)}
-                                >
-                                    {NAME_MODE_OPTIONS.map((option) => (
-                                        <DropdownMenuRadioItem key={option.value} value={option.value}>
-                                            {option.label}
-                                        </DropdownMenuRadioItem>
-                                    ))}
-                                </DropdownMenuRadioGroup>
+                                <DropdownMenuSub>
+                                    <DropdownMenuSubTrigger>
+                                        <span>Arbeitszeiten anzeigen</span>
+                                    </DropdownMenuSubTrigger>
+                                    <DropdownMenuSubContent>
+                                        <DropdownMenuRadioGroup
+                                            value={detailMode}
+                                            onValueChange={(value) => setDetailMode(value as ScheduleTimeDisplayMode)}
+                                            data-testid="service-staffing-detail-mode"
+                                        >
+                                            {SCHEDULE_TIME_DISPLAY_OPTIONS.map((option) => (
+                                                <DropdownMenuRadioItem key={option.value} value={option.value}>
+                                                    {option.label}
+                                                </DropdownMenuRadioItem>
+                                            ))}
+                                        </DropdownMenuRadioGroup>
+                                    </DropdownMenuSubContent>
+                                </DropdownMenuSub>
+                                <DropdownMenuSub>
+                                    <DropdownMenuSubTrigger>
+                                        <span>Namensdarstellung</span>
+                                    </DropdownMenuSubTrigger>
+                                    <DropdownMenuSubContent>
+                                        <DropdownMenuRadioGroup
+                                            value={nameMode}
+                                            onValueChange={(value) => setNameMode(value as ScheduleNameMode)}
+                                        >
+                                            {NAME_MODE_OPTIONS.map((option) => (
+                                                <DropdownMenuRadioItem key={option.value} value={option.value}>
+                                                    {option.label}
+                                                </DropdownMenuRadioItem>
+                                            ))}
+                                        </DropdownMenuRadioGroup>
+                                    </DropdownMenuSubContent>
+                                </DropdownMenuSub>
                             </DropdownMenuContent>
                         </DropdownMenu>
                         <Button onClick={handlePrint} variant="outline" className="gap-2 flex-1 sm:flex-none" size="sm">
