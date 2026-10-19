@@ -35,7 +35,6 @@ interface TimeslotSelectionNormalized {
 
 // ── Constants used by helpers ──────────────────────────────────────
 
-const PINNED_SECTION_TITLE = 'Anwesenheiten';
 
 const SPLIT_PANEL_PREFIX = 'split::';
 
@@ -54,16 +53,6 @@ export const stripPanelPrefix = (id: string = ''): string => (id.startsWith(SPLI
 export const normalizeDraggableId = (id: string = ''): string => (id.startsWith(SPLIT_DRAG_PREFIX) ? id.slice(SPLIT_DRAG_PREFIX.length) : id);
 
 export const encodeScheduleTargetId = (value: string = ''): string => encodeURIComponent(String(value));
-
-export const movePinnedSectionToEnd = (sections: Array<{ title: string }> = []): Array<{ title: string }> => {
-    const pinnedSections = sections.filter((section) => section.title === PINNED_SECTION_TITLE);
-    if (pinnedSections.length === 0) return sections;
-
-    return [
-        ...sections.filter((section) => section.title !== PINNED_SECTION_TITLE),
-        ...pinnedSections,
-    ];
-};
 
 export const parseAvailableDoctorId = (draggableId: string = ''): string | null => {
     const normalized = normalizeDraggableId(draggableId);

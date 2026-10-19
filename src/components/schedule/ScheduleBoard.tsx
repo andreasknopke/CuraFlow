@@ -44,6 +44,7 @@ import { generateSuggestions } from './autoFillEngine';
 import { classifyServicePositions, computeServiceHistory, computeFourWeekWindow } from './serviceFairness';
 import AutoFillSettingsDialog from './AutoFillSettingsDialog';
 import ExportPrintMenu from './ExportPrintMenu';
+import { orderSections, isStickySectionAt } from '@/utils/sectionOrder';
 import { downloadExcelFile } from '@/utils/excelDownload';
 import { getScheduleExportSettingsFromSettings } from './exportSettings';
 import ColorSettingsDialog, { DEFAULT_COLORS } from '@/components/settings/ColorSettingsDialog';
@@ -82,7 +83,6 @@ import {
   stripPanelPrefix,
   normalizeDraggableId,
   encodeScheduleTargetId,
-  movePinnedSectionToEnd,
   parseAvailableDoctorId,
   parseSectionTabs,
   getInitialScheduleState,
@@ -1221,24 +1221,10 @@ export default function ScheduleBoard() {
           { title: "Sonstiges", ...STATIC_SECTIONS["Sonstiges"], rows: staticRowsToObjects(STATIC_SECTIONS["Sonstiges"].rows) }
       ];
       
-      // Apply user-specific order
+      // Apply user-specific order (Panel-Konfiguration). Sections the config
+      // does not know yet are inserted before "Sonstiges".
       const orderedTitles = getSectionOrder();
-      const result = orderedTitles
-          .map((title: any) => defaultSections.find((s: any) => s.title === title))
-          .filter(Boolean);
-      
-      // Add any sections that are new and not yet in the order
-      for (const section of defaultSections) {
-          if (!result.find((r: any) => r.title === section.title)) {
-              // Insert before "Sonstiges" if possible, otherwise at end
-              const sonstigesIdx = result.findIndex((r: any) => r.title === "Sonstiges");
-              if (sonstigesIdx >= 0) {
-                  result.splice(sonstigesIdx, 0, section);
-              } else {
-                  result.push(section);
-              }
-          }
-      }
+      const result = orderSections(defaultSections as any[], orderedTitles, (section: any) => section.title) as any[];
 
       if (orphanedPositions.length > 0) {
           result.push({
@@ -3116,7 +3102,7 @@ export default function ScheduleBoard() {
                       })}
                   </div>
 
-                  {movePinnedSectionToEnd(splitSections).map((section: any, sIdx: any) => {
+                  {splitSections.map((section: any, sIdx: any) => {
                       const normalizedRows = section.rows.map((r: any) =>
                           typeof r === 'string' ? { name: r, displayName: r, timeslotId: null, isTimeslotRow: false, isTimeslotGroupHeader: false } : r
                       );
@@ -3127,9 +3113,11 @@ export default function ScheduleBoard() {
                       const isCollapsed = collapsedSections.includes(section.title);
                       const customStyle = getSectionStyle(section.title);
                       const isPinnedSection = section.title === PINNED_SECTION_TITLE;
+                      // Sticky nur, wenn der Bereich wirklich am Ende steht.
+                      const isSticky = isStickySectionAt(splitSections as any[], sIdx, PINNED_SECTION_TITLE);
 
                       return (
-                          <div key={`split-section-${sIdx}`} className={isPinnedSection ? STICKY_AVAILABLE_SECTION_CLASS : ''} style={isPinnedSection ? stickyAvailableSectionStyle : undefined}>
+                          <div key={`split-section-${sIdx}`} className={isSticky ? STICKY_AVAILABLE_SECTION_CLASS : ''} style={isSticky ? stickyAvailableSectionStyle : undefined}>
                               <div
                                   className={`px-3 py-2 text-xs font-bold uppercase tracking-wider border-b border-slate-200 flex items-center justify-between cursor-pointer select-none transition-colors ${!customStyle ? section.headerColor : ''}`}
                                   style={customStyle ? customStyle.header : {}}
@@ -4177,7 +4165,7 @@ export default function ScheduleBoard() {
                 })}
               </div>
 
-              {movePinnedSectionToEnd(sections).map((section: any, sIdx: any) => {
+              {sections.map((section: any, sIdx: any) => {
                 // rows sind jetzt Objekte mit { name, displayName, timeslotId, isTimeslotRow, isTimeslotGroupHeader }
                 // Für Rückwärtskompatibilität: Falls string, in Objekt konvertieren
                 const normalizedRows = section.rows.map((r: any) => 
@@ -4194,9 +4182,12 @@ export default function ScheduleBoard() {
                 const isCollapsed = collapsedSections.includes(section.title);
                 const customStyle = getSectionStyle(section.title);
                 const isPinnedSection = section.title === PINNED_SECTION_TITLE;
+                // Sticky nur, wenn der Bereich wirklich am Ende steht — sonst
+                // würde er die folgenden Bereiche überdecken.
+                const isSticky = isStickySectionAt(sections as any[], sIdx, PINNED_SECTION_TITLE);
 
                 return (
-                <div key={sIdx} className={isPinnedSection ? STICKY_AVAILABLE_SECTION_CLASS : ''} style={isPinnedSection ? stickyAvailableSectionStyle : undefined}>
+                <div key={sIdx} className={isSticky ? STICKY_AVAILABLE_SECTION_CLASS : ''} style={isSticky ? stickyAvailableSectionStyle : undefined}>
                     <div 
                         className={`px-3 py-2 text-xs font-bold uppercase tracking-wider border-b border-slate-200 flex items-center justify-between cursor-pointer select-none transition-colors ${!customStyle ? section.headerColor : ''}`}
                         style={customStyle ? customStyle.header : {}}

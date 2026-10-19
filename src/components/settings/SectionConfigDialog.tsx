@@ -12,6 +12,7 @@ import { toast } from 'sonner';
 import { getWorkplaceCategoryNames } from '@/utils/workplaceCategoryUtils';
 import type { SystemSetting, Workplace } from '@/types';
 import { ALWAYS_VISIBLE_ROWS_KEY, parseAlwaysVisibleRows } from '@/components/schedule/sectionVisibility';
+import { orderSections } from '@/utils/sectionOrder';
 
 interface SectionConfigItem {
   id: string;
@@ -211,7 +212,13 @@ export default function SectionConfigDialog() {
             }
         }
 
-        return [...staticSections, ...dynamicSections];
+        // Default-Reihenfolge = Reihenfolge im Wochenplan, damit die Liste ohne
+        // gespeicherte Konfiguration nicht anders aussieht als der Plan.
+        return orderSections(
+            [...staticSections, ...dynamicSections],
+            DEFAULT_SECTIONS.map((section) => section.defaultName),
+            (section) => section.defaultName,
+        );
     }, [systemSettings, workplaces, crossTenantWorkplaces, rotationWorkplaces]);
 
     const savedConfig = useMemo(() => {
