@@ -878,7 +878,32 @@ export default function ServiceStaffingPage() {
                             <ChevronRight className="w-4 h-4" />
                         </Button>
                     </div>
-                    <div className="flex flex-wrap gap-2">
+                    <div className="flex flex-wrap items-center gap-2">
+                        <ExportPrintMenu
+                            onExportExcel={handleExportExcel}
+                            onPrint={handlePrint}
+                            isExporting={isExporting}
+                            testIdPrefix="service-staffing"
+                        />
+                        {!isReadOnly && (
+                            <>
+                                <Button 
+                                    onClick={() => {
+                                        if (window.confirm(`Möchten Sie wirklich an alle Mitarbeiter ihre ${servicesCaption} für ${format(currentDate, 'MMMM yyyy', { locale: de })} per Email senden?`)) {
+                                            sendNotificationsMutation.mutate();
+                                        }
+                                    }} 
+                                    className="gap-2 h-9 bg-indigo-600 hover:bg-indigo-700 text-white flex-1 sm:flex-none"
+                                    disabled={sendNotificationsMutation.isPending}
+                                    size="sm"
+                                >
+                                    <Send className="w-4 h-4" />
+                                    <span className="hidden sm:inline">{sendNotificationsMutation.isPending ? "Sende..." : `${servicesCaption} senden`}</span>
+                                    <span className="sm:hidden">{sendNotificationsMutation.isPending ? "..." : "Senden"}</span>
+                                </Button>
+                                <WorkplaceConfigDialog defaultTab="Dienste" />
+                            </>
+                        )}
                         <DropdownMenu>
                             <DropdownMenuTrigger asChild>
                                 <Button variant="outline" size="icon" title="Ansicht anpassen" data-testid="service-staffing-view-settings">
@@ -924,31 +949,6 @@ export default function ServiceStaffingPage() {
                                 </DropdownMenuSub>
                             </DropdownMenuContent>
                         </DropdownMenu>
-                        <ExportPrintMenu
-                            onExportExcel={handleExportExcel}
-                            onPrint={handlePrint}
-                            isExporting={isExporting}
-                            testIdPrefix="service-staffing"
-                        />
-                        {!isReadOnly && (
-                            <>
-                                <WorkplaceConfigDialog defaultTab="Dienste" />
-                                <Button 
-                                    onClick={() => {
-                                        if (window.confirm(`Möchten Sie wirklich an alle Mitarbeiter ihre ${servicesCaption} für ${format(currentDate, 'MMMM yyyy', { locale: de })} per Email senden?`)) {
-                                            sendNotificationsMutation.mutate();
-                                        }
-                                    }} 
-                                    className="gap-2 bg-indigo-600 hover:bg-indigo-700 text-white flex-1 sm:flex-none"
-                                    disabled={sendNotificationsMutation.isPending}
-                                    size="sm"
-                                >
-                                    <Send className="w-4 h-4" />
-                                    <span className="hidden sm:inline">{sendNotificationsMutation.isPending ? "Sende..." : `${servicesCaption} senden`}</span>
-                                    <span className="sm:hidden">{sendNotificationsMutation.isPending ? "..." : "Senden"}</span>
-                                </Button>
-                            </>
-                        )}
                     </div>
                 </div>
             </div>
