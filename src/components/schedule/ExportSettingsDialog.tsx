@@ -75,8 +75,8 @@ export default function ExportSettingsDialog({ trigger }: ExportSettingsDialogPr
                     </DialogTitle>
                     <p className="text-xs text-slate-500">
                         Gilt mandantenweit für den Excel-Export aus Wochenplan und
-                        Dienstbesetzung. Die Druckvorlage folgt der persönlichen
-                        Einstellung „Ansicht anpassen".
+                        Dienstbesetzung. PDF-Export und Druckvorlage folgen der
+                        persönlichen Einstellung „Ansicht anpassen".
                     </p>
                 </DialogHeader>
 

@@ -1,4 +1,4 @@
-import { Download, Loader2, Printer, Settings2 } from 'lucide-react';
+import { Download, FileText, Loader2, Printer, Settings2 } from 'lucide-react';
 
 import { Button } from '@/components/ui/button';
 import {
@@ -14,6 +14,8 @@ import ExportSettingsDialog from './ExportSettingsDialog';
 interface ExportPrintMenuProps {
     /** Runs the Excel export; the menu shows a spinner while it is pending. */
     onExportExcel: () => void | Promise<void>;
+    /** Runs the PDF export (drawn from the data, not a screenshot). */
+    onExportPdf: () => void | Promise<void>;
     /** Runs the print action (usually window.print()). */
     onPrint: () => void;
     isExporting?: boolean;
@@ -31,6 +33,7 @@ interface ExportPrintMenuProps {
  */
 export default function ExportPrintMenu({
     onExportExcel,
+    onExportPdf,
     onPrint,
     isExporting = false,
     testIdPrefix,
@@ -60,6 +63,13 @@ export default function ExportPrintMenu({
                 >
                     <Download className="w-4 h-4 mr-2 text-slate-500" />
                     Nach Excel exportieren
+                </DropdownMenuItem>
+                <DropdownMenuItem
+                    onClick={() => { void onExportPdf(); }}
+                    data-testid={`${testIdPrefix}-export-pdf`}
+                >
+                    <FileText className="w-4 h-4 mr-2 text-slate-500" />
+                    Als PDF exportieren
                 </DropdownMenuItem>
                 <DropdownMenuItem
                     onClick={onPrint}

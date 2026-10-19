@@ -1328,6 +1328,21 @@ class APIClient {
     });
   }
 
+  /**
+   * Report a client-rendered export (PDF) so it appears in the data-export
+   * audit trail. Failures must never block the download — callers use
+   * `.catch(() => null)`.
+   */
+  async logPlanExport(
+    exportType: 'schedule_pdf' | 'service_staffing_pdf',
+    scope: Record<string, unknown> = {},
+  ): Promise<unknown> {
+    return this.request('/api/schedule/export-log', {
+      method: 'POST',
+      body: JSON.stringify({ exportType, format: 'pdf', scope }),
+    });
+  }
+
   // ==================== Holidays ====================
 
   async getHolidays(year: number, state = 'NW'): Promise<unknown> {

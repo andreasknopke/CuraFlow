@@ -46,6 +46,8 @@ import AutoFillSettingsDialog from './AutoFillSettingsDialog';
 import ExportPrintMenu from './ExportPrintMenu';
 import { orderSections, isStickySectionAt } from '@/utils/sectionOrder';
 import { downloadExcelFile } from '@/utils/excelDownload';
+import { resolveScheduleTimeLabel } from '@/utils/scheduleTimeDisplay';
+import { savePlanPdf, type PlanPdfModel } from './planPdf';
 import { getScheduleExportSettingsFromSettings } from './exportSettings';
 import ColorSettingsDialog, { DEFAULT_COLORS } from '@/components/settings/ColorSettingsDialog';
 import FreeTextCell from './FreeTextCell';
@@ -105,6 +107,8 @@ import {
   LateAvailabilityBadge,
   TimeslotSummaryHint,
   getInitialNameMode,
+  getDoctorNameLabel,
+  getShiftTimeRangeLabel,
 } from './scheduleBoardHelpers';
 import type { ScheduleViewMode, SectionTab } from './scheduleBoardHelpers';
 import { useScheduleMutations } from './useScheduleMutations';
@@ -1814,6 +1818,107 @@ export default function ScheduleBoard() {
     const start = startOfWeek(currentDate, { weekStartsOn: 1 });
     return Array.from({ length: 7 }).map((_: any, i: any) => addDays(start, i));
   }, [currentDate, viewMode]);
+
+  /**
+   * Text einer Plan-Zelle für den PDF-Export: Name plus — je nach
+   * Anzeige-Einstellung — Uhrzeit oder Zeitfenster, ein Eintrag pro Zeile.
+   */
+  const buildPdfCellText = (row: any, dateStr: string, rowWorkplace: any): string => {
+    if (row.name === 'Sonstiges') {
+      const note = (scheduleNotes as any[]).find(
+        (entry) => String(entry.date).substring(0, 10) === dateStr && entry.position === 'Sonstiges',
+      );
+      return note?.content || '';
+    }
+
+    const shifts = getShiftsForScheduleCell({
+      shiftLookup: currentWeekShiftLookup,
+      dateStr,
+      rowName: row.name,
+      timeslotId: row.timeslotId,
+      allTimeslotIds: row.allTimeslotIds || null,
+      singleTimeslotId: row.singleTimeslotId || null,
+      timeslotsEnabled: Boolean(rowWorkplace?.timeslots_enabled),
+    }) as any[];
+
+    return shifts.map((shift) => {
+      const doctor = doctorById.get(shift.doctor_id);
+      if (!doctor) return '';
+      const name = getDoctorNameLabel(doctor, effectiveNameMode);
+      const timeRange = getShiftTimeRangeLabel(
+        shift,
+        doctor,
+        rowWorkplace,
+        workplaceTimeslots as any,
+        workTimeModelMap as any,
+        centralEmployeesById as any,
+      );
+      const slot = shift.timeslot_id
+        ? (workplaceTimeslots as any[]).find((entry) => entry.id === shift.timeslot_id)
+        : null;
+      const slotLabel = slot
+        ? (slot.label || formatTimeslotTimeRange(slot.start_time, slot.end_time))
+        : null;
+      const detail = resolveScheduleTimeLabel(timeDisplayMode, timeRange, slotLabel);
+      return detail ? `${name} (${detail})` : name;
+    }).filter(Boolean).join('\n');
+  };
+
+  const buildSchedulePdfModel = (): PlanPdfModel => {
+    const pdfSections = sections.map((section: any) => {
+      const customStyle = getSectionStyle(section.title);
+      const rows = (section.rows as any[])
+        .map((row) => (typeof row === 'string' ? { name: row, displayName: row, timeslotId: null } : row))
+        .filter((row) => !hiddenRows.includes(row.name))
+        .map((row) => {
+          const rowWorkplace = workplaceByName.get(row.name) as any;
+          return {
+            label: getExpandedTimeslotRowLabel(row, row.displayName || row.name),
+            cells: weekDays.map((day) => buildPdfCellText(row, format(day, 'yyyy-MM-dd'), rowWorkplace)),
+          };
+        });
+
+      return {
+        title: getSectionName(section.title),
+        rows,
+        headerColor: customStyle?.header?.backgroundColor ?? null,
+        textColor: customStyle?.header?.color ?? null,
+      };
+    }).filter((section: any) => section.rows.length > 0);
+
+    const first = weekDays[0];
+    const last = weekDays[weekDays.length - 1];
+    return {
+      title: 'Wochenplan',
+      subtitle: first && last
+        ? `${format(first, 'dd.MM.yyyy', { locale: de })} – ${format(last, 'dd.MM.yyyy', { locale: de })}`
+        : null,
+      labelHeader: 'Position / Datum',
+      columns: weekDays.map((day) => format(day, 'EEE dd.MM.', { locale: de })),
+      sections: pdfSections,
+    };
+  };
+
+  const handleExportPdf = (): void => {
+    const first = weekDays[0];
+    const last = weekDays[weekDays.length - 1];
+    const range = first && last
+      ? `${format(first, 'yyyy-MM-dd')}_bis_${format(last, 'yyyy-MM-dd')}`
+      : format(currentDate, 'yyyy-MM-dd');
+
+    savePlanPdf(buildSchedulePdfModel(), {
+      fileName: `Wochenplan_${range}.pdf`,
+      orientation: 'landscape',
+      format: weekDays.length > 7 ? 'a3' : 'a4',
+    });
+
+    // Art. 15: der Export ist Teil des Rechenschaftsberichts. Ein Fehler beim
+    // Protokollieren darf den Download nicht verhindern.
+    void (api.logPlanExport('schedule_pdf', {
+      from: first ? format(first, 'yyyy-MM-dd') : null,
+      to: last ? format(last, 'yyyy-MM-dd') : null,
+    }) as Promise<unknown>).catch(() => null);
+  };
 
     const rowLabelWidth = isMonthView ? 160 : 200;
     const matrixGridStyle = useMemo(() => ({
@@ -3613,6 +3718,7 @@ export default function ScheduleBoard() {
              </Button>
               <ExportPrintMenu
                   onExportExcel={handleExportExcel}
+                  onExportPdf={handleExportPdf}
                   onPrint={handlePrint}
                   isExporting={isExporting}
                   testIdPrefix="schedule"

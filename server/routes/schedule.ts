@@ -120,6 +120,40 @@ const formatDateHeader = (date: Date): string => {
   return `${day}.${month}.${year} (${dayName})`;
 };
 
+// ===== LOG A CLIENT-RENDERED EXPORT (PDF) =====
+// The PDF is drawn in the browser, so the server never sees the file. The
+// export itself is still person-related planning data, which makes it part of
+// the accountability record (Art. 15) — the client reports it here so the
+// audit trail stays complete next to the Excel export.
+router.post('/export-log', async (req: Request, res: Response, next: NextFunction): Promise<void> => {
+  try {
+    const extReq = req as ExtendedRequest;
+    const dbPool = extReq.db || db;
+    const body = req.body as Record<string, unknown>;
+    const exportType = typeof body.exportType === 'string' ? body.exportType : 'schedule_pdf';
+    const format = typeof body.format === 'string' ? body.format : 'pdf';
+    const scope = (body.scope && typeof body.scope === 'object') ? body.scope as Record<string, unknown> : null;
+
+    // Only the two client-rendered plan exports are accepted, so the endpoint
+    // cannot be used to write arbitrary audit entries.
+    const allowedTypes = ['schedule_pdf', 'service_staffing_pdf'];
+    if (!allowedTypes.includes(exportType)) {
+      res.status(400).json({ error: 'Unbekannter Exporttyp' });
+      return;
+    }
+
+    await logDataExport(dbPool, {
+      actorId: extReq.user?.sub as string,
+      exportType,
+      format,
+      scope,
+    });
+    res.json({ success: true });
+  } catch (error) {
+    next(error);
+  }
+});
+
 // ===== EXPORT SCHEDULE TO EXCEL =====
 router.post('/export', async (req: Request, res: Response, next: NextFunction): Promise<void> => {
   try {

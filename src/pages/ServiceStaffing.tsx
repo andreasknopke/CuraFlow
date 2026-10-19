@@ -52,6 +52,7 @@ import TimeslotSelectionDialog from '@/components/schedule/TimeslotSelectionDial
 import { buildPoolTimeslotOptions } from '@/components/schedule/poolTimeslotOptions';
 import { applyTimeslotSelectionToCreateData } from '@/components/schedule/scheduleBoardHelpers';
 import ExportPrintMenu from '@/components/schedule/ExportPrintMenu';
+import { savePlanPdf } from '@/components/schedule/planPdf';
 import { getScheduleExportSettingsFromSettings } from '@/components/schedule/exportSettings';
 import { downloadExcelFile } from '@/utils/excelDownload';
 
@@ -860,6 +861,47 @@ export default function ServiceStaffingPage() {
         }
     };
 
+    // PDF-Export: zeichnet die Monatsmatrix aus den Daten (kein Screenshot).
+    // Ein voller Monat braucht Querformat A3, sonst werden die Tagesspalten
+    // unlesbar schmal.
+    const handleExportPdf = () => {
+        const pdfRows = days.map((day) => {
+            const dateStr = format(day, 'yyyy-MM-dd');
+            const cells = allServiceTypes.map((type) => {
+                if (type.isCrossTenant) {
+                    const wp = type.crossTenantWorkplace;
+                    const shifts = crossTenantShiftsByCell.get(`${wp.id}|${dateStr}`) || [];
+                    return shifts.map((shift) => shift.employee_name).filter(Boolean).join('\n');
+                }
+                const cellShifts = allShifts.filter((s) => s.date === dateStr && s.position === type.id);
+                return cellShifts.map((shift) => {
+                    const doc = doctors.find((entry) => entry.id === shift.doctor_id);
+                    const name = doc ? doctorDisplayName(doc) : shift.doctor_id;
+                    const detail = shiftDetailLabel(shift);
+                    return detail ? `${name} (${detail})` : name;
+                }).join('\n');
+            });
+            return { label: format(day, 'dd.MM. (EE)', { locale: de }), cells };
+        });
+
+        savePlanPdf({
+            title: servicesPageTitle,
+            subtitle: format(currentDate, 'MMMM yyyy', { locale: de }),
+            labelHeader: 'Datum',
+            columns: allServiceTypes.map((type) => type.label),
+            sections: [{ title: servicesCaption, rows: pdfRows }],
+        }, {
+            fileName: `Dienstbesetzung_${format(monthStart, 'yyyy-MM')}.pdf`,
+            orientation: 'landscape',
+            format: 'a3',
+        });
+
+        void (api.logPlanExport('service_staffing_pdf', {
+            from: format(monthStart, 'yyyy-MM-dd'),
+            to: format(monthEnd, 'yyyy-MM-dd'),
+        }) as Promise<unknown>).catch(() => null);
+    };
+
     return (
         <div className="flex min-h-0 w-full max-w-none flex-col p-2 sm:p-4 lg:px-2 print:p-0 print:max-w-none" data-testid="servicestaffing-page">
             {/* Header - Hidden on Print */}
@@ -881,6 +923,7 @@ export default function ServiceStaffingPage() {
                     <div className="flex flex-wrap items-center gap-2">
                         <ExportPrintMenu
                             onExportExcel={handleExportExcel}
+                            onExportPdf={handleExportPdf}
                             onPrint={handlePrint}
                             isExporting={isExporting}
                             testIdPrefix="service-staffing"
