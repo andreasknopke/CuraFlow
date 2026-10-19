@@ -25,7 +25,7 @@ import {
   resolveScheduleExportNameLayout,
   resolveScheduleExportIncludeDemoTimes,
 } from '../utils/scheduleNameLabels.js';
-import { buildScheduleSections, parseWorkplaceCategories, calculateScheduleRowHeight, EXPORT_DAY_COLUMN_WIDTH, normalizeScheduleRowPosition, DEMO_CONSULT_CATEGORY } from '../utils/scheduleExportSections.js';
+import { buildScheduleSections, filterSectionsByPositions, parseWorkplaceCategories, calculateScheduleRowHeight, EXPORT_DAY_COLUMN_WIDTH, normalizeScheduleRowPosition, DEMO_CONSULT_CATEGORY } from '../utils/scheduleExportSections.js';
 import { logDataExport } from '../utils/auditEvents.js';
 
 const router = express.Router();
@@ -124,7 +124,7 @@ const formatDateHeader = (date: Date): string => {
 router.post('/export', async (req: Request, res: Response, next: NextFunction): Promise<void> => {
   try {
     const body = req.body as Record<string, unknown>;
-    const { startDate, endDate, hiddenRows = [], nameMode } = body;
+    const { startDate, endDate, hiddenRows = [], nameMode, positions } = body;
 
     if (!startDate || !endDate) {
       res.status(400).json({ error: 'Missing required parameters: startDate and endDate' });
@@ -308,6 +308,11 @@ router.post('/export', async (req: Request, res: Response, next: NextFunction): 
       curr = addDays(curr, 1);
     }
 
+    // The Dienstbesetzung shows a subset of positions (the Dienste columns).
+    // An explicit list keeps the exported file in sync with what that page
+    // displays instead of dumping every section of the week plan.
+    const exportSections = filterSectionsByPositions(sections, Array.isArray(positions) ? positions as string[] : null);
+
     // Create Workbook
     const workbook = new ExcelJS.Workbook();
     const sheet = workbook.addWorksheet('Wochenplan');
@@ -377,7 +382,7 @@ router.post('/export', async (req: Request, res: Response, next: NextFunction): 
     };
 
     // Add Rows for each section
-    sections.forEach(section => {
+    exportSections.forEach(section => {
       if (section.rows.length === 0) return;
 
       // Section Header Row

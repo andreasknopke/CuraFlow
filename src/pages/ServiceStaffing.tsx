@@ -6,7 +6,7 @@ import { api, db } from "@/api/client";
 import { useAuth } from '@/components/AuthProvider';
 import { format, startOfMonth, endOfMonth, eachDayOfInterval, addMonths, subMonths, isWeekend } from 'date-fns';
 import { de } from 'date-fns/locale';
-import { ChevronLeft, ChevronRight, Printer, Send, Globe2, Plus, Eye } from 'lucide-react';
+import { ChevronLeft, ChevronRight, Send, Globe2, Plus, Eye } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import {
     DropdownMenu,
@@ -51,6 +51,9 @@ import PoolShiftEditDialog from '@/components/schedule/PoolShiftEditDialog';
 import TimeslotSelectionDialog from '@/components/schedule/TimeslotSelectionDialog';
 import { buildPoolTimeslotOptions } from '@/components/schedule/poolTimeslotOptions';
 import { applyTimeslotSelectionToCreateData } from '@/components/schedule/scheduleBoardHelpers';
+import ExportPrintMenu from '@/components/schedule/ExportPrintMenu';
+import { getScheduleExportSettingsFromSettings } from '@/components/schedule/exportSettings';
+import { downloadExcelFile } from '@/utils/excelDownload';
 
 import WorkplaceConfigDialog from '@/components/settings/WorkplaceConfigDialog';
 import { useSectionConfig } from '@/components/settings/SectionConfigDialog';
@@ -80,6 +83,7 @@ export default function ServiceStaffingPage() {
         options: [],
         onResolved: null,
     });
+    const [isExporting, setIsExporting] = useState(false);
 
     const { data: doctors = [] } = useQuery({
         queryKey: ['doctors'],
@@ -830,6 +834,32 @@ export default function ServiceStaffingPage() {
         window.print();
     };
 
+    // Excel-Export für die angezeigten Dienst-Spalten (derselbe Endpunkt wie im
+    // Wochenplan, eingeschränkt auf diese Positionen).
+    const handleExportExcel = async () => {
+        setIsExporting(true);
+        try {
+            const exportSettings = getScheduleExportSettingsFromSettings(systemSettings);
+            const data = await api.exportScheduleToExcel(
+                format(monthStart, 'yyyy-MM-dd'),
+                format(monthEnd, 'yyyy-MM-dd'),
+                [],
+                exportSettings.nameMode,
+                serviceTypes.map((type) => type.id),
+            ) as { file?: string } | null;
+
+            downloadExcelFile(
+                String(data?.file ?? ''),
+                `Dienstbesetzung_${format(monthStart, 'yyyy-MM')}.xlsx`,
+            );
+        } catch (error) {
+            console.error('Export Error:', error);
+            toast.error('Export fehlgeschlagen: ' + (error instanceof Error ? error.message : 'Unbekannter Fehler'));
+        } finally {
+            setIsExporting(false);
+        }
+    };
+
     return (
         <div className="flex min-h-0 w-full max-w-none flex-col p-2 sm:p-4 lg:px-2 print:p-0 print:max-w-none" data-testid="servicestaffing-page">
             {/* Header - Hidden on Print */}
@@ -894,10 +924,12 @@ export default function ServiceStaffingPage() {
                                 </DropdownMenuSub>
                             </DropdownMenuContent>
                         </DropdownMenu>
-                        <Button onClick={handlePrint} variant="outline" className="gap-2 flex-1 sm:flex-none" size="sm">
-                            <Printer className="w-4 h-4" />
-                            <span className="hidden sm:inline">Drucken</span>
-                        </Button>
+                        <ExportPrintMenu
+                            onExportExcel={handleExportExcel}
+                            onPrint={handlePrint}
+                            isExporting={isExporting}
+                            testIdPrefix="service-staffing"
+                        />
                         {!isReadOnly && (
                             <>
                                 <WorkplaceConfigDialog defaultTab="Dienste" />

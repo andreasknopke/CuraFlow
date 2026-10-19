@@ -1320,10 +1320,11 @@ class APIClient {
     endDate: string,
     hiddenRows: string[] = [],
     nameMode?: string,
+    positions?: string[],
   ): Promise<unknown> {
     return this.request('/api/schedule/export', {
       method: 'POST',
-      body: JSON.stringify({ startDate, endDate, hiddenRows, nameMode }),
+      body: JSON.stringify({ startDate, endDate, hiddenRows, nameMode, positions }),
     });
   }
 

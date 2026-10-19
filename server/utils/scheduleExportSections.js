@@ -176,3 +176,26 @@ export const buildScheduleSections = ({ workplaces = [], customCategoryNames = [
 
   return sections;
 };
+
+/**
+ * Restrict built sections to an explicit list of positions.
+ *
+ * The Dienstbesetzung shows only its own Dienst columns; passing that list
+ * keeps the exported workbook in sync with the page instead of exporting every
+ * section of the week plan. Sections left without rows are dropped.
+ *
+ * @param {Array<{ title: string; rows: string[] }>} [sections]
+ * @param {string[] | null} [positions] `null`/omitted keeps all sections.
+ * @returns {Array<{ title: string; rows: string[] }>}
+ */
+export const filterSectionsByPositions = (sections = [], positions = null) => {
+  if (!Array.isArray(positions)) return sections;
+
+  const allowed = new Set(positions.map((entry) => String(entry)));
+  return sections
+    .map((section) => ({
+      ...section,
+      rows: section.rows.filter((rowName) => allowed.has(String(rowName))),
+    }))
+    .filter((section) => section.rows.length > 0);
+};

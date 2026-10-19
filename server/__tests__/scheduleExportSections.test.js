@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import {
   buildScheduleSections,
+  filterSectionsByPositions,
   parseWorkplaceCategories,
   calculateScheduleRowHeight,
   estimateCellLineCount,
@@ -204,5 +205,35 @@ describe('buildScheduleSections', () => {
     expect(BUILT_IN_CATEGORIES).toEqual(['Dienste', 'Rotationen', 'Demonstrationen & Konsile']);
     expect(DEMO_CONSULT_CATEGORY).toBe('Demonstrationen & Konsile');
     expect(BUILT_IN_CATEGORIES).toContain(DEMO_CONSULT_CATEGORY);
+  });
+});
+
+describe('filterSectionsByPositions', () => {
+  const sections = [
+    { title: 'Abwesenheiten', rows: ['Frei', 'Urlaub'] },
+    { title: 'Dienste', rows: ['Früh', 'Spät'] },
+    { title: 'Sonstiges', rows: ['Sonstiges'] },
+  ];
+
+  it('keeps every section when no filter is given', () => {
+    expect(filterSectionsByPositions(sections, null)).toBe(sections);
+    expect(filterSectionsByPositions(sections, undefined)).toBe(sections);
+  });
+
+  it('drops positions that are not part of the Dienstbesetzung', () => {
+    expect(filterSectionsByPositions(sections, ['Früh', 'Sonstiges'])).toEqual([
+      { title: 'Dienste', rows: ['Früh'] },
+      { title: 'Sonstiges', rows: ['Sonstiges'] },
+    ]);
+  });
+
+  it('drops sections left without rows', () => {
+    expect(filterSectionsByPositions(sections, ['Spät'])).toEqual([
+      { title: 'Dienste', rows: ['Spät'] },
+    ]);
+  });
+
+  it('returns an empty list when no position matches', () => {
+    expect(filterSectionsByPositions(sections, ['Gibt es nicht'])).toEqual([]);
   });
 });

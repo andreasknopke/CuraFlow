@@ -33,8 +33,11 @@ interface ExportSettingsDialogProps {
 }
 
 /**
- * Tenant-wide settings for the schedule Excel export, configured directly in
- * the scheduler toolbar (not hidden in the admin area).
+ * Tenant-wide settings for the schedule Microsoft Excel export, configured
+ * directly in the plan toolbar (not hidden in the admin area).
+ *
+ * The print template follows the per-user 'Ansicht anpassen' settings, so only
+ * the Excel output is configured here.
  */
 export default function ExportSettingsDialog({ trigger }: ExportSettingsDialogProps) {
     const queryClient = useQueryClient();
@@ -70,6 +73,11 @@ export default function ExportSettingsDialog({ trigger }: ExportSettingsDialogPr
                         <FileSpreadsheet className="w-5 h-5 text-indigo-600" />
                         Excel-Export Einstellungen
                     </DialogTitle>
+                    <p className="text-xs text-slate-500">
+                        Gilt mandantenweit für den Excel-Export aus Wochenplan und
+                        Dienstbesetzung. Die Druckvorlage folgt der persönlichen
+                        Einstellung „Ansicht anpassen".
+                    </p>
                 </DialogHeader>
 
                 <div className="space-y-5 py-2">

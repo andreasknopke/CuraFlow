@@ -5,7 +5,7 @@ import { DragDropContext, Droppable, Draggable } from '@hello-pangea/dnd';
 import type { DragStart, BeforeCapture } from '@hello-pangea/dnd';
 import { format, addDays, subDays, startOfWeek, isSameDay, startOfMonth, endOfMonth, addMonths, eachDayOfInterval, isValid } from 'date-fns';
 import { de } from 'date-fns/locale';
-import { ChevronLeft, ChevronRight, ChevronDown, Wand2, Loader2, Trash2, Eye, EyeOff, Layout, Calendar, LayoutList, StickyNote, AlertTriangle, Download, FileSpreadsheet, Undo, ExternalLink, X, Lock, Unlock, Settings2, Globe2, Filter, Check, ChevronsUpDown, ShieldCheck } from 'lucide-react';
+import { ChevronLeft, ChevronRight, ChevronDown, Wand2, Loader2, Trash2, Eye, EyeOff, Layout, Calendar, LayoutList, StickyNote, AlertTriangle, Undo, ExternalLink, X, Lock, Unlock, Settings2, Globe2, Filter, Check, ChevronsUpDown, ShieldCheck } from 'lucide-react';
 import { toast } from "sonner";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { Command, CommandEmpty, CommandInput, CommandItem, CommandList } from "@/components/ui/command";
@@ -43,7 +43,8 @@ import WorkplaceConfigDialog from '@/components/settings/WorkplaceConfigDialog';
 import { generateSuggestions } from './autoFillEngine';
 import { classifyServicePositions, computeServiceHistory, computeFourWeekWindow } from './serviceFairness';
 import AutoFillSettingsDialog from './AutoFillSettingsDialog';
-import ExportSettingsDialog from './ExportSettingsDialog';
+import ExportPrintMenu from './ExportPrintMenu';
+import { downloadExcelFile } from '@/utils/excelDownload';
 import { getScheduleExportSettingsFromSettings } from './exportSettings';
 import ColorSettingsDialog, { DEFAULT_COLORS } from '@/components/settings/ColorSettingsDialog';
 import FreeTextCell from './FreeTextCell';
@@ -1778,6 +1779,10 @@ export default function ScheduleBoard() {
   const [isExporting, setIsExporting] = useState(false);
   const [isConflictSheetOpen, setIsConflictSheetOpen] = useState(false);
 
+  const handlePrint = (): void => {
+      window.print();
+  };
+
   const handleExportExcel = async (): Promise<void> => {
       setIsExporting(true);
       try {
@@ -1796,24 +1801,11 @@ export default function ScheduleBoard() {
               hiddenRows,
               exportSettings.nameMode
           ) as any;
-          
-          // Decode base64
-          const byteCharacters = atob(data.file);
-          const byteNumbers = new Array(byteCharacters.length);
-          for (let i = 0; i < byteCharacters.length; i++) {
-              byteNumbers[i] = byteCharacters.charCodeAt(i);
-          }
-          const byteArray = new Uint8Array(byteNumbers);
-          
-          const blob = new Blob([byteArray], { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' });
-          const url = window.URL.createObjectURL(blob);
-          const a = document.createElement('a');
-          a.href = url;
-          a.download = `Wochenplan_${format(startDate, 'yyyy-MM-dd')}_bis_${format(endDate, 'yyyy-MM-dd')}.xlsx`;
-          document.body.appendChild(a);
-          a.click();
-          window.URL.revokeObjectURL(url);
-          a.remove();
+
+          downloadExcelFile(
+              String((data as { file?: string })?.file ?? ''),
+              `Wochenplan_${format(startDate, 'yyyy-MM-dd')}_bis_${format(endDate, 'yyyy-MM-dd')}.xlsx`,
+          );
       } catch (error) {
           console.error("Export Error:", error);
           alert("Export fehlgeschlagen: " + (error instanceof Error ? error.message : "Unbekannter Fehler"));
@@ -3093,7 +3085,7 @@ export default function ScheduleBoard() {
       if (!canUseSplitView || !isSplitViewEnabled || splitSections.length === 0) return null;
 
       return (
-          <div className="w-full lg:flex-1 bg-white rounded-lg shadow-sm border border-slate-200 max-h-[calc(100vh-180px)] z-0 overflow-x-auto overflow-y-auto">
+          <div className="w-full lg:flex-1 bg-white rounded-lg shadow-sm border border-slate-200 max-h-[calc(100vh-180px)] z-0 overflow-x-auto overflow-y-auto print:max-h-none print:overflow-visible">
               <div className="min-w-[800px]">
                   <div className={`grid ${viewMode === 'day' ? 'grid-cols-[200px_1fr]' : 'grid-cols-[200px_repeat(7,1fr)]'} border-b border-slate-200 bg-slate-50 sticky top-0 z-30 shadow-sm`}>
                       <div className="p-3 font-semibold text-slate-700 border-r border-slate-200 flex items-center bg-slate-50">
@@ -3449,7 +3441,7 @@ export default function ScheduleBoard() {
 
             {!isEmbeddedSchedule && (
             <div
-                className="flex flex-wrap gap-2 items-center bg-white p-2 sm:p-4 rounded-lg shadow-sm border border-slate-200"
+                className="flex flex-wrap gap-2 items-center bg-white p-2 sm:p-4 rounded-lg shadow-sm border border-slate-200 print:hidden"
                 data-testid="schedule-toolbar"
             >
         <div className="flex flex-wrap items-center gap-2">
@@ -3631,41 +3623,12 @@ export default function ScheduleBoard() {
                     </Badge>
                 )}
              </Button>
-              <DropdownMenu>
-                  <DropdownMenuTrigger asChild>
-                      <Button
-                          variant="outline"
-                          size="sm"
-                          disabled={isExporting}
-                          title="Export nach Excel"
-                          className="h-9"
-                          data-testid="schedule-export"
-                      >
-                          {isExporting ? <Loader2 className="w-4 h-4 animate-spin" /> : <Download className="w-4 h-4" />}
-                          <span className="hidden sm:inline ml-1">Export</span>
-                      </Button>
-                  </DropdownMenuTrigger>
-                  <DropdownMenuContent align="end" className="w-56">
-                      <DropdownMenuLabel>Excel-Export</DropdownMenuLabel>
-                      <DropdownMenuSeparator />
-                      <DropdownMenuItem
-                          onClick={() => { void handleExportExcel(); }}
-                          data-testid="schedule-export-excel"
-                      >
-                          <FileSpreadsheet className="w-4 h-4 mr-2 text-slate-500" />
-                          Nach Excel exportieren
-                      </DropdownMenuItem>
-                      <DropdownMenuSeparator />
-                      <ExportSettingsDialog
-                          trigger={
-                              <DropdownMenuItem onSelect={(e) => { e.preventDefault(); }} data-testid="schedule-export-settings">
-                                  <Settings2 className="w-4 h-4 mr-2 text-slate-500" />
-                                  Einstellungen
-                              </DropdownMenuItem>
-                          }
-                      />
-                  </DropdownMenuContent>
-              </DropdownMenu>
+              <ExportPrintMenu
+                  onExportExcel={handleExportExcel}
+                  onPrint={handlePrint}
+                  isExporting={isExporting}
+                  testIdPrefix="schedule"
+              />
               {currentWeekShifts.length > 0 && !isReadOnly && (
                   <Button 
                      variant="ghost" 
@@ -3893,7 +3856,7 @@ export default function ScheduleBoard() {
 
                   {/* Sidebar */}
                 {showSidebar && !isEmbeddedSchedule && (
-                <div className={`w-full lg:w-64 flex-shrink-0 bg-white p-4 rounded-lg shadow-sm border border-slate-200 lg:sticky lg:top-4 max-h-[calc(100vh-200px)] flex flex-col gap-3 z-50 ${draggingDoctorId ? 'overflow-hidden' : 'overflow-y-auto'}`}>
+                <div className={`w-full lg:w-64 flex-shrink-0 bg-white p-4 rounded-lg shadow-sm border border-slate-200 lg:sticky lg:top-4 max-h-[calc(100vh-200px)] flex flex-col gap-3 z-50 print:hidden ${draggingDoctorId ? 'overflow-hidden' : 'overflow-y-auto'}`}>
                 <Popover open={scheduleFilterOpen} onOpenChange={setScheduleFilterOpen}>
                     <PopoverTrigger asChild>
                         <Button
@@ -4078,7 +4041,7 @@ export default function ScheduleBoard() {
                             )}
 
                             {/* Matrix */}
-                            <div className={`w-full lg:flex-1 bg-white rounded-lg shadow-sm border border-slate-200 ${isEmbeddedSchedule ? 'max-h-[calc(100vh-120px)]' : 'max-h-[calc(100vh-180px)]'} z-0 overflow-x-auto overflow-y-auto`}>
+                            <div className={`w-full lg:flex-1 bg-white rounded-lg shadow-sm border border-slate-200 ${isEmbeddedSchedule ? 'max-h-[calc(100vh-120px)]' : 'max-h-[calc(100vh-180px)]'} z-0 overflow-x-auto overflow-y-auto print:max-h-none print:overflow-visible`}>
                                                         <div style={{ minWidth: `${matrixMinWidth}px` }}>
                                                             <div className="grid border-b border-slate-200 bg-slate-50 sticky top-0 z-30 shadow-sm" style={matrixGridStyle}>
                 <div className="p-3 font-semibold text-slate-700 border-r border-slate-200 flex items-center bg-slate-50">
