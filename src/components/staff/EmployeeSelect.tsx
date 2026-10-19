@@ -1,5 +1,5 @@
 import React from 'react';
-import { ArrowDownAZ, ArrowUpAZ, Check, ChevronsUpDown } from 'lucide-react';
+import { ArrowDownAZ, ArrowUpAZ, Check, ChevronsUpDown, Plus } from 'lucide-react';
 
 import { Button } from '@/components/ui/button';
 import {
@@ -45,6 +45,14 @@ interface EmployeeSelectProps {
   multiple?: boolean;
   selectedValues?: string[];
   onToggleValue?: (value: string) => void;
+  /**
+   * Renders the trigger as a small icon-only button instead of a full-width
+   * field. Used in multi-occupancy cells once a name chip is already shown, so
+   * adding another person does not take a second row.
+   */
+  compact?: boolean;
+  /** Icon for the compact trigger. Defaults to a plus sign. */
+  triggerIcon?: React.ReactNode;
 }
 
 const normalizeText = (value: string): string =>
@@ -74,6 +82,8 @@ export default function EmployeeSelect({
   multiple = false,
   selectedValues = [],
   onToggleValue,
+  compact = false,
+  triggerIcon,
 }: EmployeeSelectProps) {
   const [open, setOpen] = React.useState(false);
   const [search, setSearch] = React.useState('');
@@ -120,13 +130,24 @@ export default function EmployeeSelect({
           aria-expanded={open}
           aria-label={selectedOption ? selectedOption.triggerLabel || selectedOption.label : placeholder}
           data-testid={triggerTestId}
-          className={cn('w-full justify-between font-normal', triggerClassName)}
+          className={cn(
+            compact
+              ? 'h-6 w-6 shrink-0 justify-center p-0'
+              : 'w-full justify-between font-normal',
+            triggerClassName
+          )}
           disabled={disabled}
         >
-          <span className="truncate text-left">
-            {selectedOption ? selectedOption.triggerLabel || selectedOption.label : placeholder}
-          </span>
-          <ChevronsUpDown className="ml-2 h-4 w-4 shrink-0 opacity-50" />
+          {compact ? (
+            triggerIcon ?? <Plus className="h-3.5 w-3.5" />
+          ) : (
+            <>
+              <span className="truncate text-left">
+                {selectedOption ? selectedOption.triggerLabel || selectedOption.label : placeholder}
+              </span>
+              <ChevronsUpDown className="ml-2 h-4 w-4 shrink-0 opacity-50" />
+            </>
+          )}
         </Button>
       </PopoverTrigger>
       <PopoverContent className={cn('w-[320px] p-0', contentClassName)} align={align}>

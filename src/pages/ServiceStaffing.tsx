@@ -948,102 +948,104 @@ export default function ServiceStaffingPage() {
                                         
                                         return (
                                             <td key={type.id} className="px-4 py-1" data-testid={`service-staffing-cell-${dateStr}-${type.id.replace(/\s+/g, '_')}`}>
-                                                <div className="print:hidden">
-                                                    {isMulti && (
-                                                        <div className="flex flex-wrap gap-1 mb-1">
-                                                            {cellShifts.map((shift) => {
-                                                                const doc = doctors.find(d => d.id === shift.doctor_id);
-                                                                return (
-                                                                    <span
-                                                                        key={shift.id}
-                                                                        className="inline-flex items-center gap-1 text-xs px-1.5 py-0.5 rounded border border-indigo-200 bg-indigo-50 text-indigo-900 max-w-full"
+                                                <div className="print:hidden flex flex-wrap items-center gap-1">
+                                                    {isMulti && cellShifts.map((shift) => {
+                                                        const doc = doctors.find(d => d.id === shift.doctor_id);
+                                                        return (
+                                                            <span
+                                                                key={shift.id}
+                                                                className="inline-flex items-center gap-1 text-xs px-1.5 py-0.5 rounded border border-indigo-200 bg-indigo-50 text-indigo-900 max-w-full"
+                                                            >
+                                                                <span className="truncate">{doc ? doc.name : shift.doctor_id}</span>
+                                                                {!isReadOnly && (
+                                                                    <button
+                                                                        type="button"
+                                                                        onClick={() => handleAssignment(day, type.id, 'DELETE', shift.id)}
+                                                                        className="text-indigo-400 hover:text-indigo-700"
+                                                                        title="Entfernen"
+                                                                        data-testid={`service-staffing-remove-${shift.id}`}
                                                                     >
-                                                                        <span className="truncate">{doc ? doc.name : shift.doctor_id}</span>
-                                                                        {!isReadOnly && (
-                                                                            <button
-                                                                                type="button"
-                                                                                onClick={() => handleAssignment(day, type.id, 'DELETE', shift.id)}
-                                                                                className="text-indigo-400 hover:text-indigo-700"
-                                                                                title="Entfernen"
-                                                                                data-testid={`service-staffing-remove-${shift.id}`}
-                                                                            >
-                                                                                ×
-                                                                            </button>
-                                                                        )}
-                                                                    </span>
-                                                                );
-                                                            })}
-                                                        </div>
-                                                    )}
-                                                    <EmployeeSelect
-                                                        disabled={isReadOnly}
-                                                        value={isMulti ? 'unassigned' : (assignedDoctorId || 'unassigned')}
-                                                        onValueChange={(val) => handleAssignment(day, type.id, val === 'unassigned' ? 'DELETE' : val)}
-                                                        multiple={isMulti}
-                                                        selectedValues={isMulti ? [...assignedIds] : undefined}
-                                                        onToggleValue={(val) => {
-                                                            if (val === 'unassigned') return;
-                                                            if (assignedIds.has(val)) {
-                                                                const entry = cellShifts.find(s => s.doctor_id === val);
-                                                                handleAssignment(day, type.id, 'DELETE', entry?.id ?? null);
-                                                            } else {
-                                                                handleAssignment(day, type.id, val);
-                                                            }
-                                                        }}
-                                                        placeholder={isMulti ? 'Person hinzufügen...' : '-'}
-                                                        searchPlaceholder="Mitarbeiter suchen..."
-                                                        emptyText="Keine passenden Mitarbeiter gefunden."
-                                                        triggerTestId={`service-staffing-select-${dateStr}-${type.id.replace(/\s+/g, '_')}`}
-                                                        optionTestIdPrefix="service-staffing-option-"
-                                                        triggerClassName={`h-8 w-full ${!isMulti && assignedDoctorId ? 'border-indigo-200 bg-indigo-50/50 text-indigo-900' : 'text-slate-400'}`}
-                                                        contentClassName="w-[380px]"
-                                                        options={[
-                                                            ...(isMulti ? [] : [{
-                                                                value: 'unassigned',
-                                                                label: '-',
-                                                                triggerLabel: '-',
-                                                                sortLabel: '',
-                                                                keywords: ['leer', 'nicht zugewiesen'],
-                                                            }]),
-                                                            ...availableDoctors.map((doc) => {
-                                                                const dateStr = format(day, 'yyyy-MM-dd');
-                                                                const wish = wishes.find((entry) => entry.doctor_id === doc.id && isWishOnDate(entry, dateStr) && entry.status !== 'rejected');
-                                                                let itemClassName = '';
-                                                                if (wish) {
-                                                                    if (wish.type === 'service') itemClassName = 'text-green-600 font-medium bg-green-50';
-                                                                    else if (wish.type === 'no_service') itemClassName = 'text-red-600 font-medium bg-red-50';
+                                                                        ×
+                                                                    </button>
+                                                                )}
+                                                            </span>
+                                                        );
+                                                    })}
+                                                    {/* Once a chip exists, the picker shrinks to a "+" so the cell stays one row high. */}
+                                                    {(!isMulti || !isReadOnly || cellShifts.length === 0) && (
+                                                        <EmployeeSelect
+                                                            disabled={isReadOnly}
+                                                            value={isMulti ? 'unassigned' : (assignedDoctorId || 'unassigned')}
+                                                            onValueChange={(val) => handleAssignment(day, type.id, val === 'unassigned' ? 'DELETE' : val)}
+                                                            multiple={isMulti}
+                                                            selectedValues={isMulti ? [...assignedIds] : undefined}
+                                                            onToggleValue={(val) => {
+                                                                if (val === 'unassigned') return;
+                                                                if (assignedIds.has(val)) {
+                                                                    const entry = cellShifts.find(s => s.doctor_id === val);
+                                                                    handleAssignment(day, type.id, 'DELETE', entry?.id ?? null);
+                                                                } else {
+                                                                    handleAssignment(day, type.id, val);
                                                                 }
+                                                            }}
+                                                            compact={isMulti && cellShifts.length > 0}
+                                                            placeholder={isMulti ? 'Person hinzufügen...' : '-'}
+                                                            searchPlaceholder="Mitarbeiter suchen..."
+                                                            emptyText="Keine passenden Mitarbeiter gefunden."
+                                                            triggerTestId={`service-staffing-select-${dateStr}-${type.id.replace(/\s+/g, '_')}`}
+                                                            optionTestIdPrefix="service-staffing-option-"
+                                                            triggerClassName={isMulti && cellShifts.length > 0
+                                                                ? 'border-dashed text-slate-400 hover:border-indigo-300 hover:text-indigo-600'
+                                                                : `h-8 w-full ${!isMulti && assignedDoctorId ? 'border-indigo-200 bg-indigo-50/50 text-indigo-900' : 'text-slate-400'}`}
+                                                            contentClassName="w-[380px]"
+                                                            options={[
+                                                                ...(isMulti ? [] : [{
+                                                                    value: 'unassigned',
+                                                                    label: '-',
+                                                                    triggerLabel: '-',
+                                                                    sortLabel: '',
+                                                                    keywords: ['leer', 'nicht zugewiesen'],
+                                                                }]),
+                                                                ...availableDoctors.map((doc) => {
+                                                                    const dateStr = format(day, 'yyyy-MM-dd');
+                                                                    const wish = wishes.find((entry) => entry.doctor_id === doc.id && isWishOnDate(entry, dateStr) && entry.status !== 'rejected');
+                                                                    let itemClassName = '';
+                                                                    if (wish) {
+                                                                        if (wish.type === 'service') itemClassName = 'text-green-600 font-medium bg-green-50';
+                                                                        else if (wish.type === 'no_service') itemClassName = 'text-red-600 font-medium bg-red-50';
+                                                                    }
 
-                                                                const docQualIds = getDoctorQualIds(doc.id);
-                                                                const missingPreferred = preferredQualIds.filter((qualificationId) => !docQualIds.includes(qualificationId));
-                                                                const hasPreferredWarning = missingPreferred.length > 0 && !assignedIds.has(doc.id);
-                                                                const missingPreferredNames = missingPreferred.map((qualificationId) => qualificationMap[qualificationId]?.name || '?').join(', ');
+                                                                    const docQualIds = getDoctorQualIds(doc.id);
+                                                                    const missingPreferred = preferredQualIds.filter((qualificationId) => !docQualIds.includes(qualificationId));
+                                                                    const hasPreferredWarning = missingPreferred.length > 0 && !assignedIds.has(doc.id);
+                                                                    const missingPreferredNames = missingPreferred.map((qualificationId) => qualificationMap[qualificationId]?.name || '?').join(', ');
 
-                                                                const hasDiscouragedQual = discouragedQualIds.some((qualificationId) => docQualIds.includes(qualificationId));
-                                                                const hasDiscouragedWarning = hasDiscouragedQual && !assignedIds.has(doc.id);
-                                                                const discouragedNames = discouragedQualIds
-                                                                    .filter((qualificationId) => docQualIds.includes(qualificationId))
-                                                                    .map((qualificationId) => qualificationMap[qualificationId]?.name || '?')
-                                                                    .join(', ');
+                                                                    const hasDiscouragedQual = discouragedQualIds.some((qualificationId) => docQualIds.includes(qualificationId));
+                                                                    const hasDiscouragedWarning = hasDiscouragedQual && !assignedIds.has(doc.id);
+                                                                    const discouragedNames = discouragedQualIds
+                                                                        .filter((qualificationId) => docQualIds.includes(qualificationId))
+                                                                        .map((qualificationId) => qualificationMap[qualificationId]?.name || '?')
+                                                                        .join(', ');
 
-                                                                const warningText = [
-                                                                    wish ? (wish.type === 'service' ? 'Dienstwunsch' : 'Kein-Dienst-Wunsch') : '',
-                                                                    hasPreferredWarning ? `Fehlt: ${missingPreferredNames}` : '',
-                                                                    hasDiscouragedWarning ? `Warnung: ${discouragedNames}` : '',
-                                                                ].filter(Boolean).join(' · ');
+                                                                    const warningText = [
+                                                                        wish ? (wish.type === 'service' ? 'Dienstwunsch' : 'Kein-Dienst-Wunsch') : '',
+                                                                        hasPreferredWarning ? `Fehlt: ${missingPreferredNames}` : '',
+                                                                        hasDiscouragedWarning ? `Warnung: ${discouragedNames}` : '',
+                                                                    ].filter(Boolean).join(' · ');
 
-                                                                return {
-                                                                    value: doc.id,
-                                                                    label: doc.name,
-                                                                    triggerLabel: doc.name,
-                                                                    description: warningText || undefined,
-                                                                    searchText: [doc.initials, doc.role, warningText].filter(Boolean).join(' '),
-                                                                    sortLabel: doc.name,
-                                                                    itemClassName: `${itemClassName} ${(hasPreferredWarning || hasDiscouragedWarning) ? 'text-amber-700' : ''}`.trim(),
-                                                                };
-                                                            }),
-                                                        ]}
-                                                    />
+                                                                    return {
+                                                                        value: doc.id,
+                                                                        label: doc.name,
+                                                                        triggerLabel: doc.name,
+                                                                        description: warningText || undefined,
+                                                                        searchText: [doc.initials, doc.role, warningText].filter(Boolean).join(' '),
+                                                                        sortLabel: doc.name,
+                                                                        itemClassName: `${itemClassName} ${(hasPreferredWarning || hasDiscouragedWarning) ? 'text-amber-700' : ''}`.trim(),
+                                                                    };
+                                                                }),
+                                                            ]}
+                                                        />
+                                                    )}
                                                 </div>
                                                 <div className="hidden print:block text-sm">
                                                     {isMulti ? (

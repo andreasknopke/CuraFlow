@@ -74,6 +74,33 @@ describe('EmployeeSelect', () => {
     expect(handleToggle).toHaveBeenCalledWith('2');
   });
 
+  it('renders a compact icon-only trigger that still opens the list', async () => {
+    const user = userEvent.setup();
+
+    renderWithProviders(
+      <EmployeeSelect
+        value=""
+        onValueChange={() => {}}
+        options={options}
+        placeholder="Person hinzufügen"
+        multiple
+        selectedValues={['1']}
+        onToggleValue={() => {}}
+        compact
+      />
+    );
+
+    const trigger = screen.getByRole('combobox', { name: /person hinzufügen/i });
+
+    // Compact mode shows no label text, only the icon.
+    expect(trigger).toHaveTextContent('');
+
+    await user.click(trigger);
+
+    expect(screen.getByText('Anna Meyer')).toBeInTheDocument();
+    expect(screen.getByText('Beate Zimmer')).toBeInTheDocument();
+  });
+
   it('supports descending sorting from the popover', async () => {
     const user = userEvent.setup();
 
