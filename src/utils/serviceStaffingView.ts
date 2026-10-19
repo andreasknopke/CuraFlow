@@ -9,8 +9,9 @@
  */
 
 import { splitDoctorName } from '@/utils/doctorSorting';
+import { resolveScheduleTimeLabel, type PreferenceStorage } from '@/utils/scheduleTimeDisplay';
 import type { Doctor, ShiftEntry, WorkplaceTimeslot } from '@/types';
-import type { ScheduleNameMode } from '@/types/schedule';
+import { isScheduleTimeDisplayMode, type ScheduleNameMode, type ScheduleTimeDisplayMode } from '@/types/schedule';
 
 export const SERVICE_STAFFING_NAME_MODE_KEY = 'radioplan_serviceStaffingNameMode';
 export const SERVICE_STAFFING_DETAIL_KEY = 'radioplan_serviceStaffingDetail';
@@ -19,24 +20,7 @@ export const SERVICE_STAFFING_SHOW_TIMES_KEY = 'radioplan_serviceStaffingShowTim
 
 const DEFAULT_NAME_MODE: ScheduleNameMode = 'fullName';
 
-/**
- * Zusatzinfo am Namen:
- * - `none`     — nur der Name (Standard),
- * - `time`     — die genaue Arbeitszeit (07:00-14:00),
- * - `timeslot` — der Name des Zeitfensters (Früh).
- */
-export type ServiceStaffingDetailMode = 'none' | 'time' | 'timeslot';
-
-const DEFAULT_DETAIL_MODE: ServiceStaffingDetailMode = 'none';
-
-export const SERVICE_STAFFING_DETAIL_OPTIONS: ReadonlyArray<{ value: ServiceStaffingDetailMode; label: string }> = [
-    { value: 'none', label: 'Aus' },
-    { value: 'time', label: 'Genaue Zeit' },
-    { value: 'timeslot', label: 'Zeitfenster' },
-];
-
-const isDetailMode = (value: unknown): value is ServiceStaffingDetailMode =>
-    value === 'none' || value === 'time' || value === 'timeslot';
+const DEFAULT_DETAIL_MODE: ScheduleTimeDisplayMode = 'none';
 
 const isNameMode = (value: unknown): value is ScheduleNameMode =>
     value === 'adaptive'
@@ -90,25 +74,17 @@ export const formatServiceStaffingTimeRange = (
  * (z. B. bei Einträgen ohne Zeitfenster).
  */
 export const resolveServiceStaffingDetail = (
-    mode: ServiceStaffingDetailMode,
+    mode: ScheduleTimeDisplayMode,
     shift: Pick<ShiftEntry, 'start_time' | 'end_time'> | null | undefined,
     timeslot: Pick<WorkplaceTimeslot, 'label' | 'start_time' | 'end_time'> | null | undefined,
 ): string => {
-    if (mode === 'none') return '';
-
-    const timeslotLabel = timeslot?.label
-        || formatServiceStaffingTimeRange(null, timeslot)
-        || '';
-
-    if (mode === 'timeslot') return timeslotLabel;
-    return formatServiceStaffingTimeRange(shift, timeslot) || timeslotLabel;
+    const timeslotLabel = timeslot?.label || formatServiceStaffingTimeRange(null, timeslot);
+    return resolveScheduleTimeLabel(
+        mode,
+        formatServiceStaffingTimeRange(shift, timeslot),
+        timeslotLabel,
+    ) ?? '';
 };
-
-/** Minimaler Storage-Vertrag — erlaubt Tests ohne DOM. */
-export interface PreferenceStorage {
-    getItem: (key: string) => string | null;
-    setItem: (key: string, value: string) => void;
-}
 
 const getDefaultStorage = (): PreferenceStorage | null => {
     try {
@@ -143,10 +119,10 @@ export const writeServiceStaffingNameMode = (
 
 export const readServiceStaffingDetailMode = (
     storage: PreferenceStorage | null = getDefaultStorage(),
-): ServiceStaffingDetailMode => {
+): ScheduleTimeDisplayMode => {
     try {
         const stored: unknown = JSON.parse(storage?.getItem(SERVICE_STAFFING_DETAIL_KEY) ?? 'null');
-        if (isDetailMode(stored)) return stored;
+        if (isScheduleTimeDisplayMode(stored)) return stored;
 
         // Migration: der frühere Boolean-Schalter zeigte die genaue Zeit.
         const legacy: unknown = JSON.parse(storage?.getItem(SERVICE_STAFFING_SHOW_TIMES_KEY) ?? 'null');
@@ -158,7 +134,7 @@ export const readServiceStaffingDetailMode = (
 };
 
 export const writeServiceStaffingDetailMode = (
-    mode: ServiceStaffingDetailMode,
+    mode: ScheduleTimeDisplayMode,
     storage: PreferenceStorage | null = getDefaultStorage(),
 ): void => {
     try {

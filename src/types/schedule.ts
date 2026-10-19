@@ -57,3 +57,29 @@ export const DOCTOR_SORT_MODES: readonly DoctorSortMode[] = [
 
 export const isDoctorSortMode = (value: unknown): value is DoctorSortMode =>
   typeof value === 'string' && (DOCTOR_SORT_MODES as readonly string[]).includes(value);
+
+// ---------------------------------------------------------------------------
+// Time display in schedule cells.
+// ---------------------------------------------------------------------------
+
+/**
+ * What is shown next to / below an employee name in a schedule cell.
+ *
+ * - `none`     — only the name (no time information).
+ * - `time`     — the concrete window of the entry ("07:00-14:00").
+ * - `timeslot` — the name of the chosen Zeitfenster ("Früh").
+ */
+export type ScheduleTimeDisplayMode =
+  | 'none'
+  | 'time'
+  | 'timeslot';
+
+/** All valid values — used for validation on the server and in tests. */
+export const SCHEDULE_TIME_DISPLAY_MODES: readonly ScheduleTimeDisplayMode[] = [
+  'none',
+  'time',
+  'timeslot',
+];
+
+export const isScheduleTimeDisplayMode = (value: unknown): value is ScheduleTimeDisplayMode =>
+  typeof value === 'string' && (SCHEDULE_TIME_DISPLAY_MODES as readonly string[]).includes(value);

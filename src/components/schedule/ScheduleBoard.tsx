@@ -27,7 +27,8 @@ import {
 } from "@/components/ui/dropdown-menu";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import { db, api } from "@/api/client";
-import type { Doctor, ShiftEntry, Workplace, WorkplaceTimeslot, WorkTimeModel, ScheduleBlock, WishRequest, ScheduleNameMode, DoctorSortMode } from '@/types';
+import type { Doctor, ShiftEntry, Workplace, WorkplaceTimeslot, WorkTimeModel, ScheduleBlock, WishRequest, ScheduleNameMode, DoctorSortMode, ScheduleTimeDisplayMode } from '@/types';
+import { isScheduleTimeDisplayMode } from '@/types/schedule';
 import type { CentralEmployee } from '@/types/master';
 import { cn } from '@/lib/utils';
 import { useQuery, useQueryClient, keepPreviousData } from '@tanstack/react-query';
@@ -59,6 +60,11 @@ import { useConflictScan } from '@/components/validation/useConflictScan';
 import { useHolidays } from '@/components/useHolidays';
 import { getAvailabilityBlockingDoctorIdsByDate, getDoctorEffectiveFte, isDoctorAvailable } from './staffingUtils';
 import { DOCTOR_SORT_MODE_STORAGE_KEY, readDoctorSortMode, sortDoctorsForDisplay } from '@/utils/doctorSorting';
+import {
+    SCHEDULE_TIME_DISPLAY_OPTIONS,
+    readScheduleTimeDisplayMode,
+    writeScheduleTimeDisplayMode,
+} from '@/utils/scheduleTimeDisplay';
 import { resolveDoctorTargetHoursForWeekdays, resolveDoctorTargetWeeklyHours } from './doctorWorkTime';
 import { getAvailabilityWarnings } from '@/utils/staffingUtils';
 import SectionConfigDialog, { useSectionConfig } from '@/components/settings/SectionConfigDialog';
@@ -147,6 +153,7 @@ const SECTION_CONFIG: Record<string, SectionStyle> = {
 };
 
 const SECTION_TABS_KEY = 'schedule_section_tabs';
+const TIME_DISPLAY_STORAGE_KEY = 'radioplan_scheduleTimeDisplayMode';
 const PINNED_SECTION_TITLE = 'Anwesenheiten';
 const SPLIT_PANEL_PREFIX = 'split::';
 const SPLIT_DRAG_PREFIX = 'split-';
@@ -504,13 +511,15 @@ export default function ScheduleBoard() {
       readDoctorSortMode(user)
   );
 
-    const [showSidebarTimeAccount, setShowSidebarTimeAccount] = useState(() => {
-            if (user?.schedule_show_time_account !== undefined) return user.schedule_show_time_account;
-            try {
-                    const saved = localStorage.getItem('radioplan_showSidebarTimeAccount');
-                    return saved ? JSON.parse(saved) : false;
-        } catch { return false; }
-    });
+    // "Zeitkonten-Information": keine Zeit, genaue Zeit oder Zeitfenster.
+    // Migriert vom früheren Boolean (schedule_show_time_account).
+    const [timeDisplayMode, setTimeDisplayMode] = useState<ScheduleTimeDisplayMode>(() =>
+        readScheduleTimeDisplayMode(
+            TIME_DISPLAY_STORAGE_KEY,
+            user?.schedule_time_display_mode,
+            user?.schedule_show_time_account === true,
+        )
+    );
 
     // Admin feature: double-click a doctor in sidebar to highlight their shifts in the week plan
     const [selectedDoctorId, setSelectedDoctorId] = useState<string | null>(null);
@@ -549,8 +558,8 @@ export default function ScheduleBoard() {
       if (user?.schedule_doctor_sort_mode !== undefined) {
           setDoctorSortMode(user.schedule_doctor_sort_mode as DoctorSortMode);
       }
-      if (user?.schedule_show_time_account !== undefined) {
-          setShowSidebarTimeAccount(user.schedule_show_time_account);
+      if (isScheduleTimeDisplayMode(user?.schedule_time_display_mode)) {
+          setTimeDisplayMode(user.schedule_time_display_mode);
       }
   }, [user]);
 
@@ -582,11 +591,11 @@ export default function ScheduleBoard() {
   }, [doctorSortMode, updateMe, user]);
 
   useEffect(() => {
-      localStorage.setItem('radioplan_showSidebarTimeAccount', JSON.stringify(showSidebarTimeAccount));
-      if (user && user.schedule_show_time_account !== showSidebarTimeAccount) {
-          updateMe({ schedule_show_time_account: showSidebarTimeAccount }).catch((e) => { console.error("Pref save failed", e); });
+      writeScheduleTimeDisplayMode(TIME_DISPLAY_STORAGE_KEY, timeDisplayMode);
+      if (user && user.schedule_time_display_mode !== timeDisplayMode) {
+          updateMe({ schedule_time_display_mode: timeDisplayMode }).catch((e) => { console.error("Pref save failed", e); });
       }
-  }, [showSidebarTimeAccount, updateMe, user]);
+  }, [timeDisplayMode, updateMe, user]);
 
   const [gridFontSize, setGridFontSize] = useState(() => {
       try {
@@ -3017,7 +3026,7 @@ export default function ScheduleBoard() {
     getDoctorQualIds,
     getWpRequiredQualIds,
     getWpExcludedQualIds,
-    showSidebarTimeAccount,
+    timeDisplayMode,
   }), [
     isReadOnly,
     currentWeekShifts,
@@ -3067,7 +3076,7 @@ export default function ScheduleBoard() {
     getDoctorQualIds,
     getWpRequiredQualIds,
     getWpExcludedQualIds,
-    showSidebarTimeAccount,
+    timeDisplayMode,
   ]);
 
   const {
@@ -3742,12 +3751,23 @@ export default function ScheduleBoard() {
                                </DropdownMenuRadioGroup>
                            </DropdownMenuSubContent>
                        </DropdownMenuSub>
-                       <DropdownMenuCheckboxItem 
-                           checked={showSidebarTimeAccount}
-                           onCheckedChange={setShowSidebarTimeAccount}
+                       <DropdownMenuLabel className="flex justify-between items-center">
+                           <span>Zeitkonten-Information</span>
+                           <span className="text-xs font-normal text-slate-500">
+                               {SCHEDULE_TIME_DISPLAY_OPTIONS.find((option) => option.value === timeDisplayMode)?.label}
+                           </span>
+                       </DropdownMenuLabel>
+                       <DropdownMenuRadioGroup
+                           value={timeDisplayMode}
+                           onValueChange={(value) => { setTimeDisplayMode(value as ScheduleTimeDisplayMode); }}
+                           data-testid="schedule-time-display-mode"
                        >
-                           Zeitkonten-Information
-                       </DropdownMenuCheckboxItem>
+                           {SCHEDULE_TIME_DISPLAY_OPTIONS.map((option) => (
+                               <DropdownMenuRadioItem key={option.value} value={option.value}>
+                                   {option.label}
+                               </DropdownMenuRadioItem>
+                           ))}
+                       </DropdownMenuRadioGroup>
                        <DropdownMenuSeparator />
 
                        <DropdownMenuLabel className="flex justify-between items-center">
@@ -4040,7 +4060,7 @@ export default function ScheduleBoard() {
                                         centralEmployee={doctor.central_employee_id ? centralEmployeesById.get(String(doctor.central_employee_id)) : null}
                                         plannedHours={visiblePlannedHours.get(doctor.id) || 0}
                                         targetHours={visibleTargetHours.get(doctor.id)}
-                                        showTimeAccount={showSidebarTimeAccount}
+                                        showTimeAccount={timeDisplayMode !== 'none'}
                                         hintRingClass={doctorHintRingClass}
                                         hintKind={doctorHint}
                                         onDoubleClick={isAdmin ? handleDoctorDoubleClick : undefined}

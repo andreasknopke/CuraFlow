@@ -953,7 +953,7 @@ router.patch('/me', authMiddleware, async (req: Request, res: Response, next: Ne
       'grid_font_size', 'wish_show_occupied', 'wish_show_absences', 'wish_hidden_doctors', 'wish_default_position',
       'schedule_initials_only', 'schedule_sort_doctors_alphabetically',
       'schedule_name_mode_week', 'schedule_name_mode_day',
-      'schedule_doctor_sort_mode',
+      'schedule_doctor_sort_mode', 'schedule_time_display_mode',
       'wish_hours_display', 'push_preferences',
       'auto_logout_minutes', 'auto_logout_disabled_until'
     ];
@@ -972,6 +972,13 @@ router.patch('/me', authMiddleware, async (req: Request, res: Response, next: Ne
     const validSortModes = ['order', 'fullName', 'lastName'];
     if (data.schedule_doctor_sort_mode !== undefined && !validSortModes.includes(data.schedule_doctor_sort_mode as string)) {
       res.status(400).json({ error: 'Ungültiger Wert für schedule_doctor_sort_mode' });
+      return;
+    }
+
+    // Validate the time display mode (none | time | timeslot).
+    const validTimeDisplayModes = ['none', 'time', 'timeslot'];
+    if (data.schedule_time_display_mode !== undefined && !validTimeDisplayModes.includes(data.schedule_time_display_mode as string)) {
+      res.status(400).json({ error: 'Ungültiger Wert für schedule_time_display_mode' });
       return;
     }
 
@@ -1377,7 +1384,7 @@ router.patch('/users/:userId', authMiddleware, requirePermission('can_manage_use
       'grid_font_size', 'wish_show_occupied', 'wish_show_absences', 'wish_hidden_doctors', 'wish_default_position',
       'schedule_initials_only', 'schedule_sort_doctors_alphabetically',
       'schedule_name_mode_week', 'schedule_name_mode_day',
-      'schedule_doctor_sort_mode',
+      'schedule_doctor_sort_mode', 'schedule_time_display_mode',
       'permissions',
     ];
 
@@ -1395,6 +1402,13 @@ router.patch('/users/:userId', authMiddleware, requirePermission('can_manage_use
     const validSortModes = ['order', 'fullName', 'lastName'];
     if (data.schedule_doctor_sort_mode !== undefined && !validSortModes.includes(data.schedule_doctor_sort_mode as string)) {
       res.status(400).json({ error: 'Ungültiger Wert für schedule_doctor_sort_mode' });
+      return;
+    }
+
+    // Validate the time display mode (none | time | timeslot).
+    const validTimeDisplayModes = ['none', 'time', 'timeslot'];
+    if (data.schedule_time_display_mode !== undefined && !validTimeDisplayModes.includes(data.schedule_time_display_mode as string)) {
+      res.status(400).json({ error: 'Ungültiger Wert für schedule_time_display_mode' });
       return;
     }
     

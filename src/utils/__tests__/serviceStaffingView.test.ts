@@ -2,7 +2,6 @@ import { describe, expect, it } from 'vitest';
 
 import {
     SERVICE_STAFFING_DETAIL_KEY,
-    SERVICE_STAFFING_DETAIL_OPTIONS,
     SERVICE_STAFFING_NAME_MODE_KEY,
     SERVICE_STAFFING_SHOW_TIMES_KEY,
     formatServiceStaffingName,
@@ -13,6 +12,7 @@ import {
     writeServiceStaffingDetailMode,
     writeServiceStaffingNameMode,
 } from '@/utils/serviceStaffingView';
+import { SCHEDULE_TIME_DISPLAY_OPTIONS } from '@/utils/scheduleTimeDisplay';
 
 const doctor = { name: 'Sandra Müller', initials: 'SMÜ' } as const;
 
@@ -120,7 +120,7 @@ describe('service staffing view preferences', () => {
     });
 
     it('round-trips every detail mode', () => {
-        for (const option of SERVICE_STAFFING_DETAIL_OPTIONS) {
+        for (const option of SCHEDULE_TIME_DISPLAY_OPTIONS) {
             const storage = createStorage();
             writeServiceStaffingDetailMode(option.value, storage);
             expect(readServiceStaffingDetailMode(storage)).toBe(option.value);

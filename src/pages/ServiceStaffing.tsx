@@ -35,7 +35,6 @@ import { readDoctorSortMode, sortDoctorsForDisplay } from '@/utils/doctorSorting
 import { decideTimeslotPrompt } from '@/utils/serviceStaffingTimeslot';
 import { UNASSIGNED_SELECTION, resolveSingleSelectAction } from '@/utils/serviceStaffingSelection';
 import {
-    SERVICE_STAFFING_DETAIL_OPTIONS,
     formatServiceStaffingName,
     readServiceStaffingDetailMode,
     readServiceStaffingNameMode,
@@ -43,9 +42,9 @@ import {
     writeServiceStaffingDetailMode,
     writeServiceStaffingNameMode,
 } from '@/utils/serviceStaffingView';
-import type { ServiceStaffingDetailMode } from '@/utils/serviceStaffingView';
+import { SCHEDULE_TIME_DISPLAY_OPTIONS } from '@/utils/scheduleTimeDisplay';
 import { NAME_MODE_OPTIONS } from '@/components/schedule/scheduleBoardHelpers';
-import type { ScheduleNameMode } from '@/types/schedule';
+import type { ScheduleNameMode, ScheduleTimeDisplayMode } from '@/types/schedule';
 import PoolShiftEditDialog from '@/components/schedule/PoolShiftEditDialog';
 import TimeslotSelectionDialog from '@/components/schedule/TimeslotSelectionDialog';
 import { buildPoolTimeslotOptions } from '@/components/schedule/poolTimeslotOptions';
@@ -69,7 +68,7 @@ export default function ServiceStaffingPage() {
     // Anzeige-Einstellungen (wie "Ansicht anpassen" im Wochenplan), lokal
     // gespeichert — sie gelten pro Browser, nicht pro Mandant.
     const [nameMode, setNameMode] = useState<ScheduleNameMode>(() => readServiceStaffingNameMode());
-    const [detailMode, setDetailMode] = useState<ServiceStaffingDetailMode>(() => readServiceStaffingDetailMode());
+    const [detailMode, setDetailMode] = useState<ScheduleTimeDisplayMode>(() => readServiceStaffingDetailMode());
     useEffect(() => { writeServiceStaffingNameMode(nameMode); }, [nameMode]);
     useEffect(() => { writeServiceStaffingDetailMode(detailMode); }, [detailMode]);
     // Zeitfenster-Dialog für Dienste mit mehreren Arbeitszeitfenstern.
@@ -859,15 +858,15 @@ export default function ServiceStaffingPage() {
                                 <DropdownMenuLabel className="flex justify-between items-center">
                                     <span>Arbeitszeiten anzeigen</span>
                                     <span className="text-xs font-normal text-slate-500">
-                                        {SERVICE_STAFFING_DETAIL_OPTIONS.find((option) => option.value === detailMode)?.label}
+                                        {SCHEDULE_TIME_DISPLAY_OPTIONS.find((option) => option.value === detailMode)?.label}
                                     </span>
                                 </DropdownMenuLabel>
                                 <DropdownMenuRadioGroup
                                     value={detailMode}
-                                    onValueChange={(value) => setDetailMode(value as ServiceStaffingDetailMode)}
+                                    onValueChange={(value) => setDetailMode(value as ScheduleTimeDisplayMode)}
                                     data-testid="service-staffing-detail-mode"
                                 >
-                                    {SERVICE_STAFFING_DETAIL_OPTIONS.map((option) => (
+                                    {SCHEDULE_TIME_DISPLAY_OPTIONS.map((option) => (
                                         <DropdownMenuRadioItem key={option.value} value={option.value}>
                                             {option.label}
                                         </DropdownMenuRadioItem>
