@@ -23,7 +23,11 @@ import { isWishOnDate } from '@/utils/wishRange';
 import { isAutoFreiSource, planAutoFreiPlacement } from '@/utils/autoFrei';
 import { workplaceAllowsMultiple, getWorkplaceCategoriesFromSettings } from '@/utils/workplaceCategoryUtils';
 import { readDoctorSortMode, sortDoctorsForDisplay } from '@/utils/doctorSorting';
+import { decideTimeslotPrompt } from '@/utils/serviceStaffingTimeslot';
 import PoolShiftEditDialog from '@/components/schedule/PoolShiftEditDialog';
+import TimeslotSelectionDialog from '@/components/schedule/TimeslotSelectionDialog';
+import { buildPoolTimeslotOptions } from '@/components/schedule/poolTimeslotOptions';
+import { applyTimeslotSelectionToCreateData, formatTimeslotTimeRange } from '@/components/schedule/scheduleBoardHelpers';
 
 import WorkplaceConfigDialog from '@/components/settings/WorkplaceConfigDialog';
 import { useSectionConfig } from '@/components/settings/SectionConfigDialog';
@@ -40,6 +44,13 @@ export default function ServiceStaffingPage() {
     const servicesCaption = getSectionName('Dienste');
     const servicesPageTitle = servicesCaption === 'Dienste' ? 'Dienstbesetzung' : servicesCaption;
     const doctorSortMode = useMemo(() => readDoctorSortMode(user), [user]);
+    // Zeitfenster-Dialog für Dienste mit mehreren Arbeitszeitfenstern.
+    const [timeslotDialog, setTimeslotDialog] = useState({
+        open: false,
+        description: '',
+        options: [],
+        onResolved: null,
+    });
 
     const { data: doctors = [] } = useQuery({
         queryKey: ['doctors'],
@@ -125,6 +136,32 @@ export default function ServiceStaffingPage() {
         queryKey: ['workplaces'],
         queryFn: () => db.Workplace.list(null, 1000),
     });
+
+    // Zeitfenster je Dienst (nur relevant für Dienste mit timeslots_enabled).
+    const { data: workplaceTimeslots = [] } = useQuery({
+        queryKey: ['workplaceTimeslots'],
+        queryFn: () => db.WorkplaceTimeslot.list(),
+        staleTime: 10 * 60 * 1000,
+        refetchOnWindowFocus: false,
+    });
+
+    const timeslotsByWorkplaceId = useMemo(() => {
+        const map = new Map();
+        workplaceTimeslots.forEach((timeslot) => {
+            const list = map.get(timeslot.workplace_id) || [];
+            list.push(timeslot);
+            map.set(timeslot.workplace_id, list);
+        });
+        map.forEach((list, key) => {
+            map.set(key, [...list].sort((a, b) => (a.order || 0) - (b.order || 0)));
+        });
+        return map;
+    }, [workplaceTimeslots]);
+
+    const timeslotById = useMemo(
+        () => new Map(workplaceTimeslots.map((timeslot) => [timeslot.id, timeslot])),
+        [workplaceTimeslots],
+    );
 
     const { data: systemSettings = [] } = useQuery({
         queryKey: ['systemSettings'],
@@ -498,7 +535,57 @@ export default function ServiceStaffingPage() {
         return wp ? workplaceAllowsMultiple(wp, customCategories) : false;
     };
 
-    const handleAssignment = async (date, position, doctorId, shiftId = null) => {
+    // Zeitfenster eines Dienstes (nur wenn der Arbeitsplatz sie aktiviert hat).
+    const positionTimeslots = (position) => {
+        const workplace = workplaces.find(w => w.name === position);
+        if (!workplace?.timeslots_enabled) return [];
+        return timeslotsByWorkplaceId.get(workplace.id) || [];
+    };
+
+    const timeslotLabelForShift = (shift) => {
+        const timeslot = shift?.timeslot_id ? timeslotById.get(shift.timeslot_id) : null;
+        if (!timeslot) return '';
+        return timeslot.label || formatTimeslotTimeRange(timeslot.start_time, timeslot.end_time) || '';
+    };
+
+    /**
+     * Fragt — wie im Wochenplan — das Arbeitszeitfenster ab, bevor ein neuer
+     * Dienst-Eintrag entsteht. Bestehende Einträge behalten ihr Zeitfenster,
+     * deshalb wird nur beim Anlegen gefragt. Ein einziges Zeitfenster wird
+     * ohne Rückfrage übernommen.
+     */
+    const resolveTimeslotForAssignment = (position, dateStr, isCreate, onResolved) => {
+        const decision = decideTimeslotPrompt(isCreate, positionTimeslots(position));
+
+        if (decision.kind === 'none') {
+            onResolved(null);
+            return;
+        }
+
+        if (decision.kind === 'preset') {
+            onResolved(decision.timeslotId);
+            return;
+        }
+
+        setTimeslotDialog({
+            open: true,
+            description: `${position} · ${format(new Date(`${dateStr}T00:00:00`), 'dd.MM.yyyy', { locale: de })}`,
+            options: buildPoolTimeslotOptions(positionTimeslots(position)),
+            onResolved,
+        });
+    };
+
+    const closeTimeslotDialog = () => {
+        setTimeslotDialog({ open: false, description: '', options: [], onResolved: null });
+    };
+
+    const handleTimeslotDialogApply = (selection) => {
+        const callback = timeslotDialog.onResolved;
+        closeTimeslotDialog();
+        callback?.(selection);
+    };
+
+    const handleAssignment = (date, position, doctorId, shiftId = null) => {
         // Permission guard: admin without can_edit_schedule cannot edit
         if (!canEditSchedule && user?.role === 'admin') {
             toast.error('Ihnen fehlt die Berechtigung "Dienstplan bearbeiten"');
@@ -513,80 +600,99 @@ export default function ServiceStaffingPage() {
             ? (shiftId ? allShifts.find(s => s.id === shiftId) : null)
             : allShifts.find(s => s.date === dateStr && s.position === position);
 
-        // Zentrale Validierung mit Override-Möglichkeit
-        if (doctorId !== 'DELETE') {
-            const validationResult = validate(doctorId, dateStr, position, {
-                excludeShiftId: existingShift?.id
-            });
+        // Only a new entry needs a timeslot; existing entries keep theirs.
+        const alreadyAssigned = allShifts.some(
+            s => s.date === dateStr && s.position === position && s.doctor_id === doctorId
+        );
+        const willCreate = doctorId !== 'DELETE' && (allowsMultiple ? !alreadyAssigned : !existingShift);
 
-            // Bei Blockern: Override-Dialog anzeigen
-            if (validationResult.blockers.length > 0) {
-                const decision = resolvePlacement(validationResult, {
-                    doctorId,
-                    dateStr,
-                    doctors,
-                    allShifts,
-                    workplaces,
+        const assign = (timeslotSelection) => {
+            executeAssignment(dateStr, position, doctorId, existingShift, shiftId, timeslotSelection);
+        };
+
+        // Das Zeitfenster wird — wie im Wochenplan — vor der Validierung
+        // festgelegt, damit die Überlappungsprüfung den richtigen Slot nutzt.
+        resolveTimeslotForAssignment(position, dateStr, willCreate, async (timeslotSelection) => {
+            const timeslotId = timeslotSelection && typeof timeslotSelection === 'object'
+                ? timeslotSelection.timeslotId ?? null
+                : (timeslotSelection ?? null);
+
+            // Zentrale Validierung mit Override-Möglichkeit
+            if (doctorId !== 'DELETE') {
+                const validationResult = validate(doctorId, dateStr, position, {
+                    excludeShiftId: existingShift?.id,
+                    timeslotId,
                 });
-                const { confirmed } = await requestOverride({
-                    blockers: decision.blockers,
-                    warnings: decision.warnings,
-                    doctorId,
-                    doctorName: decision.doctorName,
-                    date: format(date, 'dd.MM.yyyy', { locale: de }),
-                    position,
-                    unavailableConflict: !!decision.removableAbsence,
-                    trainingSupervisor: decision.supervisorName,
-                    onConfirm: async (removeUnavailable?: boolean) => {
-                        if (removeUnavailable && decision.removableAbsence) {
-                            await deleteShiftMutation.mutateAsync(decision.removableAbsence.shiftId);
-                        }
-                        // Bei Rotationskonflikt die Rotation aus der Tenant-DB entfernen
-                        if (decision.rotationShiftId) {
-                            deleteShiftMutation.mutate(decision.rotationShiftId);
-                        }
-                        executeAssignment(dateStr, position, doctorId, existingShift, shiftId);
-                    },
-                });
-                
-                if (!confirmed) return;
-                // If confirmed, the onConfirm callback already executed the action
-                return;
+
+                // Bei Blockern: Override-Dialog anzeigen
+                if (validationResult.blockers.length > 0) {
+                    const decision = resolvePlacement(validationResult, {
+                        doctorId,
+                        dateStr,
+                        doctors,
+                        allShifts,
+                        workplaces,
+                    });
+                    const { confirmed } = await requestOverride({
+                        blockers: decision.blockers,
+                        warnings: decision.warnings,
+                        doctorId,
+                        doctorName: decision.doctorName,
+                        date: format(date, 'dd.MM.yyyy', { locale: de }),
+                        position,
+                        unavailableConflict: !!decision.removableAbsence,
+                        trainingSupervisor: decision.supervisorName,
+                        onConfirm: async (removeUnavailable?: boolean) => {
+                            if (removeUnavailable && decision.removableAbsence) {
+                                await deleteShiftMutation.mutateAsync(decision.removableAbsence.shiftId);
+                            }
+                            // Bei Rotationskonflikt die Rotation aus der Tenant-DB entfernen
+                            if (decision.rotationShiftId) {
+                                deleteShiftMutation.mutate(decision.rotationShiftId);
+                            }
+                            assign(timeslotSelection);
+                        },
+                    });
+
+                    if (!confirmed) return;
+                    // If confirmed, the onConfirm callback already executed the action
+                    return;
+                }
+
+                // Warnungen anzeigen aber erlauben
+                if (validationResult.warnings.length > 0) {
+                    const msg = validationResult.warnings.join('\n');
+                    alert(`Hinweis:\n${msg}`);
+                }
+
+                // Mandantenübergreifende Dienstkonflikt-Prüfung
+                // Prüft, ob ein verwandter Mitarbeiter (mit shift_conflict=true)
+                // in einem anderen Mandanten ebenfalls einen echten Dienst hat
+                const crossConflicts = await checkCrossTenantConflicts(doctorId, dateStr);
+                if (crossConflicts.length > 0) {
+                    const names = [...new Set(crossConflicts.map(c => c.related_employee_name))].join(', ');
+                    const doctor = doctors.find(d => d.id === doctorId);
+                    const { confirmed } = await requestOverride({
+                        blockers: [`Dienstkonflikt (mandantenübergreifend): „${names}" hat eine Beziehung mit aktiviertem Dienstkonflikt und ist am selben Tag in einem anderen Mandanten ebenfalls für einen Dienst eingeteilt.`],
+                        warnings: [],
+                        doctorId,
+                        doctorName: doctor?.name,
+                        date: format(date, 'dd.MM.yyyy', { locale: de }),
+                        position,
+                        onConfirm: () => assign(timeslotSelection)
+                    });
+                    if (!confirmed) return;
+                    return;
+                }
             }
 
-            // Warnungen anzeigen aber erlauben
-            if (validationResult.warnings.length > 0) {
-                const msg = validationResult.warnings.join('\n');
-                alert(`Hinweis:\n${msg}`);
-            }
-
-            // Mandantenübergreifende Dienstkonflikt-Prüfung
-            // Prüft, ob ein verwandter Mitarbeiter (mit shift_conflict=true)
-            // in einem anderen Mandanten ebenfalls einen echten Dienst hat
-            const crossConflicts = await checkCrossTenantConflicts(doctorId, dateStr);
-            if (crossConflicts.length > 0) {
-                const names = [...new Set(crossConflicts.map(c => c.related_employee_name))].join(', ');
-                const doctor = doctors.find(d => d.id === doctorId);
-                const { confirmed } = await requestOverride({
-                    blockers: [`Dienstkonflikt (mandantenübergreifend): „${names}" hat eine Beziehung mit aktiviertem Dienstkonflikt und ist am selben Tag in einem anderen Mandanten ebenfalls für einen Dienst eingeteilt.`],
-                    warnings: [],
-                    doctorId,
-                    doctorName: doctor?.name,
-                    date: format(date, 'dd.MM.yyyy', { locale: de }),
-                    position,
-                    onConfirm: () => executeAssignment(dateStr, position, doctorId, existingShift, shiftId)
-                });
-                if (!confirmed) return;
-                return;
-            }
-        }
-
-        // Keine Blocker - direkt ausführen
-        executeAssignment(dateStr, position, doctorId, existingShift, shiftId);
+            // Keine Blocker - direkt ausführen
+            assign(timeslotSelection);
+        });
     };
 
     // Hilfsfunktion für die eigentliche Zuweisung (nach Validierung/Override)
-    const executeAssignment = (dateStr, position, doctorId, existingShift, shiftId = null) => {
+    const executeAssignment = (dateStr, position, doctorId, existingShift, shiftId = null, timeslotSelection = null) => {
         const autoFreiInput = { doctorId, dateStr, position, shifts: allShifts, workplaces, isPublicHoliday };
         const allowsMultiple = positionAllowsMultiple(position);
 
@@ -647,11 +753,13 @@ export default function ServiceStaffingPage() {
                 s => s.date === dateStr && s.position === position && s.doctor_id === doctorId
             );
             if (!alreadyAssigned) {
-                createShiftMutation.mutate({
-                    date: dateStr,
-                    position: position,
-                    doctor_id: doctorId
-                }, { onSuccess: handlePostShiftLogic });
+                createShiftMutation.mutate(
+                    applyTimeslotSelectionToCreateData(
+                        { date: dateStr, position: position, doctor_id: doctorId },
+                        timeslotSelection,
+                    ),
+                    { onSuccess: handlePostShiftLogic },
+                );
             }
         } else if (existingShift) {
             if (existingShift.doctor_id !== doctorId) {
@@ -662,11 +770,13 @@ export default function ServiceStaffingPage() {
                 }, { onSuccess: handlePostShiftLogic });
             }
         } else {
-            createShiftMutation.mutate({
-                date: dateStr,
-                position: position,
-                doctor_id: doctorId
-            }, { onSuccess: handlePostShiftLogic });
+            createShiftMutation.mutate(
+                applyTimeslotSelectionToCreateData(
+                    { date: dateStr, position: position, doctor_id: doctorId },
+                    timeslotSelection,
+                ),
+                { onSuccess: handlePostShiftLogic },
+            );
         }
     };
 
@@ -816,6 +926,8 @@ export default function ServiceStaffingPage() {
                                         const assignedDoctorId = isMulti ? undefined : getAssignedDoctorId(day, type.id);
                                         const assignedIds = new Set(cellShifts.map(s => s.doctor_id));
                                         const assignedDoctor = doctors.find(d => d.id === assignedDoctorId);
+                                        // Gewähltes Zeitfenster des bestehenden Eintrags (Einzelbesetzung).
+                                        const assignedTimeslotLabel = isMulti ? '' : timeslotLabelForShift(cellShifts[0]);
 
                                         // Filter available doctors (exclude absent ones, but keep currently assigned)
                                         const absentIds = absencesByDate[dateStr] || new Set();
@@ -951,12 +1063,16 @@ export default function ServiceStaffingPage() {
                                                 <div className="print:hidden flex flex-wrap items-center gap-1">
                                                     {isMulti && cellShifts.map((shift) => {
                                                         const doc = doctors.find(d => d.id === shift.doctor_id);
+                                                        const timeslotLabel = timeslotLabelForShift(shift);
                                                         return (
                                                             <span
                                                                 key={shift.id}
                                                                 className="inline-flex items-center gap-1 text-xs px-1.5 py-0.5 rounded border border-indigo-200 bg-indigo-50 text-indigo-900 max-w-full"
                                                             >
                                                                 <span className="truncate">{doc ? doc.name : shift.doctor_id}</span>
+                                                                {timeslotLabel && (
+                                                                    <span className="shrink-0 text-[10px] text-indigo-500">{timeslotLabel}</span>
+                                                                )}
                                                                 {!isReadOnly && (
                                                                     <button
                                                                         type="button"
@@ -1036,7 +1152,9 @@ export default function ServiceStaffingPage() {
                                                                     return {
                                                                         value: doc.id,
                                                                         label: doc.name,
-                                                                        triggerLabel: doc.name,
+                                                                        triggerLabel: doc.id === assignedDoctorId && assignedTimeslotLabel
+                                                                            ? `${doc.name} · ${assignedTimeslotLabel}`
+                                                                            : doc.name,
                                                                         description: warningText || undefined,
                                                                         searchText: [doc.initials, doc.role, warningText].filter(Boolean).join(' '),
                                                                         sortLabel: doc.name,
@@ -1053,7 +1171,8 @@ export default function ServiceStaffingPage() {
                                                             <span className="font-medium text-slate-900">
                                                                 {cellShifts.map((shift) => {
                                                                     const doc = doctors.find(d => d.id === shift.doctor_id);
-                                                                    return doc ? doc.name : shift.doctor_id;
+                                                                    const timeslotLabel = timeslotLabelForShift(shift);
+                                                                    return `${doc ? doc.name : shift.doctor_id}${timeslotLabel ? ` (${timeslotLabel})` : ''}`;
                                                                 }).join(', ')}
                                                             </span>
                                                         ) : (
@@ -1063,6 +1182,7 @@ export default function ServiceStaffingPage() {
                                                         <span className="font-medium text-slate-900">
                                                             {assignedDoctor.name}
                                                             {assignedDoctor.initials && <span className="text-slate-500 ml-1">({assignedDoctor.initials})</span>}
+                                                            {assignedTimeslotLabel && <span className="text-slate-500 ml-1">· {assignedTimeslotLabel}</span>}
                                                         </span>
                                                     ) : (
                                                         <span className="text-slate-300">-</span>
@@ -1092,6 +1212,17 @@ export default function ServiceStaffingPage() {
                 context={overrideDialog.context}
                 onConfirm={confirmOverride}
                 onCancel={cancelOverride}
+            />
+
+            {/* Zeitfenster-Auswahl für Dienste mit mehreren Arbeitszeitfenstern */}
+            <TimeslotSelectionDialog
+                key={`${timeslotDialog.open ? 'open' : 'closed'}|${timeslotDialog.options.map((option) => option.id).join(',')}`}
+                open={timeslotDialog.open}
+                onOpenChange={(open) => { if (!open) closeTimeslotDialog(); }}
+                description={timeslotDialog.description}
+                options={timeslotDialog.options}
+                allowCustomEditing={false}
+                onApply={handleTimeslotDialogApply}
             />
 
             {/* Cross-tenant (group/pool) shift editor */}
