@@ -103,8 +103,10 @@ export default function ServiceStaffingPage() {
 
     const dbTokenId = getActiveTokenId();
 
+    const shiftsQueryKey = ['shifts', fetchRange.start, fetchRange.end];
+
     const { data: allShifts = [] } = useQuery({
-        queryKey: ['shifts', fetchRange.start, fetchRange.end],
+        queryKey: shiftsQueryKey,
         queryFn: () => db.ShiftEntry.filter({
             date: { $gte: fetchRange.start, $lte: fetchRange.end }
         }, null, 5000),
@@ -533,11 +535,28 @@ export default function ServiceStaffingPage() {
         queryClient.invalidateQueries(['wishes']);
     };
 
+    // Apply a write directly to the cached shift list so the board reflects the
+    // change immediately, without waiting for the full (up to 5,000-row)
+    // refetch that invalidateQueries(['shifts']) would trigger. The realtime
+    // PlanUpdateListener reconciles the cache with the server afterwards.
+    const applyShiftListUpdate = (updater) => {
+        queryClient.setQueryData(shiftsQueryKey, (old) => {
+            const list = Array.isArray(old) ? old : [];
+            return updater(list);
+        });
+    };
+
     const updateShiftMutation = useMutation({
         mutationFn: ({ id, data }) => db.ShiftEntry.update(id, data),
-        onSuccess: (_shift, { id, data }) => {
+        onSuccess: (updatedShift, { id, data }) => {
             trackDbChange();
-            queryClient.invalidateQueries(['shifts']);
+            applyShiftListUpdate((list) => list.map(s => {
+                if (s.id !== id) return s;
+                // Prefer the server-returned row; fall back to merging the
+                // submitted fields when the server returns no full record.
+                const merged = updatedShift && updatedShift.id ? updatedShift : { ...s, ...data };
+                return { ...s, ...merged };
+            }));
             const fullShift = { ...allShifts.find(s => s.id === id), ...data };
             approveMatchingWishSafe(fullShift);
         },
@@ -546,9 +565,9 @@ export default function ServiceStaffingPage() {
 
     const createShiftMutation = useMutation({
         mutationFn: (data) => db.ShiftEntry.create(data),
-        onSuccess: (_shift, data) => {
+        onSuccess: (createdShift, data) => {
             trackDbChange();
-            queryClient.invalidateQueries(['shifts']);
+            applyShiftListUpdate((list) => [...list, createdShift]);
             approveMatchingWishSafe(data);
         },
         onError: (error) => reportMutationError('Dienst eintragen', error),
@@ -556,9 +575,9 @@ export default function ServiceStaffingPage() {
 
     const deleteShiftMutation = useMutation({
         mutationFn: (id) => db.ShiftEntry.delete(id),
-        onSuccess: () => {
+        onSuccess: (_deletedShift, id) => {
             trackDbChange();
-            queryClient.invalidateQueries(['shifts']);
+            applyShiftListUpdate((list) => list.filter(s => s.id !== id));
         },
         onError: (error) => reportMutationError('Dienst entfernen', error),
     });
