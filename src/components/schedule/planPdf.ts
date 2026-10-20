@@ -134,19 +134,31 @@ export const buildPlanPdf = (model: PlanPdfModel, options: PlanPdfOptions): jsPD
     const pages = paginateRows(entries.map((entry) => entry.height), availableHeight);
 
     const drawTableHeader = (y: number): number => {
-        doc.setFont('helvetica', 'bold');
-        doc.setFontSize(HEADER_FONT_SIZE);
+        // jsPDF emits the text colour as the non-stroking colour (`rg`), which
+        // is also used as the fill colour. A cell filled after a text draw would
+        // therefore be painted in the text colour (dark on dark). Fill all cells
+        // first, then draw the labels on top.
         doc.setFillColor(241, 245, 249);
-        doc.setTextColor(51, 65, 85);
         doc.setDrawColor(203, 213, 225);
 
         doc.rect(PDF_MARGIN, y, labelWidth, headerHeight, 'FD');
-        doc.text(splitCell(doc, model.labelHeader, labelWidth), PDF_MARGIN + PDF_CELL_PADDING_X, y + PDF_CELL_PADDING_Y, { baseline: 'top' });
 
         let x = PDF_MARGIN + labelWidth;
-        headerLines.forEach((lines, index) => {
+        headerLines.forEach((_lines, index) => {
             const width = columnWidths[index] ?? 0;
             doc.rect(x, y, width, headerHeight, 'FD');
+            x += width;
+        });
+
+        doc.setFont('helvetica', 'bold');
+        doc.setFontSize(HEADER_FONT_SIZE);
+        doc.setTextColor(51, 65, 85);
+
+        doc.text(splitCell(doc, model.labelHeader, labelWidth), PDF_MARGIN + PDF_CELL_PADDING_X, y + PDF_CELL_PADDING_Y, { baseline: 'top' });
+
+        x = PDF_MARGIN + labelWidth;
+        headerLines.forEach((lines, index) => {
+            const width = columnWidths[index] ?? 0;
             doc.text(lines, x + PDF_CELL_PADDING_X, y + PDF_CELL_PADDING_Y, { baseline: 'top' });
             x += width;
         });

@@ -4,6 +4,17 @@ import { buildPlanPdf, type PlanPdfModel } from '@/components/schedule/planPdf';
 
 const TIMESTAMP = new Date(2026, 9, 5, 7, 4);
 
+/**
+ * Returns the uncompressed content stream of page 1. jsPDF types
+ * `internal.pages` as `number[]`, but at runtime it holds the content streams
+ * (index 1 = first page); there is no public API for this.
+ */
+const pageOneStream = (doc: ReturnType<typeof buildPlanPdf>): string => {
+    const pages: unknown[] = doc.internal.pages;
+    const page = pages[1];
+    return Array.isArray(page) ? (page as unknown[]).map(String).join('\n') : '';
+};
+
 const buildModel = (rowCount: number): PlanPdfModel => ({
     title: 'Wochenplan',
     subtitle: '05.10.2026 – 11.10.2026',
@@ -55,6 +66,28 @@ describe('buildPlanPdf', () => {
         }, { fileName: 'plan.pdf', timestamp: TIMESTAMP });
 
         expect(doc.getNumberOfPages()).toBe(1);
+    });
+
+    it('fills all header cells before drawing their labels', () => {
+        const model = buildModel(2);
+        const stream = pageOneStream(buildPlanPdf(model, { fileName: 'plan.pdf', timestamp: TIMESTAMP }));
+
+        // jsPDF reuses the text colour as the fill colour, so a header cell
+        // filled after a label would be painted in that label's colour.
+        const start = stream.indexOf('0.95 0.96 0.98 rg');
+        expect(start).toBeGreaterThan(-1);
+
+        let cursor = start;
+        for (let cell = 0; cell <= model.columns.length; cell += 1) {
+            cursor = stream.indexOf('re\nB', cursor);
+            expect(cursor).toBeGreaterThan(-1);
+            cursor += 're\nB'.length;
+        }
+
+        const headerBand = stream.slice(start, cursor);
+        // Only the initial fill command may appear; any further colour operator
+        // would mean text was drawn between the header cell rectangles.
+        expect(headerBand.match(/ rg/g)).toHaveLength(1);
     });
 
     it('supports A3 for a full month of day columns', () => {
