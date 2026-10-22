@@ -696,3 +696,45 @@ describe('ShiftValidator qualification rule (multiple occupancy)', () => {
     expect(result.blockers).toContain('Fehlende Pflicht-Qualifikation: Radiologie');
   });
 });
+
+describe('ShiftValidator weekday-specific timeslots', () => {
+  const createWeekdayValidator = () => createShiftValidator({
+    doctors: [{ id: 'doctor-1', role: 'Facharzt', fte: 1 }] as any,
+    shifts: [],
+    workplaces: [
+      { id: 'workplace-1', name: 'Anaesthesie', category: 'Dienste', timeslots_enabled: true },
+    ] as any,
+    wishes: [],
+    systemSettings: [],
+    staffingEntries: [],
+    timeslots: [
+      {
+        id: 'ts-mon',
+        workplace_id: 'workplace-1',
+        label: 'Frueh',
+        weekday: 0,
+        start_time: '07:00:00',
+        end_time: '15:00:00',
+        overlap_tolerance_minutes: 0,
+      },
+    ] as any,
+    qualificationMap: {},
+    getDoctorQualIds: () => [],
+    wpQualsByWorkplace: {},
+  });
+
+  // 2026-05-18 is a Monday, 2026-05-19 a Tuesday.
+  it('warns when a weekday-specific window is used on another day', () => {
+    const result = createWeekdayValidator()
+      .validate('doctor-1', '2026-05-19', 'Anaesthesie', { timeslotId: 'ts-mon' });
+
+    expect(result.warnings.join(' ')).toContain('gilt nur am Montag');
+  });
+
+  it('does not warn on the matching weekday', () => {
+    const result = createWeekdayValidator()
+      .validate('doctor-1', '2026-05-18', 'Anaesthesie', { timeslotId: 'ts-mon' });
+
+    expect(result.warnings.join(' ')).not.toContain('gilt nur am');
+  });
+});

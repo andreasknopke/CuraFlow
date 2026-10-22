@@ -163,6 +163,8 @@ export interface WorkplaceTimeslot extends Auditable {
   id: string;
   workplace_id: string;
   label: string;
+  /** 0 = Montag … 6 = Sonntag; `null`/absent = applies to every day. */
+  weekday?: number | null;
   start_time: string;
   end_time: string;
   order: number;

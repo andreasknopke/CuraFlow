@@ -1,6 +1,7 @@
 import { ValidationRule, type RuleContext, type RuleViolation } from './ValidationRule';
 import { timeslotsOverlap, createFullDayTimeslot } from '@/utils/timeslotUtils';
 import type { TimeslotLike } from '@/utils/timeslotUtils';
+import { isTimeslotApplicableOnDate, weekdayLongLabel } from '@/utils/timeslotWeekday';
 
 /**
  * Checks if the doctor would have overlapping timeslots on the same day.
@@ -33,20 +34,33 @@ export class TimeslotOverlapRule extends ValidationRule {
             s.id !== excludeShiftId
         );
 
-        if (doctorShifts.length === 0) {
-            return null;
-        }
-
         const newTimeslot = timeslotId
             ? v.timeslots.find(t => t.id === timeslotId)
             : null;
+
+        // A weekday-specific window may only be used on its weekday — e.g. when
+        // an entry keeps its timeslot while being moved to another day.
+        const violations: RuleViolation[] = [];
+        if (newTimeslot && !isTimeslotApplicableOnDate(newTimeslot, dateStr)) {
+            const label = newTimeslot.label || position;
+            violations.push({
+                ruleId: 'timeslot_weekday',
+                severity: 'warning',
+                message: `Zeitfenster "${label}" gilt nur am ${weekdayLongLabel(newTimeslot.weekday)}.`,
+                shiftIds: [],
+            });
+        }
+
+        if (doctorShifts.length === 0) {
+            return violations.length > 0 ? violations : null;
+        }
 
         const newWorkplace = v.workplaces.find(w => w.name === position);
         const newEffectiveSlot = newTimeslot ||
             (newWorkplace?.timeslots_enabled ? null : createFullDayTimeslot());
 
         if (!newEffectiveSlot) {
-            return null;
+            return violations.length > 0 ? violations : null;
         }
 
         const tolerance = newTimeslot?.overlap_tolerance_minutes ||
@@ -68,7 +82,7 @@ export class TimeslotOverlapRule extends ValidationRule {
             if (timeslotsOverlap(newEffectiveSlot, existingEffectiveSlot, tolerance)) {
                 const existingLabel = existingTimeslot?.label || existingShift.position;
                 const newLabel = newTimeslot?.label || position;
-                return [{
+                return [...violations, {
                     ruleId: this.id,
                     severity: 'blocker',
                     message: `Zeitkonflikt: "${existingLabel}" überlappt mit "${newLabel}" um ${formatTimeRange(existingEffectiveSlot)}.`,
@@ -77,6 +91,6 @@ export class TimeslotOverlapRule extends ValidationRule {
             }
         }
 
-        return null;
+        return violations.length > 0 ? violations : null;
     }
 }

@@ -79,6 +79,7 @@ import { getWorkplaceCategoriesFromSettings, getWorkplaceCategoryNames, workplac
 import { isNonWorkingShiftPosition } from '@/utils/shiftPositionUtils';
 import { applyAlwaysVisibleRowsToSections, parseAlwaysVisibleRows, ALWAYS_VISIBLE_ROWS_KEY } from '@/components/schedule/sectionVisibility';
 import { createScheduleShiftLookup, getShiftsForScheduleCell, normalizeScheduleRowPosition } from '@/components/schedule/scheduleShiftLookup';
+import { selectTimeslotsForDate, selectTimeslotsForDates, weekdayShortLabel } from '@/utils/timeslotWeekday';
 import { buildInitialCustomTimeslotEndMinutesByOption, buildInitialCustomTimeslotStartMinutesByOption } from '@/components/schedule/timeslotSelectionUtils';
 import {
   withPanelPrefix,
@@ -1078,12 +1079,30 @@ export default function ScheduleBoard() {
                           singleTimeslotLabel: wpTimeslots[0].label
                       });
                   } else if (wpTimeslots.length > 1) {
-                      const timeslotDetails = wpTimeslots
-                          .map((timeslot: any) => {
-                              const range = formatTimeslotTimeRange(timeslot.start_time, timeslot.end_time);
-                              return timeslot.label ? `${timeslot.label}${range ? ` ${range}` : ''}` : range;
-                          })
-                          .filter(Boolean);
+                      // Weekday variants of the same window are grouped, so a
+                      // Dienst with Früh/Spät keeps a compact summary instead of
+                      // listing one line per weekday.
+                      const weekdaysByWindow = new Map<string, string[]>();
+                      const allDayWindows: string[] = [];
+                      for (const timeslot of wpTimeslots) {
+                          const range = formatTimeslotTimeRange(timeslot.start_time, timeslot.end_time);
+                          const window = timeslot.label ? `${timeslot.label}${range ? ` ${range}` : ''}` : range;
+                          if (!window) continue;
+                          if (timeslot.weekday === null || timeslot.weekday === undefined) {
+                              allDayWindows.push(window);
+                              continue;
+                          }
+                          const days = weekdaysByWindow.get(window) || [];
+                          days.push(weekdayShortLabel(timeslot.weekday));
+                          weekdaysByWindow.set(window, days);
+                      }
+
+                      const timeslotDetails = [
+                          ...new Set(allDayWindows),
+                          ...[...weekdaysByWindow.entries()]
+                              .filter(([window]) => !allDayWindows.includes(window))
+                              .map(([window, days]) => `${window} (${days.join(', ')})`),
+                      ];
 
                       rows.push({
                           name: wp.name,
@@ -2057,20 +2076,30 @@ export default function ScheduleBoard() {
 
         const workplaceByName = useMemo(() => new Map(workplaces.map((workplace: any) => [workplace.name, workplace])), [workplaces]);
 
-    const getPositionTimeslotOptions = (positionName: string, doctorId: string | null = null): any[] => {
+    // Only the windows that apply on the given day are offered. Weekday-specific
+    // rows override all-day rows with the same label (see selectTimeslotsForDate).
+    // An array of dates (bulk week assignment) offers only windows valid on all
+    // of them.
+    const getPositionTimeslotOptions = (positionName: string, doctorId: string | null = null, dateStr: string | string[] | null = null): any[] => {
         const workplace = workplaceByName.get(positionName) as any;
         if (!workplace?.timeslots_enabled) return [];
 
         const baseDoctor = doctorId ? doctorById.get(doctorId) : null;
         const doctor = baseDoctor ? getDoctorWithEffectiveFte(baseDoctor, currentDate) : null;
 
-        return ((workplaceTimeslotsByWorkplaceId as any).get((workplace).id) || []).map((timeslot: any) => ({
+        const allTimeslots = ((workplaceTimeslotsByWorkplaceId as any).get((workplace).id) || []) as any[];
+        const dates = Array.isArray(dateStr) ? dateStr.filter(Boolean) : (dateStr ? [dateStr] : []);
+        const applicable = dates.length > 1
+            ? selectTimeslotsForDates(allTimeslots, dates)
+            : selectTimeslotsForDate(allTimeslots, dates[0] ?? null);
+
+        return applicable.map((timeslot: any) => ({
             ...buildTimeslotSelectionOption(timeslot, doctor as any, workplace, workTimeModelMap, centralEmployeesById),
         }));
     };
 
     const resolveTimeslotSelection = ({ positionName, dateStr = null, requestedTimeslotId = null, onResolved, doctorId = null, initialSelection = null, forceDialog = false, allowCustomEditing = false, suggestedWindow = null }: {
-        positionName: string; dateStr?: string | null; requestedTimeslotId?: string | null; onResolved: (selection: any) => void; doctorId?: string | null; initialSelection?: any; forceDialog?: boolean; allowCustomEditing?: boolean; suggestedWindow?: { startTime: string | null; endTime: string | null; label?: string | null } | null;
+        positionName: string; dateStr?: string | string[] | null; requestedTimeslotId?: string | null; onResolved: (selection: any) => void; doctorId?: string | null; initialSelection?: any; forceDialog?: boolean; allowCustomEditing?: boolean; suggestedWindow?: { startTime: string | null; endTime: string | null; label?: string | null } | null;
     }): boolean => {
         const normalizedTimeslotId = requestedTimeslotId === '__unassigned__' ? null : requestedTimeslotId;
         // A transfer offer must reach the dialog even when the Dienst has a
@@ -2082,7 +2111,7 @@ export default function ScheduleBoard() {
             return true;
         }
 
-        const options = getPositionTimeslotOptions(positionName, doctorId);
+        const options = getPositionTimeslotOptions(positionName, doctorId, dateStr);
         if (options.length === 0) {
             onResolved(null);
             return true;
@@ -2093,7 +2122,9 @@ export default function ScheduleBoard() {
             return true;
         }
 
-        const formattedDate = dateStr ? format(new Date(`${dateStr}T00:00:00`), 'dd.MM.yyyy') : null;
+        const formattedDate = typeof dateStr === 'string' && dateStr
+            ? format(new Date(`${dateStr}T00:00:00`), 'dd.MM.yyyy')
+            : null;
         pendingTimeslotSelectionRef.current = onResolved;
         setTimeslotSelectionDialog({
             open: true,
@@ -2114,7 +2145,7 @@ export default function ScheduleBoard() {
     const handleShiftTimeslotEdit = (shift: ShiftEntry, doctor: Doctor, workplace: Workplace): void => {
         if (!shift || shift.isPreview || !doctor || !workplace?.timeslots_enabled || isReadOnly) return;
 
-        const options = getPositionTimeslotOptions(shift.position, doctor.id);
+        const options = getPositionTimeslotOptions(shift.position, doctor.id, shift.date);
         const canOpenDialog = options.length > 0;
         if (!canOpenDialog) return;
 

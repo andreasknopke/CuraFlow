@@ -42,6 +42,7 @@ import { getWorkplaceCategoriesFromSettings, workplaceAllowsMultiple } from '@/u
 import { isFullDaysOffModel, getPartTimeWorkDaysPerWeek } from './doctorWorkTime';
 import { holdsAllQual, holdsAnyQual } from '@/components/validation/placement/placementPrimitives';
 import { ABSENCE_BLOCKING_POSITIONS } from '@/components/validation/placement/placementSettings';
+import { selectTimeslotsForDate } from '@/utils/timeslotWeekday';
 import type { Doctor, Workplace, ShiftEntry, WishRequest, WorkplaceTimeslot, TrainingRotation, SystemSetting } from '@/types';
 
 /** Internal suggestion object produced by the engine.
@@ -249,12 +250,13 @@ export function generateSuggestions(params: GenerateSuggestionsParams): Suggesti
     //  Timeslot helpers
     // ========================================================
 
-    /** Get timeslots for a workplace (sorted by order) */
-    const getTimeslots = (wp: Workplace) => {
+    /** Get the timeslots of a workplace that apply on `dateStr` (sorted by order) */
+    const getTimeslots = (wp: Workplace, dateStr?: string | null) => {
         if (!wp.timeslots_enabled) return [];
-        return workplaceTimeslots
-            .filter(t => t.workplace_id === wp.id)
-            .sort((a, b) => (a.order || 0) - (b.order || 0));
+        return selectTimeslotsForDate(
+            workplaceTimeslots.filter(t => t.workplace_id === wp.id),
+            dateStr,
+        );
     };
 
     /** Build a composite key for position counting: position + optional timeslot_id */
@@ -288,10 +290,10 @@ export function generateSuggestions(params: GenerateSuggestionsParams): Suggesti
      * For workplaces with N timeslots, N slots are created, each with the same
      * optimal/min staff and qualification requirements as the parent workplace.
      */
-    const expandToSlots = (wps: Workplace[]): FillSlot[] => {
+    const expandToSlots = (wps: Workplace[], dateStr?: string | null): FillSlot[] => {
         const slots = [];
         for (const wp of wps) {
-            const ts = getTimeslots(wp);
+            const ts = getTimeslots(wp, dateStr);
             if (ts.length > 1) {
                 // Multiple timeslots: each timeslot is an independent slot
                 for (const t of ts) {
@@ -856,7 +858,7 @@ export function generateSuggestions(params: GenerateSuggestionsParams): Suggesti
         if (categoriesToFill.includes('Dienste')) {
             const serviceWps = allTodayWps.filter(wp => isServiceWp(wp));
             // Expand services into timeslot-aware slots
-            const serviceSlots = expandToSlots(serviceWps);
+            const serviceSlots = expandToSlots(serviceWps, dateStr);
 
             // Two-pass fill per day:
             //   Pass 1 (min_staff)     → bring EVERY service slot to its minimum coverage first
@@ -1020,7 +1022,7 @@ export function generateSuggestions(params: GenerateSuggestionsParams): Suggesti
         if (availWps.length > 0) {
             const phaseBStartIdx = suggestions.length; // Track start for swap optimization
             // Expand into timeslot-aware slots
-            const availSlots = expandToSlots(availWps);
+            const availSlots = expandToSlots(availWps, dateStr);
 
             // --- B.1: Qualification coverage ---
             // For timeslot workplaces: each timeslot needs coverage independently
@@ -1251,7 +1253,7 @@ export function generateSuggestions(params: GenerateSuggestionsParams): Suggesti
                 if (remaining.length === 0) break;
 
                 // Build slot-level options for overfill
-                const overSlots = expandToSlots(availWps.filter(wp => allowsMultiple(wp)));
+                const overSlots = expandToSlots(availWps.filter(wp => allowsMultiple(wp)), dateStr);
                 const options = overSlots
                     .map(slot => {
                         const sk = slotKey(slot.wp.name, slot.timeslotId);
@@ -1557,7 +1559,7 @@ export function generateSuggestions(params: GenerateSuggestionsParams): Suggesti
             };
 
             // Expand non-availability workplaces into timeslot-aware slots
-            const nonAvailSlots = expandToSlots(nonAvailWps);
+            const nonAvailSlots = expandToSlots(nonAvailWps, dateStr);
 
             // C.1: Qualification coverage — assign qualified doctors first (prefer unblocked ones)
             const qualSlotsC = nonAvailSlots

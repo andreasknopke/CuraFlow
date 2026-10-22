@@ -35,6 +35,7 @@ import { isAutoFreiSource, planAutoFreiPlacement } from '@/utils/autoFrei';
 import { workplaceAllowsMultiple, getWorkplaceCategoriesFromSettings } from '@/utils/workplaceCategoryUtils';
 import { readDoctorSortMode, sortDoctorsForDisplay } from '@/utils/doctorSorting';
 import { decideTimeslotPrompt } from '@/utils/serviceStaffingTimeslot';
+import { selectTimeslotsForDate } from '@/utils/timeslotWeekday';
 import { UNASSIGNED_SELECTION, resolveSingleSelectAction } from '@/utils/serviceStaffingSelection';
 import {
     formatServiceStaffingName,
@@ -589,10 +590,12 @@ export default function ServiceStaffingPage() {
     };
 
     // Zeitfenster eines Dienstes (nur wenn der Arbeitsplatz sie aktiviert hat).
-    const positionTimeslots = (position) => {
+    // Wochentagsspezifische Zeitfenster ersetzen am jeweiligen Tag die
+    // Standard-Zeitfenster mit gleicher Bezeichnung.
+    const positionTimeslots = (position, dateStr) => {
         const workplace = workplaces.find(w => w.name === position);
         if (!workplace?.timeslots_enabled) return [];
-        return timeslotsByWorkplaceId.get(workplace.id) || [];
+        return selectTimeslotsForDate(timeslotsByWorkplaceId.get(workplace.id) || [], dateStr);
     };
 
     // Anzeigename entsprechend der gewählten Namensdarstellung.
@@ -612,7 +615,7 @@ export default function ServiceStaffingPage() {
      * ohne Rückfrage übernommen.
      */
     const resolveTimeslotForAssignment = (position, dateStr, isCreate, onResolved) => {
-        const decision = decideTimeslotPrompt(isCreate, positionTimeslots(position));
+        const decision = decideTimeslotPrompt(isCreate, positionTimeslots(position, dateStr));
 
         if (decision.kind === 'none') {
             onResolved(null);
@@ -627,7 +630,7 @@ export default function ServiceStaffingPage() {
         setTimeslotDialog({
             open: true,
             description: `${position} · ${format(new Date(`${dateStr}T00:00:00`), 'dd.MM.yyyy', { locale: de })}`,
-            options: buildPoolTimeslotOptions(positionTimeslots(position)),
+            options: buildPoolTimeslotOptions(positionTimeslots(position, dateStr)),
             onResolved,
         });
     };

@@ -12,6 +12,24 @@ describe('runTenantMigrations', () => {
 
     await expect(runTenantMigrations(tenantPool, 'tenant-token')).rejects.toThrow('Pool is closed.');
   });
+
+  it('adds the weekday column to WorkplaceTimeslot', async () => {
+    const statements = [];
+    const tenantPool = {
+      execute: async (sql) => {
+        statements.push(String(sql).replace(/\s+/g, ' ').trim());
+        return [[], []];
+      },
+    };
+
+    await runTenantMigrations(tenantPool, 'tenant-token');
+
+    const created = statements.find((sql) => sql.startsWith('CREATE TABLE IF NOT EXISTS WorkplaceTimeslot'));
+    expect(created).toContain('weekday TINYINT UNSIGNED DEFAULT NULL');
+
+    const alter = statements.find((sql) => sql.startsWith('ALTER TABLE WorkplaceTimeslot ADD COLUMN weekday'));
+    expect(alter).toBe('ALTER TABLE WorkplaceTimeslot ADD COLUMN weekday TINYINT UNSIGNED DEFAULT NULL AFTER label');
+  });
 });
 
 describe('setUnavailableAbsenceBlocking', () => {

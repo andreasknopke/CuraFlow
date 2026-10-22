@@ -6,6 +6,7 @@ import type { CentralEmployee } from '@/types/master';
 import { isScheduleNameMode, type DoctorSortMode, type ScheduleNameMode } from '@/types/schedule';
 import { resolveDoctorTargetDailyHours } from '@/components/schedule/doctorWorkTime';
 import { splitDoctorName } from '@/utils/doctorSorting';
+import { selectTimeslotsForDate } from '@/utils/timeslotWeekday';
 
 // ── Types used by helpers ──────────────────────────────────────────
 
@@ -832,11 +833,15 @@ export const getShiftTimeWindow = (
     }
 
     // Fallback fuer bestehende Shifts ohne timeslot_id bei Workplaces mit
-    // timeslots_enabled=true (z.B. nach Backfill-Migration): nutze den
-    // ersten/Default-Timeslot des Arbeitsplatzes.
+    // timeslots_enabled=true (z.B. nach Backfill-Migration): nutze den ersten
+    // Timeslot des Arbeitsplatzes, der am Shift-Tag gilt (Wochentag!).
     if (workplace?.timeslots_enabled && workplace?.id) {
+        const applicable = selectTimeslotsForDate(
+            workplaceTimeslots.filter((entry) => entry.workplace_id === workplace.id),
+            shift.date,
+        );
         return resolveTimeslotWindow(
-            workplaceTimeslots.find((entry) => entry.workplace_id === workplace.id),
+            applicable[0],
             doctor, workplace, workTimeModelMap, centralEmployeesById,
         );
     }

@@ -1,6 +1,7 @@
 import { addDays, endOfMonth, format, isWeekend, startOfMonth, startOfWeek } from 'date-fns';
 import { de } from 'date-fns/locale';
 import type { ShiftEntry, WishRequest } from '@/types';
+import { selectTimeslotsForDate } from '@/utils/timeslotWeekday';
 
 /**
  * Hours shown in the Wunschkiste (month overview).
@@ -119,6 +120,9 @@ export const emptyHoursSummary = (): HoursSummary => ({
 
 interface TimeslotLike {
   id: string;
+  weekday?: number | null;
+  order?: number | null;
+  label?: string | null;
   start_time?: string | null;
   end_time?: string | null;
 }
@@ -126,9 +130,24 @@ interface TimeslotLike {
 export interface HoursLookups {
   /** timeslot id → its window. */
   timeslotById: Map<string, TimeslotLike>;
-  /** workplace NAME → the id of its first (default) timeslot. */
-  defaultTimeslotIdByWorkplaceName: Map<string, string>;
+  /** workplace NAME → its timeslots; the applicable one is resolved per date. */
+  timeslotsByWorkplaceName: Map<string, TimeslotLike[]>;
 }
+
+/**
+ * First window of a Dienst that applies on the given date — weekday-specific
+ * rows win over all-day rows with the same label.
+ */
+const defaultTimeslotFor = (
+  position: string | null | undefined,
+  dateStr: string | null | undefined,
+  lookups: HoursLookups,
+): TimeslotLike | null => {
+  if (!position) return null;
+  const timeslots = lookups.timeslotsByWorkplaceName.get(position);
+  if (!timeslots || timeslots.length === 0) return null;
+  return selectTimeslotsForDate(timeslots, dateStr)[0] ?? null;
+};
 
 /** 'HH:MM' or 'HH:MM:SS' → minutes since midnight. */
 const timeToMinutes = (value: unknown): number | null => {
@@ -171,8 +190,7 @@ export const getShiftMinutes = (
   }
 
   if (shift.position) {
-    const defaultId = lookups.defaultTimeslotIdByWorkplaceName.get(shift.position);
-    const slot = defaultId ? lookups.timeslotById.get(defaultId) : null;
+    const slot = defaultTimeslotFor(shift.position, shift.date, lookups);
     const fromDefault = slot ? windowMinutes(slot.start_time, slot.end_time) : null;
     if (fromDefault !== null) return fromDefault;
   }
@@ -188,10 +206,7 @@ export const getWishMinutes = (
   const requested = windowMinutes(wish.requested_time_window_start, wish.requested_time_window_end);
   if (requested !== null) return requested;
 
-  const defaultId = wish.position
-    ? lookups.defaultTimeslotIdByWorkplaceName.get(wish.position)
-    : undefined;
-  const slot = defaultId ? lookups.timeslotById.get(defaultId) : null;
+  const slot = defaultTimeslotFor(wish.position, wish.date, lookups);
   return slot ? windowMinutes(slot.start_time, slot.end_time) : null;
 };
 

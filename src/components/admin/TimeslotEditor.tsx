@@ -23,6 +23,11 @@ import {
     TooltipProvider,
     TooltipTrigger,
 } from "@/components/ui/tooltip";
+import {
+    WEEKDAY_OPTIONS,
+    weekdayLongLabel,
+    weekdayShortLabel,
+} from '@/utils/timeslotWeekday';
 
 // ——— local interfaces ———
 
@@ -46,6 +51,7 @@ interface Template {
 interface Timeslot {
     id: string;
     label: string;
+    weekday?: number | null;
     start_time: string;
     end_time: string;
     order?: number;
@@ -64,10 +70,20 @@ interface CustomTemplate {
 
 interface EditForm {
     label: string;
+    weekday: number | null;
     start_time: string;
     end_time: string;
     overlap_tolerance_minutes: number;
 }
+
+/** Sentinel for the "Alle Tage" option — Radix Select cannot hold `null`. */
+const ALL_DAYS_OPTION = 'all';
+
+const toWeekdayOptionValue = (weekday: number | null | undefined): string =>
+    weekday === null || weekday === undefined ? ALL_DAYS_OPTION : String(weekday);
+
+const fromWeekdayOptionValue = (value: string): number | null =>
+    value === ALL_DAYS_OPTION ? null : Number(value);
 
 // Vordefinierte Standard-Templates
 const DEFAULT_TEMPLATES: Record<string, Template> = {
@@ -129,6 +145,7 @@ export default function TimeslotEditor({ workplaceId, defaultTolerance = 15 }: T
     const [editingId, setEditingId] = useState<string | null>(null);
     const [editForm, setEditForm] = useState<EditForm>({
         label: '',
+        weekday: null,
         start_time: '07:00',
         end_time: '15:00',
         overlap_tolerance_minutes: defaultTolerance
@@ -227,6 +244,7 @@ export default function TimeslotEditor({ workplaceId, defaultTolerance = 15 }: T
             await createMutation.mutateAsync({
                 workplace_id: workplaceId,
                 label: slot.label,
+                weekday: null,
                 start_time: slot.start_time,
                 end_time: slot.end_time,
                 order: i,
@@ -277,6 +295,7 @@ export default function TimeslotEditor({ workplaceId, defaultTolerance = 15 }: T
         const newSlot: Record<string, unknown> = {
             workplace_id: workplaceId,
             label: `Schicht ${newOrder + 1}`,
+            weekday: null,
             start_time: "08:00",
             end_time: "16:00",
             order: newOrder,
@@ -317,6 +336,7 @@ export default function TimeslotEditor({ workplaceId, defaultTolerance = 15 }: T
         setEditingId(slot.id);
         setEditForm({
             label: slot.label,
+            weekday: slot.weekday ?? null,
             start_time: slot.start_time?.substring(0, 5) || '08:00',
             end_time: slot.end_time?.substring(0, 5) || '16:00',
             overlap_tolerance_minutes: slot.overlap_tolerance_minutes ?? defaultTolerance
@@ -493,19 +513,43 @@ export default function TimeslotEditor({ workplaceId, defaultTolerance = 15 }: T
                                                             </div>
                                                         )}
 
-                                                        <div className="space-y-1">
-                                                            <Label className="text-xs">Pause (Minuten)</Label>
-                                                            <Input
-                                                                type="number"
-                                                                min={0}
-                                                                max={60}
-                                                                value={editForm.overlap_tolerance_minutes}
-                                                                onChange={(e: React.ChangeEvent<HTMLInputElement>) => { setEditForm({...editForm, overlap_tolerance_minutes: parseInt(e.target.value) || 0}); }}
-                                                                className="h-8 w-24"
-                                                            />
-                                                            <p className="text-[10px] text-slate-500">
-                                                                Pausenzeit in Minuten
-                                                            </p>
+                                                        <div className="grid grid-cols-2 gap-3">
+                                                            <div className="space-y-1">
+                                                                <Label className="text-xs">Pause (Minuten)</Label>
+                                                                <Input
+                                                                    type="number"
+                                                                    min={0}
+                                                                    max={60}
+                                                                    value={editForm.overlap_tolerance_minutes}
+                                                                    onChange={(e: React.ChangeEvent<HTMLInputElement>) => { setEditForm({...editForm, overlap_tolerance_minutes: parseInt(e.target.value) || 0}); }}
+                                                                    className="h-8 w-24"
+                                                                />
+                                                                <p className="text-[10px] text-slate-500">
+                                                                    Pausenzeit in Minuten
+                                                                </p>
+                                                            </div>
+                                                            <div className="space-y-1">
+                                                                <Label className="text-xs">Wochentag</Label>
+                                                                <Select
+                                                                    value={toWeekdayOptionValue(editForm.weekday)}
+                                                                    onValueChange={(value: string) => { setEditForm({...editForm, weekday: fromWeekdayOptionValue(value)}); }}
+                                                                >
+                                                                    <SelectTrigger className="h-8">
+                                                                        <SelectValue />
+                                                                    </SelectTrigger>
+                                                                    <SelectContent>
+                                                                        <SelectItem value={ALL_DAYS_OPTION}>Alle Tage</SelectItem>
+                                                                        {WEEKDAY_OPTIONS.map((option) => (
+                                                                            <SelectItem key={option.value} value={String(option.value)}>
+                                                                                {option.label}
+                                                                            </SelectItem>
+                                                                        ))}
+                                                                    </SelectContent>
+                                                                </Select>
+                                                                <p className="text-[10px] text-slate-500">
+                                                                    Ersetzt am gewählten Tag ein Zeitfenster mit gleicher Bezeichnung
+                                                                </p>
+                                                            </div>
                                                         </div>
 
                                                         <div className="flex justify-end gap-2">
@@ -529,6 +573,20 @@ export default function TimeslotEditor({ workplaceId, defaultTolerance = 15 }: T
                                                                 <Badge variant="outline" className="text-xs font-mono">
                                                                     {formatTimeRange(slot.start_time, slot.end_time)}
                                                                 </Badge>
+                                                                {slot.weekday !== null && slot.weekday !== undefined && (
+                                                                    <TooltipProvider>
+                                                                        <Tooltip>
+                                                                            <TooltipTrigger>
+                                                                                <Badge variant="secondary" className="text-[10px]">
+                                                                                    {weekdayShortLabel(slot.weekday)}
+                                                                                </Badge>
+                                                                            </TooltipTrigger>
+                                                                            <TooltipContent>
+                                                                                <p>Gilt nur am {weekdayLongLabel(slot.weekday)}</p>
+                                                                            </TooltipContent>
+                                                                        </Tooltip>
+                                                                    </TooltipProvider>
+                                                                )}
                                                                 {slot.spans_midnight && (
                                                                     <TooltipProvider>
                                                                         <Tooltip>

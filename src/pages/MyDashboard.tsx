@@ -612,10 +612,15 @@ export default function MyDashboardPage() {
     });
 
     const standardWindowByPosition = React.useMemo(() => {
+        const appliesEveryDay = (slot) => slot.weekday === null || slot.weekday === undefined;
         const firstSlotByWorkplaceId = new Map();
         for (const ts of dashboardTimeslots) {
             const current = firstSlotByWorkplaceId.get(ts.workplace_id);
-            if (!current || (ts.order || 0) < (current.order || 0)) {
+            // The all-day window is the standard; weekday-only windows are the
+            // fallback for workplaces without one.
+            if (!current
+                || (appliesEveryDay(ts) && !appliesEveryDay(current))
+                || (appliesEveryDay(ts) === appliesEveryDay(current) && (ts.order || 0) < (current.order || 0))) {
                 firstSlotByWorkplaceId.set(ts.workplace_id, ts);
             }
         }
