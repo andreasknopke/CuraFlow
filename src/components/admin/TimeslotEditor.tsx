@@ -24,10 +24,15 @@ import {
     TooltipTrigger,
 } from "@/components/ui/tooltip";
 import {
+    ALL_DAYS_LABEL,
+    HOLIDAY_LABEL,
     WEEKDAY_OPTIONS,
-    weekdayLongLabel,
-    weekdayShortLabel,
-} from '@/utils/timeslotWeekday';
+    resolveTimeslotDays,
+    serializeTimeslotDays,
+    timeslotDaysLabel,
+    timeslotDaysLabelFor,
+} from '@/utils/timeslotDays';
+import { Checkbox } from '@/components/ui/checkbox';
 
 // ——— local interfaces ———
 
@@ -51,6 +56,9 @@ interface Template {
 interface Timeslot {
     id: string;
     label: string;
+    /** Comma-separated day tokens (`"0,1,2,holiday"`); empty = every day. */
+    days?: string | null;
+    /** Legacy single weekday, read only when `days` is empty. */
     weekday?: number | null;
     start_time: string;
     end_time: string;
@@ -70,20 +78,36 @@ interface CustomTemplate {
 
 interface EditForm {
     label: string;
-    weekday: number | null;
+    /** Selected weekdays (`0` = Montag … `6` = Sonntag). */
+    weekdays: number[];
+    /** Whether the window also applies on public holidays. */
+    holiday: boolean;
     start_time: string;
     end_time: string;
     overlap_tolerance_minutes: number;
 }
 
-/** Sentinel for the "Alle Tage" option — Radix Select cannot hold `null`. */
-const ALL_DAYS_OPTION = 'all';
+/** All eight checkboxes of the day selector. */
+type DaySelectionOption =
+    | { kind: 'weekday'; weekday: number; label: string; title: string }
+    | { kind: 'holiday'; label: string; title: string };
 
-const toWeekdayOptionValue = (weekday: number | null | undefined): string =>
-    weekday === null || weekday === undefined ? ALL_DAYS_OPTION : String(weekday);
+const DAY_SELECTION_OPTIONS: DaySelectionOption[] = [
+    ...WEEKDAY_OPTIONS.map((option) => ({
+        kind: 'weekday' as const,
+        weekday: option.value,
+        label: option.short,
+        title: option.label,
+    })),
+    { kind: 'holiday', label: HOLIDAY_LABEL, title: 'Gesetzliche Feiertage' },
+];
 
-const fromWeekdayOptionValue = (value: string): number | null =>
-    value === ALL_DAYS_OPTION ? null : Number(value);
+const ALL_WEEKDAYS = WEEKDAY_OPTIONS.map((option) => option.value);
+
+const toggleWeekday = (weekdays: number[], weekday: number): number[] =>
+    weekdays.includes(weekday)
+        ? weekdays.filter((day) => day !== weekday)
+        : [...weekdays, weekday].sort((a, b) => a - b);
 
 // Vordefinierte Standard-Templates
 const DEFAULT_TEMPLATES: Record<string, Template> = {
@@ -145,7 +169,8 @@ export default function TimeslotEditor({ workplaceId, defaultTolerance = 15 }: T
     const [editingId, setEditingId] = useState<string | null>(null);
     const [editForm, setEditForm] = useState<EditForm>({
         label: '',
-        weekday: null,
+        weekdays: ALL_WEEKDAYS,
+        holiday: true,
         start_time: '07:00',
         end_time: '15:00',
         overlap_tolerance_minutes: defaultTolerance
@@ -244,7 +269,7 @@ export default function TimeslotEditor({ workplaceId, defaultTolerance = 15 }: T
             await createMutation.mutateAsync({
                 workplace_id: workplaceId,
                 label: slot.label,
-                weekday: null,
+                days: null,
                 start_time: slot.start_time,
                 end_time: slot.end_time,
                 order: i,
@@ -295,7 +320,7 @@ export default function TimeslotEditor({ workplaceId, defaultTolerance = 15 }: T
         const newSlot: Record<string, unknown> = {
             workplace_id: workplaceId,
             label: `Schicht ${newOrder + 1}`,
-            weekday: null,
+            days: null,
             start_time: "08:00",
             end_time: "16:00",
             order: newOrder,
@@ -319,12 +344,19 @@ export default function TimeslotEditor({ workplaceId, defaultTolerance = 15 }: T
     const handleSaveEdit = () => {
         if (!editingId) return;
 
-        const spans = spansMidnight(editForm.start_time, editForm.end_time);
+        if (editForm.weekdays.length === 0 && !editForm.holiday) {
+            toast.error('Bitte mindestens einen Tag auswählen');
+            return;
+        }
+
+        const { weekdays, holiday, ...rest } = editForm;
         updateMutation.mutate({
             id: editingId,
             data: {
-                ...editForm,
-                spans_midnight: spans
+                ...rest,
+                days: serializeTimeslotDays(weekdays, holiday),
+                weekday: null,
+                spans_midnight: spansMidnight(editForm.start_time, editForm.end_time)
             }
         });
         setEditingId(null);
@@ -333,10 +365,12 @@ export default function TimeslotEditor({ workplaceId, defaultTolerance = 15 }: T
 
     // Start editing a timeslot
     const startEdit = (slot: Timeslot) => {
+        const days = resolveTimeslotDays(slot);
         setEditingId(slot.id);
         setEditForm({
             label: slot.label,
-            weekday: slot.weekday ?? null,
+            weekdays: days.weekdays,
+            holiday: days.holiday,
             start_time: slot.start_time?.substring(0, 5) || '08:00',
             end_time: slot.end_time?.substring(0, 5) || '16:00',
             overlap_tolerance_minutes: slot.overlap_tolerance_minutes ?? defaultTolerance
@@ -529,25 +563,38 @@ export default function TimeslotEditor({ workplaceId, defaultTolerance = 15 }: T
                                                                 </p>
                                                             </div>
                                                             <div className="space-y-1">
-                                                                <Label className="text-xs">Wochentag</Label>
-                                                                <Select
-                                                                    value={toWeekdayOptionValue(editForm.weekday)}
-                                                                    onValueChange={(value: string) => { setEditForm({...editForm, weekday: fromWeekdayOptionValue(value)}); }}
-                                                                >
-                                                                    <SelectTrigger className="h-8">
-                                                                        <SelectValue />
-                                                                    </SelectTrigger>
-                                                                    <SelectContent>
-                                                                        <SelectItem value={ALL_DAYS_OPTION}>Alle Tage</SelectItem>
-                                                                        {WEEKDAY_OPTIONS.map((option) => (
-                                                                            <SelectItem key={option.value} value={String(option.value)}>
+                                                                <Label className="text-xs">Gilt an</Label>
+                                                                <div className="flex flex-wrap gap-x-3 gap-y-1">
+                                                                    {DAY_SELECTION_OPTIONS.map((option) => {
+                                                                        const checked = option.kind === 'weekday'
+                                                                            ? editForm.weekdays.includes(option.weekday)
+                                                                            : editForm.holiday;
+                                                                        const id = `timeslot-day-${option.kind === 'weekday' ? option.weekday : 'holiday'}`;
+                                                                        return (
+                                                                            <label
+                                                                                key={id}
+                                                                                htmlFor={id}
+                                                                                title={option.title}
+                                                                                className="flex items-center gap-1 text-xs cursor-pointer select-none"
+                                                                            >
+                                                                                <Checkbox
+                                                                                    id={id}
+                                                                                    checked={checked}
+                                                                                    onCheckedChange={() => {
+                                                                                        setEditForm((current) => option.kind === 'weekday'
+                                                                                            ? { ...current, weekdays: toggleWeekday(current.weekdays, option.weekday) }
+                                                                                            : { ...current, holiday: !current.holiday });
+                                                                                    }}
+                                                                                />
                                                                                 {option.label}
-                                                                            </SelectItem>
-                                                                        ))}
-                                                                    </SelectContent>
-                                                                </Select>
+                                                                            </label>
+                                                                        );
+                                                                    })}
+                                                                </div>
                                                                 <p className="text-[10px] text-slate-500">
-                                                                    Ersetzt am gewählten Tag ein Zeitfenster mit gleicher Bezeichnung
+                                                                    {editForm.weekdays.length === ALL_WEEKDAYS.length && editForm.holiday
+                                                                        ? `Gilt immer (${ALL_DAYS_LABEL})`
+                                                                        : 'Ersetzt an diesen Tagen ein Zeitfenster mit gleicher Bezeichnung'}
                                                                 </p>
                                                             </div>
                                                         </div>
@@ -573,16 +620,16 @@ export default function TimeslotEditor({ workplaceId, defaultTolerance = 15 }: T
                                                                 <Badge variant="outline" className="text-xs font-mono">
                                                                     {formatTimeRange(slot.start_time, slot.end_time)}
                                                                 </Badge>
-                                                                {slot.weekday !== null && slot.weekday !== undefined && (
+                                                                {!resolveTimeslotDays(slot).allDays && (
                                                                     <TooltipProvider>
                                                                         <Tooltip>
                                                                             <TooltipTrigger>
                                                                                 <Badge variant="secondary" className="text-[10px]">
-                                                                                    {weekdayShortLabel(slot.weekday)}
+                                                                                    {timeslotDaysLabelFor(slot)}
                                                                                 </Badge>
                                                                             </TooltipTrigger>
                                                                             <TooltipContent>
-                                                                                <p>Gilt nur am {weekdayLongLabel(slot.weekday)}</p>
+                                                                                <p>Gilt nur: {timeslotDaysLabel(resolveTimeslotDays(slot))}</p>
                                                                             </TooltipContent>
                                                                         </Tooltip>
                                                                     </TooltipProvider>

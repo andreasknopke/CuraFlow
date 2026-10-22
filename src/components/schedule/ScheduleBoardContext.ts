@@ -88,6 +88,8 @@ export interface ScheduleBoardContextValue {
   getWpExcludedQualIds: (...args: any[]) => any;
   /** Was in den Zellen neben dem Namen steht (keine Zeit / genaue Zeit / Zeitfenster). */
   timeDisplayMode: ScheduleTimeDisplayMode;
+  /** Feiertags-Prüfung für wochentags-/feiertagsspezifische Zeitfenster. */
+  isPublicHoliday?: (date: Date) => unknown;
 }
 
 export const ScheduleBoardContext = createContext<ScheduleBoardContextValue | null>(null);

@@ -6,7 +6,7 @@ import type { CentralEmployee } from '@/types/master';
 import { isScheduleNameMode, type DoctorSortMode, type ScheduleNameMode } from '@/types/schedule';
 import { resolveDoctorTargetDailyHours } from '@/components/schedule/doctorWorkTime';
 import { splitDoctorName } from '@/utils/doctorSorting';
-import { selectTimeslotsForDate } from '@/utils/timeslotWeekday';
+import { selectTimeslotsForDate } from '@/utils/timeslotDays';
 
 // ── Types used by helpers ──────────────────────────────────────────
 
@@ -816,6 +816,7 @@ export const getShiftTimeWindow = (
     workplaceTimeslots: WorkplaceTimeslot[],
     workTimeModelMap: Map<string, WorkTimeModel>,
     centralEmployeesById: Map<string, CentralEmployee>,
+    isPublicHoliday?: (date: Date) => unknown,
 ): ShiftTimeWindow | null => {
     if (shift?.start_time && shift?.end_time) {
         const startTime = formatTimeslotStartTime(shift.start_time);
@@ -834,11 +835,21 @@ export const getShiftTimeWindow = (
 
     // Fallback fuer bestehende Shifts ohne timeslot_id bei Workplaces mit
     // timeslots_enabled=true (z.B. nach Backfill-Migration): nutze den ersten
-    // Timeslot des Arbeitsplatzes, der am Shift-Tag gilt (Wochentag!).
+    // Timeslot des Arbeitsplatzes, der am Shift-Tag gilt (Wochentag/Feiertag).
     if (workplace?.timeslots_enabled && workplace?.id) {
+        let isHoliday: boolean | undefined;
+        if (isPublicHoliday && shift.date) {
+            try {
+                isHoliday = Boolean(isPublicHoliday(new Date(`${shift.date}T00:00:00`)));
+            } catch {
+                isHoliday = undefined;
+            }
+        }
+
         const applicable = selectTimeslotsForDate(
             workplaceTimeslots.filter((entry) => entry.workplace_id === workplace.id),
             shift.date,
+            { isHoliday },
         );
         return resolveTimeslotWindow(
             applicable[0],
@@ -849,8 +860,8 @@ export const getShiftTimeWindow = (
     return null;
 };
 
-export const getShiftTimeRangeLabel = (shift: ShiftEntry, doctor: Doctor | undefined, workplace: Workplace | undefined | null, workplaceTimeslots: WorkplaceTimeslot[], workTimeModelMap: Map<string, WorkTimeModel>, centralEmployeesById: Map<string, CentralEmployee>): string | null => {
-    const window = getShiftTimeWindow(shift, doctor, workplace, workplaceTimeslots, workTimeModelMap, centralEmployeesById);
+export const getShiftTimeRangeLabel = (shift: ShiftEntry, doctor: Doctor | undefined, workplace: Workplace | undefined | null, workplaceTimeslots: WorkplaceTimeslot[], workTimeModelMap: Map<string, WorkTimeModel>, centralEmployeesById: Map<string, CentralEmployee>, isPublicHoliday?: (date: Date) => unknown): string | null => {
+    const window = getShiftTimeWindow(shift, doctor, workplace, workplaceTimeslots, workTimeModelMap, centralEmployeesById, isPublicHoliday);
     return window ? `${window.startTime}-${window.endTime}` : null;
 };
 

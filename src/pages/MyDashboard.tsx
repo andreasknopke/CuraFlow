@@ -24,6 +24,7 @@ import { readDoctorSortMode, sortDoctorsForDisplay } from '@/utils/doctorSorting
 import { groupWishesByDoctor } from '@/utils/wishGrouping';
 import { HolidayCalculator } from '@/components/schedule/holidayUtils';
 import { getAutoFreiDate } from '@/utils/autoFrei';
+import { resolveTimeslotDays } from '@/utils/timeslotDays';
 
 // Safe parseISO that handles undefined/null
 const safeParseISO = (dateStr) => {
@@ -612,7 +613,7 @@ export default function MyDashboardPage() {
     });
 
     const standardWindowByPosition = React.useMemo(() => {
-        const appliesEveryDay = (slot) => slot.weekday === null || slot.weekday === undefined;
+        const appliesEveryDay = (slot) => resolveTimeslotDays(slot).allDays;
         const firstSlotByWorkplaceId = new Map();
         for (const ts of dashboardTimeslots) {
             const current = firstSlotByWorkplaceId.get(ts.workplace_id);

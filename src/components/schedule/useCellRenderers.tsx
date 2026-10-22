@@ -87,6 +87,7 @@ export function useCellRenderers(ctx: ScheduleBoardContextValue) {
     getWpRequiredQualIds,
     getWpExcludedQualIds,
     timeDisplayMode,
+    isPublicHoliday,
   } = ctx;
 
     const renderCrossTenantCell = (workplace: any, dateStr: any) => {
@@ -920,7 +921,7 @@ export function useCellRenderers(ctx: ScheduleBoardContextValue) {
         if (!doctor) return null;
         const compactLabel = getDoctorChipLabel(doctor);
         
-        const shiftTimeLabel = getShiftTimeRangeLabel(shift, doctor, workplace, workplaceTimeslots, workTimeModelMap, centralEmployeesById);
+        const shiftTimeLabel = getShiftTimeRangeLabel(shift, doctor, workplace, workplaceTimeslots, workTimeModelMap, centralEmployeesById, isPublicHoliday as any);
         const shiftTimeslot = shift.timeslot_id
             ? workplaceTimeslots.find((entry: any) => entry.id === shift.timeslot_id) ?? null
             : null;
@@ -1039,7 +1040,7 @@ export function useCellRenderers(ctx: ScheduleBoardContextValue) {
             {items}
         </div>
     );
-    }, [currentWeekShiftLookup, doctorById, springerDoctorById, draggingShiftId, isCtrlPressed, shiftBoxSize, effectiveGridFontSize, isReadOnly, user, highlightMyName, selectedDoctorId, nameMode, timeDisplayMode, colorSettings, isLoadingColors, getRoleColor, workplaceByName, workplaceTimeslots, getDoctorQualIds, getWpRequiredQualIds, getWpExcludedQualIds, getFairnessInfo, getShiftWishMarker, isEmbeddedSchedule, isSplitViewEnabled, isMonthView, getDoctorChipLabel, lateRotationIndicatorByDoctorDay, currentWeekShifts, systemSettings, updateShiftMutation, workTimeModelMap]);
+    }, [currentWeekShiftLookup, doctorById, springerDoctorById, draggingShiftId, isCtrlPressed, shiftBoxSize, effectiveGridFontSize, isReadOnly, user, highlightMyName, selectedDoctorId, nameMode, timeDisplayMode, colorSettings, isLoadingColors, getRoleColor, workplaceByName, workplaceTimeslots, getDoctorQualIds, getWpRequiredQualIds, getWpExcludedQualIds, getFairnessInfo, getShiftWishMarker, isEmbeddedSchedule, isSplitViewEnabled, isMonthView, getDoctorChipLabel, lateRotationIndicatorByDoctorDay, currentWeekShifts, systemSettings, updateShiftMutation, workTimeModelMap, isPublicHoliday]);
 
   // Render clone for shift drags from cells - matches sidebar behavior
   const renderShiftClone = useMemo(() => (provided: DraggableProvided, snapshot: DraggableStateSnapshot, rubric: DraggableRubric): ReactNode => {

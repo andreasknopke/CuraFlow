@@ -35,7 +35,7 @@ import { isAutoFreiSource, planAutoFreiPlacement } from '@/utils/autoFrei';
 import { workplaceAllowsMultiple, getWorkplaceCategoriesFromSettings } from '@/utils/workplaceCategoryUtils';
 import { readDoctorSortMode, sortDoctorsForDisplay } from '@/utils/doctorSorting';
 import { decideTimeslotPrompt } from '@/utils/serviceStaffingTimeslot';
-import { selectTimeslotsForDate } from '@/utils/timeslotWeekday';
+import { selectTimeslotsForDate } from '@/utils/timeslotDays';
 import { UNASSIGNED_SELECTION, resolveSingleSelectAction } from '@/utils/serviceStaffingSelection';
 import {
     formatServiceStaffingName,
@@ -211,7 +211,15 @@ export default function ServiceStaffingPage() {
 
     const { validateWithUI, validate, checkCrossTenantConflicts } = useShiftValidation(allShifts, {
         workplaces,
+        timeslots: workplaceTimeslots,
         sharedShifts: visiblePoolData?.shifts || [],
+        isPublicHolidayDate: (dateStr) => {
+            try {
+                return Boolean(isPublicHoliday(new Date(`${dateStr}T00:00:00`)));
+            } catch {
+                return undefined;
+            }
+        },
     });
 
     // Override-Validierung mit Dialog
@@ -590,12 +598,13 @@ export default function ServiceStaffingPage() {
     };
 
     // Zeitfenster eines Dienstes (nur wenn der Arbeitsplatz sie aktiviert hat).
-    // Wochentagsspezifische Zeitfenster ersetzen am jeweiligen Tag die
-    // Standard-Zeitfenster mit gleicher Bezeichnung.
+    // Wochentags- und feiertagsspezifische Zeitfenster ersetzen am jeweiligen
+    // Tag die Standard-Zeitfenster mit gleicher Bezeichnung.
     const positionTimeslots = (position, dateStr) => {
         const workplace = workplaces.find(w => w.name === position);
         if (!workplace?.timeslots_enabled) return [];
-        return selectTimeslotsForDate(timeslotsByWorkplaceId.get(workplace.id) || [], dateStr);
+        const isHoliday = dateStr ? Boolean(isPublicHoliday(new Date(`${dateStr}T00:00:00`))) : undefined;
+        return selectTimeslotsForDate(timeslotsByWorkplaceId.get(workplace.id) || [], dateStr, { isHoliday });
     };
 
     // Anzeigename entsprechend der gewählten Namensdarstellung.

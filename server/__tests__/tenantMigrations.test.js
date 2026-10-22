@@ -29,6 +29,28 @@ describe('runTenantMigrations', () => {
 
     const alter = statements.find((sql) => sql.startsWith('ALTER TABLE WorkplaceTimeslot ADD COLUMN weekday'));
     expect(alter).toBe('ALTER TABLE WorkplaceTimeslot ADD COLUMN weekday TINYINT UNSIGNED DEFAULT NULL AFTER label');
+
+    const days = statements.find((sql) => sql.startsWith('ALTER TABLE WorkplaceTimeslot ADD COLUMN days'));
+    expect(days).toBe('ALTER TABLE WorkplaceTimeslot ADD COLUMN days VARCHAR(32) DEFAULT NULL AFTER weekday');
+    expect(created).toContain('days VARCHAR(32) DEFAULT NULL');
+  });
+
+  it('adds the day-set column to WorkplaceTimeslot', async () => {
+    const statements = [];
+    const tenantPool = {
+      execute: async (sql) => {
+        statements.push(String(sql).replace(/\s+/g, ' ').trim());
+        return [[], []];
+      },
+    };
+
+    await runTenantMigrations(tenantPool, 'tenant-token');
+
+    const created = statements.find((sql) => sql.startsWith('CREATE TABLE IF NOT EXISTS WorkplaceTimeslot'));
+    expect(created).toContain('days VARCHAR(32) DEFAULT NULL');
+
+    const alter = statements.find((sql) => sql.startsWith('ALTER TABLE WorkplaceTimeslot ADD COLUMN days'));
+    expect(alter).toBe('ALTER TABLE WorkplaceTimeslot ADD COLUMN days VARCHAR(32) DEFAULT NULL AFTER weekday');
   });
 });
 

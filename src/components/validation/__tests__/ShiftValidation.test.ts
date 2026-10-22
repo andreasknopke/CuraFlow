@@ -697,7 +697,7 @@ describe('ShiftValidator qualification rule (multiple occupancy)', () => {
   });
 });
 
-describe('ShiftValidator weekday-specific timeslots', () => {
+describe('ShiftValidator day-set specific timeslots', () => {
   const createWeekdayValidator = () => createShiftValidator({
     doctors: [{ id: 'doctor-1', role: 'Facharzt', fte: 1 }] as any,
     shifts: [],
@@ -712,7 +712,7 @@ describe('ShiftValidator weekday-specific timeslots', () => {
         id: 'ts-mon',
         workplace_id: 'workplace-1',
         label: 'Frueh',
-        weekday: 0,
+        days: '0',
         start_time: '07:00:00',
         end_time: '15:00:00',
         overlap_tolerance_minutes: 0,
@@ -724,17 +724,82 @@ describe('ShiftValidator weekday-specific timeslots', () => {
   });
 
   // 2026-05-18 is a Monday, 2026-05-19 a Tuesday.
-  it('warns when a weekday-specific window is used on another day', () => {
+  it('warns when a day-specific window is used on another day', () => {
     const result = createWeekdayValidator()
       .validate('doctor-1', '2026-05-19', 'Anaesthesie', { timeslotId: 'ts-mon' });
 
-    expect(result.warnings.join(' ')).toContain('gilt nur am Montag');
+    expect(result.warnings.join(' ')).toContain('gilt nur: Mo');
   });
 
-  it('does not warn on the matching weekday', () => {
+  it('does not warn on a matching day', () => {
     const result = createWeekdayValidator()
       .validate('doctor-1', '2026-05-18', 'Anaesthesie', { timeslotId: 'ts-mon' });
 
-    expect(result.warnings.join(' ')).not.toContain('gilt nur am');
+    expect(result.warnings.join(' ')).not.toContain('gilt nur');
+  });
+
+  it('accepts a multi-day selection inside its set and warns outside it', () => {
+    const validator = createShiftValidator({
+      doctors: [{ id: 'doctor-1', role: 'Facharzt', fte: 1 }] as any,
+      shifts: [],
+      workplaces: [
+        { id: 'workplace-1', name: 'Anaesthesie', category: 'Dienste', timeslots_enabled: true },
+      ] as any,
+      wishes: [],
+      systemSettings: [],
+      staffingEntries: [],
+      timeslots: [
+        {
+          id: 'ts-werktags',
+          workplace_id: 'workplace-1',
+          label: 'Frueh',
+          days: '0,1,2,3,4',
+          start_time: '07:00:00',
+          end_time: '15:00:00',
+          overlap_tolerance_minutes: 0,
+        },
+      ] as any,
+      qualificationMap: {},
+      getDoctorQualIds: () => [],
+      wpQualsByWorkplace: {},
+    });
+
+    expect(validator.validate('doctor-1', '2026-05-19', 'Anaesthesie', { timeslotId: 'ts-werktags' })
+      .warnings.join(' ')).not.toContain('gilt nur');
+    expect(validator.validate('doctor-1', '2026-05-23', 'Anaesthesie', { timeslotId: 'ts-werktags' })
+      .warnings.join(' ')).toContain('gilt nur: Mo–Fr');
+  });
+
+  it('warns for a holiday-only window on a normal day and accepts it on a holiday', () => {
+    const validator = createShiftValidator({
+      doctors: [{ id: 'doctor-1', role: 'Facharzt', fte: 1 }] as any,
+      shifts: [],
+      workplaces: [
+        { id: 'workplace-1', name: 'Anaesthesie', category: 'Dienste', timeslots_enabled: true },
+      ] as any,
+      wishes: [],
+      systemSettings: [],
+      staffingEntries: [],
+      timeslots: [
+        {
+          id: 'ts-feiertag',
+          workplace_id: 'workplace-1',
+          label: 'Feiertag',
+          days: 'holiday',
+          start_time: '09:00:00',
+          end_time: '12:00:00',
+          overlap_tolerance_minutes: 0,
+        },
+      ] as any,
+      qualificationMap: {},
+      getDoctorQualIds: () => [],
+      wpQualsByWorkplace: {},
+      isPublicHolidayDate: (dateStr: string) => dateStr === '2026-05-19',
+    });
+
+    expect(validator.validate('doctor-1', '2026-05-19', 'Anaesthesie', { timeslotId: 'ts-feiertag' })
+      .warnings.join(' ')).not.toContain('gilt nur');
+    expect(validator.validate('doctor-1', '2026-05-20', 'Anaesthesie', { timeslotId: 'ts-feiertag' })
+      .warnings.join(' ')).toContain('gilt nur: Feiertage');
   });
 });

@@ -100,8 +100,14 @@ export default function WishYearView({ doctor, year, wishes, shifts, contractInf
       list.push(ts);
       timeslotsByWorkplaceName.set(workplace.name, list);
     }
-    return { timeslotById, timeslotsByWorkplaceName };
-  }, [workplaceTimeslots, workplaces]);
+    return {
+      timeslotById,
+      timeslotsByWorkplaceName,
+      isHolidayDate: isPublicHoliday
+        ? (dateStr: string) => Boolean(isPublicHoliday(new Date(`${dateStr}T00:00:00`)))
+        : undefined,
+    };
+  }, [workplaceTimeslots, workplaces, isPublicHoliday]);
 
   const today = format(new Date(), 'yyyy-MM-dd');
 

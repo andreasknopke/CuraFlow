@@ -79,7 +79,7 @@ import { getWorkplaceCategoriesFromSettings, getWorkplaceCategoryNames, workplac
 import { isNonWorkingShiftPosition } from '@/utils/shiftPositionUtils';
 import { applyAlwaysVisibleRowsToSections, parseAlwaysVisibleRows, ALWAYS_VISIBLE_ROWS_KEY } from '@/components/schedule/sectionVisibility';
 import { createScheduleShiftLookup, getShiftsForScheduleCell, normalizeScheduleRowPosition } from '@/components/schedule/scheduleShiftLookup';
-import { selectTimeslotsForDate, selectTimeslotsForDates, weekdayShortLabel } from '@/utils/timeslotWeekday';
+import { resolveTimeslotDays, selectTimeslotsForDate, selectTimeslotsForDates, timeslotDaysLabel } from '@/utils/timeslotDays';
 import { buildInitialCustomTimeslotEndMinutesByOption, buildInitialCustomTimeslotStartMinutesByOption } from '@/components/schedule/timeslotSelectionUtils';
 import {
   withPanelPrefix,
@@ -1079,29 +1079,30 @@ export default function ScheduleBoard() {
                           singleTimeslotLabel: wpTimeslots[0].label
                       });
                   } else if (wpTimeslots.length > 1) {
-                      // Weekday variants of the same window are grouped, so a
-                      // Dienst with Früh/Spät keeps a compact summary instead of
-                      // listing one line per weekday.
-                      const weekdaysByWindow = new Map<string, string[]>();
+                      // Windows with identical times are grouped so a Dienst
+                      // with Früh/Spät keeps a compact summary instead of one
+                      // line per weekday.
+                      const daysByWindow = new Map<string, string[]>();
                       const allDayWindows: string[] = [];
                       for (const timeslot of wpTimeslots) {
                           const range = formatTimeslotTimeRange(timeslot.start_time, timeslot.end_time);
                           const window = timeslot.label ? `${timeslot.label}${range ? ` ${range}` : ''}` : range;
                           if (!window) continue;
-                          if (timeslot.weekday === null || timeslot.weekday === undefined) {
+                          const daySet = resolveTimeslotDays(timeslot);
+                          if (daySet.allDays) {
                               allDayWindows.push(window);
                               continue;
                           }
-                          const days = weekdaysByWindow.get(window) || [];
-                          days.push(weekdayShortLabel(timeslot.weekday));
-                          weekdaysByWindow.set(window, days);
+                          const days = daysByWindow.get(window) || [];
+                          days.push(timeslotDaysLabel(daySet));
+                          daysByWindow.set(window, days);
                       }
 
                       const timeslotDetails = [
                           ...new Set(allDayWindows),
-                          ...[...weekdaysByWindow.entries()]
+                          ...[...daysByWindow.entries()]
                               .filter(([window]) => !allDayWindows.includes(window))
-                              .map(([window, days]) => `${window} (${days.join(', ')})`),
+                              .map(([window, days]) => `${window} (${[...new Set(days)].join(', ')})`),
                       ];
 
                       rows.push({
@@ -1500,6 +1501,13 @@ export default function ScheduleBoard() {
             workplaces,
             timeslots: workplaceTimeslots,
             sharedShifts: visiblePoolShifts,
+            isPublicHolidayDate: (dateStr: string) => {
+                try {
+                    return Boolean(isPublicHoliday(new Date(`${dateStr}T00:00:00`)));
+                } catch {
+                    return undefined;
+                }
+            },
         });
 
   // Qualifikationsdaten für visuelle Indikatoren
@@ -1871,6 +1879,7 @@ export default function ScheduleBoard() {
         workplaceTimeslots as any,
         workTimeModelMap as any,
         centralEmployeesById as any,
+        isPublicHoliday,
       );
       const slot = shift.timeslot_id
         ? (workplaceTimeslots as any[]).find((entry) => entry.id === shift.timeslot_id)
@@ -2076,10 +2085,10 @@ export default function ScheduleBoard() {
 
         const workplaceByName = useMemo(() => new Map(workplaces.map((workplace: any) => [workplace.name, workplace])), [workplaces]);
 
-    // Only the windows that apply on the given day are offered. Weekday-specific
-    // rows override all-day rows with the same label (see selectTimeslotsForDate).
-    // An array of dates (bulk week assignment) offers only windows valid on all
-    // of them.
+    // Only the windows that apply on the given day are offered. Weekday- and
+    // holiday-specific rows override all-day rows with the same label (see
+    // selectTimeslotsForDate). An array of dates (bulk week assignment) offers
+    // only windows valid on all of them.
     const getPositionTimeslotOptions = (positionName: string, doctorId: string | null = null, dateStr: string | string[] | null = null): any[] => {
         const workplace = workplaceByName.get(positionName) as any;
         if (!workplace?.timeslots_enabled) return [];
@@ -2089,9 +2098,19 @@ export default function ScheduleBoard() {
 
         const allTimeslots = ((workplaceTimeslotsByWorkplaceId as any).get((workplace).id) || []) as any[];
         const dates = Array.isArray(dateStr) ? dateStr.filter(Boolean) : (dateStr ? [dateStr] : []);
+        const holidayDates = new Set(
+            dates.filter((date) => {
+                try {
+                    return Boolean(isPublicHoliday(new Date(`${date}T00:00:00`)));
+                } catch {
+                    return false;
+                }
+            }),
+        );
+
         const applicable = dates.length > 1
-            ? selectTimeslotsForDates(allTimeslots, dates)
-            : selectTimeslotsForDate(allTimeslots, dates[0] ?? null);
+            ? selectTimeslotsForDates(allTimeslots, dates, { holidayDates })
+            : selectTimeslotsForDate(allTimeslots, dates[0] ?? null, { isHoliday: holidayDates.has(dates[0]) });
 
         return applicable.map((timeslot: any) => ({
             ...buildTimeslotSelectionOption(timeslot, doctor as any, workplace, workTimeModelMap, centralEmployeesById),
@@ -3141,6 +3160,7 @@ export default function ScheduleBoard() {
     getWpRequiredQualIds,
     getWpExcludedQualIds,
     timeDisplayMode,
+    isPublicHoliday,
   }), [
     isReadOnly,
     currentWeekShifts,
@@ -3191,6 +3211,7 @@ export default function ScheduleBoard() {
     getWpRequiredQualIds,
     getWpExcludedQualIds,
     timeDisplayMode,
+    isPublicHoliday,
   ]);
 
   const {

@@ -72,6 +72,8 @@ interface ShiftValidatorOptions {
     wpQualsByWorkplace?: Record<string, WorkplaceQualification[]>;
     sharedShifts?: SharedShift[];
     getPublicHolidayDatesForYear?: (year: number) => string[] | null;
+    /** Precise holiday check for a `yyyy-MM-dd` date (used by day-set rules). */
+    isPublicHolidayDate?: (dateStr: string) => boolean;
     employeeRelationships?: Map<string, string[]>;
 }
 
@@ -99,6 +101,7 @@ export class ShiftValidator {
     getDoctorQualIds: (doctorId: string) => string[];
     wpQualsByWorkplace: Record<string, WorkplaceQualification[]>;
     getPublicHolidayDatesForYear: (year: number) => string[] | null;
+    isPublicHolidayDate: (dateStr: string) => boolean | undefined;
     employeeRelationships: Map<string, string[]>;
 
     private _customCategories: ReturnType<typeof getWorkplaceCategoriesFromSettings>;
@@ -111,7 +114,7 @@ export class ShiftValidator {
             doctors, shifts, workplaces, wishes, systemSettings, staffingEntries,
             specialistRoles, timeslots, qualificationMap, getDoctorQualIds,
             wpQualsByWorkplace, sharedShifts, getPublicHolidayDatesForYear,
-            employeeRelationships
+            isPublicHolidayDate, employeeRelationships
         } = options;
 
         this.doctors = doctors || [];
@@ -132,6 +135,8 @@ export class ShiftValidator {
         this.wpQualsByWorkplace = wpQualsByWorkplace || {};
         // Optional holiday hook for vacation-overshoot rule
         this.getPublicHolidayDatesForYear = getPublicHolidayDatesForYear || (() => null);
+        // Precise holiday check for day-set (weekday/holiday) timeslots
+        this.isPublicHolidayDate = isPublicHolidayDate || (() => undefined);
         // Mitarbeiterbeziehungen mit Dienstkonflikt (employee_id → [related_employee_id, ...])
         this.employeeRelationships = employeeRelationships || new Map();
 

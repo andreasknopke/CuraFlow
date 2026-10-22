@@ -420,6 +420,7 @@ export function useDragHandlers(deps: DragHandlersDeps) {
                     (workplaceTimeslotsByWorkplaceId.get((sourceWorkplace as any)?.id) || []) as any,
                     workTimeModelMap as any,
                     centralEmployeesById as any,
+                    isPublicHoliday,
                 )
                 : null;
 

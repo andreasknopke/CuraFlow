@@ -163,7 +163,12 @@ export interface WorkplaceTimeslot extends Auditable {
   id: string;
   workplace_id: string;
   label: string;
-  /** 0 = Montag … 6 = Sonntag; `null`/absent = applies to every day. */
+  /**
+   * Day set: comma-separated `0`–`6` (Montag–Sonntag) plus `holiday`.
+   * `null`/empty = every day including public holidays.
+   */
+  days?: string | null;
+  /** Legacy single weekday (0 = Montag … 6 = Sonntag); read only when `days` is empty. */
   weekday?: number | null;
   start_time: string;
   end_time: string;

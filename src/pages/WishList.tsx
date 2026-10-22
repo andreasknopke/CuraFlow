@@ -24,7 +24,7 @@ import { useAllDoctorQualifications, useAllWorkplaceQualifications } from '@/hoo
 import { filterQualifiedWishServiceTypes } from '@/components/wishlist/wishQualificationFilter';
 import { buildSubmissionDiff, describeServiceWindows, formatServiceWindows, getNoServiceWishStatus, getServiceWishStatus, parseApprovalRules, resolveDefaultTimeWindow, resolveRequestedTimeWindow } from '@/components/wishlist/wishSubmission';
 import type { WorkplaceTimeslot } from '@/types';
-import { selectTimeslotsForDate } from '@/utils/timeslotWeekday';
+import { selectTimeslotsForDate } from '@/utils/timeslotDays';
 
 const getDateRangeDays = (startDate, endDate) => {
     if (!startDate || !endDate) return [];
@@ -179,12 +179,16 @@ export default function WishListPage() {
       return map;
   }, [workplaceTimeslots]);
 
-  // Zeitfenster eines Dienstes. Mit Datum gelten die an diesem Wochentag
-  // gültigen Fenster (wochentagsspezifische ersetzen Standard-Fenster mit
-  // gleicher Bezeichnung). Ohne Datum werden identische Fenster zusammengefasst.
+  // Zeitfenster eines Dienstes. Mit Datum gelten die an diesem Tag gültigen
+  // Fenster (Wochentags-/Feiertagszeiten ersetzen Standard-Fenster mit gleicher
+  // Bezeichnung). Ohne Datum werden identische Fenster zusammengefasst.
   const windowsForWorkplaceId = React.useCallback((workplaceId, dateStr = null) => {
       const timeslots = workplaceTimeslotsByWorkplaceId.get(workplaceId) || [];
-      const applicable = dateStr ? selectTimeslotsForDate(timeslots, dateStr) : timeslots;
+      const applicable = dateStr
+          ? selectTimeslotsForDate(timeslots, dateStr, {
+              isHoliday: Boolean(isPublicHoliday(new Date(`${dateStr}T00:00:00`))),
+          })
+          : timeslots;
       const seen = new Set();
       return applicable
           .filter((ts) => {
@@ -194,7 +198,7 @@ export default function WishListPage() {
               return true;
           })
           .map(ts => ({ label: ts.label, start: ts.start_time, end: ts.end_time }));
-  }, [workplaceTimeslotsByWorkplaceId]);
+  }, [workplaceTimeslotsByWorkplaceId, isPublicHoliday]);
 
   // Alle Dienstarten (ungefiltert nach Qualifikation) für die Filter-Buttons
   const allServiceTypes = React.useMemo(() => {

@@ -132,8 +132,14 @@ export default function WishMonthOverview({
             list.push(ts);
             timeslotsByWorkplaceName.set(workplace.name, list);
         }
-        return { timeslotById, timeslotsByWorkplaceName };
-    }, [workplaceTimeslots, workplaces]);
+        return {
+            timeslotById,
+            timeslotsByWorkplaceName,
+            isHolidayDate: isPublicHoliday
+                ? (dateStr: string) => Boolean(isPublicHoliday(new Date(`${dateStr}T00:00:00`)))
+                : undefined,
+        };
+    }, [workplaceTimeslots, workplaces, isPublicHoliday]);
 
     const enabledMetrics = useMemo(
         () => (Object.keys(HOURS_METRIC_LABELS) as HoursMetric[]).filter((metric) => hoursSettings.metrics[metric]),
