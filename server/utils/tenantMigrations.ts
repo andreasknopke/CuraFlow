@@ -444,6 +444,21 @@ export async function runTenantMigrations(dbPool: Pool, cacheKey = 'default'): P
     }
   });
 
+  // ── PHASE N+1: Acknowledged absence/assignment conflicts ("beibehalten") ──
+  await createTbl('create_absence_conflict_ack_table', `
+    CREATE TABLE IF NOT EXISTS AbsenceConflictAck (
+      id VARCHAR(36) PRIMARY KEY,
+      doctor_id VARCHAR(255) NOT NULL,
+      date DATE NOT NULL,
+      absence_position VARCHAR(100) NOT NULL,
+      workplace VARCHAR(255) NOT NULL,
+      created_date DATETIME(3),
+      created_by VARCHAR(255),
+      UNIQUE KEY uk_absence_conflict_ack (doctor_id, date, absence_position, workplace),
+      INDEX idx_absence_conflict_ack_date (date)
+    ) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci
+  `);
+
   // ── PHASE N+2: "Nicht verfügbar" blockiert wie "Frei" (absence_blocking_rules) ──
   await run('set_absence_blocking_rules_unavailable_blocking', async () => {
     const result = await setUnavailableAbsenceBlocking(dbPool);
@@ -459,7 +474,7 @@ export async function runTenantMigrations(dbPool: Pool, cacheKey = 'default'): P
     clearColumnsCache([
       'Workplace', 'WorkplaceTimeslot', 'ShiftEntry', 'TimeslotTemplate',
       'TeamRole', 'WorkplaceQualification', 'Qualification', 'DoctorQualification', 'Doctor', 'ShiftTimeRule',
-      'StaffingPlanEntry', 'Wish', 'Absence', 'Shift'
+      'StaffingPlanEntry', 'Wish', 'Absence', 'Shift', 'AbsenceConflictAck'
     ], cacheKey);
   } catch (error) {
     const err = error as MigrationError;

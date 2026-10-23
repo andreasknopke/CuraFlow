@@ -22,7 +22,9 @@ function renderDialog(overrides: Partial<React.ComponentProps<typeof AbsenceAssi
     total: 3,
     handled: 0,
     isRemoving: false,
+    isKeeping: false,
     onRemove: vi.fn(),
+    onKeep: vi.fn(),
     onSkip: vi.fn(),
     onSkipAll: vi.fn(),
     ...overrides,
@@ -36,7 +38,7 @@ describe('AbsenceAssignmentConflictDialog', () => {
   });
 
   it('renders nothing when there is no current conflict', () => {
-    const { container } = render(<AbsenceAssignmentConflictDialog open current={null} total={0} handled={0} isRemoving={false} onRemove={vi.fn()} onSkip={vi.fn()} onSkipAll={vi.fn()} />);
+    const { container } = render(<AbsenceAssignmentConflictDialog open current={null} total={0} handled={0} isRemoving={false} isKeeping={false} onRemove={vi.fn()} onKeep={vi.fn()} onSkip={vi.fn()} onSkipAll={vi.fn()} />);
     expect(container.querySelector('[role="dialog"]')).toBeNull();
   });
 
@@ -58,6 +60,13 @@ describe('AbsenceAssignmentConflictDialog', () => {
     const { onRemove } = renderDialog();
     await user.click(screen.getByRole('button', { name: /Aus Arbeitsplatz entfernen/i }));
     expect(onRemove).toHaveBeenCalledWith(conflict);
+  });
+
+  it('calls onKeep when "Beibehalten" is clicked', async () => {
+    const user = userEvent.setup();
+    const { onKeep } = renderDialog();
+    await user.click(screen.getByRole('button', { name: /Beibehalten/i }));
+    expect(onKeep).toHaveBeenCalledWith(conflict);
   });
 
   it('calls onSkip when "Jetzt nicht" is clicked', async () => {

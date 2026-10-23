@@ -3,14 +3,16 @@
  *
  * Loads the unresolved hard conflicts between central absences (written by the
  * nightly Tisoware import) and tenant shift assignments, and exposes the
- * actions the reconcile dialog needs: remove the conflicting assignment or
- * skip it for now.
+ * actions the reconcile dialog needs: remove the conflicting assignment,
+ * keep it (server-side acknowledgement so it never re-surfaces), or skip it
+ * for now.
  *
  * Skipping is intentionally session-scoped ("jetzt nicht"): the conflict is
  * remembered only for the current login so it reappears next time until it is
  * actually resolved. Nothing is persisted — the live scan is the source of
  * truth, so a conflict that stops being a conflict (e.g. after a rule-matrix
- * change) never lingers.
+ * change) never lingers. Keeping is persisted server-side in the tenant's
+ * AbsenceConflictAck table.
  *
  * @module hooks/useAbsenceAssignmentConflicts
  */
@@ -41,8 +43,11 @@ export interface UseAbsenceAssignmentConflictsResult {
   handled: number;
   isLoading: boolean;
   isRemoving: boolean;
+  isKeeping: boolean;
   /** Remove the assignment behind the given conflict (delete the ShiftEntry). */
   remove: (conflict: AbsenceAssignmentConflict) => void;
+  /** Keep the assignment; acknowledged server-side so it never re-surfaces. */
+  keep: (conflict: AbsenceAssignmentConflict) => void;
   /** Mark the conflict as "not now" for this session. */
   skip: (conflict: AbsenceAssignmentConflict) => void;
 }
@@ -101,11 +106,35 @@ export function useAbsenceAssignmentConflicts(
     },
   });
 
+  const keepMutation = useMutation({
+    mutationFn: (conflict: AbsenceAssignmentConflict) =>
+      api.acknowledgeAbsenceAssignmentConflict({
+        doctorId: conflict.doctorId,
+        date: conflict.date,
+        absencePosition: conflict.absencePosition,
+        workplace: conflict.workplace,
+      }),
+    onSuccess: (_data, conflict) => {
+      setResolvedIds((prev) => {
+        const next = new Set(prev);
+        next.add(conflict.shiftId);
+        return next;
+      });
+    },
+  });
+
   const remove = useCallback(
     (conflict: AbsenceAssignmentConflict) => {
       removeMutation.mutate(conflict.shiftId);
     },
     [removeMutation]
+  );
+
+  const keep = useCallback(
+    (conflict: AbsenceAssignmentConflict) => {
+      keepMutation.mutate(conflict);
+    },
+    [keepMutation]
   );
 
   const skip = useCallback((conflict: AbsenceAssignmentConflict) => {
@@ -123,7 +152,9 @@ export function useAbsenceAssignmentConflicts(
     handled,
     isLoading,
     isRemoving: removeMutation.isPending,
+    isKeeping: keepMutation.isPending,
     remove,
+    keep,
     skip,
   };
 }

@@ -664,6 +664,22 @@ class APIClient {
     return this.request(`/api/absence-conflicts${qs}`);
   }
 
+  /**
+   * Keep a conflicting assignment despite the central absence ("beibehalten").
+   * The conflict is acknowledged server-side and will not re-surface.
+   */
+  async acknowledgeAbsenceAssignmentConflict(conflict: {
+    doctorId: string;
+    date: string;
+    absencePosition: string;
+    workplace: string;
+  }): Promise<unknown> {
+    return this.request('/api/absence-conflicts/acknowledge', {
+      method: 'POST',
+      body: conflict,
+    });
+  }
+
   async getGroupCentralWishes({ from, to }: { from?: string; to?: string } = {}): Promise<unknown> {
     const params = new URLSearchParams();
     if (from) params.set('from', from);

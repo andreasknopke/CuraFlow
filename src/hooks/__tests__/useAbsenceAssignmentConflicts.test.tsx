@@ -9,6 +9,7 @@ const deleteShift = vi.fn();
 vi.mock('@/api/client', () => ({
   api: {
     getAbsenceAssignmentConflicts: vi.fn(),
+    acknowledgeAbsenceAssignmentConflict: vi.fn(),
   },
   db: {
     ShiftEntry: { delete: (...args: unknown[]) => deleteShift(...args) },
@@ -64,6 +65,23 @@ describe('useAbsenceAssignmentConflicts', () => {
     await waitFor(() => expect(result.current.conflicts).toHaveLength(1));
 
     expect(deleteShift).toHaveBeenCalledWith('s1');
+    expect(result.current.current?.shiftId).toBe('s2');
+  });
+
+  it('keep acknowledges the conflict server-side and removes it from the list', async () => {
+    vi.mocked(api.acknowledgeAbsenceAssignmentConflict).mockResolvedValue({ data: { acknowledged: true } });
+    const { result } = renderHook(() => useAbsenceAssignmentConflicts(true), { wrapper });
+    await waitFor(() => expect(result.current.conflicts).toHaveLength(2));
+
+    act(() => { result.current.keep(result.current.conflicts[0]); });
+    await waitFor(() => expect(result.current.conflicts).toHaveLength(1));
+
+    expect(api.acknowledgeAbsenceAssignmentConflict).toHaveBeenCalledWith({
+      doctorId: 'd1',
+      date: '2026-03-02',
+      absencePosition: 'Krank',
+      workplace: 'CT',
+    });
     expect(result.current.current?.shiftId).toBe('s2');
   });
 

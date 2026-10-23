@@ -501,7 +501,9 @@ function LayoutContent({ children }: { children: React.ReactNode }) {
         total={absenceConflicts.total}
         handled={absenceConflicts.handled}
         isRemoving={absenceConflicts.isRemoving}
+        isKeeping={absenceConflicts.isKeeping}
         onRemove={absenceConflicts.remove}
+        onKeep={absenceConflicts.keep}
         onSkip={absenceConflicts.skip}
         onSkipAll={() => setDismissedConflicts(true)}
       />

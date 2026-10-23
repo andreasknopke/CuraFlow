@@ -25,9 +25,13 @@
  * The scan is deliberately stateless: it reflects the current data, so a
  * conflict that the admin "resolved" by configuring the rule matrix (e.g.
  * allowing overlap, or marking Dienstreise non-blocking) simply stops being
- * reported. No conflict table, no drift.
+ * reported. The only persisted state is the explicit "keep" decision: an admin
+ * who keeps an assignment despite the central absence records it in the
+ * tenant-local `AbsenceConflictAck` table, and the scan skips acknowledged
+ * (doctor, date, absence position, workplace) tuples.
  */
 
+import crypto from 'crypto';
 import type { Pool, RowDataPacket } from 'mysql2/promise';
 import { isCentralAbsencePosition } from './centralAbsences.js';
 
@@ -112,6 +116,67 @@ async function loadAbsenceBlockingRules(tenantDb: Pool): Promise<Record<string, 
     // SystemSetting may not exist yet on a fresh tenant — defaults apply.
   }
   return rules;
+}
+
+/**
+ * Read the tenant's acknowledged conflicts ("beibehalten") as a lookup set
+ * keyed on `doctorId|date|normalizedPosition|workplace`. A missing table
+ * (fresh tenant before migrations ran) yields an empty set.
+ */
+async function loadAcknowledgedConflicts(
+  tenantDb: Pool,
+  dateFrom: string
+): Promise<Set<string>> {
+  const acks = new Set<string>();
+  try {
+    const [rows] = await tenantDb.execute<RowDataPacket[]>(
+      `SELECT doctor_id, date, absence_position, workplace
+         FROM AbsenceConflictAck
+        WHERE date >= ?`,
+      [dateFrom]
+    );
+    for (const row of rows) {
+      const key = ackKey(
+        String(row.doctor_id),
+        String(row.date).slice(0, 10),
+        String(row.absence_position),
+        String(row.workplace)
+      );
+      acks.add(key);
+    }
+  } catch {
+    // AbsenceConflictAck may not exist yet on a fresh tenant — nothing is acknowledged.
+  }
+  return acks;
+}
+
+/** Canonical lookup key for an acknowledgement (position is case/umlaut-insensitive). */
+function ackKey(doctorId: string, date: string, absencePosition: string, workplace: string): string {
+  return `${doctorId}|${date}|${normalizePosition(absencePosition)}|${workplace}`;
+}
+
+/**
+ * Record a "keep the assignment" decision so the conflict is not re-surfaced
+ * on the next scan. Idempotent — re-acknowledging the same tuple is a no-op.
+ */
+export async function acknowledgeAbsenceAssignmentConflict(
+  tenantDb: Pool,
+  conflict: Pick<AbsenceAssignmentConflict, 'doctorId' | 'date' | 'absencePosition' | 'workplace'>,
+  createdBy: string
+): Promise<void> {
+  await tenantDb.execute(
+    `INSERT IGNORE INTO AbsenceConflictAck
+       (id, doctor_id, date, absence_position, workplace, created_date, created_by)
+     VALUES (?, ?, ?, ?, ?, NOW(3), ?)`,
+    [
+      crypto.randomUUID(),
+      conflict.doctorId,
+      conflict.date,
+      conflict.absencePosition,
+      conflict.workplace,
+      createdBy,
+    ]
+  );
 }
 
 /**
@@ -212,6 +277,8 @@ export async function scanAbsenceAssignmentConflicts(
 
   // 5. Join: an assignment is a hard conflict when the same employee/date has
   //    a blocking central absence and the workplace does not allow overlap.
+  //    Explicitly acknowledged ("kept") tuples are skipped.
+  const acknowledged = await loadAcknowledgedConflicts(tenantDb, dateFrom);
   const conflicts: AbsenceAssignmentConflict[] = [];
   for (const shift of candidateShifts) {
     const key = `${shift.employeeId}|${shift.date}`;
@@ -220,6 +287,7 @@ export async function scanAbsenceAssignmentConflicts(
     if (!isBlockingPosition(absencePosition, rules)) continue;
     const doctor = doctorByEmployee.get(shift.employeeId);
     if (!doctor) continue;
+    if (acknowledged.has(ackKey(doctor.id, shift.date, absencePosition, shift.position))) continue;
     conflicts.push({
       doctorId: doctor.id,
       doctorName: doctor.name,

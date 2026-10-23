@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from 'vitest';
-import { scanAbsenceAssignmentConflicts } from '../utils/absenceAssignmentConflicts.js';
+import { scanAbsenceAssignmentConflicts, acknowledgeAbsenceAssignmentConflict } from '../utils/absenceAssignmentConflicts.js';
 
 /**
  * Build a fake tenant pool. `data` drives the four tenant queries:
@@ -19,6 +19,10 @@ function createTenantDb(data) {
       }
       if (sql.includes('FROM ShiftEntry')) {
         return [data.shifts ?? [], []];
+      }
+      if (sql.includes('FROM AbsenceConflictAck')) {
+        if (data.acks === undefined) return [[], []];
+        return [data.acks, []];
       }
       if (sql.includes('FROM SystemSetting')) {
         if (data.rules === undefined) throw new Error('no SystemSetting row');
@@ -153,6 +157,63 @@ describe('scanAbsenceAssignmentConflicts', () => {
     expect(conflicts[0].absencePosition).toBe('Krank');
   });
 
+  it('skips conflicts that were acknowledged as kept', async () => {
+    const tenantDb = createTenantDb({
+      doctors: [{ id: 'doc-1', name: 'Müller', central_employee_id: 'emp-1' }],
+      workplaces: [{ name: 'CT', allows_absence_overlap: false }],
+      shifts: [{ id: 'shift-1', date: DAY, doctor_id: 'doc-1', position: 'CT' }],
+      acks: [
+        { doctor_id: 'doc-1', date: DAY, absence_position: 'Krank', workplace: 'CT' },
+      ],
+    });
+    const masterDb = createMasterDb([
+      { employee_id: 'emp-1', date: DAY, position: 'Krank' },
+    ]);
+
+    const conflicts = await scanAbsenceAssignmentConflicts(tenantDb, masterDb, { dateFrom: DAY });
+    expect(conflicts).toHaveLength(0);
+  });
+
+  it('still reports a conflict when the ack is for a different position or workplace', async () => {
+    const tenantDb = createTenantDb({
+      doctors: [{ id: 'doc-1', name: 'Müller', central_employee_id: 'emp-1' }],
+      workplaces: [
+        { name: 'CT', allows_absence_overlap: false },
+        { name: 'MR', allows_absence_overlap: false },
+      ],
+      shifts: [
+        { id: 'shift-1', date: DAY, doctor_id: 'doc-1', position: 'CT' },
+        { id: 'shift-2', date: DAY, doctor_id: 'doc-1', position: 'MR' },
+      ],
+      acks: [
+        { doctor_id: 'doc-1', date: DAY, absence_position: 'Urlaub', workplace: 'CT' },
+      ],
+    });
+    const masterDb = createMasterDb([
+      { employee_id: 'emp-1', date: DAY, position: 'Krank' },
+    ]);
+
+    const conflicts = await scanAbsenceAssignmentConflicts(tenantDb, masterDb, { dateFrom: DAY });
+    expect(conflicts.map((c) => c.shiftId)).toEqual(['shift-1', 'shift-2']);
+  });
+
+  it('matches acks case- and umlaut-insensitively on the absence position', async () => {
+    const tenantDb = createTenantDb({
+      doctors: [{ id: 'doc-1', name: 'Müller', central_employee_id: 'emp-1' }],
+      workplaces: [{ name: 'CT', allows_absence_overlap: false }],
+      shifts: [{ id: 'shift-1', date: DAY, doctor_id: 'doc-1', position: 'CT' }],
+      acks: [
+        { doctor_id: 'doc-1', date: DAY, absence_position: 'krank', workplace: 'CT' },
+      ],
+    });
+    const masterDb = createMasterDb([
+      { employee_id: 'emp-1', date: DAY, position: 'Krank' },
+    ]);
+
+    const conflicts = await scanAbsenceAssignmentConflicts(tenantDb, masterDb, { dateFrom: DAY });
+    expect(conflicts).toHaveLength(0);
+  });
+
   it('sorts conflicts by date then doctor name', async () => {
     const tenantDb = createTenantDb({
       doctors: [
@@ -172,5 +233,34 @@ describe('scanAbsenceAssignmentConflicts', () => {
 
     const conflicts = await scanAbsenceAssignmentConflicts(tenantDb, masterDb, { dateFrom: '2026-03-01' });
     expect(conflicts.map((c) => c.shiftId)).toEqual(['shift-1', 'shift-2']);
+  });
+});
+
+describe('acknowledgeAbsenceAssignmentConflict', () => {
+  it('inserts an idempotent ack row with the conflict tuple', async () => {
+    const executed = [];
+    const tenantDb = {
+      async execute(sql, params) {
+        executed.push({ sql, params });
+        return [{ affectedRows: 1 }, []];
+      },
+    };
+
+    await acknowledgeAbsenceAssignmentConflict(
+      tenantDb,
+      { doctorId: 'doc-1', date: DAY, absencePosition: 'Krank', workplace: 'CT' },
+      'user-1'
+    );
+
+    expect(executed).toHaveLength(1);
+    expect(executed[0].sql).toContain('INSERT IGNORE INTO AbsenceConflictAck');
+    expect(executed[0].params).toEqual([
+      expect.any(String),
+      'doc-1',
+      DAY,
+      'Krank',
+      'CT',
+      'user-1',
+    ]);
   });
 });
