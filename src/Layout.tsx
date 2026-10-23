@@ -206,6 +206,19 @@ function LayoutContent({ children }: { children: React.ReactNode }) {
 
   // ── Embedded schedule (no sidebar) ───────────────────────────────────────
 
+  // Unauthenticated on a protected route: the redirect effect above is about to
+  // navigate to the login page. Rendering the page for that one frame would run
+  // its DB queries without a session — and, because logout/login clears the
+  // tenant token, without an x-db-token — so the server answers 403 and the
+  // console fills with failed requests the user never triggered.
+  if (!isLoading && !isAuthenticated && !isAuthPage) {
+    return (
+      <div className="fixed inset-0 flex items-center justify-center">
+        <div className="w-8 h-8 border-4 border-slate-200 border-t-slate-800 rounded-full animate-spin" />
+      </div>
+    );
+  }
+
   if (isEmbeddedSchedule) {
     return (
       <div

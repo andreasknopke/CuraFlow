@@ -9,6 +9,7 @@ import type { DraggableProvided, DraggableRubric, DraggableStateSnapshot, DropRe
 import { api, db } from "@/api/client";
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { toast } from 'sonner';
+import { getActiveDbToken } from '@/components/dbTokenStorage';
 import { getWorkplaceCategoryNames } from '@/utils/workplaceCategoryUtils';
 import type { SystemSetting, Workplace } from '@/types';
 import { ALWAYS_VISIBLE_ROWS_KEY, parseAlwaysVisibleRows } from '@/components/schedule/sectionVisibility';
@@ -90,6 +91,12 @@ export function useSectionConfig(): { config: ParsedSectionConfig | null; getSec
         queryKey: ['systemSettings'],
         queryFn: () => db.SystemSetting.list(),
         staleTime: 5 * 60 * 1000,
+        // The Layout renders this hook on every page, including the login page
+        // and the tenant-selection dialog. Without an active tenant token the
+        // server correctly rejects generic DB access (403, master-DB guard), so
+        // the request can only fail and pollute the console. Section names are
+        // cosmetic — fall back to the defaults until a tenant is active.
+        enabled: Boolean(getActiveDbToken()),
     });
 
     const config = useMemo(() => {
