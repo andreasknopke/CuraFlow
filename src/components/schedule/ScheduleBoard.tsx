@@ -359,6 +359,23 @@ const readNameModePreference = (userValue: unknown, storageKey: string): Schedul
     return getInitialNameMode(userValue, stored, legacyInitialsOnly);
 };
 
+/**
+ * Resolves once the browser has painted the pending state.
+ *
+ * AutoFill computes synchronously on the main thread. Without yielding first,
+ * the "Berechne…" indicator is only committed after the run finished, so a slow
+ * department looks like a frozen tab. rAF fires right after the next paint; the
+ * timeout keeps the promise from hanging in background tabs, where rAF is
+ * throttled or suspended.
+ */
+const waitForNextPaint = (): Promise<void> => new Promise((resolve) => {
+    const timer = setTimeout(resolve, 100);
+    requestAnimationFrame(() => requestAnimationFrame(() => {
+        clearTimeout(timer);
+        resolve();
+    }));
+});
+
 export default function ScheduleBoard() {
     const [searchParams] = useSearchParams();
     const initialState = useMemo(() => getInitialScheduleState(searchParams), [searchParams]);
@@ -2840,8 +2857,16 @@ export default function ScheduleBoard() {
       setPreviewCategories(null);
   };
 
-  const handleAutoFill = (categories: string[] | null = null): void => {
+  const handleAutoFill = async (categories: string[] | null = null): Promise<void> => {
+    // The dropdown is closed by the click, but its items stay reachable in the
+    // closing animation; a second run would block the main thread twice over.
+    if (isGenerating) return;
+
     setIsGenerating(true);
+    const loadingToastId = toast.loading('Vorschläge werden berechnet…');
+    // Everything below runs synchronously, so the indicator must already be on
+    // screen when it starts.
+    await waitForNextPaint();
     try {
             const autoFillDebugEnabled = systemSettings.find((s) => s.key === 'autofill_debug_enabled')?.value === 'true';
             const autoFillDebugEntries: any[] = [];
@@ -2929,6 +2954,7 @@ export default function ScheduleBoard() {
       console.error('AutoFill Error:', error);
       toast.error('Fehler beim Generieren: ' + (error instanceof Error ? error.message : String(error)));
     } finally {
+      toast.dismiss(loadingToastId);
       setIsGenerating(false);
     }
   };
@@ -3710,10 +3736,11 @@ export default function ScheduleBoard() {
                               size="sm" 
                               className="h-9 bg-indigo-50 border-indigo-200 text-indigo-700 hover:bg-indigo-100"
                               disabled={isGenerating}
+                              aria-busy={isGenerating}
                               data-testid="schedule-auto-fill-trigger"
                           >
                              {isGenerating ? <Loader2 className="w-4 h-4 animate-spin" /> : <Wand2 className="w-4 h-4" />}
-                             <span className="hidden sm:inline ml-1">Auto-Fill</span>
+                             <span className="hidden sm:inline ml-1">{isGenerating ? 'Berechne…' : 'Auto-Fill'}</span>
                          </Button>
                      </DropdownMenuTrigger>
                      <DropdownMenuContent align="end" className="w-56">
