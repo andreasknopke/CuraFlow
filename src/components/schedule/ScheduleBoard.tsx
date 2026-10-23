@@ -2857,13 +2857,40 @@ export default function ScheduleBoard() {
       setPreviewCategories(null);
   };
 
+  // Progress indicator for AutoFill. The toast is created synchronously in the
+  // click handler (so it is on screen before the blocking computation starts)
+  // but dismissed from an effect: rendering the preview chips is itself a long
+  // synchronous block, so dismissing right after the computation hid the toast
+  // while the board still showed the old week — the indicator appeared to close
+  // instantly. The effect runs after the commit that paints the preview, which
+  // is also the moment the result message becomes true, so both are reported
+  // together.
+  const autoFillToastRef = useRef<ReturnType<typeof toast.loading> | null>(null);
+  const autoFillResultRef = useRef<{ kind: 'success' | 'info' | 'error'; message: string } | null>(null);
+
+  useEffect(() => {
+    if (isGenerating) return;
+
+    if (autoFillToastRef.current !== null) {
+      toast.dismiss(autoFillToastRef.current);
+      autoFillToastRef.current = null;
+    }
+
+    const result = autoFillResultRef.current;
+    if (!result) return;
+    autoFillResultRef.current = null;
+    if (result.kind === 'success') toast.success(result.message);
+    else if (result.kind === 'error') toast.error(result.message);
+    else toast.info(result.message);
+  }, [isGenerating]);
+
   const handleAutoFill = async (categories: string[] | null = null): Promise<void> => {
     // The dropdown is closed by the click, but its items stay reachable in the
     // closing animation; a second run would block the main thread twice over.
     if (isGenerating) return;
 
     setIsGenerating(true);
-    const loadingToastId = toast.loading('Vorschläge werden berechnet…');
+    autoFillToastRef.current = toast.loading('Vorschläge werden berechnet…');
     // Everything below runs synchronously, so the indicator must already be on
     // screen when it starts.
     await waitForNextPaint();
@@ -2933,7 +2960,10 @@ export default function ScheduleBoard() {
         // Assign stable IDs immediately so drag-drop can find them in state
         const withIds = filtered.map((s: any, i: any) => ({ ...s, id: `preview-${i}` }));
         setPreviewShifts(withIds);
-        toast.success(`${filtered.length} Vorschläge generiert` + (categories ? ` (${result.length} insgesamt berechnet)` : ''));
+        autoFillResultRef.current = {
+          kind: 'success',
+          message: `${filtered.length} Vorschläge generiert` + (categories ? ` (${result.length} insgesamt berechnet)` : ''),
+        };
 
                 if (autoFillDebugEnabled && result.__debug?.entries?.length) {
                     console.groupCollapsed(`🧭 AutoFill Debug (${result.__debug.requestId}) — ${result.__debug.entries.length} Events`);
@@ -2948,13 +2978,15 @@ export default function ScheduleBoard() {
                     console.groupEnd();
                 }
       } else {
-        toast.info('Keine offenen Positionen gefunden');
+        autoFillResultRef.current = { kind: 'info', message: 'Keine offenen Positionen gefunden' };
       }
     } catch (error) {
       console.error('AutoFill Error:', error);
-      toast.error('Fehler beim Generieren: ' + (error instanceof Error ? error.message : String(error)));
+      autoFillResultRef.current = {
+        kind: 'error',
+        message: 'Fehler beim Generieren: ' + (error instanceof Error ? error.message : String(error)),
+      };
     } finally {
-      toast.dismiss(loadingToastId);
       setIsGenerating(false);
     }
   };
