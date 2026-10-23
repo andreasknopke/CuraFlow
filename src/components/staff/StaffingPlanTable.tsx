@@ -9,7 +9,6 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from "
 import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
 import { Label } from "@/components/ui/label";
 import { ChevronLeft, ChevronRight, Loader2 } from "lucide-react";
-import { StickyHorizontalScrollbar } from "@/components/ui/sticky-horizontal-scrollbar";
 import { cn } from "@/lib/utils";
 import { getMonthlyEffectiveFte, getStatusCodeRatioForMonth } from "@/components/schedule/staffingUtils";
 import type { Doctor, StaffingPlanEntry, StaffingPlanNote, SystemSetting } from '@/types';
@@ -449,11 +448,10 @@ export default function StaffingPlanTable({ doctors, isReadOnly }: StaffingPlanT
                     <Loader2 className="w-8 h-8 animate-spin text-slate-400" />
                 </div>
             ) : (
-                <StickyHorizontalScrollbar className="border rounded-lg bg-white shadow-sm">
-                    <Table className="text-xs">
+                <Table scroll="region" wrapperClassName="border rounded-lg bg-white shadow-sm max-h-[calc(100dvh-320px)] [--table-pin-bg:#f1f5f9]" className="text-xs">
                         <TableHeader>
                             <TableRow className="bg-slate-100 hover:bg-slate-100">
-                                <TableHead className="w-[200px] font-bold text-slate-700 sticky left-0 bg-slate-100 z-20 border-r">Name</TableHead>
+                                <TableHead pin="left" className="w-[200px] font-bold text-slate-700 bg-slate-100 border-r">Name</TableHead>
                                 <TableHead className="text-center font-bold bg-slate-200 text-slate-900 border-r w-[60px]">Ges.</TableHead>
                                 {Array.from({ length: 12 }).map((_, i) => (
                                     <TableHead key={i} className="text-center font-semibold text-slate-600 w-[60px]">{i + 1}</TableHead>
@@ -467,7 +465,7 @@ export default function StaffingPlanTable({ doctors, isReadOnly }: StaffingPlanT
                                 const doctorName = getDoctorDisplayName(doc);
                                 return (
                                     <TableRow key={doc.id} className="hover:bg-slate-50">
-                                        <TableCell className="font-medium border-r sticky left-0 bg-white z-10">
+                                        <TableCell pin="left" className="font-medium border-r bg-white">
                                             <div className="flex items-center justify-between">
                                                 <span className="truncate max-w-[150px]" title={doctorName}>{doctorName}</span>
                                                 <span className="text-[10px] text-slate-400 bg-slate-100 px-1 rounded">{getDoctorRoleBadge(doc)}</span>
@@ -536,7 +534,7 @@ export default function StaffingPlanTable({ doctors, isReadOnly }: StaffingPlanT
                             
                             {/* Summary Rows */}
                             <TableRow className="bg-slate-100 font-bold border-t-2 border-slate-200">
-                                <TableCell className="sticky left-0 bg-slate-100 border-r">Gesamtergebnis</TableCell>
+                                <TableCell pin="left" className="bg-slate-100 border-r">Gesamtergebnis</TableCell>
                                 <TableCell className="text-center border-r">{formatNumber(yearlyAverageTotal)}</TableCell>
                                 {monthlyTotals.map((total, i) => (
                                     <TableCell key={i} className="text-center text-slate-800">
@@ -546,7 +544,7 @@ export default function StaffingPlanTable({ doctors, isReadOnly }: StaffingPlanT
                                 <TableCell className="border-l"></TableCell>
                             </TableRow>
                             <TableRow className="bg-slate-50 font-medium text-slate-600">
-                                <TableCell className="sticky left-0 bg-slate-50 border-r">Stellenplan (Soll)</TableCell>
+                                <TableCell pin="left" className="bg-slate-50 border-r">Stellenplan (Soll)</TableCell>
                                 <TableCell className="text-center border-r p-0">
                                     {isReadOnly ? (
                                         <div className="flex items-center justify-center h-8 font-bold">{formatNumber(targetFTE)}</div>
@@ -568,7 +566,7 @@ export default function StaffingPlanTable({ doctors, isReadOnly }: StaffingPlanT
                                 <TableCell className="border-l"></TableCell>
                             </TableRow>
                             <TableRow className={cn("font-bold border-t", yearlyAverageTotal - targetFTE < 0 ? "bg-red-50 text-red-700" : "bg-green-50 text-green-700")}>
-                                <TableCell className="sticky left-0 bg-inherit border-r">Differenz</TableCell>
+                                <TableCell pin="left" className="bg-inherit border-r">Differenz</TableCell>
                                 <TableCell className="text-center border-r">
                                     {formatNumber(yearlyAverageTotal - targetFTE)}
                                 </TableCell>
@@ -584,7 +582,6 @@ export default function StaffingPlanTable({ doctors, isReadOnly }: StaffingPlanT
                             </TableRow>
                         </TableBody>
                     </Table>
-                </StickyHorizontalScrollbar>
             )}
 
             {/* Edit Dialog */}

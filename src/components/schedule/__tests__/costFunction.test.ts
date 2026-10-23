@@ -387,3 +387,84 @@ describe('CostFunction — adjacency index', () => {
         expect(cf._hasAdjacentAssignment('doc1', 'CT', DATE)).toBe(true);
     });
 });
+
+// -------------------------------------------------------------------------
+// Understaffing simulation — caches
+//
+// `_understaffingCost` used to recompute "who could still staff workplace X?"
+// for every other workplace on every assignmentCost() call. With 90 doctors
+// that dominated the whole AutoFill run (~80 s, ~99 % of the runtime), so the
+// simulation now caches the doctor pool. These tests pin the invalidation: the
+// cache must follow a growing `usedToday` set and newly added suggestions.
+// -------------------------------------------------------------------------
+describe('CostFunction — understaffing simulation cache', () => {
+    const DATE = '2026-09-22';
+    const PREV = '2026-09-21';
+    const QUAL = 'qual-l3';
+
+    const targetWp = makeWorkplace({ id: 'wp-ct', name: 'CT', category: 'Dienste' });
+    const otherWp = makeWorkplace({ id: 'wp-l3', name: 'L3-WT', category: 'Dienste', min_staff: 1, optimal_staff: 1 });
+    const doctors = ['d0', 'd1'].map(id => makeDoctor({ id, name: id }));
+
+    const context = (usedToday: Set<string>): AssignmentContext => makeContext({ usedToday, posCount: {} });
+
+    it('recounts the remaining pool after the usedToday set grows', () => {
+        const cf = makeCf({ doctors, workplaces: [targetWp, otherWp] });
+        const usedToday = new Set<string>();
+
+        // Both doctors are still free → L3-WT has enough candidates left.
+        expect(cf._understaffingCost('d0', targetWp, DATE, context(usedToday))).toBe(0);
+
+        // The engine keeps mutating the same set during a planning day.
+        usedToday.add('d0');
+        usedToday.add('d1');
+
+        // No candidate left for a workplace that still needs staff → critical.
+        expect(cf._understaffingCost('d0', targetWp, DATE, context(usedToday)))
+            .toBe(WEIGHTS.UNDERSTAFF_CRITICAL);
+    });
+
+    it('does not mix up two different usedToday sets of the same size', () => {
+        const cf = makeCf({
+            doctors,
+            workplaces: [targetWp, otherWp],
+            // Only d0 is qualified for L3-WT.
+            getDoctorQualIds: (id: string) => (id === 'd0' ? [QUAL] : []),
+            getWpRequiredQualIds: (wpId: string) => (wpId === 'wp-l3' ? [QUAL] : []),
+        });
+
+        // d1 is used → d0 remains available for L3-WT.
+        expect(cf._understaffingCost('d1', targetWp, DATE, context(new Set(['d1'])))).toBe(0);
+
+        // d0 is used → nobody left for L3-WT, even though the set has the same size.
+        expect(cf._understaffingCost('d1', targetWp, DATE, context(new Set(['d0']))))
+            .toBe(WEIGHTS.UNDERSTAFF_CRITICAL);
+    });
+
+    it('recounts eligibility when a suggestion changes the consecutive-day rule', () => {
+        const suggestions: Array<{ date: string; position: string; doctor_id: string }> = [];
+        const cf = makeCf({
+            doctors: [...doctors, makeDoctor({ id: 'd2', name: 'd2' })],
+            workplaces: [targetWp, makeWorkplace({
+                id: 'wp-l3', name: 'L3-WT', category: 'Dienste',
+                min_staff: 1, optimal_staff: 1, consecutive_days_mode: 'forbidden',
+            })],
+            suggestions,
+            // Only d1/d2 are qualified for L3-WT; d0 is not part of its pool.
+            getDoctorQualIds: (id: string) => (id === 'd0' ? [] : [QUAL]),
+            getWpRequiredQualIds: (wpId: string) => (wpId === 'wp-l3' ? [QUAL] : []),
+        });
+        const usedToday = new Set<string>();
+
+        // d1 and d2 can still staff L3-WT.
+        expect(cf._understaffingCost('d0', targetWp, DATE, context(usedToday))).toBe(0);
+
+        // New suggestions make both work L3-WT the previous day → the cached
+        // pool must be rebuilt even though the usedToday set did not change.
+        suggestions.push({ date: PREV, position: 'L3-WT', doctor_id: 'd1' });
+        suggestions.push({ date: PREV, position: 'L3-WT', doctor_id: 'd2' });
+
+        expect(cf._understaffingCost('d0', targetWp, DATE, context(usedToday)))
+            .toBe(WEIGHTS.UNDERSTAFF_CRITICAL);
+    });
+});

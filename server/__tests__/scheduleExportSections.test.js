@@ -1,6 +1,9 @@
 import { describe, expect, it } from 'vitest';
 import {
   buildScheduleSections,
+  filterSectionsByPositions,
+  applySectionOrder,
+  parseSectionOrder,
   parseWorkplaceCategories,
   calculateScheduleRowHeight,
   estimateCellLineCount,
@@ -204,5 +207,125 @@ describe('buildScheduleSections', () => {
     expect(BUILT_IN_CATEGORIES).toEqual(['Dienste', 'Rotationen', 'Demonstrationen & Konsile']);
     expect(DEMO_CONSULT_CATEGORY).toBe('Demonstrationen & Konsile');
     expect(BUILT_IN_CATEGORIES).toContain(DEMO_CONSULT_CATEGORY);
+  });
+});
+
+describe('filterSectionsByPositions', () => {
+  const sections = [
+    { title: 'Abwesenheiten', rows: ['Frei', 'Urlaub'] },
+    { title: 'Dienste', rows: ['Früh', 'Spät'] },
+    { title: 'Sonstiges', rows: ['Sonstiges'] },
+  ];
+
+  it('keeps every section when no filter is given', () => {
+    expect(filterSectionsByPositions(sections, null)).toBe(sections);
+    expect(filterSectionsByPositions(sections, undefined)).toBe(sections);
+  });
+
+  it('drops positions that are not part of the Dienstbesetzung', () => {
+    expect(filterSectionsByPositions(sections, ['Früh', 'Sonstiges'])).toEqual([
+      { title: 'Dienste', rows: ['Früh'] },
+      { title: 'Sonstiges', rows: ['Sonstiges'] },
+    ]);
+  });
+
+  it('drops sections left without rows', () => {
+    expect(filterSectionsByPositions(sections, ['Spät'])).toEqual([
+      { title: 'Dienste', rows: ['Spät'] },
+    ]);
+  });
+
+  it('returns an empty list when no position matches', () => {
+    expect(filterSectionsByPositions(sections, ['Gibt es nicht'])).toEqual([]);
+  });
+});
+
+describe('parseSectionOrder', () => {
+  it('reads the configured order sorted by order', () => {
+    const raw = JSON.stringify({
+      sections: [
+        { id: 'services', defaultName: 'Dienste', order: 0, customName: '' },
+        { id: 'absences', defaultName: 'Abwesenheiten', order: 1, customName: '' },
+      ],
+    });
+    expect(parseSectionOrder(raw)).toEqual(['Dienste', 'Abwesenheiten']);
+  });
+
+  it('sorts by order regardless of array position', () => {
+    const raw = JSON.stringify({
+      sections: [
+        { defaultName: 'Sonstiges', order: 2 },
+        { defaultName: 'Dienste', order: 0 },
+        { defaultName: 'Abwesenheiten', order: 1 },
+      ],
+    });
+    expect(parseSectionOrder(raw)).toEqual(['Dienste', 'Abwesenheiten', 'Sonstiges']);
+  });
+
+  it('returns an empty list for missing or invalid values', () => {
+    expect(parseSectionOrder(null)).toEqual([]);
+    expect(parseSectionOrder(undefined)).toEqual([]);
+    expect(parseSectionOrder('')).toEqual([]);
+    expect(parseSectionOrder('{oops')).toEqual([]);
+    expect(parseSectionOrder('[]')).toEqual([]);
+  });
+});
+
+describe('applySectionOrder', () => {
+  const sections = [
+    { title: 'Abwesenheiten', rows: ['Frei'] },
+    { title: 'Dienste', rows: ['Früh'] },
+    { title: 'Rotationen', rows: ['CT'] },
+    { title: 'Sonstiges', rows: ['Sonstiges'] },
+  ];
+
+  it('keeps the given order without a preference', () => {
+    expect(applySectionOrder(sections, [])).toBe(sections);
+  });
+
+  it('applies the configured order', () => {
+    expect(applySectionOrder(sections, ['Dienste', 'Abwesenheiten', 'Rotationen', 'Sonstiges']).map((s) => s.title))
+      .toEqual(['Dienste', 'Abwesenheiten', 'Rotationen', 'Sonstiges']);
+  });
+
+  it('ignores titles that are not export sections (e.g. Anwesenheiten)', () => {
+    expect(applySectionOrder(sections, ['Anwesenheiten', 'Dienste', 'Abwesenheiten', 'Sonstiges']).map((s) => s.title))
+      .toEqual(['Dienste', 'Abwesenheiten', 'Rotationen', 'Sonstiges']);
+  });
+
+  it('inserts unknown sections before the anchor', () => {
+    const withNew = [...sections, { title: 'Neue Kategorie', rows: ['X'] }];
+    expect(applySectionOrder(withNew, ['Dienste', 'Abwesenheiten', 'Rotationen', 'Sonstiges']).map((s) => s.title))
+      .toEqual(['Dienste', 'Abwesenheiten', 'Rotationen', 'Neue Kategorie', 'Sonstiges']);
+  });
+});
+
+describe('buildScheduleSections with a configured panel order', () => {
+  const workplaces = [
+    { name: 'Notaufnahme', category: 'Dienste' },
+    { name: 'CT', category: 'Rotationen' },
+    { name: 'Konsil', category: DEMO_CONSULT_CATEGORY },
+  ];
+
+  it('follows the default order when no panel order is configured', () => {
+    const titles = buildScheduleSections({ workplaces }).map((s) => s.title);
+    expect(titles).toEqual(['Abwesenheiten', 'Dienste', 'Rotationen', DEMO_CONSULT_CATEGORY, 'Sonstiges']);
+  });
+
+  it('moves the configured sections to the front', () => {
+    const titles = buildScheduleSections({
+      workplaces,
+      sectionOrder: ['Dienste', 'Abwesenheiten', 'Rotationen', DEMO_CONSULT_CATEGORY, 'Sonstiges'],
+    }).map((s) => s.title);
+    expect(titles).toEqual(['Dienste', 'Abwesenheiten', 'Rotationen', DEMO_CONSULT_CATEGORY, 'Sonstiges']);
+  });
+
+  it('keeps the unknown-position archive at the very end', () => {
+    const titles = buildScheduleSections({
+      workplaces,
+      shiftPositions: ['Gibt es nicht'],
+      sectionOrder: ['Sonstiges', 'Dienste', 'Abwesenheiten'],
+    }).map((s) => s.title);
+    expect(titles[titles.length - 1]).toBe('Archiv / Unbekannt');
   });
 });

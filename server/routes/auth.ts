@@ -8,7 +8,7 @@ import { db, getTenantDb } from '../index.js';
 import { broadcastUserEvent, buildRealtimeScope, registerRealtimeClient } from '../utils/realtime.js';
 import { getEmailProviderInfo, sendEmail } from '../utils/email.js';
 import { loadUserGroupContext, listUserGroups } from '../utils/tenantGroups.js';
-import { parseAllowedTenants, listAccessibleTenantTokens } from '../utils/tenantAccess.js';
+import { parseAllowedTenants, listAccessibleTenantTokens, checkTenantGrant, isUserVisibleToGranter } from '../utils/tenantAccess.js';
 import { requirePermission, isSuperAdmin, loadPermissions, clampPermissionsToGranter, diffPermissionChanges, ALL_PERMISSIONS_TRUE, requireSuperAdmin, denySuperAdmin } from '../utils/permissions.js';
 import { logAuthEvent, logPermissionChange, logPersonalDataDeletion, requestContext } from '../utils/auditEvents.js';
 import { writeAuditLog } from '../utils/auditLog.js';
@@ -322,6 +322,18 @@ async function loadGranterPermissions(granterUser: Record<string, unknown>): Pro
   const row = rows[0];
   if (!row || !row.is_active || row.role !== 'admin') return null;
   return loadPermissions({ ...row, role: row.role, permissions: row.permissions });
+}
+
+// Load the requesting admin's ("granter's") authoritative allowed_tenants from
+// the master DB. Used to clamp tenant grants at user creation so a restricted
+// admin can never grant a tenant they cannot access themselves. Returns the raw
+// column value (null/''/[] ⇒ full access via parseAllowedTenants).
+async function loadGranterAllowedTenants(granterUser: Record<string, unknown>): Promise<unknown> {
+  const [rows] = await db.execute(
+    'SELECT allowed_tenants FROM app_users WHERE id = ?',
+    [granterUser?.sub],
+  ) as [Record<string, unknown>[], unknown];
+  return rows[0]?.allowed_tenants ?? null;
 }
 
 async function sendTemporaryPasswordEmail({ email, fullName, tempPassword }: {
@@ -761,7 +773,7 @@ async function logAdminRoleAssignment(
 
 router.post('/register', authMiddleware, requirePermission('can_manage_users'), async (req: Request, res: Response, next: NextFunction): Promise<void> => {
   try {
-    const { email, password, full_name, role = 'user', doctor_id } = req.body;
+    const { email, password, full_name, role = 'user', doctor_id, allowed_tenants } = req.body;
     const authReq = req as AuthRequest;
     
     if (!email || !password) {
@@ -785,7 +797,24 @@ router.post('/register', authMiddleware, requirePermission('can_manage_users'), 
       const granterPerms = await loadGranterPermissions(authReq.user!);
       permissions = JSON.stringify(granterPerms ?? ALL_PERMISSIONS_TRUE);
     }
-    
+
+    // Tenant scoping (mandatory): a new account must be granted at least one
+    // tenant. Previously allowed_tenants was omitted on INSERT, defaulting to
+    // NULL ⇒ full access to every tenant — the "new admin/user sees all
+    // tenants" bug. Fail-closed; a restricted granter may only grant tenants
+    // they themselves hold.
+    const granterAllowedTenants = await loadGranterAllowedTenants(authReq.user!);
+    const tenantGrant = checkTenantGrant(allowed_tenants, granterAllowedTenants);
+    if (!tenantGrant.ok) {
+      res.status(tenantGrant.reason === 'empty' ? 422 : 403).json({
+        error: tenantGrant.reason === 'empty'
+          ? 'Mindestens ein Mandant muss zugewiesen werden'
+          : 'Kein Zugriff auf einen der gewählten Mandanten',
+      });
+      return;
+    }
+    const allowedTenantsJson = JSON.stringify(tenantGrant.tenants);
+
     // Check if user exists
     const [existing] = await db.execute(
       'SELECT id, is_active, role, permissions FROM app_users WHERE email = ?',
@@ -805,9 +834,10 @@ router.post('/register', authMiddleware, requirePermission('can_manage_users'), 
             SET password_hash = ?, full_name = ?, role = ?,
                 doctor_id = ?, is_active = 1, updated_date = NOW(),
                 email_verified = 0,
+                allowed_tenants = ?,
                 permissions = COALESCE(?, permissions)
           WHERE id = ?`,
-        [password_hash, full_name || '', role, doctor_id || null, permissions, existingUser.id]
+        [password_hash, full_name || '', role, doctor_id || null, allowedTenantsJson, permissions, existingUser.id]
       );
       const [updated] = await db.execute('SELECT * FROM app_users WHERE id = ?', [existingUser.id]) as [Record<string, unknown>[], unknown];
       await logAdminRoleAssignment(
@@ -826,9 +856,9 @@ router.post('/register', authMiddleware, requirePermission('can_manage_users'), 
     const id = crypto.randomUUID();
     
     await db.execute(
-      `INSERT INTO app_users (id, email, password_hash, full_name, role, doctor_id, is_active, permissions) 
-       VALUES (?, ?, ?, ?, ?, ?, 1, ?)`,
-      [id, email.toLowerCase().trim(), password_hash, full_name || '', role, doctor_id || null, permissions]
+      `INSERT INTO app_users (id, email, password_hash, full_name, role, doctor_id, is_active, allowed_tenants, permissions) 
+       VALUES (?, ?, ?, ?, ?, ?, 1, ?, ?)`,
+      [id, email.toLowerCase().trim(), password_hash, full_name || '', role, doctor_id || null, allowedTenantsJson, permissions]
     );
     
     const [newUser] = await db.execute('SELECT * FROM app_users WHERE id = ?', [id]) as [Record<string, unknown>[], unknown];
@@ -923,6 +953,7 @@ router.patch('/me', authMiddleware, async (req: Request, res: Response, next: Ne
       'grid_font_size', 'wish_show_occupied', 'wish_show_absences', 'wish_hidden_doctors', 'wish_default_position',
       'schedule_initials_only', 'schedule_sort_doctors_alphabetically',
       'schedule_name_mode_week', 'schedule_name_mode_day',
+      'schedule_doctor_sort_mode', 'schedule_time_display_mode',
       'wish_hours_display', 'push_preferences',
       'auto_logout_minutes', 'auto_logout_disabled_until'
     ];
@@ -935,6 +966,20 @@ router.patch('/me', authMiddleware, async (req: Request, res: Response, next: Ne
         res.status(400).json({ error: `Ungültiger Wert für ${key}` });
         return;
       }
+    }
+
+    // Validate sort-mode values before persisting
+    const validSortModes = ['order', 'fullName', 'lastName'];
+    if (data.schedule_doctor_sort_mode !== undefined && !validSortModes.includes(data.schedule_doctor_sort_mode as string)) {
+      res.status(400).json({ error: 'Ungültiger Wert für schedule_doctor_sort_mode' });
+      return;
+    }
+
+    // Validate the time display mode (none | time | timeslot).
+    const validTimeDisplayModes = ['none', 'time', 'timeslot'];
+    if (data.schedule_time_display_mode !== undefined && !validTimeDisplayModes.includes(data.schedule_time_display_mode as string)) {
+      res.status(400).json({ error: 'Ungültiger Wert für schedule_time_display_mode' });
+      return;
     }
 
     // Validate auto-logout preferences before persisting.
@@ -1300,10 +1345,20 @@ router.post('/force-change-password', authMiddleware, async (req: Request, res: 
 });
 
 // ============ LIST USERS (Admin only) ============
+// Scoped to the requesting admin's tenant access: a full-access admin sees
+// every user; a restricted admin only sees users that share (at least) one of
+// their tenants — and never full-access (super-admin) accounts, which span all
+// tenants. Without this a restricted admin saw users of all tenants.
 router.get('/users', authMiddleware, requirePermission('can_manage_users'), async (req: Request, res: Response, next: NextFunction): Promise<void> => {
   try {
+    const authReq = req as AuthRequest;
+    const granterAllowedTenants = await loadGranterAllowedTenants(authReq.user!);
+
     const [rows] = await db.execute('SELECT * FROM app_users WHERE is_active = 1 ORDER BY created_date DESC') as [Record<string, unknown>[], unknown];
-    res.json(rows.map(sanitizeUser));
+
+    const visible = rows.filter((row) => isUserVisibleToGranter(granterAllowedTenants, row.allowed_tenants));
+
+    res.json(visible.map(sanitizeUser));
   } catch (error) {
     next(error);
   }
@@ -1329,6 +1384,7 @@ router.patch('/users/:userId', authMiddleware, requirePermission('can_manage_use
       'grid_font_size', 'wish_show_occupied', 'wish_show_absences', 'wish_hidden_doctors', 'wish_default_position',
       'schedule_initials_only', 'schedule_sort_doctors_alphabetically',
       'schedule_name_mode_week', 'schedule_name_mode_day',
+      'schedule_doctor_sort_mode', 'schedule_time_display_mode',
       'permissions',
     ];
 
@@ -1340,6 +1396,20 @@ router.patch('/users/:userId', authMiddleware, requirePermission('can_manage_use
         res.status(400).json({ error: `Ungültiger Wert für ${key}` });
         return;
       }
+    }
+
+    // Validate sort-mode values before persisting
+    const validSortModes = ['order', 'fullName', 'lastName'];
+    if (data.schedule_doctor_sort_mode !== undefined && !validSortModes.includes(data.schedule_doctor_sort_mode as string)) {
+      res.status(400).json({ error: 'Ungültiger Wert für schedule_doctor_sort_mode' });
+      return;
+    }
+
+    // Validate the time display mode (none | time | timeslot).
+    const validTimeDisplayModes = ['none', 'time', 'timeslot'];
+    if (data.schedule_time_display_mode !== undefined && !validTimeDisplayModes.includes(data.schedule_time_display_mode as string)) {
+      res.status(400).json({ error: 'Ungültiger Wert für schedule_time_display_mode' });
+      return;
     }
     
     const updates: string[] = [];

@@ -13,17 +13,24 @@ import {
   weekRangesInMonth,
 } from '@/components/wishlist/wishlistHours';
 
-const SLOT_FRUEH = { id: 'ts-frueh', start_time: '07:00:00', end_time: '14:00:00' };
-const SLOT_SPAET = { id: 'ts-spaet', start_time: '15:00:00', end_time: '23:00:00' };
-const SLOT_NACHT = { id: 'ts-nacht', start_time: '23:00:00', end_time: '07:00:00' };
+const SLOT_FRUEH = { id: 'ts-frueh', label: 'Früh', start_time: '07:00:00', end_time: '14:00:00' };
+const SLOT_SPAET = { id: 'ts-spaet', label: 'Spät', start_time: '15:00:00', end_time: '23:00:00' };
+const SLOT_NACHT = { id: 'ts-nacht', label: 'Nacht', start_time: '23:00:00', end_time: '07:00:00' };
+const SLOT_SA_FRUEH = { id: 'ts-sa-frueh', label: 'Früh', days: '5,6', start_time: '08:00:00', end_time: '12:00:00' };
+const SLOT_HOLIDAY = { id: 'ts-feiertag', label: 'Früh', days: 'holiday', start_time: '09:00:00', end_time: '11:00:00' };
+
+const HOLIDAY_DATE = '2026-10-03'; // Tag der Deutschen Einheit
 
 const lookups = {
   timeslotById: new Map([
     ['ts-frueh', SLOT_FRUEH],
     ['ts-spaet', SLOT_SPAET],
     ['ts-nacht', SLOT_NACHT],
+    ['ts-sa-frueh', SLOT_SA_FRUEH],
+    ['ts-feiertag', SLOT_HOLIDAY],
   ]),
-  defaultTimeslotIdByWorkplaceName: new Map([['Notaufnahme', 'ts-frueh']]),
+  timeslotsByWorkplaceName: new Map([['Notaufnahme', [SLOT_FRUEH, SLOT_HOLIDAY, SLOT_SA_FRUEH]]]),
+  isHolidayDate: (dateStr: string) => dateStr === HOLIDAY_DATE,
 };
 
 const shift = (over: Record<string, unknown> = {}) => ({
@@ -57,6 +64,19 @@ describe('getShiftMinutes', () => {
     expect(getShiftMinutes(shift({ timeslot_id: null }), lookups)).toBe(7 * 60);
   });
 
+  it('uses the weekday-specific default window on that day', () => {
+    // 2026-10-10 is a Saturday; the Saturday window (08:00-12:00) has the same
+    // label, so it replaces the all-day Früh window (07:00-14:00).
+    expect(getShiftMinutes(shift({ date: '2026-10-10', timeslot_id: null }), lookups)).toBe(4 * 60);
+  });
+
+  it('prefers the holiday window over the weekend window on a public holiday', () => {
+    // 2026-10-03 (Tag der Deutschen Einheit) is a Saturday: the holiday Früh
+    // window replaces the Saturday Früh window with the same label.
+    expect(getShiftMinutes(shift({ date: HOLIDAY_DATE, timeslot_id: null }), lookups)).toBe(2 * 60);
+    expect(getShiftMinutes(shift({ date: '2026-10-10', timeslot_id: null }), lookups)).toBe(4 * 60);
+  });
+
   it('treats a night slot as spanning midnight', () => {
     expect(getShiftMinutes(shift({ timeslot_id: 'ts-nacht' }), lookups)).toBe(8 * 60);
   });
@@ -77,6 +97,10 @@ describe('getWishMinutes', () => {
 
   it('falls back to the workplace standard window', () => {
     expect(getWishMinutes(wish(), lookups)).toBe(7 * 60);
+  });
+
+  it('uses the weekday-specific window of the wish date', () => {
+    expect(getWishMinutes(wish({ date: '2026-10-10' }), lookups)).toBe(4 * 60);
   });
 
   it('returns null without a usable window', () => {

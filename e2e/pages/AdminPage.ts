@@ -1,6 +1,7 @@
 import { expect, type Locator, type Page } from '@playwright/test';
 
 import { expectNoDatabaseProblemToast } from '../support/uiAssertions';
+import { getTenantId } from '../support/config';
 
 type AdminUserFormData = {
   email?: string;
@@ -105,6 +106,13 @@ export class AdminPage {
       if (isChecked !== data.sendPasswordEmail) {
         await this.createUserSendPasswordEmailCheckbox.click();
       }
+    }
+
+    // A new account must be granted at least one tenant; select the seeded one.
+    const tenantCheckbox = this.page.getByTestId(`admin-user-create-tenant-${getTenantId()}`);
+    await expect(tenantCheckbox).toBeVisible();
+    if ((await tenantCheckbox.getAttribute('data-state')) !== 'checked') {
+      await tenantCheckbox.click();
     }
   }
 

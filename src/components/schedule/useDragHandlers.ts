@@ -420,6 +420,7 @@ export function useDragHandlers(deps: DragHandlersDeps) {
                     (workplaceTimeslotsByWorkplaceId.get((sourceWorkplace as any)?.id) || []) as any,
                     workTimeModelMap as any,
                     centralEmployeesById as any,
+                    isPublicHoliday,
                 )
                 : null;
 
@@ -600,11 +601,14 @@ export function useDragHandlers(deps: DragHandlersDeps) {
 
         if (!doctorId) return;
 
+        // The row header assigns the whole visible week, so only windows that
+        // are valid on every day of that week may be offered.
+        const monday = startOfWeek(currentDate, { weekStartsOn: 1 });
+        const weekDays = [0, 1, 2, 3, 4, 5, 6].map((offset) => format(addDays(monday, offset), 'yyyy-MM-dd'));
+
         const assignWeekdaysToTimeslot = async (selection: any) => {
             const normalizedSelection = normalizeTimeslotSelection(selection);
             const resolvedTimeslotId = normalizedSelection.timeslotId === '__unassigned__' ? null : normalizedSelection.timeslotId;
-            const monday = startOfWeek(currentDate, { weekStartsOn: 1 });
-            const weekDays = [0, 1, 2, 3, 4, 5, 6].map((offset) => format(addDays(monday, offset), 'yyyy-MM-dd'));
 
             const outcome = await place({
                 kind: 'batch-weekdays',
@@ -631,6 +635,7 @@ export function useDragHandlers(deps: DragHandlersDeps) {
 
         resolveTimeslotSelection({
             positionName: rowName,
+            dateStr: weekDays,
             requestedTimeslotId: rowHeaderTimeslotId,
             onResolved: onRowHeaderResolved,
             doctorId,

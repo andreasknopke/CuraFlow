@@ -5,7 +5,7 @@ import { DragDropContext, Droppable, Draggable } from '@hello-pangea/dnd';
 import type { DragStart, BeforeCapture } from '@hello-pangea/dnd';
 import { format, addDays, subDays, startOfWeek, isSameDay, startOfMonth, endOfMonth, addMonths, eachDayOfInterval, isValid } from 'date-fns';
 import { de } from 'date-fns/locale';
-import { ChevronLeft, ChevronRight, ChevronDown, Wand2, Loader2, Trash2, Eye, EyeOff, Layout, Calendar, LayoutList, StickyNote, AlertTriangle, Download, FileSpreadsheet, Undo, ExternalLink, X, Lock, Unlock, Settings2, Globe2, Filter, Check, ChevronsUpDown, ShieldCheck } from 'lucide-react';
+import { ChevronLeft, ChevronRight, ChevronDown, Wand2, Loader2, Trash2, Eye, EyeOff, Layout, Calendar, LayoutList, StickyNote, AlertTriangle, Undo, ExternalLink, X, Lock, Unlock, Settings2, Globe2, Filter, Check, ChevronsUpDown, ShieldCheck } from 'lucide-react';
 import { toast } from "sonner";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { Command, CommandEmpty, CommandInput, CommandItem, CommandList } from "@/components/ui/command";
@@ -27,7 +27,8 @@ import {
 } from "@/components/ui/dropdown-menu";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import { db, api } from "@/api/client";
-import type { Doctor, ShiftEntry, Workplace, WorkplaceTimeslot, WorkTimeModel, ScheduleBlock, WishRequest, ScheduleNameMode } from '@/types';
+import type { Doctor, ShiftEntry, Workplace, WorkplaceTimeslot, WorkTimeModel, ScheduleBlock, WishRequest, ScheduleNameMode, DoctorSortMode, ScheduleTimeDisplayMode } from '@/types';
+import { isScheduleTimeDisplayMode } from '@/types/schedule';
 import type { CentralEmployee } from '@/types/master';
 import { cn } from '@/lib/utils';
 import { useQuery, useQueryClient, keepPreviousData } from '@tanstack/react-query';
@@ -42,7 +43,11 @@ import WorkplaceConfigDialog from '@/components/settings/WorkplaceConfigDialog';
 import { generateSuggestions } from './autoFillEngine';
 import { classifyServicePositions, computeServiceHistory, computeFourWeekWindow } from './serviceFairness';
 import AutoFillSettingsDialog from './AutoFillSettingsDialog';
-import ExportSettingsDialog from './ExportSettingsDialog';
+import ExportPrintMenu from './ExportPrintMenu';
+import { orderSections, isStickySectionAt } from '@/utils/sectionOrder';
+import { downloadExcelFile } from '@/utils/excelDownload';
+import { resolveScheduleTimeLabel } from '@/utils/scheduleTimeDisplay';
+import { savePlanPdf, type PlanPdfModel } from './planPdf';
 import { getScheduleExportSettingsFromSettings } from './exportSettings';
 import ColorSettingsDialog, { DEFAULT_COLORS } from '@/components/settings/ColorSettingsDialog';
 import FreeTextCell from './FreeTextCell';
@@ -58,7 +63,12 @@ import { useConflictScan } from '@/components/validation/useConflictScan';
 // trackDbChange removed - MySQL mode doesn't use auto-backup
 import { useHolidays } from '@/components/useHolidays';
 import { getAvailabilityBlockingDoctorIdsByDate, getDoctorEffectiveFte, isDoctorAvailable } from './staffingUtils';
-import { sortDoctorsForDisplay } from '@/utils/doctorSorting';
+import { DOCTOR_SORT_MODE_STORAGE_KEY, readDoctorSortMode, sortDoctorsForDisplay } from '@/utils/doctorSorting';
+import {
+    SCHEDULE_TIME_DISPLAY_OPTIONS,
+    readScheduleTimeDisplayMode,
+    writeScheduleTimeDisplayMode,
+} from '@/utils/scheduleTimeDisplay';
 import { resolveDoctorTargetHoursForWeekdays, resolveDoctorTargetWeeklyHours } from './doctorWorkTime';
 import { getAvailabilityWarnings } from '@/utils/staffingUtils';
 import SectionConfigDialog, { useSectionConfig } from '@/components/settings/SectionConfigDialog';
@@ -69,13 +79,13 @@ import { getWorkplaceCategoriesFromSettings, getWorkplaceCategoryNames, workplac
 import { isNonWorkingShiftPosition } from '@/utils/shiftPositionUtils';
 import { applyAlwaysVisibleRowsToSections, parseAlwaysVisibleRows, ALWAYS_VISIBLE_ROWS_KEY } from '@/components/schedule/sectionVisibility';
 import { createScheduleShiftLookup, getShiftsForScheduleCell, normalizeScheduleRowPosition } from '@/components/schedule/scheduleShiftLookup';
+import { resolveTimeslotDays, selectTimeslotsForDate, selectTimeslotsForDates, timeslotDaysLabel } from '@/utils/timeslotDays';
 import { buildInitialCustomTimeslotEndMinutesByOption, buildInitialCustomTimeslotStartMinutesByOption } from '@/components/schedule/timeslotSelectionUtils';
 import {
   withPanelPrefix,
   stripPanelPrefix,
   normalizeDraggableId,
   encodeScheduleTargetId,
-  movePinnedSectionToEnd,
   parseAvailableDoctorId,
   parseSectionTabs,
   getInitialScheduleState,
@@ -90,6 +100,7 @@ import {
   getExpandedTimeslotRowLabel,
   getRowLabelPresentation,
   NAME_MODE_OPTIONS,
+  DOCTOR_SORT_MODE_OPTIONS,
   buildTimeslotSelectionOption,
   normalizeTimeslotSelection,
   applyTimeslotSelectionToUpdateData,
@@ -97,6 +108,8 @@ import {
   LateAvailabilityBadge,
   TimeslotSummaryHint,
   getInitialNameMode,
+  getDoctorNameLabel,
+  getShiftTimeRangeLabel,
 } from './scheduleBoardHelpers';
 import type { ScheduleViewMode, SectionTab } from './scheduleBoardHelpers';
 import { useScheduleMutations } from './useScheduleMutations';
@@ -146,6 +159,7 @@ const SECTION_CONFIG: Record<string, SectionStyle> = {
 };
 
 const SECTION_TABS_KEY = 'schedule_section_tabs';
+const TIME_DISPLAY_STORAGE_KEY = 'radioplan_scheduleTimeDisplayMode';
 const PINNED_SECTION_TITLE = 'Anwesenheiten';
 const SPLIT_PANEL_PREFIX = 'split::';
 const SPLIT_DRAG_PREFIX = 'split-';
@@ -345,6 +359,23 @@ const readNameModePreference = (userValue: unknown, storageKey: string): Schedul
     return getInitialNameMode(userValue, stored, legacyInitialsOnly);
 };
 
+/**
+ * Resolves once the browser has painted the pending state.
+ *
+ * AutoFill computes synchronously on the main thread. Without yielding first,
+ * the "Berechne…" indicator is only committed after the run finished, so a slow
+ * department looks like a frozen tab. rAF fires right after the next paint; the
+ * timeout keeps the promise from hanging in background tabs, where rAF is
+ * throttled or suspended.
+ */
+const waitForNextPaint = (): Promise<void> => new Promise((resolve) => {
+    const timer = setTimeout(resolve, 100);
+    requestAnimationFrame(() => requestAnimationFrame(() => {
+        clearTimeout(timer);
+        resolve();
+    }));
+});
+
 export default function ScheduleBoard() {
     const [searchParams] = useSearchParams();
     const initialState = useMemo(() => getInitialScheduleState(searchParams), [searchParams]);
@@ -498,21 +529,20 @@ export default function ScheduleBoard() {
       readNameModePreference(user?.schedule_name_mode_day, 'radioplan_nameModeDay')
   );
 
-  const [sortDoctorsAlphabetically, setSortDoctorsAlphabetically] = useState(() => {
-      if (user?.schedule_sort_doctors_alphabetically !== undefined) return user.schedule_sort_doctors_alphabetically;
-      try {
-          const saved = localStorage.getItem('radioplan_sortDoctorsAlphabetically');
-          return saved ? JSON.parse(saved) : false;
-    } catch { return false; }
-  });
+  // Staff list ordering. Migrates from the legacy boolean "alphabetisch" flag.
+  const [doctorSortMode, setDoctorSortMode] = useState<DoctorSortMode>(() =>
+      readDoctorSortMode(user)
+  );
 
-    const [showSidebarTimeAccount, setShowSidebarTimeAccount] = useState(() => {
-            if (user?.schedule_show_time_account !== undefined) return user.schedule_show_time_account;
-            try {
-                    const saved = localStorage.getItem('radioplan_showSidebarTimeAccount');
-                    return saved ? JSON.parse(saved) : false;
-        } catch { return false; }
-    });
+    // "Zeitkonten-Information": keine Zeit, genaue Zeit oder Zeitfenster.
+    // Migriert vom früheren Boolean (schedule_show_time_account).
+    const [timeDisplayMode, setTimeDisplayMode] = useState<ScheduleTimeDisplayMode>(() =>
+        readScheduleTimeDisplayMode(
+            TIME_DISPLAY_STORAGE_KEY,
+            user?.schedule_time_display_mode,
+            user?.schedule_show_time_account === true,
+        )
+    );
 
     // Admin feature: double-click a doctor in sidebar to highlight their shifts in the week plan
     const [selectedDoctorId, setSelectedDoctorId] = useState<string | null>(null);
@@ -548,11 +578,11 @@ export default function ScheduleBoard() {
       if (user?.schedule_name_mode_day !== undefined) {
           setNameModeDay(user.schedule_name_mode_day as ScheduleNameMode);
       }
-      if (user?.schedule_sort_doctors_alphabetically !== undefined) {
-          setSortDoctorsAlphabetically(user.schedule_sort_doctors_alphabetically);
+      if (user?.schedule_doctor_sort_mode !== undefined) {
+          setDoctorSortMode(user.schedule_doctor_sort_mode as DoctorSortMode);
       }
-      if (user?.schedule_show_time_account !== undefined) {
-          setShowSidebarTimeAccount(user.schedule_show_time_account);
+      if (isScheduleTimeDisplayMode(user?.schedule_time_display_mode)) {
+          setTimeDisplayMode(user.schedule_time_display_mode);
       }
   }, [user]);
 
@@ -577,18 +607,18 @@ export default function ScheduleBoard() {
   }, [nameModeWeek, nameModeDay, updateMe, user]);
 
   useEffect(() => {
-      localStorage.setItem('radioplan_sortDoctorsAlphabetically', JSON.stringify(sortDoctorsAlphabetically));
-      if (user && user.schedule_sort_doctors_alphabetically !== sortDoctorsAlphabetically) {
-          updateMe({ schedule_sort_doctors_alphabetically: sortDoctorsAlphabetically }).catch((e) => { console.error("Pref save failed", e); });
+      localStorage.setItem(DOCTOR_SORT_MODE_STORAGE_KEY, JSON.stringify(doctorSortMode));
+      if (user && user.schedule_doctor_sort_mode !== doctorSortMode) {
+          updateMe({ schedule_doctor_sort_mode: doctorSortMode }).catch((e) => { console.error("Pref save failed", e); });
       }
-  }, [sortDoctorsAlphabetically, updateMe, user]);
+  }, [doctorSortMode, updateMe, user]);
 
   useEffect(() => {
-      localStorage.setItem('radioplan_showSidebarTimeAccount', JSON.stringify(showSidebarTimeAccount));
-      if (user && user.schedule_show_time_account !== showSidebarTimeAccount) {
-          updateMe({ schedule_show_time_account: showSidebarTimeAccount }).catch((e) => { console.error("Pref save failed", e); });
+      writeScheduleTimeDisplayMode(TIME_DISPLAY_STORAGE_KEY, timeDisplayMode);
+      if (user && user.schedule_time_display_mode !== timeDisplayMode) {
+          updateMe({ schedule_time_display_mode: timeDisplayMode }).catch((e) => { console.error("Pref save failed", e); });
       }
-  }, [showSidebarTimeAccount, updateMe, user]);
+  }, [timeDisplayMode, updateMe, user]);
 
   const [gridFontSize, setGridFontSize] = useState(() => {
       try {
@@ -1066,12 +1096,31 @@ export default function ScheduleBoard() {
                           singleTimeslotLabel: wpTimeslots[0].label
                       });
                   } else if (wpTimeslots.length > 1) {
-                      const timeslotDetails = wpTimeslots
-                          .map((timeslot: any) => {
-                              const range = formatTimeslotTimeRange(timeslot.start_time, timeslot.end_time);
-                              return timeslot.label ? `${timeslot.label}${range ? ` ${range}` : ''}` : range;
-                          })
-                          .filter(Boolean);
+                      // Windows with identical times are grouped so a Dienst
+                      // with Früh/Spät keeps a compact summary instead of one
+                      // line per weekday.
+                      const daysByWindow = new Map<string, string[]>();
+                      const allDayWindows: string[] = [];
+                      for (const timeslot of wpTimeslots) {
+                          const range = formatTimeslotTimeRange(timeslot.start_time, timeslot.end_time);
+                          const window = timeslot.label ? `${timeslot.label}${range ? ` ${range}` : ''}` : range;
+                          if (!window) continue;
+                          const daySet = resolveTimeslotDays(timeslot);
+                          if (daySet.allDays) {
+                              allDayWindows.push(window);
+                              continue;
+                          }
+                          const days = daysByWindow.get(window) || [];
+                          days.push(timeslotDaysLabel(daySet));
+                          daysByWindow.set(window, days);
+                      }
+
+                      const timeslotDetails = [
+                          ...new Set(allDayWindows),
+                          ...[...daysByWindow.entries()]
+                              .filter(([window]) => !allDayWindows.includes(window))
+                              .map(([window, days]) => `${window} (${[...new Set(days)].join(', ')})`),
+                      ];
 
                       rows.push({
                           name: wp.name,
@@ -1213,24 +1262,10 @@ export default function ScheduleBoard() {
           { title: "Sonstiges", ...STATIC_SECTIONS["Sonstiges"], rows: staticRowsToObjects(STATIC_SECTIONS["Sonstiges"].rows) }
       ];
       
-      // Apply user-specific order
+      // Apply user-specific order (Panel-Konfiguration). Sections the config
+      // does not know yet are inserted before "Sonstiges".
       const orderedTitles = getSectionOrder();
-      const result = orderedTitles
-          .map((title: any) => defaultSections.find((s: any) => s.title === title))
-          .filter(Boolean);
-      
-      // Add any sections that are new and not yet in the order
-      for (const section of defaultSections) {
-          if (!result.find((r: any) => r.title === section.title)) {
-              // Insert before "Sonstiges" if possible, otherwise at end
-              const sonstigesIdx = result.findIndex((r: any) => r.title === "Sonstiges");
-              if (sonstigesIdx >= 0) {
-                  result.splice(sonstigesIdx, 0, section);
-              } else {
-                  result.push(section);
-              }
-          }
-      }
+      const result = orderSections(defaultSections as any[], orderedTitles, (section: any) => section.title) as any[];
 
       if (orphanedPositions.length > 0) {
           result.push({
@@ -1483,6 +1518,13 @@ export default function ScheduleBoard() {
             workplaces,
             timeslots: workplaceTimeslots,
             sharedShifts: visiblePoolShifts,
+            isPublicHolidayDate: (dateStr: string) => {
+                try {
+                    return Boolean(isPublicHoliday(new Date(`${dateStr}T00:00:00`)));
+                } catch {
+                    return undefined;
+                }
+            },
         });
 
   // Qualifikationsdaten für visuelle Indikatoren
@@ -1771,6 +1813,10 @@ export default function ScheduleBoard() {
   const [isExporting, setIsExporting] = useState(false);
   const [isConflictSheetOpen, setIsConflictSheetOpen] = useState(false);
 
+  const handlePrint = (): void => {
+      window.print();
+  };
+
   const handleExportExcel = async (): Promise<void> => {
       setIsExporting(true);
       try {
@@ -1789,24 +1835,11 @@ export default function ScheduleBoard() {
               hiddenRows,
               exportSettings.nameMode
           ) as any;
-          
-          // Decode base64
-          const byteCharacters = atob(data.file);
-          const byteNumbers = new Array(byteCharacters.length);
-          for (let i = 0; i < byteCharacters.length; i++) {
-              byteNumbers[i] = byteCharacters.charCodeAt(i);
-          }
-          const byteArray = new Uint8Array(byteNumbers);
-          
-          const blob = new Blob([byteArray], { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' });
-          const url = window.URL.createObjectURL(blob);
-          const a = document.createElement('a');
-          a.href = url;
-          a.download = `Wochenplan_${format(startDate, 'yyyy-MM-dd')}_bis_${format(endDate, 'yyyy-MM-dd')}.xlsx`;
-          document.body.appendChild(a);
-          a.click();
-          window.URL.revokeObjectURL(url);
-          a.remove();
+
+          downloadExcelFile(
+              String((data as { file?: string })?.file ?? ''),
+              `Wochenplan_${format(startDate, 'yyyy-MM-dd')}_bis_${format(endDate, 'yyyy-MM-dd')}.xlsx`,
+          );
       } catch (error) {
           console.error("Export Error:", error);
           alert("Export fehlgeschlagen: " + (error instanceof Error ? error.message : "Unbekannter Fehler"));
@@ -1830,6 +1863,108 @@ export default function ScheduleBoard() {
     return Array.from({ length: 7 }).map((_: any, i: any) => addDays(start, i));
   }, [currentDate, viewMode]);
 
+  /**
+   * Text einer Plan-Zelle für den PDF-Export: Name plus — je nach
+   * Anzeige-Einstellung — Uhrzeit oder Zeitfenster, ein Eintrag pro Zeile.
+   */
+  const buildPdfCellText = (row: any, dateStr: string, rowWorkplace: any): string => {
+    if (row.name === 'Sonstiges') {
+      const note = (scheduleNotes as any[]).find(
+        (entry) => String(entry.date).substring(0, 10) === dateStr && entry.position === 'Sonstiges',
+      );
+      return note?.content || '';
+    }
+
+    const shifts = getShiftsForScheduleCell({
+      shiftLookup: currentWeekShiftLookup,
+      dateStr,
+      rowName: row.name,
+      timeslotId: row.timeslotId,
+      allTimeslotIds: row.allTimeslotIds || null,
+      singleTimeslotId: row.singleTimeslotId || null,
+      timeslotsEnabled: Boolean(rowWorkplace?.timeslots_enabled),
+    }) as any[];
+
+    return shifts.map((shift) => {
+      const doctor = doctorById.get(shift.doctor_id);
+      if (!doctor) return '';
+      const name = getDoctorNameLabel(doctor, effectiveNameMode);
+      const timeRange = getShiftTimeRangeLabel(
+        shift,
+        doctor,
+        rowWorkplace,
+        workplaceTimeslots as any,
+        workTimeModelMap as any,
+        centralEmployeesById as any,
+        isPublicHoliday,
+      );
+      const slot = shift.timeslot_id
+        ? (workplaceTimeslots as any[]).find((entry) => entry.id === shift.timeslot_id)
+        : null;
+      const slotLabel = slot
+        ? (slot.label || formatTimeslotTimeRange(slot.start_time, slot.end_time))
+        : null;
+      const detail = resolveScheduleTimeLabel(timeDisplayMode, timeRange, slotLabel);
+      return detail ? `${name} (${detail})` : name;
+    }).filter(Boolean).join('\n');
+  };
+
+  const buildSchedulePdfModel = (): PlanPdfModel => {
+    const pdfSections = sections.map((section: any) => {
+      const customStyle = getSectionStyle(section.title);
+      const rows = (section.rows as any[])
+        .map((row) => (typeof row === 'string' ? { name: row, displayName: row, timeslotId: null } : row))
+        .filter((row) => !hiddenRows.includes(row.name))
+        .map((row) => {
+          const rowWorkplace = workplaceByName.get(row.name) as any;
+          return {
+            label: getExpandedTimeslotRowLabel(row, row.displayName || row.name),
+            cells: weekDays.map((day) => buildPdfCellText(row, format(day, 'yyyy-MM-dd'), rowWorkplace)),
+          };
+        });
+
+      return {
+        title: getSectionName(section.title),
+        rows,
+        headerColor: customStyle?.header?.backgroundColor ?? null,
+        textColor: customStyle?.header?.color ?? null,
+      };
+    }).filter((section: any) => section.rows.length > 0);
+
+    const first = weekDays[0];
+    const last = weekDays[weekDays.length - 1];
+    return {
+      title: 'Wochenplan',
+      subtitle: first && last
+        ? `${format(first, 'dd.MM.yyyy', { locale: de })} – ${format(last, 'dd.MM.yyyy', { locale: de })}`
+        : null,
+      labelHeader: 'Position / Datum',
+      columns: weekDays.map((day) => format(day, 'EEE dd.MM.', { locale: de })),
+      sections: pdfSections,
+    };
+  };
+
+  const handleExportPdf = (): void => {
+    const first = weekDays[0];
+    const last = weekDays[weekDays.length - 1];
+    const range = first && last
+      ? `${format(first, 'yyyy-MM-dd')}_bis_${format(last, 'yyyy-MM-dd')}`
+      : format(currentDate, 'yyyy-MM-dd');
+
+    savePlanPdf(buildSchedulePdfModel(), {
+      fileName: `Wochenplan_${range}.pdf`,
+      orientation: 'landscape',
+      format: weekDays.length > 7 ? 'a3' : 'a4',
+    });
+
+    // Art. 15: der Export ist Teil des Rechenschaftsberichts. Ein Fehler beim
+    // Protokollieren darf den Download nicht verhindern.
+    void (api.logPlanExport('schedule_pdf', {
+      from: first ? format(first, 'yyyy-MM-dd') : null,
+      to: last ? format(last, 'yyyy-MM-dd') : null,
+    }) as Promise<unknown>).catch(() => null);
+  };
+
     const rowLabelWidth = isMonthView ? 160 : 200;
     const matrixGridStyle = useMemo(() => ({
         gridTemplateColumns: viewMode === 'day'
@@ -1852,9 +1987,9 @@ export default function ScheduleBoard() {
         const checkDate = viewMode === 'month' ? currentDate : weekDays[0];
         return sortDoctorsForDisplay(
             doctors.filter((doc) => isDoctorAvailable(doc, checkDate, staffingPlanEntries)),
-            sortDoctorsAlphabetically
+            doctorSortMode
         );
-        }, [currentDate, doctors, sortDoctorsAlphabetically, staffingPlanEntries, viewMode, weekDays]);
+        }, [currentDate, doctors, doctorSortMode, staffingPlanEntries, viewMode, weekDays]);
 
     const sidebarDoctors = useMemo(() => {
         if (selectedQualificationIds.length === 0 && !rowQualFilter) return sidebarDoctorsAll;
@@ -1967,20 +2102,40 @@ export default function ScheduleBoard() {
 
         const workplaceByName = useMemo(() => new Map(workplaces.map((workplace: any) => [workplace.name, workplace])), [workplaces]);
 
-    const getPositionTimeslotOptions = (positionName: string, doctorId: string | null = null): any[] => {
+    // Only the windows that apply on the given day are offered. Weekday- and
+    // holiday-specific rows override all-day rows with the same label (see
+    // selectTimeslotsForDate). An array of dates (bulk week assignment) offers
+    // only windows valid on all of them.
+    const getPositionTimeslotOptions = (positionName: string, doctorId: string | null = null, dateStr: string | string[] | null = null): any[] => {
         const workplace = workplaceByName.get(positionName) as any;
         if (!workplace?.timeslots_enabled) return [];
 
         const baseDoctor = doctorId ? doctorById.get(doctorId) : null;
         const doctor = baseDoctor ? getDoctorWithEffectiveFte(baseDoctor, currentDate) : null;
 
-        return ((workplaceTimeslotsByWorkplaceId as any).get((workplace).id) || []).map((timeslot: any) => ({
+        const allTimeslots = ((workplaceTimeslotsByWorkplaceId as any).get((workplace).id) || []) as any[];
+        const dates = Array.isArray(dateStr) ? dateStr.filter(Boolean) : (dateStr ? [dateStr] : []);
+        const holidayDates = new Set(
+            dates.filter((date) => {
+                try {
+                    return Boolean(isPublicHoliday(new Date(`${date}T00:00:00`)));
+                } catch {
+                    return false;
+                }
+            }),
+        );
+
+        const applicable = dates.length > 1
+            ? selectTimeslotsForDates(allTimeslots, dates, { holidayDates })
+            : selectTimeslotsForDate(allTimeslots, dates[0] ?? null, { isHoliday: holidayDates.has(dates[0]) });
+
+        return applicable.map((timeslot: any) => ({
             ...buildTimeslotSelectionOption(timeslot, doctor as any, workplace, workTimeModelMap, centralEmployeesById),
         }));
     };
 
     const resolveTimeslotSelection = ({ positionName, dateStr = null, requestedTimeslotId = null, onResolved, doctorId = null, initialSelection = null, forceDialog = false, allowCustomEditing = false, suggestedWindow = null }: {
-        positionName: string; dateStr?: string | null; requestedTimeslotId?: string | null; onResolved: (selection: any) => void; doctorId?: string | null; initialSelection?: any; forceDialog?: boolean; allowCustomEditing?: boolean; suggestedWindow?: { startTime: string | null; endTime: string | null; label?: string | null } | null;
+        positionName: string; dateStr?: string | string[] | null; requestedTimeslotId?: string | null; onResolved: (selection: any) => void; doctorId?: string | null; initialSelection?: any; forceDialog?: boolean; allowCustomEditing?: boolean; suggestedWindow?: { startTime: string | null; endTime: string | null; label?: string | null } | null;
     }): boolean => {
         const normalizedTimeslotId = requestedTimeslotId === '__unassigned__' ? null : requestedTimeslotId;
         // A transfer offer must reach the dialog even when the Dienst has a
@@ -1992,7 +2147,7 @@ export default function ScheduleBoard() {
             return true;
         }
 
-        const options = getPositionTimeslotOptions(positionName, doctorId);
+        const options = getPositionTimeslotOptions(positionName, doctorId, dateStr);
         if (options.length === 0) {
             onResolved(null);
             return true;
@@ -2003,7 +2158,9 @@ export default function ScheduleBoard() {
             return true;
         }
 
-        const formattedDate = dateStr ? format(new Date(`${dateStr}T00:00:00`), 'dd.MM.yyyy') : null;
+        const formattedDate = typeof dateStr === 'string' && dateStr
+            ? format(new Date(`${dateStr}T00:00:00`), 'dd.MM.yyyy')
+            : null;
         pendingTimeslotSelectionRef.current = onResolved;
         setTimeslotSelectionDialog({
             open: true,
@@ -2024,7 +2181,7 @@ export default function ScheduleBoard() {
     const handleShiftTimeslotEdit = (shift: ShiftEntry, doctor: Doctor, workplace: Workplace): void => {
         if (!shift || shift.isPreview || !doctor || !workplace?.timeslots_enabled || isReadOnly) return;
 
-        const options = getPositionTimeslotOptions(shift.position, doctor.id);
+        const options = getPositionTimeslotOptions(shift.position, doctor.id, shift.date);
         const canOpenDialog = options.length > 0;
         if (!canOpenDialog) return;
 
@@ -2162,12 +2319,12 @@ export default function ScheduleBoard() {
                     // which would otherwise make the employee reappear.
                     !jokerFulfilledCentralIdsByDate.get(dateStr)?.has(String(doctor.central_employee_id || ''))
                 ),
-                sortDoctorsAlphabetically
+                doctorSortMode
             ));
         });
 
         return map;
-    }, [availabilityBlockingDoctorIdsByDate, doctors, matchesAllQualificationFilters, sortDoctorsAlphabetically, weekDays, hiddenJokerDoctorIds, jokerFulfilledCentralIdsByDate]);
+    }, [availabilityBlockingDoctorIdsByDate, doctors, matchesAllQualificationFilters, doctorSortMode, weekDays, hiddenJokerDoctorIds, jokerFulfilledCentralIdsByDate]);
 
     // Springer placeholder chips for ward tenants in rotation networks.
     // Produces doctor-like objects that flow through the SAME rendering
@@ -2700,8 +2857,43 @@ export default function ScheduleBoard() {
       setPreviewCategories(null);
   };
 
-  const handleAutoFill = (categories: string[] | null = null): void => {
+  // Progress indicator for AutoFill. The toast is created synchronously in the
+  // click handler (so it is on screen before the blocking computation starts)
+  // but dismissed from an effect: rendering the preview chips is itself a long
+  // synchronous block, so dismissing right after the computation hid the toast
+  // while the board still showed the old week — the indicator appeared to close
+  // instantly. The effect runs after the commit that paints the preview, which
+  // is also the moment the result message becomes true, so both are reported
+  // together.
+  const autoFillToastRef = useRef<ReturnType<typeof toast.loading> | null>(null);
+  const autoFillResultRef = useRef<{ kind: 'success' | 'info' | 'error'; message: string } | null>(null);
+
+  useEffect(() => {
+    if (isGenerating) return;
+
+    if (autoFillToastRef.current !== null) {
+      toast.dismiss(autoFillToastRef.current);
+      autoFillToastRef.current = null;
+    }
+
+    const result = autoFillResultRef.current;
+    if (!result) return;
+    autoFillResultRef.current = null;
+    if (result.kind === 'success') toast.success(result.message);
+    else if (result.kind === 'error') toast.error(result.message);
+    else toast.info(result.message);
+  }, [isGenerating]);
+
+  const handleAutoFill = async (categories: string[] | null = null): Promise<void> => {
+    // The dropdown is closed by the click, but its items stay reachable in the
+    // closing animation; a second run would block the main thread twice over.
+    if (isGenerating) return;
+
     setIsGenerating(true);
+    autoFillToastRef.current = toast.loading('Vorschläge werden berechnet…');
+    // Everything below runs synchronously, so the indicator must already be on
+    // screen when it starts.
+    await waitForNextPaint();
     try {
             const autoFillDebugEnabled = systemSettings.find((s) => s.key === 'autofill_debug_enabled')?.value === 'true';
             const autoFillDebugEntries: any[] = [];
@@ -2768,7 +2960,10 @@ export default function ScheduleBoard() {
         // Assign stable IDs immediately so drag-drop can find them in state
         const withIds = filtered.map((s: any, i: any) => ({ ...s, id: `preview-${i}` }));
         setPreviewShifts(withIds);
-        toast.success(`${filtered.length} Vorschläge generiert` + (categories ? ` (${result.length} insgesamt berechnet)` : ''));
+        autoFillResultRef.current = {
+          kind: 'success',
+          message: `${filtered.length} Vorschläge generiert` + (categories ? ` (${result.length} insgesamt berechnet)` : ''),
+        };
 
                 if (autoFillDebugEnabled && result.__debug?.entries?.length) {
                     console.groupCollapsed(`🧭 AutoFill Debug (${result.__debug.requestId}) — ${result.__debug.entries.length} Events`);
@@ -2783,11 +2978,14 @@ export default function ScheduleBoard() {
                     console.groupEnd();
                 }
       } else {
-        toast.info('Keine offenen Positionen gefunden');
+        autoFillResultRef.current = { kind: 'info', message: 'Keine offenen Positionen gefunden' };
       }
     } catch (error) {
       console.error('AutoFill Error:', error);
-      toast.error('Fehler beim Generieren: ' + (error instanceof Error ? error.message : String(error)));
+      autoFillResultRef.current = {
+        kind: 'error',
+        message: 'Fehler beim Generieren: ' + (error instanceof Error ? error.message : String(error)),
+      };
     } finally {
       setIsGenerating(false);
     }
@@ -3019,7 +3217,8 @@ export default function ScheduleBoard() {
     getDoctorQualIds,
     getWpRequiredQualIds,
     getWpExcludedQualIds,
-    showSidebarTimeAccount,
+    timeDisplayMode,
+    isPublicHoliday,
   }), [
     isReadOnly,
     currentWeekShifts,
@@ -3069,7 +3268,8 @@ export default function ScheduleBoard() {
     getDoctorQualIds,
     getWpRequiredQualIds,
     getWpExcludedQualIds,
-    showSidebarTimeAccount,
+    timeDisplayMode,
+    isPublicHoliday,
   ]);
 
   const {
@@ -3086,7 +3286,7 @@ export default function ScheduleBoard() {
       if (!canUseSplitView || !isSplitViewEnabled || splitSections.length === 0) return null;
 
       return (
-          <div className="w-full lg:flex-1 bg-white rounded-lg shadow-sm border border-slate-200 max-h-[calc(100vh-180px)] z-0 overflow-x-auto overflow-y-auto">
+          <div className="w-full lg:flex-1 bg-white rounded-lg shadow-sm border border-slate-200 max-h-[calc(100vh-180px)] z-0 overflow-x-auto overflow-y-auto print:max-h-none print:overflow-visible">
               <div className="min-w-[800px]">
                   <div className={`grid ${viewMode === 'day' ? 'grid-cols-[200px_1fr]' : 'grid-cols-[200px_repeat(7,1fr)]'} border-b border-slate-200 bg-slate-50 sticky top-0 z-30 shadow-sm`}>
                       <div className="p-3 font-semibold text-slate-700 border-r border-slate-200 flex items-center bg-slate-50">
@@ -3117,7 +3317,7 @@ export default function ScheduleBoard() {
                       })}
                   </div>
 
-                  {movePinnedSectionToEnd(splitSections).map((section: any, sIdx: any) => {
+                  {splitSections.map((section: any, sIdx: any) => {
                       const normalizedRows = section.rows.map((r: any) =>
                           typeof r === 'string' ? { name: r, displayName: r, timeslotId: null, isTimeslotRow: false, isTimeslotGroupHeader: false } : r
                       );
@@ -3128,9 +3328,11 @@ export default function ScheduleBoard() {
                       const isCollapsed = collapsedSections.includes(section.title);
                       const customStyle = getSectionStyle(section.title);
                       const isPinnedSection = section.title === PINNED_SECTION_TITLE;
+                      // Sticky nur, wenn der Bereich wirklich am Ende steht.
+                      const isSticky = isStickySectionAt(splitSections as any[], sIdx, PINNED_SECTION_TITLE);
 
                       return (
-                          <div key={`split-section-${sIdx}`} className={isPinnedSection ? STICKY_AVAILABLE_SECTION_CLASS : ''} style={isPinnedSection ? stickyAvailableSectionStyle : undefined}>
+                          <div key={`split-section-${sIdx}`} className={isSticky ? STICKY_AVAILABLE_SECTION_CLASS : ''} style={isSticky ? stickyAvailableSectionStyle : undefined}>
                               <div
                                   className={`px-3 py-2 text-xs font-bold uppercase tracking-wider border-b border-slate-200 flex items-center justify-between cursor-pointer select-none transition-colors ${!customStyle ? section.headerColor : ''}`}
                                   style={customStyle ? customStyle.header : {}}
@@ -3442,7 +3644,7 @@ export default function ScheduleBoard() {
 
             {!isEmbeddedSchedule && (
             <div
-                className="flex flex-wrap gap-2 items-center bg-white p-2 sm:p-4 rounded-lg shadow-sm border border-slate-200"
+                className="flex flex-wrap gap-2 items-center bg-white p-2 sm:p-4 rounded-lg shadow-sm border border-slate-200 print:hidden"
                 data-testid="schedule-toolbar"
             >
         <div className="flex flex-wrap items-center gap-2">
@@ -3566,10 +3768,11 @@ export default function ScheduleBoard() {
                               size="sm" 
                               className="h-9 bg-indigo-50 border-indigo-200 text-indigo-700 hover:bg-indigo-100"
                               disabled={isGenerating}
+                              aria-busy={isGenerating}
                               data-testid="schedule-auto-fill-trigger"
                           >
                              {isGenerating ? <Loader2 className="w-4 h-4 animate-spin" /> : <Wand2 className="w-4 h-4" />}
-                             <span className="hidden sm:inline ml-1">Auto-Fill</span>
+                             <span className="hidden sm:inline ml-1">{isGenerating ? 'Berechne…' : 'Auto-Fill'}</span>
                          </Button>
                      </DropdownMenuTrigger>
                      <DropdownMenuContent align="end" className="w-56">
@@ -3624,41 +3827,13 @@ export default function ScheduleBoard() {
                     </Badge>
                 )}
              </Button>
-              <DropdownMenu>
-                  <DropdownMenuTrigger asChild>
-                      <Button
-                          variant="outline"
-                          size="sm"
-                          disabled={isExporting}
-                          title="Export nach Excel"
-                          className="h-9"
-                          data-testid="schedule-export"
-                      >
-                          {isExporting ? <Loader2 className="w-4 h-4 animate-spin" /> : <Download className="w-4 h-4" />}
-                          <span className="hidden sm:inline ml-1">Export</span>
-                      </Button>
-                  </DropdownMenuTrigger>
-                  <DropdownMenuContent align="end" className="w-56">
-                      <DropdownMenuLabel>Excel-Export</DropdownMenuLabel>
-                      <DropdownMenuSeparator />
-                      <DropdownMenuItem
-                          onClick={() => { void handleExportExcel(); }}
-                          data-testid="schedule-export-excel"
-                      >
-                          <FileSpreadsheet className="w-4 h-4 mr-2 text-slate-500" />
-                          Nach Excel exportieren
-                      </DropdownMenuItem>
-                      <DropdownMenuSeparator />
-                      <ExportSettingsDialog
-                          trigger={
-                              <DropdownMenuItem onSelect={(e) => { e.preventDefault(); }} data-testid="schedule-export-settings">
-                                  <Settings2 className="w-4 h-4 mr-2 text-slate-500" />
-                                  Einstellungen
-                              </DropdownMenuItem>
-                          }
-                      />
-                  </DropdownMenuContent>
-              </DropdownMenu>
+              <ExportPrintMenu
+                  onExportExcel={handleExportExcel}
+                  onExportPdf={handleExportPdf}
+                  onPrint={handlePrint}
+                  isExporting={isExporting}
+                  testIdPrefix="schedule"
+              />
               {currentWeekShifts.length > 0 && !isReadOnly && (
                   <Button 
                      variant="ghost" 
@@ -3702,9 +3877,6 @@ export default function ScheduleBoard() {
                        <DropdownMenuSub>
                            <DropdownMenuSubTrigger>
                                <span>Namensdarstellung</span>
-                               <span className="ml-auto text-xs font-normal text-slate-500">
-                                   {NAME_MODE_OPTIONS.find((o) => o.value === (viewMode === 'day' ? nameModeDay : nameModeWeek))?.label}
-                               </span>
                            </DropdownMenuSubTrigger>
                            <DropdownMenuSubContent>
                                <DropdownMenuRadioGroup
@@ -3724,18 +3896,41 @@ export default function ScheduleBoard() {
                            </DropdownMenuSubContent>
                        </DropdownMenuSub>
                        <DropdownMenuSeparator />
-                       <DropdownMenuCheckboxItem 
-                           checked={sortDoctorsAlphabetically}
-                           onCheckedChange={setSortDoctorsAlphabetically}
-                       >
-                           Mitarbeiter alphabetisch sortieren
-                       </DropdownMenuCheckboxItem>
-                       <DropdownMenuCheckboxItem 
-                           checked={showSidebarTimeAccount}
-                           onCheckedChange={setShowSidebarTimeAccount}
-                       >
-                           Zeitkonten-Information
-                       </DropdownMenuCheckboxItem>
+                       <DropdownMenuSub>
+                           <DropdownMenuSubTrigger>
+                               <span>Mitarbeiter sortieren</span>
+                           </DropdownMenuSubTrigger>
+                           <DropdownMenuSubContent>
+                               <DropdownMenuRadioGroup
+                                   value={doctorSortMode}
+                                   onValueChange={(value) => { setDoctorSortMode(value as DoctorSortMode); }}
+                               >
+                                   {DOCTOR_SORT_MODE_OPTIONS.map((option) => (
+                                       <DropdownMenuRadioItem key={option.value} value={option.value}>
+                                           {option.label}
+                                       </DropdownMenuRadioItem>
+                                   ))}
+                               </DropdownMenuRadioGroup>
+                           </DropdownMenuSubContent>
+                       </DropdownMenuSub>
+                       <DropdownMenuSub>
+                           <DropdownMenuSubTrigger>
+                               <span>Zeitkonten-Information</span>
+                           </DropdownMenuSubTrigger>
+                           <DropdownMenuSubContent>
+                               <DropdownMenuRadioGroup
+                                   value={timeDisplayMode}
+                                   onValueChange={(value) => { setTimeDisplayMode(value as ScheduleTimeDisplayMode); }}
+                                   data-testid="schedule-time-display-mode"
+                               >
+                                   {SCHEDULE_TIME_DISPLAY_OPTIONS.map((option) => (
+                                       <DropdownMenuRadioItem key={option.value} value={option.value}>
+                                           {option.label}
+                                       </DropdownMenuRadioItem>
+                                   ))}
+                               </DropdownMenuRadioGroup>
+                           </DropdownMenuSubContent>
+                       </DropdownMenuSub>
                        <DropdownMenuSeparator />
 
                        <DropdownMenuLabel className="flex justify-between items-center">
@@ -3866,7 +4061,7 @@ export default function ScheduleBoard() {
 
                   {/* Sidebar */}
                 {showSidebar && !isEmbeddedSchedule && (
-                <div className={`w-full lg:w-64 flex-shrink-0 bg-white p-4 rounded-lg shadow-sm border border-slate-200 lg:sticky lg:top-4 max-h-[calc(100vh-200px)] flex flex-col gap-3 z-50 ${draggingDoctorId ? 'overflow-hidden' : 'overflow-y-auto'}`}>
+                <div className={`w-full lg:w-64 flex-shrink-0 bg-white p-4 rounded-lg shadow-sm border border-slate-200 lg:sticky lg:top-4 max-h-[calc(100vh-200px)] flex flex-col gap-3 z-50 print:hidden ${draggingDoctorId ? 'overflow-hidden' : 'overflow-y-auto'}`}>
                 <Popover open={scheduleFilterOpen} onOpenChange={setScheduleFilterOpen}>
                     <PopoverTrigger asChild>
                         <Button
@@ -4028,7 +4223,7 @@ export default function ScheduleBoard() {
                                         centralEmployee={doctor.central_employee_id ? centralEmployeesById.get(String(doctor.central_employee_id)) : null}
                                         plannedHours={visiblePlannedHours.get(doctor.id) || 0}
                                         targetHours={visibleTargetHours.get(doctor.id)}
-                                        showTimeAccount={showSidebarTimeAccount}
+                                        showTimeAccount={timeDisplayMode !== 'none'}
                                         hintRingClass={doctorHintRingClass}
                                         hintKind={doctorHint}
                                         onDoubleClick={isAdmin ? handleDoctorDoubleClick : undefined}
@@ -4051,7 +4246,7 @@ export default function ScheduleBoard() {
                             )}
 
                             {/* Matrix */}
-                            <div className={`w-full lg:flex-1 bg-white rounded-lg shadow-sm border border-slate-200 ${isEmbeddedSchedule ? 'max-h-[calc(100vh-120px)]' : 'max-h-[calc(100vh-180px)]'} z-0 overflow-x-auto overflow-y-auto`}>
+                            <div className={`w-full lg:flex-1 bg-white rounded-lg shadow-sm border border-slate-200 ${isEmbeddedSchedule ? 'max-h-[calc(100vh-120px)]' : 'max-h-[calc(100vh-180px)]'} z-0 overflow-x-auto overflow-y-auto print:max-h-none print:overflow-visible`}>
                                                         <div style={{ minWidth: `${matrixMinWidth}px` }}>
                                                             <div className="grid border-b border-slate-200 bg-slate-50 sticky top-0 z-30 shadow-sm" style={matrixGridStyle}>
                 <div className="p-3 font-semibold text-slate-700 border-r border-slate-200 flex items-center bg-slate-50">
@@ -4187,7 +4382,7 @@ export default function ScheduleBoard() {
                 })}
               </div>
 
-              {movePinnedSectionToEnd(sections).map((section: any, sIdx: any) => {
+              {sections.map((section: any, sIdx: any) => {
                 // rows sind jetzt Objekte mit { name, displayName, timeslotId, isTimeslotRow, isTimeslotGroupHeader }
                 // Für Rückwärtskompatibilität: Falls string, in Objekt konvertieren
                 const normalizedRows = section.rows.map((r: any) => 
@@ -4204,9 +4399,12 @@ export default function ScheduleBoard() {
                 const isCollapsed = collapsedSections.includes(section.title);
                 const customStyle = getSectionStyle(section.title);
                 const isPinnedSection = section.title === PINNED_SECTION_TITLE;
+                // Sticky nur, wenn der Bereich wirklich am Ende steht — sonst
+                // würde er die folgenden Bereiche überdecken.
+                const isSticky = isStickySectionAt(sections as any[], sIdx, PINNED_SECTION_TITLE);
 
                 return (
-                <div key={sIdx} className={isPinnedSection ? STICKY_AVAILABLE_SECTION_CLASS : ''} style={isPinnedSection ? stickyAvailableSectionStyle : undefined}>
+                <div key={sIdx} className={isSticky ? STICKY_AVAILABLE_SECTION_CLASS : ''} style={isSticky ? stickyAvailableSectionStyle : undefined}>
                     <div 
                         className={`px-3 py-2 text-xs font-bold uppercase tracking-wider border-b border-slate-200 flex items-center justify-between cursor-pointer select-none transition-colors ${!customStyle ? section.headerColor : ''}`}
                         style={customStyle ? customStyle.header : {}}

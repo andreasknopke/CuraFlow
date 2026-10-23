@@ -160,6 +160,13 @@ export async function runMasterMigrations(dbPool: Pool): Promise<Array<{migratio
     return changed || SKIPPED;
   }, { duplicateCodes: ['ER_DUP_FIELDNAME'], duplicateReason: 'Spalte bereits vorhanden', skippedReason: 'Spalte bereits vorhanden' });
 
+  // NULL means "not chosen yet" — the board then falls back to the legacy
+  // schedule_show_time_account boolean (true -> 'time', else 'none').
+  await run('add_schedule_time_display_mode', async () => {
+    const changed = await addColumnIfMissing('app_users', 'schedule_time_display_mode', 'VARCHAR(30) DEFAULT NULL');
+    return changed || SKIPPED;
+  }, { duplicateCodes: ['ER_DUP_FIELDNAME'], duplicateReason: 'Spalte bereits vorhanden', skippedReason: 'Spalte bereits vorhanden' });
+
   await run('add_schedule_name_mode_week', async () => {
     const changed = await addColumnIfMissing('app_users', 'schedule_name_mode_week', "VARCHAR(30) DEFAULT 'adaptive'");
     return changed || SKIPPED;
@@ -167,6 +174,13 @@ export async function runMasterMigrations(dbPool: Pool): Promise<Array<{migratio
 
   await run('add_schedule_name_mode_day', async () => {
     const changed = await addColumnIfMissing('app_users', 'schedule_name_mode_day', "VARCHAR(30) DEFAULT 'adaptive'");
+    return changed || SKIPPED;
+  }, { duplicateCodes: ['ER_DUP_FIELDNAME'], duplicateReason: 'Spalte bereits vorhanden', skippedReason: 'Spalte bereits vorhanden' });
+
+  // NULL means "not chosen yet" — readDoctorSortMode then falls back to the
+  // legacy schedule_sort_doctors_alphabetically flag, so no data backfill is needed.
+  await run('add_schedule_doctor_sort_mode', async () => {
+    const changed = await addColumnIfMissing('app_users', 'schedule_doctor_sort_mode', 'VARCHAR(30) DEFAULT NULL');
     return changed || SKIPPED;
   }, { duplicateCodes: ['ER_DUP_FIELDNAME'], duplicateReason: 'Spalte bereits vorhanden', skippedReason: 'Spalte bereits vorhanden' });
 

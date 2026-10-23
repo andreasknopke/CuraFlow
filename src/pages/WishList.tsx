@@ -16,7 +16,7 @@ import { trackDbChange } from '@/components/utils/dbTracker';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Calendar as CalendarIcon, Table2 } from 'lucide-react';
 import { useTeamRoles } from '@/components/settings/TeamRoleSettings';
-import { isAlphabeticalDoctorSortingEnabled, sortDoctorsAlphabetically } from '@/utils/doctorSorting';
+import { readDoctorSortMode, sortDoctorsForDisplay } from '@/utils/doctorSorting';
 import { isWishOnDate } from '@/utils/wishRange';
 import { clampRangeToContract, getTrainingContractInfo, isDateWithinContract } from '@/components/training/trainingContractUtils';
 import { resolveWishDefaultPosition } from '@/components/wishlist/wishPreferences';
@@ -24,6 +24,7 @@ import { useAllDoctorQualifications, useAllWorkplaceQualifications } from '@/hoo
 import { filterQualifiedWishServiceTypes } from '@/components/wishlist/wishQualificationFilter';
 import { buildSubmissionDiff, describeServiceWindows, formatServiceWindows, getNoServiceWishStatus, getServiceWishStatus, parseApprovalRules, resolveDefaultTimeWindow, resolveRequestedTimeWindow } from '@/components/wishlist/wishSubmission';
 import type { WorkplaceTimeslot } from '@/types';
+import { selectTimeslotsForDate } from '@/utils/timeslotDays';
 
 const getDateRangeDays = (startDate, endDate) => {
     if (!startDate || !endDate) return [];
@@ -178,10 +179,26 @@ export default function WishListPage() {
       return map;
   }, [workplaceTimeslots]);
 
-  const windowsForWorkplaceId = React.useCallback((workplaceId) =>
-      (workplaceTimeslotsByWorkplaceId.get(workplaceId) || [])
-          .map(ts => ({ label: ts.label, start: ts.start_time, end: ts.end_time })),
-      [workplaceTimeslotsByWorkplaceId]);
+  // Zeitfenster eines Dienstes. Mit Datum gelten die an diesem Tag gültigen
+  // Fenster (Wochentags-/Feiertagszeiten ersetzen Standard-Fenster mit gleicher
+  // Bezeichnung). Ohne Datum werden identische Fenster zusammengefasst.
+  const windowsForWorkplaceId = React.useCallback((workplaceId, dateStr = null) => {
+      const timeslots = workplaceTimeslotsByWorkplaceId.get(workplaceId) || [];
+      const applicable = dateStr
+          ? selectTimeslotsForDate(timeslots, dateStr, {
+              isHoliday: Boolean(isPublicHoliday(new Date(`${dateStr}T00:00:00`))),
+          })
+          : timeslots;
+      const seen = new Set();
+      return applicable
+          .filter((ts) => {
+              const key = `${String(ts.label ?? '').trim().toLowerCase()}|${ts.start_time}|${ts.end_time}`;
+              if (seen.has(key)) return false;
+              seen.add(key);
+              return true;
+          })
+          .map(ts => ({ label: ts.label, start: ts.start_time, end: ts.end_time }));
+  }, [workplaceTimeslotsByWorkplaceId, isPublicHoliday]);
 
   // Alle Dienstarten (ungefiltert nach Qualifikation) für die Filter-Buttons
   const allServiceTypes = React.useMemo(() => {
@@ -271,7 +288,7 @@ export default function WishListPage() {
   });
 
     const doctorsForSelection = React.useMemo(() => {
-            return isAlphabeticalDoctorSortingEnabled(user) ? sortDoctorsAlphabetically(doctors) : doctors;
+            return sortDoctorsForDisplay(doctors, readDoctorSortMode(user));
     }, [doctors, user]);
 
     const doctorSelectOptions = React.useMemo(() => {
@@ -732,8 +749,22 @@ export default function WishListPage() {
       });
   }, [viewMode, allServiceTypes, serviceTypes, crossTenantTabLabel, workplaces, crossTenantServiceWorkplaces, windowsForWorkplaceId]);
 
-  const defaultWindowForPosition = (position) =>
-      resolveDefaultTimeWindow(position ? [position] : [], dialogPositionOptions);
+  // Vorbelegtes Zeitfenster für einen Dienst. Mit Datum gelten nur die an
+  // diesem Wochentag gültigen Fenster.
+  const defaultWindowForPosition = (position, dateStr = null) => {
+      if (!position) return resolveDefaultTimeWindow([], dialogPositionOptions);
+      if (!dateStr) return resolveDefaultTimeWindow([position], dialogPositionOptions);
+
+      const option = dialogPositionOptions.find(entry => entry.value === position);
+      const workplace = isCrossTenantTab(position)
+          ? crossTenantServiceWorkplaces.find(w => String(w.id) === position.slice(3))
+          : workplaces.find(w => w.name === position);
+      return resolveDefaultTimeWindow([position], [{
+          value: position,
+          label: option?.label ?? position,
+          windows: workplace ? windowsForWorkplaceId(workplace.id, dateStr) : [],
+      }]);
+  };
 
   // Standard-Arbeitszeitfenster je lokalem Dienst (für die Anzeige in der
   // Wunschkiste) — der Nutzer sieht so die Erwartungshaltung des Dienstes.
@@ -1032,7 +1063,7 @@ export default function WishListPage() {
           const requestedWindow = t.type === 'service'
               ? resolveRequestedTimeWindow(
                   { start: dataToSave.requested_time_window_start, end: dataToSave.requested_time_window_end },
-                  defaultWindowForPosition(t.position),
+                  defaultWindowForPosition(t.position, t.date),
               )
               : null;
           await db.WishRequest.create({
@@ -1060,7 +1091,7 @@ export default function WishListPage() {
           const requestedWindow = u.type === 'service'
               ? resolveRequestedTimeWindow(
                   { start: dataToSave.requested_time_window_start, end: dataToSave.requested_time_window_end },
-                  defaultWindowForPosition(u.position),
+                  defaultWindowForPosition(u.position, u.date),
               )
               : null;
           await db.WishRequest.update(u.id, {

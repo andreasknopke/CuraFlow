@@ -22,6 +22,8 @@ import { scanAbsenceAssignmentConflicts } from '../utils/absenceAssignmentConfli
 interface CuraRequest extends Request {
   db?: Pool;
   dbToken?: string;
+  /** False when tenantDbMiddleware fell back to the master pool. */
+  isCustomDb?: boolean;
   user?: {
     sub?: string;
     email?: string;
@@ -43,7 +45,11 @@ router.use(authMiddleware);
 router.get('/', async (req: Request, res: Response, next: NextFunction): Promise<void> => {
   const curaReq = req as CuraRequest;
   try {
-    if (!curaReq.db) {
+    // The scan reads tenant tables (Doctor, Workplace, ShiftEntry). Without a
+    // tenant token tenantDbMiddleware leaves the master pool on the request, so
+    // the scan would hit tables that only exist per tenant and fail with a SQL
+    // error - which the client reports as a database problem. Deny instead.
+    if (!curaReq.db || !curaReq.isCustomDb) {
       res.status(403).json({ error: 'Mandant konnte nicht aufgelöst werden.' });
       return;
     }

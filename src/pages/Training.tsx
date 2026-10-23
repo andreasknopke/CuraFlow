@@ -17,7 +17,7 @@ import { useHolidays } from '@/components/useHolidays';
 import { useToast } from '@/components/ui/use-toast';
 import { getDefaultRotationColor } from '@/components/settings/ColorSettingsDialog';
 import { useSectionConfig } from '@/components/settings/SectionConfigDialog';
-import { isAlphabeticalDoctorSortingEnabled, sortDoctorsAlphabetically } from '@/utils/doctorSorting';
+import { readDoctorSortMode, sortDoctorsForDisplay } from '@/utils/doctorSorting';
 
 export default function TrainingPage() {
   const { isReadOnly, user } = useAuth();
@@ -53,7 +53,7 @@ export default function TrainingPage() {
   });
 
     const doctorsForSelection = useMemo(() => {
-        return isAlphabeticalDoctorSortingEnabled(user) ? sortDoctorsAlphabetically(doctors) : doctors;
+        return sortDoctorsForDisplay(doctors, readDoctorSortMode(user));
     }, [doctors, user]);
 
     const doctorSelectOptions = useMemo(() => (

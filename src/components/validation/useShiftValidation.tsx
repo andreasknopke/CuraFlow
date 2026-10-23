@@ -200,14 +200,21 @@ export function useShiftValidation(shifts: ShiftEntry[] = [], customOptions: Rec
         const doctor = doctors.find((d: { id: string }) => d.id === doctorId);
         if (!doctor || !(doctor as { central_employee_id?: string | null }).central_employee_id) return [];
 
+        const centralEmployeeId = String((doctor as { central_employee_id: string }).central_employee_id);
+
+        // Short-circuit: no shift_conflict relationships → no possible cross-tenant
+        // conflict. Skipping the network round-trip removes the main assignment lag.
+        const relatedIds = employeeRelationships.get(centralEmployeeId);
+        if (!relatedIds || relatedIds.length === 0) return [];
+
         try {
-            const res = await api.checkRelationshipConflicts((doctor as { central_employee_id: string }).central_employee_id, dateStr);
+            const res = await api.checkRelationshipConflicts(centralEmployeeId, dateStr);
             return res.conflicts || [];
         } catch (err) {
             console.warn('[useShiftValidation] Cross-tenant check failed:', (err as { message?: string })?.message);
             return [];
         }
-    }, [doctors]);
+    }, [doctors, employeeRelationships]);
 
     return {
         validate,

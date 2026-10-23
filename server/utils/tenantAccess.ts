@@ -55,6 +55,48 @@ export function parseAllowedTenants(raw: unknown): AllowedTenants {
   return { fullAccess: false, tenantIds: parsed.map((v) => String(v)) };
 }
 
+/** Outcome of validating a tenant grant at user creation. */
+export type TenantGrantCheck =
+  | { ok: true; tenants: string[] }
+  | { ok: false; reason: 'empty' | 'out_of_scope' };
+
+/**
+ * Validate a new user's tenant grant. Creation must assign at least one tenant
+ * (empty ⇒ `'empty'`), and a restricted granter may only hand out tenants
+ * inside their own allow-list (otherwise `'out_of_scope'`). A full-access
+ * granter may grant any tenant. Ids are coerced to strings and blanks dropped.
+ */
+export function checkTenantGrant(requested: unknown, granterAllowedTenants: unknown): TenantGrantCheck {
+  const tenants = Array.isArray(requested)
+    ? requested.map((id) => String(id)).filter(Boolean)
+    : [];
+  if (tenants.length === 0) {
+    return { ok: false, reason: 'empty' };
+  }
+  const { fullAccess, tenantIds } = parseAllowedTenants(granterAllowedTenants);
+  if (!fullAccess && tenants.some((id) => !tenantIds.includes(id))) {
+    return { ok: false, reason: 'out_of_scope' };
+  }
+  return { ok: true, tenants };
+}
+
+/**
+ * Whether a restricted admin may see another user in the user list.
+ *
+ * - A full-access admin sees everyone.
+ * - A restricted admin sees only users whose allow-list intersects their own
+ *   tenants. Full-access (super-admin) accounts are HIDDEN from restricted
+ *   admins — someone who only manages one department has no business seeing
+ *   accounts that span every tenant.
+ */
+export function isUserVisibleToGranter(granterAllowedTenants: unknown, targetAllowedTenants: unknown): boolean {
+  const granter = parseAllowedTenants(granterAllowedTenants);
+  if (granter.fullAccess) return true;
+  const target = parseAllowedTenants(targetAllowedTenants);
+  if (target.fullAccess) return false;
+  return target.tenantIds.some((id) => granter.tenantIds.includes(id));
+}
+
 /**
  * Resolve the db_tokens.id (VARCHAR(36) UUID) for a given raw token string.
  * Returns null when the token is absent or unknown. Canonical implementation;

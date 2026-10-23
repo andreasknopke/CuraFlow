@@ -1320,10 +1320,26 @@ class APIClient {
     endDate: string,
     hiddenRows: string[] = [],
     nameMode?: string,
+    positions?: string[],
   ): Promise<unknown> {
     return this.request('/api/schedule/export', {
       method: 'POST',
-      body: JSON.stringify({ startDate, endDate, hiddenRows, nameMode }),
+      body: JSON.stringify({ startDate, endDate, hiddenRows, nameMode, positions }),
+    });
+  }
+
+  /**
+   * Report a client-rendered export (PDF) so it appears in the data-export
+   * audit trail. Failures must never block the download — callers use
+   * `.catch(() => null)`.
+   */
+  async logPlanExport(
+    exportType: 'schedule_pdf' | 'service_staffing_pdf',
+    scope: Record<string, unknown> = {},
+  ): Promise<unknown> {
+    return this.request('/api/schedule/export-log', {
+      method: 'POST',
+      body: JSON.stringify({ exportType, format: 'pdf', scope }),
     });
   }
 

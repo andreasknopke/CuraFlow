@@ -3,8 +3,10 @@ import { isValid, startOfWeek } from 'date-fns';
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@/components/ui/tooltip';
 import type { Doctor, ShiftEntry, Workplace, WorkplaceTimeslot, WorkTimeModel } from '@/types';
 import type { CentralEmployee } from '@/types/master';
-import { isScheduleNameMode, type ScheduleNameMode } from '@/types/schedule';
+import { isScheduleNameMode, type DoctorSortMode, type ScheduleNameMode } from '@/types/schedule';
 import { resolveDoctorTargetDailyHours } from '@/components/schedule/doctorWorkTime';
+import { splitDoctorName } from '@/utils/doctorSorting';
+import { selectTimeslotsForDate } from '@/utils/timeslotDays';
 
 // ── Types used by helpers ──────────────────────────────────────────
 
@@ -34,7 +36,6 @@ interface TimeslotSelectionNormalized {
 
 // ── Constants used by helpers ──────────────────────────────────────
 
-const PINNED_SECTION_TITLE = 'Anwesenheiten';
 
 const SPLIT_PANEL_PREFIX = 'split::';
 
@@ -53,16 +54,6 @@ export const stripPanelPrefix = (id: string = ''): string => (id.startsWith(SPLI
 export const normalizeDraggableId = (id: string = ''): string => (id.startsWith(SPLIT_DRAG_PREFIX) ? id.slice(SPLIT_DRAG_PREFIX.length) : id);
 
 export const encodeScheduleTargetId = (value: string = ''): string => encodeURIComponent(String(value));
-
-export const movePinnedSectionToEnd = (sections: Array<{ title: string }> = []): Array<{ title: string }> => {
-    const pinnedSections = sections.filter((section) => section.title === PINNED_SECTION_TITLE);
-    if (pinnedSections.length === 0) return sections;
-
-    return [
-        ...sections.filter((section) => section.title !== PINNED_SECTION_TITLE),
-        ...pinnedSections,
-    ];
-};
 
 export const parseAvailableDoctorId = (draggableId: string = ''): string | null => {
     const normalized = normalizeDraggableId(draggableId);
@@ -309,18 +300,6 @@ export const MIN_NAME_FONT_SIZE = 9;
 
 /** Horizontal padding reserved inside a full-width name bar (px). */
 const NAME_LABEL_PADDING = 16;
-
-/**
- * Split a "Vorname Nachname" string into first name (first word) and
- * last name (last word). Single-word names are treated as last names only.
- */
-export const splitDoctorName = (name: string = ''): { firstName?: string; lastName: string } => {
-    const trimmed = String(name).trim();
-    if (!trimmed) return { lastName: '' };
-    const parts = trimmed.split(/\s+/).filter(Boolean);
-    if (parts.length === 1) return { lastName: parts[0] };
-    return { firstName: parts[0], lastName: parts[parts.length - 1] };
-};
 
 /**
  * Build the display label for a doctor according to the requested name mode.
@@ -837,6 +816,7 @@ export const getShiftTimeWindow = (
     workplaceTimeslots: WorkplaceTimeslot[],
     workTimeModelMap: Map<string, WorkTimeModel>,
     centralEmployeesById: Map<string, CentralEmployee>,
+    isPublicHoliday?: (date: Date) => unknown,
 ): ShiftTimeWindow | null => {
     if (shift?.start_time && shift?.end_time) {
         const startTime = formatTimeslotStartTime(shift.start_time);
@@ -854,11 +834,25 @@ export const getShiftTimeWindow = (
     }
 
     // Fallback fuer bestehende Shifts ohne timeslot_id bei Workplaces mit
-    // timeslots_enabled=true (z.B. nach Backfill-Migration): nutze den
-    // ersten/Default-Timeslot des Arbeitsplatzes.
+    // timeslots_enabled=true (z.B. nach Backfill-Migration): nutze den ersten
+    // Timeslot des Arbeitsplatzes, der am Shift-Tag gilt (Wochentag/Feiertag).
     if (workplace?.timeslots_enabled && workplace?.id) {
+        let isHoliday: boolean | undefined;
+        if (isPublicHoliday && shift.date) {
+            try {
+                isHoliday = Boolean(isPublicHoliday(new Date(`${shift.date}T00:00:00`)));
+            } catch {
+                isHoliday = undefined;
+            }
+        }
+
+        const applicable = selectTimeslotsForDate(
+            workplaceTimeslots.filter((entry) => entry.workplace_id === workplace.id),
+            shift.date,
+            { isHoliday },
+        );
         return resolveTimeslotWindow(
-            workplaceTimeslots.find((entry) => entry.workplace_id === workplace.id),
+            applicable[0],
             doctor, workplace, workTimeModelMap, centralEmployeesById,
         );
     }
@@ -866,8 +860,8 @@ export const getShiftTimeWindow = (
     return null;
 };
 
-export const getShiftTimeRangeLabel = (shift: ShiftEntry, doctor: Doctor | undefined, workplace: Workplace | undefined | null, workplaceTimeslots: WorkplaceTimeslot[], workTimeModelMap: Map<string, WorkTimeModel>, centralEmployeesById: Map<string, CentralEmployee>): string | null => {
-    const window = getShiftTimeWindow(shift, doctor, workplace, workplaceTimeslots, workTimeModelMap, centralEmployeesById);
+export const getShiftTimeRangeLabel = (shift: ShiftEntry, doctor: Doctor | undefined, workplace: Workplace | undefined | null, workplaceTimeslots: WorkplaceTimeslot[], workTimeModelMap: Map<string, WorkTimeModel>, centralEmployeesById: Map<string, CentralEmployee>, isPublicHoliday?: (date: Date) => unknown): string | null => {
+    const window = getShiftTimeWindow(shift, doctor, workplace, workplaceTimeslots, workTimeModelMap, centralEmployeesById, isPublicHoliday);
     return window ? `${window.startTime}-${window.endTime}` : null;
 };
 
@@ -952,4 +946,11 @@ export const NAME_MODE_OPTIONS: ReadonlyArray<{ value: ScheduleNameMode; label: 
     { value: 'fullName', label: 'Volle Namen' },
     { value: 'lastName', label: 'Nur Nachname' },
     { value: 'lastNameWithInitial', label: 'Nachname + Vorname (A. Köhler)' },
+];
+
+/** Options shown in the staff-list sort selector. */
+export const DOCTOR_SORT_MODE_OPTIONS: ReadonlyArray<{ value: DoctorSortMode; label: string }> = [
+    { value: 'order', label: 'Teamsortierung' },
+    { value: 'fullName', label: 'Name (A-Z)' },
+    { value: 'lastName', label: 'Nachname (A-Z)' },
 ];

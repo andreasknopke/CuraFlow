@@ -18,6 +18,7 @@ import { clearActiveDbToken } from '@/components/dbTokenStorage';
 import { hasPermission } from '@/lib/permissions';
 import type { PermissionKey } from '@/lib/permissions';
 import type { PushPreferences } from '@/types';
+import type { DoctorSortMode } from '@/types/schedule';
 import { useIdleTimeout } from '@/hooks/useIdleTimeout';
 import { resolveIdleMinutes } from '@/utils/autoLogout';
 
@@ -34,6 +35,7 @@ export interface User {
   role: string;
   must_change_password?: boolean;
   schedule_sort_doctors_alphabetically?: boolean;
+  schedule_doctor_sort_mode?: DoctorSortMode;
   permissions?: Record<string, boolean> | null;
   is_super_admin?: boolean;
   auto_logout_minutes?: number | null;

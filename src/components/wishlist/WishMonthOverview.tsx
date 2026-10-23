@@ -119,21 +119,27 @@ export default function WishMonthOverview({
 
     // ── Stundenübersicht (optional, standardmäßig aus) ──────────────────
     const hoursLookups = useMemo(() => {
-        const timeslotById = new Map<string, { id: string; start_time?: string | null; end_time?: string | null }>();
+        const timeslotById = new Map<string, { id: string; weekday?: number | null; order?: number | null; start_time?: string | null; end_time?: string | null }>();
         for (const ts of workplaceTimeslots) {
             timeslotById.set(String(ts.id), ts);
         }
-        const defaultTimeslotIdByWorkplaceName = new Map<string, string>();
+        const timeslotsByWorkplaceName = new Map<string, { id: string; weekday?: number | null; order?: number | null; start_time?: string | null; end_time?: string | null }[]>();
         const sorted = [...workplaceTimeslots].sort((a, b) => (a.order || 0) - (b.order || 0));
         for (const ts of sorted) {
             const workplace = workplaces.find((w) => String(w.id) === String(ts.workplace_id));
             if (!workplace?.name) continue;
-            if (!defaultTimeslotIdByWorkplaceName.has(workplace.name)) {
-                defaultTimeslotIdByWorkplaceName.set(workplace.name, String(ts.id));
-            }
+            const list = timeslotsByWorkplaceName.get(workplace.name) || [];
+            list.push(ts);
+            timeslotsByWorkplaceName.set(workplace.name, list);
         }
-        return { timeslotById, defaultTimeslotIdByWorkplaceName };
-    }, [workplaceTimeslots, workplaces]);
+        return {
+            timeslotById,
+            timeslotsByWorkplaceName,
+            isHolidayDate: isPublicHoliday
+                ? (dateStr: string) => Boolean(isPublicHoliday(new Date(`${dateStr}T00:00:00`)))
+                : undefined,
+        };
+    }, [workplaceTimeslots, workplaces, isPublicHoliday]);
 
     const enabledMetrics = useMemo(
         () => (Object.keys(HOURS_METRIC_LABELS) as HoursMetric[]).filter((metric) => hoursSettings.metrics[metric]),

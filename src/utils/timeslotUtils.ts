@@ -14,6 +14,10 @@ import { isNonWorkingShiftPosition } from './shiftPositionUtils';
 export interface TimeslotLike {
   id?: string | number | null;
   label?: string | null;
+  /** Day set (`"0,1,2,holiday"`); `null`/absent = every day. */
+  days?: string | null;
+  /** Legacy single weekday (0 = Montag … 6 = Sonntag). */
+  weekday?: number | null;
   start_time?: string | null;
   end_time?: string | null;
   spans_midnight?: boolean | null;

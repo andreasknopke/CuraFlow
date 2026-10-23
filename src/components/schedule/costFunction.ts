@@ -528,6 +528,24 @@ export class CostFunction {
     _positionIndex: Map<string, Map<string, Set<string>>> | null = null;
     _positionIndexKey = '';
 
+    /**
+     * Understaffing simulation caches.
+     *
+     * The simulation asks "who could still staff workplace X?" for every other
+     * workplace on every assignmentCost() call. Recomputing the doctor pool each
+     * time made AutoFill unusably slow for large departments (~80 s for 90
+     * doctors, ~99 % of the total runtime). Both caches are keyed by the shift
+     * arrays' lengths, mirroring `_getPositionIndex()`: `suggestions` only grows
+     * during a run, and a new suggestion can change consecutive-day eligibility.
+     */
+    _eligibilityKey = '';
+    _eligibleByWorkplace: Map<string, Set<string>> | null = null;
+    _availabilityKey = '';
+    _availableByWorkplace: Map<string, number> | null = null;
+    /** Stable id per `usedToday` set instance, so two sets with the same size never share a cache entry. */
+    _setIds = new WeakMap<Set<string>, number>();
+    _nextSetId = 1;
+
     _getPositionIndex(): Map<string, Map<string, Set<string>>> {
         const key = `${this.existingShifts.length}|${this.suggestions.length}`;
         if (this._positionIndex && this._positionIndexKey === key) {
@@ -634,6 +652,63 @@ export class CostFunction {
     //   available pool and measure impact on other workplaces)
     // ================================================================
 
+    /**
+     * Doctors that could take `workplace` on `dateStr`, ignoring who is already
+     * assigned that day (qualifications, exclusions, part-time, consecutive
+     * days). Cached per date and shift-array version.
+     */
+    _getEligibleByWorkplace(dateStr: string): Map<string, Set<string>> {
+        const key = `${dateStr}|${this.existingShifts.length}|${this.suggestions.length}`;
+        if (this._eligibleByWorkplace && this._eligibilityKey === key) {
+            return this._eligibleByWorkplace;
+        }
+
+        const byWorkplace = new Map<string, Set<string>>();
+        for (const wp of this.workplaces) {
+            const eligible = new Set<string>();
+            for (const doctor of this.doctors) {
+                if (this._isEligibleForWorkplace(doctor.id, wp, dateStr)) eligible.add(doctor.id);
+            }
+            byWorkplace.set(wp.id, eligible);
+        }
+
+        this._eligibilityKey = key;
+        this._eligibleByWorkplace = byWorkplace;
+        return byWorkplace;
+    }
+
+    /**
+     * Eligible doctors per workplace that are not used yet. `usedToday` only
+     * grows while a planning day is processed, so the set instance plus its size
+     * identifies the snapshot (phase C passes a different set).
+     */
+    _getAvailableByWorkplace(dateStr: string, usedToday: Set<string>): Map<string, number> {
+        let setId = this._setIds.get(usedToday);
+        if (setId === undefined) {
+            setId = this._nextSetId;
+            this._nextSetId += 1;
+            this._setIds.set(usedToday, setId);
+        }
+        const key = `${dateStr}|${this.existingShifts.length}|${this.suggestions.length}|${setId}|${usedToday.size}`;
+        if (this._availableByWorkplace && this._availabilityKey === key) {
+            return this._availableByWorkplace;
+        }
+
+        const eligibleByWorkplace = this._getEligibleByWorkplace(dateStr);
+        const byWorkplace = new Map<string, number>();
+        for (const [wpId, eligible] of eligibleByWorkplace) {
+            let available = 0;
+            for (const id of eligible) {
+                if (!usedToday.has(id)) available += 1;
+            }
+            byWorkplace.set(wpId, available);
+        }
+
+        this._availabilityKey = key;
+        this._availableByWorkplace = byWorkplace;
+        return byWorkplace;
+    }
+
     _understaffingCost(doctorId: string, targetWorkplace: Workplace, dateStr: string, context: AssignmentContext): number {
         const { usedToday, posCount } = context;
         if (!usedToday || !posCount) return 0;
@@ -664,6 +739,8 @@ export class CostFunction {
             wp.id !== targetWorkplace.id &&
             wp.affects_availability !== false
         );
+        const eligibleByWorkplace = this._getEligibleByWorkplace(dateStr);
+        const availableByWorkplace = this._getAvailableByWorkplace(dateStr, usedToday);
 
         for (const wp of otherWps) {
             const currentStaff = posCount[wp.name] || 0;
@@ -678,13 +755,12 @@ export class CostFunction {
             // including the consecutive-days rule. Without it the simulation
             // counted doctors the engine can never place here, so it saw "enough
             // candidates left" while the workplace was actually about to starve.
-            const qualifiedAvailable = this.doctors.filter(d => {
-                if (d.id === doctorId) return false; // Simulated removal
-                if (usedToday.has(d.id)) return false;
-                return this._isEligibleForWorkplace(d.id, wp, dateStr);
-            }).length;
-
-            const remainingAfterAssignment = qualifiedAvailable;
+            const eligible = eligibleByWorkplace.get(wp.id);
+            const simulatedDoctorCounted = Boolean(eligible?.has(doctorId)) && !usedToday.has(doctorId);
+            const remainingAfterAssignment = Math.max(
+                0,
+                (availableByWorkplace.get(wp.id) || 0) - (simulatedDoctorCounted ? 1 : 0),
+            );
             const slotsNeeded = optStaff - currentStaff;
 
             if (remainingAfterAssignment === 0 && slotsNeeded > 0) {

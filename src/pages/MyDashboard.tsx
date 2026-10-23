@@ -20,10 +20,11 @@ import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { useToast } from "@/components/ui/use-toast";
 import { getWishStartDate, getWishEndDate, hasWishRange } from '@/utils/wishRange';
 import { describeRequestedWindow, normalizeTimeValue } from '@/components/wishlist/wishSubmission';
-import { isAlphabeticalDoctorSortingEnabled, sortDoctorsAlphabetically } from '@/utils/doctorSorting';
+import { readDoctorSortMode, sortDoctorsForDisplay } from '@/utils/doctorSorting';
 import { groupWishesByDoctor } from '@/utils/wishGrouping';
 import { HolidayCalculator } from '@/components/schedule/holidayUtils';
 import { getAutoFreiDate } from '@/utils/autoFrei';
+import { resolveTimeslotDays } from '@/utils/timeslotDays';
 
 // Safe parseISO that handles undefined/null
 const safeParseISO = (dateStr) => {
@@ -528,7 +529,7 @@ export default function MyDashboardPage() {
     });
 
     const doctorsForSelection = useMemo(() => {
-        return isAlphabeticalDoctorSortingEnabled(user) ? sortDoctorsAlphabetically(doctors) : doctors;
+        return sortDoctorsForDisplay(doctors, readDoctorSortMode(user));
     }, [doctors, user]);
 
     const doctorSelectOptions = useMemo(() => (
@@ -612,10 +613,15 @@ export default function MyDashboardPage() {
     });
 
     const standardWindowByPosition = React.useMemo(() => {
+        const appliesEveryDay = (slot) => resolveTimeslotDays(slot).allDays;
         const firstSlotByWorkplaceId = new Map();
         for (const ts of dashboardTimeslots) {
             const current = firstSlotByWorkplaceId.get(ts.workplace_id);
-            if (!current || (ts.order || 0) < (current.order || 0)) {
+            // The all-day window is the standard; weekday-only windows are the
+            // fallback for workplaces without one.
+            if (!current
+                || (appliesEveryDay(ts) && !appliesEveryDay(current))
+                || (appliesEveryDay(ts) === appliesEveryDay(current) && (ts.order || 0) < (current.order || 0))) {
                 firstSlotByWorkplaceId.set(ts.workplace_id, ts);
             }
         }

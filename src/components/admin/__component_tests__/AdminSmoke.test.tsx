@@ -86,6 +86,15 @@ vi.mock('@/components/ui/dialog', () => ({
   DialogTrigger: ({ children, ...props }: any) => <button {...props}>{children}</button>,
 }));
 
+// Render Select inline so option items are inspectable without opening a portal.
+vi.mock('@/components/ui/select', () => ({
+  Select: ({ children }: any) => <div>{children}</div>,
+  SelectTrigger: ({ children, ...props }: any) => <div {...props}>{children}</div>,
+  SelectValue: ({ placeholder }: any) => <span>{placeholder}</span>,
+  SelectContent: ({ children }: any) => <div>{children}</div>,
+  SelectItem: ({ children, value }: any) => <div data-select-value={value}>{children}</div>,
+}));
+
 // Note: ServerTokenManager is NOT mocked here — test 9 renders the real component.
 // For DatabaseManagement (test 10), the real ServerTokenManager is used since it
 // queries via the mocked api.request.
@@ -162,6 +171,65 @@ describe('Admin smoke tests', () => {
     expect(screen.getByTestId('admin-user-create-name')).toBeInTheDocument();
     expect(screen.getByTestId('admin-user-create-password')).toBeInTheDocument();
     expect(screen.getByTestId('admin-user-create-role')).toBeInTheDocument();
+    expect(screen.getByTestId('admin-user-create-tenants')).toBeInTheDocument();
+  });
+
+  it('UserManagement — create user requires a tenant selection', async () => {
+    (mocks.apiRequest as any).mockImplementation((url: string) => {
+      if (url === '/api/admin/db-tokens') {
+        return Promise.resolve([
+          { id: 'tenant-a', name: 'Mandant A' },
+          { id: 'tenant-b', name: 'Mandant B' },
+        ]);
+      }
+      return Promise.resolve([]);
+    });
+
+    const user = userEvent.setup();
+    renderWithProviders(<UserManagement />, {
+      withAuthProvider: false,
+      withToaster: false,
+    });
+
+    await user.click(await screen.findByTestId('admin-user-create-button'));
+    await user.type(screen.getByTestId('admin-user-create-email'), 'neu@test.de');
+    await user.type(screen.getByTestId('admin-user-create-password'), 'secret123');
+
+    // Submitting without a tenant is blocked; the server is never called.
+    await user.click(screen.getByTestId('admin-user-create-submit'));
+    expect(mocks.register).not.toHaveBeenCalled();
+    expect(await screen.findByText('Mindestens ein Mandant muss ausgewählt werden')).toBeInTheDocument();
+
+    // Selecting a tenant lets creation through with the allow-list attached.
+    await user.click(await screen.findByTestId('admin-user-create-tenant-tenant-a'));
+    await user.click(screen.getByTestId('admin-user-create-submit'));
+    expect(mocks.register).toHaveBeenCalledWith(
+      expect.objectContaining({ allowed_tenants: ['tenant-a'] }),
+    );
+  });
+
+  it('UserManagement — restricted admin cannot filter by "Alle Mandanten"', async () => {
+    // Restricted admin: own allow-list is a single tenant.
+    (mocks.useAuth as any).mockReturnValue({
+      user: { id: 1, email: 'dept-admin@test.de', full_name: 'Abteilung Admin', role: 'admin', allowed_tenants: ['tenant-a'] },
+      token: 'test-jwt-token',
+    });
+    (mocks.apiRequest as any).mockImplementation((url: string) => {
+      if (url === '/api/admin/db-tokens') {
+        return Promise.resolve([{ id: 'tenant-a', name: 'Mandant A' }]);
+      }
+      return Promise.resolve([]);
+    });
+
+    renderWithProviders(<UserManagement />, {
+      withAuthProvider: false,
+      withToaster: false,
+    });
+
+    expect(await screen.findByTestId('admin-user-management')).toBeInTheDocument();
+    // The tenant is offered; the "Alle Mandanten" escape hatch is gone.
+    expect((await screen.findAllByText('Mandant A')).length).toBeGreaterThan(0);
+    expect(screen.queryByText('Alle Mandanten')).not.toBeInTheDocument();
   });
 
   it('ServerTokenManager — renders with empty state', async () => {

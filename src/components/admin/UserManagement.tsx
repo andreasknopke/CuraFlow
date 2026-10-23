@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { api, db } from "@/api/client";
 import { Button } from '@/components/ui/button';
@@ -13,7 +13,7 @@ import { Checkbox } from '@/components/ui/checkbox';
 import { useAuth } from '@/components/AuthProvider';
 import type { Doctor } from '@/types/models';
 import EmployeeSelect from '@/components/staff/EmployeeSelect';
-import { isAlphabeticalDoctorSortingEnabled, sortDoctorsAlphabetically } from '@/utils/doctorSorting';
+import { readDoctorSortMode, sortDoctorsForDisplay } from '@/utils/doctorSorting';
 import UserPermissionsDialog from '@/components/admin/UserPermissionsDialog';
 
 // ── Local interfaces for API response shapes ──────────────────────────────────
@@ -60,6 +60,7 @@ interface NewUserData {
   full_name: string;
   password: string;
   role: string;
+  allowed_tenants: string[];
   sendPasswordEmail: boolean;
 }
 
@@ -120,7 +121,7 @@ export default function UserManagement() {
     const [showGroupDialog, setShowGroupDialog] = useState<boolean>(false);
     const [tenantFilter, setTenantFilter] = useState<string>('');
     const [selectedUser, setSelectedUser] = useState<AdminUser | null>(null);
-    const [newUser, setNewUser] = useState<NewUserData>({ email: '', full_name: '', password: '', role: 'user', sendPasswordEmail: true });
+    const [newUser, setNewUser] = useState<NewUserData>({ email: '', full_name: '', password: '', role: 'user', allowed_tenants: [], sendPasswordEmail: true });
     const [createError, setCreateError] = useState<string>('');
     const [sendPasswordEmail, setSendPasswordEmail] = useState<boolean>(true);
     const [passwordEmailSending, setPasswordEmailSending] = useState<Record<string, boolean>>({});
@@ -145,7 +146,7 @@ export default function UserManagement() {
     });
 
     const doctorsForSelection = React.useMemo(() => {
-        return isAlphabeticalDoctorSortingEnabled(user) ? sortDoctorsAlphabetically(doctors) : doctors;
+        return sortDoctorsForDisplay(doctors, readDoctorSortMode(user));
     }, [doctors, user]);
 
     const doctorSelectOptions = React.useMemo(() => (
@@ -176,6 +177,8 @@ export default function UserManagement() {
         return users.filter((entry: AdminUser) => parseAllowedTenants(entry.allowed_tenants).includes(String(tenantFilter)));
     }, [tenantFilter, users]);
 
+    // A restricted admin (non-empty own allow-list) may only filter by the
+    // tenant(s) they actually hold — never "Alle Mandanten".
     // Fetch available tenants (db tokens)
     const { data: tenants = [] } = useQuery<DbToken[]>({
         queryKey: ['serverDbTokens'],
@@ -191,6 +194,16 @@ export default function UserManagement() {
         staleTime: 5 * 60 * 1000,
         refetchOnWindowFocus: false,
     });
+
+    const isRestrictedAdmin = Array.isArray(user?.allowed_tenants) && user.allowed_tenants.length > 0;
+
+    // Default a restricted admin's filter to their (first) tenant so the list
+    // starts scoped instead of showing "Alle Mandanten".
+    useEffect(() => {
+        if (isRestrictedAdmin && !tenantFilter && tenants.length > 0) {
+            setTenantFilter(String(tenants[0].id));
+        }
+    }, [isRestrictedAdmin, tenantFilter, tenants]);
 
     const { data: groupResponse } = useQuery<GroupListResponse>({
         queryKey: ['adminTenantGroupsForUsers'],
@@ -223,7 +236,7 @@ export default function UserManagement() {
         onSuccess: () => {
             queryClient.invalidateQueries({ queryKey: ['users'] });
             setShowCreateDialog(false);
-            setNewUser({ email: '', full_name: '', password: '', role: 'user', sendPasswordEmail: true });
+            setNewUser({ email: '', full_name: '', password: '', role: 'user', allowed_tenants: [], sendPasswordEmail: true });
             setSendPasswordEmail(true);
             setCreateError('');
         },
@@ -245,6 +258,10 @@ export default function UserManagement() {
     const handleCreateUser = () => {
         if (!newUser.email || !newUser.password) {
             setCreateError('E-Mail und Passwort sind erforderlich');
+            return;
+        }
+        if (newUser.allowed_tenants.length === 0) {
+            setCreateError('Mindestens ein Mandant muss ausgewählt werden');
             return;
         }
         createUserMutation.mutate({ ...newUser, sendPasswordEmail });
@@ -290,10 +307,12 @@ export default function UserManagement() {
                         onValueChange={(val: string) => { setTenantFilter(val === "__all__" ? "" : val); }}
                     >
                         <SelectTrigger id="tenantFilter" className="w-64" data-testid="admin-user-tenant-filter">
-                            <SelectValue placeholder="Alle Mandanten" />
+                            <SelectValue placeholder={isRestrictedAdmin ? 'Mandant' : 'Alle Mandanten'} />
                         </SelectTrigger>
                         <SelectContent>
-                            <SelectItem value="__all__">Alle Mandanten</SelectItem>
+                            {!isRestrictedAdmin && (
+                                <SelectItem value="__all__">Alle Mandanten</SelectItem>
+                            )}
                             {tenants.map((tenant: DbToken) => (
                                 <SelectItem key={tenant.id} value={String(tenant.id)}>
                                     {tenant.name || tenant.id}
@@ -308,8 +327,8 @@ export default function UserManagement() {
             </div>
 
             <div className="bg-white rounded-lg border shadow-sm">
-                <Table wrapperClassName="max-h-[calc(100dvh-420px)] overflow-auto">
-                    <TableHeader className="sticky top-0 bg-white z-10">
+                <Table scroll="region" wrapperClassName="max-h-[calc(100dvh-420px)]">
+                    <TableHeader>
                         <TableRow>
                             <TableHead>Name</TableHead>
                             <TableHead>Email</TableHead>
@@ -570,6 +589,40 @@ export default function UserManagement() {
                                     <SelectItem value="admin">Administrator</SelectItem>
                                 </SelectContent>
                             </Select>
+                        </div>
+                        <div className="space-y-2">
+                            <Label>Mandanten *</Label>
+                            <div className="max-h-40 space-y-1 overflow-auto rounded-md border p-2" data-testid="admin-user-create-tenants">
+                                {tenants.length === 0 ? (
+                                    <p className="text-sm text-slate-500">Keine Mandanten verfügbar.</p>
+                                ) : tenants.map((tenant: DbToken) => {
+                                    const tenantId = String(tenant.id);
+                                    const checked = newUser.allowed_tenants.includes(tenantId);
+                                    return (
+                                        <label
+                                            key={tenant.id}
+                                            className="flex cursor-pointer items-center gap-2 rounded px-1 py-1 text-sm hover:bg-slate-50"
+                                        >
+                                            <Checkbox
+                                                checked={checked}
+                                                data-testid={`admin-user-create-tenant-${tenant.id}`}
+                                                onCheckedChange={() => {
+                                                    setNewUser((prev) => ({
+                                                        ...prev,
+                                                        allowed_tenants: checked
+                                                            ? prev.allowed_tenants.filter((id) => id !== tenantId)
+                                                            : [...prev.allowed_tenants, tenantId],
+                                                    }));
+                                                }}
+                                            />
+                                            <span>{tenant.name || tenantId}</span>
+                                        </label>
+                                    );
+                                })}
+                            </div>
+                            <p className="text-xs text-slate-500">
+                                Mindestens ein Mandant erforderlich. Neue Benutzer sehen ausschließlich diese Mandanten.
+                            </p>
                         </div>
                         <div className="flex items-center space-x-2 p-3 bg-indigo-50 rounded-lg border border-indigo-200">
                             <Checkbox 

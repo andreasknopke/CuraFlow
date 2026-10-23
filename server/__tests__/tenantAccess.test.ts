@@ -17,6 +17,8 @@ import {
   resolveTenantAccess,
   resolveTenantIdFromToken,
   listAccessibleTenantTokens,
+  checkTenantGrant,
+  isUserVisibleToGranter,
 } from '../utils/tenantAccess.js';
 
 // ─── 1. parseAllowedTenants (pure) ───────────────────────────────────────────
@@ -49,6 +51,62 @@ describe('parseAllowedTenants', () => {
   it('denies on a non-array parsed value (fail-closed)', () => {
     expect(parseAllowedTenants('{"a":1}')).toEqual({ fullAccess: false, tenantIds: [] });
     expect(parseAllowedTenants(42)).toEqual({ fullAccess: false, tenantIds: [] });
+  });
+});
+
+// ─── 1b. checkTenantGrant (pure) ─────────────────────────────────────────────
+
+describe('checkTenantGrant', () => {
+  it('rejects an empty / missing selection (no account may be unrestricted)', () => {
+    expect(checkTenantGrant(undefined, ['a']).ok).toBe(false);
+    expect(checkTenantGrant([], null)).toEqual({ ok: false, reason: 'empty' });
+    expect(checkTenantGrant([], ['a', 'b'])).toEqual({ ok: false, reason: 'empty' });
+  });
+
+  it('drops blanks and coerces ids to strings', () => {
+    expect(checkTenantGrant(['a', '', 2], ['a', '2'])).toEqual({ ok: true, tenants: ['a', '2'] });
+  });
+
+  it('a full-access granter may grant any tenant', () => {
+    expect(checkTenantGrant(['x', 'y'], null)).toEqual({ ok: true, tenants: ['x', 'y'] });
+    expect(checkTenantGrant(['x'], [])).toEqual({ ok: true, tenants: ['x'] });
+  });
+
+  it('a restricted granter may grant only tenants they hold', () => {
+    expect(checkTenantGrant(['a'], ['a', 'b'])).toEqual({ ok: true, tenants: ['a'] });
+    expect(checkTenantGrant(['a', 'c'], ['a', 'b'])).toEqual({ ok: false, reason: 'out_of_scope' });
+  });
+
+  it('fails closed when the granter allow-list is corrupt', () => {
+    expect(checkTenantGrant(['a'], '{not json')).toEqual({ ok: false, reason: 'out_of_scope' });
+  });
+});
+
+// ─── 1c. isUserVisibleToGranter (pure) ──────────────────────────────────────
+
+describe('isUserVisibleToGranter', () => {
+  it('a full-access admin sees everyone', () => {
+    expect(isUserVisibleToGranter(null, ['a'])).toBe(true);
+    expect(isUserVisibleToGranter(null, null)).toBe(true);
+    expect(isUserVisibleToGranter([], '["a","b"]')).toBe(true);
+  });
+
+  it('a restricted admin sees users sharing one of their tenants', () => {
+    expect(isUserVisibleToGranter(['a'], ['a', 'b'])).toBe(true);
+    expect(isUserVisibleToGranter(['a', 'b'], '["b"]')).toBe(true);
+  });
+
+  it('a restricted admin does not see users of untouched tenants', () => {
+    expect(isUserVisibleToGranter(['a'], ['b'])).toBe(false);
+  });
+
+  it('a restricted admin never sees full-access (super-admin) accounts', () => {
+    expect(isUserVisibleToGranter(['a'], null)).toBe(false);
+    expect(isUserVisibleToGranter(['a'], [])).toBe(false);
+  });
+
+  it('fails closed when the granter allow-list is corrupt', () => {
+    expect(isUserVisibleToGranter('{not json', ['a'])).toBe(false);
   });
 });
 

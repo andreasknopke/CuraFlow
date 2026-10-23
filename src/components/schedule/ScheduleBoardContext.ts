@@ -5,7 +5,7 @@ import { createContext, useContext } from 'react';
 import type { Dispatch, SetStateAction } from 'react';
 import type { Doctor, ShiftEntry, Workplace, WorkplaceTimeslot, WorkTimeModel, SystemSetting } from '@/types';
 import type { CentralEmployee } from '@/types/master';
-import type { ScheduleNameMode } from '@/types/schedule';
+import type { ScheduleNameMode, ScheduleTimeDisplayMode } from '@/types/schedule';
 import type { QueryClient } from '@tanstack/react-query';
 
 // ── ScheduleBoard shared-context types ─────────────────────────────
@@ -86,7 +86,10 @@ export interface ScheduleBoardContextValue {
   getDoctorQualIds: (...args: any[]) => any;
   getWpRequiredQualIds: (...args: any[]) => any;
   getWpExcludedQualIds: (...args: any[]) => any;
-  showSidebarTimeAccount: boolean;
+  /** Was in den Zellen neben dem Namen steht (keine Zeit / genaue Zeit / Zeitfenster). */
+  timeDisplayMode: ScheduleTimeDisplayMode;
+  /** Feiertags-Prüfung für wochentags-/feiertagsspezifische Zeitfenster. */
+  isPublicHoliday?: (date: Date) => unknown;
 }
 
 export const ScheduleBoardContext = createContext<ScheduleBoardContextValue | null>(null);

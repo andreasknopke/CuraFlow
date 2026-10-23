@@ -25,7 +25,7 @@ import {
   resolveScheduleExportNameLayout,
   resolveScheduleExportIncludeDemoTimes,
 } from '../utils/scheduleNameLabels.js';
-import { buildScheduleSections, parseWorkplaceCategories, calculateScheduleRowHeight, EXPORT_DAY_COLUMN_WIDTH, normalizeScheduleRowPosition, DEMO_CONSULT_CATEGORY } from '../utils/scheduleExportSections.js';
+import { buildScheduleSections, filterSectionsByPositions, parseWorkplaceCategories, parseSectionOrder, calculateScheduleRowHeight, EXPORT_DAY_COLUMN_WIDTH, normalizeScheduleRowPosition, DEMO_CONSULT_CATEGORY } from '../utils/scheduleExportSections.js';
 import { logDataExport } from '../utils/auditEvents.js';
 
 const router = express.Router();
@@ -120,11 +120,45 @@ const formatDateHeader = (date: Date): string => {
   return `${day}.${month}.${year} (${dayName})`;
 };
 
+// ===== LOG A CLIENT-RENDERED EXPORT (PDF) =====
+// The PDF is drawn in the browser, so the server never sees the file. The
+// export itself is still person-related planning data, which makes it part of
+// the accountability record (Art. 15) — the client reports it here so the
+// audit trail stays complete next to the Excel export.
+router.post('/export-log', async (req: Request, res: Response, next: NextFunction): Promise<void> => {
+  try {
+    const extReq = req as ExtendedRequest;
+    const dbPool = extReq.db || db;
+    const body = req.body as Record<string, unknown>;
+    const exportType = typeof body.exportType === 'string' ? body.exportType : 'schedule_pdf';
+    const format = typeof body.format === 'string' ? body.format : 'pdf';
+    const scope = (body.scope && typeof body.scope === 'object') ? body.scope as Record<string, unknown> : null;
+
+    // Only the two client-rendered plan exports are accepted, so the endpoint
+    // cannot be used to write arbitrary audit entries.
+    const allowedTypes = ['schedule_pdf', 'service_staffing_pdf'];
+    if (!allowedTypes.includes(exportType)) {
+      res.status(400).json({ error: 'Unbekannter Exporttyp' });
+      return;
+    }
+
+    await logDataExport(dbPool, {
+      actorId: extReq.user?.sub as string,
+      exportType,
+      format,
+      scope,
+    });
+    res.json({ success: true });
+  } catch (error) {
+    next(error);
+  }
+});
+
 // ===== EXPORT SCHEDULE TO EXCEL =====
 router.post('/export', async (req: Request, res: Response, next: NextFunction): Promise<void> => {
   try {
     const body = req.body as Record<string, unknown>;
-    const { startDate, endDate, hiddenRows = [], nameMode } = body;
+    const { startDate, endDate, hiddenRows = [], nameMode, positions } = body;
 
     if (!startDate || !endDate) {
       res.status(400).json({ error: 'Missing required parameters: startDate and endDate' });
@@ -281,12 +315,18 @@ router.post('/export', async (req: Request, res: Response, next: NextFunction): 
 
     // User-defined workplace categories from the workplace_categories SystemSetting
     let customCategoryNames: string[] = [];
+    // Panel order configured in the Wochenplan (Panel-Konfiguration).
+    let sectionOrder: string[] = [];
     try {
       const [settingRows] = await dbPool.execute(
-        `SELECT value FROM SystemSetting WHERE \`key\` = 'workplace_categories' LIMIT 1`
-      ) as [Array<{ value?: string | null }>, unknown];
-      if (settingRows.length > 0) {
-        customCategoryNames = parseWorkplaceCategories(settingRows[0].value);
+        `SELECT \`key\`, value FROM SystemSetting WHERE \`key\` IN ('workplace_categories', 'section_config')`
+      ) as [Array<{ key?: string; value?: string | null }>, unknown];
+      for (const row of settingRows) {
+        if (row.key === 'workplace_categories') {
+          customCategoryNames = parseWorkplaceCategories(row.value);
+        } else if (row.key === 'section_config') {
+          sectionOrder = parseSectionOrder(row.value);
+        }
       }
     } catch (e) {
       // SystemSetting table may not exist in all setups
@@ -298,6 +338,7 @@ router.post('/export', async (req: Request, res: Response, next: NextFunction): 
       workplaces: sortedWorkplaces,
       customCategoryNames,
       shiftPositions: shiftRows.map((s) => normalizeScheduleRowPosition(s.position)),
+      sectionOrder,
     });
 
     // Prepare Days array
@@ -307,6 +348,11 @@ router.post('/export', async (req: Request, res: Response, next: NextFunction): 
       days.push(new Date(curr));
       curr = addDays(curr, 1);
     }
+
+    // The Dienstbesetzung shows a subset of positions (the Dienste columns).
+    // An explicit list keeps the exported file in sync with what that page
+    // displays instead of dumping every section of the week plan.
+    const exportSections = filterSectionsByPositions(sections, Array.isArray(positions) ? positions as string[] : null);
 
     // Create Workbook
     const workbook = new ExcelJS.Workbook();
@@ -377,7 +423,7 @@ router.post('/export', async (req: Request, res: Response, next: NextFunction): 
     };
 
     // Add Rows for each section
-    sections.forEach(section => {
+    exportSections.forEach(section => {
       if (section.rows.length === 0) return;
 
       // Section Header Row

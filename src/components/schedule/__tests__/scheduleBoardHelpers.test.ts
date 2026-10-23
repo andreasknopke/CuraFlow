@@ -2,7 +2,6 @@
 import { describe, it, expect } from 'vitest';
 import type { Doctor } from '@/types';
 import {
-  splitDoctorName,
   getDoctorNameLabel,
   fitNameFontSize,
   getShiftNameDisplay,
@@ -23,26 +22,6 @@ const makeDoctor = (name: string, initials?: string): Doctor => ({
   is_active: true,
   created_date: '2024-01-01',
   updated_date: '2024-01-01',
-});
-
-describe('splitDoctorName', () => {
-  it('splits "Vorname Nachname" into first and last name', () => {
-    expect(splitDoctorName('Sandra Müller')).toEqual({ firstName: 'Sandra', lastName: 'Müller' });
-  });
-
-  it('uses the last word as the last name for multi-part names', () => {
-    expect(splitDoctorName('Anna-Lena von Muster')).toEqual({ firstName: 'Anna-Lena', lastName: 'Muster' });
-    expect(splitDoctorName('Hans Peter Schmidt')).toEqual({ firstName: 'Hans', lastName: 'Schmidt' });
-  });
-
-  it('treats single-word names as last names only', () => {
-    expect(splitDoctorName('Cher')).toEqual({ lastName: 'Cher' });
-  });
-
-  it('handles empty and whitespace-only names', () => {
-    expect(splitDoctorName('')).toEqual({ lastName: '' });
-    expect(splitDoctorName('   ')).toEqual({ lastName: '' });
-  });
 });
 
 describe('getDoctorNameLabel', () => {

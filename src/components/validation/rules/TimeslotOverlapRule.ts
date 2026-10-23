@@ -1,6 +1,26 @@
 import { ValidationRule, type RuleContext, type RuleViolation } from './ValidationRule';
 import { timeslotsOverlap, createFullDayTimeslot } from '@/utils/timeslotUtils';
 import type { TimeslotLike } from '@/utils/timeslotUtils';
+import { isTimeslotApplicableOnDate, timeslotDaysLabelFor } from '@/utils/timeslotDays';
+
+/**
+ * Whether `dateStr` is a public holiday according to the validator's hooks.
+ * Returns `undefined` when no data is available for that date, so callers can
+ * avoid false negatives.
+ */
+function isPublicHolidayDate(validator: RuleContext['validator'], dateStr: string): boolean | undefined {
+    const direct = validator.isPublicHolidayDate(dateStr);
+    if (direct !== undefined) return direct;
+
+    const year = Number(String(dateStr).slice(0, 4));
+    if (!Number.isFinite(year) || year <= 0) return undefined;
+
+    const holidays = validator.getPublicHolidayDatesForYear(year);
+    if (!holidays || holidays.length === 0) return undefined;
+
+    const day = String(dateStr).slice(0, 10);
+    return holidays.some((entry) => String(entry).slice(0, 10) === day);
+}
 
 /**
  * Checks if the doctor would have overlapping timeslots on the same day.
@@ -33,20 +53,36 @@ export class TimeslotOverlapRule extends ValidationRule {
             s.id !== excludeShiftId
         );
 
-        if (doctorShifts.length === 0) {
-            return null;
-        }
-
         const newTimeslot = timeslotId
             ? v.timeslots.find(t => t.id === timeslotId)
             : null;
+
+        // A weekday- or holiday-specific window may only be used on its days —
+        // e.g. when an entry keeps its timeslot while being moved to another day.
+        const violations: RuleViolation[] = [];
+        if (newTimeslot) {
+            const isHoliday = isPublicHolidayDate(v, dateStr);
+            if (!isTimeslotApplicableOnDate(newTimeslot, dateStr, { isHoliday })) {
+                const label = newTimeslot.label || position;
+                violations.push({
+                    ruleId: 'timeslot_weekday',
+                    severity: 'warning',
+                    message: `Zeitfenster "${label}" gilt nur: ${timeslotDaysLabelFor(newTimeslot)}.`,
+                    shiftIds: [],
+                });
+            }
+        }
+
+        if (doctorShifts.length === 0) {
+            return violations.length > 0 ? violations : null;
+        }
 
         const newWorkplace = v.workplaces.find(w => w.name === position);
         const newEffectiveSlot = newTimeslot ||
             (newWorkplace?.timeslots_enabled ? null : createFullDayTimeslot());
 
         if (!newEffectiveSlot) {
-            return null;
+            return violations.length > 0 ? violations : null;
         }
 
         const tolerance = newTimeslot?.overlap_tolerance_minutes ||
@@ -68,7 +104,7 @@ export class TimeslotOverlapRule extends ValidationRule {
             if (timeslotsOverlap(newEffectiveSlot, existingEffectiveSlot, tolerance)) {
                 const existingLabel = existingTimeslot?.label || existingShift.position;
                 const newLabel = newTimeslot?.label || position;
-                return [{
+                return [...violations, {
                     ruleId: this.id,
                     severity: 'blocker',
                     message: `Zeitkonflikt: "${existingLabel}" überlappt mit "${newLabel}" um ${formatTimeRange(existingEffectiveSlot)}.`,
@@ -77,6 +113,6 @@ export class TimeslotOverlapRule extends ValidationRule {
             }
         }
 
-        return null;
+        return violations.length > 0 ? violations : null;
     }
 }

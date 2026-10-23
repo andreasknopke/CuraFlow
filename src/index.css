@@ -156,3 +156,78 @@ button:focus-visible {
     @apply bg-background text-foreground;
   }
 }
+
+@layer components {
+  :root {
+    /*
+     * Distance from the top edge of the scrollport at which a pinned table
+     * header row parks. 0 for self-owned scroll regions; the app content
+     * region overrides it so page-scroll tables clear the app header.
+     */
+    --scroll-offset: 0px;
+    /* Opaque background used by pinned header/frozen cells. */
+    --table-pin-bg: hsl(var(--background));
+  }
+
+  /* Content region below the 4rem (h-16) app header. Page-scroll tables
+     inherit this so their pinned header clears the app chrome; any
+     .table-scroll-region nested inside resets it back to 0. */
+  .app-table-scroll-offset {
+    --scroll-offset: 4rem;
+  }
+
+  /* A height-bounded, scrollable region that owns its table's scrollport.
+     Gives pinned header + frozen columns + a reachable horizontal scrollbar. */
+  .table-scroll-region {
+    overflow: auto;
+    --scroll-offset: 0px;
+    /* Contain the internal z-ladder so pinned cells never paint over app chrome. */
+    isolation: isolate;
+  }
+
+  /* The region renders a synced horizontal scrollbar pinned to the bottom of
+     the visible area (see TableScrollRegion). Hide the region's own horizontal
+     scrollbar so the user sees a single, always-reachable bar. */
+  .table-scroll-region::-webkit-scrollbar:horizontal {
+    display: none;
+    height: 0;
+  }
+
+  /* Header band: every header cell pins to the top of the scrollport.
+     :where() keeps specificity at the class level so an explicit header
+     background utility (bg-slate-100, ...) still wins. */
+  .table-sticky-head :where(th) {
+    position: sticky;
+    top: var(--scroll-offset);
+    z-index: 20;
+    background-color: var(--table-pin-bg);
+  }
+
+  /* Frozen column: pins to the left edge of the scrollport. */
+  .table-pin-left {
+    position: sticky;
+    left: 0;
+    z-index: 10;
+    background-color: var(--table-pin-bg);
+  }
+
+  /* Corner cell: pinned to both the top and the left edge. */
+  .table-sticky-head th.table-pin-left {
+    z-index: 30;
+  }
+
+  @media print {
+    .table-scroll-region {
+      overflow: visible;
+      max-height: none;
+    }
+    .table-sticky-head :where(th) {
+      position: static;
+      background-color: transparent;
+    }
+    .table-pin-left {
+      position: static;
+      background-color: transparent;
+    }
+  }
+}

@@ -164,6 +164,8 @@ export async function runTenantMigrations(dbPool: Pool, cacheKey = 'default'): P
       id VARCHAR(255) PRIMARY KEY,
       workplace_id VARCHAR(255) NOT NULL,
       label VARCHAR(100) NOT NULL,
+      weekday TINYINT UNSIGNED DEFAULT NULL,
+      days VARCHAR(32) DEFAULT NULL,
       start_time TIME NOT NULL,
       end_time TIME NOT NULL,
       \`order\` INT DEFAULT 0,
@@ -175,6 +177,15 @@ export async function runTenantMigrations(dbPool: Pool, cacheKey = 'default'): P
       INDEX idx_timeslot_workplace (workplace_id)
     )
   `);
+
+  // 1b. Weekday-specific timeslots: 0 = Montag … 6 = Sonntag, NULL = all days.
+  // Existing rows keep NULL and therefore apply every day, as before.
+  await addCol('add_workplace_timeslot_weekday',
+    `ALTER TABLE WorkplaceTimeslot ADD COLUMN weekday TINYINT UNSIGNED DEFAULT NULL AFTER label`);
+
+  // 1c. Day set (multi-select): "0,1,2,3,4" / "5,6,holiday"; NULL = every day.
+  await addCol('add_workplace_timeslot_days',
+    `ALTER TABLE WorkplaceTimeslot ADD COLUMN days VARCHAR(32) DEFAULT NULL AFTER weekday`);
 
   // ── 2-3. Workplace columns ──
   await addCol('add_workplace_timeslots_enabled',

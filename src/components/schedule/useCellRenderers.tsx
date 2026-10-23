@@ -33,6 +33,8 @@ import { holdsAllQual, holdsAnyQual, isFullyQualified, hasQualifiedColleague } f
 import { parseTrainingMode } from '@/components/validation/placement/placementSettings';
 import { isNonWorkingShiftPosition } from '@/utils/shiftPositionUtils';
 import { getTisowareDescription } from '@/utils/tisowareNote';
+import { resolveScheduleTimeLabel } from '@/utils/scheduleTimeDisplay';
+import { formatTimeslotTimeRange } from './scheduleBoardHelpers';
 
 export function useCellRenderers(ctx: ScheduleBoardContextValue) {
   const {
@@ -82,9 +84,10 @@ export function useCellRenderers(ctx: ScheduleBoardContextValue) {
     getFairnessInfo,
     getShiftWishMarker,
     getDoctorQualIds,
-    showSidebarTimeAccount,
     getWpRequiredQualIds,
     getWpExcludedQualIds,
+    timeDisplayMode,
+    isPublicHoliday,
   } = ctx;
 
     const renderCrossTenantCell = (workplace: any, dateStr: any) => {
@@ -918,10 +921,18 @@ export function useCellRenderers(ctx: ScheduleBoardContextValue) {
         if (!doctor) return null;
         const compactLabel = getDoctorChipLabel(doctor);
         
-        const shiftTimeLabel = getShiftTimeRangeLabel(shift, doctor, workplace, workplaceTimeslots, workTimeModelMap, centralEmployeesById);
+        const shiftTimeLabel = getShiftTimeRangeLabel(shift, doctor, workplace, workplaceTimeslots, workTimeModelMap, centralEmployeesById, isPublicHoliday as any);
+        const shiftTimeslot = shift.timeslot_id
+            ? workplaceTimeslots.find((entry: any) => entry.id === shift.timeslot_id) ?? null
+            : null;
+        const shiftTimeslotLabel = shiftTimeslot
+            ? shiftTimeslot.label || formatTimeslotTimeRange(shiftTimeslot.start_time, shiftTimeslot.end_time)
+            : null;
+        // "Zeitkonten-Information": keine Zeit, genaue Zeit oder Zeitfenster.
+        const detailTimeLabel = resolveScheduleTimeLabel(timeDisplayMode, shiftTimeLabel, shiftTimeslotLabel);
         // Im Benutzermodus (ReadOnly) nur die Zeiten des eigenen Mitarbeiters anzeigen
         const isOwnShift = user?.doctor_id && doctor.id === user?.doctor_id;
-        const effectiveTimeLabel = isReadOnly && !isOwnShift ? null : shiftTimeLabel;
+        const effectiveTimeLabel = isReadOnly && !isOwnShift ? null : detailTimeLabel;
         const lateRotationTooltip = lateRotationIndicatorByDoctorDay.get(`${doctor.id}__${dateStr}`) || null;
         // Tisoware absence description for the hover tooltip: only relevant on
         // non-working (absence) rows, e.g. "[TISO:530] Krank ohne AU-Bescheinigung".
@@ -1015,7 +1026,7 @@ export function useCellRenderers(ctx: ScheduleBoardContextValue) {
                     timeLabelOverride={effectiveTimeLabel}
                     onTimeLabelClick={!shift.isPreview && !isReadOnly && (effectiveTimeLabel || (workplace)?.timeslots_enabled) ? () => { handleShiftTimeslotEdit(shift, doctor, workplace); } : null}
                     onDoubleClick={!shift.isPreview && !isReadOnly && (workplace)?.timeslots_enabled ? () => { handleShiftTimeslotEdit(shift, doctor, workplace); } : null}
-                    hideTimeLabel={isReadOnly && !isOwnShift || !showSidebarTimeAccount}
+                    hideTimeLabel={Boolean(isReadOnly && !isOwnShift) || timeDisplayMode === 'none'}
                     showLateStartIndicator={Boolean(lateRotationTooltip)}
                     lateStartTooltip={lateRotationTooltip}
                     tisowareDescription={tisowareDescription}
@@ -1029,7 +1040,7 @@ export function useCellRenderers(ctx: ScheduleBoardContextValue) {
             {items}
         </div>
     );
-    }, [currentWeekShiftLookup, doctorById, springerDoctorById, draggingShiftId, isCtrlPressed, shiftBoxSize, effectiveGridFontSize, isReadOnly, user, highlightMyName, selectedDoctorId, nameMode, showSidebarTimeAccount, colorSettings, isLoadingColors, getRoleColor, workplaceByName, workplaceTimeslots, getDoctorQualIds, getWpRequiredQualIds, getWpExcludedQualIds, getFairnessInfo, getShiftWishMarker, isEmbeddedSchedule, isSplitViewEnabled, isMonthView, getDoctorChipLabel, lateRotationIndicatorByDoctorDay, currentWeekShifts, systemSettings, updateShiftMutation, workTimeModelMap]);
+    }, [currentWeekShiftLookup, doctorById, springerDoctorById, draggingShiftId, isCtrlPressed, shiftBoxSize, effectiveGridFontSize, isReadOnly, user, highlightMyName, selectedDoctorId, nameMode, timeDisplayMode, colorSettings, isLoadingColors, getRoleColor, workplaceByName, workplaceTimeslots, getDoctorQualIds, getWpRequiredQualIds, getWpExcludedQualIds, getFairnessInfo, getShiftWishMarker, isEmbeddedSchedule, isSplitViewEnabled, isMonthView, getDoctorChipLabel, lateRotationIndicatorByDoctorDay, currentWeekShifts, systemSettings, updateShiftMutation, workTimeModelMap, isPublicHoliday]);
 
   // Render clone for shift drags from cells - matches sidebar behavior
   const renderShiftClone = useMemo(() => (provided: DraggableProvided, snapshot: DraggableStateSnapshot, rubric: DraggableRubric): ReactNode => {
