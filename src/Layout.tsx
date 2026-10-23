@@ -40,6 +40,7 @@ import { useAbsenceAssignmentConflicts } from '@/hooks/useAbsenceAssignmentConfl
 import { generateThemeCss } from '@/components/themeConfig';
 import ThemeSelector from '@/components/ThemeSelector';
 import { useSectionConfig } from '@/components/settings/SectionConfigDialog';
+import { getActiveDbToken } from '@/components/dbTokenStorage';
 import TicketDialog from '@/components/TicketDialog';
 
 // ─── LayoutContent ───────────────────────────────────────────────────────────
@@ -74,6 +75,17 @@ function LayoutContent({ children }: { children: React.ReactNode }) {
     rotationsCaption === 'Rotationen' ? 'Rotationsplaner' : rotationsCaption;
 
   const { user } = useAuth();
+
+  /**
+   * Tenant-scoped requests need an active `x-db-token`.
+   *
+   * After login the auth state flips to "authenticated" before the tenant list
+   * is fetched and before the user picks a tenant, so the hooks below would
+   * otherwise query tenant tables on the master DB. The server rejects that
+   * (403 on /api/db, and the absence scan would even hit tables the master DB
+   * does not have), which surfaced as red error toasts during login.
+   */
+  const hasActiveTenantToken = Boolean(getActiveDbToken());
 
   // ── Init IndexedDB token storage ─────────────────────────────────────────
 
@@ -123,7 +135,7 @@ function LayoutContent({ children }: { children: React.ReactNode }) {
   // dot and the PWA badge agree with the feed. Admins keep the simpler
   // "pending wishes" signal, because they act on approvals rather than receive.
 
-  const newsFeed = useNewsFeed((user?.doctor_id as string | undefined) ?? null, Boolean(isAuthenticated && isReadOnly));
+  const newsFeed = useNewsFeed((user?.doctor_id as string | undefined) ?? null, Boolean(isAuthenticated && isReadOnly && hasActiveTenantToken));
 
   const { data: adminPendingCount = 0 } = useQuery({
     queryKey: ['dashboardAlert', isAuthenticated, isReadOnly],
@@ -132,7 +144,7 @@ function LayoutContent({ children }: { children: React.ReactNode }) {
       const pending = await db.WishRequest.filter({ status: 'pending' });
       return Array.isArray(pending) ? pending.length : 0;
     },
-    enabled: isAuthenticated && !isReadOnly,
+    enabled: isAuthenticated && !isReadOnly && hasActiveTenantToken,
     refetchInterval: 30000,
   });
 
@@ -148,7 +160,8 @@ function LayoutContent({ children }: { children: React.ReactNode }) {
   // change is pending.
 
   const conflictsEnabled =
-    isAuthenticated && !isReadOnly && !needsTenantSelection && !mustChangePassword;
+    isAuthenticated && !isReadOnly && !needsTenantSelection && !mustChangePassword
+    && hasActiveTenantToken;
   const absenceConflicts = useAbsenceAssignmentConflicts(conflictsEnabled);
   const showConflictDialog =
     conflictsEnabled && !dismissedConflicts && absenceConflicts.current !== null;
