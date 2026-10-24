@@ -110,6 +110,8 @@ Strong success criteria let you loop independently. Weak criteria ("make it work
 - Use **`React.FC` is optional** — prefer explicit return types or inferred return types. Always type props via an interface or inline object type.
 - Event handlers must use React's synthetic event types: `React.FormEvent`, `React.ChangeEvent<HTMLInputElement>`, `React.MouseEvent<HTMLButtonElement>`, etc.
 - Use `useQuery<T>`, `useMutation<TVariables, TError, TData>` generics on TanStack Query hooks for inferred data types.
+- Cut taglines, helper text and secondary labels. If a screen needs them to make sense, fix the layout.
+- Make the best decision that will elevate all three: the user experience (UX), developer experience (DX), and agent experience (AX) always, without breaking anything.
 
 ### TypeScript / Backend
 
