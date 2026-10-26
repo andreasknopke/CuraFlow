@@ -1,7 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { format, startOfWeek } from 'date-fns';
+import { format, startOfWeek, addDays } from 'date-fns';
 
 import { renderWithProviders } from '@/test-utils/renderWithProviders';
 
@@ -20,6 +20,23 @@ const workplaces = [
     short_name: 'RFr',
     category: 'Dienste',
     order: 1,
+    allows_multiple: false,
+    timeslots_enabled: false,
+    default_overlap_tolerance_minutes: 15,
+    work_time_percentage: 100,
+    affects_availability: true,
+    min_staff: 1,
+    optimal_staff: 1,
+    consecutive_days_mode: 'allowed',
+    is_active: true,
+    auto_off: false,
+  },
+  {
+    id: 'w2',
+    name: 'Spätdienst',
+    short_name: 'SP',
+    category: 'Dienste',
+    order: 2,
     allows_multiple: false,
     timeslots_enabled: false,
     default_overlap_tolerance_minutes: 15,
@@ -139,21 +156,64 @@ describe('StaffPlanPage', () => {
     expect(container.querySelectorAll('thead th[scope="col"]')).toHaveLength(expectedDays + 1);
   });
 
-  it('assigns a service to an employee from the cell picker', async () => {
+  it('assigns a service to an employee from the add button of an empty cell', async () => {
     const user = userEvent.setup();
     await renderPage();
 
     await user.click(screen.getByTestId('staff-plan-granularity-day'));
+    await user.click(screen.getByTestId('staff-plan-nav-next'));
 
-    const cell = await screen.findByTestId(`staff-plan-cell-d2-${today}`);
+    const tomorrow = format(addDays(new Date(), 1), 'yyyy-MM-dd');
+    const cell = await screen.findByTestId(`staff-plan-cell-d2-${tomorrow}`);
     await user.click(within(cell).getByRole('button', { name: /dienst eintragen/i }));
     await user.type(screen.getByPlaceholderText('Dienst oder Abwesenheit suchen...'), 'Röntgen');
     await user.click(screen.getByRole('option', { name: /röntgen früh/i }));
 
     expect(assignShift).toHaveBeenCalledWith({
-      date: today,
+      date: tomorrow,
       position: 'Röntgen Früh',
       doctorId: 'd2',
+    });
+  });
+
+  it('hides the add button once the cell holds an entry', async () => {
+    await renderPage();
+
+    const cell = await screen.findByTestId(`staff-plan-cell-d1-${today}`);
+
+    expect(within(cell).queryByRole('button', { name: /dienst eintragen/i })).not.toBeInTheDocument();
+    expect(screen.queryByTestId(`staff-plan-add-d1-${today}`)).not.toBeInTheDocument();
+  });
+
+  it('changes the position of an existing entry from its chip', async () => {
+    const user = userEvent.setup();
+    await renderPage();
+
+    const cell = await screen.findByTestId(`staff-plan-cell-d1-${today}`);
+    await user.click(within(cell).getByRole('button', { name: 'RFr' }));
+    await user.click(screen.getByRole('option', { name: /spätdienst/i }));
+
+    expect(assignShift).toHaveBeenCalledWith({
+      date: today,
+      position: 'Spätdienst',
+      doctorId: 'd1',
+      replaceShiftId: 's1',
+    });
+  });
+
+  it('adds another position to a cell that already has an entry', async () => {
+    const user = userEvent.setup();
+    await renderPage();
+
+    const cell = await screen.findByTestId(`staff-plan-cell-d1-${today}`);
+    await user.click(within(cell).getByRole('button', { name: 'RFr' }));
+    await user.click(screen.getByRole('button', { name: 'Ergänzen' }));
+    await user.click(screen.getByRole('option', { name: /spätdienst/i }));
+
+    expect(assignShift).toHaveBeenCalledWith({
+      date: today,
+      position: 'Spätdienst',
+      doctorId: 'd1',
     });
   });
 
@@ -162,7 +222,8 @@ describe('StaffPlanPage', () => {
     await renderPage();
 
     const cell = await screen.findByTestId(`staff-plan-cell-d1-${today}`);
-    await user.click(within(cell).getByRole('button', { name: /entfernen/i }));
+    await user.click(within(cell).getByRole('button', { name: 'RFr' }));
+    await user.click(screen.getByRole('button', { name: 'Entfernen' }));
 
     expect(removeShift).toHaveBeenCalledWith('s1');
   });

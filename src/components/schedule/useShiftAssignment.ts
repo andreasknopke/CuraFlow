@@ -30,7 +30,10 @@ import { isWishOnDate } from '@/utils/wishRange';
 import { planAutoFreiPlacement } from '@/utils/autoFrei';
 import { decideTimeslotPrompt } from '@/utils/serviceStaffingTimeslot';
 import { selectTimeslotsForDate } from '@/utils/timeslotDays';
-import { applyTimeslotSelectionToCreateData } from './scheduleBoardHelpers';
+import {
+  applyTimeslotSelectionToCreateData,
+  applyTimeslotSelectionToUpdateData,
+} from './scheduleBoardHelpers';
 import { buildPoolTimeslotOptions, type PoolTimeslotOption } from './poolTimeslotOptions';
 
 /** Sentinel used by the pickers to express "remove the assignment". */
@@ -47,6 +50,12 @@ export interface AssignShiftInput {
   position: string;
   /** Employee to place. */
   doctorId: string;
+  /**
+   * Existing entry this placement replaces, e.g. the Mitarbeiterplan
+   * "Ändern" action. The row is updated instead of a second one created, and
+   * the entry itself is excluded from the validation checks.
+   */
+  replaceShiftId?: string;
 }
 
 export interface TimeslotDialogState {
@@ -355,16 +364,29 @@ export function useShiftAssignment({
 
   /** Writes the placement after every check has passed. */
   const executeAssignment = useCallback(
-    ({ date, position, doctorId }: AssignShiftInput, timeslotSelection: unknown) => {
+    ({ date, position, doctorId, replaceShiftId }: AssignShiftInput, timeslotSelection: unknown) => {
+      const onSuccess = () => { applyAutoFrei(doctorId, date, position); };
+
+      if (replaceShiftId) {
+        updateShiftMutation.mutate(
+          {
+            id: replaceShiftId,
+            data: applyTimeslotSelectionToUpdateData({ position, doctor_id: doctorId }, timeslotSelection),
+          },
+          { onSuccess },
+        );
+        return;
+      }
+
       createShiftMutation.mutate(
         applyTimeslotSelectionToCreateData(
           { date, position, doctor_id: doctorId },
           timeslotSelection,
         ),
-        { onSuccess: () => { applyAutoFrei(doctorId, date, position); } },
+        { onSuccess },
       );
     },
-    [applyAutoFrei, createShiftMutation],
+    [applyAutoFrei, createShiftMutation, updateShiftMutation],
   );
 
   const assignShift = useCallback(
@@ -374,9 +396,10 @@ export function useShiftAssignment({
         return;
       }
 
-      const { date, position, doctorId } = input;
+      const { date, position, doctorId, replaceShiftId } = input;
       const alreadyAssigned = shifts.some(
-        (shift) => shift.date === date && shift.position === position && shift.doctor_id === doctorId,
+        (shift) => shift.id !== replaceShiftId
+          && shift.date === date && shift.position === position && shift.doctor_id === doctorId,
       );
       if (alreadyAssigned) {
         toast.info('Diese Person ist an diesem Tag bereits für diesen Dienst eingeteilt.');
@@ -386,7 +409,7 @@ export function useShiftAssignment({
       const runValidation = async (timeslotSelection: unknown) => {
         const timeslotId = selectionTimeslotId(timeslotSelection);
 
-        const verdict = validate(doctorId, date, position, { timeslotId });
+        const verdict = validate(doctorId, date, position, { timeslotId, excludeShiftId: replaceShiftId });
 
         if (verdict.blockers.length > 0) {
           const decision = resolvePlacement(verdict, {
@@ -455,7 +478,9 @@ export function useShiftAssignment({
       };
 
       const available = timeslotsFor(position, date);
-      const decision = decideTimeslotPrompt(true, available);
+      // A replaced entry keeps its place on the day, so the Zeitfenster prompt
+      // only applies when a new row is created.
+      const decision = decideTimeslotPrompt(!replaceShiftId, available);
 
       if (decision.kind === 'none') {
         void runValidation(null);

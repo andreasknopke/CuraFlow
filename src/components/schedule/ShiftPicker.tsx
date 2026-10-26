@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useState, type ReactNode } from 'react';
 import { Plus } from 'lucide-react';
 
 import { Button } from '@/components/ui/button';
@@ -29,9 +29,24 @@ export interface ShiftPickerGroup {
   options: ShiftPickerOption[];
 }
 
+/** Actions offered when the trigger is an existing entry instead of a `+`. */
+export interface ShiftPickerEntryActions {
+  /** Chosen position replaces this entry. */
+  onReplace: (position: string) => void;
+  /** Chosen position is added next to this entry. */
+  onAdd: (position: string) => void;
+  /** Removes this entry. */
+  onRemove: () => void;
+}
+
 interface ShiftPickerProps {
   groups: ShiftPickerGroup[];
-  onSelect: (position: string) => void;
+  /** Picks a position for an empty cell. Ignored when `entry` is set. */
+  onSelect?: (position: string) => void;
+  /** Turns the popover into change/add/remove for one existing entry. */
+  entry?: ShiftPickerEntryActions;
+  /** Element that opens the popover — defaults to the compact `+` button. */
+  trigger?: ReactNode;
   disabled?: boolean;
   title?: string;
   searchPlaceholder?: string;
@@ -41,15 +56,19 @@ interface ShiftPickerProps {
 }
 
 /**
- * Compact "+" trigger that opens a searchable list of positions for one cell.
+ * Searchable list of positions for one Mitarbeiterplan cell.
  *
  * The Mitarbeiterplan packs one column per day, so a full-width select would
- * not fit. The picker only *adds* — removing happens on the chip itself, which
- * keeps the cell at one row height.
+ * not fit. An empty cell gets the compact `+` trigger; a cell that already
+ * holds entries has no room for it, so the chip itself opens the popover and
+ * offers "Ändern" (replace) or "Ergänzen" (add a second position), plus
+ * "Entfernen".
  */
 export default function ShiftPicker({
   groups,
   onSelect,
+  entry,
+  trigger,
   disabled = false,
   title = 'Dienst eintragen',
   searchPlaceholder = 'Dienst oder Abwesenheit suchen...',
@@ -58,33 +77,82 @@ export default function ShiftPicker({
   testId,
 }: ShiftPickerProps) {
   const [open, setOpen] = useState(false);
+  const [mode, setMode] = useState<'change' | 'add'>('change');
+
+  const handleOpenChange = (next: boolean) => {
+    setOpen(next);
+    // Editing starts on "ändern" — that is the common case.
+    if (next) setMode('change');
+  };
 
   const handleSelect = (value: string) => {
     setOpen(false);
-    onSelect(value);
+    if (!entry) {
+      onSelect?.(value);
+      return;
+    }
+    if (mode === 'add') entry.onAdd(value);
+    else entry.onReplace(value);
   };
 
   return (
-    <Popover open={open} onOpenChange={setOpen}>
+    <Popover open={open} onOpenChange={handleOpenChange}>
       <PopoverTrigger asChild>
-        <Button
-          type="button"
-          variant="ghost"
-          size="icon"
-          disabled={disabled}
-          title={title}
-          aria-label={title}
-          data-testid={testId}
-          className={cn(
-            'h-6 w-6 shrink-0 rounded border border-dashed border-slate-300 text-slate-400',
-            'hover:border-indigo-400 hover:text-indigo-600 disabled:opacity-40',
-            triggerClassName,
-          )}
-        >
-          <Plus className="h-3.5 w-3.5" />
-        </Button>
+        {trigger ?? (
+          <Button
+            type="button"
+            variant="ghost"
+            size="icon"
+            disabled={disabled}
+            title={title}
+            aria-label={title}
+            data-testid={testId}
+            className={cn(
+              'h-6 w-6 shrink-0 rounded border border-dashed border-slate-300 text-slate-400',
+              'hover:border-indigo-400 hover:text-indigo-600 disabled:opacity-40',
+              triggerClassName,
+            )}
+          >
+            <Plus className="h-3.5 w-3.5" />
+          </Button>
+        )}
       </PopoverTrigger>
-      <PopoverContent align="start" className="w-[300px] p-0">
+      <PopoverContent align="start" className="w-[300px] p-0" data-testid={testId ? `${testId}-popover` : undefined}>
+        {entry && (
+          <div className="flex items-center gap-1 border-b border-slate-200 p-1">
+            <div className="flex items-center gap-0.5" role="group" aria-label="Eintrag bearbeiten">
+              <Button
+                type="button"
+                size="sm"
+                variant={mode === 'change' ? 'secondary' : 'ghost'}
+                aria-pressed={mode === 'change'}
+                onClick={() => { setMode('change'); }}
+                className="h-6 px-1.5 text-[11px]"
+              >
+                Ändern
+              </Button>
+              <Button
+                type="button"
+                size="sm"
+                variant={mode === 'add' ? 'secondary' : 'ghost'}
+                aria-pressed={mode === 'add'}
+                onClick={() => { setMode('add'); }}
+                className="h-6 px-1.5 text-[11px]"
+              >
+                Ergänzen
+              </Button>
+            </div>
+            <Button
+              type="button"
+              size="sm"
+              variant="ghost"
+              onClick={() => { setOpen(false); entry.onRemove(); }}
+              className="ml-auto h-6 px-1.5 text-[11px] text-red-600 hover:text-red-700"
+            >
+              Entfernen
+            </Button>
+          </div>
+        )}
         <Command>
           <CommandInput placeholder={searchPlaceholder} />
           <CommandList>

@@ -87,32 +87,22 @@ const shiftTooltip = (shift: ShiftEntry, timeslotById: Map<string, WorkplaceTime
   return timeslot ? `${shift.position} · ${timeslot.label}` : shift.position;
 };
 
+/** Shared chip look for read-only chips and for the clickable entry trigger. */
+const entryChipClassName = (colorClassName: string, compact: boolean): string =>
+  `inline-flex max-w-full items-center gap-0.5 rounded border leading-none ${colorClassName} ${compact ? 'px-1 py-0.5 text-[10px]' : 'px-1.5 py-0.5 text-xs'}`;
+
 interface EntryChipProps {
   label: string;
   title: string;
-  className: string;
+  colorClassName: string;
   compact: boolean;
-  onRemove?: () => void;
 }
 
-function EntryChip({ label, title, className, compact, onRemove }: EntryChipProps) {
+/** Day entry for viewers without write permission — not clickable. */
+function EntryChip({ label, title, colorClassName, compact }: EntryChipProps) {
   return (
-    <span
-      title={title}
-      className={`inline-flex max-w-full items-center gap-0.5 rounded border leading-none ${className} ${compact ? 'px-1 py-0.5 text-[10px]' : 'px-1.5 py-0.5 text-xs'}`}
-    >
+    <span title={title} className={entryChipClassName(colorClassName, compact)}>
       <span className="truncate font-medium">{label}</span>
-      {onRemove && (
-        <button
-          type="button"
-          onClick={onRemove}
-          title="Entfernen"
-          aria-label={`${title} entfernen`}
-          className="shrink-0 opacity-50 hover:opacity-100"
-        >
-          ×
-        </button>
-      )}
     </span>
   );
 }
@@ -481,6 +471,17 @@ export default function StaffPlanPage() {
                         position,
                         doctorId: doctor.id,
                       }); }}
+                      onReplace={(entry, position) => {
+                        // Re-picking the current position must not write: the
+                        // update would drop the entry's Zeitfenster.
+                        if (position === entry.position) return;
+                        assignShift({
+                          date: entry.date,
+                          position,
+                          doctorId: doctor.id,
+                          replaceShiftId: entry.id,
+                        });
+                      }}
                       onRemove={removeShift}
                     />
                   </td>
@@ -536,10 +537,12 @@ interface EmployeeDayCellProps {
   timeslotById: Map<string, WorkplaceTimeslot>;
   pickerGroups: ShiftPickerGroup[];
   onAssign: (position: string) => void;
+  /** Replaces one existing entry with another position. */
+  onReplace: (entry: ShiftEntry, position: string) => void;
   onRemove: (shiftId: string) => void;
 }
 
-/** One employee × one day: the entries of that day plus the picker to add one. */
+/** One employee × one day: the entries of that day plus the way to add one. */
 function EmployeeDayCell({
   doctor,
   dateStr,
@@ -551,6 +554,7 @@ function EmployeeDayCell({
   timeslotById,
   pickerGroups,
   onAssign,
+  onReplace,
   onRemove,
 }: EmployeeDayCellProps) {
   return (
@@ -558,21 +562,49 @@ function EmployeeDayCell({
       {entries.map((entry) => {
         const absence = isAbsencePosition(entry.position);
         const title = absence ? entry.position : shiftTooltip(entry, timeslotById);
-        const className = absence
+        const colorClassName = absence
           ? (ABSENCE_STYLES[entry.position] ?? 'bg-slate-100 border-slate-200 text-slate-700')
           : 'border-indigo-200 bg-indigo-50 text-indigo-900';
+        const label = !absence && useFullName ? entry.position : abbreviationFor(entry.position);
+
+        if (!canEdit) {
+          return (
+            <EntryChip
+              key={entry.id}
+              label={label}
+              title={title}
+              colorClassName={colorClassName}
+              compact={compact}
+            />
+          );
+        }
+
+        // Once a cell holds entries there is no room for a separate "+":
+        // the chip itself opens the change/add/remove popover.
         return (
-          <EntryChip
+          <ShiftPicker
             key={entry.id}
-            label={!absence && useFullName ? entry.position : abbreviationFor(entry.position)}
-            title={title}
-            className={className}
-            compact={compact}
-            onRemove={canEdit ? () => { onRemove(entry.id); } : undefined}
+            groups={pickerGroups}
+            testId={`staff-plan-entry-${doctor.id}-${dateStr}-${entry.id}`}
+            trigger={(
+              <button
+                type="button"
+                title={title}
+                data-testid={`staff-plan-entry-${doctor.id}-${dateStr}-${entry.id}`}
+                className={`${entryChipClassName(colorClassName, compact)} hover:border-indigo-400 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-400`}
+              >
+                <span className="truncate font-medium">{label}</span>
+              </button>
+            )}
+            entry={{
+              onReplace: (position) => { onReplace(entry, position); },
+              onAdd: onAssign,
+              onRemove: () => { onRemove(entry.id); },
+            }}
           />
         );
       })}
-      {canEdit && (
+      {canEdit && entries.length === 0 && (
         <ShiftPicker
           groups={pickerGroups}
           onSelect={onAssign}
