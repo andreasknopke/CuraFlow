@@ -46,6 +46,12 @@ import OverrideConfirmDialog from '@/components/validation/OverrideConfirmDialog
 import ShiftPicker, { type ShiftPickerGroup } from '@/components/schedule/ShiftPicker';
 import TimeslotSelectionDialog from '@/components/schedule/TimeslotSelectionDialog';
 import { useShiftAssignment } from '@/components/schedule/useShiftAssignment';
+import { splitServiceOptionsForEmployee } from '@/components/schedule/staffPlanServiceOptions';
+import {
+  useAllDoctorQualifications,
+  useAllWorkplaceQualifications,
+  useQualifications,
+} from '@/hooks/useQualifications';
 import { readDoctorSortMode, sortDoctorsForDisplay } from '@/utils/doctorSorting';
 import {
   ABSENCE_ABBREVIATIONS,
@@ -173,6 +179,12 @@ export default function StaffPlanPage() {
     refetchOnWindowFocus: false,
   });
 
+  // Qualification data decides whether a service belongs at the top of the
+  // picker or in the "conflict" group at the bottom.
+  const { getQualificationIds: getDoctorQualIds, isLoading: doctorQualsLoading } = useAllDoctorQualifications();
+  const { byWorkplace: workplaceQualsByWorkplace, isLoading: workplaceQualsLoading } = useAllWorkplaceQualifications();
+  const { qualificationMap, isLoading: qualificationsLoading } = useQualifications();
+
   const shiftsQueryKey = useMemo(
     () => ['shifts', fetchRange.start, fetchRange.end] as const,
     [fetchRange],
@@ -251,16 +263,7 @@ export default function StaffPlanPage() {
     [workplaces],
   );
 
-  const pickerGroups = useMemo<ShiftPickerGroup[]>(() => [
-    {
-      label: 'Dienste',
-      options: serviceWorkplaces.map((workplace) => ({
-        value: workplace.name,
-        label: abbreviationFor(workplace.name),
-        description: workplace.name,
-        keywords: workplace.short_name ?? undefined,
-      })),
-    },
+  const absenceGroups = useMemo<ShiftPickerGroup[]>(() => [
     {
       label: 'Abwesenheiten',
       options: Object.entries(ABSENCE_ABBREVIATIONS).map(([position, code]) => ({
@@ -270,7 +273,7 @@ export default function StaffPlanPage() {
         itemClassName: ABSENCE_STYLES[position],
       })),
     },
-  ], [abbreviationFor, serviceWorkplaces]);
+  ], []);
 
   const doctorIdsWithShifts = useMemo(() => {
     const ids = new Set<string>();
@@ -288,6 +291,46 @@ export default function StaffPlanPage() {
     );
     return sortDoctorsForDisplay(relevant, doctorSortMode);
   }, [doctorIdsWithShifts, doctorSortMode, doctors]);
+
+  const qualificationsReady = !doctorQualsLoading && !workplaceQualsLoading && !qualificationsLoading;
+
+  /**
+   * One picker option list per employee: allowed services first, absences, then
+   * the services with a qualification conflict at the bottom. Built once per
+   * render for all rows instead of per cell.
+   */
+  const pickerGroupsByDoctor = useMemo(() => {
+    const qualificationName = (id: string): string =>
+      qualificationMap[id]?.name ?? 'Unbekannte Qualifikation';
+
+    const map = new Map<string, ShiftPickerGroup[]>();
+    for (const doctor of rows) {
+      const { allowed, conflicted } = splitServiceOptionsForEmployee({
+        workplaces: serviceWorkplaces,
+        doctorQualIds: getDoctorQualIds(doctor.id),
+        qualsForWorkplace: (workplaceId) => workplaceQualsByWorkplace[workplaceId] ?? [],
+        qualificationName,
+        labelFor: abbreviationFor,
+        qualificationsReady,
+      });
+
+      map.set(doctor.id, [
+        { label: 'Dienste', options: allowed },
+        ...absenceGroups,
+        ...(conflicted.length > 0 ? [{ label: 'Konflikt möglich', options: conflicted }] : []),
+      ]);
+    }
+    return map;
+  }, [
+    abbreviationFor,
+    absenceGroups,
+    getDoctorQualIds,
+    qualificationMap,
+    qualificationsReady,
+    rows,
+    serviceWorkplaces,
+    workplaceQualsByWorkplace,
+  ]);
 
   const legend = useMemo(
     () => serviceWorkplaces.map((workplace) => ({
@@ -465,7 +508,7 @@ export default function StaffPlanPage() {
                       canEdit={canEdit}
                       abbreviationFor={abbreviationFor}
                       timeslotById={timeslotById}
-                      pickerGroups={pickerGroups}
+                      pickerGroups={pickerGroupsByDoctor.get(doctor.id) ?? absenceGroups}
                       onAssign={(position) => { assignShift({
                         date: format(day, 'yyyy-MM-dd'),
                         position,

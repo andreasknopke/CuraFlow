@@ -57,6 +57,33 @@ Die Auswahlliste bietet alle Dienste (Kategorie „Dienste“ sowie
 Abwesenheitsarten an. Sie sucht sowohl nach Kürzel als auch nach
 vollständigem Namen.
 
+## Qualifikation in der Auswahlliste
+
+Die Dienste werden pro Mitarbeiter sortiert, damit nicht durchführbare
+Dienste nicht an erster Stelle stehen:
+
+| Gruppe | Inhalt |
+|--------|--------|
+| **Dienste** | Dienste ohne Qualifikations-Blocker |
+| **Abwesenheiten** | Urlaub, Krank, Frei, … |
+| **Konflikt möglich** | Dienste, die die Validierung blockieren würde — rot hinterlegt, mit Grund (z. B. „Fehlende Pflicht-Qualifikation: Strahlenschutz“ oder „Ausgeschlossen: Nicht-Arzt“) |
+
+Die Einordnung kommt aus `splitServiceOptionsForEmployee`
+(`src/components/schedule/staffPlanServiceOptions.ts`) und nutzt dieselben
+Prädikate wie die Validierung (`classifyWorkplaceQuals`,
+`hasExcludedQual`, `missingMandatoryQuals`). Geprüft werden nur Blocker:
+Ausschlusskriterien und fehlende Pflicht-Qualifikationen. Optionale
+(„wünschenswerte“) Qualifikationen und „sollte nicht“-Qualifikationen halten
+einen Dienst nicht aus der Hauptliste — sie erscheinen weiterhin als Warnung
+beim Speichern.
+
+Die Gruppe ist ein Hinweis, keine Sperre: Ein Klick auf einen Konflikt-Eintrag
+läuft durch die normale Pipeline. Das ist nötig, weil die Anlern-Regel
+(`qualification_training_mode`) eine Einteilung ohne Pflicht-Qualifikation
+erlaubt, wenn eine qualifizierte Kollegin am selben Tag eingeteilt ist —
+diese Tagesbedingung prüft die Liste bewusst nicht. Solange die
+Qualifikationsdaten laden, landet alles in „Dienste“.
+
 ## Kürzel
 
 Die Kürzel kommen aus `Workplace.short_name` (Adminbereich → Dienste →

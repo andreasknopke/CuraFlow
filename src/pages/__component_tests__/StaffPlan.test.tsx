@@ -73,6 +73,28 @@ vi.mock('@/components/useHolidays', () => ({
   useHolidays: () => ({ isPublicHoliday: () => false }),
 }));
 
+// "Röntgen Früh" and "Spätdienst" both require the "Strahlenschutz"
+// qualification; only d1 holds it.
+const workplaceQualificationsByWorkplace = {
+  w1: [{ id: 'wq1', workplace_id: 'w1', qualification_id: 'q-rad', is_mandatory: true, is_excluded: false }],
+  w2: [{ id: 'wq2', workplace_id: 'w2', qualification_id: 'q-rad', is_mandatory: true, is_excluded: false }],
+};
+
+vi.mock('@/hooks/useQualifications', () => ({
+  useAllDoctorQualifications: () => ({
+    getQualificationIds: (doctorId: string) => (doctorId === 'd1' ? ['q-rad'] : []),
+    isLoading: false,
+  }),
+  useAllWorkplaceQualifications: () => ({
+    byWorkplace: workplaceQualificationsByWorkplace,
+    isLoading: false,
+  }),
+  useQualifications: () => ({
+    qualificationMap: { 'q-rad': { id: 'q-rad', name: 'Strahlenschutz' } },
+    isLoading: false,
+  }),
+}));
+
 vi.mock('@/components/schedule/useShiftAssignment', () => ({
   useShiftAssignment: () => ({
     assignShift,
@@ -226,5 +248,40 @@ describe('StaffPlanPage', () => {
     await user.click(screen.getByRole('button', { name: 'Entfernen' }));
 
     expect(removeShift).toHaveBeenCalledWith('s1');
+  });
+
+  it('lists services the employee may not perform in a separate group at the bottom', async () => {
+    const user = userEvent.setup();
+    await renderPage();
+
+    await user.click(screen.getByTestId('staff-plan-granularity-day'));
+    await user.click(screen.getByTestId('staff-plan-nav-next'));
+
+    const tomorrow = format(addDays(new Date(), 1), 'yyyy-MM-dd');
+    const cell = await screen.findByTestId(`staff-plan-cell-d2-${tomorrow}`);
+    await user.click(within(cell).getByRole('button', { name: /dienst eintragen/i }));
+
+    expect(screen.getByText('Dienste')).toBeInTheDocument();
+    expect(screen.getByText('Konflikt möglich')).toBeInTheDocument();
+    expect(
+      screen.getAllByText('Fehlende Pflicht-Qualifikation: Strahlenschutz'),
+    ).toHaveLength(2);
+
+    // Warnings belong below the usable options, not above them.
+    const groupOrder = screen
+      .getAllByText(/^(Dienste|Abwesenheiten|Konflikt möglich)$/)
+      .map((heading) => heading.textContent);
+    expect(groupOrder).toEqual(['Dienste', 'Abwesenheiten', 'Konflikt möglich']);
+  });
+
+  it('omits the conflict group for a qualified employee', async () => {
+    const user = userEvent.setup();
+    await renderPage();
+
+    const cell = await screen.findByTestId(`staff-plan-cell-d1-${today}`);
+    await user.click(within(cell).getByRole('button', { name: 'RFr' }));
+
+    expect(screen.getByText('Dienste')).toBeInTheDocument();
+    expect(screen.queryByText('Konflikt möglich')).not.toBeInTheDocument();
   });
 });

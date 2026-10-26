@@ -22,6 +22,8 @@ export interface ShiftPickerOption {
   keywords?: string;
   /** Extra classes for the item row, e.g. the absence colour. */
   itemClassName?: string;
+  /** Warning line under the label, e.g. the missing qualification. */
+  note?: string;
 }
 
 export interface ShiftPickerGroup {
@@ -170,6 +172,9 @@ export default function ShiftPicker({
                       <span className="truncate">{option.label}</span>
                       {option.description && (
                         <span className="truncate text-xs text-slate-500">{option.description}</span>
+                      )}
+                      {option.note && (
+                        <span className="truncate text-xs text-red-600">{option.note}</span>
                       )}
                     </span>
                   </CommandItem>
