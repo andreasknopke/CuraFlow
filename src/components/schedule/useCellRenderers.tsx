@@ -11,7 +11,6 @@ import { Plus, Link2 } from 'lucide-react';
 import { api } from '@/api/client';
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
 import { Badge } from '@/components/ui/badge';
-import { Button } from '@/components/ui/button';
 import DraggableShift from './DraggableShift';
 import DroppableCell from './DroppableCell';
 import { LateAvailabilityBadge } from './scheduleBoardHelpers';
@@ -130,84 +129,72 @@ export function useCellRenderers(ctx: ScheduleBoardContextValue) {
         );
     };
 
-    // Renders a small Link2 icon button in the row header that opens a popover
-    // showing the partner workplace staffing for the selected day (read-only).
-    // Only shown in day view when workplace links exist.
-    const renderLinkedWorkplaceButton = (rowName: any, dateStr: any) => {
+    // Returns the linked-workplace partners that should be shown for a row:
+    // only partners from OTHER tenants — own tenant's workplaces are already
+    // visible as separate rows in the schedule.
+    const getLinkedWorkplacePartners = (rowName: any): any[] => {
         const rawPartners = linkedWorkplacesByName[rowName] || linkedWorkplacesByName[rowName.trim()];
-        if (!rawPartners || rawPartners.length === 0) return null;
-        // Show only partners from OTHER tenants — own tenant's workplaces are
-        // already visible as separate rows in the schedule.
+        if (!rawPartners || rawPartners.length === 0) return [];
         const partners = activeLinkTenantId
             ? rawPartners.filter((p: any) => String(p.tenant_id) !== String(activeLinkTenantId))
             : rawPartners;
+        return partners.length > 0 ? partners : [];
+    };
+
+    // Inline read-only panel showing the partner workplaces' staffing for one
+    // day, rendered beside the own cell (50/50 split) in day view.
+    const renderLinkedWorkplacesPanel = (rowName: any, dateStr: any): ReactNode => {
+        const partners = getLinkedWorkplacePartners(rowName);
         if (partners.length === 0) return null;
         return (
-            <Popover>
-                <PopoverTrigger asChild>
-                    <Button
-                        variant="ghost"
-                        size="icon"
-                        className="h-5 w-5 text-teal-600 hover:text-teal-700 hover:bg-teal-50"
-                        title="Verknüpfte Arbeitsplätze anzeigen"
-                    >
-                        <Link2 className="w-3.5 h-3.5" />
-                    </Button>
-                </PopoverTrigger>
-                <PopoverContent className="w-72 p-3" align="start" side="right">
-                    <div className="space-y-3">
-                        <h4 className="font-semibold text-sm text-slate-800 border-b pb-1.5 flex items-center gap-2">
-                            <Link2 className="w-4 h-4 text-teal-600" />
-                            Verknüpfte Arbeitsplätze
-                        </h4>
-                        {partners.map((partner: any) => {
-                            const shiftsForDay = (partner.shifts || []).filter((s: any) => s.date === dateStr);
-                            return (
-                                <div key={`${partner.tenant_id}__${partner.workplace_name}`}>
-                                    <div className="flex items-center gap-2 mb-1">
-                                        <Badge variant="outline" className="text-[10px] font-semibold text-teal-700 border-teal-200 bg-teal-50/50">
-                                            {partner.tenant_name}
+            <div
+                data-testid={`schedule-linked-workplaces-panel-${rowName}`}
+                className="min-w-0 border-l border-teal-200 bg-teal-50/30 p-1 space-y-1 overflow-hidden"
+            >
+                {partners.map((partner: any) => {
+                    const shiftsForDay = (partner.shifts || []).filter((s: any) => s.date === dateStr);
+                    return (
+                        <div key={`${partner.tenant_id}__${partner.workplace_name}`}>
+                            <div className="flex items-center gap-1 mb-0.5 min-w-0">
+                                <Badge variant="outline" className="text-[9px] font-semibold text-teal-700 border-teal-200 bg-teal-50/50 shrink-0">
+                                    {partner.tenant_name}
+                                </Badge>
+                                <span className="text-[11px] font-medium text-slate-700 truncate" title={partner.workplace_name}>
+                                    {partner.workplace_name}
+                                </span>
+                            </div>
+                            {shiftsForDay.length > 0 ? (
+                                <div className="flex flex-wrap gap-1">
+                                    {shiftsForDay.map((s: any, idx: any) => (
+                                        <Badge
+                                            key={idx}
+                                            className="text-[10px] bg-white border-slate-200 text-slate-700 font-normal max-w-full truncate"
+                                            variant="outline"
+                                        >
+                                            {s.doctor_name}
+                                            {s.start_time && s.end_time
+                                                ? ` (${s.start_time.slice(0, 5)}–${s.end_time.slice(0, 5)})`
+                                                : s.start_time
+                                                    ? ` (${s.start_time.slice(0, 5)})`
+                                                    : ''}
                                         </Badge>
-                                        <span className="text-sm font-medium text-slate-700">{partner.workplace_name}</span>
-                                    </div>
-                                    {shiftsForDay.length > 0 ? (
-                                        <div className="flex flex-wrap gap-1.5 ml-1">
-                                            {shiftsForDay.map((s: any, idx: any) => (
-                                                <Badge
-                                                    key={idx}
-                                                    className="text-[11px] bg-white border-slate-200 text-slate-700 font-normal"
-                                                    variant="outline"
-                                                >
-                                                    {s.doctor_name}
-                                                    {s.start_time && s.end_time
-                                                        ? ` (${s.start_time.slice(0, 5)}–${s.end_time.slice(0, 5)})`
-                                                        : s.start_time
-                                                            ? ` (${s.start_time.slice(0, 5)})`
-                                                            : ''}
-                                                </Badge>
-                                            ))}
-                                        </div>
-                                    ) : (
-                                        <p className="text-xs text-slate-400 italic ml-1">nicht besetzt</p>
-                                    )}
+                                    ))}
                                 </div>
-                            );
-                        })}
-                    </div>
-                </PopoverContent>
-            </Popover>
+                            ) : (
+                                <p className="text-[10px] text-slate-400 italic">nicht besetzt</p>
+                            )}
+                        </div>
+                    );
+                })}
+            </div>
         );
     };
 
-    // Same popover as renderLinkedWorkplaceButton but styled for inside a cell:
-    // positioned absolute top-right, visible only on row hover.
-    // Used in week view (day view uses the header button instead).
+    // Popover button for week view: positioned absolute top-right inside a
+    // cell, visible only on row hover. (Day view shows the partners inline
+    // beside the cell instead — see renderLinkedWorkplacesPanel.)
     const renderLinkedWorkplaceCellButton = (rowName: any, dateStr: any) => {
-        const rawPartners = linkedWorkplacesByName[rowName] || linkedWorkplacesByName[rowName.trim()];
-        if (!rawPartners || rawPartners.length === 0) return null;
-        const partners = activeLinkTenantId
-            ? rawPartners.filter((p: any) => String(p.tenant_id) !== String(activeLinkTenantId))
-            : rawPartners;
+        const partners = getLinkedWorkplacePartners(rowName);
         if (partners.length === 0) return null;
         return (
             <Popover>
@@ -1144,7 +1131,8 @@ export function useCellRenderers(ctx: ScheduleBoardContextValue) {
 
   return {
     renderCrossTenantCell,
-    renderLinkedWorkplaceButton,
+    getLinkedWorkplacePartners,
+    renderLinkedWorkplacesPanel,
     renderLinkedWorkplaceCellButton,
     renderRotationCell,
     renderCellShifts,

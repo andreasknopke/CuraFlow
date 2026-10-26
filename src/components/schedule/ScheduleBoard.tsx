@@ -3274,7 +3274,8 @@ export default function ScheduleBoard() {
 
   const {
     renderCrossTenantCell,
-    renderLinkedWorkplaceButton,
+    getLinkedWorkplacePartners,
+    renderLinkedWorkplacesPanel,
     renderLinkedWorkplaceCellButton,
     renderRotationCell,
     renderCellShifts,
@@ -3427,7 +3428,6 @@ export default function ScheduleBoard() {
                                                           )}
                                                       </div>
                                                       <div className="flex items-center gap-0.5">
-                                                          {viewMode === 'day' && renderLinkedWorkplaceButton(rowName, format(weekDays[0], 'yyyy-MM-dd'))}
                                                           {hasRowQuals && (
                                                               <Button
                                                                   variant="ghost"
@@ -3484,6 +3484,37 @@ export default function ScheduleBoard() {
                                                       if (!isActive) isDisabled = true;
                                                   }
                                               }
+
+                                              const splitOwnDroppableCell = (
+                                                  <DroppableCell
+                                                      id={cellId}
+                                                      isToday={isToday}
+                                                      isWeekend={isWeekendDay}
+                                                      isDisabled={isDisabled}
+                                                      isReadOnly={isReadOnly}
+                                                      isAlternate={rIdx % 2 !== 0}
+                                                      isTrainingHighlight={isTrainingHighlight}
+                                                      isBlocked={!!getScheduleBlock(dateStr, rowName, rowTimeslotId)}
+                                                      blockReason={getScheduleBlock(dateStr, rowName, rowTimeslotId)?.reason as any}
+                                                      infoReason={getScheduleInfo(dateStr, rowName, rowTimeslotId)?.reason as any}
+                                                      isOccupied={isOccupied}
+                                                      onContextMenu={(e: any) => { handleCellContextMenu(e, dateStr, rowName, rowTimeslotId); }}
+                                                      baseClassName={!customStyle && !rowStyle.backgroundColor ? section.rowColor : ''}
+                                                      baseStyle={rowStyle.backgroundColor ? { backgroundColor: rowStyle.backgroundColor, color: rowStyle.color } : {}}
+                                                      renderClone={renderShiftClone}
+                                                  >
+                                                      {({ cellWidth }) => useLightweightTimeslotTarget ? null : renderCellShifts(
+                                                          day,
+                                                          rowName,
+                                                          ['Dienste', 'Demonstrationen & Konsile'].includes(section.title),
+                                                          rowTimeslotId,
+                                                          rowObj.allTimeslotIds || null,
+                                                          rowObj.singleTimeslotId || null,
+                                                          SPLIT_DRAG_PREFIX,
+                                                          cellWidth
+                                                      )}
+                                                  </DroppableCell>
+                                              );
 
                                               return (
                                                   <div key={`split-cell-${dIdx}`} className="border-r border-slate-100 last:border-r-0">
@@ -3577,35 +3608,21 @@ export default function ScheduleBoard() {
                                                           )
                                                       ) : (
                                                           <div className="flex flex-col h-full relative group/cell">
-                                                              <DroppableCell
-                                                                  id={cellId}
-                                                                  isToday={isToday}
-                                                                  isWeekend={isWeekendDay}
-                                                                  isDisabled={isDisabled}
-                                                                  isReadOnly={isReadOnly}
-                                                                  isAlternate={rIdx % 2 !== 0}
-                                                                  isTrainingHighlight={isTrainingHighlight}
-                                                                  isBlocked={!!getScheduleBlock(dateStr, rowName, rowTimeslotId)}
-                                                                  blockReason={getScheduleBlock(dateStr, rowName, rowTimeslotId)?.reason as any}
-                                                                  infoReason={getScheduleInfo(dateStr, rowName, rowTimeslotId)?.reason as any}
-                                                                  isOccupied={isOccupied}
-                                                                  onContextMenu={(e: any) => { handleCellContextMenu(e, dateStr, rowName, rowTimeslotId); }}
-                                                                  baseClassName={!customStyle && !rowStyle.backgroundColor ? section.rowColor : ''}
-                                                                  baseStyle={rowStyle.backgroundColor ? { backgroundColor: rowStyle.backgroundColor, color: rowStyle.color } : {}}
-                                                                  renderClone={renderShiftClone}
-                                                              >
-                                                                  {({ cellWidth }) => useLightweightTimeslotTarget ? null : renderCellShifts(
-                                                                      day,
-                                                                      rowName,
-                                                                      ['Dienste', 'Demonstrationen & Konsile'].includes(section.title),
-                                                                      rowTimeslotId,
-                                                                      rowObj.allTimeslotIds || null,
-                                                                      rowObj.singleTimeslotId || null,
-                                                                      SPLIT_DRAG_PREFIX,
-                                                                      cellWidth
-                                                                  )}
-                                                              </DroppableCell>
-                                                              {viewMode !== 'day' && renderLinkedWorkplaceCellButton(rowName, dateStr)}
+                                                              {viewMode === 'day' && getLinkedWorkplacePartners(rowName).length > 0 ? (
+                                                                  <div className="flex h-full min-h-[60px]">
+                                                                      <div className="w-1/2 min-w-0">
+                                                          {splitOwnDroppableCell}
+                                                                      </div>
+                                                                      <div className="w-1/2 min-w-0">
+                                                          {renderLinkedWorkplacesPanel(rowName, dateStr)}
+                                                                      </div>
+                                                                  </div>
+                                                              ) : (
+                                                                  <>
+                                                          {splitOwnDroppableCell}
+                                                          {viewMode !== 'day' && renderLinkedWorkplaceCellButton(rowName, dateStr)}
+                                                                  </>
+                                                              )}
                                                           </div>
                                                       )}
                                                   </div>
@@ -4523,7 +4540,6 @@ export default function ScheduleBoard() {
                                                 )}
                                                 </div>
                                                 <div className="flex items-center gap-0.5">
-                                                {viewMode === 'day' && renderLinkedWorkplaceButton(rowName, format(weekDays[0], 'yyyy-MM-dd'))}
                                                 {hasRowQuals && (
                                                 <Button
                                                     variant="ghost"
@@ -4613,6 +4629,39 @@ export default function ScheduleBoard() {
                                         }
                                     }
                                 }
+
+                                const ownDroppableCell = (
+                                    <DroppableCell 
+                                        id={cellId}
+                                        testId={`schedule-cell-${encodeScheduleTargetId(cellId)}`}
+                                        isCompact={isMonthView}
+                                        isToday={isToday}
+                                        isWeekend={isWeekend}
+                                        isDisabled={isDisabled}
+                                        isReadOnly={isReadOnly}
+                                        isAlternate={rIdx % 2 !== 0}
+                                        isTrainingHighlight={isTrainingHighlight}
+                                        isBlocked={!!getScheduleBlock(dateStr, rowName, rowTimeslotId)}
+                                        blockReason={getScheduleBlock(dateStr, rowName, rowTimeslotId)?.reason as any}
+                                        infoReason={getScheduleInfo(dateStr, rowName, rowTimeslotId)?.reason as any}
+                                        isOccupied={isOccupied}
+                                        onContextMenu={(e: any) => { handleCellContextMenu(e, dateStr, rowName, rowTimeslotId); }}
+                                        baseClassName={!customStyle && !rowStyle.backgroundColor ? section.rowColor : ''}
+                                        baseStyle={rowStyle.backgroundColor ? { backgroundColor: rowStyle.backgroundColor, color: rowStyle.color } : {}}
+                                        renderClone={renderShiftClone}
+                                    >
+                                        {({ cellWidth }) => useLightweightTimeslotTarget ? null : renderCellShifts(
+                                            day, 
+                                            rowName, 
+                                            ["Dienste", "Demonstrationen & Konsile"].includes(section.title), 
+                                            rowTimeslotId,
+                                            rowObj.allTimeslotIds || null,
+                                            rowObj.singleTimeslotId || null,
+                                            '',
+                                            cellWidth
+                                        )}
+                                    </DroppableCell>
+                                );
 
                                 return (
                                     <div key={dIdx} className={`border-r border-slate-100 last:border-r-0`}>
@@ -4742,37 +4791,21 @@ export default function ScheduleBoard() {
                                             )
                                         ) : (
                                             <div className="flex flex-col h-full relative group/cell">
-                                                <DroppableCell 
-                                                    id={cellId}
-                                                    testId={`schedule-cell-${encodeScheduleTargetId(cellId)}`}
-                                                    isCompact={isMonthView}
-                                                    isToday={isToday}
-                                                    isWeekend={isWeekend}
-                                                    isDisabled={isDisabled}
-                                                    isReadOnly={isReadOnly}
-                                                    isAlternate={rIdx % 2 !== 0}
-                                                    isTrainingHighlight={isTrainingHighlight}
-                                                    isBlocked={!!getScheduleBlock(dateStr, rowName, rowTimeslotId)}
-                                                    blockReason={getScheduleBlock(dateStr, rowName, rowTimeslotId)?.reason as any}
-                                                    infoReason={getScheduleInfo(dateStr, rowName, rowTimeslotId)?.reason as any}
-                                                    isOccupied={isOccupied}
-                                                    onContextMenu={(e: any) => { handleCellContextMenu(e, dateStr, rowName, rowTimeslotId); }}
-                                                    baseClassName={!customStyle && !rowStyle.backgroundColor ? section.rowColor : ''}
-                                                    baseStyle={rowStyle.backgroundColor ? { backgroundColor: rowStyle.backgroundColor, color: rowStyle.color } : {}}
-                                                    renderClone={renderShiftClone}
-                                                >
-                                                    {({ cellWidth }) => useLightweightTimeslotTarget ? null : renderCellShifts(
-                                                        day, 
-                                                        rowName, 
-                                                        ["Dienste", "Demonstrationen & Konsile"].includes(section.title), 
-                                                        rowTimeslotId,
-                                                        rowObj.allTimeslotIds || null,
-                                                        rowObj.singleTimeslotId || null,
-                                                        '',
-                                                        cellWidth
-                                                    )}
-                                                </DroppableCell>
-                                                {viewMode !== 'day' && renderLinkedWorkplaceCellButton(rowName, dateStr)}
+                                                {viewMode === 'day' && getLinkedWorkplacePartners(rowName).length > 0 ? (
+                                                    <div className="flex h-full min-h-[60px]">
+                                                        <div className="w-1/2 min-w-0">
+                                                            {ownDroppableCell}
+                                                        </div>
+                                                        <div className="w-1/2 min-w-0">
+                                                            {renderLinkedWorkplacesPanel(rowName, dateStr)}
+                                                        </div>
+                                                    </div>
+                                                ) : (
+                                                    <>
+                                                        {ownDroppableCell}
+                                                        {viewMode !== 'day' && renderLinkedWorkplaceCellButton(rowName, dateStr)}
+                                                    </>
+                                                )}
                                             </div>
                                         )}
                                     </div>

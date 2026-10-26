@@ -95,11 +95,14 @@ Es werden **nur** `position`, `start_time`, `end_time`, `date` und der `Doctor.n
 
 - **Admin-UI**: `src/components/admin/WorkplaceLinkManagement.jsx`, eingebunden als neuer Tab
   "Arbeitsplatz-Links" in `src/pages/Admin.jsx`.
-- **Tagesansicht**: `src/components/schedule/ScheduleBoard.jsx`
-  - Query `['workplace-links', 'visible-links', ...]` — nur aktiv wenn `viewMode === 'day'`.
-  - `renderLinkedWorkplaceHint(rowName, dateStr)` rendert unterhalb des Zeilenkopfs eine kompakte
-    Zeile pro verknüpftem Partner-Arbeitsplatz mit Namen + Mitarbeiter (oder "nicht besetzt").
-  - Eingebunden sowohl in der Haupt-Matrix als auch im Split-View-Zeilenkopf.
+- **Tagesansicht**: `src/components/schedule/ScheduleBoard.tsx` + `useCellRenderers.tsx`
+  - Query `['workplace-links', 'visible-links', ...]` — nur aktiv wenn `viewMode === 'day'` oder `'week'`.
+  - `renderLinkedWorkplacesPanel(rowName, dateStr)` rendert die Besetzung der Partner-Arbeitsplätze
+    **inline neben der eigenen Zelle**: In der Tagesansicht wird die Zelle 50/50 geteilt — links die
+    eigene (beschreibbare) Zelle, rechts ein read-only-Panel mit Tenant-Badge, Partner-Name und
+    Mitarbeitern je Schicht (oder "nicht besetzt"). Eingebunden in Haupt-Matrix und Split-View.
+  - **Wochenansicht**: `renderLinkedWorkplaceCellButton(rowName, dateStr)` zeigt weiterhin einen
+    Link2-Button mit Popover in der Zelle (bei Hover). Monatsansicht: keine Anzeige.
 - **API-Client**: `src/api/client.ts` — `getVisibleWorkplaceLinks`, `listWorkplaceLinkGroups`,
   `createWorkplaceLinkGroup`, `updateWorkplaceLinkGroup`, `deleteWorkplaceLinkGroup`,
   `addWorkplaceLinkMember`, `removeWorkplaceLinkMember`, `getTenantWorkplaceNames`.
