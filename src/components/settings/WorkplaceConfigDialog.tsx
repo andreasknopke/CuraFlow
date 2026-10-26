@@ -37,6 +37,7 @@ interface WorkplaceExtended extends Workplace {
 interface WorkplaceFormState {
     id?: string;
     name?: string;
+    short_name?: string;
     category?: string;
     active_days?: number[];
     time?: string;
@@ -436,6 +437,18 @@ export default function WorkplaceConfigDialog({ defaultTab = "Rotationen" }: { d
 
                                                                         {activeTab === "Dienste" && (
                                                                             <>
+                                                                            <div className="space-y-2">
+                                                                                <Label>Kürzel</Label>
+                                                                                <div className="text-xs text-slate-500">
+                                                                                    1–4 Zeichen für den Mitarbeiterplan (z. B. „RF“). Leer bedeutet: automatisch aus der Bezeichnung ableiten.
+                                                                                </div>
+                                                                                <Input
+                                                                                    value={editForm.short_name || ''}
+                                                                                    maxLength={4}
+                                                                                    placeholder="z. B. RF"
+                                                                                    onChange={(e: React.ChangeEvent<HTMLInputElement>) => { setEditForm({...editForm, short_name: e.target.value}); }}
+                                                                                />
+                                                                            </div>
                                                                             <div className="p-3 border rounded bg-indigo-50 space-y-2">
                                                                                 <div className="space-y-0.5">
                                                                                     <Label className="text-base">Diensttyp</Label>
