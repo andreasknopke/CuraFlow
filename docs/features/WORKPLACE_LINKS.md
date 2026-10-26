@@ -99,9 +99,10 @@ Es werden **nur** `position`, `start_time`, `end_time`, `date` und der `Doctor.n
   - Query `['workplace-links', 'visible-links', ...]` — nur aktiv wenn `viewMode === 'day'` oder `'week'`.
   - `renderLinkedWorkplacesPanel(rowName, dateStr)` rendert die Besetzung der Partner-Arbeitsplätze
     **inline neben der eigenen Zelle**: In der Tagesansicht wird die Zelle 50/50 geteilt — links die
-    eigene (beschreibbare) Zelle, rechts ein read-only-Panel mit den Namens-Chips der
-    Mitarbeiter je Schicht (oder "nicht besetzt"); Chip-Schriftgröße entspricht der Grid-
-    Schriftgröße der eigenen Zellen. Eingebunden in Haupt-Matrix und Split-View.
+    eigene (beschreibbare) Zelle, rechts ein read-only-Panel pro Partner-Arbeitsplatz mit
+    dessen Namen als Label und den Namens-Chips der Mitarbeiter je Schicht (oder
+    "nicht besetzt"); Chip-Schriftgröße entspricht der Grid-Schriftgröße der eigenen
+    Zellen. Eingebunden in Haupt-Matrix und Split-View.
   - **Wochenansicht**: `renderLinkedWorkplaceCellButton(rowName, dateStr)` zeigt weiterhin einen
     Link2-Button mit Popover in der Zelle (bei Hover). Monatsansicht: keine Anzeige.
 - **API-Client**: `src/api/client.ts` — `getVisibleWorkplaceLinks`, `listWorkplaceLinkGroups`,
