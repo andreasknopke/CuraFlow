@@ -183,21 +183,24 @@ export function useCellRenderers(ctx: ScheduleBoardContextValue) {
                             >
                                 {shiftsForDay.length > 0 ? (
                                     <div className="flex flex-wrap gap-1">
-                                        {shiftsForDay.map((s: any, idx: any) => (
-                                            <Badge
-                                                key={idx}
-                                                className="bg-white border-slate-300 text-slate-700 font-normal max-w-full truncate px-3 py-1"
-                                                variant="outline"
-                                                style={{ fontSize: `${effectiveGridFontSize}px` }}
-                                            >
-                                                <span className="font-bold">{s.doctor_name}</span>
-                                                {s.start_time && s.end_time
-                                                    ? ` (${s.start_time.slice(0, 5)}–${s.end_time.slice(0, 5)})`
-                                                    : s.start_time
-                                                        ? ` (${s.start_time.slice(0, 5)})`
-                                                        : ''}
-                                            </Badge>
-                                        ))}
+                                        {shiftsForDay.map((s: any, idx: any) => {
+                                            const timeLabel = s.start_time && s.end_time
+                                                ? `(${s.start_time.slice(0, 5)}–${s.end_time.slice(0, 5)})`
+                                                : s.start_time
+                                                    ? `(${s.start_time.slice(0, 5)})`
+                                                    : '';
+                                            return (
+                                                <Badge
+                                                    key={idx}
+                                                    className="bg-white border-slate-300 text-slate-700 font-normal max-w-full truncate px-3 py-1"
+                                                    variant="outline"
+                                                    style={{ fontSize: `${effectiveGridFontSize}px` }}
+                                                >
+                                                    <span className="font-bold">{s.doctor_name}</span>
+                                                    {timeLabel ? `\u00A0${timeLabel}` : ''}
+                                                </Badge>
+                                            );
+                                        })}
                                     </div>
                                 ) : (
                                     <p className="text-[10px] text-slate-400 italic p-1">nicht besetzt</p>
