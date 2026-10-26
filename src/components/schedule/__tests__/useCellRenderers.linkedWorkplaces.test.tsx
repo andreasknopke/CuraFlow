@@ -101,9 +101,10 @@ describe('useCellRenderers — linked workplaces (day view)', () => {
     render(<div>{panel}</div>);
 
     expect(screen.getByTestId('schedule-linked-workplaces-panel-CT')).toBeTruthy();
-    expect(screen.getByText('MTR')).toBeTruthy();
-    expect(screen.getByText('CT1')).toBeTruthy();
     expect(screen.getByText('Dr. Meier (07:00–15:00)')).toBeTruthy();
+    // Tenant badge and workplace name must not be shown — only doctor names.
+    expect(screen.queryByText('MTR')).toBeNull();
+    expect(screen.queryByText('CT1')).toBeNull();
     // Shifts of other dates must not leak into the panel.
     expect(screen.queryByText('Dr. NichtHeute (07:00–15:00)')).toBeNull();
   });

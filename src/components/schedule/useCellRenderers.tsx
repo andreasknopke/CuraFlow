@@ -155,21 +155,14 @@ export function useCellRenderers(ctx: ScheduleBoardContextValue) {
                     const shiftsForDay = (partner.shifts || []).filter((s: any) => s.date === dateStr);
                     return (
                         <div key={`${partner.tenant_id}__${partner.workplace_name}`}>
-                            <div className="flex items-center gap-1 mb-0.5 min-w-0">
-                                <Badge variant="outline" className="text-[9px] font-semibold text-teal-700 border-teal-200 bg-teal-50/50 shrink-0">
-                                    {partner.tenant_name}
-                                </Badge>
-                                <span className="text-[11px] font-medium text-slate-700 truncate" title={partner.workplace_name}>
-                                    {partner.workplace_name}
-                                </span>
-                            </div>
                             {shiftsForDay.length > 0 ? (
                                 <div className="flex flex-wrap gap-1">
                                     {shiftsForDay.map((s: any, idx: any) => (
                                         <Badge
                                             key={idx}
-                                            className="text-[10px] bg-white border-slate-200 text-slate-700 font-normal max-w-full truncate"
+                                            className="bg-white border-slate-200 text-slate-700 font-normal max-w-full truncate"
                                             variant="outline"
+                                            style={{ fontSize: `${effectiveGridFontSize}px` }}
                                         >
                                             {s.doctor_name}
                                             {s.start_time && s.end_time
