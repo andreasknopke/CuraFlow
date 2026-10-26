@@ -26,6 +26,8 @@ import {
   resolveScheduleExportIncludeDemoTimes,
 } from '../utils/scheduleNameLabels.js';
 import { buildScheduleSections, filterSectionsByPositions, parseWorkplaceCategories, parseSectionOrder, calculateScheduleRowHeight, EXPORT_DAY_COLUMN_WIDTH, normalizeScheduleRowPosition, DEMO_CONSULT_CATEGORY } from '../utils/scheduleExportSections.js';
+import { loadLinkedWorkplaceShiftsForTenant, buildLinkedWorkplaceCellLines, type LinkedWorkplacePartnerShifts } from '../utils/workplaceLinks.js';
+import { resolveTenantIdFromToken } from '../utils/tenantAccess.js';
 import { logDataExport } from '../utils/auditEvents.js';
 
 const router = express.Router();
@@ -158,7 +160,7 @@ router.post('/export-log', async (req: Request, res: Response, next: NextFunctio
 router.post('/export', async (req: Request, res: Response, next: NextFunction): Promise<void> => {
   try {
     const body = req.body as Record<string, unknown>;
-    const { startDate, endDate, hiddenRows = [], nameMode, positions } = body;
+    const { startDate, endDate, hiddenRows = [], nameMode, positions, includeLinkedWorkplaces } = body;
 
     if (!startDate || !endDate) {
       res.status(400).json({ error: 'Missing required parameters: startDate and endDate' });
@@ -385,6 +387,27 @@ router.post('/export', async (req: Request, res: Response, next: NextFunction): 
     };
 
     // Helper: Get content for a position and date
+    // Linked workplaces (day view split panel): when the client asks for it,
+    // the partner tenants' staffing for the same date is appended to each
+    // workplace's cell as labeled lines (e.g. "CT1: Dr. X (07:00–15:00)" or
+    // "CT1: nicht besetzt") — mirroring the inline panel in the day view.
+    let linkedShiftsByOwnName = new Map<string, LinkedWorkplacePartnerShifts[]>();
+    if (includeLinkedWorkplaces) {
+      try {
+        const activeTenantId = await resolveTenantIdFromToken(db, req.headers['x-db-token'] as string | undefined);
+        linkedShiftsByOwnName = await loadLinkedWorkplaceShiftsForTenant(
+          db,
+          activeTenantId,
+          String(startDate),
+          String(endDate)
+        );
+      } catch (e) {
+        // Linked workplaces are an additive enhancement — never fail the
+        // whole export because a partner tenant could not be reached.
+        console.error('[schedule-export] Failed to load linked workplace shifts:', (e as Error).message);
+      }
+    }
+
     const findContent = (posName: string, dateStr: string): string => {
       if (posName === "Sonstiges") {
         const note = noteRows.find(n => normalizeDate(n.date) === dateStr && n.position === posName);
@@ -394,7 +417,6 @@ router.post('/export', async (req: Request, res: Response, next: NextFunction): 
         .filter(s => normalizeDate(s.date) === dateStr && normalizeScheduleRowPosition(s.position) === posName)
         .sort((a, b) => (a.order || 0) - (b.order || 0));
 
-      if (cellShifts.length === 0) return "";
       // Entry text per staff member: the name, and — when the tenant-wide
       // export setting enables it — the shift time (von-bis) from the
       // week plan's timeslot display.
@@ -419,7 +441,16 @@ router.post('/export', async (req: Request, res: Response, next: NextFunction): 
           if (timeLabel) cellLines.push(timeLabel);
         }
       }
-      return cellLines.join(isInline ? ", " : "\n");
+      const linkedLines = buildLinkedWorkplaceCellLines(
+        linkedShiftsByOwnName.get(posName),
+        dateStr,
+        tenantIncludeTimeslots
+      );
+      const ownText = cellLines.join(isInline ? ", " : "\n");
+      if (linkedLines.length === 0) return ownText;
+      // Linked partner staffing always gets its own lines below the own
+      // staffing, regardless of the name layout setting.
+      return ownText ? `${ownText}\n${linkedLines.join('\n')}` : linkedLines.join('\n');
     };
 
     // Add Rows for each section

@@ -106,6 +106,17 @@ Es werden **nur** `position`, `start_time`, `end_time`, `date` und der `Doctor.n
     Split-View.
   - **Wochenansicht**: `renderLinkedWorkplaceCellButton(rowName, dateStr)` zeigt weiterhin einen
     Link2-Button mit Popover in der Zelle (bei Hover). Monatsansicht: keine Anzeige.
+  - **Export (nur Tagesansicht)**: Excel, PDF und Druck enthalten die Besetzung der
+    verknüpften Arbeitsplätze unterhalb der eigenen Einträge, z. B.
+    `CT1: Dr. X (07:00–15:00)` bzw. `CT1: nicht besetzt`.
+    - Excel: Der Client sendet `includeLinkedWorkplaces: true` im Body von `POST /api/schedule/export`;
+      das Backend lädt die Partner-Schichten über `loadLinkedWorkplaceShiftsForTenant`
+      (`server/utils/workplaceLinks.ts`) und hängt die Zeilen über `buildLinkedWorkplaceCellLines`
+      an jede Zelle an. Ein nicht erreichbarer Partner-Tenant bricht den Export nicht ab.
+    - PDF: `buildLinkedWorkplacePdfLines` (`src/components/schedule/linkedWorkplaceExport.ts`)
+      ergänzt den Zelltext im clientseitigen PDF-Modell.
+    - Druck: unverändert — das Inline-Panel ist Teil des DOM und wird über die Print-CSS
+      (`print:max-h-none print:overflow-visible`) mit ausgedruckt.
 - **API-Client**: `src/api/client.ts` — `getVisibleWorkplaceLinks`, `listWorkplaceLinkGroups`,
   `createWorkplaceLinkGroup`, `updateWorkplaceLinkGroup`, `deleteWorkplaceLinkGroup`,
   `addWorkplaceLinkMember`, `removeWorkplaceLinkMember`, `getTenantWorkplaceNames`.

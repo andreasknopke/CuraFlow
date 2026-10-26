@@ -1,4 +1,4 @@
-import type { Pool, RowDataPacket } from 'mysql2/promise';
+import type { RowDataPacket } from 'mysql2/promise';
 import type { Request, Response, NextFunction } from 'express';
 /**
  * Routes for workplace_link_group (read-only cross-tenant staffing mirror).
@@ -19,15 +19,17 @@ import type { Request, Response, NextFunction } from 'express';
  */
 import express from 'express';
 import crypto from 'crypto';
-import { createPool } from 'mysql2/promise';
 import { db } from '../index.js';
 import { authMiddleware } from './auth.js';
 import { requirePermission } from '../utils/permissions.js';
-import { parseDbToken } from '../utils/crypto.js';
 import { resolveTenantIdFromToken } from '../utils/tenantGroups.js';
 import {
   listWorkplaceLinkGroups,
   loadLinkedWorkplacesForTenant,
+  loadTenantTokenById,
+  withTenantDb,
+  fetchPartnerShifts,
+  type TokenRow,
 } from '../utils/workplaceLinks.js';
 
 const router = express.Router();
@@ -38,35 +40,6 @@ type ExtendedRequest = Request & {
   user?: { sub?: string; role?: string; doctor_id?: string; [key: string]: unknown };
 };
 
-interface TokenRow extends RowDataPacket {
-  id: string;
-  name?: string;
-  token: string;
-}
-
-interface PartnerShiftRow {
-  date: string;
-  position: string;
-  start_time: string | null;
-  end_time: string | null;
-  doctor_name: string | null;
-  timeslot_id?: string | null;
-}
-
-interface PartnerShiftResult {
-  date: string | null;
-  position: string;
-  start_time: string | null;
-  end_time: string | null;
-  doctor_name: string;
-}
-
-interface TimeslotRow extends RowDataPacket {
-  id: string;
-  start_time?: string;
-  end_time?: string;
-}
-
 function handleError(res: Response, error: unknown): void {
   if (error && (error as { status?: number }).status) {
     res.status((error as { status: number }).status).json({ error: (error as Error).message });
@@ -74,124 +47,6 @@ function handleError(res: Response, error: unknown): void {
   }
   console.error('[workplace-links]', error);
   res.status(500).json({ error: 'Interner Fehler' });
-}
-
-function createHttpError(status: number, message: string): Error & { status: number } {
-  const error = new Error(message) as Error & { status: number };
-  error.status = status;
-  return error;
-}
-
-async function loadTenantTokenById(tenantId: string): Promise<TokenRow | null> {
-  const [rows] = await db.execute('SELECT * FROM db_tokens WHERE id = ? LIMIT 1', [String(tenantId)]) as [TokenRow[], unknown];
-  return rows[0] || null;
-}
-
-async function withTenantDb<T>(token: TokenRow, callback: (pool: Pool, token: TokenRow) => Promise<T>): Promise<T> {
-  let pool: Pool | null = null;
-  try {
-    const config = parseDbToken(token.token);
-    if (!config || !config.host || !config.database) {
-      throw createHttpError(422, `Ungültige Mandanten-Konfiguration für ${token.name || token.id}`);
-    }
-    pool = createPool({
-      host: config.host as string,
-      port: parseInt(String(config.port || '3306'), 10),
-      user: config.user as string,
-      password: config.password as string,
-      database: config.database as string,
-      ssl: (config.ssl as Record<string, unknown>) || undefined,
-      waitForConnections: true,
-      connectionLimit: 2,
-      queueLimit: 0,
-      dateStrings: true,
-      timezone: '+00:00',
-      connectTimeout: 10000,
-    });
-    return await callback(pool, token);
-  } finally {
-    if (pool) {
-      await pool.end().catch(() => {});
-    }
-  }
-}
-
-/**
- * Load ShiftEntry rows for the given workplace names (by exact position
- * match) from a partner tenant, joined with the local Doctor name.
- * Resolves start_time/end_time from WorkplaceTimeslot when ShiftEntry's
- * own columns are NULL (timeslot-based schedules), using a separate
- * lookup query instead of a LEFT JOIN to avoid issues when the
- * WorkplaceTimeslot table does not exist in the partner tenant.
- * Read-only, no employee ids or other fields are exposed.
- */
-async function fetchPartnerShifts(
-  token: TokenRow,
-  workplaceNames: string[],
-  from: string | undefined,
-  to: string | undefined
-): Promise<PartnerShiftResult[]> {
-  if (workplaceNames.length === 0) return [];
-  return withTenantDb(token, async (pool) => {
-    const placeholders = workplaceNames.map(() => '?').join(',');
-    const params: (string | number)[] = [...workplaceNames];
-    const dateFilter: string[] = [];
-    if (from) { dateFilter.push('s.date >= ?'); params.push(from); }
-    if (to) { dateFilter.push('s.date <= ?'); params.push(to); }
-    const dateWhere = dateFilter.length > 0 ? `AND ${dateFilter.join(' AND ')}` : '';
-
-    const [rows] = await pool.execute(
-      `SELECT s.date, s.position, s.start_time, s.end_time, s.timeslot_id, d.name AS doctor_name
-         FROM ShiftEntry s
-         LEFT JOIN Doctor d ON d.id = s.doctor_id
-        WHERE s.position IN (${placeholders})
-          ${dateWhere}
-        ORDER BY s.date ASC`,
-      params as (string | number)[]
-    ) as [(PartnerShiftRow & RowDataPacket)[], unknown];
-
-    // Collect distinct timeslot_ids that need time resolution
-    const timeslotIds = rows
-      .filter((r) => !r.start_time && r.timeslot_id)
-      .map((r) => String(r.timeslot_id))
-      .filter(Boolean);
-    const uniqueTsIds = [...new Set(timeslotIds)];
-
-    // Look up timeslot times in a separate query (safe — no JOIN = no crash on missing table)
-    const timeslotMap = new Map<string, TimeslotRow>();
-    if (uniqueTsIds.length > 0) {
-      try {
-        const tsPlaceholders = uniqueTsIds.map(() => '?').join(',');
-        const [tsRows] = await pool.execute(
-          `SELECT id, start_time, end_time FROM WorkplaceTimeslot WHERE id IN (${tsPlaceholders})`,
-          uniqueTsIds
-        ) as [TimeslotRow[], unknown];
-        for (const ts of tsRows) {
-          timeslotMap.set(String(ts.id), ts);
-        }
-      } catch {
-        // WorkplaceTimeslot table does not exist — no times to resolve
-      }
-    }
-
-    // Fill in missing start_time/end_time from the timeslot lookup
-    return rows.map((r) => {
-      let startTime: string | null = r.start_time;
-      let endTime: string | null = r.end_time;
-      if (!startTime && r.timeslot_id && timeslotMap.has(String(r.timeslot_id))) {
-        const ts = timeslotMap.get(String(r.timeslot_id))!;
-        if (ts.start_time) startTime = ts.start_time;
-        if (ts.end_time) endTime = ts.end_time;
-      }
-      return {
-        date: r.date,
-        position: r.position,
-        start_time: startTime,
-        end_time: endTime,
-        doctor_name: r.doctor_name || '',
-      };
-    });
-  });
 }
 
 /**
@@ -247,7 +102,7 @@ router.get('/visible-links', async (req: Request, res: Response): Promise<void> 
     for (const [tenantId, namesSet] of namesByTenant.entries()) {
       const byName = new Map<string, { date: string | null; doctor_name: string; start_time: string | null; end_time: string | null }[]>();
       try {
-        const token = await loadTenantTokenById(tenantId);
+        const token = await loadTenantTokenById(db, tenantId);
         if (token) {
           const rows = await fetchPartnerShifts(token, [...namesSet], from as string | undefined, to as string | undefined);
           for (const row of rows) {
@@ -389,7 +244,7 @@ router.delete('/:groupId/members/:memberId', requirePermission('can_manage_workp
 // dropdown (lists the tenant's own Workplace names).
 router.get('/tenant-workplaces/:tenantId', requirePermission('can_manage_workplace_links'), async (req: Request, res: Response): Promise<void> => {
   try {
-    const token = await loadTenantTokenById(req.params.tenantId as string);
+    const token = await loadTenantTokenById(db, req.params.tenantId as string);
     if (!token) { res.status(404).json({ error: 'Mandant nicht gefunden' }); return; }
     const names = await fetchTenantWorkplaceNames(token);
     res.json({ names });

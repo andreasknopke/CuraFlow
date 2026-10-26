@@ -49,6 +49,7 @@ import { downloadExcelFile } from '@/utils/excelDownload';
 import { resolveScheduleTimeLabel } from '@/utils/scheduleTimeDisplay';
 import { savePlanPdf, type PlanPdfModel } from './planPdf';
 import { getScheduleExportSettingsFromSettings } from './exportSettings';
+import { buildLinkedWorkplacePdfLines } from './linkedWorkplaceExport';
 import ColorSettingsDialog, { DEFAULT_COLORS } from '@/components/settings/ColorSettingsDialog';
 import FreeTextCell from './FreeTextCell';
 import { isWishOnDate } from '@/utils/wishRange';
@@ -1833,7 +1834,11 @@ export default function ScheduleBoard() {
               format(startDate, 'yyyy-MM-dd'),
               format(endDate, 'yyyy-MM-dd'),
               hiddenRows,
-              exportSettings.nameMode
+              exportSettings.nameMode,
+              undefined,
+              // Day view shows the linked workplaces inline — include their
+              // staffing in the export too (see docs/features/WORKPLACE_LINKS.md).
+              viewMode === 'day'
           ) as any;
 
           downloadExcelFile(
@@ -1885,7 +1890,7 @@ export default function ScheduleBoard() {
       timeslotsEnabled: Boolean(rowWorkplace?.timeslots_enabled),
     }) as any[];
 
-    return shifts.map((shift) => {
+    const ownText = shifts.map((shift) => {
       const doctor = doctorById.get(shift.doctor_id);
       if (!doctor) return '';
       const name = getDoctorNameLabel(doctor, effectiveNameMode);
@@ -1907,6 +1912,20 @@ export default function ScheduleBoard() {
       const detail = resolveScheduleTimeLabel(timeDisplayMode, timeRange, slotLabel);
       return detail ? `${name} (${detail})` : name;
     }).filter(Boolean).join('\n');
+
+    // Day view: append the linked workplaces' staffing below the own
+    // staffing, mirroring the inline split panel.
+    if (viewMode === 'day') {
+      const linkedLines = buildLinkedWorkplacePdfLines(
+        linkedWorkplacesByName[row.name] || linkedWorkplacesByName[row.name.trim()],
+        dateStr,
+        activeLinkTenantId
+      );
+      if (linkedLines.length > 0) {
+        return ownText ? `${ownText}\n${linkedLines.join('\n')}` : linkedLines.join('\n');
+      }
+    }
+    return ownText;
   };
 
   const buildSchedulePdfModel = (): PlanPdfModel => {
