@@ -101,12 +101,15 @@ describe('useCellRenderers — linked workplaces (day view)', () => {
     render(<div>{panel}</div>);
 
     expect(screen.getByTestId('schedule-linked-workplaces-panel-CT')).toBeTruthy();
-    expect(screen.getByText('Dr. Meier (07:00–15:00)')).toBeTruthy();
+    // Doctor name is rendered bold, time range separately (not bold).
+    const nameEl = screen.getByText('Dr. Meier');
+    expect(nameEl.className).toContain('font-bold');
+    expect(nameEl.parentElement?.textContent).toContain('(07:00–15:00)');
     // Tenant badge and workplace name must not be shown — only doctor names.
     expect(screen.queryByText('MTR')).toBeNull();
     expect(screen.queryByText('CT1')).toBeNull();
     // Shifts of other dates must not leak into the panel.
-    expect(screen.queryByText('Dr. NichtHeute (07:00–15:00)')).toBeNull();
+    expect(screen.queryByText('Dr. NichtHeute')).toBeNull();
   });
 
   it('renderLinkedWorkplacesPanel shows "nicht besetzt" when no shifts on that date', () => {
