@@ -3614,7 +3614,12 @@ export default function ScheduleBoard() {
                                                           {splitOwnDroppableCell}
                                                                       </div>
                                                                       <div className="w-1/2 min-w-0">
-                                                          {renderLinkedWorkplacesPanel(rowName, dateStr)}
+                                                          {renderLinkedWorkplacesPanel(
+                                                              rowName,
+                                                              dateStr,
+                                                              !customStyle ? section.headerColor : '',
+                                                              customStyle ? customStyle.header : undefined,
+                                                          )}
                                                                       </div>
                                                                   </div>
                                                               ) : (
@@ -4797,7 +4802,12 @@ export default function ScheduleBoard() {
                                                             {ownDroppableCell}
                                                         </div>
                                                         <div className="w-1/2 min-w-0">
-                                                            {renderLinkedWorkplacesPanel(rowName, dateStr)}
+                                                            {renderLinkedWorkplacesPanel(
+                                                                rowName,
+                                                                dateStr,
+                                                                !customStyle ? section.headerColor : '',
+                                                                customStyle ? customStyle.header : undefined,
+                                                            )}
                                                         </div>
                                                     </div>
                                                 ) : (

@@ -4,7 +4,7 @@
 import { isValid, format } from 'date-fns';
 import { toast } from 'sonner';
 import { useMemo } from 'react';
-import type { ReactNode } from 'react';
+import type { ReactNode, CSSProperties } from 'react';
 import { Draggable } from '@hello-pangea/dnd';
 import type { DraggableProvided, DraggableStateSnapshot, DraggableRubric } from '@hello-pangea/dnd';
 import { Plus, Link2 } from 'lucide-react';
@@ -142,43 +142,56 @@ export function useCellRenderers(ctx: ScheduleBoardContextValue) {
     };
 
     // Inline read-only panel showing the partner workplaces' staffing for one
-    // day, rendered beside the own cell (50/50 split) in day view.
-    const renderLinkedWorkplacesPanel = (rowName: any, dateStr: any): ReactNode => {
+    // day, rendered beside the own cell (50/50 split) in day view. Each
+    // partner gets its own workplace-name column (styled like the row header
+    // via headerClassName/headerStyle) followed by the staffing chips.
+    const renderLinkedWorkplacesPanel = (
+        rowName: any,
+        dateStr: any,
+        headerClassName = '',
+        headerStyle?: CSSProperties,
+    ): ReactNode => {
         const partners = getLinkedWorkplacePartners(rowName);
         if (partners.length === 0) return null;
         return (
             <div
                 data-testid={`schedule-linked-workplaces-panel-${rowName}`}
-                className="min-w-0 border-l border-teal-200 bg-teal-50/30 p-1 space-y-1 overflow-hidden"
+                className="min-w-0 h-full border-l border-teal-200 divide-y divide-teal-100"
             >
                 {partners.map((partner: any) => {
                     const shiftsForDay = (partner.shifts || []).filter((s: any) => s.date === dateStr);
                     return (
-                        <div key={`${partner.tenant_id}__${partner.workplace_name}`}>
-                            <div className="text-[11px] font-medium text-slate-500 truncate" title={partner.workplace_name}>
-                                {partner.workplace_name}
+                        <div key={`${partner.tenant_id}__${partner.workplace_name}`} className="flex min-h-[60px]">
+                            <div
+                                className={`w-24 shrink-0 p-2 text-sm font-medium border-r border-slate-200 flex items-center ${headerClassName}`}
+                                style={headerStyle}
+                                title={partner.workplace_name}
+                            >
+                                <span className="truncate">{partner.workplace_name}</span>
                             </div>
-                            {shiftsForDay.length > 0 ? (
-                                <div className="flex flex-wrap gap-1">
-                                    {shiftsForDay.map((s: any, idx: any) => (
-                                        <Badge
-                                            key={idx}
-                                            className="bg-white border-slate-300 text-slate-700 font-normal max-w-full truncate px-3 py-1"
-                                            variant="outline"
-                                            style={{ fontSize: `${effectiveGridFontSize}px` }}
-                                        >
-                                            <span className="font-bold">{s.doctor_name}</span>
-                                            {s.start_time && s.end_time
-                                                ? ` (${s.start_time.slice(0, 5)}–${s.end_time.slice(0, 5)})`
-                                                : s.start_time
-                                                    ? ` (${s.start_time.slice(0, 5)})`
-                                                    : ''}
-                                        </Badge>
-                                    ))}
-                                </div>
-                            ) : (
-                                <p className="text-[10px] text-slate-400 italic">nicht besetzt</p>
-                            )}
+                            <div className="min-w-0 flex-1 p-1 bg-teal-50/30">
+                                {shiftsForDay.length > 0 ? (
+                                    <div className="flex flex-wrap gap-1">
+                                        {shiftsForDay.map((s: any, idx: any) => (
+                                            <Badge
+                                                key={idx}
+                                                className="bg-white border-slate-300 text-slate-700 font-normal max-w-full truncate px-3 py-1"
+                                                variant="outline"
+                                                style={{ fontSize: `${effectiveGridFontSize}px` }}
+                                            >
+                                                <span className="font-bold">{s.doctor_name}</span>
+                                                {s.start_time && s.end_time
+                                                    ? ` (${s.start_time.slice(0, 5)}–${s.end_time.slice(0, 5)})`
+                                                    : s.start_time
+                                                        ? ` (${s.start_time.slice(0, 5)})`
+                                                        : ''}
+                                            </Badge>
+                                        ))}
+                                    </div>
+                                ) : (
+                                    <p className="text-[10px] text-slate-400 italic p-1">nicht besetzt</p>
+                                )}
+                            </div>
                         </div>
                     );
                 })}
