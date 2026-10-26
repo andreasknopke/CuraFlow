@@ -155,6 +155,9 @@ export function useCellRenderers(ctx: ScheduleBoardContextValue) {
                     const shiftsForDay = (partner.shifts || []).filter((s: any) => s.date === dateStr);
                     return (
                         <div key={`${partner.tenant_id}__${partner.workplace_name}`}>
+                            <div className="text-[11px] font-medium text-slate-500 truncate" title={partner.workplace_name}>
+                                {partner.workplace_name}
+                            </div>
                             {shiftsForDay.length > 0 ? (
                                 <div className="flex flex-wrap gap-1">
                                     {shiftsForDay.map((s: any, idx: any) => (

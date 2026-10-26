@@ -105,9 +105,10 @@ describe('useCellRenderers — linked workplaces (day view)', () => {
     const nameEl = screen.getByText('Dr. Meier');
     expect(nameEl.className).toContain('font-bold');
     expect(nameEl.parentElement?.textContent).toContain('(07:00–15:00)');
-    // Tenant badge and workplace name must not be shown — only doctor names.
+    // Workplace name is shown so it's clear what "nicht besetzt" belongs to,
+    // but the tenant badge stays hidden.
+    expect(screen.getAllByText('CT1').length).toBeGreaterThan(0);
     expect(screen.queryByText('MTR')).toBeNull();
-    expect(screen.queryByText('CT1')).toBeNull();
     // Shifts of other dates must not leak into the panel.
     expect(screen.queryByText('Dr. NichtHeute')).toBeNull();
   });
@@ -119,6 +120,8 @@ describe('useCellRenderers — linked workplaces (day view)', () => {
     render(<div>{panel}</div>);
 
     expect(screen.getByText('nicht besetzt')).toBeTruthy();
+    // The workplace name labels which partner the "nicht besetzt" refers to.
+    expect(screen.getAllByText('CT1').length).toBeGreaterThan(0);
   });
 
   it('renderLinkedWorkplacesPanel returns null when the row has no foreign partners', () => {
