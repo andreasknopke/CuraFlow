@@ -22,7 +22,8 @@ import type { RemovableAbsence, ValidationResult } from '../ShiftValidation';
 export interface PlacementShift {
     id: string;
     date: string;
-    doctor_id: string;
+    /** `ShiftEntry` allows unassigned rows, so the planner must tolerate null. */
+    doctor_id?: string | null;
     position: string;
 }
 

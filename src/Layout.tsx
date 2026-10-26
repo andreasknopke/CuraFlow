@@ -27,6 +27,7 @@ import {
   Menu,
   ChevronLeft,
   Palette,
+  Table2,
 } from 'lucide-react';
 import { db } from '@/api/client';
 import { useQuery } from '@tanstack/react-query';
@@ -312,6 +313,15 @@ function LayoutContent({ children }: { children: React.ReactNode }) {
               >
                 <CalendarDays className="h-5 w-5 mr-3 text-slate-500 group-hover:text-indigo-600" />
                 <span className="font-medium">Wochenplan</span>
+              </Link>
+
+              <Link
+                to={createPageUrl('StaffPlan')}
+                data-testid="nav-link-staff-plan"
+                className="flex items-center rounded-lg px-3 py-2 text-slate-700 hover:bg-indigo-50 hover:text-indigo-600 group transition-colors"
+              >
+                <Table2 className="h-5 w-5 mr-3 text-slate-500 group-hover:text-indigo-600" />
+                <span className="font-medium">Mitarbeiterplan</span>
               </Link>
 
               <Link

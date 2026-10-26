@@ -8,6 +8,7 @@ import MyDashboard from './pages/MyDashboard';
 import Schedule from './pages/Schedule';
 import ServiceStaffing from './pages/ServiceStaffing';
 import Staff from './pages/Staff';
+import StaffPlan from './pages/StaffPlan';
 import Statistics from './pages/Statistics';
 import Training from './pages/Training';
 import Vacation from './pages/Vacation';
@@ -25,6 +26,7 @@ export const PAGES: Record<string, ComponentType> = {
     "Schedule": Schedule,
     "ServiceStaffing": ServiceStaffing,
     "Staff": Staff,
+    "StaffPlan": StaffPlan,
     "Statistics": Statistics,
     "Training": Training,
     "Vacation": Vacation,

@@ -1,0 +1,584 @@
+/**
+ * CuraFlow — Mitarbeiterplan
+ *
+ * Third reading of the same underlying data as Wochenplan and Dienstbesetzung:
+ * rows are employees, columns are dates. Where the Wochenplan drags a person
+ * into a service cell and the Dienstbesetzung picks a person per service/day,
+ * this view picks the service for a person and day from a dropdown.
+ *
+ * Columns can cover a single day, a week or a whole month. Because a month
+ * leaves very little room per cell, services are rendered as their abbreviation
+ * (`Workplace.short_name`, else derived from the name) and absences as their
+ * fixed code (U, K, F, D, NV, …).
+ *
+ * Writes go through the shared `useShiftAssignment` pipeline, so validation,
+ * override dialog, Zeitfenster prompt and auto-Frei behave exactly like in the
+ * Dienstbesetzung.
+ *
+ * @module pages/StaffPlan
+ */
+
+import { useMemo, useState } from 'react';
+import { keepPreviousData, useQuery } from '@tanstack/react-query';
+import {
+  addDays,
+  addMonths,
+  addWeeks,
+  eachDayOfInterval,
+  endOfMonth,
+  endOfWeek,
+  format,
+  isSameDay,
+  isWeekend,
+  startOfMonth,
+  startOfWeek,
+  subDays,
+} from 'date-fns';
+import { de } from 'date-fns/locale';
+import { CalendarDays, ChevronLeft, ChevronRight } from 'lucide-react';
+
+import { db } from '@/api/client';
+import { useAuth } from '@/components/AuthProvider';
+import { useHolidays } from '@/components/useHolidays';
+import { Button } from '@/components/ui/button';
+import { TableScrollRegion } from '@/components/ui/table-scroll-region';
+import OverrideConfirmDialog from '@/components/validation/OverrideConfirmDialog';
+import ShiftPicker, { type ShiftPickerGroup } from '@/components/schedule/ShiftPicker';
+import TimeslotSelectionDialog from '@/components/schedule/TimeslotSelectionDialog';
+import { useShiftAssignment } from '@/components/schedule/useShiftAssignment';
+import { readDoctorSortMode, sortDoctorsForDisplay } from '@/utils/doctorSorting';
+import {
+  ABSENCE_ABBREVIATIONS,
+  ABSENCE_STYLES,
+  createShiftAbbreviationLookup,
+  isAbsencePosition,
+} from '@/utils/shiftAbbreviation';
+import type { Doctor, ShiftEntry, Workplace, WorkplaceTimeslot } from '@/types';
+
+/** Which span of dates the columns cover. */
+type Granularity = 'day' | 'week' | 'month';
+
+const GRANULARITY_OPTIONS: Array<{ value: Granularity; label: string }> = [
+  { value: 'day', label: 'Tag' },
+  { value: 'week', label: 'Woche' },
+  { value: 'month', label: 'Monat' },
+];
+
+/** Column widths per granularity — a month needs the narrowest cells. */
+const COLUMN_WIDTH: Record<Granularity, number> = {
+  day: 260,
+  week: 96,
+  month: 44,
+};
+
+/** Workplace fields the view reads beyond the core model. */
+interface WorkplaceWithPlanFlag extends Workplace {
+  show_in_service_plan?: boolean;
+}
+
+const isServiceWorkplace = (workplace: WorkplaceWithPlanFlag): boolean =>
+  workplace.category === 'Dienste'
+  || (workplace.category === 'Demonstrationen & Konsile' && workplace.show_in_service_plan === true);
+
+const cellKey = (doctorId: string, dateStr: string): string => `${doctorId}|${dateStr}`;
+
+const shiftTooltip = (shift: ShiftEntry, timeslotById: Map<string, WorkplaceTimeslot>): string => {
+  const timeslot = shift.timeslot_id ? timeslotById.get(shift.timeslot_id) : null;
+  return timeslot ? `${shift.position} · ${timeslot.label}` : shift.position;
+};
+
+interface EntryChipProps {
+  label: string;
+  title: string;
+  className: string;
+  compact: boolean;
+  onRemove?: () => void;
+}
+
+function EntryChip({ label, title, className, compact, onRemove }: EntryChipProps) {
+  return (
+    <span
+      title={title}
+      className={`inline-flex max-w-full items-center gap-0.5 rounded border leading-none ${className} ${compact ? 'px-1 py-0.5 text-[10px]' : 'px-1.5 py-0.5 text-xs'}`}
+    >
+      <span className="truncate font-medium">{label}</span>
+      {onRemove && (
+        <button
+          type="button"
+          onClick={onRemove}
+          title="Entfernen"
+          aria-label={`${title} entfernen`}
+          className="shrink-0 opacity-50 hover:opacity-100"
+        >
+          ×
+        </button>
+      )}
+    </span>
+  );
+}
+
+export default function StaffPlanPage() {
+  const { isReadOnly, user, can } = useAuth();
+  const { isPublicHoliday } = useHolidays();
+
+  const canEdit = !isReadOnly && (user?.role !== 'admin' || can('can_edit_schedule'));
+  const doctorSortMode = useMemo(() => readDoctorSortMode(user), [user]);
+
+  const [granularity, setGranularity] = useState<Granularity>('week');
+  const [anchor, setAnchor] = useState<Date>(() => new Date());
+
+  // ── Range ────────────────────────────────────────────────────────────────
+
+  const range = useMemo(() => {
+    if (granularity === 'day') return { start: anchor, end: anchor };
+    if (granularity === 'week') {
+      return {
+        start: startOfWeek(anchor, { weekStartsOn: 1 }),
+        end: endOfWeek(anchor, { weekStartsOn: 1 }),
+      };
+    }
+    return { start: startOfMonth(anchor), end: endOfMonth(anchor) };
+  }, [anchor, granularity]);
+
+  // One week of padding on both sides: auto-Frei cleanup and the "next working
+  // day" check need the day after the last visible column.
+  const fetchRange = useMemo(
+    () => ({
+      start: format(subDays(range.start, 7), 'yyyy-MM-dd'),
+      end: format(addDays(range.end, 7), 'yyyy-MM-dd'),
+    }),
+    [range],
+  );
+
+  const days = useMemo(
+    () => eachDayOfInterval({ start: range.start, end: range.end }),
+    [range],
+  );
+
+  const periodLabel = useMemo(() => {
+    if (granularity === 'day') return format(anchor, 'EEEE, dd.MM.yyyy', { locale: de });
+    if (granularity === 'week') {
+      return `${format(range.start, 'dd.MM.')} – ${format(range.end, 'dd.MM.yyyy')}`;
+    }
+    return format(anchor, 'MMMM yyyy', { locale: de });
+  }, [anchor, granularity, range]);
+
+  // ── Data ─────────────────────────────────────────────────────────────────
+
+  const { data: doctors = [] } = useQuery({
+    queryKey: ['doctors'],
+    queryFn: () => db.Doctor.list(),
+    select: (data) => [...data].sort((a, b) => (a.order ?? 0) - (b.order ?? 0)),
+  });
+
+  const { data: workplaces = [] } = useQuery({
+    queryKey: ['workplaces'],
+    queryFn: () => db.Workplace.list() as Promise<WorkplaceWithPlanFlag[]>,
+  });
+
+  const { data: workplaceTimeslots = [] } = useQuery({
+    queryKey: ['workplaceTimeslots'],
+    queryFn: () => db.WorkplaceTimeslot.list(),
+    staleTime: 10 * 60 * 1000,
+    refetchOnWindowFocus: false,
+  });
+
+  const shiftsQueryKey = useMemo(
+    () => ['shifts', fetchRange.start, fetchRange.end] as const,
+    [fetchRange],
+  );
+
+  const { data: allShifts = [] } = useQuery({
+    queryKey: shiftsQueryKey,
+    queryFn: () => db.ShiftEntry.filter({
+      date: { $gte: fetchRange.start, $lte: fetchRange.end },
+    }, { limit: 5000 }),
+    placeholderData: keepPreviousData,
+  });
+
+  const { data: wishes = [] } = useQuery({
+    queryKey: ['wishes', fetchRange.start, fetchRange.end],
+    queryFn: () => db.WishRequest.filter({
+      date: { $gte: fetchRange.start, $lte: fetchRange.end },
+    }),
+    placeholderData: keepPreviousData,
+  });
+
+  const {
+    assignShift,
+    removeShift,
+    isSaving,
+    timeslotDialog,
+    closeTimeslotDialog,
+    applyTimeslotSelection,
+    overrideDialog,
+    confirmOverride,
+    cancelOverride,
+    setOverrideDialogOpen,
+  } = useShiftAssignment({
+    shifts: allShifts,
+    doctors,
+    shiftsQueryKey,
+    workplaces,
+    timeslots: workplaceTimeslots,
+    wishes,
+    isPublicHoliday,
+    canEdit,
+    user,
+  });
+
+  // ── Derived lookups ──────────────────────────────────────────────────────
+
+  const shiftsByCell = useMemo(() => {
+    const map = new Map<string, ShiftEntry[]>();
+    for (const shift of allShifts) {
+      if (!shift.doctor_id) continue;
+      const key = cellKey(shift.doctor_id, shift.date);
+      const list = map.get(key);
+      if (list) list.push(shift);
+      else map.set(key, [shift]);
+    }
+    return map;
+  }, [allShifts]);
+
+  const timeslotById = useMemo(
+    () => new Map(workplaceTimeslots.map((timeslot) => [timeslot.id, timeslot])),
+    [workplaceTimeslots],
+  );
+
+  const abbreviationFor = useMemo(
+    () => createShiftAbbreviationLookup(workplaces),
+    [workplaces],
+  );
+
+  const serviceWorkplaces = useMemo(
+    () => workplaces
+      .filter(isServiceWorkplace)
+      .sort((a, b) => {
+        if (a.category !== b.category) return a.category === 'Dienste' ? -1 : 1;
+        return (a.order ?? 0) - (b.order ?? 0);
+      }),
+    [workplaces],
+  );
+
+  const pickerGroups = useMemo<ShiftPickerGroup[]>(() => [
+    {
+      label: 'Dienste',
+      options: serviceWorkplaces.map((workplace) => ({
+        value: workplace.name,
+        label: abbreviationFor(workplace.name),
+        description: workplace.name,
+        keywords: workplace.short_name ?? undefined,
+      })),
+    },
+    {
+      label: 'Abwesenheiten',
+      options: Object.entries(ABSENCE_ABBREVIATIONS).map(([position, code]) => ({
+        value: position,
+        label: code,
+        description: position,
+        itemClassName: ABSENCE_STYLES[position],
+      })),
+    },
+  ], [abbreviationFor, serviceWorkplaces]);
+
+  const doctorIdsWithShifts = useMemo(() => {
+    const ids = new Set<string>();
+    for (const shift of allShifts) {
+      if (shift.doctor_id) ids.add(shift.doctor_id);
+    }
+    return ids;
+  }, [allShifts]);
+
+  const rows = useMemo(() => {
+    // Inactive employees stay visible while they still hold entries in range —
+    // hiding them would silently drop rows from the plan they appear in.
+    const relevant = doctors.filter(
+      (doctor) => doctor.is_active !== false || doctorIdsWithShifts.has(doctor.id),
+    );
+    return sortDoctorsForDisplay(relevant, doctorSortMode);
+  }, [doctorIdsWithShifts, doctorSortMode, doctors]);
+
+  const legend = useMemo(
+    () => serviceWorkplaces.map((workplace) => ({
+      code: abbreviationFor(workplace.name),
+      name: workplace.name,
+    })),
+    [abbreviationFor, serviceWorkplaces],
+  );
+
+  const today = new Date();
+  const columnWidth = COLUMN_WIDTH[granularity];
+  const compactChips = granularity === 'month';
+
+  const move = (direction: 1 | -1) => {
+    setAnchor((current) => {
+      if (granularity === 'day') return addDays(current, direction);
+      if (granularity === 'week') return addWeeks(current, direction);
+      return addMonths(current, direction);
+    });
+  };
+
+  return (
+    <div
+      className="flex min-h-0 w-full max-w-none flex-col p-2 sm:p-4 lg:px-2"
+      data-testid="staff-plan-page"
+    >
+      <div className="mb-4 flex flex-col gap-3">
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <h1 className="text-2xl font-bold text-slate-900 sm:text-3xl">Mitarbeiterplan</h1>
+
+          <div className="flex flex-wrap items-center gap-2">
+            <div
+              className="flex items-center rounded-lg border border-slate-200 bg-white p-1 shadow-sm"
+              role="group"
+              aria-label="Zeitraum"
+            >
+              {GRANULARITY_OPTIONS.map((option) => (
+                <Button
+                  key={option.value}
+                  type="button"
+                  size="sm"
+                  variant={granularity === option.value ? 'default' : 'ghost'}
+                  onClick={() => { setGranularity(option.value); }}
+                  data-testid={`staff-plan-granularity-${option.value}`}
+                >
+                  {option.label}
+                </Button>
+              ))}
+            </div>
+
+            <div className="flex items-center rounded-lg border border-slate-200 bg-white p-1 shadow-sm">
+              <Button
+                variant="ghost"
+                size="icon"
+                onClick={() => { move(-1); }}
+                aria-label="Vorheriger Zeitraum"
+                data-testid="staff-plan-nav-prev"
+              >
+                <ChevronLeft className="h-4 w-4" />
+              </Button>
+              <span
+                className="mx-2 min-w-[150px] text-center font-bold sm:mx-4"
+                data-testid="staff-plan-period"
+              >
+                {periodLabel}
+              </span>
+              <Button
+                variant="ghost"
+                size="icon"
+                onClick={() => { move(1); }}
+                aria-label="Nächster Zeitraum"
+                data-testid="staff-plan-nav-next"
+              >
+                <ChevronRight className="h-4 w-4" />
+              </Button>
+            </div>
+
+            <Button
+              variant="outline"
+              size="sm"
+              onClick={() => { setAnchor(new Date()); }}
+              className="gap-2"
+              data-testid="staff-plan-today"
+            >
+              <CalendarDays className="h-4 w-4" />
+              Heute
+            </Button>
+          </div>
+        </div>
+
+        {legend.length > 0 && (
+          <p className="flex flex-wrap gap-x-3 gap-y-1 text-[11px] text-slate-500">
+            {legend.map((entry) => (
+              <span key={entry.name}>
+                <span className="font-semibold text-slate-700">{entry.code}</span> = {entry.name}
+              </span>
+            ))}
+            {Object.entries(ABSENCE_ABBREVIATIONS).map(([position, code]) => (
+              <span key={position}>
+                <span className="font-semibold text-slate-700">{code}</span> = {position}
+              </span>
+            ))}
+          </p>
+        )}
+      </div>
+
+      <TableScrollRegion className="max-h-[calc(100vh-220px)] min-h-0 flex-1 rounded-lg border border-slate-200 bg-white shadow-sm [--table-pin-bg:#ffffff]">
+        <table className="w-full border-collapse text-xs sm:text-sm">
+          <thead className="table-sticky-head border-b border-slate-200 bg-slate-50 shadow-sm">
+            <tr>
+              <th
+                scope="col"
+                className="table-pin-left min-w-[180px] border-r border-slate-200 bg-slate-50 px-3 py-2 text-left font-semibold text-slate-700"
+              >
+                Mitarbeiter
+              </th>
+              {days.map((day) => {
+                const holiday = Boolean(isPublicHoliday(day));
+                const weekend = isWeekend(day);
+                const isToday = isSameDay(day, today);
+                const headerClass = holiday
+                  ? 'bg-blue-50 text-red-600'
+                  : weekend
+                    ? 'bg-orange-50 text-slate-500'
+                    : 'bg-slate-50 text-slate-700';
+
+                return (
+                  <th
+                    key={day.toISOString()}
+                    scope="col"
+                    style={{ minWidth: columnWidth }}
+                    className={`px-1 py-2 text-center font-semibold ${headerClass} ${isToday ? 'ring-2 ring-inset ring-indigo-400' : ''}`}
+                    title={holiday ? 'Feiertag' : undefined}
+                  >
+                    <span className="block text-[10px] uppercase leading-tight text-slate-400">
+                      {format(day, 'EEEEEE', { locale: de })}
+                    </span>
+                    <span className="block leading-tight">
+                      {granularity === 'month'
+                        ? format(day, 'd')
+                        : format(day, 'dd.MM.', { locale: de })}
+                    </span>
+                  </th>
+                );
+              })}
+            </tr>
+          </thead>
+          <tbody className="divide-y divide-slate-100">
+            {rows.map((doctor) => (
+              <tr key={doctor.id} className="group hover:bg-slate-50/60">
+                <th
+                  scope="row"
+                  className="table-pin-left border-r border-slate-200 bg-white px-3 py-1.5 text-left font-medium text-slate-800 group-hover:bg-slate-50"
+                >
+                  <span className="flex min-w-0 flex-col leading-tight">
+                    <span className="truncate">{doctor.name}</span>
+                    {doctor.initials && (
+                      <span className="text-[10px] font-normal text-slate-400">{doctor.initials}</span>
+                    )}
+                  </span>
+                </th>
+                {days.map((day) => (
+                  <td
+                    key={`${doctor.id}-${day.toISOString()}`}
+                    style={{ minWidth: columnWidth }}
+                    data-testid={`staff-plan-cell-${doctor.id}-${format(day, 'yyyy-MM-dd')}`}
+                    className={`px-1 py-1 align-top ${isWeekend(day) && !isPublicHoliday(day) ? 'bg-orange-50/40' : ''} ${isPublicHoliday(day) ? 'bg-blue-50/60' : ''}`}
+                  >
+                    <EmployeeDayCell
+                      doctor={doctor}
+                      dateStr={format(day, 'yyyy-MM-dd')}
+                      entries={shiftsByCell.get(cellKey(doctor.id, format(day, 'yyyy-MM-dd'))) ?? []}
+                      compact={compactChips}
+                      useFullName={granularity === 'day'}
+                      canEdit={canEdit}
+                      abbreviationFor={abbreviationFor}
+                      timeslotById={timeslotById}
+                      pickerGroups={pickerGroups}
+                      onAssign={(position) => { assignShift({
+                        date: format(day, 'yyyy-MM-dd'),
+                        position,
+                        doctorId: doctor.id,
+                      }); }}
+                      onRemove={removeShift}
+                    />
+                  </td>
+                ))}
+              </tr>
+            ))}
+          </tbody>
+        </table>
+
+        {rows.length === 0 && (
+          <p className="px-4 py-8 text-center text-sm text-slate-500">
+            Keine aktiven Mitarbeiter gefunden.
+          </p>
+        )}
+      </TableScrollRegion>
+
+      {isSaving && (
+        <p className="mt-2 text-xs text-slate-400" role="status">Speichere Änderungen…</p>
+      )}
+
+      <OverrideConfirmDialog
+        open={overrideDialog.open}
+        onOpenChange={setOverrideDialogOpen}
+        blockers={overrideDialog.blockers}
+        warnings={overrideDialog.warnings}
+        context={overrideDialog.context}
+        onConfirm={confirmOverride}
+        onCancel={cancelOverride}
+      />
+
+      <TimeslotSelectionDialog
+        key={`${timeslotDialog.open ? 'open' : 'closed'}|${timeslotDialog.options.map((option) => option.id).join(',')}`}
+        open={timeslotDialog.open}
+        onOpenChange={(open) => { if (!open) closeTimeslotDialog(); }}
+        description={timeslotDialog.description}
+        options={timeslotDialog.options}
+        allowCustomEditing={false}
+        onApply={applyTimeslotSelection}
+      />
+    </div>
+  );
+}
+
+interface EmployeeDayCellProps {
+  doctor: Doctor;
+  dateStr: string;
+  entries: ShiftEntry[];
+  compact: boolean;
+  /** The day view has room for the full service name. */
+  useFullName: boolean;
+  canEdit: boolean;
+  abbreviationFor: (position: string) => string;
+  timeslotById: Map<string, WorkplaceTimeslot>;
+  pickerGroups: ShiftPickerGroup[];
+  onAssign: (position: string) => void;
+  onRemove: (shiftId: string) => void;
+}
+
+/** One employee × one day: the entries of that day plus the picker to add one. */
+function EmployeeDayCell({
+  doctor,
+  dateStr,
+  entries,
+  compact,
+  useFullName,
+  canEdit,
+  abbreviationFor,
+  timeslotById,
+  pickerGroups,
+  onAssign,
+  onRemove,
+}: EmployeeDayCellProps) {
+  return (
+    <div className="flex min-h-[26px] flex-wrap items-center gap-0.5">
+      {entries.map((entry) => {
+        const absence = isAbsencePosition(entry.position);
+        const title = absence ? entry.position : shiftTooltip(entry, timeslotById);
+        const className = absence
+          ? (ABSENCE_STYLES[entry.position] ?? 'bg-slate-100 border-slate-200 text-slate-700')
+          : 'border-indigo-200 bg-indigo-50 text-indigo-900';
+        return (
+          <EntryChip
+            key={entry.id}
+            label={!absence && useFullName ? entry.position : abbreviationFor(entry.position)}
+            title={title}
+            className={className}
+            compact={compact}
+            onRemove={canEdit ? () => { onRemove(entry.id); } : undefined}
+          />
+        );
+      })}
+      {canEdit && (
+        <ShiftPicker
+          groups={pickerGroups}
+          onSelect={onAssign}
+          testId={`staff-plan-add-${doctor.id}-${dateStr}`}
+        />
+      )}
+    </div>
+  );
+}

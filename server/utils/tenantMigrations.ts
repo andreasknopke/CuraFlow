@@ -250,6 +250,10 @@ export async function runTenantMigrations(dbPool: Pool, cacheKey = 'default'): P
   await addCol('add_workplace_allows_absence_overlap',
     `ALTER TABLE Workplace ADD COLUMN allows_absence_overlap BOOLEAN DEFAULT FALSE`);
 
+  // ── 9c. Workplace short_name (Mitarbeiterplan abbreviations) ──
+  await addCol('add_workplace_short_name',
+    `ALTER TABLE Workplace ADD COLUMN short_name VARCHAR(10) DEFAULT NULL AFTER name`);
+
   // ── 10. Workplace staffing ──
   await addCol('add_workplace_min_staff',
     `ALTER TABLE Workplace ADD COLUMN min_staff INT DEFAULT 1`);

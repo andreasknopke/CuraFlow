@@ -1,0 +1,100 @@
+# Mitarbeiterplan
+
+Der Mitarbeiterplan ist die dritte Sichtweise auf dieselben Daten wie
+[Wochenplan](./SCHEDULE.md) und Dienstbesetzung:
+
+| Ansicht | X-Achse | Y-Achse | Zelle |
+|---------|---------|---------|-------|
+| Wochenplan | Datum | Dienst | Person per Drag & Drop |
+| Dienstbesetzung | Dienst | Datum | Person per Dropdown |
+| **Mitarbeiterplan** | **Datum** (Tag/Woche/Monat) | **Mitarbeiter** | **Dienst per Dropdown** |
+
+Route: `/staffplan`, Sidebar-Eintrag „Mitarbeiterplan“ direkt unter „Wochenplan“.
+
+## Aufbau
+
+- **Zeilen** sind Mitarbeiter, sortiert nach der persönlichen Einstellung
+  (`DoctorSortMode`: eigene Reihenfolge, voller Name oder Nachname).
+  Deaktivierte Mitarbeiter bleiben sichtbar, solange sie im angezeigten
+  Zeitraum noch Einträge haben — sonst würden Planzeilen stillschweigend
+  verschwinden.
+- **Spalten** sind Tage. Über „Tag / Woche / Monat“ wird bestimmt, wie viele
+  Tagesspalten sichtbar sind:
+  - Tag: eine Spalte (der gewählte Tag)
+  - Woche: Montag–Sonntag
+  - Monat: der ganze Monat (28–31 Spalten)
+- Wochenenden sind orange, Feiertage blau hinterlegt; der heutige Tag ist
+  hervorgehoben.
+
+## Zellen
+
+Jede Zelle enthält die Einträge des Mitarbeiters an diesem Tag als Chips:
+
+- **Dienste** zeigen ihr Kürzel (z. B. `RF` für „Röntgen Früh“), im Tooltip
+  steht der vollständige Name und – falls gesetzt – das Zeitfenster.
+- **Abwesenheiten** zeigen ihren festen Code:
+
+  | Position | Code |
+  |----------|------|
+  | Urlaub | U |
+  | Schichturlaub | SU |
+  | Krank | K |
+  | Frei | F |
+  | Dienstreise | D |
+  | Nicht verfügbar | NV |
+
+- Ein Klick auf `×` entfernt den jeweiligen Eintrag. Ein Mitarbeiter darf
+  mehrere Einträge pro Tag haben (z. B. Rotation und Dienst); die Ansicht
+  zeigt sie alle, das Dropdown fügt einen weiteren hinzu.
+
+Das Dropdown (`+`) bietet alle Dienste (Kategorie „Dienste“ sowie
+„Demonstrationen & Konsile“ mit `show_in_service_plan`) und die
+Abwesenheitsarten an. Es sucht sowohl nach Kürzel als auch nach
+vollständigem Namen.
+
+## Kürzel
+
+Die Kürzel kommen aus `Workplace.short_name` (Adminbereich → Dienste →
+Kürzel, 1–4 Zeichen). Ist das Feld leer, wird das Kürzel aus dem Namen
+abgeleitet (`src/utils/shiftAbbreviation.ts`):
+
+| Name | Kürzel |
+|------|--------|
+| Röntgen Früh | RF |
+| Dienst Hintergrund | HI |
+| Spätdienst | SP |
+| Onko-Konsil | OK |
+
+Ableitung: bei mehreren Wörtern die Initialen, bei einem Wort die ersten
+beiden Buchstaben; das bedeutungslose Präfix „Dienst“/„Rotation“/„Schicht“
+wird entfernt. Eine Legende über der Tabelle zeigt die Zuordnung der
+angezeigten Dienste.
+
+## Schreibvorgänge
+
+Zuweisungen laufen durch `useShiftAssignment`
+(`src/components/schedule/useShiftAssignment.ts`) — dieselbe Pipeline wie in
+der Dienstbesetzung:
+
+1. Validierung (`useShiftValidation`)
+2. Override-Dialog bei Blockern (`OverrideConfirmDialog`)
+3. Zeitfenster-Abfrage bei Diensten mit mehreren Arbeitszeitfenstern
+4. Mandantenübergreifende Dienstkonflikt-Prüfung
+5. Auto-Frei am nächsten Werktag für `auto_off`-Dienste
+6. Automatische Genehmigung passender offener Dienstwünsche
+
+Damit eine Regeländerung nicht zwischen den Ansichten auseinanderläuft, ist
+die Pipeline an genau einer Stelle implementiert.
+
+## Berechtigungen
+
+Schreiben erfordert eine bearbeitbare Sitzung (`isReadOnly === false`) und –
+bei Admin-Konten – die Berechtigung `can_edit_schedule`. Ohne Schreibrecht
+werden Einträge nur gelesen; Dropdown und Entfernen-Buttons entfallen.
+
+## Migration
+
+`Workplace.short_name` wird von
+`server/migrations/032_add_workplace_short_name.sql` (Referenz) und der
+Laufzeitmigration `add_workplace_short_name` in
+`server/utils/tenantMigrations.ts` angelegt.

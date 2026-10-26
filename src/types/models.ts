@@ -41,6 +41,8 @@ export type ConsecutiveDaysMode = 'forbidden' | 'allowed' | 'preferred';
 export interface Workplace extends Auditable {
   id: string;
   name: string;
+  /** Optional 1–4 character label used by the Mitarbeiterplan matrix. */
+  short_name?: string | null;
   category: string;
   color?: string | null;
   active_days?: number[] | null;

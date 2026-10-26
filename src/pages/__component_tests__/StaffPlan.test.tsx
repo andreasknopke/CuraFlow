@@ -1,0 +1,169 @@
+import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { screen, within } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
+import { format, startOfWeek } from 'date-fns';
+
+import { renderWithProviders } from '@/test-utils/renderWithProviders';
+
+const assignShift = vi.fn();
+const removeShift = vi.fn();
+
+const doctors = [
+  { id: 'd1', name: 'Anna Meyer', initials: 'AM', order: 1, is_active: true },
+  { id: 'd2', name: 'Bruno Kern', initials: 'BK', order: 2, is_active: true },
+];
+
+const workplaces = [
+  {
+    id: 'w1',
+    name: 'Röntgen Früh',
+    short_name: 'RFr',
+    category: 'Dienste',
+    order: 1,
+    allows_multiple: false,
+    timeslots_enabled: false,
+    default_overlap_tolerance_minutes: 15,
+    work_time_percentage: 100,
+    affects_availability: true,
+    min_staff: 1,
+    optimal_staff: 1,
+    consecutive_days_mode: 'allowed',
+    is_active: true,
+    auto_off: false,
+  },
+];
+
+vi.mock('@/api/client', () => ({
+  db: {
+    Doctor: { list: () => Promise.resolve(doctors) },
+    Workplace: { list: () => Promise.resolve(workplaces) },
+    WorkplaceTimeslot: { list: () => Promise.resolve([]) },
+    ShiftEntry: { filter: () => Promise.resolve(shiftsFixture()) },
+    WishRequest: { filter: () => Promise.resolve([]) },
+  },
+  api: {},
+}));
+
+vi.mock('@/components/AuthProvider', () => ({
+  useAuth: () => ({
+    isReadOnly: false,
+    user: { id: 'u1', role: 'admin' },
+    can: () => true,
+  }),
+}));
+
+vi.mock('@/components/useHolidays', () => ({
+  useHolidays: () => ({ isPublicHoliday: () => false }),
+}));
+
+vi.mock('@/components/schedule/useShiftAssignment', () => ({
+  useShiftAssignment: () => ({
+    assignShift,
+    removeShift,
+    isSaving: false,
+    timeslotDialog: { open: false, description: '', options: [], onResolved: null },
+    closeTimeslotDialog: vi.fn(),
+    applyTimeslotSelection: vi.fn(),
+    overrideDialog: { open: false, blockers: [], warnings: [], context: {} },
+    confirmOverride: vi.fn(),
+    cancelOverride: vi.fn(),
+    setOverrideDialogOpen: vi.fn(),
+  }),
+}));
+
+const today = format(new Date(), 'yyyy-MM-dd');
+
+function shiftsFixture() {
+  return [
+    {
+      id: 's1',
+      doctor_id: 'd1',
+      date: today,
+      position: 'Röntgen Früh',
+    },
+    {
+      id: 's2',
+      doctor_id: 'd2',
+      date: today,
+      position: 'Urlaub',
+    },
+  ];
+}
+
+async function renderPage() {
+  const { default: StaffPlanPage } = await import('@/pages/StaffPlan');
+  // AuthProvider is mocked, so the wrapper must not mount the real one.
+  return renderWithProviders(<StaffPlanPage />, { withAuthProvider: false });
+}
+
+describe('StaffPlanPage', () => {
+  beforeEach(() => {
+    assignShift.mockReset();
+    removeShift.mockReset();
+  });
+
+  it('renders one row per employee and seven columns in week view', async () => {
+    const { container } = await renderPage();
+
+    expect(await screen.findByText('Anna Meyer')).toBeInTheDocument();
+    expect(screen.getByText('Bruno Kern')).toBeInTheDocument();
+
+    const weekStart = startOfWeek(new Date(), { weekStartsOn: 1 });
+    const dayHeaders = container.querySelectorAll('thead th[scope="col"]');
+    // First header is the employee column.
+    expect(dayHeaders).toHaveLength(8);
+    expect(format(weekStart, 'dd.MM.')).toBeTruthy();
+  });
+
+  it('shows services with their abbreviation and absences with their code', async () => {
+    await renderPage();
+
+    const cell = await screen.findByTestId(`staff-plan-cell-d1-${today}`);
+    expect(within(cell).getByText('RFr')).toBeInTheDocument();
+
+    const absenceCell = screen.getByTestId(`staff-plan-cell-d2-${today}`);
+    expect(within(absenceCell).getByText('U')).toBeInTheDocument();
+  });
+
+  it('switches to the month view and shows one column per day of the month', async () => {
+    const user = userEvent.setup();
+    const { container } = await renderPage();
+
+    await user.click(screen.getByTestId('staff-plan-granularity-month'));
+
+    const expectedDays = new Date(
+      new Date().getFullYear(),
+      new Date().getMonth() + 1,
+      0,
+    ).getDate();
+    expect(container.querySelectorAll('thead th[scope="col"]')).toHaveLength(expectedDays + 1);
+  });
+
+  it('assigns a service to an employee from the cell picker', async () => {
+    const user = userEvent.setup();
+    await renderPage();
+
+    await user.click(screen.getByTestId('staff-plan-granularity-day'));
+
+    const cell = await screen.findByTestId(`staff-plan-cell-d2-${today}`);
+    await user.click(within(cell).getByRole('button', { name: /dienst eintragen/i }));
+    await user.type(screen.getByPlaceholderText('Dienst oder Abwesenheit suchen...'), 'Röntgen');
+    await user.click(screen.getByRole('option', { name: /röntgen früh/i }));
+
+    expect(assignShift).toHaveBeenCalledWith({
+      date: today,
+      position: 'Röntgen Früh',
+      doctorId: 'd2',
+    });
+  });
+
+  it('removes an entry from its chip', async () => {
+    const user = userEvent.setup();
+    await renderPage();
+
+    const cell = await screen.findByTestId(`staff-plan-cell-d1-${today}`);
+    await user.click(within(cell).getByRole('button', { name: /entfernen/i }));
+
+    expect(removeShift).toHaveBeenCalledWith('s1');
+  });
+});

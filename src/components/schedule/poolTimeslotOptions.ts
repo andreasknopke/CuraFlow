@@ -21,6 +21,8 @@ export interface PoolTimeslotOption {
   effectiveEndMinutes: number | null;
   canCustomize: boolean;
   customBreakMinutes: number;
+  /** Forward compatible: TimeslotDialogOption accepts arbitrary extra fields. */
+  [key: string]: unknown;
 }
 
 /**
