@@ -1,8 +1,9 @@
 /**
- * Plain-text lines for the linked workplaces' staffing, used by the
+ * Plain-text columns for the linked workplaces' staffing, used by the
  * client-side PDF export in day view. Mirrors the inline split panel
  * (see useCellRenderers.renderLinkedWorkplacesPanel) and the server-side
- * buildLinkedWorkplaceCellLines used by the Excel export.
+ * column logic used by the Excel export: each partner workplace becomes an
+ * extra column whose header is the partner workplace name.
  */
 
 export interface LinkedExportShift {
@@ -14,18 +15,67 @@ export interface LinkedExportShift {
 
 export interface LinkedExportPartner {
   tenant_id: string;
+  tenant_name?: string;
   workplace_name: string;
   shifts: LinkedExportShift[];
 }
 
+export interface LinkedExportColumn {
+  tenant_id: string;
+  workplace_name: string;
+  /** Column header: workplace name, tenant-qualified when names collide. */
+  header: string;
+}
+
 /**
- * Format one partner workplace's shifts for a date as `Name (HH:MM–HH:MM)`
- * fragments (comma-joined when multiple staff share the workplace).
+ * Derive the stable set of linked-workplace PDF columns from the
+ * per-workplace partner map (day view): one column per distinct
+ * (tenant, workplace) partner from OTHER tenants, sorted by header.
+ * Workplace names used by more than one tenant are disambiguated with
+ * the tenant name.
  */
-function formatPartnerEntry(partner: LinkedExportPartner, dateStr: string): string {
+export function buildLinkedExportColumns(
+  linksByOwnName: Record<string, LinkedExportPartner[]>,
+  activeTenantId: string | null
+): LinkedExportColumn[] {
+  const seen = new Map<string, LinkedExportColumn>();
+  const nameCounts = new Map<string, number>();
+  const tenantNames = new Map<string, string>();
+  for (const partners of Object.values(linksByOwnName)) {
+    for (const partner of partners || []) {
+      if (activeTenantId && String(partner.tenant_id) === String(activeTenantId)) continue;
+      const key = `${partner.tenant_id}|${partner.workplace_name}`;
+      if (!seen.has(key)) {
+        seen.set(key, { tenant_id: partner.tenant_id, workplace_name: partner.workplace_name, header: partner.workplace_name });
+        nameCounts.set(partner.workplace_name, (nameCounts.get(partner.workplace_name) || 0) + 1);
+        if (partner.tenant_name) tenantNames.set(key, partner.tenant_name);
+      }
+    }
+  }
+  const columns = [...seen.values()];
+  for (const column of columns) {
+    if ((nameCounts.get(column.workplace_name) || 0) > 1) {
+      const tenantName = tenantNames.get(`${column.tenant_id}|${column.workplace_name}`);
+      column.header = tenantName ? `${column.workplace_name} (${tenantName})` : column.workplace_name;
+    }
+  }
+  return columns.sort((a, b) => a.header.localeCompare(b.header));
+}
+
+/**
+ * Format one partner workplace's shifts for one date as plain text lines
+ * for an export cell, e.g. `Dr. X (07:00–15:00)` or `nicht besetzt`.
+ * The partner workplace name is NOT included — it is the column header,
+ * mirroring the day view's split panel.
+ */
+export function buildLinkedWorkplaceShiftLines(
+  partner: LinkedExportPartner | undefined,
+  dateStr: string
+): string[] {
+  if (!partner) return [];
   const shifts = (partner.shifts || []).filter((s) => s.date === dateStr);
-  if (shifts.length === 0) return `${partner.workplace_name}: nicht besetzt`;
-  const entries = shifts.map((s) => {
+  if (shifts.length === 0) return ['nicht besetzt'];
+  return shifts.map((s) => {
     let timePart = '';
     if (s.start_time && s.end_time) {
       timePart = ` (${String(s.start_time).slice(0, 5)}–${String(s.end_time).slice(0, 5)})`;
@@ -34,23 +84,4 @@ function formatPartnerEntry(partner: LinkedExportPartner, dateStr: string): stri
     }
     return `${s.doctor_name}${timePart}`;
   });
-  return `${partner.workplace_name}: ${entries.join(', ')}`;
-}
-
-/**
- * Build the linked-workplace lines appended to a PDF cell in day view.
- * Only partners from OTHER tenants are included (own-tenant partners are
- * already regular rows in the plan), matching the panel's filtering.
- * Returns [] when there is nothing to show.
- */
-export function buildLinkedWorkplacePdfLines(
-  partners: LinkedExportPartner[] | undefined,
-  dateStr: string,
-  activeTenantId: string | null
-): string[] {
-  if (!partners || partners.length === 0) return [];
-  const visible = activeTenantId
-    ? partners.filter((p) => String(p.tenant_id) !== String(activeTenantId))
-    : partners;
-  return visible.map((partner) => formatPartnerEntry(partner, dateStr));
 }

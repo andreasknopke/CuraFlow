@@ -49,7 +49,7 @@ import { downloadExcelFile } from '@/utils/excelDownload';
 import { resolveScheduleTimeLabel } from '@/utils/scheduleTimeDisplay';
 import { savePlanPdf, type PlanPdfModel } from './planPdf';
 import { getScheduleExportSettingsFromSettings } from './exportSettings';
-import { buildLinkedWorkplacePdfLines } from './linkedWorkplaceExport';
+import { buildLinkedExportColumns, buildLinkedWorkplaceShiftLines } from './linkedWorkplaceExport';
 import ColorSettingsDialog, { DEFAULT_COLORS } from '@/components/settings/ColorSettingsDialog';
 import FreeTextCell from './FreeTextCell';
 import { isWishOnDate } from '@/utils/wishRange';
@@ -1912,23 +1912,16 @@ export default function ScheduleBoard() {
       const detail = resolveScheduleTimeLabel(timeDisplayMode, timeRange, slotLabel);
       return detail ? `${name} (${detail})` : name;
     }).filter(Boolean).join('\n');
-
-    // Day view: append the linked workplaces' staffing below the own
-    // staffing, mirroring the inline split panel.
-    if (viewMode === 'day') {
-      const linkedLines = buildLinkedWorkplacePdfLines(
-        linkedWorkplacesByName[row.name] || linkedWorkplacesByName[row.name.trim()],
-        dateStr,
-        activeLinkTenantId
-      );
-      if (linkedLines.length > 0) {
-        return ownText ? `${ownText}\n${linkedLines.join('\n')}` : linkedLines.join('\n');
-      }
-    }
     return ownText;
   };
 
   const buildSchedulePdfModel = (): PlanPdfModel => {
+    // Day view: each linked partner workplace becomes an extra column after
+    // the day columns — mirroring the inline split panel, where every
+    // partner has a name column beside the own cell.
+    const linkedColumns = viewMode === 'day'
+      ? buildLinkedExportColumns(linkedWorkplacesByName, activeLinkTenantId)
+      : [];
     const pdfSections = sections.map((section: any) => {
       const customStyle = getSectionStyle(section.title);
       const rows = (section.rows as any[])
@@ -1936,9 +1929,18 @@ export default function ScheduleBoard() {
         .filter((row) => !hiddenRows.includes(row.name))
         .map((row) => {
           const rowWorkplace = workplaceByName.get(row.name) as any;
+          const cells = weekDays.map((day) => buildPdfCellText(row, format(day, 'yyyy-MM-dd'), rowWorkplace));
+          for (const col of linkedColumns) {
+            const partners = linkedWorkplacesByName[row.name] || linkedWorkplacesByName[row.name.trim()] || [];
+            const partner = partners.find((p) => String(p.tenant_id) === String(col.tenant_id) && p.workplace_name === col.workplace_name);
+            // Only linked rows get a partner cell; unlinked rows stay empty
+            // (mirrors the day view, where the split panel appears per row).
+            const dateStr = weekDays[0] ? format(weekDays[0], 'yyyy-MM-dd') : '';
+            cells.push(partner && dateStr ? buildLinkedWorkplaceShiftLines(partner, dateStr).join('\n') : '');
+          }
           return {
             label: getExpandedTimeslotRowLabel(row, row.displayName || row.name),
-            cells: weekDays.map((day) => buildPdfCellText(row, format(day, 'yyyy-MM-dd'), rowWorkplace)),
+            cells,
           };
         });
 
@@ -1958,7 +1960,7 @@ export default function ScheduleBoard() {
         ? `${format(first, 'dd.MM.yyyy', { locale: de })} – ${format(last, 'dd.MM.yyyy', { locale: de })}`
         : null,
       labelHeader: 'Position / Datum',
-      columns: weekDays.map((day) => format(day, 'EEE dd.MM.', { locale: de })),
+      columns: [...weekDays.map((day) => format(day, 'EEE dd.MM.', { locale: de })), ...linkedColumns.map((col) => col.header)],
       sections: pdfSections,
     };
   };

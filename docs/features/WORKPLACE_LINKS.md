@@ -106,15 +106,21 @@ Es werden **nur** `position`, `start_time`, `end_time`, `date` und der `Doctor.n
     Split-View.
   - **Wochenansicht**: `renderLinkedWorkplaceCellButton(rowName, dateStr)` zeigt weiterhin einen
     Link2-Button mit Popover in der Zelle (bei Hover). Monatsansicht: keine Anzeige.
-  - **Export (nur Tagesansicht)**: Excel, PDF und Druck enthalten die Besetzung der
-    verknüpften Arbeitsplätze unterhalb der eigenen Einträge, z. B.
-    `CT1: Dr. X (07:00–15:00)` bzw. `CT1: nicht besetzt`.
+  - **Export (nur Tagesansicht)**: Excel und PDF enthalten die Besetzung der
+    verknüpften Arbeitsplätze in **eigenen Spalten** nach den Tagesspalten —
+    analog zum Inline-Split-Panel, wo jeder Partner eine eigene Namensspalte hat.
+    Spaltenkopf ist der Name des Partner-Arbeitsplatzes (bei Namensgleichheit
+    über Mandanten ergänzt, z. B. `CT1 (MTR)`); die Zellen enthalten die
+    Mitarbeiter je Schicht (z. B. `Dr. X (07:00–15:00)`) oder `nicht besetzt`.
+    Nicht verknüpfte Zeilen bleiben in den Partner-Spalten leer.
     - Excel: Der Client sendet `includeLinkedWorkplaces: true` im Body von `POST /api/schedule/export`;
       das Backend lädt die Partner-Schichten über `loadLinkedWorkplaceShiftsForTenant`
-      (`server/utils/workplaceLinks.ts`) und hängt die Zeilen über `buildLinkedWorkplaceCellLines`
-      an jede Zelle an. Ein nicht erreichbarer Partner-Tenant bricht den Export nicht ab.
-    - PDF: `buildLinkedWorkplacePdfLines` (`src/components/schedule/linkedWorkplaceExport.ts`)
-      ergänzt den Zelltext im clientseitigen PDF-Modell.
+      (`server/utils/workplaceLinks.ts`) und baut die Spalten über
+      `buildLinkedExportColumns` / `buildLinkedWorkplaceShiftLines`.
+      Ein nicht erreichbarer Partner-Tenant bricht den Export nicht ab.
+    - PDF: `buildLinkedExportColumns` / `buildLinkedWorkplaceShiftLines`
+      (`src/components/schedule/linkedWorkplaceExport.ts`) ergänzen das
+      clientseitige PDF-Modell um die zusätzlichen Spalten.
     - Druck: unverändert — das Inline-Panel ist Teil des DOM und wird über die Print-CSS
       (`print:max-h-none print:overflow-visible`) mit ausgedruckt.
 - **API-Client**: `src/api/client.ts` — `getVisibleWorkplaceLinks`, `listWorkplaceLinkGroups`,

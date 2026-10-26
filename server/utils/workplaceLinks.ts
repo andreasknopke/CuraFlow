@@ -388,33 +388,64 @@ export async function loadLinkedWorkplaceShiftsForTenant(
 }
 
 /**
- * Format the linked partners' staffing for one date as plain text lines for
- * export cells, e.g. `CT1: Dr. X (07:00–15:00)` or `CT1: nicht besetzt`.
- * Mirrors the day view's inline panel (which shows name chips per partner
- * workplace, or "nicht besetzt" when the partner has no shift that day).
+ * Format one partner workplace's shifts for one date as plain text lines
+ * for an export cell column, e.g. `Dr. X (07:00–15:00)` or `nicht besetzt`.
+ * The partner workplace name is NOT included — it is the column header,
+ * mirroring the day view's split panel where each partner has its own
+ * name column beside the chips.
  */
-export function buildLinkedWorkplaceCellLines(
-  partners: LinkedWorkplacePartnerShifts[] | undefined,
+export function buildLinkedWorkplaceShiftLines(
+  partner: LinkedWorkplacePartnerShifts | undefined,
   dateStr: string,
   includeTimes: boolean
 ): string[] {
-  if (!partners || partners.length === 0) return [];
-  const lines: string[] = [];
-  for (const partner of partners) {
-    const shifts = partner.shifts.filter((s) => s.date === dateStr);
-    if (shifts.length === 0) {
-      lines.push(`${partner.workplace_name}: nicht besetzt`);
-      continue;
+  if (!partner) return [];
+  const shifts = partner.shifts.filter((s) => s.date === dateStr);
+  if (shifts.length === 0) return ['nicht besetzt'];
+  return shifts.map((s) => {
+    let timePart = '';
+    if (includeTimes && s.start_time && s.end_time) {
+      timePart = ` (${String(s.start_time).slice(0, 5)}–${String(s.end_time).slice(0, 5)})`;
+    } else if (includeTimes && s.start_time) {
+      timePart = ` (${String(s.start_time).slice(0, 5)})`;
     }
-    for (const s of shifts) {
-      let timePart = '';
-      if (includeTimes && s.start_time && s.end_time) {
-        timePart = ` (${String(s.start_time).slice(0, 5)}–${String(s.end_time).slice(0, 5)})`;
-      } else if (includeTimes && s.start_time) {
-        timePart = ` (${String(s.start_time).slice(0, 5)})`;
+    return `${s.doctor_name}${timePart}`;
+  });
+}
+
+export interface LinkedExportColumn {
+  tenant_id: string;
+  workplace_name: string;
+  /** Column header: workplace name, tenant-qualified when names collide. */
+  header: string;
+}
+
+/**
+ * Derive the stable set of linked-workplace export columns from the
+ * per-workplace partner map: one column per distinct (tenant, workplace)
+ * partner, sorted by name. Workplace names used by more than one tenant
+ * are disambiguated in the header with the tenant name.
+ */
+export function buildLinkedExportColumns(
+  linksByOwnName: Map<string, LinkedWorkplacePartnerShifts[]>
+): LinkedExportColumn[] {
+  const seen = new Map<string, LinkedExportColumn & { nameCount: number }>();
+  const nameCounts = new Map<string, number>();
+  for (const partners of linksByOwnName.values()) {
+    for (const partner of partners) {
+      const key = `${partner.tenant_id}|${partner.workplace_name}`;
+      if (!seen.has(key)) {
+        seen.set(key, { tenant_id: partner.tenant_id, workplace_name: partner.workplace_name, header: partner.workplace_name, nameCount: 0 });
+        nameCounts.set(partner.workplace_name, (nameCounts.get(partner.workplace_name) || 0) + 1);
       }
-      lines.push(`${partner.workplace_name}: ${s.doctor_name}${timePart}`);
     }
   }
-  return lines;
+  const columns = [...seen.values()];
+  for (const column of columns) {
+    if ((nameCounts.get(column.workplace_name) || 0) > 1) {
+      const tenantName = [...linksByOwnName.values()].flat().find((p) => String(p.tenant_id) === String(column.tenant_id) && p.workplace_name === column.workplace_name)?.tenant_name;
+      column.header = tenantName ? `${column.workplace_name} (${tenantName})` : column.workplace_name;
+    }
+  }
+  return columns.sort((a, b) => a.header.localeCompare(b.header));
 }

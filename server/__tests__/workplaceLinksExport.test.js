@@ -24,7 +24,8 @@ vi.mock('../../server/utils/crypto.js', () => ({
 
 import {
   loadLinkedWorkplaceShiftsForTenant,
-  buildLinkedWorkplaceCellLines,
+  buildLinkedWorkplaceShiftLines,
+  buildLinkedExportColumns,
 } from '../../server/utils/workplaceLinks.js';
 
 function createMockDb(responses) {
@@ -37,52 +38,78 @@ function createMockDb(responses) {
   return { execute };
 }
 
-describe('buildLinkedWorkplaceCellLines', () => {
-  const partners = [
-    {
-      tenant_id: 't2',
-      tenant_name: 'MTR',
-      workplace_name: 'CT1',
-      shifts: [
-        { date: '2026-10-26', doctor_name: 'Dr. X', start_time: '07:00:00', end_time: '15:00:00' },
-        { date: '2026-10-26', doctor_name: 'Dr. Y', start_time: null, end_time: null },
-        { date: '2026-10-27', doctor_name: 'Dr. Z', start_time: '08:00:00', end_time: '16:00:00' },
-      ],
-    },
-    {
-      tenant_id: 't3',
-      tenant_name: 'Radio',
-      workplace_name: 'MRT',
-      shifts: [],
-    },
-  ];
+const partnerCT1 = {
+  tenant_id: 't2',
+  tenant_name: 'MTR',
+  workplace_name: 'CT1',
+  shifts: [
+    { date: '2026-10-26', doctor_name: 'Dr. X', start_time: '07:00:00', end_time: '15:00:00' },
+    { date: '2026-10-26', doctor_name: 'Dr. Y', start_time: null, end_time: null },
+    { date: '2026-10-27', doctor_name: 'Dr. Z', start_time: '08:00:00', end_time: '16:00:00' },
+  ],
+};
 
-  it('returns empty array when no partners', () => {
-    expect(buildLinkedWorkplaceCellLines(undefined, '2026-10-26', true)).toEqual([]);
-    expect(buildLinkedWorkplaceCellLines([], '2026-10-26', true)).toEqual([]);
+const partnerMRT = {
+  tenant_id: 't3',
+  tenant_name: 'Radio',
+  workplace_name: 'MRT',
+  shifts: [],
+};
+
+describe('buildLinkedWorkplaceShiftLines', () => {
+  it('returns empty array without partner', () => {
+    expect(buildLinkedWorkplaceShiftLines(undefined, '2026-10-26', true)).toEqual([]);
   });
 
-  it('labels each line with the partner workplace name and filters by date', () => {
-    const lines = buildLinkedWorkplaceCellLines(partners, '2026-10-26', true);
-    expect(lines).toEqual([
-      'CT1: Dr. X (07:00–15:00)',
-      'CT1: Dr. Y',
-      'MRT: nicht besetzt',
+  it('shows "nicht besetzt" when the partner has no shift that day', () => {
+    expect(buildLinkedWorkplaceShiftLines(partnerMRT, '2026-10-26', true)).toEqual(['nicht besetzt']);
+  });
+
+  it('formats shifts with time ranges and filters by date', () => {
+    expect(buildLinkedWorkplaceShiftLines(partnerCT1, '2026-10-26', true)).toEqual([
+      'Dr. X (07:00–15:00)',
+      'Dr. Y',
+    ]);
+    expect(buildLinkedWorkplaceShiftLines(partnerCT1, '2026-10-27', true)).toEqual([
+      'Dr. Z (08:00–16:00)',
     ]);
   });
 
   it('omits times when includeTimes is false', () => {
-    const lines = buildLinkedWorkplaceCellLines(partners, '2026-10-26', false);
-    expect(lines).toEqual(['CT1: Dr. X', 'CT1: Dr. Y', 'MRT: nicht besetzt']);
+    expect(buildLinkedWorkplaceShiftLines(partnerCT1, '2026-10-26', false)).toEqual([
+      'Dr. X',
+      'Dr. Y',
+    ]);
   });
 
   it('renders only a start time when the end time is missing', () => {
-    const lines = buildLinkedWorkplaceCellLines(
-      [{ tenant_id: 't2', tenant_name: 'MTR', workplace_name: 'CT1', shifts: [{ date: '2026-10-26', doctor_name: 'Dr. X', start_time: '07:00:00', end_time: null }] }],
-      '2026-10-26',
-      true
-    );
-    expect(lines).toEqual(['CT1: Dr. X (07:00)']);
+    const partner = {
+      tenant_id: 't2',
+      tenant_name: 'MTR',
+      workplace_name: 'CT1',
+      shifts: [{ date: '2026-10-26', doctor_name: 'Dr. X', start_time: '07:00:00', end_time: null }],
+    };
+    expect(buildLinkedWorkplaceShiftLines(partner, '2026-10-26', true)).toEqual(['Dr. X (07:00)']);
+  });
+});
+
+describe('buildLinkedExportColumns', () => {
+  it('returns empty array when there are no partners', () => {
+    expect(buildLinkedExportColumns(new Map())).toEqual([]);
+  });
+
+  it('creates one column per distinct partner, sorted by name', () => {
+    const map = new Map([
+      ['CT', [partnerCT1, partnerMRT]],
+      ['MRT2', [partnerMRT]],
+    ]);
+    expect(buildLinkedExportColumns(map).map((c) => c.header)).toEqual(['CT1', 'MRT']);
+  });
+
+  it('disambiguates equal workplace names with the tenant name', () => {
+    const other = { tenant_id: 't9', tenant_name: 'Other', workplace_name: 'CT1', shifts: [] };
+    const map = new Map([['CT', [partnerCT1, other]]]);
+    expect(buildLinkedExportColumns(map).map((c) => c.header)).toEqual(['CT1 (MTR)', 'CT1 (Other)']);
   });
 });
 

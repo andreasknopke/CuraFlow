@@ -26,7 +26,7 @@ import {
   resolveScheduleExportIncludeDemoTimes,
 } from '../utils/scheduleNameLabels.js';
 import { buildScheduleSections, filterSectionsByPositions, parseWorkplaceCategories, parseSectionOrder, calculateScheduleRowHeight, EXPORT_DAY_COLUMN_WIDTH, normalizeScheduleRowPosition, DEMO_CONSULT_CATEGORY } from '../utils/scheduleExportSections.js';
-import { loadLinkedWorkplaceShiftsForTenant, buildLinkedWorkplaceCellLines, type LinkedWorkplacePartnerShifts } from '../utils/workplaceLinks.js';
+import { loadLinkedWorkplaceShiftsForTenant, buildLinkedWorkplaceShiftLines, buildLinkedExportColumns, type LinkedWorkplacePartnerShifts } from '../utils/workplaceLinks.js';
 import { resolveTenantIdFromToken } from '../utils/tenantAccess.js';
 import { logDataExport } from '../utils/auditEvents.js';
 
@@ -356,6 +356,28 @@ router.post('/export', async (req: Request, res: Response, next: NextFunction): 
     // displays instead of dumping every section of the week plan.
     const exportSections = filterSectionsByPositions(sections, Array.isArray(positions) ? positions as string[] : null);
 
+    // Linked workplaces (day view split panel): when the client asks for it,
+    // each partner workplace gets its own column after the day columns —
+    // mirroring the inline split panel in the day view, where every partner
+    // has a name column beside the own cell.
+    let linkedShiftsByOwnName = new Map<string, LinkedWorkplacePartnerShifts[]>();
+    if (includeLinkedWorkplaces) {
+      try {
+        const activeTenantId = await resolveTenantIdFromToken(db, req.headers['x-db-token'] as string | undefined);
+        linkedShiftsByOwnName = await loadLinkedWorkplaceShiftsForTenant(
+          db,
+          activeTenantId,
+          String(startDate),
+          String(endDate)
+        );
+      } catch (e) {
+        // Linked workplaces are an additive enhancement — never fail the
+        // whole export because a partner tenant could not be reached.
+        console.error('[schedule-export] Failed to load linked workplace shifts:', (e as Error).message);
+      }
+    }
+    const linkedColumns = buildLinkedExportColumns(linkedShiftsByOwnName);
+
     // Create Workbook
     const workbook = new ExcelJS.Workbook();
     const sheet = workbook.addWorksheet('Wochenplan');
@@ -363,7 +385,8 @@ router.post('/export', async (req: Request, res: Response, next: NextFunction): 
     // Setup Columns
     sheet.columns = [
       { header: 'Position / Datum', key: 'pos', width: 35 },
-      ...days.map((d, i) => ({ header: formatDateHeader(d), key: `day_${i}`, width: EXPORT_DAY_COLUMN_WIDTH }))
+      ...days.map((d, i) => ({ header: formatDateHeader(d), key: `day_${i}`, width: EXPORT_DAY_COLUMN_WIDTH })),
+      ...linkedColumns.map((col, i) => ({ header: col.header, key: `linked_${i}`, width: EXPORT_DAY_COLUMN_WIDTH }))
     ];
 
     // Style Header Row
@@ -387,27 +410,6 @@ router.post('/export', async (req: Request, res: Response, next: NextFunction): 
     };
 
     // Helper: Get content for a position and date
-    // Linked workplaces (day view split panel): when the client asks for it,
-    // the partner tenants' staffing for the same date is appended to each
-    // workplace's cell as labeled lines (e.g. "CT1: Dr. X (07:00–15:00)" or
-    // "CT1: nicht besetzt") — mirroring the inline panel in the day view.
-    let linkedShiftsByOwnName = new Map<string, LinkedWorkplacePartnerShifts[]>();
-    if (includeLinkedWorkplaces) {
-      try {
-        const activeTenantId = await resolveTenantIdFromToken(db, req.headers['x-db-token'] as string | undefined);
-        linkedShiftsByOwnName = await loadLinkedWorkplaceShiftsForTenant(
-          db,
-          activeTenantId,
-          String(startDate),
-          String(endDate)
-        );
-      } catch (e) {
-        // Linked workplaces are an additive enhancement — never fail the
-        // whole export because a partner tenant could not be reached.
-        console.error('[schedule-export] Failed to load linked workplace shifts:', (e as Error).message);
-      }
-    }
-
     const findContent = (posName: string, dateStr: string): string => {
       if (posName === "Sonstiges") {
         const note = noteRows.find(n => normalizeDate(n.date) === dateStr && n.position === posName);
@@ -441,16 +443,8 @@ router.post('/export', async (req: Request, res: Response, next: NextFunction): 
           if (timeLabel) cellLines.push(timeLabel);
         }
       }
-      const linkedLines = buildLinkedWorkplaceCellLines(
-        linkedShiftsByOwnName.get(posName),
-        dateStr,
-        tenantIncludeTimeslots
-      );
       const ownText = cellLines.join(isInline ? ", " : "\n");
-      if (linkedLines.length === 0) return ownText;
-      // Linked partner staffing always gets its own lines below the own
-      // staffing, regardless of the name layout setting.
-      return ownText ? `${ownText}\n${linkedLines.join('\n')}` : linkedLines.join('\n');
+      return ownText;
     };
 
     // Add Rows for each section
@@ -468,7 +462,7 @@ router.post('/export', async (req: Request, res: Response, next: NextFunction): 
 
       // Merge section header across all columns
       try {
-        sheet.mergeCells(sectionRow.number, 1, sectionRow.number, days.length + 1);
+        sheet.mergeCells(sectionRow.number, 1, sectionRow.number, days.length + 1 + linkedColumns.length);
       } catch (e) {} // ignore if fail
 
       // Apply border/fill to the merged cell
@@ -496,6 +490,20 @@ router.post('/export', async (req: Request, res: Response, next: NextFunction): 
           const dateStr = format(day, 'yyyy-MM-dd');
           rowData[`day_${i}`] = findContent(rowName, dateStr);
         });
+        // Linked workplace columns: the partner's staffing for the exported
+        // day(s), or empty when this row is not linked to that partner
+        // (mirrors the day view, where only linked rows show a partner cell).
+        if (linkedColumns.length > 0) {
+          const partners = linkedShiftsByOwnName.get(rowName) || [];
+          linkedColumns.forEach((col, i) => {
+            const partner = partners.find((p) => String(p.tenant_id) === String(col.tenant_id) && p.workplace_name === col.workplace_name);
+            if (!partner) return;
+            const lines = days.flatMap((day) =>
+              buildLinkedWorkplaceShiftLines(partner, format(day, 'yyyy-MM-dd'), tenantIncludeTimeslots)
+            );
+            if (lines.length > 0) rowData[`linked_${i}`] = lines.join('\n');
+          });
+        }
 
         const r = sheet.addRow(rowData);
         if (rowName !== "Sonstiges") {
