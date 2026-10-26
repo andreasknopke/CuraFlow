@@ -43,13 +43,18 @@ Jede Zelle enthält die Einträge des Mitarbeiters an diesem Tag als Chips:
   | Dienstreise | D |
   | Nicht verfügbar | NV |
 
-- Ein Klick auf `×` entfernt den jeweiligen Eintrag. Ein Mitarbeiter darf
-  mehrere Einträge pro Tag haben (z. B. Rotation und Dienst); die Ansicht
-  zeigt sie alle, das Dropdown fügt einen weiteren hinzu.
+- Ein Mitarbeiter darf mehrere Einträge pro Tag haben (z. B. Rotation und
+  Dienst); die Ansicht zeigt sie alle.
+- Solange eine Zelle leer ist, steht dort ein `+`, das die Auswahlliste
+  öffnet. Sobald ein Eintrag existiert, entfällt das `+`; stattdessen öffnet
+  ein Klick auf den Chip dieselbe Liste im Bearbeiten-Modus:
+  - **Ändern** (Standard) ersetzt diesen Eintrag durch die gewählte Position,
+  - **Ergänzen** fügt die gewählte Position als weiteren Eintrag hinzu,
+  - **Entfernen** löscht den Eintrag.
 
-Das Dropdown (`+`) bietet alle Dienste (Kategorie „Dienste“ sowie
+Die Auswahlliste bietet alle Dienste (Kategorie „Dienste“ sowie
 „Demonstrationen & Konsile“ mit `show_in_service_plan`) und die
-Abwesenheitsarten an. Es sucht sowohl nach Kürzel als auch nach
+Abwesenheitsarten an. Sie sucht sowohl nach Kürzel als auch nach
 vollständigem Namen.
 
 ## Kürzel
@@ -86,11 +91,15 @@ der Dienstbesetzung:
 Damit eine Regeländerung nicht zwischen den Ansichten auseinanderläuft, ist
 die Pipeline an genau einer Stelle implementiert.
 
+„Ändern“ aktualisiert den bestehenden Eintrag (`replaceShiftId`) statt ihn zu
+löschen und neu anzulegen. Der Eintrag selbst ist dabei von der Validierung
+ausgenommen (`excludeShiftId`) — sonst würde er mit sich selbst kollidieren.
+
 ## Berechtigungen
 
 Schreiben erfordert eine bearbeitbare Sitzung (`isReadOnly === false`) und –
 bei Admin-Konten – die Berechtigung `can_edit_schedule`. Ohne Schreibrecht
-werden Einträge nur gelesen; Dropdown und Entfernen-Buttons entfallen.
+werden Einträge nur gelesen; `+` und die Bearbeiten-Aktionen entfallen.
 
 ## Migration
 
