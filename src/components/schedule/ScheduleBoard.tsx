@@ -3610,17 +3610,15 @@ export default function ScheduleBoard() {
                                                           <div className="flex flex-col h-full relative group/cell">
                                                               {viewMode === 'day' && getLinkedWorkplacePartners(rowName).length > 0 ? (
                                                                   <div className="flex h-full min-h-[60px]">
-                                                                      <div className="w-1/2 min-w-0">
+                                                                      <div className="basis-[calc(50%-3rem)] min-w-0">
                                                           {splitOwnDroppableCell}
                                                                       </div>
-                                                                      <div className="w-1/2 min-w-0">
                                                           {renderLinkedWorkplacesPanel(
                                                               rowName,
                                                               dateStr,
                                                               !customStyle ? section.headerColor : '',
                                                               customStyle ? customStyle.header : undefined,
                                                           )}
-                                                                      </div>
                                                                   </div>
                                                               ) : (
                                                                   <>
@@ -4798,17 +4796,15 @@ export default function ScheduleBoard() {
                                             <div className="flex flex-col h-full relative group/cell">
                                                 {viewMode === 'day' && getLinkedWorkplacePartners(rowName).length > 0 ? (
                                                     <div className="flex h-full min-h-[60px]">
-                                                        <div className="w-1/2 min-w-0">
+                                                        <div className="basis-[calc(50%-3rem)] min-w-0">
                                                             {ownDroppableCell}
                                                         </div>
-                                                        <div className="w-1/2 min-w-0">
-                                                            {renderLinkedWorkplacesPanel(
-                                                                rowName,
-                                                                dateStr,
-                                                                !customStyle ? section.headerColor : '',
-                                                                customStyle ? customStyle.header : undefined,
-                                                            )}
-                                                        </div>
+                                                        {renderLinkedWorkplacesPanel(
+                                                            rowName,
+                                                            dateStr,
+                                                            !customStyle ? section.headerColor : '',
+                                                            customStyle ? customStyle.header : undefined,
+                                                        )}
                                                     </div>
                                                 ) : (
                                                     <>

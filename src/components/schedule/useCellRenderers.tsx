@@ -142,9 +142,12 @@ export function useCellRenderers(ctx: ScheduleBoardContextValue) {
     };
 
     // Inline read-only panel showing the partner workplaces' staffing for one
-    // day, rendered beside the own cell (50/50 split) in day view. Each
-    // partner gets its own workplace-name column (styled like the row header
-    // via headerClassName/headerStyle) followed by the staffing chips.
+    // day, rendered beside the own cell in day view. Returns two flex
+    // children meant to sit next to the own cell in a flex row: a fixed-width
+    // workplace-name column (styled like the row header via
+    // headerClassName/headerStyle) and a flexible chips column. Both the own
+    // cell and the chips column use flex-1, so the split stays symmetrical
+    // with the name column centered between them.
     const renderLinkedWorkplacesPanel = (
         rowName: any,
         dateStr: any,
@@ -154,22 +157,30 @@ export function useCellRenderers(ctx: ScheduleBoardContextValue) {
         const partners = getLinkedWorkplacePartners(rowName);
         if (partners.length === 0) return null;
         return (
-            <div
-                data-testid={`schedule-linked-workplaces-panel-${rowName}`}
-                className="min-w-0 h-full border-l border-teal-200 divide-y divide-teal-100"
-            >
-                {partners.map((partner: any) => {
-                    const shiftsForDay = (partner.shifts || []).filter((s: any) => s.date === dateStr);
-                    return (
-                        <div key={`${partner.tenant_id}__${partner.workplace_name}`} className="flex min-h-[60px]">
+            <>
+                <div className="w-24 shrink-0 flex flex-col divide-y divide-slate-100 border-l border-slate-200">
+                    {partners.map((partner: any) => (
+                        <div
+                            key={`name-${partner.tenant_id}__${partner.workplace_name}`}
+                            className={`flex-1 min-h-[30px] p-2 text-sm font-medium flex items-center justify-center ${headerClassName}`}
+                            style={headerStyle}
+                            title={partner.workplace_name}
+                        >
+                            <span className="truncate">{partner.workplace_name}</span>
+                        </div>
+                    ))}
+                </div>
+                <div
+                    data-testid={`schedule-linked-workplaces-panel-${rowName}`}
+                    className="flex-1 min-w-0 flex flex-col divide-y divide-teal-100"
+                >
+                    {partners.map((partner: any) => {
+                        const shiftsForDay = (partner.shifts || []).filter((s: any) => s.date === dateStr);
+                        return (
                             <div
-                                className={`w-24 shrink-0 p-2 text-sm font-medium border-r border-slate-200 flex items-center ${headerClassName}`}
-                                style={headerStyle}
-                                title={partner.workplace_name}
+                                key={`chips-${partner.tenant_id}__${partner.workplace_name}`}
+                                className="flex-1 min-h-[30px] min-w-0 p-1 bg-teal-50/30"
                             >
-                                <span className="truncate">{partner.workplace_name}</span>
-                            </div>
-                            <div className="min-w-0 flex-1 p-1 bg-teal-50/30">
                                 {shiftsForDay.length > 0 ? (
                                     <div className="flex flex-wrap gap-1">
                                         {shiftsForDay.map((s: any, idx: any) => (
@@ -192,10 +203,10 @@ export function useCellRenderers(ctx: ScheduleBoardContextValue) {
                                     <p className="text-[10px] text-slate-400 italic p-1">nicht besetzt</p>
                                 )}
                             </div>
-                        </div>
-                    );
-                })}
-            </div>
+                        );
+                    })}
+                </div>
+            </>
         );
     };
 
