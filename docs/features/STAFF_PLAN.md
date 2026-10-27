@@ -13,8 +13,21 @@ Route: `/staffplan`, Sidebar-Eintrag „Mitarbeiterplan“ direkt unter „Woche
 
 ## Aufbau
 
-- **Zeilen** sind Mitarbeiter, sortiert nach der persönlichen Einstellung
-  (`DoctorSortMode`: eigene Reihenfolge, voller Name oder Nachname).
+- **Zeilen** sind Mitarbeiter. Die Reihenfolge ist dieselbe Nutzerpräferenz
+  wie im Wochenplan (`DoctorSortMode`):
+
+  | Option | Sortierung |
+  |--------|-----------|
+  | Teamsortierung | `Doctor.order` des Teams |
+  | Name (A-Z) | gespeicherter Name |
+  | Nachname (A-Z) | abgeleiteter Nachname (siehe `splitDoctorName`) |
+
+  Umgestellt wird über das Symbol „Ansicht anpassen“ (Auge) rechts in der
+  Kopfzeile. Der Wert wird über `useDoctorSortMode` auf dem Profil
+  (`app_users.schedule_doctor_sort_mode`) gespeichert und lokal gespiegelt;
+  Wochen- und Mitarbeiterplan teilen sich also eine Einstellung. Das Menü
+  nimmt weitere Ansichtsoptionen auf.
+
   Deaktivierte Mitarbeiter bleiben sichtbar, solange sie im angezeigten
   Zeitraum noch Einträge haben — sonst würden Planzeilen stillschweigend
   verschwinden.

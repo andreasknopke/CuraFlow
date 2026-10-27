@@ -7,6 +7,7 @@ import { renderWithProviders } from '@/test-utils/renderWithProviders';
 
 const assignShift = vi.fn();
 const removeShift = vi.fn();
+const updateMe = vi.fn(() => Promise.resolve(null));
 
 const doctors = [
   { id: 'd1', name: 'Anna Meyer', initials: 'AM', order: 1, is_active: true },
@@ -66,6 +67,7 @@ vi.mock('@/components/AuthProvider', () => ({
     isReadOnly: false,
     user: { id: 'u1', role: 'admin' },
     can: () => true,
+    updateMe,
   }),
 }));
 
@@ -139,6 +141,8 @@ describe('StaffPlanPage', () => {
   beforeEach(() => {
     assignShift.mockReset();
     removeShift.mockReset();
+    updateMe.mockClear();
+    localStorage.clear();
   });
 
   it('renders one row per employee and seven columns in week view', async () => {
@@ -284,4 +288,41 @@ describe('StaffPlanPage', () => {
     expect(screen.getByText('Dienste')).toBeInTheDocument();
     expect(screen.queryByText('Konflikt möglich')).not.toBeInTheDocument();
   });
+
+  it('keeps the team order by default', async () => {
+    await renderPage();
+    await screen.findByText('Anna Meyer');
+
+    expect(rowNames()).toEqual(['Anna Meyer', 'Bruno Kern']);
+  });
+
+  it('re-sorts the employee axis by last name from the view menu', async () => {
+    const user = userEvent.setup();
+    const { container } = await renderPage();
+    await screen.findByText('Anna Meyer');
+
+    await user.click(screen.getByTestId('staff-plan-view-settings'));
+    await user.click(await screen.findByRole('menuitemradio', { name: 'Nachname (A-Z)' }));
+
+    // Kern sorts before Meyer, so the row order flips.
+    expect(rowNames()).toEqual(['Bruno Kern', 'Anna Meyer']);
+    expect(updateMe).toHaveBeenCalledWith({ schedule_doctor_sort_mode: 'lastName' });
+    expect(container).toBeTruthy();
+  });
+
+  it('applies a stored last-name ordering on first render', async () => {
+    localStorage.setItem('radioplan_doctorSortMode', JSON.stringify('lastName'));
+
+    await renderPage();
+    await screen.findByText('Anna Meyer');
+
+    expect(rowNames()).toEqual(['Bruno Kern', 'Anna Meyer']);
+  });
 });
+
+/** Employee names in the order the rows are rendered. */
+function rowNames(): string[] {
+  return screen.getAllByRole('rowheader').map((cell) => (
+    cell.querySelector('.truncate')?.textContent ?? ''
+  ));
+}

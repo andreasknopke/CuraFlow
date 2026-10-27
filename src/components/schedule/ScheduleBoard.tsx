@@ -64,7 +64,8 @@ import { useConflictScan } from '@/components/validation/useConflictScan';
 // trackDbChange removed - MySQL mode doesn't use auto-backup
 import { useHolidays } from '@/components/useHolidays';
 import { getAvailabilityBlockingDoctorIdsByDate, getDoctorEffectiveFte, isDoctorAvailable } from './staffingUtils';
-import { DOCTOR_SORT_MODE_STORAGE_KEY, readDoctorSortMode, sortDoctorsForDisplay } from '@/utils/doctorSorting';
+import { sortDoctorsForDisplay } from '@/utils/doctorSorting';
+import { useDoctorSortMode } from '@/hooks/useDoctorSortMode';
 import {
     SCHEDULE_TIME_DISPLAY_OPTIONS,
     readScheduleTimeDisplayMode,
@@ -531,9 +532,7 @@ export default function ScheduleBoard() {
   );
 
   // Staff list ordering. Migrates from the legacy boolean "alphabetisch" flag.
-  const [doctorSortMode, setDoctorSortMode] = useState<DoctorSortMode>(() =>
-      readDoctorSortMode(user)
-  );
+  const { doctorSortMode, setDoctorSortMode } = useDoctorSortMode(user, updateMe);
 
     // "Zeitkonten-Information": keine Zeit, genaue Zeit oder Zeitfenster.
     // Migriert vom früheren Boolean (schedule_show_time_account).
@@ -579,9 +578,6 @@ export default function ScheduleBoard() {
       if (user?.schedule_name_mode_day !== undefined) {
           setNameModeDay(user.schedule_name_mode_day as ScheduleNameMode);
       }
-      if (user?.schedule_doctor_sort_mode !== undefined) {
-          setDoctorSortMode(user.schedule_doctor_sort_mode as DoctorSortMode);
-      }
       if (isScheduleTimeDisplayMode(user?.schedule_time_display_mode)) {
           setTimeDisplayMode(user.schedule_time_display_mode);
       }
@@ -606,13 +602,6 @@ export default function ScheduleBoard() {
           }
       }
   }, [nameModeWeek, nameModeDay, updateMe, user]);
-
-  useEffect(() => {
-      localStorage.setItem(DOCTOR_SORT_MODE_STORAGE_KEY, JSON.stringify(doctorSortMode));
-      if (user && user.schedule_doctor_sort_mode !== doctorSortMode) {
-          updateMe({ schedule_doctor_sort_mode: doctorSortMode }).catch((e) => { console.error("Pref save failed", e); });
-      }
-  }, [doctorSortMode, updateMe, user]);
 
   useEffect(() => {
       writeScheduleTimeDisplayMode(TIME_DISPLAY_STORAGE_KEY, timeDisplayMode);
