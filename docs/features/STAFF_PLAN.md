@@ -140,6 +140,32 @@ ausgenommen (`excludeShiftId`) — sonst würde er mit sich selbst kollidieren.
 Schreiben erfordert eine bearbeitbare Sitzung (`isReadOnly === false`) und –
 bei Admin-Konten – die Berechtigung `can_edit_schedule`. Ohne Schreibrecht
 werden Einträge nur gelesen; `+` und die Bearbeiten-Aktionen entfallen.
+Exportieren und Drucken bleiben erlaubt.
+
+## Export
+
+Die Kopfzeile bietet dasselbe „Exportieren/Drucken“-Menü wie Wochenplan und
+Dienstbesetzung:
+
+| Aktion | Umsetzung |
+|--------|-----------|
+| Excel | `POST /api/schedule/export-staff-plan` — Zeilen sind Mitarbeiter, Spalten die sichtbaren Tage |
+| PDF | Client-seitig aus den Daten (`savePlanPdf`), kein Screenshot |
+| Drucken | `window.print()`; die Bedienleiste trägt `print:hidden` |
+
+Der Excel-Export kann den bestehenden Wochenplan-Endpunkt nicht nutzen: der
+liefert Dienste als Zeilen. Die Matrix wird deshalb in
+`server/utils/staffPlanExport.ts` gebaut (pur und getestet), die Route zeichnet
+sie nur noch. Exportiert wird immer der aktuell sichtbare Zeitraum — Tag,
+Woche oder Monat.
+
+Das PDF erscheint für eine Woche im A4-Querformat, für einen Monat in A3:
+31 Tagesspalten sind auf A4 nicht lesbar. Zellinhalte enthalten die vollen
+Dienstnamen; die Kürzel sind reine Platzspar-Mittel der Bildschirmansicht.
+
+Beide Exporte werden im Audit-Trail erfasst (`staff_plan_excel` bzw.
+`staff_plan_pdf`) — ein Export personenbezogener Planungsdaten gehört zum
+Auskunfts-Nachweis (Art. 15).
 
 ## Migration
 

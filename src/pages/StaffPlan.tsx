@@ -20,6 +20,7 @@
 
 import { useMemo, useState } from 'react';
 import { keepPreviousData, useQuery } from '@tanstack/react-query';
+import { toast } from 'sonner';
 import {
   addDays,
   addMonths,
@@ -37,7 +38,7 @@ import {
 import { de } from 'date-fns/locale';
 import { CalendarDays, ChevronLeft, ChevronRight, Eye } from 'lucide-react';
 
-import { db } from '@/api/client';
+import { db, api } from '@/api/client';
 import { useAuth } from '@/components/AuthProvider';
 import { useHolidays } from '@/components/useHolidays';
 import { Button } from '@/components/ui/button';
@@ -55,6 +56,8 @@ import OverrideConfirmDialog from '@/components/validation/OverrideConfirmDialog
 import ShiftPicker, { type ShiftPickerGroup } from '@/components/schedule/ShiftPicker';
 import TimeslotSelectionDialog from '@/components/schedule/TimeslotSelectionDialog';
 import { useShiftAssignment } from '@/components/schedule/useShiftAssignment';
+import ExportPrintMenu from '@/components/schedule/ExportPrintMenu';
+import { savePlanPdf } from '@/components/schedule/planPdf';
 import { splitServiceOptionsForEmployee } from '@/components/schedule/staffPlanServiceOptions';
 import { DOCTOR_SORT_MODE_OPTIONS } from '@/components/schedule/scheduleBoardHelpers';
 import { useDoctorSortMode } from '@/hooks/useDoctorSortMode';
@@ -64,7 +67,9 @@ import {
   useQualifications,
 } from '@/hooks/useQualifications';
 import { sortDoctorsForDisplay } from '@/utils/doctorSorting';
-import { isDoctorSortMode } from '@/types/schedule';import {
+import { downloadExcelFile } from '@/utils/excelDownload';
+import { isDoctorSortMode } from '@/types/schedule';
+import {
   ABSENCE_ABBREVIATIONS,
   ABSENCE_STYLES,
   createShiftAbbreviationLookup,
@@ -134,6 +139,7 @@ export default function StaffPlanPage() {
 
   const [granularity, setGranularity] = useState<Granularity>('week');
   const [anchor, setAnchor] = useState<Date>(() => new Date());
+  const [isExporting, setIsExporting] = useState(false);
 
   // ── Range ────────────────────────────────────────────────────────────────
 
@@ -364,12 +370,76 @@ export default function StaffPlanPage() {
     });
   };
 
+  // ── Export ───────────────────────────────────────────────────────────────
+
+  const exportRange = useMemo(
+    () => ({ start: format(range.start, 'yyyy-MM-dd'), end: format(range.end, 'yyyy-MM-dd') }),
+    [range],
+  );
+
+  const handlePrint = () => {
+    window.print();
+  };
+
+  const handleExportExcel = async () => {
+    setIsExporting(true);
+    try {
+      const data = await api.exportStaffPlanToExcel(exportRange.start, exportRange.end);
+      const file = data && typeof data === 'object' && 'file' in data && typeof data.file === 'string'
+        ? data.file
+        : '';
+      downloadExcelFile(
+        file,
+        `Mitarbeiterplan_${exportRange.start}_${exportRange.end}.xlsx`,
+      );
+    } catch (error) {
+      console.error('Export Error:', error);
+      toast.error('Export fehlgeschlagen: ' + (error instanceof Error ? error.message : 'Unbekannter Fehler'));
+    } finally {
+      setIsExporting(false);
+    }
+  };
+
+  /**
+   * PDF is drawn from the data instead of screenshotting the table: the month
+   * view has up to 31 narrow columns, which no screenshot renders legibly.
+   * Entries are exported with their full service name — the abbreviations only
+   * exist to save space on screen.
+   */
+  const handleExportPdf = () => {
+    const pdfRows = rows.map((doctor) => ({
+      label: doctor.name,
+      cells: days.map((day) => {
+        const entries = shiftsByCell.get(cellKey(doctor.id, format(day, 'yyyy-MM-dd'))) ?? [];
+        return entries.map((entry) => entry.position).join('\n');
+      }),
+    }));
+
+    savePlanPdf({
+      title: 'Mitarbeiterplan',
+      subtitle: periodLabel,
+      labelHeader: 'Mitarbeiter',
+      columns: days.map((day) => format(day, granularity === 'month' ? 'd' : 'dd.MM. (EE)', { locale: de })),
+      sections: [{ title: 'Mitarbeiter', rows: pdfRows }],
+    }, {
+      fileName: `Mitarbeiterplan_${exportRange.start}_${exportRange.end}.pdf`,
+      orientation: 'landscape',
+      format: granularity === 'month' ? 'a3' : 'a4',
+    });
+
+    void api.logPlanExport('staff_plan_pdf', {
+      from: exportRange.start,
+      to: exportRange.end,
+      granularity,
+    }).catch(() => null);
+  };
+
   return (
     <div
-      className="flex min-h-0 w-full max-w-none flex-col p-2 sm:p-4 lg:px-2"
+      className="flex min-h-0 w-full max-w-none flex-col p-2 sm:p-4 lg:px-2 print:p-0"
       data-testid="staff-plan-page"
     >
-      <div className="mb-4 flex flex-col gap-3">
+      <div className="mb-4 flex flex-col gap-3 print:hidden">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <h1 className="text-2xl font-bold text-slate-900 sm:text-3xl">Mitarbeiterplan</h1>
 
@@ -431,6 +501,14 @@ export default function StaffPlanPage() {
               Heute
             </Button>
 
+            <ExportPrintMenu
+              onExportExcel={handleExportExcel}
+              onExportPdf={handleExportPdf}
+              onPrint={handlePrint}
+              isExporting={isExporting}
+              testIdPrefix="staff-plan"
+            />
+
             {/* Same affordance as the Wochenplan: view options live behind one
                 icon and grow there as more options arrive. */}
             <DropdownMenu>
@@ -483,7 +561,7 @@ export default function StaffPlanPage() {
         )}
       </div>
 
-      <TableScrollRegion className="max-h-[calc(100vh-220px)] min-h-0 flex-1 rounded-lg border border-slate-200 bg-white shadow-sm [--table-pin-bg:#ffffff]">
+      <TableScrollRegion className="max-h-[calc(100vh-220px)] min-h-0 flex-1 rounded-lg border border-slate-200 bg-white shadow-sm print:max-h-none print:border-0 print:shadow-none [--table-pin-bg:#ffffff]">
         <table className="w-full border-collapse text-xs sm:text-sm">
           <thead className="table-sticky-head border-b border-slate-200 bg-slate-50 shadow-sm">
             <tr>
