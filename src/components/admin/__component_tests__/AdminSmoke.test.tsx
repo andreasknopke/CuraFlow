@@ -266,6 +266,7 @@ describe('Admin smoke tests', () => {
     expect(await screen.findByTestId('admin-settings-panel')).toBeInTheDocument();
     expect(screen.getByText('System-Einstellungen')).toBeInTheDocument();
     expect(screen.getByTestId('admin-settings-wish-deadline-months')).toBeInTheDocument();
+    expect(screen.getByTestId('admin-settings-show-unavailable-absence-conflicts')).toBeInTheDocument();
     expect(screen.getByText('Genehmigungspflicht für Wünsche')).toBeInTheDocument();
     expect(screen.getByTestId('admin-settings-service-requires-approval')).toBeInTheDocument();
     expect(screen.getByTestId('admin-settings-no-service-requires-approval')).toBeInTheDocument();

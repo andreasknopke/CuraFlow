@@ -7,6 +7,7 @@ import { scanAbsenceAssignmentConflicts, acknowledgeAbsenceAssignmentConflict } 
  *   workplaces: [{ name, allows_absence_overlap }]
  *   shifts:     [{ id, date, doctor_id, position }]
  *   rules:      absence_blocking_rules JSON string (or undefined to omit)
+ *   showUnavailable: absence_conflicts_show_unavailable value (or undefined to omit)
  */
 function createTenantDb(data) {
   return {
@@ -25,8 +26,14 @@ function createTenantDb(data) {
         return [data.acks, []];
       }
       if (sql.includes('FROM SystemSetting')) {
-        if (data.rules === undefined) throw new Error('no SystemSetting row');
-        return [[{ value: data.rules }], []];
+        const rows = [];
+        if (data.rules !== undefined) {
+          rows.push({ key: 'absence_blocking_rules', value: data.rules });
+        }
+        if (data.showUnavailable !== undefined) {
+          rows.push({ key: 'absence_conflicts_show_unavailable', value: data.showUnavailable });
+        }
+        return [rows, []];
       }
       throw new Error(`Unexpected tenant SQL: ${sql}`);
     },
@@ -108,6 +115,50 @@ describe('scanAbsenceAssignmentConflicts', () => {
     const conflicts = await scanAbsenceAssignmentConflicts(tenantDb, masterDb, { dateFrom: DAY });
     expect(conflicts).toHaveLength(1);
     expect(conflicts[0].absencePosition).toBe('Dienstreise');
+  });
+
+  it('reports a "Nicht verfügbar" conflict by default', async () => {
+    const tenantDb = createTenantDb({
+      doctors: [{ id: 'doc-1', name: 'Müller', central_employee_id: 'emp-1' }],
+      workplaces: [{ name: 'CT', allows_absence_overlap: false }],
+      shifts: [{ id: 'shift-1', date: DAY, doctor_id: 'doc-1', position: 'CT' }],
+    });
+    const masterDb = createMasterDb([{ employee_id: 'emp-1', date: DAY, position: 'Nicht verfügbar' }]);
+
+    const conflicts = await scanAbsenceAssignmentConflicts(tenantDb, masterDb, { dateFrom: DAY });
+    expect(conflicts).toHaveLength(1);
+    expect(conflicts[0].absencePosition).toBe('Nicht verfügbar');
+  });
+
+  it('hides "Nicht verfügbar" conflicts when the tenant disabled them', async () => {
+    const tenantDb = createTenantDb({
+      doctors: [{ id: 'doc-1', name: 'Müller', central_employee_id: 'emp-1' }],
+      workplaces: [{ name: 'CT', allows_absence_overlap: false }],
+      shifts: [{ id: 'shift-1', date: DAY, doctor_id: 'doc-1', position: 'CT' }],
+      showUnavailable: 'false',
+    });
+    // Umlaut/diacritic variants must be matched as well.
+    const masterDb = createMasterDb([{ employee_id: 'emp-1', date: DAY, position: 'nicht verfugbar' }]);
+
+    const conflicts = await scanAbsenceAssignmentConflicts(tenantDb, masterDb, { dateFrom: DAY });
+    expect(conflicts).toHaveLength(0);
+  });
+
+  it('keeps a same-day blocking absence when "Nicht verfügbar" is hidden', async () => {
+    const tenantDb = createTenantDb({
+      doctors: [{ id: 'doc-1', name: 'Müller', central_employee_id: 'emp-1' }],
+      workplaces: [{ name: 'CT', allows_absence_overlap: false }],
+      shifts: [{ id: 'shift-1', date: DAY, doctor_id: 'doc-1', position: 'CT' }],
+      showUnavailable: 'false',
+    });
+    const masterDb = createMasterDb([
+      { employee_id: 'emp-1', date: DAY, position: 'Nicht verfügbar' },
+      { employee_id: 'emp-1', date: DAY, position: 'Krank' },
+    ]);
+
+    const conflicts = await scanAbsenceAssignmentConflicts(tenantDb, masterDb, { dateFrom: DAY });
+    expect(conflicts).toHaveLength(1);
+    expect(conflicts[0].absencePosition).toBe('Krank');
   });
 
   it('skips doctors that are not linked to a central employee', async () => {
