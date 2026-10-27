@@ -35,25 +35,36 @@ import {
   subDays,
 } from 'date-fns';
 import { de } from 'date-fns/locale';
-import { CalendarDays, ChevronLeft, ChevronRight } from 'lucide-react';
+import { CalendarDays, ChevronLeft, ChevronRight, Eye } from 'lucide-react';
 
 import { db } from '@/api/client';
 import { useAuth } from '@/components/AuthProvider';
 import { useHolidays } from '@/components/useHolidays';
 import { Button } from '@/components/ui/button';
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuLabel,
+  DropdownMenuRadioGroup,
+  DropdownMenuRadioItem,
+  DropdownMenuSeparator,
+  DropdownMenuTrigger,
+} from '@/components/ui/dropdown-menu';
 import { TableScrollRegion } from '@/components/ui/table-scroll-region';
 import OverrideConfirmDialog from '@/components/validation/OverrideConfirmDialog';
 import ShiftPicker, { type ShiftPickerGroup } from '@/components/schedule/ShiftPicker';
 import TimeslotSelectionDialog from '@/components/schedule/TimeslotSelectionDialog';
 import { useShiftAssignment } from '@/components/schedule/useShiftAssignment';
 import { splitServiceOptionsForEmployee } from '@/components/schedule/staffPlanServiceOptions';
+import { DOCTOR_SORT_MODE_OPTIONS } from '@/components/schedule/scheduleBoardHelpers';
+import { useDoctorSortMode } from '@/hooks/useDoctorSortMode';
 import {
   useAllDoctorQualifications,
   useAllWorkplaceQualifications,
   useQualifications,
 } from '@/hooks/useQualifications';
-import { readDoctorSortMode, sortDoctorsForDisplay } from '@/utils/doctorSorting';
-import {
+import { sortDoctorsForDisplay } from '@/utils/doctorSorting';
+import { isDoctorSortMode } from '@/types/schedule';import {
   ABSENCE_ABBREVIATIONS,
   ABSENCE_STYLES,
   createShiftAbbreviationLookup,
@@ -114,11 +125,12 @@ function EntryChip({ label, title, colorClassName, compact }: EntryChipProps) {
 }
 
 export default function StaffPlanPage() {
-  const { isReadOnly, user, can } = useAuth();
+  const { isReadOnly, user, can, updateMe } = useAuth();
   const { isPublicHoliday } = useHolidays();
 
   const canEdit = !isReadOnly && (user?.role !== 'admin' || can('can_edit_schedule'));
-  const doctorSortMode = useMemo(() => readDoctorSortMode(user), [user]);
+  // Row order is the same user preference the Wochenplan writes.
+  const { doctorSortMode, setDoctorSortMode } = useDoctorSortMode(user, updateMe);
 
   const [granularity, setGranularity] = useState<Granularity>('week');
   const [anchor, setAnchor] = useState<Date>(() => new Date());
@@ -418,6 +430,40 @@ export default function StaffPlanPage() {
               <CalendarDays className="h-4 w-4" />
               Heute
             </Button>
+
+            {/* Same affordance as the Wochenplan: view options live behind one
+                icon and grow there as more options arrive. */}
+            <DropdownMenu>
+              <DropdownMenuTrigger asChild>
+                <Button
+                  variant="outline"
+                  size="icon"
+                  title="Ansicht anpassen"
+                  aria-label="Ansicht anpassen"
+                  data-testid="staff-plan-view-settings"
+                >
+                  <Eye className="h-4 w-4" />
+                </Button>
+              </DropdownMenuTrigger>
+              <DropdownMenuContent align="end" className="w-56">
+                <DropdownMenuLabel>Ansicht</DropdownMenuLabel>
+                <DropdownMenuSeparator />
+                <DropdownMenuLabel className="text-xs font-normal text-slate-500">
+                  Mitarbeiter sortieren
+                </DropdownMenuLabel>
+                <DropdownMenuRadioGroup
+                  value={doctorSortMode}
+                  onValueChange={(value) => { if (isDoctorSortMode(value)) setDoctorSortMode(value); }}
+                  data-testid="staff-plan-doctor-sort-mode"
+                >
+                  {DOCTOR_SORT_MODE_OPTIONS.map((option) => (
+                    <DropdownMenuRadioItem key={option.value} value={option.value}>
+                      {option.label}
+                    </DropdownMenuRadioItem>
+                  ))}
+                </DropdownMenuRadioGroup>
+              </DropdownMenuContent>
+            </DropdownMenu>
           </div>
         </div>
 
