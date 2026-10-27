@@ -26,6 +26,7 @@ import {
   resolveScheduleExportIncludeDemoTimes,
 } from '../utils/scheduleNameLabels.js';
 import { buildScheduleSections, filterSectionsByPositions, parseWorkplaceCategories, parseSectionOrder, calculateScheduleRowHeight, EXPORT_DAY_COLUMN_WIDTH, normalizeScheduleRowPosition, DEMO_CONSULT_CATEGORY } from '../utils/scheduleExportSections.js';
+import { buildStaffPlanMatrix } from '../utils/staffPlanExport.js';
 import { loadLinkedWorkplaceShiftsForTenant, buildLinkedWorkplaceShiftLines, buildLinkedExportColumns, type LinkedWorkplacePartnerShifts } from '../utils/workplaceLinks.js';
 import { resolveTenantIdFromToken } from '../utils/tenantAccess.js';
 import { logDataExport } from '../utils/auditEvents.js';
@@ -136,9 +137,9 @@ router.post('/export-log', async (req: Request, res: Response, next: NextFunctio
     const format = typeof body.format === 'string' ? body.format : 'pdf';
     const scope = (body.scope && typeof body.scope === 'object') ? body.scope as Record<string, unknown> : null;
 
-    // Only the two client-rendered plan exports are accepted, so the endpoint
+    // Only the client-rendered plan exports are accepted, so the endpoint
     // cannot be used to write arbitrary audit entries.
-    const allowedTypes = ['schedule_pdf', 'service_staffing_pdf'];
+    const allowedTypes = ['schedule_pdf', 'service_staffing_pdf', 'staff_plan_pdf'];
     if (!allowedTypes.includes(exportType)) {
       res.status(400).json({ error: 'Unbekannter Exporttyp' });
       return;
@@ -585,6 +586,147 @@ router.post('/export', async (req: Request, res: Response, next: NextFunction): 
 
   } catch (error) {
     console.error('Export error:', error);
+    next(error);
+  }
+});
+
+// ===== EXPORT MITARBEITERPLAN TO EXCEL =====
+// Rows are employees, columns are days — the Mitarbeiterplan reads the same
+// shift table as the Wochenplan but with the axes swapped, so it cannot use
+// the position-major export above.
+router.post('/export-staff-plan', async (req: Request, res: Response, next: NextFunction): Promise<void> => {
+  try {
+    const body = req.body as Record<string, unknown>;
+    const { startDate, endDate, nameMode } = body;
+
+    if (!startDate || !endDate) {
+      res.status(400).json({ error: 'Missing required parameters: startDate and endDate' });
+      return;
+    }
+
+    const start = parseISO(String(startDate));
+    const end = parseISO(String(endDate));
+    if (Number.isNaN(start.getTime()) || Number.isNaN(end.getTime())) {
+      res.status(400).json({ error: 'Ungültiges Datumsformat' });
+      return;
+    }
+
+    const extReq = req as ExtendedRequest;
+    const dbPool = extReq.db || db;
+
+    const shiftRows = (extReq.db
+      ? await listShiftEntriesWithCentralAbsences({
+          tenantDb: dbPool,
+          masterDb: db,
+          filters: { date: { $gte: String(startDate), $lte: String(endDate) } },
+          sort: 'date',
+        })
+      : (await dbPool.execute(
+          `SELECT * FROM ShiftEntry WHERE date >= ? AND date <= ? ORDER BY date, \`order\``,
+          [String(startDate), String(endDate)]
+        ) as [ShiftRow[], unknown])[0]) as ShiftRow[];
+
+    const [doctorRows] = await dbPool.execute(
+      `SELECT * FROM Doctor ORDER BY \`order\``
+    ) as [DoctorRow[], unknown];
+
+    // Staff-name representation: the request may override the tenant default,
+    // exactly like the Wochenplan export does.
+    let tenantNameMode: string | null = null;
+    try {
+      const [settingRows] = await dbPool.execute(
+        `SELECT \`key\`, value FROM SystemSetting WHERE \`key\` = ?`,
+        [SCHEDULE_EXPORT_NAME_MODE_SETTING_KEY]
+      ) as [Array<{ key?: string; value?: string | null }>, unknown];
+      tenantNameMode = resolveScheduleExportNameMode(settingRows[0]?.value);
+    } catch (e) {
+      // SystemSetting table may not exist in all setups — keep defaults.
+    }
+    const effectiveNameMode = isScheduleNameMode(nameMode)
+      ? String(nameMode)
+      : (tenantNameMode ?? DEFAULT_SCHEDULE_EXPORT_NAME_MODE);
+
+    // Day columns
+    const dates: string[] = [];
+    const dayLabels: string[] = [];
+    let cursor = new Date(start);
+    while (cursor <= end) {
+      dates.push(format(cursor, 'yyyy-MM-dd'));
+      dayLabels.push(formatDateHeader(cursor));
+      cursor = addDays(cursor, 1);
+    }
+
+    const rows = buildStaffPlanMatrix({
+      doctors: doctorRows,
+      dates,
+      shifts: shiftRows,
+      labelFor: (doctor) => getScheduleNameLabel(
+        { name: doctor.name ?? undefined, initials: doctor.initials ?? undefined },
+        effectiveNameMode,
+      ),
+    });
+
+    const workbook = new ExcelJS.Workbook();
+    const sheet = workbook.addWorksheet('Mitarbeiterplan');
+
+    sheet.columns = [
+      { header: 'Mitarbeiter', key: 'staff', width: 28 },
+      ...dates.map((_, index) => ({ header: dayLabels[index], key: `day_${index}`, width: EXPORT_DAY_COLUMN_WIDTH })),
+    ];
+
+    const headerRow = sheet.getRow(1);
+    headerRow.height = 25;
+    headerRow.font = { bold: true };
+    headerRow.alignment = { vertical: 'middle', horizontal: 'center' };
+    headerRow.eachCell((cell) => {
+      cell.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FFF1F5F9' } };
+      cell.border = {
+        top: { style: 'thin' }, left: { style: 'thin' }, bottom: { style: 'thin' }, right: { style: 'thin' },
+      };
+    });
+
+    for (const row of rows) {
+      const data: Record<string, string> = { staff: row.label };
+      row.cells.forEach((value, index) => { data[`day_${index}`] = value; });
+      const excelRow = sheet.addRow(data);
+
+      excelRow.eachCell({ includeEmpty: true }, (cell, columnNumber) => {
+        cell.border = {
+          top: { style: 'thin' }, left: { style: 'thin' }, bottom: { style: 'thin' }, right: { style: 'thin' },
+        };
+        if (columnNumber === 1) {
+          cell.font = { bold: true };
+          cell.alignment = { vertical: 'middle', wrapText: true };
+          return;
+        }
+        cell.alignment = { vertical: 'middle', horizontal: 'center', wrapText: true };
+      });
+
+      const wrappedHeight = calculateScheduleRowHeight(
+        row.cells.filter((value) => value.length > 0),
+        undefined,
+      );
+      if (wrappedHeight !== undefined) {
+        excelRow.height = wrappedHeight;
+      }
+    }
+
+    // Freeze the name column so long ranges stay readable when scrolling.
+    sheet.views = [{ state: 'frozen', xSplit: 1, ySplit: 1 }];
+
+    const buffer = await workbook.xlsx.writeBuffer();
+    const base64 = Buffer.from(buffer).toString('base64');
+
+    await logDataExport(dbPool, {
+      actorId: extReq.user?.sub as string,
+      exportType: 'staff_plan_excel',
+      format: 'xlsx',
+      scope: { from: String(startDate), to: String(endDate) },
+    });
+
+    res.json({ file: base64 });
+  } catch (error) {
+    console.error('Staff plan export error:', error);
     next(error);
   }
 });

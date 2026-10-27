@@ -8,6 +8,10 @@ import { renderWithProviders } from '@/test-utils/renderWithProviders';
 const assignShift = vi.fn();
 const removeShift = vi.fn();
 const updateMe = vi.fn(() => Promise.resolve(null));
+const exportStaffPlanToExcel = vi.fn(() => Promise.resolve({ file: 'QuJD' }));
+const logPlanExport = vi.fn(() => Promise.resolve({ success: true }));
+const savePlanPdf = vi.fn();
+const downloadExcelFile = vi.fn();
 
 const doctors = [
   { id: 'd1', name: 'Anna Meyer', initials: 'AM', order: 1, is_active: true },
@@ -59,8 +63,11 @@ vi.mock('@/api/client', () => ({
     ShiftEntry: { filter: () => Promise.resolve(shiftsFixture()) },
     WishRequest: { filter: () => Promise.resolve([]) },
   },
-  api: {},
+  api: { exportStaffPlanToExcel, logPlanExport },
 }));
+
+vi.mock('@/components/schedule/planPdf', () => ({ savePlanPdf }));
+vi.mock('@/utils/excelDownload', () => ({ downloadExcelFile }));
 
 vi.mock('@/components/AuthProvider', () => ({
   useAuth: () => ({
@@ -142,6 +149,10 @@ describe('StaffPlanPage', () => {
     assignShift.mockReset();
     removeShift.mockReset();
     updateMe.mockClear();
+    exportStaffPlanToExcel.mockClear();
+    logPlanExport.mockClear();
+    savePlanPdf.mockClear();
+    downloadExcelFile.mockClear();
     localStorage.clear();
   });
 
@@ -317,6 +328,71 @@ describe('StaffPlanPage', () => {
     await screen.findByText('Anna Meyer');
 
     expect(rowNames()).toEqual(['Bruno Kern', 'Anna Meyer']);
+  });
+
+  it('offers the export menu with Excel, PDF and print', async () => {
+    const user = userEvent.setup();
+    await renderPage();
+
+    await user.click(screen.getByTestId('staff-plan-export'));
+
+    expect(screen.getByTestId('staff-plan-export-excel')).toBeInTheDocument();
+    expect(screen.getByTestId('staff-plan-export-pdf')).toBeInTheDocument();
+    expect(screen.getByTestId('staff-plan-print')).toBeInTheDocument();
+  });
+
+  it('exports the visible range to Excel', async () => {
+    const user = userEvent.setup();
+    await renderPage();
+
+    await user.click(screen.getByTestId('staff-plan-export'));
+    await user.click(screen.getByTestId('staff-plan-export-excel'));
+
+    const weekStart = format(startOfWeek(new Date(), { weekStartsOn: 1 }), 'yyyy-MM-dd');
+    const weekEnd = format(addDays(startOfWeek(new Date(), { weekStartsOn: 1 }), 6), 'yyyy-MM-dd');
+
+    await vi.waitFor(() => {
+      expect(exportStaffPlanToExcel).toHaveBeenCalledWith(weekStart, weekEnd);
+    });
+    expect(downloadExcelFile).toHaveBeenCalledWith(
+      'QuJD',
+      expect.stringContaining('Mitarbeiterplan_'),
+    );
+  });
+
+  it('draws the PDF from the data and reports it to the audit trail', async () => {
+    const user = userEvent.setup();
+    await renderPage();
+
+    await user.click(screen.getByTestId('staff-plan-export'));
+    await user.click(screen.getByTestId('staff-plan-export-pdf'));
+
+    await vi.waitFor(() => { expect(savePlanPdf).toHaveBeenCalled(); });
+
+    const [model, options] = savePlanPdf.mock.calls[0] as [
+      { title: string; columns: string[]; sections: Array<{ rows: Array<{ label: string; cells: string[] }> }> },
+      { fileName: string; format: string },
+    ];
+    expect(model.title).toBe('Mitarbeiterplan');
+    expect(model.columns).toHaveLength(7);
+    // Rows are employees, not services — the PDF mirrors the page.
+    expect(model.sections[0].rows.map((row) => row.label)).toEqual(['Anna Meyer', 'Bruno Kern']);
+    expect(options.format).toBe('a4');
+    expect(logPlanExport).toHaveBeenCalledWith('staff_plan_pdf', expect.objectContaining({ granularity: 'week' }));
+  });
+
+  it('uses A3 for a month export so the day columns stay legible', async () => {
+    const user = userEvent.setup();
+    await renderPage();
+
+    await user.click(screen.getByTestId('staff-plan-granularity-month'));
+    await user.click(screen.getByTestId('staff-plan-export'));
+    await user.click(screen.getByTestId('staff-plan-export-pdf'));
+
+    await vi.waitFor(() => { expect(savePlanPdf).toHaveBeenCalled(); });
+
+    const [, options] = savePlanPdf.mock.calls[0] as [unknown, { format: string }];
+    expect(options.format).toBe('a3');
   });
 });
 

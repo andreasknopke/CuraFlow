@@ -1346,12 +1346,27 @@ class APIClient {
   }
 
   /**
+   * Employee × day Excel export for the Mitarbeiterplan. Same endpoint family
+   * as `exportScheduleToExcel`, but the rows are employees instead of services.
+   */
+  async exportStaffPlanToExcel(
+    startDate: string,
+    endDate: string,
+    nameMode?: string,
+  ): Promise<unknown> {
+    return this.request('/api/schedule/export-staff-plan', {
+      method: 'POST',
+      body: JSON.stringify({ startDate, endDate, nameMode }),
+    });
+  }
+
+  /**
    * Report a client-rendered export (PDF) so it appears in the data-export
    * audit trail. Failures must never block the download — callers use
    * `.catch(() => null)`.
    */
   async logPlanExport(
-    exportType: 'schedule_pdf' | 'service_staffing_pdf',
+    exportType: 'schedule_pdf' | 'service_staffing_pdf' | 'staff_plan_pdf',
     scope: Record<string, unknown> = {},
   ): Promise<unknown> {
     return this.request('/api/schedule/export-log', {
