@@ -54,6 +54,7 @@ import {
 import { TableScrollRegion } from '@/components/ui/table-scroll-region';
 import OverrideConfirmDialog from '@/components/validation/OverrideConfirmDialog';
 import WorkplaceConfigDialog from '@/components/settings/WorkplaceConfigDialog';
+import ColorSettingsDialog from '@/components/settings/ColorSettingsDialog';
 import ShiftPicker, { type ShiftPickerGroup } from '@/components/schedule/ShiftPicker';
 import TimeslotSelectionDialog from '@/components/schedule/TimeslotSelectionDialog';
 import { useShiftAssignment } from '@/components/schedule/useShiftAssignment';
@@ -62,6 +63,7 @@ import { savePlanPdf } from '@/components/schedule/planPdf';
 import { splitServiceOptionsForEmployee } from '@/components/schedule/staffPlanServiceOptions';
 import { DOCTOR_SORT_MODE_OPTIONS } from '@/components/schedule/scheduleBoardHelpers';
 import { useDoctorSortMode } from '@/hooks/useDoctorSortMode';
+import { useScheduleColors } from '@/hooks/useScheduleColors';
 import {
   useAllDoctorQualifications,
   useAllWorkplaceQualifications,
@@ -119,13 +121,21 @@ interface EntryChipProps {
   label: string;
   title: string;
   colorClassName: string;
+  /** Colour configured in "Farben anpassen"; omitted keeps the class-based look. */
+  customColor?: { bg: string; text: string } | null;
   compact: boolean;
 }
 
 /** Day entry for viewers without write permission — not clickable. */
-function EntryChip({ label, title, colorClassName, compact }: EntryChipProps) {
+function EntryChip({ label, title, colorClassName, customColor, compact }: EntryChipProps) {
   return (
-    <span title={title} className={entryChipClassName(colorClassName, compact)}>
+    <span
+      title={title}
+      className={entryChipClassName(customColor ? '' : colorClassName, compact)}
+      style={customColor
+        ? { backgroundColor: customColor.bg, color: customColor.text, borderColor: customColor.bg }
+        : undefined}
+    >
       <span className="truncate font-medium">{label}</span>
     </span>
   );
@@ -138,6 +148,12 @@ export default function StaffPlanPage() {
   const canEdit = !isReadOnly && (user?.role !== 'admin' || can('can_edit_schedule'));
   // Row order is the same user preference the Wochenplan writes.
   const { doctorSortMode, setDoctorSortMode } = useDoctorSortMode(user, updateMe);
+  // Colours configured under "Farben anpassen" — shared with the other views.
+  const { workplaceColor, absenceColor } = useScheduleColors();
+
+  /** Absences take their own colour, workplaces theirs (with category fallback). */
+  const entryColorFor = (position: string) =>
+    isAbsencePosition(position) ? absenceColor(position) : workplaceColor(position);
 
   const [granularity, setGranularity] = useState<Granularity>('week');
   const [anchor, setAnchor] = useState<Date>(() => new Date());
@@ -577,10 +593,13 @@ export default function StaffPlanPage() {
                 there, and this plan only offers them — so the starting tab is
                 "Dienste" rather than the Wochenplan's default. */}
             {!isReadOnly && (
-              <WorkplaceConfigDialog
-                defaultTab="Dienste"
-                triggerTestId="staff-plan-workplace-config"
-              />
+              <>
+                <WorkplaceConfigDialog
+                  defaultTab="Dienste"
+                  triggerTestId="staff-plan-workplace-config"
+                />
+                <ColorSettingsDialog triggerTestId="staff-plan-color-settings" />
+              </>
             )}
 
             {/* Same affordance as the Wochenplan: view options live behind one
@@ -724,6 +743,7 @@ export default function StaffPlanPage() {
                         });
                       }}
                       onRemove={removeShift}
+                      colorFor={entryColorFor}
                     />
                   </td>
                 ))}
@@ -781,6 +801,8 @@ interface EmployeeDayCellProps {
   /** Replaces one existing entry with another position. */
   onReplace: (entry: ShiftEntry, position: string) => void;
   onRemove: (shiftId: string) => void;
+  /** Colour configured for this entry's workplace/absence, if any. */
+  colorFor: (position: string) => { bg: string; text: string } | null;
 }
 
 /** One employee × one day: the entries of that day plus the way to add one. */
@@ -797,6 +819,7 @@ function EmployeeDayCell({
   onAssign,
   onReplace,
   onRemove,
+  colorFor,
 }: EmployeeDayCellProps) {
   return (
     <div className="flex min-h-[26px] flex-wrap items-center gap-0.5">
@@ -807,6 +830,7 @@ function EmployeeDayCell({
           ? (ABSENCE_STYLES[entry.position] ?? 'bg-slate-100 border-slate-200 text-slate-700')
           : 'border-indigo-200 bg-indigo-50 text-indigo-900';
         const label = !absence && useFullName ? entry.position : abbreviationFor(entry.position);
+        const customColor = colorFor(entry.position);
 
         if (!canEdit) {
           return (
@@ -815,6 +839,7 @@ function EmployeeDayCell({
               label={label}
               title={title}
               colorClassName={colorClassName}
+              customColor={customColor}
               compact={compact}
             />
           );
@@ -832,7 +857,10 @@ function EmployeeDayCell({
                 type="button"
                 title={title}
                 data-testid={`staff-plan-entry-${doctor.id}-${dateStr}-${entry.id}`}
-                className={`${entryChipClassName(colorClassName, compact)} hover:border-indigo-400 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-400`}
+                className={`${entryChipClassName(customColor ? '' : colorClassName, compact)} hover:border-indigo-400 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-400`}
+                style={customColor
+                  ? { backgroundColor: customColor.bg, color: customColor.text, borderColor: customColor.bg }
+                  : undefined}
               >
                 <span className="truncate font-medium">{label}</span>
               </button>

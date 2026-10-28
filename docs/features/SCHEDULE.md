@@ -49,6 +49,15 @@
 | `server/routes/auth.js` | SSE-Endpoint für Realtime-Planupdates |
 | `server/utils/realtime.js` | Tenant-spezifischer Broadcast-Manager |
 
+### Farben
+
+Die Palette (`src/components/settings/ColorSettingsDialog.tsx`) schreibt in die
+Tabelle `ColorSetting` und gilt damit für **alle** Planansichten — Wochenplan,
+Dienstbesetzung und Mitarbeiterplan lesen dieselbe `['colorSettings']`-Query.
+Die Auflösung (welche Kategorie für welchen Chip greift) liegt zentral in
+`src/utils/scheduleColors.ts`; die Default-Paletten in
+`src/utils/colorDefaults.ts`.
+
 ### Datenbankentitäten
 
 - **Lesen:** `shift_entries` (gefiltert nach Datum-Bereich, max. 5000 Einträge pro Abfrage)

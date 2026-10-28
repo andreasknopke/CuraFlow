@@ -9,7 +9,7 @@ import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { api, db } from "@/api/client";
 import { useToast } from '@/components/ui/use-toast';
 import { Collapsible, CollapsibleTrigger, CollapsibleContent } from '@/components/ui/collapsible';
-import { DEFAULT_COLORS } from '@/components/settings/ColorSettingsDialog';
+import { DEFAULT_COLORS } from '@/utils/colorDefaults';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription, DialogFooter } from "@/components/ui/dialog";
 import { getContractTooltipLabel, isDateWithinContract, type ContractInfo } from '@/components/training/trainingContractUtils';
 import { computeVacationBalance, parseAnnualVacationDays } from './vacationBalance';

@@ -133,6 +133,31 @@ Tab **Dienste** statt auf dem Wochenplan-Standard.
 `['workplaces']`-Query, die der Dialog invalidiert. In einer schreibgeschützten
 Sitzung ist das Zahnrad ausgeblendet; Exportieren und Drucken bleiben möglich.
 
+## Farben
+
+Die Palette in der Kopfzeile öffnet denselben `ColorSettingsDialog` wie im
+Wochenplan. Die Einstellungen liegen in der Tabelle `ColorSetting` und gelten
+damit **in allen drei Ansichten** — eine Änderung wirkt überall sofort, weil
+alle dieselbe `['colorSettings']`-Query lesen (der Dialog invalidiert sie, der
+Realtime-Listener hält sie aktuell).
+
+Welche Farbe greift, hängt davon ab, wofür der Chip steht
+(`src/utils/scheduleColors.ts`):
+
+| Chip | Farbe |
+|------|-------|
+| Mitarbeiter (Wochenplan, Dienstbesetzung) | Rollenfarbe (`category: role`) |
+| Arbeitsplatz (Mitarbeiterplan) | Arbeitsplatzfarbe, sonst Rotation, sonst Kategorie |
+| Abwesenheit (Mitarbeiterplan) | Abwesenheitsfarbe (`category: absence`) |
+
+Die Auflösung liefert `null`, wenn nichts konfiguriert ist — dann behält die
+Zelle ihr bisheriges Aussehen. So bleibt die Ansicht unverändert, solange
+niemand Farben anpasst.
+
+Die Default-Paletten sind nach `src/utils/colorDefaults.ts` ausgelagert,
+damit die Auflösung keine React-Komponente importieren muss; der Dialog nutzt
+sie weiterhin als Vorbelegung und für „Zurücksetzen“.
+
 ## Schreibvorgänge
 
 Zuweisungen laufen durch `useShiftAssignment`
@@ -157,8 +182,8 @@ ausgenommen (`excludeShiftId`) — sonst würde er mit sich selbst kollidieren.
 
 Schreiben erfordert eine bearbeitbare Sitzung (`isReadOnly === false`) und –
 bei Admin-Konten – die Berechtigung `can_edit_schedule`. Ohne Schreibrecht
-werden Einträge nur gelesen; `+`, die Bearbeiten-Aktionen und das
-Konfigurations-Zahnrad entfallen.
+werden Einträge nur gelesen; `+`, die Bearbeiten-Aktionen sowie Zahnrad und
+Palette entfallen.
 
 ## Export
 
