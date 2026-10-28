@@ -28,6 +28,7 @@ import type {
   TrainingRotation,
   ColorSetting,
   CustomHoliday,
+  StaffPlanExportLabelMode,
   AppUser,
   PushConfig,
   PushSubscriptionPayload,
@@ -1348,15 +1349,22 @@ class APIClient {
   /**
    * Employee × day Excel export for the Mitarbeiterplan. Same endpoint family
    * as `exportScheduleToExcel`, but the rows are employees instead of services.
+   *
+   * `labelMode: 'abbreviation'` writes the compact labels; the abbreviation
+   * rules live in this client, so `positionLabels` carries the resolution.
    */
   async exportStaffPlanToExcel(
     startDate: string,
     endDate: string,
-    nameMode?: string,
+    options: {
+      nameMode?: string;
+      labelMode?: StaffPlanExportLabelMode;
+      positionLabels?: Record<string, string>;
+    } = {},
   ): Promise<unknown> {
     return this.request('/api/schedule/export-staff-plan', {
       method: 'POST',
-      body: JSON.stringify({ startDate, endDate, nameMode }),
+      body: JSON.stringify({ startDate, endDate, ...options }),
     });
   }
 

@@ -8,9 +8,29 @@ import { renderWithProviders } from '@/test-utils/renderWithProviders';
 const assignShift = vi.fn();
 const removeShift = vi.fn();
 const updateMe = vi.fn(() => Promise.resolve(null));
-const exportStaffPlanToExcel = vi.fn(() => Promise.resolve({ file: 'QuJD' }));
-const logPlanExport = vi.fn(() => Promise.resolve({ success: true }));
-const savePlanPdf = vi.fn();
+interface StaffPlanExportOptions {
+  labelMode?: string;
+  positionLabels?: Record<string, string>;
+}
+
+interface PdfModel {
+  title: string;
+  labelHeader: string;
+  columns: string[];
+  sections: Array<{ title: string; rows: Array<{ label: string; cells: string[] }> }>;
+}
+
+interface PdfOptions {
+  fileName: string;
+  format?: string;
+  orientation?: string;
+}
+
+const exportStaffPlanToExcel = vi.fn(
+  (_start: string, _end: string, _options?: StaffPlanExportOptions) => Promise.resolve({ file: 'QuJD' }),
+);
+const logPlanExport = vi.fn((_type: string, _scope?: Record<string, unknown>) => Promise.resolve({ success: true }));
+const savePlanPdf = vi.fn((_model: PdfModel, _options: PdfOptions) => {});
 const downloadExcelFile = vi.fn();
 
 const doctors = [
@@ -352,7 +372,7 @@ describe('StaffPlanPage', () => {
     const weekEnd = format(addDays(startOfWeek(new Date(), { weekStartsOn: 1 }), 6), 'yyyy-MM-dd');
 
     await vi.waitFor(() => {
-      expect(exportStaffPlanToExcel).toHaveBeenCalledWith(weekStart, weekEnd);
+      expect(exportStaffPlanToExcel).toHaveBeenCalledWith(weekStart, weekEnd, expect.objectContaining({ labelMode: 'full' }));
     });
     expect(downloadExcelFile).toHaveBeenCalledWith(
       'QuJD',
@@ -369,10 +389,7 @@ describe('StaffPlanPage', () => {
 
     await vi.waitFor(() => { expect(savePlanPdf).toHaveBeenCalled(); });
 
-    const [model, options] = savePlanPdf.mock.calls[0] as [
-      { title: string; columns: string[]; sections: Array<{ rows: Array<{ label: string; cells: string[] }> }> },
-      { fileName: string; format: string },
-    ];
+    const [model, options] = savePlanPdf.mock.calls[0];
     expect(model.title).toBe('Mitarbeiterplan');
     expect(model.columns).toHaveLength(7);
     // Rows are employees, not services — the PDF mirrors the page.
@@ -391,8 +408,66 @@ describe('StaffPlanPage', () => {
 
     await vi.waitFor(() => { expect(savePlanPdf).toHaveBeenCalled(); });
 
-    const [, options] = savePlanPdf.mock.calls[0] as [unknown, { format: string }];
+    const [, options] = savePlanPdf.mock.calls[0];
     expect(options.format).toBe('a3');
+  });
+
+  it('writes the full service name into the PDF by default', async () => {
+    const user = userEvent.setup();
+    await renderPage();
+
+    await user.click(screen.getByTestId('staff-plan-export'));
+    await user.click(screen.getByTestId('staff-plan-export-pdf'));
+
+    await vi.waitFor(() => { expect(savePlanPdf).toHaveBeenCalled(); });
+
+    expect(pdfCellOf('Anna Meyer')).toBe('Röntgen Früh');
+  });
+
+  it('writes abbreviations into the PDF after choosing Kürzel', async () => {
+    const user = userEvent.setup();
+    await renderPage();
+
+    await user.click(screen.getByTestId('staff-plan-view-settings'));
+    await user.click(await screen.findByRole('menuitemradio', { name: 'Kürzel (RF)' }));
+    await user.click(screen.getByTestId('staff-plan-export'));
+    await user.click(screen.getByTestId('staff-plan-export-pdf'));
+
+    await vi.waitFor(() => { expect(savePlanPdf).toHaveBeenCalled(); });
+
+    expect(pdfCellOf('Anna Meyer')).toBe('RFr');
+    expect(localStorage.getItem('radioplan_staffPlanExportLabelMode')).toBe('abbreviation');
+  });
+
+  it('sends the label map to the Excel export in abbreviation mode', async () => {
+    const user = userEvent.setup();
+    await renderPage();
+
+    await user.click(screen.getByTestId('staff-plan-view-settings'));
+    await user.click(await screen.findByRole('menuitemradio', { name: 'Kürzel (RF)' }));
+    await user.click(screen.getByTestId('staff-plan-export'));
+    await user.click(screen.getByTestId('staff-plan-export-excel'));
+
+    await vi.waitFor(() => { expect(exportStaffPlanToExcel).toHaveBeenCalled(); });
+
+    const call = exportStaffPlanToExcel.mock.calls[0];
+    expect(call[2]?.labelMode).toBe('abbreviation');
+    expect(call[2]?.positionLabels?.['Röntgen Früh']).toBe('RFr');
+    // Absences keep their fixed code, not a derived label of the name.
+    expect(call[2]?.positionLabels?.Urlaub).toBe('U');
+  });
+
+  it('remembers the label mode across a reload', async () => {
+    localStorage.setItem('radioplan_staffPlanExportLabelMode', 'abbreviation');
+
+    const user = userEvent.setup();
+    await renderPage();
+
+    await user.click(screen.getByTestId('staff-plan-export'));
+    await user.click(screen.getByTestId('staff-plan-export-pdf'));
+
+    await vi.waitFor(() => { expect(savePlanPdf).toHaveBeenCalled(); });
+    expect(pdfCellOf('Anna Meyer')).toBe('RFr');
   });
 });
 
@@ -401,4 +476,14 @@ function rowNames(): string[] {
   return screen.getAllByRole('rowheader').map((cell) => (
     cell.querySelector('.truncate')?.textContent ?? ''
   ));
+}
+
+/**
+ * First non-empty day cell of a PDF row, so a test can assert the label that
+ * reached the file instead of the on-screen chip.
+ */
+function pdfCellOf(label: string): string {
+  const [model] = savePlanPdf.mock.calls[0];
+  const row = model.sections[0].rows.find((entry) => entry.label === label);
+  return (row?.cells ?? []).find((cell) => cell.length > 0) ?? '';
 }

@@ -18,7 +18,7 @@
  * @module pages/StaffPlan
  */
 
-import { useMemo, useState } from 'react';
+import { useMemo, useState, useEffect } from 'react';
 import { keepPreviousData, useQuery } from '@tanstack/react-query';
 import { toast } from 'sonner';
 import {
@@ -68,7 +68,11 @@ import {
 } from '@/hooks/useQualifications';
 import { sortDoctorsForDisplay } from '@/utils/doctorSorting';
 import { downloadExcelFile } from '@/utils/excelDownload';
-import { isDoctorSortMode } from '@/types/schedule';
+import {
+  isDoctorSortMode,
+  isStaffPlanExportLabelMode,
+  type StaffPlanExportLabelMode,
+} from '@/types/schedule';
 import {
   ABSENCE_ABBREVIATIONS,
   ABSENCE_STYLES,
@@ -91,6 +95,28 @@ const COLUMN_WIDTH: Record<Granularity, number> = {
   day: 260,
   week: 96,
   month: 44,
+};
+
+/**
+ * Export label mode is a local display preference like the grid font size —
+ * it shapes a file on the planner's machine and never enters planning data.
+ */
+export const STAFF_PLAN_EXPORT_LABEL_MODE_KEY = 'radioplan_staffPlanExportLabelMode';
+
+/** Labels offered in the view menu, in display order. */
+const EXPORT_LABEL_MODE_OPTIONS: ReadonlyArray<{ value: StaffPlanExportLabelMode; label: string }> = [
+  { value: 'abbreviation', label: 'Kürzel (RF)' },
+  { value: 'full', label: 'Ausgeschrieben' },
+];
+
+const readExportLabelMode = (): StaffPlanExportLabelMode => {
+  try {
+    const saved = localStorage.getItem(STAFF_PLAN_EXPORT_LABEL_MODE_KEY);
+    if (isStaffPlanExportLabelMode(saved)) return saved;
+  } catch {
+    // Private mode / blocked storage — fall through to the default.
+  }
+  return 'full';
 };
 
 /** Workplace fields the view reads beyond the core model. */
@@ -140,6 +166,15 @@ export default function StaffPlanPage() {
   const [granularity, setGranularity] = useState<Granularity>('week');
   const [anchor, setAnchor] = useState<Date>(() => new Date());
   const [isExporting, setIsExporting] = useState(false);
+  const [exportLabelMode, setExportLabelMode] = useState<StaffPlanExportLabelMode>(readExportLabelMode);
+
+  useEffect(() => {
+    try {
+      localStorage.setItem(STAFF_PLAN_EXPORT_LABEL_MODE_KEY, exportLabelMode);
+    } catch {
+      // Blocked storage — the choice simply does not survive a reload.
+    }
+  }, [exportLabelMode]);
 
   // ── Range ────────────────────────────────────────────────────────────────
 
@@ -377,6 +412,20 @@ export default function StaffPlanPage() {
     [range],
   );
 
+  /** One label per position, so the Excel export can render abbreviations. */
+  const exportPositionLabels = useMemo(() => {
+    const positions = new Set<string>(serviceWorkplaces.map((workplace) => workplace.name));
+    for (const shift of allShifts) positions.add(shift.position);
+
+    const labels: Record<string, string> = {};
+    for (const position of positions) labels[position] = abbreviationFor(position);
+    return labels;
+  }, [abbreviationFor, allShifts, serviceWorkplaces]);
+
+  /** The entry text of one export cell, honouring the chosen label mode. */
+  const exportLabelFor = (position: string): string =>
+    exportLabelMode === 'abbreviation' ? abbreviationFor(position) : position;
+
   const handlePrint = () => {
     window.print();
   };
@@ -384,7 +433,10 @@ export default function StaffPlanPage() {
   const handleExportExcel = async () => {
     setIsExporting(true);
     try {
-      const data = await api.exportStaffPlanToExcel(exportRange.start, exportRange.end);
+      const data = await api.exportStaffPlanToExcel(exportRange.start, exportRange.end, {
+        labelMode: exportLabelMode,
+        positionLabels: exportLabelMode === 'abbreviation' ? exportPositionLabels : undefined,
+      });
       const file = data && typeof data === 'object' && 'file' in data && typeof data.file === 'string'
         ? data.file
         : '';
@@ -403,15 +455,14 @@ export default function StaffPlanPage() {
   /**
    * PDF is drawn from the data instead of screenshotting the table: the month
    * view has up to 31 narrow columns, which no screenshot renders legibly.
-   * Entries are exported with their full service name — the abbreviations only
-   * exist to save space on screen.
+   * Entry labels follow the chosen `exportLabelMode`.
    */
   const handleExportPdf = () => {
     const pdfRows = rows.map((doctor) => ({
       label: doctor.name,
       cells: days.map((day) => {
         const entries = shiftsByCell.get(cellKey(doctor.id, format(day, 'yyyy-MM-dd'))) ?? [];
-        return entries.map((entry) => entry.position).join('\n');
+        return entries.map((entry) => exportLabelFor(entry.position)).join('\n');
       }),
     }));
 
@@ -535,6 +586,24 @@ export default function StaffPlanPage() {
                   data-testid="staff-plan-doctor-sort-mode"
                 >
                   {DOCTOR_SORT_MODE_OPTIONS.map((option) => (
+                    <DropdownMenuRadioItem key={option.value} value={option.value}>
+                      {option.label}
+                    </DropdownMenuRadioItem>
+                  ))}
+                </DropdownMenuRadioGroup>
+
+                <DropdownMenuSeparator />
+                <DropdownMenuLabel className="text-xs font-normal text-slate-500">
+                  Einträge im Export
+                </DropdownMenuLabel>
+                <DropdownMenuRadioGroup
+                  value={exportLabelMode}
+                  onValueChange={(value) => {
+                    if (isStaffPlanExportLabelMode(value)) setExportLabelMode(value);
+                  }}
+                  data-testid="staff-plan-export-label-mode"
+                >
+                  {EXPORT_LABEL_MODE_OPTIONS.map((option) => (
                     <DropdownMenuRadioItem key={option.value} value={option.value}>
                       {option.label}
                     </DropdownMenuRadioItem>

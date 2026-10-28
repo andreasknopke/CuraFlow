@@ -158,10 +158,31 @@ liefert Dienste als Zeilen. Die Matrix wird deshalb in
 `server/utils/staffPlanExport.ts` gebaut (pur und getestet), die Route zeichnet
 sie nur noch. Exportiert wird immer der aktuell sichtbare Zeitraum — Tag,
 Woche oder Monat.
-
 Das PDF erscheint für eine Woche im A4-Querformat, für einen Monat in A3:
-31 Tagesspalten sind auf A4 nicht lesbar. Zellinhalte enthalten die vollen
-Dienstnamen; die Kürzel sind reine Platzspar-Mittel der Bildschirmansicht.
+31 Tagesspalten sind auf A4 nicht lesbar.
+
+### Einträge im Export
+
+Über „Ansicht anpassen“ → **Einträge im Export** wählt der Planer, wie die
+Zellen in Excel und PDF beschriftet werden:
+
+| Option | Zellinhalt |
+|--------|------------|
+| **Ausgeschrieben** (Standard) | vollständiger Dienstname, z. B. „Röntgen Früh“ |
+| **Kürzel (RF)** | das Kürzel aus der Matrix, z. B. „RFr“ |
+
+Die Kürzel-Variante spart deutlich Spaltenbreite — relevant vor allem im
+Monatsexport. Die Einstellung gilt für beide Exportformate und wird lokal
+gespeichert (`radioplan_staffPlanExportLabelMode`); sie ist eine
+Darstellungspräferenz des Arbeitsplatzes, kein Planungsdatum, und landet
+daher nicht am Benutzerprofil.
+
+Die Abkürzungsregeln liegen ausschließlich im Frontend
+(`src/utils/shiftAbbreviation.ts`, inkl. `short_name`-Vorrang und
+`Urlaub` → `U`). Damit es keine zweite Implementierung im Server gibt,
+schickt der Excel-Export die aufgelöste `positionLabels`-Map mit; der Server
+wendet sie nur an (`parsePositionLabels` prüft Typ, Länge und Anzahl) und
+fällt bei fehlenden Einträgen auf den vollen Namen zurück.
 
 Beide Exporte werden im Audit-Trail erfasst (`staff_plan_excel` bzw.
 `staff_plan_pdf`) — ein Export personenbezogener Planungsdaten gehört zum

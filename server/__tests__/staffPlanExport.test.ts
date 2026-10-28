@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 
 import {
   buildStaffPlanMatrix,
+  parsePositionLabels,
   toExportDateKey,
 } from '../utils/staffPlanExport.js';
 
@@ -121,5 +122,71 @@ describe('buildStaffPlanMatrix', () => {
     });
 
     expect(rows[0].cells[0]).toBe('Spätdienst');
+  });
+
+  it('renders positions through the label resolver when one is given', () => {
+    const rows = buildStaffPlanMatrix({
+      doctors: [doctor('d1', 1)],
+      dates: DATES,
+      shifts: [
+        { date: '2026-10-26', position: 'Röntgen Früh', doctor_id: 'd1', order: 1 },
+        { date: '2026-10-26', position: 'Urlaub', doctor_id: 'd1', order: 2 },
+      ],
+      labelFor,
+      labelForPosition: (position) => (position === 'Röntgen Früh' ? 'RF' : 'U'),
+    });
+
+    expect(rows[0].cells[0]).toBe('RF\nU');
+  });
+
+  it('keeps the full position name when no label resolver is given', () => {
+    const rows = buildStaffPlanMatrix({
+      doctors: [doctor('d1', 1)],
+      dates: DATES,
+      shifts: [{ date: '2026-10-26', position: 'Röntgen Früh', doctor_id: 'd1' }],
+      labelFor,
+    });
+
+    expect(rows[0].cells[0]).toBe('Röntgen Früh');
+  });
+});
+
+describe('parsePositionLabels', () => {
+  it('returns the requested mapping', () => {
+    const labels = parsePositionLabels({ 'Röntgen Früh': 'RF', Urlaub: 'U' });
+
+    expect(labels.get('Röntgen Früh')).toBe('RF');
+    expect(labels.get('Urlaub')).toBe('U');
+    expect(labels.size).toBe(2);
+  });
+
+  it('yields an empty map for anything that is not a plain object', () => {
+    expect(parsePositionLabels(null).size).toBe(0);
+    expect(parsePositionLabels(undefined).size).toBe(0);
+    expect(parsePositionLabels('RF').size).toBe(0);
+    expect(parsePositionLabels([['Urlaub', 'U']]).size).toBe(0);
+  });
+
+  it('drops entries with a non-string or blank label', () => {
+    const labels = parsePositionLabels({ Urlaub: 'U', Krank: 42, Frei: '   ' });
+
+    expect([...labels.keys()]).toEqual(['Urlaub']);
+  });
+
+  it('rejects over-long labels and positions', () => {
+    const labels = parsePositionLabels({
+      Urlaub: 'U'.repeat(21),
+      ['x'.repeat(201)]: 'X',
+      Krank: 'K',
+    });
+
+    expect([...labels.keys()]).toEqual(['Krank']);
+  });
+
+  it('caps the number of entries', () => {
+    const payload: Record<string, string> = {};
+    for (let index = 0; index < 600; index += 1) payload[`P${index}`] = 'X';
+
+    expect(parsePositionLabels(payload).size).toBe(500);
   });
 });
