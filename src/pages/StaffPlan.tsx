@@ -53,6 +53,7 @@ import {
 } from '@/components/ui/dropdown-menu';
 import { TableScrollRegion } from '@/components/ui/table-scroll-region';
 import OverrideConfirmDialog from '@/components/validation/OverrideConfirmDialog';
+import WorkplaceConfigDialog from '@/components/settings/WorkplaceConfigDialog';
 import ShiftPicker, { type ShiftPickerGroup } from '@/components/schedule/ShiftPicker';
 import TimeslotSelectionDialog from '@/components/schedule/TimeslotSelectionDialog';
 import { useShiftAssignment } from '@/components/schedule/useShiftAssignment';
@@ -402,17 +403,34 @@ export default function StaffPlanPage() {
 
   /**
    * Legend for the exported file — only needed when the cells show
-   * abbreviations. Same order and content as the on-screen legend: services
-   * first, then the absence codes.
+   * abbreviations.
+   *
+   * Content follows what actually reaches the file: every service (the planner
+   * may assign it in the exported range), then any other position that occurs
+   * there — rotations, "Sonstiges", custom categories — and finally the absence
+   * codes. Without this, a rotation abbreviation would appear in the cells but
+   * nowhere be explained.
    */
   const exportLegend = useMemo(() => {
     if (staffPlanLabelMode !== 'abbreviation') return [];
 
+    const services = new Set(legend.map((entry) => entry.name));
+    const usedElsewhere: string[] = [];
+    const seen = new Set<string>();
+    for (const shift of allShifts) {
+      const position = shift.position;
+      if (!position || services.has(position) || seen.has(position)) continue;
+      if (isAbsencePosition(position)) continue;
+      seen.add(position);
+      usedElsewhere.push(position);
+    }
+
     return [
       ...legend.map((entry) => `${entry.code} = ${entry.name}`),
+      ...usedElsewhere.map((position) => `${abbreviationFor(position)} = ${position}`),
       ...Object.entries(ABSENCE_ABBREVIATIONS).map(([position, code]) => `${code} = ${position}`),
     ];
-  }, [legend, staffPlanLabelMode]);
+  }, [abbreviationFor, allShifts, legend, staffPlanLabelMode]);
 
   /** The entry text of one export cell, honouring the tenant label mode. */
   const exportLabelFor = (position: string): string =>
@@ -554,6 +572,16 @@ export default function StaffPlanPage() {
               testIdPrefix="staff-plan"
               showStaffPlanLabels
             />
+
+            {/* Same gear as the Wochenplan: services are created and edited
+                there, and this plan only offers them — so the starting tab is
+                "Dienste" rather than the Wochenplan's default. */}
+            {!isReadOnly && (
+              <WorkplaceConfigDialog
+                defaultTab="Dienste"
+                triggerTestId="staff-plan-workplace-config"
+              />
+            )}
 
             {/* Same affordance as the Wochenplan: view options live behind one
                 icon and grow there as more options arrive. */}

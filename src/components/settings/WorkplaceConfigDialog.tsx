@@ -75,7 +75,14 @@ interface ServiceType {
 // Default categories that always exist
 const DEFAULT_CATEGORIES: string[] = ["Rotationen", "Demonstrationen & Konsile", "Dienste"];
 
-export default function WorkplaceConfigDialog({ defaultTab = "Rotationen" }: { defaultTab?: string }) {
+export default function WorkplaceConfigDialog({
+    defaultTab = "Rotationen",
+    triggerTestId,
+}: {
+    defaultTab?: string;
+    /** `data-testid` of the gear trigger, so each view's toolbar is targetable. */
+    triggerTestId?: string;
+}) {
     const [isOpen, setIsOpen] = useState<boolean>(false);
     const [activeTab, setActiveTab] = useState<string>(defaultTab);
     const queryClient = useQueryClient();
@@ -293,7 +300,12 @@ export default function WorkplaceConfigDialog({ defaultTab = "Rotationen" }: { d
     return (
         <Dialog open={isOpen} onOpenChange={setIsOpen}>
             <DialogTrigger asChild>
-                <Button variant="outline" size="icon" title={`${getSectionName('Rotationen')} & ${getSectionName('Demonstrationen & Konsile')} konfigurieren`}>
+                <Button
+                    variant="outline"
+                    size="icon"
+                    title={`${getSectionName('Rotationen')} & ${getSectionName('Demonstrationen & Konsile')} konfigurieren`}
+                    data-testid={triggerTestId}
+                >
                     <Settings className="h-4 w-4" />
                 </Button>
             </DialogTrigger>
@@ -435,20 +447,25 @@ export default function WorkplaceConfigDialog({ defaultTab = "Rotationen" }: { d
                                                                             )}
                                                                         </div>
 
+                                                                        {/* Every workplace can appear in the Mitarbeiterplan matrix,
+                                                                            not just services — the abbreviation belongs to the
+                                                                            workplace, so it is offered for all categories. */}
+                                                                        <div className="space-y-2">
+                                                                            <Label>Kürzel</Label>
+                                                                            <div className="text-xs text-slate-500">
+                                                                                1–4 Zeichen für den Mitarbeiterplan (z. B. „RF“). Leer bedeutet: automatisch aus der Bezeichnung ableiten.
+                                                                            </div>
+                                                                            <Input
+                                                                                value={editForm.short_name || ''}
+                                                                                maxLength={4}
+                                                                                placeholder="z. B. RF"
+                                                                                data-testid="workplace-short-name-input"
+                                                                                onChange={(e: React.ChangeEvent<HTMLInputElement>) => { setEditForm({...editForm, short_name: e.target.value}); }}
+                                                                            />
+                                                                        </div>
+
                                                                         {activeTab === "Dienste" && (
                                                                             <>
-                                                                            <div className="space-y-2">
-                                                                                <Label>Kürzel</Label>
-                                                                                <div className="text-xs text-slate-500">
-                                                                                    1–4 Zeichen für den Mitarbeiterplan (z. B. „RF“). Leer bedeutet: automatisch aus der Bezeichnung ableiten.
-                                                                                </div>
-                                                                                <Input
-                                                                                    value={editForm.short_name || ''}
-                                                                                    maxLength={4}
-                                                                                    placeholder="z. B. RF"
-                                                                                    onChange={(e: React.ChangeEvent<HTMLInputElement>) => { setEditForm({...editForm, short_name: e.target.value}); }}
-                                                                                />
-                                                                            </div>
                                                                             <div className="p-3 border rounded bg-indigo-50 space-y-2">
                                                                                 <div className="space-y-0.5">
                                                                                     <Label className="text-base">Diensttyp</Label>
@@ -876,7 +893,14 @@ export default function WorkplaceConfigDialog({ defaultTab = "Rotationen" }: { d
                                                                             )}
                                                                         </div>
                                                                         <div className="flex items-center gap-1 opacity-0 group-hover:opacity-100 transition-opacity">
-                                                                            <Button variant="ghost" size="icon" className="h-8 w-8" onClick={() => { startEdit(item); }}>
+                                                                            <Button
+                                                                                variant="ghost"
+                                                                                size="icon"
+                                                                                className="h-8 w-8"
+                                                                                aria-label={`${item.name} bearbeiten`}
+                                                                                data-testid={`workplace-edit-${item.id}`}
+                                                                                onClick={() => { startEdit(item); }}
+                                                                            >
                                                                                 <Settings className="w-4 h-4" />
                                                                             </Button>
                                                                             <Button variant="ghost" size="icon" className="h-8 w-8 text-red-500 hover:bg-red-50 hover:text-red-600" onClick={() => { handleDelete(item); }}>

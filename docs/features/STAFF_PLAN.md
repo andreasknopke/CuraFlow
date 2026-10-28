@@ -99,9 +99,12 @@ Qualifikationsdaten laden, landet alles in „Dienste“.
 
 ## Kürzel
 
-Die Kürzel kommen aus `Workplace.short_name` (Adminbereich → Dienste →
-Kürzel, 1–4 Zeichen). Ist das Feld leer, wird das Kürzel aus dem Namen
-abgeleitet (`src/utils/shiftAbbreviation.ts`):
+Die Kürzel kommen aus `Workplace.short_name` (Zahnrad → jeweilige Kategorie →
+Bearbeiten → Kürzel, 1–4 Zeichen). Das Feld steht für **alle** Kategorien zur
+Verfügung — Dienste, Rotationen, Demonstrationen & Konsile, Sonstiges und
+eigene Kategorien —, weil jeder Arbeitsplatz in der Matrix auftauchen kann.
+Ist das Feld leer, wird das Kürzel aus dem Namen abgeleitet
+(`src/utils/shiftAbbreviation.ts`):
 
 | Name | Kürzel |
 |------|--------|
@@ -114,6 +117,18 @@ Ableitung: bei mehreren Wörtern die Initialen, bei einem Wort die ersten
 beiden Buchstaben; das bedeutungslose Präfix „Dienst“/„Rotation“/„Schicht“
 wird entfernt. Eine Legende über der Tabelle zeigt die Zuordnung der
 angezeigten Dienste.
+
+## Dienste konfigurieren
+
+Das Zahnrad in der Kopfzeile öffnet denselben `WorkplaceConfigDialog` wie im
+Wochenplan — dort werden Arbeitsplätze angelegt, benannt (inkl. `short_name`),
+sortiert und Arbeitszeitfenstern bzw. Qualifikationen zugeordnet. Weil der
+Mitarbeiterplan ausschließlich Dienste anbietet, startet der Dialog auf dem
+Tab **Dienste** statt auf dem Wochenplan-Standard.
+
+Änderungen erscheinen sofort im Plan: beide Ansichten lesen die
+`['workplaces']`-Query, die der Dialog invalidiert. In einer schreibgeschützten
+Sitzung ist das Zahnrad ausgeblendet; Exportieren und Drucken bleiben möglich.
 
 ## Schreibvorgänge
 
@@ -139,8 +154,8 @@ ausgenommen (`excludeShiftId`) — sonst würde er mit sich selbst kollidieren.
 
 Schreiben erfordert eine bearbeitbare Sitzung (`isReadOnly === false`) und –
 bei Admin-Konten – die Berechtigung `can_edit_schedule`. Ohne Schreibrecht
-werden Einträge nur gelesen; `+` und die Bearbeiten-Aktionen entfallen.
-Exportieren und Drucken bleiben erlaubt.
+werden Einträge nur gelesen; `+`, die Bearbeiten-Aktionen und das
+Konfigurations-Zahnrad entfallen.
 
 ## Export
 
@@ -200,8 +215,18 @@ lesbar bleiben:
 
 Die Legende wird nur bei Kürzel-Export erzeugt und mitgesendet; im Modus
 „Ausgeschrieben" enthält sie keine Einträge, weil die Zellen bereits die
-Dienstnamen tragen. Inhalt und Reihenfolge entsprechen der Legende über der
-Tabelle: erst die Dienste in Anzeigereihenfolge, dann die Abwesenheitscodes.
+Dienstnamen tragen. Inhalt und Reihenfolge:
+
+1. alle Dienste in Anzeigereihenfolge,
+2. sonstige Positionen, die im exportierten Zeitraum tatsächlich vorkommen
+   (Rotationen, „Sonstiges", eigene Kategorien),
+3. die Abwesenheitscodes.
+
+Punkt 2 ist nötig, seit Arbeitsplätze aller Kategorien ein Kürzel tragen
+können: rotiert ein Mitarbeiter im Zeitraum, steht das Kürzel in der Zelle —
+ohne Legendenzeile wäre es im Dokument nicht auflösbar. Dienste werden
+dagegen immer gelistet, auch ohne Eintrag, weil der Planer sie im Zeitraum
+noch vergeben kann.
 
 Beide Exporte werden im Audit-Trail erfasst (`staff_plan_excel` bzw.
 `staff_plan_pdf`) — ein Export personenbezogener Planungsdaten gehört zum
