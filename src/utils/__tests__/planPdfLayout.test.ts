@@ -3,6 +3,7 @@ import { describe, expect, it } from 'vitest';
 import {
     PDF_MIN_COLUMN_WIDTH,
     distributeColumnWidths,
+    formatLegendText,
     formatPageLabel,
     formatPrintTimestamp,
     hexToRgb,
@@ -54,6 +55,23 @@ describe('paginateRows', () => {
 describe('formatPageLabel', () => {
     it('prints the current and total page', () => {
         expect(formatPageLabel(2, 5)).toBe('Seite 2 von 5');
+    });
+});
+
+describe('formatLegendText', () => {
+    it('prefixes the entries and joins them with a separator', () => {
+        expect(formatLegendText(['RFr = Röntgen Früh', 'U = Urlaub']))
+            .toBe('Legende: RFr = Röntgen Früh · U = Urlaub');
+    });
+
+    it('returns an empty string so the PDF draws nothing', () => {
+        expect(formatLegendText([])).toBe('');
+        expect(formatLegendText(null)).toBe('');
+        expect(formatLegendText(undefined)).toBe('');
+    });
+
+    it('drops blank entries', () => {
+        expect(formatLegendText(['  ', 'U = Urlaub', ''])).toBe('Legende: U = Urlaub');
     });
 });
 

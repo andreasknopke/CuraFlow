@@ -1351,7 +1351,8 @@ class APIClient {
    * as `exportScheduleToExcel`, but the rows are employees instead of services.
    *
    * `labelMode: 'abbreviation'` writes the compact labels; the abbreviation
-   * rules live in this client, so `positionLabels` carries the resolution.
+   * rules live in this client, so `positionLabels` carries the resolution and
+   * `legend` the readable mapping for the sheet footer.
    */
   async exportStaffPlanToExcel(
     startDate: string,
@@ -1360,6 +1361,7 @@ class APIClient {
       nameMode?: string;
       labelMode?: StaffPlanExportLabelMode;
       positionLabels?: Record<string, string>;
+      legend?: string[];
     } = {},
   ): Promise<unknown> {
     return this.request('/api/schedule/export-staff-plan', {

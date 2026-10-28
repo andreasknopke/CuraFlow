@@ -98,4 +98,23 @@ describe('buildPlanPdf', () => {
 
         expect(doc.internal.pageSize.getWidth()).toBeGreaterThan(1000);
     });
+
+    it('prints the legend under the subtitle', () => {
+        const doc = buildPlanPdf({
+            ...buildModel(3),
+            legend: ['RFr = Röntgen Früh', 'U = Urlaub'],
+        }, { fileName: 'plan.pdf', timestamp: TIMESTAMP });
+
+        // jsPDF stores text in the content stream with escaped spacing; the
+        // marker words are enough to prove the legend was drawn.
+        const stream = pageOneStream(doc);
+        expect(stream).toContain('Legende:');
+        expect(stream).toContain('RFr');
+    });
+
+    it('draws no legend without legend entries', () => {
+        const stream = pageOneStream(buildPlanPdf(buildModel(3), { fileName: 'plan.pdf', timestamp: TIMESTAMP }));
+
+        expect(stream).not.toContain('Legende:');
+    });
 });

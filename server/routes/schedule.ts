@@ -26,7 +26,7 @@ import {
   resolveScheduleExportIncludeDemoTimes,
 } from '../utils/scheduleNameLabels.js';
 import { buildScheduleSections, filterSectionsByPositions, parseWorkplaceCategories, parseSectionOrder, calculateScheduleRowHeight, EXPORT_DAY_COLUMN_WIDTH, normalizeScheduleRowPosition, DEMO_CONSULT_CATEGORY } from '../utils/scheduleExportSections.js';
-import { buildStaffPlanMatrix, parsePositionLabels } from '../utils/staffPlanExport.js';
+import { buildStaffPlanMatrix, parseLegend, parsePositionLabels } from '../utils/staffPlanExport.js';
 import { loadLinkedWorkplaceShiftsForTenant, buildLinkedWorkplaceShiftLines, buildLinkedExportColumns, type LinkedWorkplacePartnerShifts } from '../utils/workplaceLinks.js';
 import { resolveTenantIdFromToken } from '../utils/tenantAccess.js';
 import { logDataExport } from '../utils/auditEvents.js';
@@ -597,7 +597,7 @@ router.post('/export', async (req: Request, res: Response, next: NextFunction): 
 router.post('/export-staff-plan', async (req: Request, res: Response, next: NextFunction): Promise<void> => {
   try {
     const body = req.body as Record<string, unknown>;
-    const { startDate, endDate, nameMode, labelMode, positionLabels } = body;
+    const { startDate, endDate, nameMode, labelMode, positionLabels, legend } = body;
 
     if (!startDate || !endDate) {
       res.status(400).json({ error: 'Missing required parameters: startDate and endDate' });
@@ -620,6 +620,9 @@ router.post('/export-staff-plan', async (req: Request, res: Response, next: Next
       ? parsePositionLabels(positionLabels)
       : new Map<string, string>();
 
+    // The legend only makes sense for abbreviations — in "ausgeschrieben" mode
+    // the cells already carry the full service name.
+    const legendEntries = labelModeValue === 'abbreviation' ? parseLegend(legend) : [];
     const extReq = req as ExtendedRequest;
     const dbPool = extReq.db || db;
 
@@ -718,6 +721,21 @@ router.post('/export-staff-plan', async (req: Request, res: Response, next: Next
       );
       if (wrappedHeight !== undefined) {
         excelRow.height = wrappedHeight;
+      }
+    }
+
+    // Legend below the matrix: the cells carry abbreviations, so the reader
+    // needs the mapping in the same file. One entry per row — a single
+    // concatenated line would overflow the 20-character day columns.
+    if (legendEntries.length > 0) {
+      sheet.addRow([]);
+
+      const legendHeader = sheet.addRow(['Legende']);
+      legendHeader.font = { bold: true };
+      legendHeader.getCell(1).fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FFF1F5F9' } };
+
+      for (const entry of legendEntries) {
+        sheet.addRow([entry]);
       }
     }
 

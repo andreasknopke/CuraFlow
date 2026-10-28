@@ -74,6 +74,18 @@ export const paginateRows = (rowHeights: number[], availableHeight: number): num
 export const formatPageLabel = (currentPage: number, totalPages: number): string =>
     `Seite ${currentPage} von ${totalPages}`;
 
+/**
+ * Legendentext unter dem Titel, z. B. „Legende: RFr = Röntgen Früh · U = Urlaub".
+ *
+ * Eine Zeile statt einer Tabelle: die Legende ist nur bei Kürzel-Export nötig
+ * und soll den Tabellenkopf nicht auf jede Seite verschieben. Leere Liste
+ * ergibt einen leeren String, damit das PDF gar nichts zeichnet.
+ */
+export const formatLegendText = (entries: readonly string[] | null | undefined): string => {
+    const cleaned = (entries ?? []).map((entry) => String(entry ?? '').trim()).filter(Boolean);
+    return cleaned.length > 0 ? `Legende: ${cleaned.join(' · ')}` : '';
+};
+
 /** Datum + Uhrzeit für den „Stand"-Vermerk im Druckkopf. */
 export const formatPrintTimestamp = (date: Date = new Date()): string => {
     const pad = (value: number): string => String(value).padStart(2, '0');

@@ -80,6 +80,33 @@ export function parsePositionLabels(value: unknown): Map<string, string> {
   return labels;
 }
 
+/** Upper bound for legend entries (`parseLegend`). */
+const MAX_LEGEND_ENTRIES = 200;
+const MAX_LEGEND_ENTRY_LENGTH = 200;
+
+/**
+ * Narrows the `legend` payload into a list of printable lines.
+ *
+ * The Mitarbeiterplan resolves the abbreviations in the browser, so the legend
+ * arrives already formatted ("RFr = Röntgen Früh"). This only guards the
+ * payload: non-strings, blanks and over-long entries are dropped so a malformed
+ * request cannot bloat the sheet.
+ */
+export function parseLegend(value: unknown): string[] {
+  if (!Array.isArray(value)) return [];
+
+  const entries: string[] = [];
+  for (const raw of value) {
+    if (entries.length >= MAX_LEGEND_ENTRIES) break;
+    if (typeof raw !== 'string') continue;
+    const trimmed = raw.trim();
+    if (!trimmed || trimmed.length > MAX_LEGEND_ENTRY_LENGTH) continue;
+    entries.push(trimmed);
+  }
+
+  return entries;
+}
+
 export interface BuildStaffPlanMatrixInput {
   doctors: StaffPlanExportDoctor[];
   /** Day columns in display order, `yyyy-MM-dd`. */

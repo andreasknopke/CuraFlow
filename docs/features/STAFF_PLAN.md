@@ -163,19 +163,21 @@ Das PDF erscheint für eine Woche im A4-Querformat, für einen Monat in A3:
 
 ### Einträge im Export
 
-Über „Ansicht anpassen“ → **Einträge im Export** wählt der Planer, wie die
-Zellen in Excel und PDF beschriftet werden:
+Über **Exportieren/Drucken → Einstellungen** (Abschnitt „Einträge im
+Mitarbeiterplan“) wird mandantenweit festgelegt, wie die Zellen beschriftet
+werden:
 
 | Option | Zellinhalt |
 |--------|------------|
 | **Ausgeschrieben** (Standard) | vollständiger Dienstname, z. B. „Röntgen Früh“ |
-| **Kürzel (RF)** | das Kürzel aus der Matrix, z. B. „RFr“ |
+| **Kürzel (RFr)** | das Kürzel aus der Matrix, z. B. „RFr“ |
 
 Die Kürzel-Variante spart deutlich Spaltenbreite — relevant vor allem im
-Monatsexport. Die Einstellung gilt für beide Exportformate und wird lokal
-gespeichert (`radioplan_staffPlanExportLabelMode`); sie ist eine
-Darstellungspräferenz des Arbeitsplatzes, kein Planungsdatum, und landet
-daher nicht am Benutzerprofil.
+Monatsexport. Die Einstellung gilt für Excel und PDF und liegt als
+`SystemSetting` (`staff_plan_export_label_mode`) neben den übrigen
+Export-Einstellungen. Der Abschnitt erscheint nur in Ansichten, die Positionen
+exportieren (also im Mitarbeiterplan), weil die übrigen Optionen dieses
+Dialogs sich auf Mitarbeiternamen beziehen.
 
 Die Abkürzungsregeln liegen ausschließlich im Frontend
 (`src/utils/shiftAbbreviation.ts`, inkl. `short_name`-Vorrang und
@@ -183,6 +185,23 @@ Die Abkürzungsregeln liegen ausschließlich im Frontend
 schickt der Excel-Export die aufgelöste `positionLabels`-Map mit; der Server
 wendet sie nur an (`parsePositionLabels` prüft Typ, Länge und Anzahl) und
 fällt bei fehlenden Einträgen auf den vollen Namen zurück.
+
+### Legende im Dokument
+
+Bei Kürzel-Export enthält die Datei eine Legende (`parseLegend`,
+`formatLegendText`), damit die Abkürzungen ohne Blick auf den Bildschirm
+lesbar bleiben:
+
+- **Excel**: unter der Matrix, Abschnitt „Legende" mit einer Zeile pro
+  Eintrag — eine zusammengefasste Zeile würde die 20 Zeichen breiten
+  Tagesspalten sprengen.
+- **PDF**: eine umbrochene Zeile unter dem Untertitel, auf jeder Seite
+  wiederholt. Ihre Höhe verschiebt den Tabellenkopf entsprechend nach unten.
+
+Die Legende wird nur bei Kürzel-Export erzeugt und mitgesendet; im Modus
+„Ausgeschrieben" enthält sie keine Einträge, weil die Zellen bereits die
+Dienstnamen tragen. Inhalt und Reihenfolge entsprechen der Legende über der
+Tabelle: erst die Dienste in Anzeigereihenfolge, dann die Abwesenheitscodes.
 
 Beide Exporte werden im Audit-Trail erfasst (`staff_plan_excel` bzw.
 `staff_plan_pdf`) — ein Export personenbezogener Planungsdaten gehört zum
