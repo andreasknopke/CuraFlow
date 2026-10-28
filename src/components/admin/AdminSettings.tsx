@@ -153,6 +153,32 @@ export default function AdminSettings() {
                             />
                         </div>
                     </div>
+
+                    <div className="border p-4 rounded-lg bg-slate-50 space-y-3">
+                        <div className="space-y-0.5">
+                            <Label htmlFor="admin-settings-show-unavailable-absence-conflicts" className="text-sm font-semibold text-slate-700">
+                                „Nicht verfügbar“-Konflikte in der Konfliktprüfung
+                            </Label>
+                            <p className="text-xs text-slate-500">
+                                Nach dem nächtlichen Tisoware-Update zeigt die Konfliktprüfung Mitarbeiter an, die
+                                zentral als „Nicht verfügbar“ gemeldet, aber noch in einem Arbeitsplatz eingeteilt
+                                sind. Deaktivieren Sie diese Option, wenn solche Fälle nicht als Konflikt zum Lösen
+                                angezeigt werden sollen. Andere Abwesenheitsarten bleiben unberührt.
+                            </p>
+                        </div>
+                        <div className="flex items-center justify-between">
+                            <span className="text-sm text-slate-700">„Nicht verfügbar“-Konflikte anzeigen</span>
+                            <Switch
+                                id="admin-settings-show-unavailable-absence-conflicts"
+                                data-testid="admin-settings-show-unavailable-absence-conflicts"
+                                checked={settings.find((s: SystemSetting) => s.key === 'absence_conflicts_show_unavailable')?.value !== 'false'}
+                                onCheckedChange={(checked: boolean | string) => { updateSettingMutation.mutate({
+                                    key: 'absence_conflicts_show_unavailable',
+                                    value: checked ? 'true' : 'false'
+                                }); }}
+                            />
+                        </div>
+                    </div>
                 </div>
             </div>
 

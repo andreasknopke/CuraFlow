@@ -104,7 +104,7 @@ describe('useCellRenderers — linked workplaces (day view)', () => {
     // Doctor name is rendered bold, time range separately (not bold).
     const nameEl = screen.getByText('Dr. Meier');
     expect(nameEl.className).toContain('font-bold');
-    expect(nameEl.parentElement?.textContent).toContain('(07:00–15:00)');
+    expect(nameEl.parentElement?.textContent).toContain('Dr. Meier\u00A0(07:00–15:00)');
     // Workplace name is shown so it's clear what "nicht besetzt" belongs to,
     // but the tenant badge stays hidden.
     expect(screen.getAllByText('CT1').length).toBeGreaterThan(0);
