@@ -40,6 +40,9 @@ const createSystemSetting = vi.fn((_data: Record<string, unknown>) => Promise.re
 /** SystemSetting rows the page and the export settings dialog read. */
 let systemSettings: Array<{ id: string; key: string; value: string }> = [];
 
+/** Whether the mocked session is read-only; set per test. */
+let isReadOnly = false;
+
 const doctors = [
   { id: 'd1', name: 'Anna Meyer', initials: 'AM', order: 1, is_active: true },
   { id: 'd2', name: 'Bruno Kern', initials: 'BK', order: 2, is_active: true },
@@ -80,6 +83,25 @@ const workplaces = [
     is_active: true,
     auto_off: false,
   },
+  {
+    // A rotation keeps its own abbreviation; it never appears in the service
+    // picker, but its entries show up in the matrix.
+    id: 'w3',
+    name: 'CT Rotation',
+    short_name: 'CT',
+    category: 'Rotationen',
+    order: 3,
+    allows_multiple: false,
+    timeslots_enabled: false,
+    default_overlap_tolerance_minutes: 15,
+    work_time_percentage: 100,
+    affects_availability: true,
+    min_staff: 1,
+    optimal_staff: 1,
+    consecutive_days_mode: 'allowed',
+    is_active: true,
+    auto_off: false,
+  },
 ];
 
 vi.mock('@/api/client', () => ({
@@ -103,7 +125,7 @@ vi.mock('@/utils/excelDownload', () => ({ downloadExcelFile }));
 
 vi.mock('@/components/AuthProvider', () => ({
   useAuth: () => ({
-    isReadOnly: false,
+    isReadOnly,
     user: { id: 'u1', role: 'admin' },
     can: () => true,
     updateMe,
@@ -167,6 +189,14 @@ function shiftsFixture() {
       date: today,
       position: 'Urlaub',
     },
+    {
+      // Kept three days out so the tests that operate on today's cells are
+      // unaffected; it only proves a rotation reaches the export legend.
+      id: 's3',
+      doctor_id: 'd1',
+      date: format(addDays(new Date(), 3), 'yyyy-MM-dd'),
+      position: 'CT Rotation',
+    },
   ];
 }
 
@@ -188,6 +218,7 @@ describe('StaffPlanPage', () => {
     updateSystemSetting.mockClear();
     createSystemSetting.mockClear();
     systemSettings = [];
+    isReadOnly = false;
     localStorage.clear();
   });
 
@@ -376,6 +407,25 @@ describe('StaffPlanPage', () => {
     expect(screen.getByTestId('staff-plan-print')).toBeInTheDocument();
   });
 
+  it('offers the service configuration gear and opens it on the Dienste tab', async () => {
+    const user = userEvent.setup();
+    await renderPage();
+
+    await user.click(screen.getByTestId('staff-plan-workplace-config'));
+
+    expect(await screen.findByText('Konfiguration: Arbeitsplätze & Dienste')).toBeInTheDocument();
+    expect(screen.getByRole('tab', { name: 'Dienste' })).toHaveAttribute('data-state', 'active');
+  });
+
+  it('hides the service configuration gear in a read-only session', async () => {
+    isReadOnly = true;
+
+    await renderPage();
+    await screen.findByText('Anna Meyer');
+
+    expect(screen.queryByTestId('staff-plan-workplace-config')).not.toBeInTheDocument();
+  });
+
   it('exports the visible range to Excel', async () => {
     const user = userEvent.setup();
     await renderPage();
@@ -499,6 +549,25 @@ describe('StaffPlanPage', () => {
     const [model] = savePlanPdf.mock.calls[0];
     expect(model.legend).toContain('RFr = Röntgen Früh');
     expect(model.legend).toContain('U = Urlaub');
+  });
+
+  it('explains a rotation abbreviation in the legend too', async () => {
+    systemSettings = [{ id: 'set-1', key: 'staff_plan_export_label_mode', value: 'abbreviation' }];
+
+    const user = userEvent.setup();
+    await renderPage();
+
+    await user.click(screen.getByTestId('staff-plan-export'));
+    await user.click(screen.getByTestId('staff-plan-export-pdf'));
+
+    await vi.waitFor(() => { expect(savePlanPdf).toHaveBeenCalled(); });
+
+    const [model] = savePlanPdf.mock.calls[0];
+    // Rotations never appear in the service picker, but their entries do reach
+    // the matrix — so their abbreviation has to be explained as well.
+    expect(model.legend).toContain('CT = CT Rotation');
+    // The absence codes stay last.
+    expect(model.legend?.at(-1)).toBe('NV = Nicht verfügbar');
   });
 
   it('adds no legend when the cells are written out', async () => {

@@ -222,6 +222,29 @@ describe('SettingsDialogs smoke tests', () => {
     });
   });
 
+  it('WorkplaceConfigDialog — offers the short-name field for rotations too', async () => {
+    const user = userEvent.setup();
+    renderWithProviders(<WorkplaceConfigDialog defaultTab="Rotationen" />, {
+      withAuthProvider: false,
+      withToaster: false,
+    });
+
+    expect(await screen.findByText('CT')).toBeInTheDocument();
+    await user.click(screen.getByTestId('workplace-edit-1'));
+
+    const shortName = await screen.findByTestId('workplace-short-name-input');
+    await user.clear(shortName);
+    await user.type(shortName, 'CTX');
+    await user.click(screen.getByRole('button', { name: 'Speichern' }));
+
+    await waitFor(() => {
+      expect(mocks.workplaceUpdate).toHaveBeenCalledWith(
+        1,
+        expect.objectContaining({ short_name: 'CTX', category: 'Rotationen' }),
+      );
+    });
+  });
+
   it('TeamRoleSettings — renders role list with badges', async () => {
     renderWithProviders(<TeamRoleSettings />, {
       withAuthProvider: false,
