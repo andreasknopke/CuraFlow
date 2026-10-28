@@ -104,7 +104,10 @@ Bearbeiten → Kürzel, 1–4 Zeichen). Das Feld steht für **alle** Kategorien 
 Verfügung — Dienste, Rotationen, Demonstrationen & Konsile, Sonstiges und
 eigene Kategorien —, weil jeder Arbeitsplatz in der Matrix auftauchen kann.
 Ist das Feld leer, wird das Kürzel aus dem Namen abgeleitet
-(`src/utils/shiftAbbreviation.ts`):
+(`src/utils/shiftAbbreviation.ts`). Diese automatische Ableitung steht bereits
+grau als Platzhalter im Feld — aufgelöst über dieselbe Funktion wie die Matrix
+(`resolveShiftAbbreviation`), damit die Vorschau nicht von der tatsächlichen
+Anzeige abweichen kann; sie folgt live der Bezeichnung:
 
 | Name | Kürzel |
 |------|--------|
