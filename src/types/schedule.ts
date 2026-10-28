@@ -59,6 +59,30 @@ export const isDoctorSortMode = (value: unknown): value is DoctorSortMode =>
   typeof value === 'string' && (DOCTOR_SORT_MODES as readonly string[]).includes(value);
 
 // ---------------------------------------------------------------------------
+// Mitarbeiterplan export.
+// ---------------------------------------------------------------------------
+
+/**
+ * How service entries appear in the Mitarbeiterplan export matrix.
+ *
+ * - `full`         — the service name ("Röntgen Früh").
+ * - `abbreviation` — the short label from the matrix ("RF"); saves a lot of
+ *                    width, which matters for month exports.
+ */
+export type StaffPlanExportLabelMode =
+  | 'full'
+  | 'abbreviation';
+
+/** All valid values — used for validation in tests and the settings UI. */
+export const STAFF_PLAN_EXPORT_LABEL_MODES: readonly StaffPlanExportLabelMode[] = [
+  'full',
+  'abbreviation',
+];
+
+export const isStaffPlanExportLabelMode = (value: unknown): value is StaffPlanExportLabelMode =>
+  typeof value === 'string' && (STAFF_PLAN_EXPORT_LABEL_MODES as readonly string[]).includes(value);
+
+// ---------------------------------------------------------------------------
 // Time display in schedule cells.
 // ---------------------------------------------------------------------------
 

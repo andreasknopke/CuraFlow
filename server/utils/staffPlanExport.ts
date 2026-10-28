@@ -50,6 +50,36 @@ export const toExportDateKey = (value: string | Date | null | undefined): string
   return String(value).substring(0, 10);
 };
 
+/** Upper bounds for the client-supplied label map (see `parsePositionLabels`). */
+const MAX_LABEL_ENTRIES = 500;
+const MAX_POSITION_LENGTH = 200;
+const MAX_LABEL_LENGTH = 20;
+
+/**
+ * Narrows the `positionLabels` payload into a usable `position → label` map.
+ *
+ * The Mitarbeiterplan's abbreviation rules live in the frontend
+ * (`src/utils/shiftAbbreviation.ts`), so the client resolves the labels and
+ * only the mapping crosses the wire. Anything unexpected — wrong type, too
+ * many entries, over-long strings — is dropped, and the export falls back to
+ * the full position name instead of failing.
+ */
+export function parsePositionLabels(value: unknown): Map<string, string> {
+  const labels = new Map<string, string>();
+  if (!value || typeof value !== 'object' || Array.isArray(value)) return labels;
+
+  for (const [position, label] of Object.entries(value as Record<string, unknown>)) {
+    if (labels.size >= MAX_LABEL_ENTRIES) break;
+    if (typeof label !== 'string') continue;
+    if (!position || position.length > MAX_POSITION_LENGTH) continue;
+    const trimmed = label.trim();
+    if (!trimmed || trimmed.length > MAX_LABEL_LENGTH) continue;
+    labels.set(position, trimmed);
+  }
+
+  return labels;
+}
+
 export interface BuildStaffPlanMatrixInput {
   doctors: StaffPlanExportDoctor[];
   /** Day columns in display order, `yyyy-MM-dd`. */
@@ -57,6 +87,12 @@ export interface BuildStaffPlanMatrixInput {
   shifts: StaffPlanExportShift[];
   /** Renders the employee name for the label column. */
   labelFor: (doctor: StaffPlanExportDoctor) => string;
+  /**
+   * Renders one position for a cell. Defaults to the position name, which is
+   * the "ausgeschrieben" mode; the caller passes an abbreviation resolver for
+   * the compact mode.
+   */
+  labelForPosition?: (position: string) => string;
 }
 
 /**
@@ -72,6 +108,7 @@ export function buildStaffPlanMatrix({
   dates,
   shifts,
   labelFor,
+  labelForPosition = (position: string) => position,
 }: BuildStaffPlanMatrixInput): StaffPlanExportRow[] {
   const byCell = new Map<string, StaffPlanExportShift[]>();
   for (const shift of shifts) {
@@ -97,7 +134,8 @@ export function buildStaffPlanMatrix({
       const positions = [...entries]
         .sort((left, right) => (left.order ?? 0) - (right.order ?? 0))
         .map((entry) => String(entry.position ?? '').trim())
-        .filter(Boolean);
+        .filter(Boolean)
+        .map(labelForPosition);
       cells.push(positions.join('\n'));
     }
 

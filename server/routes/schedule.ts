@@ -26,7 +26,7 @@ import {
   resolveScheduleExportIncludeDemoTimes,
 } from '../utils/scheduleNameLabels.js';
 import { buildScheduleSections, filterSectionsByPositions, parseWorkplaceCategories, parseSectionOrder, calculateScheduleRowHeight, EXPORT_DAY_COLUMN_WIDTH, normalizeScheduleRowPosition, DEMO_CONSULT_CATEGORY } from '../utils/scheduleExportSections.js';
-import { buildStaffPlanMatrix } from '../utils/staffPlanExport.js';
+import { buildStaffPlanMatrix, parsePositionLabels } from '../utils/staffPlanExport.js';
 import { loadLinkedWorkplaceShiftsForTenant, buildLinkedWorkplaceShiftLines, buildLinkedExportColumns, type LinkedWorkplacePartnerShifts } from '../utils/workplaceLinks.js';
 import { resolveTenantIdFromToken } from '../utils/tenantAccess.js';
 import { logDataExport } from '../utils/auditEvents.js';
@@ -597,7 +597,7 @@ router.post('/export', async (req: Request, res: Response, next: NextFunction): 
 router.post('/export-staff-plan', async (req: Request, res: Response, next: NextFunction): Promise<void> => {
   try {
     const body = req.body as Record<string, unknown>;
-    const { startDate, endDate, nameMode } = body;
+    const { startDate, endDate, nameMode, labelMode, positionLabels } = body;
 
     if (!startDate || !endDate) {
       res.status(400).json({ error: 'Missing required parameters: startDate and endDate' });
@@ -610,6 +610,15 @@ router.post('/export-staff-plan', async (req: Request, res: Response, next: Next
       res.status(400).json({ error: 'Ungültiges Datumsformat' });
       return;
     }
+
+    // Cell labels: "full" writes the position name, "abbreviation" writes the
+    // planner's short label. The abbreviation rules live in the frontend
+    // (`utils/shiftAbbreviation`), so the client sends the resolved map — the
+    // server only applies it. Anything malformed falls back to the full name.
+    const labelModeValue = labelMode === 'abbreviation' ? 'abbreviation' : 'full';
+    const labelMap = labelModeValue === 'abbreviation'
+      ? parsePositionLabels(positionLabels)
+      : new Map<string, string>();
 
     const extReq = req as ExtendedRequest;
     const dbPool = extReq.db || db;
@@ -664,6 +673,7 @@ router.post('/export-staff-plan', async (req: Request, res: Response, next: Next
         { name: doctor.name ?? undefined, initials: doctor.initials ?? undefined },
         effectiveNameMode,
       ),
+      labelForPosition: (position) => labelMap.get(position) ?? position,
     });
 
     const workbook = new ExcelJS.Workbook();
