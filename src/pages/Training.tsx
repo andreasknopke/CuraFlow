@@ -15,7 +15,7 @@ import { clampRangeToContract, getTrainingContractInfo, isDateWithinContract } f
 import { useTeamRoles } from '@/components/settings/TeamRoleSettings';
 import { useHolidays } from '@/components/useHolidays';
 import { useToast } from '@/components/ui/use-toast';
-import { getDefaultRotationColor } from '@/components/settings/ColorSettingsDialog';
+import { getDefaultRotationColor } from '@/utils/colorDefaults';
 import { useSectionConfig } from '@/components/settings/SectionConfigDialog';
 import { readDoctorSortMode, sortDoctorsForDisplay } from '@/utils/doctorSorting';
 

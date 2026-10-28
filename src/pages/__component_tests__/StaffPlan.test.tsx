@@ -40,6 +40,9 @@ const createSystemSetting = vi.fn((_data: Record<string, unknown>) => Promise.re
 /** SystemSetting rows the page and the export settings dialog read. */
 let systemSettings: Array<{ id: string; key: string; value: string }> = [];
 
+/** ColorSetting rows shared by all three plan views. */
+let colorSettings: Array<{ id: string; name: string; category: string; bg_color: string; text_color: string }> = [];
+
 /** Whether the mocked session is read-only; set per test. */
 let isReadOnly = false;
 
@@ -115,6 +118,12 @@ vi.mock('@/api/client', () => ({
       list: () => Promise.resolve(systemSettings),
       update: updateSystemSetting,
       create: createSystemSetting,
+    },
+    ColorSetting: {
+      list: () => Promise.resolve(colorSettings),
+      update: vi.fn(() => Promise.resolve({})),
+      create: vi.fn(() => Promise.resolve({})),
+      delete: vi.fn(() => Promise.resolve({})),
     },
   },
   api: { exportStaffPlanToExcel, logPlanExport },
@@ -218,6 +227,7 @@ describe('StaffPlanPage', () => {
     updateSystemSetting.mockClear();
     createSystemSetting.mockClear();
     systemSettings = [];
+    colorSettings = [];
     isReadOnly = false;
     localStorage.clear();
   });
@@ -424,6 +434,37 @@ describe('StaffPlanPage', () => {
     await screen.findByText('Anna Meyer');
 
     expect(screen.queryByTestId('staff-plan-workplace-config')).not.toBeInTheDocument();
+  });
+
+  it('offers the colour settings the Wochenplan uses', async () => {
+    const user = userEvent.setup();
+    await renderPage();
+
+    await user.click(screen.getByTestId('staff-plan-color-settings'));
+
+    expect(await screen.findByText('Farbeinstellungen')).toBeInTheDocument();
+  });
+
+  it('applies a configured workplace colour to the entry chip', async () => {
+    colorSettings = [
+      { id: 'c1', name: 'Röntgen Früh', category: 'position', bg_color: '#123456', text_color: '#ffffff' },
+    ];
+
+    await renderPage();
+
+    const cell = await screen.findByTestId(`staff-plan-cell-d1-${today}`);
+    const chip = within(cell).getByTestId('staff-plan-entry-d1-' + today + '-s1');
+
+    expect(chip).toHaveStyle({ backgroundColor: '#123456', color: '#ffffff' });
+  });
+
+  it('keeps the default chip look without a configured colour', async () => {
+    await renderPage();
+
+    const cell = await screen.findByTestId(`staff-plan-cell-d1-${today}`);
+    const chip = within(cell).getByTestId('staff-plan-entry-d1-' + today + '-s1');
+
+    expect(chip.className).toContain('bg-indigo-50');
   });
 
   it('exports the visible range to Excel', async () => {

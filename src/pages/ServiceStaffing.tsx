@@ -58,7 +58,9 @@ import { getScheduleExportSettingsFromSettings } from '@/components/schedule/exp
 import { downloadExcelFile } from '@/utils/excelDownload';
 
 import WorkplaceConfigDialog from '@/components/settings/WorkplaceConfigDialog';
+import ColorSettingsDialog from '@/components/settings/ColorSettingsDialog';
 import { useSectionConfig } from '@/components/settings/SectionConfigDialog';
+import { useScheduleColors } from '@/hooks/useScheduleColors';
 
 const STATIC_SERVICE_TYPES = [];
 
@@ -71,6 +73,8 @@ export default function ServiceStaffingPage() {
     const queryClient = useQueryClient();
     const servicesCaption = getSectionName('Dienste');
     const servicesPageTitle = servicesCaption === 'Dienste' ? 'Dienstbesetzung' : servicesCaption;
+    // Person chips carry the role colour, exactly like in the Wochenplan.
+    const { roleColor } = useScheduleColors();
     const doctorSortMode = useMemo(() => readDoctorSortMode(user), [user]);
     // Anzeige-Einstellungen (wie "Ansicht anpassen" im Wochenplan), lokal
     // gespeichert — sie gelten pro Browser, nicht pro Mandant.
@@ -976,6 +980,7 @@ export default function ServiceStaffingPage() {
                                     <span className="sm:hidden">{sendNotificationsMutation.isPending ? "..." : "Senden"}</span>
                                 </Button>
                                 <WorkplaceConfigDialog defaultTab="Dienste" />
+                                <ColorSettingsDialog triggerTestId="service-staffing-color-settings" />
                             </>
                         )}
                         <DropdownMenu>
@@ -1255,22 +1260,28 @@ export default function ServiceStaffingPage() {
                                                     {isMulti && cellShifts.map((shift) => {
                                                         const doc = doctors.find(d => d.id === shift.doctor_id);
                                                         const detailLabel = shiftDetailLabel(shift);
+                                                        const color = roleColor(doc?.role);
                                                         return (
                                                             <span
                                                                 key={shift.id}
-                                                                className="inline-flex items-start gap-1 text-xs px-1.5 py-0.5 rounded border border-indigo-200 bg-indigo-50 text-indigo-900 max-w-full"
+                                                                className="inline-flex items-start gap-1 text-xs px-1.5 py-0.5 rounded border max-w-full"
+                                                                style={{
+                                                                    backgroundColor: color.bg,
+                                                                    color: color.text,
+                                                                    borderColor: color.bg,
+                                                                }}
                                                             >
                                                                 <span className="flex min-w-0 flex-col leading-tight">
                                                                     <span className="truncate">{doc ? doctorDisplayName(doc) : shift.doctor_id}</span>
                                                                     {detailLabel && (
-                                                                        <span className="text-[10px] text-indigo-500">{detailLabel}</span>
+                                                                        <span className="text-[10px] opacity-80">{detailLabel}</span>
                                                                     )}
                                                                 </span>
                                                                 {!isReadOnly && (
                                                                     <button
                                                                         type="button"
                                                                         onClick={() => handleAssignment(day, type.id, 'DELETE', shift.id)}
-                                                                        className="text-indigo-400 hover:text-indigo-700"
+                                                                        className="opacity-70 hover:opacity-100"
                                                                         title="Entfernen"
                                                                         data-testid={`service-staffing-remove-${shift.id}`}
                                                                     >
@@ -1316,7 +1327,13 @@ export default function ServiceStaffingPage() {
                                                             optionTestIdPrefix="service-staffing-option-"
                                                             triggerClassName={isMulti && cellShifts.length > 0
                                                                 ? 'border-dashed text-slate-400 hover:border-indigo-300 hover:text-indigo-600'
-                                                                : `h-8 w-full ${!isMulti && assignedDoctorId ? 'border-indigo-200 bg-indigo-50/50 text-indigo-900' : 'text-slate-400'}`}
+                                                                : `h-8 w-full ${assignedDoctorId ? 'border-indigo-200' : 'text-slate-400'}`}
+                                                            // Single occupancy: the field itself shows the
+                                                            // person, so it carries the role colour too.
+                                                            triggerStyle={!isMulti && assignedDoctor ? (() => {
+                                                                const color = roleColor(assignedDoctor.role);
+                                                                return { backgroundColor: color.bg, color: color.text, borderColor: color.bg };
+                                                            })() : undefined}
                                                             contentClassName="w-[380px]"
                                                             options={[
                                                                 ...(isMulti || !assignedDoctorId ? [] : [{

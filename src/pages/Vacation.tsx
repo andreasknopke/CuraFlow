@@ -21,7 +21,7 @@ import { parseAnnualVacationDays, computeVacationBalance, decidePositionsForUrla
 import { findWithdrawableRequests, READ_ONLY_ABSENCE_POSITIONS } from '@/components/vacation/absenceRequestUtils';
 
 import { useHolidays } from '@/components/useHolidays';
-import { DEFAULT_COLORS } from '@/components/settings/ColorSettingsDialog';
+import { DEFAULT_COLORS } from '@/utils/colorDefaults';
 import { useTeamRoles } from '@/components/settings/TeamRoleSettings';
 import { useSectionConfig } from '@/components/settings/SectionConfigDialog';
 import { readDoctorSortMode, sortDoctorsForDisplay } from '@/utils/doctorSorting';

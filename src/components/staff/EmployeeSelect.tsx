@@ -32,6 +32,8 @@ interface EmployeeSelectProps {
   emptyText?: string;
   disabled?: boolean;
   triggerClassName?: string;
+  /** Inline style for the trigger, e.g. a colour configured in the plan views. */
+  triggerStyle?: React.CSSProperties;
   contentClassName?: string;
   align?: 'start' | 'center' | 'end';
   triggerTestId?: string;
@@ -75,6 +77,7 @@ export default function EmployeeSelect({
   emptyText = 'Keine Mitarbeiter gefunden.',
   disabled = false,
   triggerClassName,
+  triggerStyle,
   contentClassName,
   align = 'start',
   triggerTestId,
@@ -136,6 +139,7 @@ export default function EmployeeSelect({
               : 'w-full justify-between font-normal',
             triggerClassName
           )}
+          style={triggerStyle}
           disabled={disabled}
         >
           {compact ? (
