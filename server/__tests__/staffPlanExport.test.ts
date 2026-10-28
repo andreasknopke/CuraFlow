@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 
 import {
   buildStaffPlanMatrix,
+  parseLegend,
   parsePositionLabels,
   toExportDateKey,
 } from '../utils/staffPlanExport.js';
@@ -188,5 +189,33 @@ describe('parsePositionLabels', () => {
     for (let index = 0; index < 600; index += 1) payload[`P${index}`] = 'X';
 
     expect(parsePositionLabels(payload).size).toBe(500);
+  });
+});
+
+describe('parseLegend', () => {
+  it('returns the given entries in order', () => {
+    expect(parseLegend(['RFr = Röntgen Früh', 'U = Urlaub']))
+      .toEqual(['RFr = Röntgen Früh', 'U = Urlaub']);
+  });
+
+  it('yields an empty list for anything that is not an array', () => {
+    expect(parseLegend(null)).toEqual([]);
+    expect(parseLegend(undefined)).toEqual([]);
+    expect(parseLegend('RFr = Röntgen Früh')).toEqual([]);
+    expect(parseLegend({ U: 'Urlaub' })).toEqual([]);
+  });
+
+  it('drops non-strings, blanks and over-long entries', () => {
+    expect(parseLegend(['U = Urlaub', 42, '   ', 'x'.repeat(201)])).toEqual(['U = Urlaub']);
+  });
+
+  it('trims surrounding whitespace', () => {
+    expect(parseLegend(['  U = Urlaub  '])).toEqual(['U = Urlaub']);
+  });
+
+  it('caps the number of entries', () => {
+    const payload = Array.from({ length: 300 }, (_, index) => `P${index} = Posten ${index}`);
+
+    expect(parseLegend(payload)).toHaveLength(200);
   });
 });

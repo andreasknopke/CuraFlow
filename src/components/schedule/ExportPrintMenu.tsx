@@ -23,6 +23,8 @@ interface ExportPrintMenuProps {
     testIdPrefix: string;
     /** Button label; hidden on small screens. */
     label?: string;
+    /** Adds the Mitarbeiterplan cell-label section to the settings dialog. */
+    showStaffPlanLabels?: boolean;
 }
 
 /**
@@ -38,6 +40,7 @@ export default function ExportPrintMenu({
     isExporting = false,
     testIdPrefix,
     label = 'Exportieren/Drucken',
+    showStaffPlanLabels = false,
 }: ExportPrintMenuProps) {
     return (
         <DropdownMenu>
@@ -80,6 +83,7 @@ export default function ExportPrintMenu({
                 </DropdownMenuItem>
                 <DropdownMenuSeparator />
                 <ExportSettingsDialog
+                    showStaffPlanLabels={showStaffPlanLabels}
                     trigger={
                         <DropdownMenuItem
                             onSelect={(e) => { e.preventDefault(); }}

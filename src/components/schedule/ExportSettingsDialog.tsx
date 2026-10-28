@@ -24,12 +24,20 @@ import {
     EXPORT_INCLUDE_TIMESLOTS_SETTING_KEY,
     EXPORT_NAME_LAYOUT_SETTING_KEY,
     EXPORT_INCLUDE_DEMO_TIMES_SETTING_KEY,
+    EXPORT_STAFF_PLAN_LABEL_MODE_SETTING_KEY,
     EXPORT_NAME_LAYOUT_OPTIONS,
+    EXPORT_STAFF_PLAN_LABEL_MODE_OPTIONS,
     getScheduleExportSettingsFromSettings,
 } from '@/components/schedule/exportSettings';
 
 interface ExportSettingsDialogProps {
     trigger: ReactNode;
+    /**
+     * Adds the Mitarbeiterplan section. Its cells hold services rather than
+     * staff names, so the settings above do not apply to it — the section is
+     * only shown from views that export positions.
+     */
+    showStaffPlanLabels?: boolean;
 }
 
 /**
@@ -39,7 +47,7 @@ interface ExportSettingsDialogProps {
  * The print template follows the per-user 'Ansicht anpassen' settings, so only
  * the Excel output is configured here.
  */
-export default function ExportSettingsDialog({ trigger }: ExportSettingsDialogProps) {
+export default function ExportSettingsDialog({ trigger, showStaffPlanLabels = false }: ExportSettingsDialogProps) {
     const queryClient = useQueryClient();
 
     const { data: settings = [] } = useQuery({
@@ -60,7 +68,7 @@ export default function ExportSettingsDialog({ trigger }: ExportSettingsDialogPr
         onSuccess: () => queryClient.invalidateQueries({ queryKey: ['systemSettings'] }),
     });
 
-    const { nameMode, includeTimeslots, nameLayout, includeDemoTimes } = getScheduleExportSettingsFromSettings(settings);
+    const { nameMode, includeTimeslots, nameLayout, includeDemoTimes, staffPlanLabelMode } = getScheduleExportSettingsFromSettings(settings);
 
     return (
         <Dialog>
@@ -160,6 +168,32 @@ export default function ExportSettingsDialog({ trigger }: ExportSettingsDialogPr
                             />
                         </div>
                     </div>
+
+                    {showStaffPlanLabels && (
+                        <div className="border p-4 rounded-lg bg-slate-50 space-y-3">
+                            <div className="space-y-0.5">
+                                <Label htmlFor="export-staff-plan-label-mode" className="text-sm font-semibold text-slate-700">Einträge im Mitarbeiterplan</Label>
+                                <p className="text-xs text-slate-500">
+                                    Legt fest, wie Dienste in den Zellen des Mitarbeiterplans geschrieben werden. Kürzel sparen deutlich Breite, was besonders im Monatsexport zählt.
+                                </p>
+                            </div>
+                            <Select
+                                value={staffPlanLabelMode}
+                                onValueChange={(value) => { updateSettingMutation.mutate({ key: EXPORT_STAFF_PLAN_LABEL_MODE_SETTING_KEY, value }); }}
+                            >
+                                <SelectTrigger id="export-staff-plan-label-mode" className="w-full h-8 bg-white" data-testid="export-staff-plan-label-mode-select">
+                                    <SelectValue />
+                                </SelectTrigger>
+                                <SelectContent>
+                                    {EXPORT_STAFF_PLAN_LABEL_MODE_OPTIONS.map((option) => (
+                                        <SelectItem key={option.value} value={option.value}>
+                                            {option.label}
+                                        </SelectItem>
+                                    ))}
+                                </SelectContent>
+                            </Select>
+                        </div>
+                    )}
                 </div>
             </DialogContent>
         </Dialog>

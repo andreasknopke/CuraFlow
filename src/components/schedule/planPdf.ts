@@ -20,6 +20,7 @@ import {
     PDF_LINE_HEIGHT,
     PDF_MARGIN,
     distributeColumnWidths,
+    formatLegendText,
     formatPageLabel,
     formatPrintTimestamp,
     hexToRgb,
@@ -50,6 +51,12 @@ export interface PlanPdfModel {
     /** Spaltenüberschriften (Tage bzw. Dienste). */
     columns: string[];
     sections: PlanPdfSection[];
+    /**
+     * Kürzel-Erläuterungen, z. B. `["RFr = Röntgen Früh", "U = Urlaub"]`.
+     * Wird unter dem Untertitel auf jeder Seite gesetzt; nur nötig, wenn in
+     * den Zellen Kürzel stehen.
+     */
+    legend?: string[];
 }
 
 export interface PlanPdfOptions {
@@ -65,6 +72,8 @@ const SUBTITLE_FONT_SIZE = 8.5;
 const HEADER_FONT_SIZE = 7.5;
 const BODY_FONT_SIZE = 7.5;
 const LABEL_FONT_SIZE = 7.5;
+const LEGEND_FONT_SIZE = 6.5;
+const LEGEND_LINE_HEIGHT = 8;
 
 type Entry =
     | { kind: 'section'; height: number; section: PlanPdfSection }
@@ -129,10 +138,17 @@ export const buildPlanPdf = (model: PlanPdfModel, options: PlanPdfOptions): jsPD
         }
     }
 
-    const topOffset = PDF_MARGIN + 34; // Titel + Untertitel
+    // Legende (nur bei Kürzel-Export): als umbrochene Zeile unter dem
+    // Untertitel. Ihre Höhe verschiebt den Tabellenkopf nach unten.
+    doc.setFont('helvetica', 'normal');
+    doc.setFontSize(LEGEND_FONT_SIZE);
+    const legendText = formatLegendText(model.legend);
+    const legendLines = legendText ? splitCell(doc, legendText, tableWidth) : [];
+    const legendGap = legendLines.length > 0 ? (legendLines.length * LEGEND_LINE_HEIGHT) + 2 : 0;
+
+    const topOffset = PDF_MARGIN + 34 + legendGap; // Titel + Untertitel + Legende
     const availableHeight = pageHeight - topOffset - headerHeight - PDF_FOOTER_HEIGHT - PDF_MARGIN;
     const pages = paginateRows(entries.map((entry) => entry.height), availableHeight);
-
     const drawTableHeader = (y: number): number => {
         // jsPDF emits the text colour as the non-stroking colour (`rg`), which
         // is also used as the fill colour. A cell filled after a text draw would
@@ -182,6 +198,11 @@ export const buildPlanPdf = (model: PlanPdfModel, options: PlanPdfOptions): jsPD
         if (model.subtitle) subtitleParts.push(model.subtitle);
         subtitleParts.push(`Stand: ${timestamp}`);
         doc.text(subtitleParts.join(' · '), PDF_MARGIN, PDF_MARGIN + 22, { baseline: 'top' });
+
+        if (legendLines.length > 0) {
+            doc.setFontSize(LEGEND_FONT_SIZE);
+            doc.text(legendLines, PDF_MARGIN, PDF_MARGIN + 32, { baseline: 'top' });
+        }
 
         let y = drawTableHeader(topOffset);
 

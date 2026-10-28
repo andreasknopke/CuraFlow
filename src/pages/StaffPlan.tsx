@@ -18,7 +18,7 @@
  * @module pages/StaffPlan
  */
 
-import { useMemo, useState, useEffect } from 'react';
+import { useMemo, useState } from 'react';
 import { keepPreviousData, useQuery } from '@tanstack/react-query';
 import { toast } from 'sonner';
 import {
@@ -68,11 +68,8 @@ import {
 } from '@/hooks/useQualifications';
 import { sortDoctorsForDisplay } from '@/utils/doctorSorting';
 import { downloadExcelFile } from '@/utils/excelDownload';
-import {
-  isDoctorSortMode,
-  isStaffPlanExportLabelMode,
-  type StaffPlanExportLabelMode,
-} from '@/types/schedule';
+import { isDoctorSortMode } from '@/types/schedule';
+import { getScheduleExportSettingsFromSettings } from '@/components/schedule/exportSettings';
 import {
   ABSENCE_ABBREVIATIONS,
   ABSENCE_STYLES,
@@ -95,28 +92,6 @@ const COLUMN_WIDTH: Record<Granularity, number> = {
   day: 260,
   week: 96,
   month: 44,
-};
-
-/**
- * Export label mode is a local display preference like the grid font size —
- * it shapes a file on the planner's machine and never enters planning data.
- */
-export const STAFF_PLAN_EXPORT_LABEL_MODE_KEY = 'radioplan_staffPlanExportLabelMode';
-
-/** Labels offered in the view menu, in display order. */
-const EXPORT_LABEL_MODE_OPTIONS: ReadonlyArray<{ value: StaffPlanExportLabelMode; label: string }> = [
-  { value: 'abbreviation', label: 'Kürzel (RF)' },
-  { value: 'full', label: 'Ausgeschrieben' },
-];
-
-const readExportLabelMode = (): StaffPlanExportLabelMode => {
-  try {
-    const saved = localStorage.getItem(STAFF_PLAN_EXPORT_LABEL_MODE_KEY);
-    if (isStaffPlanExportLabelMode(saved)) return saved;
-  } catch {
-    // Private mode / blocked storage — fall through to the default.
-  }
-  return 'full';
 };
 
 /** Workplace fields the view reads beyond the core model. */
@@ -166,15 +141,6 @@ export default function StaffPlanPage() {
   const [granularity, setGranularity] = useState<Granularity>('week');
   const [anchor, setAnchor] = useState<Date>(() => new Date());
   const [isExporting, setIsExporting] = useState(false);
-  const [exportLabelMode, setExportLabelMode] = useState<StaffPlanExportLabelMode>(readExportLabelMode);
-
-  useEffect(() => {
-    try {
-      localStorage.setItem(STAFF_PLAN_EXPORT_LABEL_MODE_KEY, exportLabelMode);
-    } catch {
-      // Blocked storage — the choice simply does not survive a reload.
-    }
-  }, [exportLabelMode]);
 
   // ── Range ────────────────────────────────────────────────────────────────
 
@@ -407,6 +373,18 @@ export default function StaffPlanPage() {
 
   // ── Export ───────────────────────────────────────────────────────────────
 
+  // Tenant-wide export formatting, configured in „Exportieren/Drucken →
+  // Einstellungen". Controls whether cells carry the service name or its
+  // abbreviation.
+  const { data: systemSettings = [] } = useQuery({
+    queryKey: ['systemSettings'],
+    queryFn: () => db.SystemSetting.list(),
+    staleTime: 10 * 60 * 1000,
+    refetchOnWindowFocus: false,
+  });
+
+  const { staffPlanLabelMode } = getScheduleExportSettingsFromSettings(systemSettings);
+
   const exportRange = useMemo(
     () => ({ start: format(range.start, 'yyyy-MM-dd'), end: format(range.end, 'yyyy-MM-dd') }),
     [range],
@@ -422,9 +400,23 @@ export default function StaffPlanPage() {
     return labels;
   }, [abbreviationFor, allShifts, serviceWorkplaces]);
 
-  /** The entry text of one export cell, honouring the chosen label mode. */
+  /**
+   * Legend for the exported file — only needed when the cells show
+   * abbreviations. Same order and content as the on-screen legend: services
+   * first, then the absence codes.
+   */
+  const exportLegend = useMemo(() => {
+    if (staffPlanLabelMode !== 'abbreviation') return [];
+
+    return [
+      ...legend.map((entry) => `${entry.code} = ${entry.name}`),
+      ...Object.entries(ABSENCE_ABBREVIATIONS).map(([position, code]) => `${code} = ${position}`),
+    ];
+  }, [legend, staffPlanLabelMode]);
+
+  /** The entry text of one export cell, honouring the tenant label mode. */
   const exportLabelFor = (position: string): string =>
-    exportLabelMode === 'abbreviation' ? abbreviationFor(position) : position;
+    staffPlanLabelMode === 'abbreviation' ? abbreviationFor(position) : position;
 
   const handlePrint = () => {
     window.print();
@@ -434,8 +426,9 @@ export default function StaffPlanPage() {
     setIsExporting(true);
     try {
       const data = await api.exportStaffPlanToExcel(exportRange.start, exportRange.end, {
-        labelMode: exportLabelMode,
-        positionLabels: exportLabelMode === 'abbreviation' ? exportPositionLabels : undefined,
+        labelMode: staffPlanLabelMode,
+        positionLabels: staffPlanLabelMode === 'abbreviation' ? exportPositionLabels : undefined,
+        legend: exportLegend.length > 0 ? exportLegend : undefined,
       });
       const file = data && typeof data === 'object' && 'file' in data && typeof data.file === 'string'
         ? data.file
@@ -455,7 +448,7 @@ export default function StaffPlanPage() {
   /**
    * PDF is drawn from the data instead of screenshotting the table: the month
    * view has up to 31 narrow columns, which no screenshot renders legibly.
-   * Entry labels follow the chosen `exportLabelMode`.
+   * Entry labels follow the tenant's `staffPlanLabelMode` setting.
    */
   const handleExportPdf = () => {
     const pdfRows = rows.map((doctor) => ({
@@ -472,6 +465,7 @@ export default function StaffPlanPage() {
       labelHeader: 'Mitarbeiter',
       columns: days.map((day) => format(day, granularity === 'month' ? 'd' : 'dd.MM. (EE)', { locale: de })),
       sections: [{ title: 'Mitarbeiter', rows: pdfRows }],
+      legend: exportLegend,
     }, {
       fileName: `Mitarbeiterplan_${exportRange.start}_${exportRange.end}.pdf`,
       orientation: 'landscape',
@@ -558,6 +552,7 @@ export default function StaffPlanPage() {
               onPrint={handlePrint}
               isExporting={isExporting}
               testIdPrefix="staff-plan"
+              showStaffPlanLabels
             />
 
             {/* Same affordance as the Wochenplan: view options live behind one
@@ -586,24 +581,6 @@ export default function StaffPlanPage() {
                   data-testid="staff-plan-doctor-sort-mode"
                 >
                   {DOCTOR_SORT_MODE_OPTIONS.map((option) => (
-                    <DropdownMenuRadioItem key={option.value} value={option.value}>
-                      {option.label}
-                    </DropdownMenuRadioItem>
-                  ))}
-                </DropdownMenuRadioGroup>
-
-                <DropdownMenuSeparator />
-                <DropdownMenuLabel className="text-xs font-normal text-slate-500">
-                  Einträge im Export
-                </DropdownMenuLabel>
-                <DropdownMenuRadioGroup
-                  value={exportLabelMode}
-                  onValueChange={(value) => {
-                    if (isStaffPlanExportLabelMode(value)) setExportLabelMode(value);
-                  }}
-                  data-testid="staff-plan-export-label-mode"
-                >
-                  {EXPORT_LABEL_MODE_OPTIONS.map((option) => (
                     <DropdownMenuRadioItem key={option.value} value={option.value}>
                       {option.label}
                     </DropdownMenuRadioItem>

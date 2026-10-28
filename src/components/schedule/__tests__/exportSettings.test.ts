@@ -4,10 +4,12 @@ import {
     EXPORT_INCLUDE_TIMESLOTS_SETTING_KEY,
     EXPORT_NAME_LAYOUT_SETTING_KEY,
     EXPORT_INCLUDE_DEMO_TIMES_SETTING_KEY,
+    EXPORT_STAFF_PLAN_LABEL_MODE_SETTING_KEY,
     DEFAULT_EXPORT_NAME_MODE,
     DEFAULT_EXPORT_INCLUDE_TIMESLOTS,
     DEFAULT_EXPORT_NAME_LAYOUT,
     DEFAULT_EXPORT_INCLUDE_DEMO_TIMES,
+    DEFAULT_EXPORT_STAFF_PLAN_LABEL_MODE,
     getScheduleExportSettingsFromSettings,
 } from '../exportSettings';
 
@@ -18,18 +20,21 @@ describe('getScheduleExportSettingsFromSettings', () => {
             includeTimeslots: true,
             nameLayout: 'stacked',
             includeDemoTimes: true,
+            staffPlanLabelMode: 'full',
         });
         expect(getScheduleExportSettingsFromSettings(null)).toEqual({
             nameMode: DEFAULT_EXPORT_NAME_MODE,
             includeTimeslots: DEFAULT_EXPORT_INCLUDE_TIMESLOTS,
             nameLayout: DEFAULT_EXPORT_NAME_LAYOUT,
             includeDemoTimes: DEFAULT_EXPORT_INCLUDE_DEMO_TIMES,
+            staffPlanLabelMode: DEFAULT_EXPORT_STAFF_PLAN_LABEL_MODE,
         });
         expect(getScheduleExportSettingsFromSettings(undefined)).toEqual({
             nameMode: DEFAULT_EXPORT_NAME_MODE,
             includeTimeslots: DEFAULT_EXPORT_INCLUDE_TIMESLOTS,
             nameLayout: DEFAULT_EXPORT_NAME_LAYOUT,
             includeDemoTimes: DEFAULT_EXPORT_INCLUDE_DEMO_TIMES,
+            staffPlanLabelMode: DEFAULT_EXPORT_STAFF_PLAN_LABEL_MODE,
         });
     });
 
@@ -39,13 +44,20 @@ describe('getScheduleExportSettingsFromSettings', () => {
             { key: EXPORT_INCLUDE_TIMESLOTS_SETTING_KEY, value: 'false' },
             { key: EXPORT_NAME_LAYOUT_SETTING_KEY, value: 'inline' },
             { key: EXPORT_INCLUDE_DEMO_TIMES_SETTING_KEY, value: 'false' },
+            { key: EXPORT_STAFF_PLAN_LABEL_MODE_SETTING_KEY, value: 'abbreviation' },
         ];
         expect(getScheduleExportSettingsFromSettings(settings)).toEqual({
             nameMode: 'lastNameWithInitial',
             includeTimeslots: false,
             nameLayout: 'inline',
             includeDemoTimes: false,
+            staffPlanLabelMode: 'abbreviation',
         });
+    });
+
+    it('keeps the default when the staff-plan label mode is invalid', () => {
+        const settings = [{ key: EXPORT_STAFF_PLAN_LABEL_MODE_SETTING_KEY, value: 'short' }];
+        expect(getScheduleExportSettingsFromSettings(settings).staffPlanLabelMode).toBe('full');
     });
 
     it('keeps the default when the stored name mode is invalid', () => {
@@ -91,6 +103,7 @@ describe('getScheduleExportSettingsFromSettings', () => {
             includeTimeslots: true,
             nameLayout: 'stacked',
             includeDemoTimes: true,
+            staffPlanLabelMode: 'full',
         });
     });
 });

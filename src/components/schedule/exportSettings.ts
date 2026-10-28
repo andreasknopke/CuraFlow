@@ -6,7 +6,11 @@
  */
 
 import type { ScheduleNameMode } from '@/types';
-import { isScheduleNameMode } from '@/types/schedule';
+import {
+    isScheduleNameMode,
+    isStaffPlanExportLabelMode,
+    type StaffPlanExportLabelMode,
+} from '@/types/schedule';
 
 /** Staff-name representation used in Excel exports. */
 export const EXPORT_NAME_MODE_SETTING_KEY = 'excel_export_name_mode';
@@ -26,6 +30,16 @@ export const EXPORT_NAME_LAYOUT_SETTING_KEY = 'excel_export_name_layout';
  */
 export const EXPORT_INCLUDE_DEMO_TIMES_SETTING_KEY = 'excel_export_include_demo_times';
 
+/**
+ * How service entries appear in the Mitarbeiterplan export matrix.
+ *
+ * The Mitarbeiterplan has employee rows instead of service rows, so its cells
+ * carry positions rather than names — the other export settings do not apply
+ * to it. This one exists because a month export has up to 31 day columns,
+ * where full service names would barely fit.
+ */
+export const EXPORT_STAFF_PLAN_LABEL_MODE_SETTING_KEY = 'staff_plan_export_label_mode';
+
 export const EXPORT_NAME_LAYOUT_OPTIONS: ReadonlyArray<{ value: ExportNameLayout; label: string }> = [
     { value: 'stacked', label: 'Namen untereinander' },
     { value: 'inline', label: 'Namen nebeneinander' },
@@ -43,6 +57,18 @@ export const DEFAULT_EXPORT_NAME_LAYOUT: ExportNameLayout = 'stacked';
 /** Demo/Konsil times are exported when no tenant setting exists yet. */
 export const DEFAULT_EXPORT_INCLUDE_DEMO_TIMES = true;
 
+/** Mitarbeiterplan cells keep the full service name when nothing is stored. */
+export const DEFAULT_EXPORT_STAFF_PLAN_LABEL_MODE: StaffPlanExportLabelMode = 'full';
+
+/** Labels offered in the export settings dialog, in display order. */
+export const EXPORT_STAFF_PLAN_LABEL_MODE_OPTIONS: ReadonlyArray<{
+    value: StaffPlanExportLabelMode;
+    label: string;
+}> = [
+    { value: 'full', label: 'Ausgeschrieben (Röntgen Früh)' },
+    { value: 'abbreviation', label: 'Kürzel (RFr)' },
+];
+
 const EXPORT_NAME_LAYOUTS: ReadonlyArray<ExportNameLayout> = EXPORT_NAME_LAYOUT_OPTIONS.map((option) => option.value);
 
 export interface ScheduleExportSettings {
@@ -50,6 +76,7 @@ export interface ScheduleExportSettings {
     includeTimeslots: boolean;
     nameLayout: ExportNameLayout;
     includeDemoTimes: boolean;
+    staffPlanLabelMode: StaffPlanExportLabelMode;
 }
 
 const isExportNameLayout = (value: unknown): value is ExportNameLayout =>
@@ -63,6 +90,7 @@ export const getScheduleExportSettingsFromSettings = (
     let includeTimeslots = DEFAULT_EXPORT_INCLUDE_TIMESLOTS;
     let nameLayout: ExportNameLayout = DEFAULT_EXPORT_NAME_LAYOUT;
     let includeDemoTimes = DEFAULT_EXPORT_INCLUDE_DEMO_TIMES;
+    let staffPlanLabelMode: StaffPlanExportLabelMode = DEFAULT_EXPORT_STAFF_PLAN_LABEL_MODE;
 
     for (const setting of settings ?? []) {
         if (setting.key === EXPORT_NAME_MODE_SETTING_KEY && isScheduleNameMode(setting.value)) {
@@ -79,7 +107,10 @@ export const getScheduleExportSettingsFromSettings = (
             if (setting.value === 'true') includeDemoTimes = true;
             if (setting.value === 'false') includeDemoTimes = false;
         }
+        if (setting.key === EXPORT_STAFF_PLAN_LABEL_MODE_SETTING_KEY && isStaffPlanExportLabelMode(setting.value)) {
+            staffPlanLabelMode = setting.value;
+        }
     }
 
-    return { nameMode, includeTimeslots, nameLayout, includeDemoTimes };
+    return { nameMode, includeTimeslots, nameLayout, includeDemoTimes, staffPlanLabelMode };
 };

@@ -11,6 +11,7 @@ const updateMe = vi.fn(() => Promise.resolve(null));
 interface StaffPlanExportOptions {
   labelMode?: string;
   positionLabels?: Record<string, string>;
+  legend?: string[];
 }
 
 interface PdfModel {
@@ -18,6 +19,7 @@ interface PdfModel {
   labelHeader: string;
   columns: string[];
   sections: Array<{ title: string; rows: Array<{ label: string; cells: string[] }> }>;
+  legend?: string[];
 }
 
 interface PdfOptions {
@@ -32,6 +34,11 @@ const exportStaffPlanToExcel = vi.fn(
 const logPlanExport = vi.fn((_type: string, _scope?: Record<string, unknown>) => Promise.resolve({ success: true }));
 const savePlanPdf = vi.fn((_model: PdfModel, _options: PdfOptions) => {});
 const downloadExcelFile = vi.fn();
+const updateSystemSetting = vi.fn((_id: string, _data: Record<string, unknown>) => Promise.resolve({}));
+const createSystemSetting = vi.fn((_data: Record<string, unknown>) => Promise.resolve({}));
+
+/** SystemSetting rows the page and the export settings dialog read. */
+let systemSettings: Array<{ id: string; key: string; value: string }> = [];
 
 const doctors = [
   { id: 'd1', name: 'Anna Meyer', initials: 'AM', order: 1, is_active: true },
@@ -82,6 +89,11 @@ vi.mock('@/api/client', () => ({
     WorkplaceTimeslot: { list: () => Promise.resolve([]) },
     ShiftEntry: { filter: () => Promise.resolve(shiftsFixture()) },
     WishRequest: { filter: () => Promise.resolve([]) },
+    SystemSetting: {
+      list: () => Promise.resolve(systemSettings),
+      update: updateSystemSetting,
+      create: createSystemSetting,
+    },
   },
   api: { exportStaffPlanToExcel, logPlanExport },
 }));
@@ -173,6 +185,9 @@ describe('StaffPlanPage', () => {
     logPlanExport.mockClear();
     savePlanPdf.mockClear();
     downloadExcelFile.mockClear();
+    updateSystemSetting.mockClear();
+    createSystemSetting.mockClear();
+    systemSettings = [];
     localStorage.clear();
   });
 
@@ -424,27 +439,115 @@ describe('StaffPlanPage', () => {
     expect(pdfCellOf('Anna Meyer')).toBe('Röntgen Früh');
   });
 
-  it('writes abbreviations into the PDF after choosing Kürzel', async () => {
+  it('reads the label mode from the tenant export settings', async () => {
+    systemSettings = [{ id: 'set-1', key: 'staff_plan_export_label_mode', value: 'abbreviation' }];
+
+    const user = userEvent.setup();
+    await renderPage();
+
+    await user.click(screen.getByTestId('staff-plan-export'));
+    await user.click(screen.getByTestId('staff-plan-export-pdf'));
+
+    await vi.waitFor(() => { expect(savePlanPdf).toHaveBeenCalled(); });
+    expect(pdfCellOf('Anna Meyer')).toBe('RFr');
+  });
+
+  it('offers the label mode in the export settings, not in the view menu', async () => {
     const user = userEvent.setup();
     await renderPage();
 
     await user.click(screen.getByTestId('staff-plan-view-settings'));
-    await user.click(await screen.findByRole('menuitemradio', { name: 'Kürzel (RF)' }));
+    expect(screen.queryByText('Einträge im Export')).not.toBeInTheDocument();
+    await user.keyboard('{Escape}');
+
+    await user.click(screen.getByTestId('staff-plan-export'));
+    await user.click(screen.getByTestId('staff-plan-export-settings'));
+
+    expect(await screen.findByTestId('export-staff-plan-label-mode-select')).toBeInTheDocument();
+  });
+
+  it('saves a changed label mode as a tenant setting', async () => {
+    systemSettings = [{ id: 'set-1', key: 'staff_plan_export_label_mode', value: 'full' }];
+
+    const user = userEvent.setup();
+    await renderPage();
+
+    await user.click(screen.getByTestId('staff-plan-export'));
+    await user.click(screen.getByTestId('staff-plan-export-settings'));
+    await user.click(await screen.findByTestId('export-staff-plan-label-mode-select'));
+    await user.click(await screen.findByRole('option', { name: 'Kürzel (RFr)' }));
+
+    await vi.waitFor(() => {
+      expect(updateSystemSetting).toHaveBeenCalledWith(
+        'set-1',
+        { value: 'abbreviation' },
+      );
+    });
+  });
+
+  it('adds a legend to the PDF in abbreviation mode', async () => {
+    systemSettings = [{ id: 'set-1', key: 'staff_plan_export_label_mode', value: 'abbreviation' }];
+
+    const user = userEvent.setup();
+    await renderPage();
+
     await user.click(screen.getByTestId('staff-plan-export'));
     await user.click(screen.getByTestId('staff-plan-export-pdf'));
 
     await vi.waitFor(() => { expect(savePlanPdf).toHaveBeenCalled(); });
 
-    expect(pdfCellOf('Anna Meyer')).toBe('RFr');
-    expect(localStorage.getItem('radioplan_staffPlanExportLabelMode')).toBe('abbreviation');
+    const [model] = savePlanPdf.mock.calls[0];
+    expect(model.legend).toContain('RFr = Röntgen Früh');
+    expect(model.legend).toContain('U = Urlaub');
   });
 
-  it('sends the label map to the Excel export in abbreviation mode', async () => {
+  it('adds no legend when the cells are written out', async () => {
     const user = userEvent.setup();
     await renderPage();
 
-    await user.click(screen.getByTestId('staff-plan-view-settings'));
-    await user.click(await screen.findByRole('menuitemradio', { name: 'Kürzel (RF)' }));
+    await user.click(screen.getByTestId('staff-plan-export'));
+    await user.click(screen.getByTestId('staff-plan-export-pdf'));
+
+    await vi.waitFor(() => { expect(savePlanPdf).toHaveBeenCalled(); });
+
+    const [model] = savePlanPdf.mock.calls[0];
+    expect(model.legend).toEqual([]);
+  });
+
+  it('sends the legend to the Excel export in abbreviation mode', async () => {
+    systemSettings = [{ id: 'set-1', key: 'staff_plan_export_label_mode', value: 'abbreviation' }];
+
+    const user = userEvent.setup();
+    await renderPage();
+
+    await user.click(screen.getByTestId('staff-plan-export'));
+    await user.click(screen.getByTestId('staff-plan-export-excel'));
+
+    await vi.waitFor(() => { expect(exportStaffPlanToExcel).toHaveBeenCalled(); });
+
+    const call = exportStaffPlanToExcel.mock.calls[0];
+    expect(call[2]?.legend).toContain('RFr = Röntgen Früh');
+    expect(call[2]?.legend).toContain('U = Urlaub');
+  });
+
+  it('sends no legend to the Excel export when writing names out', async () => {
+    const user = userEvent.setup();
+    await renderPage();
+
+    await user.click(screen.getByTestId('staff-plan-export'));
+    await user.click(screen.getByTestId('staff-plan-export-excel'));
+
+    await vi.waitFor(() => { expect(exportStaffPlanToExcel).toHaveBeenCalled(); });
+
+    expect(exportStaffPlanToExcel.mock.calls[0][2]?.legend).toBeUndefined();
+  });
+
+  it('sends the label map to the Excel export in abbreviation mode', async () => {
+    systemSettings = [{ id: 'set-1', key: 'staff_plan_export_label_mode', value: 'abbreviation' }];
+
+    const user = userEvent.setup();
+    await renderPage();
+
     await user.click(screen.getByTestId('staff-plan-export'));
     await user.click(screen.getByTestId('staff-plan-export-excel'));
 
@@ -455,19 +558,6 @@ describe('StaffPlanPage', () => {
     expect(call[2]?.positionLabels?.['Röntgen Früh']).toBe('RFr');
     // Absences keep their fixed code, not a derived label of the name.
     expect(call[2]?.positionLabels?.Urlaub).toBe('U');
-  });
-
-  it('remembers the label mode across a reload', async () => {
-    localStorage.setItem('radioplan_staffPlanExportLabelMode', 'abbreviation');
-
-    const user = userEvent.setup();
-    await renderPage();
-
-    await user.click(screen.getByTestId('staff-plan-export'));
-    await user.click(screen.getByTestId('staff-plan-export-pdf'));
-
-    await vi.waitFor(() => { expect(savePlanPdf).toHaveBeenCalled(); });
-    expect(pdfCellOf('Anna Meyer')).toBe('RFr');
   });
 });
 
