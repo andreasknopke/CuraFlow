@@ -99,6 +99,27 @@ function mockCellWidth(width: number) {
   };
 }
 
+/**
+ * Mock `new Date()` (no-arg "today") to a fixed date while leaving all other
+ * Date constructions (with args) and the real timers untouched. This lets us
+ * assert "current week" behavior deterministically without freezing the timers
+ * that `findByTestId`/`waitFor` rely on. Restored by `vi.restoreAllMocks()`.
+ */
+function mockToday(today: Date) {
+  const RealDate = Date;
+  // Cast to `typeof Date` because the constructor's overloads do not match a
+  // rest-parameter signature; the body only branches on the no-arg call.
+  vi.spyOn(globalThis, 'Date').mockImplementation(
+    function (
+      this: Date,
+      ...args: [string | number | Date] | []
+    ) {
+      if (args.length === 0) return new RealDate(today.getTime());
+      return new RealDate(...args);
+    } as unknown as typeof Date
+  );
+}
+
 // ---------------------------------------------------------------------------
 // Seed data factories
 // ---------------------------------------------------------------------------
@@ -847,6 +868,42 @@ describe('ScheduleBoard rendering (Pre-PR 3.0B)', () => {
 
     const periodLabel = screen.getByTestId('schedule-current-period');
     expect(periodLabel.textContent).toMatch(/6\.\s*(Juli|07)\s*2026/);
+  });
+
+  // ---- 5b. Day view jumps to today when the displayed week is the current week ----
+
+  it('switches to day view and jumps to today when the displayed week is the current week', async () => {
+    // Today is Wednesday 2026-07-08, same week as the displayed Monday 2026-07-06.
+    mockToday(new Date(2026, 6, 8));
+    const user = userEvent.setup();
+    renderBoard();
+
+    expect(await screen.findByTestId('schedule-toolbar')).toBeInTheDocument();
+
+    await user.click(screen.getByTestId('schedule-view-day'));
+
+    expect(screen.getByTestId('schedule-view-day')).toHaveAttribute('data-state', 'active');
+
+    // Should land on today (Wednesday 8. Juli 2026), not the Monday.
+    const periodLabel = screen.getByTestId('schedule-current-period');
+    expect(periodLabel.textContent).toMatch(/Mi\.,?\s*8\.\s*(Juli|07)\s*2026/);
+  });
+
+  it('switches to day view and jumps to the Monday when the displayed week is not the current week', async () => {
+    // Today is Wednesday 2026-07-08, but the displayed week starts Monday 2026-07-20.
+    mockToday(new Date(2026, 6, 8));
+    const user = userEvent.setup();
+    renderBoard({ route: `/schedule?view=week&date=2026-07-20` });
+
+    expect(await screen.findByTestId('schedule-toolbar')).toBeInTheDocument();
+
+    await user.click(screen.getByTestId('schedule-view-day'));
+
+    expect(screen.getByTestId('schedule-view-day')).toHaveAttribute('data-state', 'active');
+
+    // Should land on the Monday of the displayed week (20. Juli 2026), not today.
+    const periodLabel = screen.getByTestId('schedule-current-period');
+    expect(periodLabel.textContent).toMatch(/Mo\.,?\s*20\.\s*(Juli|07)\s*2026/);
   });
 
   // ---- 6. Auto-fill trigger renders and is enabled ----

@@ -3,7 +3,7 @@ import { useSearchParams } from 'react-router-dom';
 import { flushSync } from 'react-dom';
 import { DragDropContext, Droppable, Draggable } from '@hello-pangea/dnd';
 import type { DragStart, BeforeCapture } from '@hello-pangea/dnd';
-import { format, addDays, subDays, startOfWeek, isSameDay, startOfMonth, endOfMonth, addMonths, eachDayOfInterval, isValid } from 'date-fns';
+import { format, addDays, subDays, startOfWeek, isSameDay, isSameWeek, startOfMonth, endOfMonth, addMonths, eachDayOfInterval, isValid } from 'date-fns';
 import { de } from 'date-fns/locale';
 import { ChevronLeft, ChevronRight, ChevronDown, Wand2, Loader2, Trash2, Eye, EyeOff, Layout, Calendar, LayoutList, StickyNote, AlertTriangle, Undo, ExternalLink, X, Lock, Unlock, Settings2, Globe2, Filter, Check, ChevronsUpDown, ShieldCheck } from 'lucide-react';
 import { toast } from "sonner";
@@ -3775,11 +3775,19 @@ export default function ScheduleBoard() {
                   <Calendar className="w-4 h-4 sm:mr-1" />
                   <span className="hidden sm:inline">Woche</span>
               </button>
-               <button 
+               <button
                   data-testid="schedule-view-day"
                   data-state={viewMode === 'day' ? 'active' : 'inactive'}
                    disabled={!!previewShifts}
-                   onClick={() => { setViewMode('day'); }}
+                   onClick={() => {
+                    setViewMode('day');
+                    // Jump to the Monday of the displayed week, but to today
+                    // when the displayed week is the current week.
+                    setCurrentDate((d) => {
+                        const today = new Date();
+                        return isSameWeek(d, today, { weekStartsOn: 1 }) ? today : startOfWeek(d, { weekStartsOn: 1 });
+                    });
+                   }}
                   className={`flex items-center px-2 py-1 rounded-md text-sm font-medium transition-all ${previewShifts ? 'opacity-50 cursor-not-allowed' : ''} ${viewMode === 'day' ? 'bg-white shadow text-indigo-600' : 'text-slate-500 hover:text-slate-700'}`}
               >
                   <LayoutList className="w-4 h-4 sm:mr-1" />
