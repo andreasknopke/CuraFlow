@@ -245,6 +245,29 @@ describe('SettingsDialogs smoke tests', () => {
     });
   });
 
+  it('WorkplaceConfigDialog — greys out the automatic abbreviation while the field is empty', async () => {
+    const user = userEvent.setup();
+    renderWithProviders(<WorkplaceConfigDialog defaultTab="Rotationen" />, {
+      withAuthProvider: false,
+      withToaster: false,
+    });
+
+    expect(await screen.findByText('CT')).toBeInTheDocument();
+    await user.click(screen.getByTestId('workplace-edit-1'));
+
+    const shortName = await screen.findByTestId('workplace-short-name-input');
+    await user.clear(shortName);
+
+    // "CT" (single word) abbreviates to its first two letters.
+    expect(shortName).toHaveAttribute('placeholder', 'CT');
+
+    // Typing a new name updates the hint — it is derived live.
+    const nameInput = screen.getByDisplayValue('CT');
+    await user.clear(nameInput);
+    await user.type(nameInput, 'Röntgen Früh');
+    expect(shortName).toHaveAttribute('placeholder', 'RF');
+  });
+
   it('TeamRoleSettings — renders role list with badges', async () => {
     renderWithProviders(<TeamRoleSettings />, {
       withAuthProvider: false,

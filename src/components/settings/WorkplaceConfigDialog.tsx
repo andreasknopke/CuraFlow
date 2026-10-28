@@ -21,6 +21,7 @@ import TimeslotEditor from '@/components/admin/TimeslotEditor';
 import { ToggleGroup, ToggleGroupItem } from '@/components/ui/toggle-group';
 import { useSectionConfig } from '@/components/settings/SectionConfigDialog';
 import { getWorkplaceCategoriesFromSettings, categoryAllowsMultiple as getCategoryAllowsMultiple } from '@/utils/workplaceCategoryUtils';
+import { resolveShiftAbbreviation } from '@/utils/shiftAbbreviation';
 import { SERVICE_TYPES } from '@/components/settings/serviceTypes';
 export { SERVICE_TYPES };
 import WorkplaceQualificationEditor from '@/components/settings/WorkplaceQualificationEditor';
@@ -292,6 +293,19 @@ export default function WorkplaceConfigDialog({
     // Check if current tab is a custom category
     const isCustomCategory: boolean = customCategoryNames.includes(activeTab);
 
+    /**
+     * The label the matrix would show if the Kürzel field stays empty.
+     *
+     * Resolved through the same function the plan uses, so the grey hint cannot
+     * disagree with the matrix: a configured short name wins there, otherwise
+     * the name is abbreviated (absences keep their fixed code).
+     */
+    const derivedShortName: string = useMemo(() => {
+        const name = String(editForm.name ?? '').trim();
+        if (!name) return '';
+        return resolveShiftAbbreviation({ name, short_name: null }, name);
+    }, [editForm.name]);
+
     // Helper: Erlaubt diese Kategorie Mehrfachbesetzung?
     const categoryAllowsMultiple = (categoryName: string): boolean => {
         return getCategoryAllowsMultiple(categoryName, customCategories);
@@ -458,7 +472,7 @@ export default function WorkplaceConfigDialog({
                                                                             <Input
                                                                                 value={editForm.short_name || ''}
                                                                                 maxLength={4}
-                                                                                placeholder="z. B. RF"
+                                                                                placeholder={derivedShortName || 'z. B. RF'}
                                                                                 data-testid="workplace-short-name-input"
                                                                                 onChange={(e: React.ChangeEvent<HTMLInputElement>) => { setEditForm({...editForm, short_name: e.target.value}); }}
                                                                             />
