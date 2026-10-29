@@ -44,7 +44,7 @@ import { generateSuggestions } from './autoFillEngine';
 import { classifyServicePositions, computeServiceHistory, computeFourWeekWindow } from './serviceFairness';
 import AutoFillSettingsDialog from './AutoFillSettingsDialog';
 import ExportPrintMenu from './ExportPrintMenu';
-import { orderSections, isStickySectionAt } from '@/utils/sectionOrder';
+import { orderSections, isStickySectionAt, moveSectionToEnd } from '@/utils/sectionOrder';
 import { downloadExcelFile } from '@/utils/excelDownload';
 import { resolveScheduleTimeLabel } from '@/utils/scheduleTimeDisplay';
 import { savePlanPdf, type PlanPdfModel } from './planPdf';
@@ -1267,7 +1267,10 @@ export default function ScheduleBoard() {
           });
       }
 
-      return result;
+      // Der angeheftete „Anwesenheiten"-Bereich haftet am unteren Rand und muss
+      // dafür der letzte Bereich sein; die konfigurierte Reihenfolge der
+      // übrigen Bereiche bleibt davon unberührt.
+      return moveSectionToEnd(result, PINNED_SECTION_TITLE, (section: any) => section.title);
     }, [workplaces, workplaceTimeslotsByWorkplaceId, allShifts, previewShifts, getSectionOrder, systemSettings, crossTenantWorkplaces, rotationWorkplaces]);
 
     const availableSectionTabs = useMemo(() => {

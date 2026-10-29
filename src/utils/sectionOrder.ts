@@ -53,6 +53,27 @@ export const orderSections = <T>(
 };
 
 /**
+ * Hängt einen Bereich ans Ende der Liste.
+ *
+ * Der „Verfügbar"-Bereich (Anwesenheiten) haftet am unteren Rand und muss dafür
+ * der letzte Bereich sein — sonst würde er die folgenden Bereiche überdecken.
+ * Die konfigurierte Reihenfolge der übrigen Bereiche bleibt erhalten.
+ */
+export const moveSectionToEnd = <T>(
+    sections: T[],
+    title: string,
+    getTitle: (section: T) => string,
+): T[] => {
+    const index = sections.findIndex((section) => getTitle(section) === title);
+    if (index < 0 || index === sections.length - 1) return sections;
+
+    const result = [...sections];
+    const [section] = result.splice(index, 1);
+    result.push(section);
+    return result;
+};
+
+/**
  * Der „Verfügbar"-Bereich (Anwesenheiten) haftet am unteren Rand — aber nur,
  * wenn er tatsächlich der letzte Bereich ist. Sonst würde er die folgenden
  * Bereiche überdecken, sobald er in der Panel-Konfiguration nach oben wandert.

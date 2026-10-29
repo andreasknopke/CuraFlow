@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { isStickySectionAt, orderSections } from '@/utils/sectionOrder';
+import { isStickySectionAt, moveSectionToEnd, orderSections } from '@/utils/sectionOrder';
 
 const sections = [
     { title: 'Abwesenheiten' },
@@ -86,5 +86,31 @@ describe('isStickySectionAt', () => {
     it('is sticky when the pinned panel is last after reordering', () => {
         const reordered = [{ title: 'Dienste' }, { title: 'Anwesenheiten' }];
         expect(isStickySectionAt(reordered, 1, 'Anwesenheiten')).toBe(true);
+    });
+});
+
+describe('moveSectionToEnd', () => {
+    it('moves the pinned panel to the end', () => {
+        const reordered = [{ title: 'Anwesenheiten' }, { title: 'Dienste' }, { title: 'Sonstiges' }];
+        const result = moveSectionToEnd(reordered, 'Anwesenheiten', byTitle);
+        expect(result.map(byTitle)).toEqual(['Dienste', 'Sonstiges', 'Anwesenheiten']);
+        expect(result).not.toBe(reordered);
+    });
+
+    it('keeps the order of the remaining sections', () => {
+        const result = moveSectionToEnd(
+            [{ title: 'Anwesenheiten' }, { title: 'Dienste' }, { title: 'Abwesenheiten' }, { title: 'Sonstiges' }],
+            'Anwesenheiten',
+            byTitle,
+        );
+        expect(result.map(byTitle)).toEqual(['Dienste', 'Abwesenheiten', 'Sonstiges', 'Anwesenheiten']);
+    });
+
+    it('leaves the list untouched when the panel already is last or missing', () => {
+        const alreadyLast = [{ title: 'Dienste' }, { title: 'Anwesenheiten' }];
+        expect(moveSectionToEnd(alreadyLast, 'Anwesenheiten', byTitle)).toBe(alreadyLast);
+
+        const withoutPinned = [{ title: 'Dienste' }, { title: 'Sonstiges' }];
+        expect(moveSectionToEnd(withoutPinned, 'Anwesenheiten', byTitle)).toBe(withoutPinned);
     });
 });

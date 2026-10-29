@@ -2,9 +2,8 @@
  * Panel-Konfiguration → Darstellung im Wochenplan.
  *
  * Die gespeicherte Reihenfolge (`section_config` SystemSetting) muss die
- * Reihenfolge der Bereiche im Plan bestimmen. Vorher wurde „Anwesenheiten"
- * unabhängig davon immer ans Ende verschoben, wodurch die Konfiguration für
- * diesen Bereich wirkungslos war.
+ * Reihenfolge der Bereiche im Plan bestimmen. Ausnahme: „Anwesenheiten" ist
+ * angeheftet und haftet am unteren Rand, bleibt also immer der letzte Bereich.
  */
 
 import { describe, expect, it, vi } from 'vitest';
@@ -112,10 +111,10 @@ describe('section order from the panel configuration', () => {
       'Sonstiges',
     ]);
 
-    expect(headers).toEqual(['Dienste', 'Abwesenheiten', 'Anwesenheiten', 'Sonstiges']);
+    expect(headers).toEqual(['Dienste', 'Abwesenheiten', 'Sonstiges', 'Anwesenheiten']);
   });
 
-  it('keeps Anwesenheiten where the configuration puts it', async () => {
+  it('pins Anwesenheiten to the end even when the configuration puts it first', async () => {
     const headers = await renderBoardWith([
       'Anwesenheiten',
       'Abwesenheiten',
@@ -124,12 +123,24 @@ describe('section order from the panel configuration', () => {
       'Sonstiges',
     ]);
 
-    expect(headers[0]).toBe('Anwesenheiten');
+    expect(headers).toEqual(['Abwesenheiten', 'Dienste', 'Sonstiges', 'Anwesenheiten']);
   });
 
   it('falls back to the default order when nothing is configured', async () => {
     const headers = await renderBoardWith(DEFAULT_ORDER);
 
-    expect(headers).toEqual(['Abwesenheiten', 'Dienste', 'Anwesenheiten', 'Sonstiges']);
+    expect(headers).toEqual(['Abwesenheiten', 'Dienste', 'Sonstiges', 'Anwesenheiten']);
+  });
+
+  it('anchors the pinned Anwesenheiten panel at the bottom edge', async () => {
+    await renderBoardWith(DEFAULT_ORDER);
+
+    const header = Array.from(document.querySelectorAll('div')).find((el) =>
+      el.className.includes('uppercase')
+      && el.className.includes('tracking-wider')
+      && (el.textContent || '').startsWith('Anwesenheiten'));
+
+    expect(header?.parentElement?.className).toContain('sticky');
+    expect(header?.parentElement?.style.bottom).toBe('0px');
   });
 });
