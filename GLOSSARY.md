@@ -48,3 +48,12 @@ Developer and AI-assistant glossary. These terms name the domain concepts and th
 - **`EntityContext`**: everything an adapter needs, resolved by the router (request-scoped pool, master pool `masterDb`, `isTenantDb`/`dbToken` for central-routing entities, cache key, realtime scope, actor, action, data/id/filters). Adapters never import a pool — the seam has two adapters: MySQL in prod, in-memory fakes in tests.
 - **Central-routing entities (ShiftEntry)**: an entity whose writes route to the central store reads `masterDb`/`isTenantDb`/`dbToken` from the context and reports its own delete audit (`audit: 'none'`), because the central-vs-tenant delete distinction is beyond the descriptor's audit styles. Conflicts surface as `ProxyError(409, …, body)` so the central error handler serialises the payload.
 - **`writeAuditLog` / `enrichAuditDetails` (`utils/auditLog.ts`)**: the shared audit path, extracted from the route so `admin.ts`, `atomic.ts` and the registry use one implementation without importing the route (which pulls in `server/index.ts` MySQL config at load time).
+
+## Capability catalog (2026-10)
+
+- **Capability**: one thing a user can accomplish in CuraFlow, named in domain terms and described independently of the endpoints that implement it — e.g. "assign a doctor to a workplace position on a date". A capability declares its params, preconditions, effects and tenant scope; the routes behind it are an attribute (`endpoints`), never the definition. One capability may span several routes and several modules; one route is rarely one capability.
+  _Avoid_: function, endpoint, API operation, action
+- **Capability catalog**: the published set of capabilities, generated from `server/catalog/capabilities.ts` into `catalog.json` + `catalog.schema.json` (and a `catalog.md` projection), and served via `GET /api/catalog`. Its consumer is an LLM agent that composes work-flow plans; see ADR-0002.
+  _Avoid_: API docs, API reference, endpoint list
+- **Capability predicate**: a structured clause in a capability's preconditions or effects, drawn from a small closed vocabulary (`requires`/`forbids`/`consumes`/`produces`/`sets`) and citing a `ShiftValidator` `ruleId` where one exists, plus a one-line human gloss. Small and closed on purpose: it must be machine-checkable and human-legible at the same time.
+  _Avoid_: rule, constraint (when you mean a catalog predicate)
