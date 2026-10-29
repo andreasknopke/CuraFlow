@@ -114,7 +114,7 @@ vi.mock('@/api/client', () => ({
   db: {
     Doctor: { list: () => Promise.resolve(doctors) },
     Workplace: { list: () => Promise.resolve(workplaces) },
-    WorkplaceTimeslot: { list: () => Promise.resolve([]) },
+    WorkplaceTimeslot: { list: () => Promise.resolve(workplaceTimeslots) },
     ShiftEntry: { filter: () => Promise.resolve(shiftsFixture()) },
     WishRequest: { filter: () => Promise.resolve([]) },
     SystemSetting: {
@@ -187,6 +187,18 @@ vi.mock('@/components/schedule/useShiftAssignment', () => ({
 
 const today = format(new Date(), 'yyyy-MM-dd');
 
+/** One Zeitfenster for "Röntgen Früh", so the chip label modes have data. */
+const workplaceTimeslots = [
+  {
+    id: 'ts1',
+    workplace_id: 'w1',
+    label: 'Früh',
+    start_time: '07:00:00',
+    end_time: '14:00:00',
+    order: 1,
+  },
+];
+
 function shiftsFixture() {
   return [
     {
@@ -194,6 +206,7 @@ function shiftsFixture() {
       doctor_id: 'd1',
       date: today,
       position: 'Röntgen Früh',
+      timeslot_id: 'ts1',
     },
     {
       id: 's2',
@@ -506,8 +519,77 @@ describe('StaffPlanPage', () => {
     expect(await screen.findByText('Reihenfolge der Mitarbeiter')).toBeInTheDocument();
   });
 
-  it('offers the export menu with Excel, PDF and print', async () => {
+  it('shows the service abbreviation by default', async () => {
+    await renderPage();
+
+    const cell = await screen.findByTestId(`staff-plan-cell-d1-${today}`);
+    expect(within(cell).getByTestId(`staff-plan-entry-d1-${today}-s1`)).toHaveTextContent('RFr');
+  });
+
+  it('shows the Zeitfenster name after choosing "Zeitfenster"', async () => {
     const user = userEvent.setup();
+    await renderPage();
+    await screen.findByText('Anna Meyer');
+
+    await user.click(screen.getByTestId('staff-plan-view-settings'));
+    await user.click(await screen.findByRole('menuitemradio', { name: 'Zeitfenster' }));
+
+    const cell = screen.getByTestId(`staff-plan-cell-d1-${today}`);
+    expect(within(cell).getByTestId(`staff-plan-entry-d1-${today}-s1`)).toHaveTextContent('Früh');
+  });
+
+  it('shows the exact time after choosing "Genaue Zeit"', async () => {
+    const user = userEvent.setup();
+    await renderPage();
+    await screen.findByText('Anna Meyer');
+
+    await user.click(screen.getByTestId('staff-plan-view-settings'));
+    await user.click(await screen.findByRole('menuitemradio', { name: 'Genaue Zeit' }));
+
+    const cell = screen.getByTestId(`staff-plan-cell-d1-${today}`);
+    expect(within(cell).getByTestId(`staff-plan-entry-d1-${today}-s1`))
+      .toHaveTextContent('07:00-14:00');
+  });
+
+  it('keeps absence codes whatever the time display is', async () => {
+    const user = userEvent.setup();
+    await renderPage();
+    await screen.findByText('Bruno Kern');
+
+    await user.click(screen.getByTestId('staff-plan-view-settings'));
+    await user.click(await screen.findByRole('menuitemradio', { name: 'Genaue Zeit' }));
+
+    // "Urlaub" has neither a Zeitfenster nor a time, so only its code remains.
+    const cell = screen.getByTestId(`staff-plan-cell-d2-${today}`);
+    expect(within(cell).getByText('U')).toBeInTheDocument();
+  });
+
+  it('remembers the time display across a reload', async () => {
+    localStorage.setItem('radioplan_staffPlanChipLabelMode', JSON.stringify('timeslot'));
+
+    await renderPage();
+
+    const cell = await screen.findByTestId(`staff-plan-cell-d1-${today}`);
+    expect(within(cell).getByTestId(`staff-plan-entry-d1-${today}-s1`)).toHaveTextContent('Früh');
+  });
+
+  it('stops explaining service codes when the chips show times', async () => {
+    const user = userEvent.setup();
+    await renderPage();
+    await screen.findByText('Anna Meyer');
+
+    // The legend maps codes to names; it only applies while codes are shown.
+    expect(screen.getByText(/= Röntgen Früh/)).toBeInTheDocument();
+
+    await user.click(screen.getByTestId('staff-plan-view-settings'));
+    await user.click(await screen.findByRole('menuitemradio', { name: 'Zeitfenster' }));
+
+    expect(screen.queryByText(/= Röntgen Früh/)).not.toBeInTheDocument();
+    // Absence codes keep their explanation — they are shown in every mode.
+    expect(screen.getByText(/= Urlaub/)).toBeInTheDocument();
+  });
+
+  it('offers the export menu with Excel, PDF and print', async () => {    const user = userEvent.setup();
     await renderPage();
 
     await user.click(screen.getByTestId('staff-plan-export'));

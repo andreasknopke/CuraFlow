@@ -88,6 +88,36 @@ export const isStaffPlanExportLabelMode = (value: unknown): value is StaffPlanEx
   typeof value === 'string' && (STAFF_PLAN_EXPORT_LABEL_MODES as readonly string[]).includes(value);
 
 // ---------------------------------------------------------------------------
+// Mitarbeiterplan chip labels.
+// ---------------------------------------------------------------------------
+
+/**
+ * What an entry chip in the Mitarbeiterplan matrix shows.
+ *
+ * Unlike `ScheduleTimeDisplayMode` (which adds a detail *next to* a name), this
+ * replaces the label itself: the matrix has one narrow column per day, so the
+ * chip carries exactly one piece of information.
+ *
+ * - `abbreviation` — the service short label ("RFr"), the absence code ("U").
+ * - `timeslot`     — the name of the chosen Zeitfenster ("Früh").
+ * - `time`         — the concrete window ("07:00-14:00").
+ */
+export type StaffPlanChipLabelMode =
+  | 'abbreviation'
+  | 'timeslot'
+  | 'time';
+
+/** All valid values — used for validation in tests and the view menu. */
+export const STAFF_PLAN_CHIP_LABEL_MODES: readonly StaffPlanChipLabelMode[] = [
+  'abbreviation',
+  'timeslot',
+  'time',
+];
+
+export const isStaffPlanChipLabelMode = (value: unknown): value is StaffPlanChipLabelMode =>
+  typeof value === 'string' && (STAFF_PLAN_CHIP_LABEL_MODES as readonly string[]).includes(value);
+
+// ---------------------------------------------------------------------------
 // Time display in schedule cells.
 // ---------------------------------------------------------------------------
 
