@@ -1,0 +1,106 @@
+/**
+ * CuraFlow — Beschriftung der Einträge im Mitarbeiterplan.
+ *
+ * Die Matrix hat eine schmale Spalte pro Tag, deshalb trägt jeder Chip genau
+ * eine Information. Welche, entscheidet der Planer unter „Ansicht anpassen":
+ *
+ * - `abbreviation` — Kürzel des Dienstes („RFr"), Abwesenheits-Code („U")
+ * - `timeslot`     — Name des gewählten Zeitfensters („Früh")
+ * - `time`         — genaue Arbeitszeit („07:00-14:00")
+ *
+ * Anders als `ScheduleTimeDisplayMode` (das eine Zusatzzeile *neben* einem
+ * Namen ergänzt) ersetzt diese Einstellung die Beschriftung selbst. Die
+ * Rückfallregel ist trotzdem dieselbe wie in Wochenplan und Dienstbesetzung —
+ * `resolveScheduleTimeLabel` — damit eine fehlende Zeitfenster-Angabe nicht
+ * zu einem leeren Chip führt.
+ *
+ * Die Einstellung ist eine reine Anzeigepräferenz dieses Browsers (wie die
+ * Detail-Ansicht der Dienstbesetzung), kein Planungsdatum.
+ *
+ * @module utils/staffPlanChipLabel
+ */
+
+import {
+  isStaffPlanChipLabelMode,
+  type StaffPlanChipLabelMode,
+} from '@/types/schedule';
+import { resolveScheduleTimeLabel } from '@/utils/scheduleTimeDisplay';
+import type { PreferenceStorage } from '@/utils/scheduleTimeDisplay';
+
+/** Die Auswahl im Menü „Ansicht anpassen". */
+export const STAFF_PLAN_CHIP_LABEL_OPTIONS: ReadonlyArray<{
+  value: StaffPlanChipLabelMode;
+  label: string;
+}> = [
+  { value: 'abbreviation', label: 'Dienstkürzel' },
+  { value: 'timeslot', label: 'Zeitfenster' },
+  { value: 'time', label: 'Genaue Zeit' },
+];
+
+/** localStorage-Schlüssel der Anzeigepräferenz. */
+export const STAFF_PLAN_CHIP_LABEL_STORAGE_KEY = 'radioplan_staffPlanChipLabelMode';
+
+/** Rückfall, wenn nichts gespeichert ist: das bisherige Verhalten. */
+export const DEFAULT_STAFF_PLAN_CHIP_LABEL_MODE: StaffPlanChipLabelMode = 'abbreviation';
+
+export interface StaffPlanChipLabelInput {
+  mode: StaffPlanChipLabelMode;
+  /** Kurzform des Eintrags, inklusive Abwesenheits-Codes („RFr", „U"). */
+  abbreviation: string;
+  /** Name des gewählten Zeitfensters, falls vorhanden. */
+  timeslotLabel?: string | null;
+  /** „07:00-14:00", falls bekannt. */
+  timeRange?: string | null;
+}
+
+/**
+ * Die Beschriftung eines Chips.
+ *
+ * Fällt auf das Kürzel zurück, wenn der gewünschte Wert fehlt: ein Dienst ohne
+ * Zeitfenster soll trotzdem erkennbar bleiben, statt als leerer Chip zu
+ * erscheinen. Abwesenheiten haben weder Zeitfenster noch Zeit und zeigen
+ * deshalb immer ihren Code.
+ */
+export const resolveStaffPlanChipLabel = ({
+  mode,
+  abbreviation,
+  timeslotLabel,
+  timeRange,
+}: StaffPlanChipLabelInput): string => {
+  if (mode === 'abbreviation') return abbreviation;
+
+  const detail = resolveScheduleTimeLabel(mode, timeRange, timeslotLabel);
+  return detail || abbreviation;
+};
+
+const getDefaultStorage = (): PreferenceStorage | null => {
+  try {
+    return globalThis.localStorage ?? null;
+  } catch {
+    return null;
+  }
+};
+
+/** Liest die gespeicherte Beschriftungsart; Unlesbares fällt auf den Default. */
+export const readStaffPlanChipLabelMode = (
+  storage: PreferenceStorage | null = getDefaultStorage(),
+): StaffPlanChipLabelMode => {
+  try {
+    const stored: unknown = JSON.parse(storage?.getItem(STAFF_PLAN_CHIP_LABEL_STORAGE_KEY) ?? 'null');
+    if (isStaffPlanChipLabelMode(stored)) return stored;
+  } catch {
+    // Unlesbarer Wert — Default verwenden.
+  }
+  return DEFAULT_STAFF_PLAN_CHIP_LABEL_MODE;
+};
+
+export const writeStaffPlanChipLabelMode = (
+  mode: StaffPlanChipLabelMode,
+  storage: PreferenceStorage | null = getDefaultStorage(),
+): void => {
+  try {
+    storage?.setItem(STAFF_PLAN_CHIP_LABEL_STORAGE_KEY, JSON.stringify(mode));
+  } catch {
+    // Speichern ist optional; die Ansicht funktioniert auch ohne.
+  }
+};

@@ -65,10 +65,32 @@ Route: `/staffplan`, Sidebar-Eintrag „Mitarbeiterplan“ direkt unter „Woche
 
 ## Zellen
 
-Jede Zelle enthält die Einträge des Mitarbeiters an diesem Tag als Chips:
+Jede Zelle enthält die Einträge des Mitarbeiters an diesem Tag als Chips.
+Was ein Chip zeigt, legt **Ansicht anpassen → Zeitdarstellung** fest:
 
-- **Dienste** zeigen ihr Kürzel (z. B. `RF` für „Röntgen Früh“), im Tooltip
-  steht der vollständige Name und – falls gesetzt – das Zeitfenster.
+| Option | Chip-Inhalt | Beispiel |
+|--------|-------------|----------|
+| **Dienstkürzel** (Standard) | Kürzel des Dienstes | `RFr` |
+| **Zeitfenster** | Name des gewählten Zeitfensters | `Früh` |
+| **Genaue Zeit** | Von-bis des Eintrags | `07:00-14:00` |
+
+Anders als die Namensdarstellung im Wochenplan ergänzt diese Einstellung
+keine Zusatzzeile, sondern ersetzt die Beschriftung: eine Tagesspalte ist zu
+schmal für zwei Informationen. Aufgelöst wird über
+`resolveStaffPlanChipLabel` (`src/utils/staffPlanChipLabel.ts`), das für die
+Rückfallregel dieselbe Funktion nutzt wie Wochenplan und Dienstbesetzung
+(`resolveScheduleTimeLabel`).
+
+Fehlt die gewünschte Angabe, greift das Kürzel — ein Dienst ohne Zeitfenster
+bleibt so erkennbar, statt als leerer Chip zu erscheinen. **Abwesenheiten**
+zeigen in jedem Modus ihren Code (`U`, `K`, …), weil sie weder Zeitfenster
+noch Zeit haben. Die Einstellung liegt als reine Anzeigepräferenz im
+localStorage (`radioplan_staffPlanChipLabelMode`), wie die Detail-Ansicht der
+Dienstbesetzung.
+
+- **Dienste** zeigen ihr Kürzel (z. B. `RF` für „Röntgen Früh“) im Standard;
+  im Tooltip steht immer der vollständige Name und – falls gesetzt – das
+  Zeitfenster.
 - **Abwesenheiten** zeigen ihren festen Code:
 
   | Position | Code |

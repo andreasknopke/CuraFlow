@@ -18,7 +18,7 @@
  * @module pages/StaffPlan
  */
 
-import { useMemo, useState } from 'react';
+import { useMemo, useState, useEffect } from 'react';
 import { keepPreviousData, useQuery } from '@tanstack/react-query';
 import { toast } from 'sonner';
 import {
@@ -46,6 +46,8 @@ import {
   DropdownMenu,
   DropdownMenuContent,
   DropdownMenuLabel,
+  DropdownMenuRadioGroup,
+  DropdownMenuRadioItem,
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu';
@@ -60,6 +62,7 @@ import ExportPrintMenu from '@/components/schedule/ExportPrintMenu';
 import { savePlanPdf } from '@/components/schedule/planPdf';
 import { splitServiceOptionsForEmployee } from '@/components/schedule/staffPlanServiceOptions';
 import { DoctorSortSection, useDoctorOrderDialog } from '@/components/schedule/DoctorSortMenu';
+import { formatTimeslotTimeRange } from '@/components/schedule/scheduleBoardHelpers';
 import { useDoctorSortMode } from '@/hooks/useDoctorSortMode';
 import { useScheduleColors } from '@/hooks/useScheduleColors';
 import {
@@ -69,6 +72,13 @@ import {
 } from '@/hooks/useQualifications';
 import { sortDoctorsForDisplay } from '@/utils/doctorSorting';
 import { downloadExcelFile } from '@/utils/excelDownload';
+import {
+  STAFF_PLAN_CHIP_LABEL_OPTIONS,
+  readStaffPlanChipLabelMode,
+  resolveStaffPlanChipLabel,
+  writeStaffPlanChipLabelMode,
+} from '@/utils/staffPlanChipLabel';
+import { isStaffPlanChipLabelMode, type StaffPlanChipLabelMode } from '@/types/schedule';
 import { getScheduleExportSettingsFromSettings } from '@/components/schedule/exportSettings';
 import {
   ABSENCE_ABBREVIATIONS,
@@ -166,6 +176,10 @@ export default function StaffPlanPage() {
   const [granularity, setGranularity] = useState<Granularity>('week');
   const [anchor, setAnchor] = useState<Date>(() => new Date());
   const [isExporting, setIsExporting] = useState(false);
+  // What a matrix chip shows: the service label, the Zeitfenster or the time.
+  const [chipLabelMode, setChipLabelMode] = useState<StaffPlanChipLabelMode>(readStaffPlanChipLabelMode);
+
+  useEffect(() => { writeStaffPlanChipLabelMode(chipLabelMode); }, [chipLabelMode]);
 
   // ── Range ────────────────────────────────────────────────────────────────
 
@@ -643,6 +657,24 @@ export default function StaffPlanPage() {
                   onEditOrder={doctorOrder.openDialog}
                   testIdPrefix="staff-plan"
                 />
+
+                <DropdownMenuSeparator />
+                <DropdownMenuLabel className="text-xs font-normal text-slate-500">
+                  Zeitdarstellung
+                </DropdownMenuLabel>
+                <DropdownMenuRadioGroup
+                  value={chipLabelMode}
+                  onValueChange={(value) => {
+                    if (isStaffPlanChipLabelMode(value)) setChipLabelMode(value);
+                  }}
+                  data-testid="staff-plan-chip-label-mode"
+                >
+                  {STAFF_PLAN_CHIP_LABEL_OPTIONS.map((option) => (
+                    <DropdownMenuRadioItem key={option.value} value={option.value}>
+                      {option.label}
+                    </DropdownMenuRadioItem>
+                  ))}
+                </DropdownMenuRadioGroup>
               </DropdownMenuContent>
             </DropdownMenu>
 
@@ -650,9 +682,11 @@ export default function StaffPlanPage() {
           </div>
         </div>
 
-        {legend.length > 0 && (
+        {(legend.length > 0 || Object.keys(ABSENCE_ABBREVIATIONS).length > 0) && (
           <p className="flex flex-wrap gap-x-3 gap-y-1 text-[11px] text-slate-500">
-            {legend.map((entry) => (
+            {/* Service codes are only explained while the chips actually show
+                them; absence codes appear in every display mode. */}
+            {chipLabelMode === 'abbreviation' && legend.map((entry) => (
               <span key={entry.name}>
                 <span className="font-semibold text-slate-700">{entry.code}</span> = {entry.name}
               </span>
@@ -756,6 +790,7 @@ export default function StaffPlanPage() {
                       }}
                       onRemove={removeShift}
                       colorFor={entryColorFor}
+                      chipLabelMode={chipLabelMode}
                     />
                   </td>
                 ))}
@@ -815,6 +850,8 @@ interface EmployeeDayCellProps {
   onRemove: (shiftId: string) => void;
   /** Colour configured for this entry's workplace/absence, if any. */
   colorFor: (position: string) => { bg: string; text: string } | null;
+  /** What the chip shows: service label, Zeitfenster name or the exact time. */
+  chipLabelMode: StaffPlanChipLabelMode;
 }
 
 /** One employee × one day: the entries of that day plus the way to add one. */
@@ -832,6 +869,7 @@ function EmployeeDayCell({
   onReplace,
   onRemove,
   colorFor,
+  chipLabelMode,
 }: EmployeeDayCellProps) {
   return (
     <div className="flex min-h-[26px] flex-wrap items-center gap-0.5">
@@ -841,7 +879,19 @@ function EmployeeDayCell({
         const colorClassName = absence
           ? (ABSENCE_STYLES[entry.position] ?? 'bg-slate-100 border-slate-200 text-slate-700')
           : 'border-indigo-200 bg-indigo-50 text-indigo-900';
-        const label = !absence && useFullName ? entry.position : abbreviationFor(entry.position);
+        // The day view has room for the full name, so that doubles as the
+        // fallback when the wanted time information is missing.
+        const shortLabel = !absence && useFullName ? entry.position : abbreviationFor(entry.position);
+        const timeslot = entry.timeslot_id ? timeslotById.get(entry.timeslot_id) : null;
+        const label = resolveStaffPlanChipLabel({
+          mode: chipLabelMode,
+          abbreviation: shortLabel,
+          timeslotLabel: timeslot?.label,
+          timeRange: formatTimeslotTimeRange(
+            entry.start_time || timeslot?.start_time,
+            entry.end_time || timeslot?.end_time,
+          ),
+        });
         const customColor = colorFor(entry.position);
 
         if (!canEdit) {
