@@ -45,6 +45,7 @@ import { classifyServicePositions, computeServiceHistory, computeFourWeekWindow 
 import AutoFillSettingsDialog from './AutoFillSettingsDialog';
 import ExportPrintMenu from './ExportPrintMenu';
 import { orderSections, isStickySectionAt, moveSectionToEnd } from '@/utils/sectionOrder';
+import { useViewportBoundedHeight } from './useViewportBoundedHeight';
 import { downloadExcelFile } from '@/utils/excelDownload';
 import { resolveScheduleTimeLabel } from '@/utils/scheduleTimeDisplay';
 import { savePlanPdf, type PlanPdfModel } from './planPdf';
@@ -167,6 +168,8 @@ const PINNED_SECTION_TITLE = 'Anwesenheiten';
 const SPLIT_PANEL_PREFIX = 'split::';
 const SPLIT_DRAG_PREFIX = 'split-';
 const STICKY_AVAILABLE_SECTION_CLASS = 'sticky z-20 bg-white shadow-sm';
+const MATRIX_MAX_HEIGHT_CLASS = 'max-h-[var(--schedule-board-max-height,calc(100vh-180px))]';
+const EMBEDDED_MATRIX_MAX_HEIGHT_CLASS = 'max-h-[var(--schedule-board-max-height,calc(100vh-120px))]';
 
 // ── Local type definitions ──────────────────────────────────────────
 
@@ -1990,6 +1993,12 @@ export default function ScheduleBoard() {
         bottom: 0,
     }), []);
 
+    // Der Plan füllt genau den Platz bis zum unteren Fensterrand. Sonst entsteht
+    // eine zweite (Seiten-)Scrollbar und der unten haftende Bereich verschwindet
+    // hinter dem Fensterrand.
+    const { ref: mainMatrixRef, style: mainMatrixHeightStyle } = useViewportBoundedHeight();
+    const { ref: splitMatrixRef, style: splitMatrixHeightStyle } = useViewportBoundedHeight();
+
     const matrixMinWidth = useMemo(() => {
         if (viewMode === 'day') return rowLabelWidth + 480;
         return rowLabelWidth + (weekDays.length * (isMonthView ? 38 : 90));
@@ -3301,7 +3310,7 @@ export default function ScheduleBoard() {
       if (!canUseSplitView || !isSplitViewEnabled || splitSections.length === 0) return null;
 
       return (
-          <div className="w-full lg:flex-1 bg-white rounded-lg shadow-sm border border-slate-200 max-h-[calc(100vh-180px)] z-0 overflow-x-auto overflow-y-auto print:max-h-none print:overflow-visible">
+          <div ref={splitMatrixRef} style={splitMatrixHeightStyle} className={`w-full lg:flex-1 bg-white rounded-lg shadow-sm border border-slate-200 ${MATRIX_MAX_HEIGHT_CLASS} z-0 overflow-x-auto overflow-y-auto print:max-h-none print:overflow-visible`}>
               <div className="min-w-[800px]">
                   <div className={`grid ${viewMode === 'day' ? 'grid-cols-[200px_1fr]' : 'grid-cols-[200px_repeat(7,1fr)]'} border-b border-slate-200 bg-slate-50 sticky top-0 z-30 shadow-sm`}>
                       <div className="p-3 font-semibold text-slate-700 border-r border-slate-200 flex items-center bg-slate-50">
@@ -4099,7 +4108,7 @@ export default function ScheduleBoard() {
                                     autoScrollerOptions={dragAutoScrollerOptions}
                 >
 
-                  <div className="flex flex-col lg:flex-row gap-6 items-start relative min-h-[500px]">
+                  <div className="flex flex-col lg:flex-row gap-6 items-start relative min-h-[min(500px,var(--schedule-board-max-height,500px))]" style={mainMatrixHeightStyle}>
 
                   {/* Sidebar */}
                 {showSidebar && !isEmbeddedSchedule && (
@@ -4288,7 +4297,7 @@ export default function ScheduleBoard() {
                             )}
 
                             {/* Matrix */}
-                            <div className={`w-full lg:flex-1 bg-white rounded-lg shadow-sm border border-slate-200 ${isEmbeddedSchedule ? 'max-h-[calc(100vh-120px)]' : 'max-h-[calc(100vh-180px)]'} z-0 overflow-x-auto overflow-y-auto print:max-h-none print:overflow-visible`}>
+                            <div ref={mainMatrixRef} style={mainMatrixHeightStyle} className={`w-full lg:flex-1 bg-white rounded-lg shadow-sm border border-slate-200 ${isEmbeddedSchedule ? EMBEDDED_MATRIX_MAX_HEIGHT_CLASS : MATRIX_MAX_HEIGHT_CLASS} z-0 overflow-x-auto overflow-y-auto print:max-h-none print:overflow-visible`}>
                                                         <div style={{ minWidth: `${matrixMinWidth}px` }}>
                                                             <div className="grid border-b border-slate-200 bg-slate-50 sticky top-0 z-30 shadow-sm" style={matrixGridStyle}>
                 <div className="p-3 font-semibold text-slate-700 border-r border-slate-200 flex items-center bg-slate-50">

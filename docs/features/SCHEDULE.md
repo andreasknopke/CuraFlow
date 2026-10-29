@@ -21,6 +21,7 @@
 - **Realtime-Synchronisierung**: Offene Planansichten aktualisieren sich automatisch bei externen Änderungen
 - **Mobile Ansicht**: Vereinfachte Darstellung für Smartphones
 - **Abschnitts-Konfiguration**: Sichtbarkeit und Reihenfolge anpassbar
+- **Angehefteter Bereich „Anwesenheiten"**: bleibt unabhängig von der Bereichs-Reihenfolge der letzte Bereich und haftet sichtbar am unteren Rand des Plans
 
 ---
 

@@ -143,4 +143,17 @@ describe('section order from the panel configuration', () => {
     expect(header?.parentElement?.className).toContain('sticky');
     expect(header?.parentElement?.style.bottom).toBe('0px');
   });
+
+  it('bounds the plan to the space left until the bottom of the window', async () => {
+    await renderBoardWith(DEFAULT_ORDER);
+
+    const header = Array.from(document.querySelectorAll('div')).find((el) =>
+      el.className.includes('uppercase')
+      && el.className.includes('tracking-wider')
+      && (el.textContent || '').startsWith('Anwesenheiten'));
+
+    // Section wrapper → content wrapper → scroll container of the plan.
+    const matrix = header?.parentElement?.parentElement?.parentElement;
+    expect(matrix?.style.getPropertyValue('--schedule-board-max-height')).toMatch(/^\d+px$/);
+  });
 });
