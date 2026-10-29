@@ -27,7 +27,7 @@ import {
 } from "@/components/ui/dropdown-menu";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import { db, api } from "@/api/client";
-import type { Doctor, ShiftEntry, Workplace, WorkplaceTimeslot, WorkTimeModel, ScheduleBlock, WishRequest, ScheduleNameMode, DoctorSortMode, ScheduleTimeDisplayMode } from '@/types';
+import type { Doctor, ShiftEntry, Workplace, WorkplaceTimeslot, WorkTimeModel, ScheduleBlock, WishRequest, ScheduleNameMode, ScheduleTimeDisplayMode } from '@/types';
 import { isScheduleTimeDisplayMode } from '@/types/schedule';
 import type { CentralEmployee } from '@/types/master';
 import { cn } from '@/lib/utils';
@@ -68,6 +68,7 @@ import { useHolidays } from '@/components/useHolidays';
 import { getAvailabilityBlockingDoctorIdsByDate, getDoctorEffectiveFte, isDoctorAvailable } from './staffingUtils';
 import { sortDoctorsForDisplay } from '@/utils/doctorSorting';
 import { useDoctorSortMode } from '@/hooks/useDoctorSortMode';
+import DoctorSortMenu, { useDoctorOrderDialog } from './DoctorSortMenu';
 import {
     SCHEDULE_TIME_DISPLAY_OPTIONS,
     readScheduleTimeDisplayMode,
@@ -104,7 +105,6 @@ import {
   getExpandedTimeslotRowLabel,
   getRowLabelPresentation,
   NAME_MODE_OPTIONS,
-  DOCTOR_SORT_MODE_OPTIONS,
   buildTimeslotSelectionOption,
   normalizeTimeslotSelection,
   applyTimeslotSelectionToUpdateData,
@@ -547,7 +547,7 @@ export default function ScheduleBoard() {
   );
 
   // Staff list ordering. Migrates from the legacy boolean "alphabetisch" flag.
-  const { doctorSortMode, setDoctorSortMode } = useDoctorSortMode(user, updateMe);
+  const { doctorSortMode, setDoctorSortMode, customOrder, setCustomOrder } = useDoctorSortMode(user, updateMe);
 
     // "Zeitkonten-Information": keine Zeit, genaue Zeit oder Zeitfenster.
     // Migriert vom früheren Boolean (schedule_show_time_account).
@@ -2023,14 +2023,23 @@ export default function ScheduleBoard() {
         const checkDate = viewMode === 'month' ? currentDate : weekDays[0];
         return sortDoctorsForDisplay(
             doctors.filter((doc) => isDoctorAvailable(doc, checkDate, staffingPlanEntries)),
-            doctorSortMode
+            doctorSortMode,
+            customOrder
         );
-        }, [currentDate, doctors, doctorSortMode, staffingPlanEntries, viewMode, weekDays]);
+        }, [currentDate, customOrder, doctors, doctorSortMode, staffingPlanEntries, viewMode, weekDays]);
 
     const sidebarDoctors = useMemo(() => {
         if (selectedQualificationIds.length === 0 && !rowQualFilter) return sidebarDoctorsAll;
         return sidebarDoctorsAll.filter(matchesAllQualificationFilters);
     }, [sidebarDoctorsAll, matchesAllQualificationFilters, selectedQualificationIds, rowQualFilter]);
+
+    const doctorOrder = useDoctorOrderDialog({
+        doctors: sidebarDoctors,
+        customOrder,
+        onCustomOrderChange: setCustomOrder,
+        onModeChange: setDoctorSortMode,
+        testIdPrefix: 'schedule',
+    });
 
     const getDoctorWithEffectiveFte = (doctor: Doctor, referenceDate: Date): Doctor => {
         if (!doctor || !referenceDate) {
@@ -2355,12 +2364,13 @@ export default function ScheduleBoard() {
                     // which would otherwise make the employee reappear.
                     !jokerFulfilledCentralIdsByDate.get(dateStr)?.has(String(doctor.central_employee_id || ''))
                 ),
-                doctorSortMode
+                doctorSortMode,
+                customOrder
             ));
         });
 
         return map;
-    }, [availabilityBlockingDoctorIdsByDate, doctors, matchesAllQualificationFilters, doctorSortMode, weekDays, hiddenJokerDoctorIds, jokerFulfilledCentralIdsByDate]);
+    }, [availabilityBlockingDoctorIdsByDate, customOrder, doctors, matchesAllQualificationFilters, doctorSortMode, weekDays, hiddenJokerDoctorIds, jokerFulfilledCentralIdsByDate]);
 
     // Springer placeholder chips for ward tenants in rotation networks.
     // Produces doctor-like objects that flow through the SAME rendering
@@ -3962,23 +3972,12 @@ export default function ScheduleBoard() {
                            </DropdownMenuSubContent>
                        </DropdownMenuSub>
                        <DropdownMenuSeparator />
-                       <DropdownMenuSub>
-                           <DropdownMenuSubTrigger>
-                               <span>Mitarbeiter sortieren</span>
-                           </DropdownMenuSubTrigger>
-                           <DropdownMenuSubContent>
-                               <DropdownMenuRadioGroup
-                                   value={doctorSortMode}
-                                   onValueChange={(value) => { setDoctorSortMode(value as DoctorSortMode); }}
-                               >
-                                   {DOCTOR_SORT_MODE_OPTIONS.map((option) => (
-                                       <DropdownMenuRadioItem key={option.value} value={option.value}>
-                                           {option.label}
-                                       </DropdownMenuRadioItem>
-                                   ))}
-                               </DropdownMenuRadioGroup>
-                           </DropdownMenuSubContent>
-                       </DropdownMenuSub>
+                       <DoctorSortMenu
+                           mode={doctorSortMode}
+                           onModeChange={setDoctorSortMode}
+                           onEditOrder={doctorOrder.openDialog}
+                           testIdPrefix="schedule"
+                       />
                        <DropdownMenuSub>
                            <DropdownMenuSubTrigger>
                                <span>Zeitkonten-Information</span>
@@ -4885,6 +4884,10 @@ export default function ScheduleBoard() {
           onConfirm={confirmOverride}
           onCancel={cancelOverride}
       />
+
+      {/* Personal staff order ("Individuell") — rendered here, not in the
+          view menu, so closing the menu does not unmount it. */}
+      {doctorOrder.dialog}
 
       {/* Conflict Panel Sheet */}
       <ConflictPanelSheet

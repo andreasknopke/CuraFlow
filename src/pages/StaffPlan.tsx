@@ -46,8 +46,6 @@ import {
   DropdownMenu,
   DropdownMenuContent,
   DropdownMenuLabel,
-  DropdownMenuRadioGroup,
-  DropdownMenuRadioItem,
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu';
@@ -61,7 +59,7 @@ import { useShiftAssignment } from '@/components/schedule/useShiftAssignment';
 import ExportPrintMenu from '@/components/schedule/ExportPrintMenu';
 import { savePlanPdf } from '@/components/schedule/planPdf';
 import { splitServiceOptionsForEmployee } from '@/components/schedule/staffPlanServiceOptions';
-import { DOCTOR_SORT_MODE_OPTIONS } from '@/components/schedule/scheduleBoardHelpers';
+import DoctorSortMenu, { useDoctorOrderDialog } from '@/components/schedule/DoctorSortMenu';
 import { useDoctorSortMode } from '@/hooks/useDoctorSortMode';
 import { useScheduleColors } from '@/hooks/useScheduleColors';
 import {
@@ -71,7 +69,6 @@ import {
 } from '@/hooks/useQualifications';
 import { sortDoctorsForDisplay } from '@/utils/doctorSorting';
 import { downloadExcelFile } from '@/utils/excelDownload';
-import { isDoctorSortMode } from '@/types/schedule';
 import { getScheduleExportSettingsFromSettings } from '@/components/schedule/exportSettings';
 import {
   ABSENCE_ABBREVIATIONS,
@@ -95,6 +92,17 @@ const COLUMN_WIDTH: Record<Granularity, number> = {
   day: 260,
   week: 96,
   month: 44,
+};
+
+/**
+ * The jump-to-now button always resets the anchor to today, which shows today,
+ * the current week or the current month — so its label names that period
+ * instead of always saying "Heute".
+ */
+const TODAY_LABEL: Record<Granularity, string> = {
+  day: 'Heute',
+  week: 'Diese Woche',
+  month: 'Dieser Monat',
 };
 
 /** Workplace fields the view reads beyond the core model. */
@@ -147,7 +155,7 @@ export default function StaffPlanPage() {
 
   const canEdit = !isReadOnly && (user?.role !== 'admin' || can('can_edit_schedule'));
   // Row order is the same user preference the Wochenplan writes.
-  const { doctorSortMode, setDoctorSortMode } = useDoctorSortMode(user, updateMe);
+  const { doctorSortMode, setDoctorSortMode, customOrder, setCustomOrder } = useDoctorSortMode(user, updateMe);
   // Colours configured under "Farben anpassen" — shared with the other views.
   const { workplaceColor, absenceColor } = useScheduleColors();
 
@@ -325,8 +333,16 @@ export default function StaffPlanPage() {
     const relevant = doctors.filter(
       (doctor) => doctor.is_active !== false || doctorIdsWithShifts.has(doctor.id),
     );
-    return sortDoctorsForDisplay(relevant, doctorSortMode);
-  }, [doctorIdsWithShifts, doctorSortMode, doctors]);
+    return sortDoctorsForDisplay(relevant, doctorSortMode, customOrder);
+  }, [customOrder, doctorIdsWithShifts, doctorSortMode, doctors]);
+
+  const doctorOrder = useDoctorOrderDialog({
+    doctors: rows,
+    customOrder,
+    onCustomOrderChange: setCustomOrder,
+    onModeChange: setDoctorSortMode,
+    testIdPrefix: 'staff-plan',
+  });
 
   const qualificationsReady = !doctorQualsLoading && !workplaceQualsLoading && !qualificationsLoading;
 
@@ -574,10 +590,11 @@ export default function StaffPlanPage() {
               size="sm"
               onClick={() => { setAnchor(new Date()); }}
               className="gap-2"
+              title={TODAY_LABEL[granularity]}
               data-testid="staff-plan-today"
             >
               <CalendarDays className="h-4 w-4" />
-              Heute
+              {TODAY_LABEL[granularity]}
             </Button>
 
             <ExportPrintMenu
@@ -619,22 +636,16 @@ export default function StaffPlanPage() {
               <DropdownMenuContent align="end" className="w-56">
                 <DropdownMenuLabel>Ansicht</DropdownMenuLabel>
                 <DropdownMenuSeparator />
-                <DropdownMenuLabel className="text-xs font-normal text-slate-500">
-                  Mitarbeiter sortieren
-                </DropdownMenuLabel>
-                <DropdownMenuRadioGroup
-                  value={doctorSortMode}
-                  onValueChange={(value) => { if (isDoctorSortMode(value)) setDoctorSortMode(value); }}
-                  data-testid="staff-plan-doctor-sort-mode"
-                >
-                  {DOCTOR_SORT_MODE_OPTIONS.map((option) => (
-                    <DropdownMenuRadioItem key={option.value} value={option.value}>
-                      {option.label}
-                    </DropdownMenuRadioItem>
-                  ))}
-                </DropdownMenuRadioGroup>
+                <DoctorSortMenu
+                  mode={doctorSortMode}
+                  onModeChange={setDoctorSortMode}
+                  onEditOrder={doctorOrder.openDialog}
+                  testIdPrefix="staff-plan"
+                />
               </DropdownMenuContent>
             </DropdownMenu>
+
+            {doctorOrder.dialog}
           </div>
         </div>
 

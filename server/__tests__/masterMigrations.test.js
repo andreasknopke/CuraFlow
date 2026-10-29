@@ -90,6 +90,28 @@ describe('runMasterMigrations', () => {
     ]);
   });
 
+  it('adds app_users.schedule_custom_doctor_order as TEXT so the personal order survives restarts', async () => {
+    const dbPool = createMockDbPool();
+
+    await runMasterMigrations(dbPool);
+
+    const calls = dbPool.calls.filter(
+      ({ sql, params }) =>
+        sql.includes('ALTER TABLE `app_users` ADD COLUMN `schedule_custom_doctor_order`') ||
+        (sql.includes('FROM information_schema.COLUMNS') && params[0] === 'app_users' && params[1] === 'schedule_custom_doctor_order')
+    );
+
+    expect(calls).toEqual([
+      expect.objectContaining({
+        sql: expect.stringContaining('FROM information_schema.COLUMNS'),
+        params: ['app_users', 'schedule_custom_doctor_order'],
+      }),
+      expect.objectContaining({
+        sql: expect.stringContaining('ALTER TABLE `app_users` ADD COLUMN `schedule_custom_doctor_order` TEXT DEFAULT NULL'),
+      }),
+    ]);
+  });
+
   it('adds app_users.schedule_time_display_mode as NULL so the legacy flag keeps working', async () => {
     const dbPool = createMockDbPool();
 

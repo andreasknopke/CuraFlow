@@ -42,17 +42,22 @@ export const isScheduleNameMode = (value: unknown): value is ScheduleNameMode =>
  * - `fullName` — alphabetically by the stored `name` string.
  * - `lastName` — alphabetically by the last name derived from the stored
  *                `name` string (see `splitDoctorName`).
+ * - `custom`   — the planner's own order, dragged together per user; it never
+ *                touches `Doctor.order`, so it applies only to that planner
+ *                and can differ from the shared team order.
  */
 export type DoctorSortMode =
   | 'order'
   | 'fullName'
-  | 'lastName';
+  | 'lastName'
+  | 'custom';
 
 /** All valid values — used for validation on the server and in tests. */
 export const DOCTOR_SORT_MODES: readonly DoctorSortMode[] = [
   'order',
   'fullName',
   'lastName',
+  'custom',
 ];
 
 export const isDoctorSortMode = (value: unknown): value is DoctorSortMode =>

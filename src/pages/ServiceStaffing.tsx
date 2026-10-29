@@ -33,7 +33,9 @@ import { getActiveTokenId } from '@/components/dbTokenStorage';
 import { isWishOnDate } from '@/utils/wishRange';
 import { isAutoFreiSource, planAutoFreiPlacement } from '@/utils/autoFrei';
 import { workplaceAllowsMultiple, getWorkplaceCategoriesFromSettings } from '@/utils/workplaceCategoryUtils';
-import { readDoctorSortMode, sortDoctorsForDisplay } from '@/utils/doctorSorting';
+import { sortDoctorsForDisplay } from '@/utils/doctorSorting';
+import { useDoctorSortMode } from '@/hooks/useDoctorSortMode';
+import DoctorSortMenu, { useDoctorOrderDialog } from '@/components/schedule/DoctorSortMenu';
 import { decideTimeslotPrompt } from '@/utils/serviceStaffingTimeslot';
 import { selectTimeslotsForDate } from '@/utils/timeslotDays';
 import { UNASSIGNED_SELECTION, resolveSingleSelectAction } from '@/utils/serviceStaffingSelection';
@@ -65,7 +67,7 @@ import { useScheduleColors } from '@/hooks/useScheduleColors';
 const STATIC_SERVICE_TYPES = [];
 
 export default function ServiceStaffingPage() {
-    const { isReadOnly, user, can } = useAuth();
+    const { isReadOnly, user, can, updateMe } = useAuth();
     const canEditSchedule = can('can_edit_schedule');
     const { getSectionName } = useSectionConfig();
     const { isPublicHoliday } = useHolidays();
@@ -75,7 +77,8 @@ export default function ServiceStaffingPage() {
     const servicesPageTitle = servicesCaption === 'Dienste' ? 'Dienstbesetzung' : servicesCaption;
     // Person chips carry the role colour, exactly like in the Wochenplan.
     const { roleColor } = useScheduleColors();
-    const doctorSortMode = useMemo(() => readDoctorSortMode(user), [user]);
+    // Staff ordering incl. "Individuell", shared with the other views.
+    const { doctorSortMode, setDoctorSortMode, customOrder, setCustomOrder } = useDoctorSortMode(user, updateMe);
     // Anzeige-Einstellungen (wie "Ansicht anpassen" im Wochenplan), lokal
     // gespeichert — sie gelten pro Browser, nicht pro Mandant.
     const [nameMode, setNameMode] = useState<ScheduleNameMode>(() => readServiceStaffingNameMode());
@@ -95,6 +98,20 @@ export default function ServiceStaffingPage() {
         queryKey: ['doctors'],
         queryFn: () => db.Doctor.list(),
         select: (data) => data.sort((a, b) => (a.order || 0) - (b.order || 0)),
+    });
+
+    /** Display order for the arrangement dialog's starting point. */
+    const sortedDoctors = useMemo(
+        () => sortDoctorsForDisplay(doctors, doctorSortMode, customOrder),
+        [customOrder, doctorSortMode, doctors],
+    );
+
+    const doctorOrder = useDoctorOrderDialog({
+        doctors: sortedDoctors,
+        customOrder,
+        onCustomOrderChange: setCustomOrder,
+        onModeChange: setDoctorSortMode,
+        testIdPrefix: 'service-staffing',
     });
 
     const fetchRange = useMemo(() => {
@@ -991,6 +1008,12 @@ export default function ServiceStaffingPage() {
                             </DropdownMenuTrigger>
                             <DropdownMenuContent align="end" className="w-64">
                                 <DropdownMenuLabel>Ansicht</DropdownMenuLabel>
+                                <DoctorSortMenu
+                                    mode={doctorSortMode}
+                                    onModeChange={setDoctorSortMode}
+                                    onEditOrder={doctorOrder.openDialog}
+                                    testIdPrefix="service-staffing"
+                                />
                                 <DropdownMenuSub>
                                     <DropdownMenuSubTrigger>
                                         <span>Arbeitszeiten anzeigen</span>
@@ -1202,7 +1225,7 @@ export default function ServiceStaffingPage() {
 
                                         // Sort: preferred ("Sollte") doctors first, discouraged ("Sollte nicht") doctors last
                                         availableDoctors = doctorSortMode !== 'order'
-                                            ? sortDoctorsForDisplay(availableDoctors, doctorSortMode)
+                                            ? sortDoctorsForDisplay(availableDoctors, doctorSortMode, customOrder)
                                             : availableDoctors.sort((a, b) => {
                                                 const aQuals = getDoctorQualIds(a.id);
                                                 const bQuals = getDoctorQualIds(b.id);
@@ -1447,6 +1470,10 @@ export default function ServiceStaffingPage() {
                 allowCustomEditing={false}
                 onApply={handleTimeslotDialogApply}
             />
+
+            {/* Personal staff order ("Individuell") — page level, so the dialog
+                survives the view menu closing. */}
+            {doctorOrder.dialog}
 
             {/* Cross-tenant (group/pool) shift editor */}
             <PoolShiftEditDialog
