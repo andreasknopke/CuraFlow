@@ -209,7 +209,7 @@ export function useDoctorOrderDialog({
 
   const dialog = (
     <Dialog open={open} onOpenChange={setOpen}>
-      <DialogContent className="max-w-md">
+      <DialogContent className="max-w-2xl overflow-x-hidden">
         <DialogHeader>
           <DialogTitle>Reihenfolge der Mitarbeiter</DialogTitle>
           <DialogDescription>
@@ -225,7 +225,7 @@ export function useDoctorOrderDialog({
               <div
                 {...provided.droppableProps}
                 ref={provided.innerRef}
-                className="max-h-[50vh] space-y-1 overflow-y-auto pr-1"
+                className="max-h-[50vh] w-full min-w-0 space-y-1 overflow-y-scroll overflow-x-hidden pr-1"
                 data-testid={`${testIdPrefix}-doctor-order-list`}
               >
                 {draft.map((doctor, index) => (
@@ -260,18 +260,23 @@ export function useDoctorOrderDialog({
           <p className="py-4 text-center text-sm text-slate-500">Keine Mitarbeiter vorhanden.</p>
         )}
 
-        <DialogFooter className="gap-2 sm:justify-between">
+        {/* `min-w-0`: the dialog is a grid, and a grid item defaults to
+            `min-width: auto`, so a long button label would widen the whole
+            column and push everything (including the list's scrollbar)
+            sideways. Wrapping keeps the footer inside at any width. */}
+        <DialogFooter className="w-full min-w-0 flex-wrap gap-2 sm:justify-between">
           {customOrder.length > 0 ? (
             <Button
               type="button"
               variant="ghost"
               onClick={reset}
+              title="Auf Teamsortierung zurücksetzen"
               data-testid={`${testIdPrefix}-doctor-order-reset`}
             >
-              Auf Teamsortierung zurücksetzen
+              Zurücksetzen
             </Button>
           ) : <span />}
-          <div className="flex gap-2">
+          <div className="flex min-w-0 flex-wrap gap-2">
             <Button type="button" variant="outline" onClick={() => setOpen(false)}>
               Abbrechen
             </Button>
