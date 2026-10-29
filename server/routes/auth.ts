@@ -277,7 +277,7 @@ function sanitizeUser(user: Record<string, unknown> | null): Record<string, unkn
   const { password_hash, totp_secret, ...safe } = user;
   
   // Parse JSON fields
-  const jsonFields = ['allowed_tenants', 'allowed_groups', 'group_admin_groups', 'collapsed_sections', 'schedule_hidden_rows', 'wish_hidden_doctors', 'permissions', 'push_preferences'];
+  const jsonFields = ['allowed_tenants', 'allowed_groups', 'group_admin_groups', 'collapsed_sections', 'schedule_hidden_rows', 'wish_hidden_doctors', 'permissions', 'push_preferences', 'schedule_custom_doctor_order'];
   for (const field of jsonFields) {
     if (safe[field] && typeof safe[field] === 'string') {
       try {
@@ -307,6 +307,25 @@ function sanitizeUser(user: Record<string, unknown> | null): Record<string, unkn
 
 function generateTemporaryPassword(): string {
   return generateCompliantPassword(16);
+}
+
+/** Sort modes accepted for `schedule_doctor_sort_mode`. Mirrors `DoctorSortMode`. */
+const VALID_DOCTOR_SORT_MODES = ['order', 'fullName', 'lastName', 'custom'];
+
+/** Upper bound for the personal doctor order, well above any real team size. */
+const MAX_CUSTOM_ORDER_ENTRIES = 500;
+
+/**
+ * Validates the personal staff order (`schedule_custom_doctor_order`).
+ *
+ * It is a plain array of `Doctor.id` values, stored as JSON. Anything that is
+ * not an id string would end up in the sort comparator, so it is rejected
+ * here rather than silently ignored on read.
+ */
+function isValidCustomDoctorOrder(value: unknown): boolean {
+  if (!Array.isArray(value)) return false;
+  if (value.length > MAX_CUSTOM_ORDER_ENTRIES) return false;
+  return value.every((id) => typeof id === 'string' && id.length > 0 && id.length <= 64);
 }
 
 // Load the requesting admin's ("granter's") authoritative permissions from the
@@ -953,7 +972,7 @@ router.patch('/me', authMiddleware, async (req: Request, res: Response, next: Ne
       'grid_font_size', 'wish_show_occupied', 'wish_show_absences', 'wish_hidden_doctors', 'wish_default_position',
       'schedule_initials_only', 'schedule_sort_doctors_alphabetically',
       'schedule_name_mode_week', 'schedule_name_mode_day',
-      'schedule_doctor_sort_mode', 'schedule_time_display_mode',
+      'schedule_doctor_sort_mode', 'schedule_custom_doctor_order', 'schedule_time_display_mode',
       'wish_hours_display', 'push_preferences',
       'auto_logout_minutes', 'auto_logout_disabled_until'
     ];
@@ -969,9 +988,16 @@ router.patch('/me', authMiddleware, async (req: Request, res: Response, next: Ne
     }
 
     // Validate sort-mode values before persisting
-    const validSortModes = ['order', 'fullName', 'lastName'];
+    const validSortModes = VALID_DOCTOR_SORT_MODES;
     if (data.schedule_doctor_sort_mode !== undefined && !validSortModes.includes(data.schedule_doctor_sort_mode as string)) {
       res.status(400).json({ error: 'Ungültiger Wert für schedule_doctor_sort_mode' });
+      return;
+    }
+
+    // Validate the personal staff order (sort mode "custom").
+    const customDoctorOrder = (data as Record<string, unknown>).schedule_custom_doctor_order;
+    if (customDoctorOrder !== undefined && customDoctorOrder !== null && !isValidCustomDoctorOrder(customDoctorOrder)) {
+      res.status(400).json({ error: 'Ungültiger Wert für schedule_custom_doctor_order' });
       return;
     }
 
@@ -1384,7 +1410,7 @@ router.patch('/users/:userId', authMiddleware, requirePermission('can_manage_use
       'grid_font_size', 'wish_show_occupied', 'wish_show_absences', 'wish_hidden_doctors', 'wish_default_position',
       'schedule_initials_only', 'schedule_sort_doctors_alphabetically',
       'schedule_name_mode_week', 'schedule_name_mode_day',
-      'schedule_doctor_sort_mode', 'schedule_time_display_mode',
+      'schedule_doctor_sort_mode', 'schedule_custom_doctor_order', 'schedule_time_display_mode',
       'permissions',
     ];
 
@@ -1399,9 +1425,16 @@ router.patch('/users/:userId', authMiddleware, requirePermission('can_manage_use
     }
 
     // Validate sort-mode values before persisting
-    const validSortModes = ['order', 'fullName', 'lastName'];
+    const validSortModes = VALID_DOCTOR_SORT_MODES;
     if (data.schedule_doctor_sort_mode !== undefined && !validSortModes.includes(data.schedule_doctor_sort_mode as string)) {
       res.status(400).json({ error: 'Ungültiger Wert für schedule_doctor_sort_mode' });
+      return;
+    }
+
+    // Validate the personal staff order (sort mode "custom").
+    const customDoctorOrder = (data as Record<string, unknown>).schedule_custom_doctor_order;
+    if (customDoctorOrder !== undefined && customDoctorOrder !== null && !isValidCustomDoctorOrder(customDoctorOrder)) {
+      res.status(400).json({ error: 'Ungültiger Wert für schedule_custom_doctor_order' });
       return;
     }
 

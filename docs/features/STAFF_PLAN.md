@@ -21,12 +21,21 @@ Route: `/staffplan`, Sidebar-Eintrag „Mitarbeiterplan“ direkt unter „Woche
   | Teamsortierung | `Doctor.order` des Teams |
   | Name (A-Z) | gespeicherter Name |
   | Nachname (A-Z) | abgeleiteter Nachname (siehe `splitDoctorName`) |
+  | Individuell | eigene Reihenfolge, per Drag & Drop festgelegt |
 
   Umgestellt wird über das Symbol „Ansicht anpassen“ (Auge) rechts in der
   Kopfzeile. Der Wert wird über `useDoctorSortMode` auf dem Profil
   (`app_users.schedule_doctor_sort_mode`) gespeichert und lokal gespiegelt;
-  Wochen- und Mitarbeiterplan teilen sich also eine Einstellung. Das Menü
-  nimmt weitere Ansichtsoptionen auf.
+  Wochenplan, Dienstbesetzung, Team und Mitarbeiterplan teilen sich also eine
+  Einstellung. Das Menü nimmt weitere Ansichtsoptionen auf.
+
+  Bei **Individuell** öffnet die Auswahl direkt den Dialog „Reihenfolge der
+  Mitarbeiter“ (`useDoctorOrderDialog`). Die gezogene Reihenfolge liegt als
+  Liste von Mitarbeiter-IDs unter `schedule_custom_doctor_order` am Benutzer —
+  sie überschreibt bewusst **nicht** `Doctor.order`, damit ein Planer die
+  gemeinsame Teamreihenfolge nicht verändert. Nicht in der Liste enthaltene
+  Mitarbeiter (neu angelegt) bleiben sichtbar und rutschen hinter die
+  einsortierten.
 
   Deaktivierte Mitarbeiter bleiben sichtbar, solange sie im angezeigten
   Zeitraum noch Einträge haben — sonst würden Planzeilen stillschweigend
@@ -36,6 +45,12 @@ Route: `/staffplan`, Sidebar-Eintrag „Mitarbeiterplan“ direkt unter „Woche
   - Tag: eine Spalte (der gewählte Tag)
   - Woche: Montag–Sonntag
   - Monat: der ganze Monat (28–31 Spalten)
+
+  Der Sprung-Button neben der Navigation setzt den Anker auf heute und zeigt
+  damit je nach Ansicht einen Tag, eine Woche oder einen Monat. Er ist
+  deshalb passend beschriftet: **Heute**, **Diese Woche**, **Dieser Monat** —
+  in Woche und Monat ist der Schnellsprung zurück am wertvollsten, wenn man
+  weit weg navigiert hat.
 - Wochenenden sind orange, Feiertage blau hinterlegt; der heutige Tag ist
   hervorgehoben.
 

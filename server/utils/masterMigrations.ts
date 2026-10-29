@@ -184,6 +184,14 @@ export async function runMasterMigrations(dbPool: Pool): Promise<Array<{migratio
     return changed || SKIPPED;
   }, { duplicateCodes: ['ER_DUP_FIELDNAME'], duplicateReason: 'Spalte bereits vorhanden', skippedReason: 'Spalte bereits vorhanden' });
 
+  // The planner's own staff order (sort mode "Individuell"), stored as a JSON
+  // array of Doctor ids. Per user, because the arrangement is personal and must
+  // not overwrite the team order in `Doctor.order`.
+  await run('add_schedule_custom_doctor_order', async () => {
+    const changed = await addColumnIfMissing('app_users', 'schedule_custom_doctor_order', 'TEXT DEFAULT NULL');
+    return changed || SKIPPED;
+  }, { duplicateCodes: ['ER_DUP_FIELDNAME'], duplicateReason: 'Spalte bereits vorhanden', skippedReason: 'Spalte bereits vorhanden' });
+
   await run('add_wish_default_position', async () => {
     const changed = await addColumnIfMissing('app_users', 'wish_default_position', 'VARCHAR(255) DEFAULT NULL');
     return changed || SKIPPED;
