@@ -2,7 +2,7 @@
 
 - **Status:** Accepted
 - **Date:** 2026-09-09
-- **Context:** `CONTEXT.md` → Auto-Frei; `src/utils/autoFrei.ts`; `server/utils/sharedShiftTenantRules.ts`
+- **Context:** `GLOSSARY.md` → Auto-Frei; `src/utils/autoFrei.ts`; `server/utils/sharedShiftTenantRules.ts`
 
 ## Decision
 

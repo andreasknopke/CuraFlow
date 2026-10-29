@@ -1,4 +1,4 @@
-# CuraFlow — Domain Glossary (CONTEXT.md)
+# CuraFlow — Domain Glossary
 
 Developer and AI-assistant glossary. These terms name the domain concepts and the seams of the codebase; use them in code, comments, and discussion. Started 2026-09-01 during the architecture review that deepened shift validation.
 
