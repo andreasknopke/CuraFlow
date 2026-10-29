@@ -1,11 +1,21 @@
 // @vitest-environment happy-dom
 import { describe, expect, it, vi } from 'vitest';
-import { renderHook } from '@testing-library/react';
+import { render, renderHook, screen } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
+import { MemoryRouter } from 'react-router-dom';
 
 import {
   DOCTOR_SORT_OPTIONS,
+  DoctorSortSection,
+  DoctorSortSubmenu,
   useDoctorOrderDialog,
 } from '@/components/schedule/DoctorSortMenu';
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuLabel,
+  DropdownMenuTrigger,
+} from '@/components/ui/dropdown-menu';
 import { DOCTOR_SORT_MODES } from '@/types/schedule';
 
 const doctors = [
@@ -55,5 +65,93 @@ describe('useDoctorOrderDialog', () => {
 
     expect(onCustomOrderChange).not.toHaveBeenCalled();
     expect(onModeChange).not.toHaveBeenCalled();
+  });
+});
+
+describe('DoctorSortSubmenu', () => {
+  const renderSubmenu = (hasCustomOrder: boolean) => {
+    const onModeChange = vi.fn();
+    const onEditOrder = vi.fn();
+    render(
+      <MemoryRouter>
+        <DropdownMenu defaultOpen>
+          <DropdownMenuTrigger asChild>
+            <button type="button">Ansicht anpassen</button>
+          </DropdownMenuTrigger>
+          <DropdownMenuContent>
+            <DropdownMenuLabel>Ansicht</DropdownMenuLabel>
+            <DoctorSortSubmenu
+              mode="order"
+              onModeChange={onModeChange}
+              hasCustomOrder={hasCustomOrder}
+              onEditOrder={onEditOrder}
+              testIdPrefix="test"
+            />
+          </DropdownMenuContent>
+        </DropdownMenu>
+      </MemoryRouter>,
+    );
+    return { onModeChange, onEditOrder };
+  };
+
+  it('hides the options behind an arrow-out trigger, like the other view options', () => {
+    renderSubmenu(false);
+
+    const trigger = screen.getByText('Mitarbeiter sortieren');
+    // A submenu trigger opens a nested menu; the options are not inline.
+    expect(trigger.closest('[aria-haspopup="menu"]')).not.toBeNull();
+    expect(screen.queryByTestId('test-doctor-sort-mode')).toBeNull();
+  });
+});
+
+describe('DoctorSortSection', () => {
+  const renderSection = (hasCustomOrder: boolean) => {
+    const onModeChange = vi.fn();
+    const onEditOrder = vi.fn();
+    render(
+      <MemoryRouter>
+        <DropdownMenu defaultOpen>
+          <DropdownMenuTrigger asChild>
+            <button type="button">Ansicht anpassen</button>
+          </DropdownMenuTrigger>
+          <DropdownMenuContent>
+            <DoctorSortSection
+              mode="order"
+              onModeChange={onModeChange}
+              hasCustomOrder={hasCustomOrder}
+              onEditOrder={onEditOrder}
+              testIdPrefix="test"
+            />
+          </DropdownMenuContent>
+        </DropdownMenu>
+      </MemoryRouter>,
+    );
+    return { onModeChange, onEditOrder };
+  };
+
+  it('shows the options inline, without an extra click', () => {
+    renderSection(false);
+
+    expect(screen.getByTestId('test-doctor-sort-mode')).toBeTruthy();
+  });
+
+  it('asks for an arrangement when choosing the mode for the first time', async () => {
+    const user = userEvent.setup();
+    const { onModeChange, onEditOrder } = renderSection(false);
+
+    await user.click(screen.getByRole('menuitemradio', { name: /Individuell/ }));
+
+    expect(onModeChange).toHaveBeenCalledWith('custom');
+    expect(onEditOrder).toHaveBeenCalledOnce();
+  });
+
+  it('switches silently when an order already exists', async () => {
+    const user = userEvent.setup();
+    const { onModeChange, onEditOrder } = renderSection(true);
+
+    await user.click(screen.getByRole('menuitemradio', { name: /Individuell/ }));
+
+    expect(onModeChange).toHaveBeenCalledWith('custom');
+    expect(onEditOrder).not.toHaveBeenCalled();
   });
 });

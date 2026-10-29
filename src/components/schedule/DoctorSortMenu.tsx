@@ -5,6 +5,12 @@
  * every view kept its own copy of the radio group. This module is the single
  * definition: the items for the view menu plus the drag & drop dialog.
  *
+ * Two shapes are offered, because the surrounding menus differ: the Wochenplan
+ * groups its options into submenus (`Namensdarstellung`, `Zeitkonten-
+ * Information`), so `DoctorSortSubmenu` matches that arrow-out pattern; the
+ * other views have a single flat menu where the same items are the content, so
+ * `DoctorSortSection` renders inline instead of hiding them one click deeper.
+ *
  * The arrangement dialog deliberately lives in `useDoctorOrderDialog`, rendered
  * by the *page*, not inside the menu: Radix unmounts `DropdownMenuContent` when
  * it closes, which would take the dialog with it. The menu therefore only asks
@@ -36,6 +42,9 @@ import {
   DropdownMenuLabel,
   DropdownMenuRadioGroup,
   DropdownMenuRadioItem,
+  DropdownMenuSub,
+  DropdownMenuSubContent,
+  DropdownMenuSubTrigger,
 } from '@/components/ui/dropdown-menu';
 import type { Doctor, DoctorSortMode } from '@/types';
 import { DOCTOR_SORT_MODE_OPTIONS } from '@/components/schedule/scheduleBoardHelpers';
@@ -51,37 +60,36 @@ export const DOCTOR_SORT_OPTIONS: ReadonlyArray<{ value: DoctorSortMode; label: 
 export interface DoctorSortMenuProps {
   mode: DoctorSortMode;
   onModeChange: (mode: DoctorSortMode) => void;
+  /**
+   * Whether the planner already arranged an order. Selecting "Individuell"
+   * again must not re-open the dialog — only the explicit entry does that.
+   */
+  hasCustomOrder: boolean;
   /** Opens the arrangement dialog — owned by the page, not by the menu. */
   onEditOrder: () => void;
   /** Prefix for data-testids, e.g. `schedule` or `staff-plan`. */
   testIdPrefix: string;
 }
 
-/**
- * Menu items for the staff ordering.
- *
- * Picking "Individuell" selects the mode *and* asks for the arrangement dialog:
- * choosing that mode without a way to arrange anything would leave the list
- * unchanged and look broken.
- */
-export default function DoctorSortMenu({
+/** The radio group and the "arrange" entry, shared by both menu shapes. */
+function DoctorSortControls({
   mode,
   onModeChange,
+  hasCustomOrder,
   onEditOrder,
   testIdPrefix,
 }: DoctorSortMenuProps) {
   return (
     <>
-      <DropdownMenuLabel className="text-xs font-normal text-slate-500">
-        Mitarbeiter sortieren
-      </DropdownMenuLabel>
       <DropdownMenuRadioGroup
         value={mode}
         onValueChange={(value) => {
           const next = DOCTOR_SORT_OPTIONS.find((option) => option.value === value);
           if (!next) return;
           onModeChange(next.value);
-          if (next.value === 'custom') onEditOrder();
+          // Only ask for an arrangement when there is none yet. Picking the
+          // mode again to switch back to it must not nag with a dialog.
+          if (next.value === 'custom' && !hasCustomOrder) onEditOrder();
         }}
         data-testid={`${testIdPrefix}-doctor-sort-mode`}
       >
@@ -106,6 +114,40 @@ export default function DoctorSortMenu({
         </DropdownMenuItem>
       )}
     </>
+  );
+}
+
+/**
+ * Inline variant: a labelled section inside an otherwise flat menu.
+ *
+ * Used where the ordering is the menu's content (Mitarbeiterplan) or one of few
+ * sections (Dienstbesetzung, Team) — nesting it would only add a click.
+ */
+export function DoctorSortSection(props: DoctorSortMenuProps) {
+  return (
+    <>
+      <DropdownMenuLabel className="text-xs font-normal text-slate-500">
+        Mitarbeiter sortieren
+      </DropdownMenuLabel>
+      <DoctorSortControls {...props} />
+    </>
+  );
+}
+
+/**
+ * Submenu variant with the arrow-out trigger, matching the Wochenplan's other
+ * options (`Namensdarstellung`, `Zeitkonten-Information`).
+ */
+export function DoctorSortSubmenu(props: DoctorSortMenuProps) {
+  return (
+    <DropdownMenuSub>
+      <DropdownMenuSubTrigger>
+        <span>Mitarbeiter sortieren</span>
+      </DropdownMenuSubTrigger>
+      <DropdownMenuSubContent className="w-64">
+        <DoctorSortControls {...props} />
+      </DropdownMenuSubContent>
+    </DropdownMenuSub>
   );
 }
 

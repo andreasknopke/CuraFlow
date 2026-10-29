@@ -35,7 +35,7 @@ import { isAutoFreiSource, planAutoFreiPlacement } from '@/utils/autoFrei';
 import { workplaceAllowsMultiple, getWorkplaceCategoriesFromSettings } from '@/utils/workplaceCategoryUtils';
 import { sortDoctorsForDisplay } from '@/utils/doctorSorting';
 import { useDoctorSortMode } from '@/hooks/useDoctorSortMode';
-import DoctorSortMenu, { useDoctorOrderDialog } from '@/components/schedule/DoctorSortMenu';
+import { DoctorSortSection, useDoctorOrderDialog } from '@/components/schedule/DoctorSortMenu';
 import { decideTimeslotPrompt } from '@/utils/serviceStaffingTimeslot';
 import { selectTimeslotsForDate } from '@/utils/timeslotDays';
 import { UNASSIGNED_SELECTION, resolveSingleSelectAction } from '@/utils/serviceStaffingSelection';
@@ -1008,9 +1008,10 @@ export default function ServiceStaffingPage() {
                             </DropdownMenuTrigger>
                             <DropdownMenuContent align="end" className="w-64">
                                 <DropdownMenuLabel>Ansicht</DropdownMenuLabel>
-                                <DoctorSortMenu
+                                <DoctorSortSection
                                     mode={doctorSortMode}
                                     onModeChange={setDoctorSortMode}
+                                    hasCustomOrder={customOrder.length > 0}
                                     onEditOrder={doctorOrder.openDialog}
                                     testIdPrefix="service-staffing"
                                 />
