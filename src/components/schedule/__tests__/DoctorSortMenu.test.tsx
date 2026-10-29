@@ -1,6 +1,6 @@
 // @vitest-environment happy-dom
-import { describe, expect, it, vi } from 'vitest';
-import { render, renderHook, screen } from '@testing-library/react';
+import { afterEach, describe, expect, it, vi } from 'vitest';
+import { cleanup, render, renderHook, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { MemoryRouter } from 'react-router-dom';
 
@@ -17,6 +17,10 @@ import {
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu';
 import { DOCTOR_SORT_MODES } from '@/types/schedule';
+
+// The unit project runs without globals, so Testing Library cannot clean up on
+// its own; without this, portals from an earlier test stay in the document.
+afterEach(cleanup);
 
 const doctors = [
   { id: 'd1', name: 'Anna Meyer', initials: 'AM', order: 1 },
@@ -153,5 +157,78 @@ describe('DoctorSortSection', () => {
 
     expect(onModeChange).toHaveBeenCalledWith('custom');
     expect(onEditOrder).not.toHaveBeenCalled();
+  });
+});
+
+describe('useDoctorOrderDialog — dialog layout', () => {
+  const dialogDoctors = [
+    { id: 'd1', name: 'Anna Meyer', initials: 'AM', order: 1 },
+    { id: 'd2', name: 'Bruno Kern', initials: 'BK', order: 2 },
+  ] as never[];
+
+  /** Renders the hook's dialog opened, so its markup can be inspected. */
+  const renderOpenDialog = (customOrder: string[] = []) => {
+    const Harness = () => {
+      const { openDialog, dialog } = useDoctorOrderDialog({
+        doctors: dialogDoctors,
+        customOrder,
+        onCustomOrderChange: vi.fn(),
+        onModeChange: vi.fn(),
+        testIdPrefix: 'test',
+      });
+      return (
+        <>
+          <button type="button" onClick={openDialog}>open</button>
+          {dialog}
+        </>
+      );
+    };
+
+    render(
+      <MemoryRouter>
+        <Harness />
+      </MemoryRouter>,
+    );
+  };
+
+  it('reserves the vertical scrollbar so it never sits off-screen', async () => {
+    const user = userEvent.setup();
+    renderOpenDialog();
+    await user.click(screen.getByRole('button', { name: 'open' }));
+
+    const list = screen.getByTestId('test-doctor-order-list');
+
+    // A self-hiding bar (`overflow-y-auto`) proved to be the symptom: with a
+    // wider footer the dialog scrolled sideways and the bar left the viewport.
+    expect(list.className).toContain('overflow-y-scroll');
+    // Never let the rows widen the list — that is what caused the sideways
+    // scroll in the first place.
+    expect(list.className).toContain('overflow-x-hidden');
+    expect(list.className).toContain('min-w-0');
+  });
+
+  it('widens the dialog past the default `max-w-lg` of the base component', async () => {
+    const user = userEvent.setup();
+    renderOpenDialog();
+    await user.click(screen.getByRole('button', { name: 'open' }));
+
+    const dialog = screen.getByRole('dialog');
+    // `max-w-lg` is what DialogContent already uses, so a wider surface needs
+    // to say so explicitly; and no content may widen it sideways.
+    expect(dialog.className).toContain('max-w-2xl');
+    expect(dialog.className).toContain('overflow-x-hidden');
+  });
+
+  it('keeps the footer able to wrap instead of forcing the dialog wider', async () => {
+    const user = userEvent.setup();
+    renderOpenDialog(['d2', 'd1']);
+    await user.click(screen.getByRole('button', { name: 'open' }));
+
+    // Buttons are `whitespace-nowrap`; the long reset label used to exceed the
+    // dialog width and push the whole content sideways.
+    const reset = screen.getByTestId('test-doctor-order-reset');
+    expect(reset.textContent).toBe('Zurücksetzen');
+    expect(reset.getAttribute('title')).toBe('Auf Teamsortierung zurücksetzen');
+    expect(reset.parentElement?.className).toContain('flex-wrap');
   });
 });
