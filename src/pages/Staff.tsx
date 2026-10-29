@@ -38,7 +38,7 @@ import QualificationManagement from '@/components/settings/QualificationManageme
 import { DoctorQualificationBadges } from '@/components/staff/DoctorQualificationEditor';
 import { useQualifications, useAllDoctorQualifications } from '@/hooks/useQualifications';
 import { useDoctorSortMode } from '@/hooks/useDoctorSortMode';
-import DoctorSortMenu, { useDoctorOrderDialog } from '@/components/schedule/DoctorSortMenu';
+import { DoctorSortSection, useDoctorOrderDialog } from '@/components/schedule/DoctorSortMenu';
 import { sortDoctorsForDisplay } from '@/utils/doctorSorting';
 import QualificationOverview from '@/components/staff/QualificationOverview';
 import { toast } from 'sonner';
@@ -317,9 +317,10 @@ export default function StaffPage() {
             <DropdownMenuContent align="end" className="w-64">
               <DropdownMenuLabel>Ansicht</DropdownMenuLabel>
               <DropdownMenuSeparator />
-              <DoctorSortMenu
+              <DoctorSortSection
                 mode={doctorSortMode}
                 onModeChange={setDoctorSortMode}
+                hasCustomOrder={customOrder.length > 0}
                 onEditOrder={doctorOrder.openDialog}
                 testIdPrefix="staff"
               />

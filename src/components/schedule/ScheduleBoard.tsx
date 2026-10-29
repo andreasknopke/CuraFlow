@@ -68,7 +68,7 @@ import { useHolidays } from '@/components/useHolidays';
 import { getAvailabilityBlockingDoctorIdsByDate, getDoctorEffectiveFte, isDoctorAvailable } from './staffingUtils';
 import { sortDoctorsForDisplay } from '@/utils/doctorSorting';
 import { useDoctorSortMode } from '@/hooks/useDoctorSortMode';
-import DoctorSortMenu, { useDoctorOrderDialog } from './DoctorSortMenu';
+import { DoctorSortSubmenu, useDoctorOrderDialog } from './DoctorSortMenu';
 import {
     SCHEDULE_TIME_DISPLAY_OPTIONS,
     readScheduleTimeDisplayMode,
@@ -3972,9 +3972,10 @@ export default function ScheduleBoard() {
                            </DropdownMenuSubContent>
                        </DropdownMenuSub>
                        <DropdownMenuSeparator />
-                       <DoctorSortMenu
+                       <DoctorSortSubmenu
                            mode={doctorSortMode}
                            onModeChange={setDoctorSortMode}
+                           hasCustomOrder={customOrder.length > 0}
                            onEditOrder={doctorOrder.openDialog}
                            testIdPrefix="schedule"
                        />

@@ -485,6 +485,27 @@ describe('StaffPlanPage', () => {
     expect(await screen.findByTestId('staff-plan-doctor-order-edit')).toBeInTheDocument();
   });
 
+  it('does not re-open the dialog when the planner already has an order', async () => {
+    profileExtras = {
+      schedule_doctor_sort_mode: 'order',
+      schedule_custom_doctor_order: ['d2', 'd1'],
+    };
+
+    const user = userEvent.setup();
+    await renderPage();
+    await screen.findByText('Anna Meyer');
+
+    await user.click(screen.getByTestId('staff-plan-view-settings'));
+    await user.click(await screen.findByRole('menuitemradio', { name: /Individuell/ }));
+
+    // Switching back to the mode must not nag: only the explicit entry opens it.
+    expect(screen.queryByText('Reihenfolge der Mitarbeiter')).not.toBeInTheDocument();
+
+    await user.click(screen.getByTestId('staff-plan-view-settings'));
+    await user.click(await screen.findByTestId('staff-plan-doctor-order-edit'));
+    expect(await screen.findByText('Reihenfolge der Mitarbeiter')).toBeInTheDocument();
+  });
+
   it('offers the export menu with Excel, PDF and print', async () => {
     const user = userEvent.setup();
     await renderPage();

@@ -27,15 +27,24 @@ Route: `/staffplan`, Sidebar-Eintrag „Mitarbeiterplan“ direkt unter „Woche
   Kopfzeile. Der Wert wird über `useDoctorSortMode` auf dem Profil
   (`app_users.schedule_doctor_sort_mode`) gespeichert und lokal gespiegelt;
   Wochenplan, Dienstbesetzung, Team und Mitarbeiterplan teilen sich also eine
-  Einstellung. Das Menü nimmt weitere Ansichtsoptionen auf.
+  Einstellung.
 
-  Bei **Individuell** öffnet die Auswahl direkt den Dialog „Reihenfolge der
-  Mitarbeiter“ (`useDoctorOrderDialog`). Die gezogene Reihenfolge liegt als
-  Liste von Mitarbeiter-IDs unter `schedule_custom_doctor_order` am Benutzer —
-  sie überschreibt bewusst **nicht** `Doctor.order`, damit ein Planer die
-  gemeinsame Teamreihenfolge nicht verändert. Nicht in der Liste enthaltene
-  Mitarbeiter (neu angelegt) bleiben sichtbar und rutschen hinter die
-  einsortierten.
+  Das Menü erscheint in zwei Formen (`DoctorSortSubmenu` / `DoctorSortSection`),
+  passend zur jeweiligen Kopfzeile: im Wochenplan als Untermenü mit Pfeil, weil
+  dort alle Optionen („Namensdarstellung“, „Zeitkonten-Information“) so
+  aussehen; in den übrigen Ansichten direkt im Menü, weil es dort die einzige
+  bzw. eine von wenigen Sektionen ist.
+
+  Bei **Individuell** öffnet die Auswahl den Dialog „Reihenfolge der
+  Mitarbeiter“ (`useDoctorOrderDialog`) — aber nur, wenn noch keine eigene
+  Reihenfolge existiert. Wer die Reihenfolge nur kurz verlässt und den Modus
+  zurückwählt, bekommt keinen Dialog; dafür gibt es den eigenen Eintrag
+  „Reihenfolge festlegen…“, der immer verfügbar ist. Die gezogene Reihenfolge
+  liegt als Liste von Mitarbeiter-IDs unter `schedule_custom_doctor_order` am
+  Benutzer — sie überschreibt bewusst **nicht** `Doctor.order`, damit ein
+  Planer die gemeinsame Teamreihenfolge nicht verändert. Nicht in der Liste
+  enthaltene Mitarbeiter (neu angelegt) bleiben sichtbar und rutschen hinter
+  die einsortierten.
 
   Deaktivierte Mitarbeiter bleiben sichtbar, solange sie im angezeigten
   Zeitraum noch Einträge haben — sonst würden Planzeilen stillschweigend

@@ -59,7 +59,7 @@ import { useShiftAssignment } from '@/components/schedule/useShiftAssignment';
 import ExportPrintMenu from '@/components/schedule/ExportPrintMenu';
 import { savePlanPdf } from '@/components/schedule/planPdf';
 import { splitServiceOptionsForEmployee } from '@/components/schedule/staffPlanServiceOptions';
-import DoctorSortMenu, { useDoctorOrderDialog } from '@/components/schedule/DoctorSortMenu';
+import { DoctorSortSection, useDoctorOrderDialog } from '@/components/schedule/DoctorSortMenu';
 import { useDoctorSortMode } from '@/hooks/useDoctorSortMode';
 import { useScheduleColors } from '@/hooks/useScheduleColors';
 import {
@@ -636,9 +636,10 @@ export default function StaffPlanPage() {
               <DropdownMenuContent align="end" className="w-56">
                 <DropdownMenuLabel>Ansicht</DropdownMenuLabel>
                 <DropdownMenuSeparator />
-                <DoctorSortMenu
+                <DoctorSortSection
                   mode={doctorSortMode}
                   onModeChange={setDoctorSortMode}
+                  hasCustomOrder={customOrder.length > 0}
                   onEditOrder={doctorOrder.openDialog}
                   testIdPrefix="staff-plan"
                 />
