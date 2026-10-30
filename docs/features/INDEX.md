@@ -1,6 +1,6 @@
 # Feature Shortlist Index — CuraFlow
 
-Agreed via feature-opportunities rounds on 2026-10-30. Source report: `/tmp/feature-opportunities-20261030-111425.html` (temp dir, intentionally outside repo). All eight proposals selected; sequencing locked in final round.
+Agreed via feature-opportunities rounds on 2026-10-30. Source report: [FEATURE-OPPORTUNITIES-REPORT.html](./FEATURE-OPPORTUNITIES-REPORT.html) (self-contained, opens directly in a browser). All eight proposals selected; sequencing locked in final round.
 
 ## Wave order (agreed)
 
