@@ -53,7 +53,13 @@ Developer and AI-assistant glossary. These terms name the domain concepts and th
 
 - **Capability**: one thing a user can accomplish in CuraFlow, named in domain terms and described independently of the endpoints that implement it — e.g. "assign a doctor to a workplace position on a date". A capability declares its params, preconditions, effects and tenant scope; the routes behind it are an attribute (`endpoints`), never the definition. One capability may span several routes and several modules; one route is rarely one capability.
   _Avoid_: function, endpoint, API operation, action
-- **Capability catalog**: the published set of capabilities, generated from `server/catalog/capabilities.ts` into `catalog.json` + `catalog.schema.json` (and a `catalog.md` projection), and served via `GET /api/catalog`. Its consumer is an LLM agent that composes work-flow plans; see ADR-0002.
+- **Capability catalog**: the published set of capabilities, generated from `server/catalog/capabilities.ts` into `catalog.json` + `catalog.schema.json` (and a `catalog.md` projection), and served via `GET /api/catalog` and an MCP server. Its consumers are the flow-planning agent, the ticket-analysis agent and the in-app chatbot; see ADR-0002 and ADR-0003.
   _Avoid_: API docs, API reference, endpoint list
-- **Capability predicate**: a structured clause in a capability's preconditions or effects, drawn from a small closed vocabulary (`requires`/`forbids`/`consumes`/`produces`/`sets`) and citing a `ShiftValidator` `ruleId` where one exists, plus a one-line human gloss. Small and closed on purpose: it must be machine-checkable and human-legible at the same time.
+- **Capability sequence**: an ordered list of capabilities, each bound to concrete arguments, that reaches a goal — what the flow-planning agent produces.
+  _Avoid_: workflow plan, work-flow plan (Ticketsystem owns **Workflow** and means a department's current, pre-introduction way of working; see ADR-0003)
+- **Capability predicate**: a structured clause in a capability's preconditions or effects, drawn from a small closed vocabulary (`requires`/`forbids`/`consumes`/`produces`/`sets`) and citing a rule id from `src/components/validation/rules/` where one applies, plus a one-line human gloss. Small and closed on purpose: it must be machine-checkable and human-legible at the same time.
   _Avoid_: rule, constraint (when you mean a catalog predicate)
+- **Structural precondition**: a clause that decides whether a capability *applies* at all — `shift.delete` needs a shift to delete. Carries no severity and no rule id, and cannot be overridden.
+  _Avoid_: requirement, constraint
+- **Validation rule precondition**: a clause that a capability can violate while remaining meaningful — a missing qualification, a vacation overshoot. Cites a rule id from `src/components/validation/rules/` and carries that rule's severity (`blocker`/`warning`). Today these rules are enforced in the frontend only; the API accepts writes they would have flagged.
+  _Avoid_: check, restriction

@@ -6,7 +6,7 @@
 
 ## Decision
 
-A **capability catalog** is the machine-readable description of what CuraFlow can do, published for an LLM agent that composes work-flow plans from it. It has **three artifacts over one authored source**:
+A **capability catalog** is the machine-readable description of what CuraFlow can do, published for an LLM agent that composes **capability sequences** from it (ADR-0003 renamed this from "work-flow plans" to avoid colliding with Ticketsystem's **Workflow**). It has **three artifacts over one authored source**:
 
 - **Source of truth** — a hand-authored TypeScript module, `server/catalog/capabilities.ts`, holding one declarative object per capability (`id`, `summary`, `params`, `preconditions`, `effects`, `tenantScope`, `endpoints`, `examples`).
 - **Generated artifacts** — `catalog.json` (the instance), `catalog.schema.json` (the JSON Schema it validates against), and `catalog.md` (a Markdown projection). All three are build outputs; nobody edits them.
