@@ -1,0 +1,158 @@
+{
+  "catalogVersion": 1,
+  "capabilities": [
+    {
+      "id": "staff.qualify",
+      "summary": "Record that a doctor holds a qualification for a position.",
+      "aliases": [
+        "Qualifikation erteilen",
+        "Qualifikation zuweisen",
+        "Mitarbeiter qualifizieren"
+      ],
+      "module": "staff",
+      "status": "draft",
+      "endpoints": [
+        "POST /api/db"
+      ],
+      "requiredPermission": "can_manage_master_data"
+    },
+    {
+      "id": "shift.assign",
+      "summary": "Place a doctor into a position on a date.",
+      "aliases": [
+        "Dienst eintragen",
+        "Mitarbeiter einteilen",
+        "Mitarbeiter auf Arbeitsplatz ziehen",
+        "Dienst zuweisen",
+        "Besetzung"
+      ],
+      "module": "schedule",
+      "status": "draft",
+      "endpoints": [
+        "POST /api/db"
+      ],
+      "requiredPermission": "can_edit_schedule"
+    },
+    {
+      "id": "shift.move",
+      "summary": "Move a doctor's existing shift from one date to another.",
+      "aliases": [
+        "Dienst verschieben",
+        "Dienst umbuchen",
+        "Eintrag umtragen"
+      ],
+      "module": "schedule",
+      "status": "draft",
+      "endpoints": [
+        "POST /api/db"
+      ],
+      "requiredPermission": "can_edit_schedule"
+    },
+    {
+      "id": "shift.delete",
+      "summary": "Remove a doctor's shift from a date.",
+      "aliases": [
+        "Dienst löschen",
+        "Dienst entfernen",
+        "Eintrag austragen"
+      ],
+      "module": "schedule",
+      "status": "draft",
+      "endpoints": [
+        "POST /api/db"
+      ],
+      "requiredPermission": "can_edit_schedule"
+    },
+    {
+      "id": "rotation.apply",
+      "summary": "Apply a recurring rotation, placing the doctor into a position.",
+      "aliases": [
+        "Rotation anwenden",
+        "Rotation eintragen",
+        "Turnus übernehmen"
+      ],
+      "module": "rotation",
+      "status": "draft",
+      "endpoints": [
+        "POST /api/rotations"
+      ],
+      "requiredPermission": "can_edit_schedule"
+    },
+    {
+      "id": "absence.create",
+      "summary": "Record that a doctor is absent on a date.",
+      "aliases": [
+        "Abwesenheit eintragen",
+        "Krankmeldung erfassen",
+        "Frei eintragen",
+        "Urlaub eintragen"
+      ],
+      "module": "absence",
+      "status": "draft",
+      "endpoints": [
+        "POST /api/absence-requests"
+      ],
+      "requiredPermission": "can_approve_absence"
+    },
+    {
+      "id": "absence.cancel",
+      "summary": "Clear a recorded absence for a doctor on a date.",
+      "aliases": [
+        "Abwesenheit stornieren",
+        "Krankmeldung zurücknehmen",
+        "Frei austragen"
+      ],
+      "module": "absence",
+      "status": "draft",
+      "endpoints": [
+        "DELETE /api/absence-requests/:id"
+      ],
+      "requiredPermission": "can_approve_absence"
+    },
+    {
+      "id": "wish.create",
+      "summary": "Record a doctor's wish for a date.",
+      "aliases": [
+        "Wunsch eintragen",
+        "Wunsch erfassen",
+        "Wunschkiste befüllen"
+      ],
+      "module": "wish",
+      "status": "draft",
+      "endpoints": [
+        "POST /api/db"
+      ],
+      "requiredPermission": null
+    },
+    {
+      "id": "wish.approve",
+      "summary": "Approve a doctor's wish for a date.",
+      "aliases": [
+        "Wunsch genehmigen",
+        "Wunsch bestätigen",
+        "Wunsch zusagen"
+      ],
+      "module": "wish",
+      "status": "draft",
+      "endpoints": [
+        "POST /api/db"
+      ],
+      "requiredPermission": "can_approve_wishes"
+    },
+    {
+      "id": "wish.deny",
+      "summary": "Discard a doctor's wish for a date.",
+      "aliases": [
+        "Wunsch ablehnen",
+        "Wunsch verwerfen",
+        "Wunsch absagen"
+      ],
+      "module": "wish",
+      "status": "draft",
+      "endpoints": [
+        "POST /api/db"
+      ],
+      "requiredPermission": "can_approve_wishes"
+    }
+  ]
+}

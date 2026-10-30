@@ -1,0 +1,571 @@
+{
+  "catalogVersion": 1,
+  "capabilities": [
+    {
+      "id": "staff.qualify",
+      "summary": "Record that a doctor holds a qualification for a position.",
+      "aliases": [
+        "Qualifikation erteilen",
+        "Qualifikation zuweisen",
+        "Mitarbeiter qualifizieren"
+      ],
+      "module": "staff",
+      "status": "draft",
+      "verifiedAt": null,
+      "tenantScope": "tenant",
+      "requiredPermission": "can_manage_master_data",
+      "params": [
+        "doctor",
+        "position"
+      ],
+      "preconditions": [
+        {
+          "kind": "structural",
+          "op": "forbids",
+          "fact": "qualified",
+          "args": {
+            "doctor": "doctor",
+            "position": "position"
+          },
+          "gloss": "Doctor does not hold the qualification already."
+        }
+      ],
+      "effects": [
+        {
+          "op": "add",
+          "fact": "qualified",
+          "args": {
+            "doctor": "doctor",
+            "position": "position"
+          }
+        }
+      ],
+      "endpoints": [
+        "POST /api/db"
+      ],
+      "dispatch": "entity Doctor, action update",
+      "unmodelledRules": []
+    },
+    {
+      "id": "shift.assign",
+      "summary": "Place a doctor into a position on a date.",
+      "aliases": [
+        "Dienst eintragen",
+        "Mitarbeiter einteilen",
+        "Mitarbeiter auf Arbeitsplatz ziehen",
+        "Dienst zuweisen",
+        "Besetzung"
+      ],
+      "module": "schedule",
+      "status": "draft",
+      "verifiedAt": null,
+      "tenantScope": "tenant",
+      "requiredPermission": "can_edit_schedule",
+      "params": [
+        "doctor",
+        "date",
+        "position"
+      ],
+      "preconditions": [
+        {
+          "kind": "validation",
+          "op": "requires",
+          "fact": "qualified",
+          "args": {
+            "doctor": "doctor",
+            "position": "position"
+          },
+          "ruleId": "qualification_requirements",
+          "severity": "blocker",
+          "gloss": "Doctor holds the mandatory qualification for this position."
+        },
+        {
+          "kind": "validation",
+          "op": "forbids",
+          "fact": "absent",
+          "args": {
+            "doctor": "doctor",
+            "date": "date"
+          },
+          "ruleId": "absence_conflict",
+          "severity": "blocker",
+          "gloss": "Doctor is not marked absent (Frei / Nicht verfügbar) that day."
+        },
+        {
+          "kind": "validation",
+          "op": "forbids",
+          "fact": "shift",
+          "args": {
+            "doctor": "doctor",
+            "date": "date"
+          },
+          "ruleId": "timeslot_overlap",
+          "severity": "blocker",
+          "gloss": "Doctor has no overlapping shift on the same timeslot."
+        }
+      ],
+      "effects": [
+        {
+          "op": "add",
+          "fact": "shift",
+          "args": {
+            "doctor": "doctor",
+            "date": "date",
+            "position": "position"
+          }
+        }
+      ],
+      "endpoints": [
+        "POST /api/db"
+      ],
+      "dispatch": "entity ShiftEntry, action create",
+      "unmodelledRules": [
+        "consecutive_days",
+        "service_limits",
+        "staffing_minimums",
+        "vacation_overshoot",
+        "service_rotation_conflict",
+        "relationship_conflict"
+      ]
+    },
+    {
+      "id": "shift.move",
+      "summary": "Move a doctor's existing shift from one date to another.",
+      "aliases": [
+        "Dienst verschieben",
+        "Dienst umbuchen",
+        "Eintrag umtragen"
+      ],
+      "module": "schedule",
+      "status": "draft",
+      "verifiedAt": null,
+      "tenantScope": "tenant",
+      "requiredPermission": "can_edit_schedule",
+      "params": [
+        "doctor",
+        "fromDate",
+        "toDate"
+      ],
+      "preconditions": [
+        {
+          "kind": "structural",
+          "op": "requires",
+          "fact": "shift",
+          "args": {
+            "doctor": "doctor",
+            "date": "fromDate"
+          },
+          "gloss": "Doctor holds a shift on the origin date."
+        },
+        {
+          "kind": "validation",
+          "op": "forbids",
+          "fact": "absent",
+          "args": {
+            "doctor": "doctor",
+            "date": "toDate"
+          },
+          "ruleId": "absence_conflict",
+          "severity": "blocker",
+          "gloss": "Doctor is not marked absent on the destination date."
+        },
+        {
+          "kind": "validation",
+          "op": "forbids",
+          "fact": "shift",
+          "args": {
+            "doctor": "doctor",
+            "date": "toDate"
+          },
+          "ruleId": "timeslot_overlap",
+          "severity": "blocker",
+          "gloss": "Doctor has no overlapping shift on the destination date."
+        }
+      ],
+      "effects": [
+        {
+          "op": "remove",
+          "fact": "shift",
+          "args": {
+            "doctor": "doctor",
+            "date": "fromDate"
+          }
+        },
+        {
+          "op": "add",
+          "fact": "shift",
+          "args": {
+            "doctor": "doctor",
+            "date": "toDate"
+          }
+        }
+      ],
+      "endpoints": [
+        "POST /api/db"
+      ],
+      "dispatch": "entity ShiftEntry, action update",
+      "unmodelledRules": [
+        "consecutive_days",
+        "service_limits",
+        "staffing_minimums",
+        "vacation_overshoot",
+        "service_rotation_conflict",
+        "relationship_conflict"
+      ]
+    },
+    {
+      "id": "shift.delete",
+      "summary": "Remove a doctor's shift from a date.",
+      "aliases": [
+        "Dienst löschen",
+        "Dienst entfernen",
+        "Eintrag austragen"
+      ],
+      "module": "schedule",
+      "status": "draft",
+      "verifiedAt": null,
+      "tenantScope": "tenant",
+      "requiredPermission": "can_edit_schedule",
+      "params": [
+        "doctor",
+        "date"
+      ],
+      "preconditions": [
+        {
+          "kind": "structural",
+          "op": "requires",
+          "fact": "shift",
+          "args": {
+            "doctor": "doctor",
+            "date": "date"
+          },
+          "gloss": "Doctor holds a shift on that date."
+        }
+      ],
+      "effects": [
+        {
+          "op": "remove",
+          "fact": "shift",
+          "args": {
+            "doctor": "doctor",
+            "date": "date"
+          }
+        }
+      ],
+      "endpoints": [
+        "POST /api/db"
+      ],
+      "dispatch": "entity ShiftEntry, action delete",
+      "unmodelledRules": []
+    },
+    {
+      "id": "rotation.apply",
+      "summary": "Apply a recurring rotation, placing the doctor into a position.",
+      "aliases": [
+        "Rotation anwenden",
+        "Rotation eintragen",
+        "Turnus übernehmen"
+      ],
+      "module": "rotation",
+      "status": "draft",
+      "verifiedAt": null,
+      "tenantScope": "cross-tenant",
+      "requiredPermission": "can_edit_schedule",
+      "params": [
+        "doctor",
+        "date",
+        "position"
+      ],
+      "preconditions": [
+        {
+          "kind": "validation",
+          "op": "requires",
+          "fact": "qualified",
+          "args": {
+            "doctor": "doctor",
+            "position": "position"
+          },
+          "ruleId": "qualification_requirements",
+          "severity": "blocker",
+          "gloss": "Doctor holds the mandatory qualification for this position."
+        },
+        {
+          "kind": "validation",
+          "op": "forbids",
+          "fact": "absent",
+          "args": {
+            "doctor": "doctor",
+            "date": "date"
+          },
+          "ruleId": "absence_conflict",
+          "severity": "blocker",
+          "gloss": "Doctor is not marked absent that day."
+        }
+      ],
+      "effects": [
+        {
+          "op": "add",
+          "fact": "shift",
+          "args": {
+            "doctor": "doctor",
+            "date": "date",
+            "position": "position"
+          }
+        }
+      ],
+      "endpoints": [
+        "POST /api/rotations"
+      ],
+      "dispatch": null,
+      "unmodelledRules": [
+        "service_rotation_conflict",
+        "timeslot_overlap",
+        "consecutive_days"
+      ]
+    },
+    {
+      "id": "absence.create",
+      "summary": "Record that a doctor is absent on a date.",
+      "aliases": [
+        "Abwesenheit eintragen",
+        "Krankmeldung erfassen",
+        "Frei eintragen",
+        "Urlaub eintragen"
+      ],
+      "module": "absence",
+      "status": "draft",
+      "verifiedAt": null,
+      "tenantScope": "tenant",
+      "requiredPermission": "can_approve_absence",
+      "params": [
+        "doctor",
+        "date"
+      ],
+      "preconditions": [
+        {
+          "kind": "structural",
+          "op": "forbids",
+          "fact": "absent",
+          "args": {
+            "doctor": "doctor",
+            "date": "date"
+          },
+          "gloss": "Doctor is not already marked absent that day."
+        }
+      ],
+      "effects": [
+        {
+          "op": "add",
+          "fact": "absent",
+          "args": {
+            "doctor": "doctor",
+            "date": "date"
+          }
+        }
+      ],
+      "endpoints": [
+        "POST /api/absence-requests"
+      ],
+      "dispatch": null,
+      "unmodelledRules": []
+    },
+    {
+      "id": "absence.cancel",
+      "summary": "Clear a recorded absence for a doctor on a date.",
+      "aliases": [
+        "Abwesenheit stornieren",
+        "Krankmeldung zurücknehmen",
+        "Frei austragen"
+      ],
+      "module": "absence",
+      "status": "draft",
+      "verifiedAt": null,
+      "tenantScope": "tenant",
+      "requiredPermission": "can_approve_absence",
+      "params": [
+        "doctor",
+        "date"
+      ],
+      "preconditions": [
+        {
+          "kind": "structural",
+          "op": "requires",
+          "fact": "absent",
+          "args": {
+            "doctor": "doctor",
+            "date": "date"
+          },
+          "gloss": "Doctor is in fact absent that day."
+        }
+      ],
+      "effects": [
+        {
+          "op": "remove",
+          "fact": "absent",
+          "args": {
+            "doctor": "doctor",
+            "date": "date"
+          }
+        }
+      ],
+      "endpoints": [
+        "DELETE /api/absence-requests/:id"
+      ],
+      "dispatch": null,
+      "unmodelledRules": []
+    },
+    {
+      "id": "wish.create",
+      "summary": "Record a doctor's wish for a date.",
+      "aliases": [
+        "Wunsch eintragen",
+        "Wunsch erfassen",
+        "Wunschkiste befüllen"
+      ],
+      "module": "wish",
+      "status": "draft",
+      "verifiedAt": null,
+      "tenantScope": "tenant",
+      "requiredPermission": null,
+      "params": [
+        "doctor",
+        "date"
+      ],
+      "preconditions": [
+        {
+          "kind": "structural",
+          "op": "forbids",
+          "fact": "wish",
+          "args": {
+            "doctor": "doctor",
+            "date": "date"
+          },
+          "gloss": "No wish is recorded for that date yet."
+        }
+      ],
+      "effects": [
+        {
+          "op": "add",
+          "fact": "wish",
+          "args": {
+            "doctor": "doctor",
+            "date": "date"
+          }
+        }
+      ],
+      "endpoints": [
+        "POST /api/db"
+      ],
+      "dispatch": "entity WishRequest, action create",
+      "unmodelledRules": []
+    },
+    {
+      "id": "wish.approve",
+      "summary": "Approve a doctor's wish for a date.",
+      "aliases": [
+        "Wunsch genehmigen",
+        "Wunsch bestätigen",
+        "Wunsch zusagen"
+      ],
+      "module": "wish",
+      "status": "draft",
+      "verifiedAt": null,
+      "tenantScope": "tenant",
+      "requiredPermission": "can_approve_wishes",
+      "params": [
+        "doctor",
+        "date"
+      ],
+      "preconditions": [
+        {
+          "kind": "structural",
+          "op": "requires",
+          "fact": "wish",
+          "args": {
+            "doctor": "doctor",
+            "date": "date"
+          },
+          "gloss": "A wish is recorded for that date."
+        },
+        {
+          "kind": "structural",
+          "op": "forbids",
+          "fact": "wishApproved",
+          "args": {
+            "doctor": "doctor",
+            "date": "date"
+          },
+          "gloss": "The wish is not approved already."
+        }
+      ],
+      "effects": [
+        {
+          "op": "add",
+          "fact": "wishApproved",
+          "args": {
+            "doctor": "doctor",
+            "date": "date"
+          }
+        }
+      ],
+      "endpoints": [
+        "POST /api/db"
+      ],
+      "dispatch": "entity WishRequest, action update",
+      "unmodelledRules": []
+    },
+    {
+      "id": "wish.deny",
+      "summary": "Discard a doctor's wish for a date.",
+      "aliases": [
+        "Wunsch ablehnen",
+        "Wunsch verwerfen",
+        "Wunsch absagen"
+      ],
+      "module": "wish",
+      "status": "draft",
+      "verifiedAt": null,
+      "tenantScope": "tenant",
+      "requiredPermission": "can_approve_wishes",
+      "params": [
+        "doctor",
+        "date"
+      ],
+      "preconditions": [
+        {
+          "kind": "structural",
+          "op": "requires",
+          "fact": "wish",
+          "args": {
+            "doctor": "doctor",
+            "date": "date"
+          },
+          "gloss": "A wish is recorded for that date."
+        }
+      ],
+      "effects": [
+        {
+          "op": "remove",
+          "fact": "wish",
+          "args": {
+            "doctor": "doctor",
+            "date": "date"
+          }
+        },
+        {
+          "op": "remove",
+          "fact": "wishApproved",
+          "args": {
+            "doctor": "doctor",
+            "date": "date"
+          }
+        }
+      ],
+      "endpoints": [
+        "POST /api/db"
+      ],
+      "dispatch": "entity WishRequest, action delete",
+      "unmodelledRules": []
+    }
+  ]
+}

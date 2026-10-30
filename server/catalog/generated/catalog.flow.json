@@ -1,0 +1,138 @@
+{
+  "catalogVersion": 1,
+  "capabilities": [
+    {
+      "id": "staff.qualify",
+      "label": "Qualifikation erteilen",
+      "aliases": [
+        "Qualifikation erteilen",
+        "Qualifikation zuweisen",
+        "Mitarbeiter qualifizieren"
+      ],
+      "module": "staff",
+      "status": "draft",
+      "tenantScope": "tenant",
+      "summary": "Record that a doctor holds a qualification for a position."
+    },
+    {
+      "id": "shift.assign",
+      "label": "Dienst eintragen",
+      "aliases": [
+        "Dienst eintragen",
+        "Mitarbeiter einteilen",
+        "Mitarbeiter auf Arbeitsplatz ziehen",
+        "Dienst zuweisen",
+        "Besetzung"
+      ],
+      "module": "schedule",
+      "status": "draft",
+      "tenantScope": "tenant",
+      "summary": "Place a doctor into a position on a date."
+    },
+    {
+      "id": "shift.move",
+      "label": "Dienst verschieben",
+      "aliases": [
+        "Dienst verschieben",
+        "Dienst umbuchen",
+        "Eintrag umtragen"
+      ],
+      "module": "schedule",
+      "status": "draft",
+      "tenantScope": "tenant",
+      "summary": "Move a doctor's existing shift from one date to another."
+    },
+    {
+      "id": "shift.delete",
+      "label": "Dienst löschen",
+      "aliases": [
+        "Dienst löschen",
+        "Dienst entfernen",
+        "Eintrag austragen"
+      ],
+      "module": "schedule",
+      "status": "draft",
+      "tenantScope": "tenant",
+      "summary": "Remove a doctor's shift from a date."
+    },
+    {
+      "id": "rotation.apply",
+      "label": "Rotation anwenden",
+      "aliases": [
+        "Rotation anwenden",
+        "Rotation eintragen",
+        "Turnus übernehmen"
+      ],
+      "module": "rotation",
+      "status": "draft",
+      "tenantScope": "cross-tenant",
+      "summary": "Apply a recurring rotation, placing the doctor into a position."
+    },
+    {
+      "id": "absence.create",
+      "label": "Abwesenheit eintragen",
+      "aliases": [
+        "Abwesenheit eintragen",
+        "Krankmeldung erfassen",
+        "Frei eintragen",
+        "Urlaub eintragen"
+      ],
+      "module": "absence",
+      "status": "draft",
+      "tenantScope": "tenant",
+      "summary": "Record that a doctor is absent on a date."
+    },
+    {
+      "id": "absence.cancel",
+      "label": "Abwesenheit stornieren",
+      "aliases": [
+        "Abwesenheit stornieren",
+        "Krankmeldung zurücknehmen",
+        "Frei austragen"
+      ],
+      "module": "absence",
+      "status": "draft",
+      "tenantScope": "tenant",
+      "summary": "Clear a recorded absence for a doctor on a date."
+    },
+    {
+      "id": "wish.create",
+      "label": "Wunsch eintragen",
+      "aliases": [
+        "Wunsch eintragen",
+        "Wunsch erfassen",
+        "Wunschkiste befüllen"
+      ],
+      "module": "wish",
+      "status": "draft",
+      "tenantScope": "tenant",
+      "summary": "Record a doctor's wish for a date."
+    },
+    {
+      "id": "wish.approve",
+      "label": "Wunsch genehmigen",
+      "aliases": [
+        "Wunsch genehmigen",
+        "Wunsch bestätigen",
+        "Wunsch zusagen"
+      ],
+      "module": "wish",
+      "status": "draft",
+      "tenantScope": "tenant",
+      "summary": "Approve a doctor's wish for a date."
+    },
+    {
+      "id": "wish.deny",
+      "label": "Wunsch ablehnen",
+      "aliases": [
+        "Wunsch ablehnen",
+        "Wunsch verwerfen",
+        "Wunsch absagen"
+      ],
+      "module": "wish",
+      "status": "draft",
+      "tenantScope": "tenant",
+      "summary": "Discard a doctor's wish for a date."
+    }
+  ]
+}

@@ -1,0 +1,131 @@
+#!/usr/bin/env node
+/**
+ * Generates the catalog artifacts from `server/catalog/capabilities.ts`.
+ *
+ *   node scripts/catalog-generate.mjs          write the artifacts
+ *   node scripts/catalog-check.mjs             verify the committed artifacts
+ *
+ * Node 24 imports TypeScript directly, so no build step is needed. Everything
+ * this writes is derived; see ADR-0002 and ADR-0003.
+ */
+
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
+
+const here = path.dirname(fileURLToPath(import.meta.url));
+export const repoRoot = path.resolve(here, '..');
+export const catalogDir = path.join(repoRoot, 'server', 'catalog');
+export const generatedDir = path.join(catalogDir, 'generated');
+
+export async function loadCatalog() {
+    const modulePath = path.join(catalogDir, 'capabilities.ts');
+    const mod = await import(`${modulePath}?v=${Date.now()}`);
+    return { version: mod.catalogVersion, capabilities: mod.capabilities };
+}
+
+/** The full artifact: everything the catalog knows. */
+export function toCatalogJson({ version, capabilities }) {
+    return {
+        catalogVersion: version,
+        capabilities: capabilities.map((c) => ({
+            id: c.id,
+            summary: c.summary,
+            aliases: c.aliases,
+            module: c.module,
+            status: c.status,
+            verifiedAt: c.verifiedAt ?? null,
+            tenantScope: c.tenantScope,
+            requiredPermission: c.requiredPermission ?? null,
+            params: c.params,
+            preconditions: c.preconditions,
+            effects: c.effects,
+            endpoints: c.endpoints,
+            dispatch: c.dispatch ?? null,
+            unmodelledRules: c.unmodelledRules ?? [],
+        })),
+    };
+}
+
+/**
+ * Projection for the target-flow generator (Ticketsystem).
+ *
+ * Drops severities and effects — the flow generator asks "which capability
+ * replaces this manual step", not "may this step be taken". Keeps `status` so
+ * a gap cannot be presented as a feature, and `aliases` because matching the
+ * as-is flow is its whole job.
+ */
+export function toFlowProjection({ version, capabilities }) {
+    return {
+        catalogVersion: version,
+        capabilities: capabilities.map((c) => ({
+            id: c.id,
+            label: c.aliases[0] ?? c.summary,
+            aliases: c.aliases,
+            module: c.module,
+            status: c.status,
+            tenantScope: c.tenantScope,
+            summary: c.summary,
+        })),
+    };
+}
+
+/** Projection for the ticket-analysis agent: existence and integration. */
+export function toIndexProjection({ version, capabilities }) {
+    return {
+        catalogVersion: version,
+        capabilities: capabilities.map((c) => ({
+            id: c.id,
+            summary: c.summary,
+            aliases: c.aliases,
+            module: c.module,
+            status: c.status,
+            endpoints: c.endpoints,
+            requiredPermission: c.requiredPermission ?? null,
+        })),
+    };
+}
+
+/** Markdown projection, for humans and for cheap LLM context. */
+export function toMarkdown({ version, capabilities }) {
+    const lines = [
+        `# CuraFlow capability catalog (v${version})`,
+        '',
+        'Generated from `server/catalog/capabilities.ts`. Do not edit.',
+        '',
+    ];
+    for (const c of capabilities) {
+        lines.push(`## \`${c.id}\` — ${c.summary}`);
+        lines.push('');
+        lines.push(`- **Status:** ${c.status}`);
+        lines.push(`- **Module:** ${c.module}`);
+        lines.push(`- **Tenant scope:** ${c.tenantScope}`);
+        if (c.requiredPermission) lines.push(`- **Permission:** \`${c.requiredPermission}\``);
+        lines.push(`- **Also called:** ${c.aliases.join(', ')}`);
+        lines.push(`- **Params:** ${c.params.map((p) => `\`${p}\``).join(', ')}`);
+        lines.push(`- **Endpoints:** ${c.endpoints.map((e) => `\`${e}\``).join(', ')}`);
+
+        const structural = c.preconditions.filter((p) => p.kind === 'structural');
+        const validation = c.preconditions.filter((p) => p.kind === 'validation');
+
+        if (structural.length) {
+            lines.push('');
+            lines.push('**Requires (structural):**');
+            for (const p of structural) lines.push(`- ${p.gloss}`);
+        }
+        if (validation.length) {
+            lines.push('');
+            lines.push('**Rules that must pass:**');
+            for (const p of validation) {
+                lines.push(`- ${p.gloss} — \`${p.ruleId}\` (${p.severity})`);
+            }
+        }
+        if (c.unmodelledRules?.length) {
+            lines.push('');
+            lines.push(`**Also applies, not expressible as a predicate:** ${c.unmodelledRules.map((r) => `\`${r}\``).join(', ')}`);
+        }
+        lines.push('');
+        lines.push(`**Effects:** ${c.effects.map((e) => `${e.op} ${e.fact}(${Object.values(e.args).join(', ')})`).join('; ')}`);
+        lines.push('');
+    }
+    return lines.join('\n');
+}

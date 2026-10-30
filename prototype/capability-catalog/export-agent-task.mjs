@@ -93,6 +93,12 @@ ${renderFacts(state)}
 
   return `# Flow-planning task — CuraFlow capability catalog (v${CATALOG.catalogVersion})
 
+> **This catalog is a benchmark fixture, not the catalog of record.** It exists
+> to test whether the shape is plannable and it predates ADR-0003, so its rule
+> ids do not match the real registry. The catalog of record is
+> \`server/catalog/generated/catalog.md\`, produced by \`npm run catalog:generate\`
+> and enforced by \`npm run catalog:check\`.
+
 You are a flow-planning agent. You are given a **capability catalog** and a small
 amount of **world state**, and asked to produce a plan that reaches a goal.
 
