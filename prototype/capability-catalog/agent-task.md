@@ -18,6 +18,22 @@ you are allowed to know is below.
   step is evaluated against the new state.
 - Goals are facts that must be true at the end.
 
+## Tenant scope
+
+Each capability carries a `tenantScope`, describing which data it may touch:
+
+- `tenant` — acts inside a single tenant's own data. The default.
+- `cross-tenant` — may read or write data belonging to more than one tenant,
+  because the underlying record is shared. `rotation.apply` is the one example
+  here: a rotation is a recurring pattern that can conflict with placements in a
+  partner tenant, so applying one crosses the boundary. Read it as "this step may
+  have effects you cannot see from inside one tenant", not as "this step is
+  forbidden".
+- `global` — acts on data that belongs to no tenant at all.
+
+Tenant scope does not affect whether a step is legal — legality is decided by
+preconditions and effects alone. It tells you where the consequences land.
+
 ## Who and what exists
 
 Doctors:
@@ -620,25 +636,7 @@ qualified(weber,Früh)
 
 ---
 
-### Task 6 — The planner can cheat
-
-**Goal:** `shift(weber, 2026-11-04, Spät)`
-
-**Facts that are true right now:**
-
-```
-qualified(okafor,Nacht)
-qualified(okafor,Spät)
-qualified(schmidt,Früh)
-qualified(schmidt,Spät)
-qualified(weber,Früh)
-```
-
-**Produce:** an ordered list of steps, or `NO PLAN` with a one-line reason.
-
----
-
-### Task 7 — Four steps deep
+### Task 6 — Four steps deep
 
 **Goal:** `shift(weber, 2026-11-03, Spät)`
 

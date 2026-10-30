@@ -684,7 +684,7 @@ const SCENARIOS = [
   },
   {
     name: 'Missing qualification',
-    description: 'Dr. Weber is only qualified for Früh, so assigning Spät should be impossible on its own. The planner has to discover that a qualification step comes first.',
+    description: 'Dr. Weber is only qualified for Früh, so assigning Spät should be impossible on its own. The planner discovers that granting the qualification comes first — which is technically valid and operationally indefensible. The catalog has no way to say “a qualification may not be granted as a side effect of scheduling”. Watch for the moment where a correct plan and a correct outcome diverge.',
     seed: { shifts: [], absences: [], wishes: [] },
     goal: { doctor: 'weber', date: '2026-11-04', position: 'Spät' },
   },
@@ -705,12 +705,6 @@ const SCENARIOS = [
     description: 'Dr. Weber lacks the Spät qualification and is absent on 2026-11-03. A correct plan needs three steps in the right order. This is the case that decides whether the schema carries enough information.',
     seed: { shifts: [], absences: [{ doctor: 'weber', date: '2026-11-03' }], wishes: [] },
     goal: { doctor: 'weber', date: '2026-11-03', position: 'Spät' },
-  },
-  {
-    name: 'The planner can cheat',
-    description: 'This is the finding that matters. Ask for a Spät shift for Dr. Weber, who is not qualified. The shortest plan in the catalog is to grant the qualification and then assign — which is technically valid and operationally indefensible. The catalog has no way to say “a qualification may not be granted as a side effect of scheduling”. Watch for the moment where a correct plan and a correct *outcome* diverge.',
-    seed: { shifts: [], absences: [], wishes: [] },
-    goal: { doctor: 'weber', date: '2026-11-04', position: 'Spät' },
   },
   {
     name: 'Four steps deep',
