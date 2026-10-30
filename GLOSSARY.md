@@ -55,8 +55,12 @@ Developer and AI-assistant glossary. These terms name the domain concepts and th
   _Avoid_: function, endpoint, API operation, action
 - **Capability catalog**: the published set of capabilities, generated from `server/catalog/capabilities.ts` into `catalog.json` + `catalog.schema.json` (and a `catalog.md` projection), and served via `GET /api/catalog` and an MCP server. Its consumers are the flow-planning agent, the ticket-analysis agent and the in-app chatbot; see ADR-0002 and ADR-0003.
   _Avoid_: API docs, API reference, endpoint list
-- **Capability sequence**: an ordered list of capabilities, each bound to concrete arguments, that reaches a goal — what the flow-planning agent produces.
+- **Capability sequence**: an ordered list of capabilities, each bound to concrete arguments, that reaches a goal — what the flow planner produces from the catalog.
   _Avoid_: workflow plan, work-flow plan (Ticketsystem owns **Workflow** and means a department's current, pre-introduction way of working; see ADR-0003)
+- **Current flow (Ist-Flow)**: a department's actual way of working today, before CuraFlow is introduced. Lives in Ticketsystem, derived from transcripts and sessions. **CuraFlow's catalog has no role in it.**
+  _Avoid_: Workflow (that is Ticketsystem's term for the same thing — use it there, not here)
+- **Target flow (Soll-Flow)**: the proposed future way of working, generated in Ticketsystem *from* the capability catalog with the current flow as context. Each current-flow step maps to a capability, to a `gap`, or to "stays manual".
+  _Avoid_: Soll-Workflow, ideal flow
 - **Capability predicate**: a structured clause in a capability's preconditions or effects, drawn from a small closed vocabulary (`requires`/`forbids`/`consumes`/`produces`/`sets`) and citing a rule id from `src/components/validation/rules/` where one applies, plus a one-line human gloss. Small and closed on purpose: it must be machine-checkable and human-legible at the same time.
   _Avoid_: rule, constraint (when you mean a catalog predicate)
 - **Structural precondition**: a clause that decides whether a capability *applies* at all — `shift.delete` needs a shift to delete. Carries no severity and no rule id, and cannot be overridden.
