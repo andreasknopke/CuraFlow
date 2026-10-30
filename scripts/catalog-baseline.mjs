@@ -24,7 +24,7 @@ const catalog = JSON.parse(
 );
 
 const claimed = new Set(catalog.capabilities.flatMap((c) => c.endpoints));
-const unclaimed = [...routes].filter((r) => !claimed.has(r)).sort();
+const unclaimed = [...routes.keys()].filter((r) => !claimed.has(r)).sort();
 
 let entries = unclaimed;
 if (prune) {

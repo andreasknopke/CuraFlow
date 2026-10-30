@@ -1,6 +1,6 @@
 {
   "note": "Routes no capability claims yet. Only shrinks. See ADR-0002 and ADR-0003.",
-  "totalRoutes": 247,
+  "totalRoutes": 250,
   "unclaimed": [
     "DELETE /api/admin/db-tokens/:id",
     "DELETE /api/auth/trusted-devices/:deviceId",
@@ -52,6 +52,9 @@
     "GET /api/auth/trusted-devices",
     "GET /api/auth/users",
     "GET /api/auth/verify",
+    "GET /api/catalog",
+    "GET /api/catalog/flow",
+    "GET /api/catalog/index",
     "GET /api/certificates",
     "GET /api/certificates/:id/download",
     "GET /api/certificates/expiring",

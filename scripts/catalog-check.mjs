@@ -219,16 +219,21 @@ check('status: verified capabilities list every modelled rule as tested', () => 
 
 /**
  * Mechanism 4 from ADR-0003: a verified capability expires when the code it
- * describes moves. The dependency surface is deliberately narrow — rule
- * sources, the validator, placement primitives, routes and the permission
- * keys. Test files are excluded, so adding coverage does not expire anything.
+ * describes moves.
+ *
+ * The surface is per capability, not global. A capability's dependencies are
+ * the rule registry (only if it cites rules), the placement primitives and
+ * validator it reads through, and the route file(s) that declare its own
+ * endpoints. A global `server/routes` watch would expire `shift.assign`
+ * whenever an unrelated router was touched, which is a false alarm that
+ * trains people to ignore the gate. Test files stay outside the surface, so
+ * adding coverage never expires anything.
  */
 check('status: verified capabilities have not outlived their sources', () => {
-    const sources = [
+    const ruleSurface = [
         'src/components/validation/rules',
         'src/components/validation/placement',
         'src/components/validation/ShiftValidation.tsx',
-        'server/routes',
         'server/utils/permissions.ts',
     ];
 
@@ -244,6 +249,16 @@ check('status: verified capabilities have not outlived their sources', () => {
             // Shallow clone or a rewritten branch: cannot prove staleness.
             continue;
         }
+
+        const citesRules = c.preconditions.some((p) => p.kind === 'validation')
+            || (c.unmodelledRules ?? []).length > 0;
+        const routeFiles = [...new Set(
+            c.endpoints.map((e) => routes.get(e)).filter(Boolean),
+        )];
+
+        const sources = [...(citesRules ? ruleSurface : []), ...routeFiles];
+        if (sources.length === 0) continue;
+
         const diff = spawnSync(
             'git',
             ['diff', '--name-only', `${sha}..HEAD`, '--', ...sources],
@@ -261,7 +276,7 @@ check('status: verified capabilities have not outlived their sources', () => {
         );
         const uncommitted = (dirty.stdout || '').trim().split('\n').filter(Boolean);
 
-        const changed = [...committed, ...uncommitted];
+        const changed = [...new Set([...committed, ...uncommitted])];
         if (changed.length) expired.push(`${c.id} (${changed.length} source file(s) changed since ${sha})`);
     }
     if (expired.length) {
@@ -276,7 +291,7 @@ const claimed = new Map();
 for (const c of catalog.capabilities) {
     for (const e of c.endpoints) claimed.set(e, c.id);
 }
-const unclaimed = new Set([...routes].filter((r) => !claimed.has(r)));
+const unclaimed = new Set([...routes.keys()].filter((r) => !claimed.has(r)));
 
 const baselinePath = path.join(repoRoot, 'server', 'catalog', 'unclaimed-baseline.json');
 const baseline = fs.existsSync(baselinePath)

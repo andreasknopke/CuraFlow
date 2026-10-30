@@ -24,7 +24,7 @@ export function readText(relative) {
 }
 
 /**
- * Declared routes, as `${METHOD} ${path}`.
+ * Declared routes, as `${METHOD} ${path}` → the source file that declares it.
  *
  * Routers are wired as `import xRouter from './routes/x.js'` plus
  * `app.use('/api/x', xRouter)`, so the mapping var -> file -> prefix is built
@@ -44,7 +44,7 @@ export function declaredRoutes() {
         if (file) prefixByFile[file] = m[1];
     }
 
-    const routes = new Set();
+    const routes = new Map();
     const routeDir = path.join(repoRoot, 'server/routes');
     for (const file of fs.readdirSync(routeDir)) {
         if (!file.endsWith('.ts')) continue;
@@ -53,7 +53,7 @@ export function declaredRoutes() {
         const source = readText(`server/routes/${file}`);
         for (const m of source.matchAll(/router\.(get|post|put|patch|delete)\(\s*'([^']+)'/g)) {
             const sub = m[2].startsWith('/') ? m[2] : `/${m[2]}`;
-            routes.add(`${m[1].toUpperCase()} ${prefix}${sub === '/' ? '' : sub}`);
+            routes.set(`${m[1].toUpperCase()} ${prefix}${sub === '/' ? '' : sub}`, `server/routes/${file}`);
         }
     }
     return routes;
