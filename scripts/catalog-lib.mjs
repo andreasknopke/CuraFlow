@@ -10,12 +10,54 @@
  */
 
 import path from 'node:path';
+import fs from 'node:fs';
 import { fileURLToPath } from 'node:url';
 
 const here = path.dirname(fileURLToPath(import.meta.url));
 export const repoRoot = path.resolve(here, '..');
 export const catalogDir = path.join(repoRoot, 'server', 'catalog');
 export const generatedDir = path.join(catalogDir, 'generated');
+export const generatedBaselinePath = path.join(catalogDir, 'unclaimed-baseline.json');
+
+export function readText(relative) {
+    return fs.readFileSync(path.join(repoRoot, relative), 'utf8');
+}
+
+/**
+ * Declared routes, as `${METHOD} ${path}`.
+ *
+ * Routers are wired as `import xRouter from './routes/x.js'` plus
+ * `app.use('/api/x', xRouter)`, so the mapping var -> file -> prefix is built
+ * from those two statements in `server/index.ts`.
+ */
+export function declaredRoutes() {
+    const indexSource = readText('server/index.ts');
+
+    const fileByVar = {};
+    for (const m of indexSource.matchAll(/import\s+(\w+)\s+from\s+'\.\/routes\/([\w-]+)\.js'/g)) {
+        fileByVar[m[1]] = m[2];
+    }
+
+    const prefixByFile = {};
+    for (const m of indexSource.matchAll(/app\.use\('(\/api\/[\w-]+)',\s*(\w+)\)/g)) {
+        const file = fileByVar[m[2]];
+        if (file) prefixByFile[file] = m[1];
+    }
+
+    const routes = new Set();
+    const routeDir = path.join(repoRoot, 'server/routes');
+    for (const file of fs.readdirSync(routeDir)) {
+        if (!file.endsWith('.ts')) continue;
+        const prefix = prefixByFile[file.replace(/\.ts$/, '')];
+        if (!prefix) continue;
+        const source = readText(`server/routes/${file}`);
+        for (const m of source.matchAll(/router\.(get|post|put|patch|delete)\(\s*'([^']+)'/g)) {
+            const sub = m[2].startsWith('/') ? m[2] : `/${m[2]}`;
+            routes.add(`${m[1].toUpperCase()} ${prefix}${sub === '/' ? '' : sub}`);
+        }
+    }
+    return routes;
+}
 
 export async function loadCatalog() {
     const modulePath = path.join(catalogDir, 'capabilities.ts');

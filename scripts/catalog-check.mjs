@@ -24,6 +24,7 @@ import path from 'node:path';
 import { spawnSync } from 'node:child_process';
 
 import {
+    declaredRoutes,
     generatedDir,
     loadCatalog,
     repoRoot,
@@ -72,47 +73,6 @@ const registeredRules = new Set(
 const permissionKeys = new Set(
     [...read('server/utils/permissions.ts').matchAll(/'can_[a-z_]+'/g)].map((m) => m[0].slice(1, -1)),
 );
-
-/**
- * Declared routes. Covers both the explicit `router.<verb>('/path')` form and
- * the table prefix each router is mounted under in `server/index.ts`.
- *
- * Routers are wired as `import xRouter from './routes/x.js'` plus
- * `app.use('/api/x', xRouter)`, so the mapping var -> file -> prefix is built
- * from those two statements.
- */
-function declaredRoutes() {
-    const indexSource = read('server/index.ts');
-
-    const fileByVar = {};
-    for (const m of indexSource.matchAll(
-        /import\s+(\w+)\s+from\s+'\.\/routes\/([\w-]+)\.js'/g,
-    )) {
-        fileByVar[m[1]] = m[2];
-    }
-
-    const prefixByFile = {};
-    for (const m of indexSource.matchAll(
-        /app\.use\('(\/api\/[\w-]+)',\s*(\w+)\)/g,
-    )) {
-        const file = fileByVar[m[2]];
-        if (file) prefixByFile[file] = m[1];
-    }
-
-    const routes = new Set();
-    const routeDir = path.join(repoRoot, 'server/routes');
-    for (const file of fs.readdirSync(routeDir)) {
-        if (!file.endsWith('.ts')) continue;
-        const prefix = prefixByFile[file.replace(/\.ts$/, '')];
-        if (!prefix) continue;
-        const source = read(`server/routes/${file}`);
-        for (const m of source.matchAll(/router\.(get|post|put|patch|delete)\(\s*'([^']+)'/g)) {
-            const sub = m[2].startsWith('/') ? m[2] : `/${m[2]}`;
-            routes.add(`${m[1].toUpperCase()} ${prefix}${sub === '/' ? '' : sub}`);
-        }
-    }
-    return routes;
-}
 
 /* ── Gates ───────────────────────────────────────────────────────────────── */
 
@@ -310,20 +270,47 @@ check('status: verified capabilities have not outlived their sources', () => {
     return `${verified.length} verified entr${verified.length === 1 ? 'y' : 'ies'} in date`;
 });
 
+/* ── Route coverage against the checked-in baseline ──────────────────────── */
+
+const claimed = new Map();
+for (const c of catalog.capabilities) {
+    for (const e of c.endpoints) claimed.set(e, c.id);
+}
+const unclaimed = new Set([...routes].filter((r) => !claimed.has(r)));
+
+const baselinePath = path.join(repoRoot, 'server', 'catalog', 'unclaimed-baseline.json');
+const baseline = fs.existsSync(baselinePath)
+    ? new Set(JSON.parse(fs.readFileSync(baselinePath, 'utf8')).unclaimed)
+    : new Set();
+
+check('route: no newly unclaimed route appeared', () => {
+    const added = [...unclaimed].filter((r) => !baseline.has(r)).sort();
+    if (added.length) {
+        throw new Error(
+            `${added.length} route(s) are claimed by no capability and are not in the baseline: `
+            + `${added.slice(0, 6).join(', ')}${added.length > 6 ? ', …' : ''}. `
+            + 'Claim them, or record them with npm run catalog:baseline.',
+        );
+    }
+    return `${unclaimed.size} unclaimed, all in the baseline`;
+});
+
+check('route: the baseline only ratchets down', () => {
+    const covered = [...baseline].filter((r) => !unclaimed.has(r));
+    if (covered.length) {
+        throw new Error(
+            `${covered.length} baseline entr${covered.length === 1 ? 'y is' : 'ies are'} now claimed `
+            + `or gone — remove with npm run catalog:baseline:prune: ${covered.slice(0, 6).join(', ')}`,
+        );
+    }
+    return `${baseline.size} baseline entries still unclaimed`;
+});
+
 /* ── Report ──────────────────────────────────────────────────────────────── */
 
 for (const c of checks) {
     console.log(`${c.ok ? 'ok  ' : 'FAIL'}  ${c.name}\n        ${c.detail}`);
 }
-
-// Advisory only: declared routes no capability claims. Not a failure yet,
-// because v1 covers schedule-core and the baseline does not exist (ADR-0002).
-const claimed = new Map();
-for (const c of catalog.capabilities) {
-    for (const e of c.endpoints) claimed.set(e, c.id);
-}
-const unclaimed = [...routes].filter((r) => !claimed.has(r));
-console.log(`\nAdvisory: ${unclaimed.length} of ${routes.size} declared routes are unclaimed by any capability.`);
 
 if (failures.length) {
     console.error(`\n${failures.length} check(s) failed.`);
