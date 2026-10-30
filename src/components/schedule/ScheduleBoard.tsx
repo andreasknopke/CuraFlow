@@ -273,6 +273,13 @@ interface VisiblePoolShiftsResponse {
   workplaces: Workplace[];
 }
 
+/** One configured role colour row from a partner tenant's ColorSetting table. */
+export interface PartnerRoleColorRow {
+  name: string;
+  bg_color: string | null;
+  text_color: string | null;
+}
+
 interface LinkedWorkplacePartner {
   tenant_id: string;
   workplace_name: string;
@@ -280,6 +287,8 @@ interface LinkedWorkplacePartner {
   shifts: Array<{
     date: string;
     doctor_name: string;
+    /** Role of the assigned person in the PARTNER tenant (e.g. "Azubi"). */
+    doctor_role?: string | null;
     start_time: string;
     end_time: string;
   }>;
@@ -288,6 +297,8 @@ interface LinkedWorkplacePartner {
 interface VisibleWorkplaceLinksResponse {
   linkedWorkplaces: Record<string, LinkedWorkplacePartner[]>;
   tenantId: string | null;
+  /** Configured role colours per partner tenant id — used to colour chips like inside that tenant. */
+  partnerRoleColors?: Record<string, PartnerRoleColorRow[]>;
 }
 
 interface RotationAssignment {
@@ -757,6 +768,8 @@ export default function ScheduleBoard() {
 
     const linkedWorkplacesByName = visibleWorkplaceLinksData?.linkedWorkplaces || {};
     const activeLinkTenantId = visibleWorkplaceLinksData?.tenantId || null;
+    /** Configured role colours of partner tenants — chips in the linked-workplace panel are coloured like inside that tenant. */
+    const partnerRoleColors = visibleWorkplaceLinksData?.partnerRoleColors || {};
 
     // ===== Springerpool-Rotationen (separates System) =====
     const { data: visibleRotationData } = useQuery<VisibleRotationsResponse>({
@@ -3219,6 +3232,7 @@ export default function ScheduleBoard() {
     setRotationAssignmentDialog,
     crossTenantShiftsByCell,
     linkedWorkplacesByName,
+    partnerRoleColors,
     activeLinkTenantId,
     rotationAssignmentsByCell,
     rotationDemandsByCell,
@@ -3270,6 +3284,7 @@ export default function ScheduleBoard() {
     setRotationAssignmentDialog,
     crossTenantShiftsByCell,
     linkedWorkplacesByName,
+    partnerRoleColors,
     activeLinkTenantId,
     rotationAssignmentsByCell,
     rotationDemandsByCell,

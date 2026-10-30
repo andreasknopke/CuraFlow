@@ -63,6 +63,8 @@ export interface ScheduleBoardContextValue {
   // Query / computed data
   crossTenantShiftsByCell: Map<any, any>;
   linkedWorkplacesByName: Record<string, any>;
+  /** Configured role colours per partner tenant id (from /visible-links). */
+  partnerRoleColors: Record<string, Array<{ name: string; bg_color: string | null; text_color: string | null }>>;
   activeLinkTenantId: string | null;
   rotationAssignmentsByCell: Map<any, any>;
   rotationDemandsByCell: Map<any, any>;

@@ -33,6 +33,7 @@ import { parseTrainingMode } from '@/components/validation/placement/placementSe
 import { isNonWorkingShiftPosition } from '@/utils/shiftPositionUtils';
 import { getTisowareDescription } from '@/utils/tisowareNote';
 import { resolveScheduleTimeLabel } from '@/utils/scheduleTimeDisplay';
+import { DEFAULT_COLORS } from '@/utils/colorDefaults';
 import { formatTimeslotTimeRange } from './scheduleBoardHelpers';
 
 export function useCellRenderers(ctx: ScheduleBoardContextValue) {
@@ -54,6 +55,7 @@ export function useCellRenderers(ctx: ScheduleBoardContextValue) {
     setRotationAssignmentDialog,
     crossTenantShiftsByCell,
     linkedWorkplacesByName,
+    partnerRoleColors,
     activeLinkTenantId,
     rotationAssignmentsByCell,
     rotationDemandsByCell,
@@ -141,6 +143,25 @@ export function useCellRenderers(ctx: ScheduleBoardContextValue) {
         return partners.length > 0 ? partners : [];
     };
 
+    /**
+     * Chip colour for a person assigned at a PARTNER tenant's workplace.
+     * Uses the colours configured in that partner tenant ("Farben anpassen"),
+     * falling back to its built-in defaults — e.g. "Azubi" renders blue when
+     * the MTR tenant has configured a blue Azubi colour. Without any match
+     * the neutral grey of regular uncoloured chips is used.
+     */
+    const resolvePartnerChipColor = (partnerTenantId: string | undefined, doctorRole: string | null | undefined): { backgroundColor: string; color: string } => {
+        const roleName = String(doctorRole ?? '').trim();
+        const rows = partnerTenantId && partnerRoleColors ? partnerRoleColors[String(partnerTenantId)] : undefined;
+        if (rows && roleName) {
+            const row = rows.find((r) => r.name === roleName);
+            if (row?.bg_color && row.text_color) return { backgroundColor: row.bg_color, color: row.text_color };
+        }
+        const fallback = roleName ? DEFAULT_COLORS.roles[roleName] : undefined;
+        if (fallback) return { backgroundColor: fallback.bg, color: fallback.text };
+        return { backgroundColor: '#f3f4f6', color: '#1f2937' };
+    };
+
     // Inline read-only panel showing the partner workplaces' staffing for one
     // day, rendered beside the own cell in day view. Returns two flex
     // children meant to sit next to the own cell in a flex row: a fixed-width
@@ -189,12 +210,13 @@ export function useCellRenderers(ctx: ScheduleBoardContextValue) {
                                                 : s.start_time
                                                     ? `(${s.start_time.slice(0, 5)})`
                                                     : '';
+                                            const chipColor = resolvePartnerChipColor(partner.tenant_id, s.doctor_role);
                                             return (
                                                 <Badge
                                                     key={idx}
-                                                    className="bg-white border-slate-300 text-slate-700 font-normal max-w-full truncate px-3 py-1"
+                                                    className="border font-normal max-w-full truncate px-2 py-0.5 shadow-sm"
                                                     variant="outline"
-                                                    style={{ fontSize: `${effectiveGridFontSize}px` }}
+                                                    style={{ backgroundColor: chipColor.backgroundColor, color: chipColor.color, borderColor: 'transparent', fontSize: `${effectiveGridFontSize}px` }}
                                                 >
                                                     <span className="font-bold">{s.doctor_name}</span>
                                                     {timeLabel ? `\u00A0${timeLabel}` : ''}
@@ -251,8 +273,9 @@ export function useCellRenderers(ctx: ScheduleBoardContextValue) {
                                             {shiftsForDay.map((s: any, idx: any) => (
                                                 <Badge
                                                     key={idx}
-                                                    className="text-[11px] bg-white border-slate-200 text-slate-700 font-normal"
+                                                    className="border text-[11px] font-normal shadow-sm"
                                                     variant="outline"
+                                                    style={{ backgroundColor: resolvePartnerChipColor(partner.tenant_id, s.doctor_role).backgroundColor, color: resolvePartnerChipColor(partner.tenant_id, s.doctor_role).color }}
                                                 >
                                                     {s.doctor_name}
                                                     {s.start_time && s.end_time

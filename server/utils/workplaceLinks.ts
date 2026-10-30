@@ -163,6 +163,7 @@ interface PartnerShiftRow {
   start_time: string | null;
   end_time: string | null;
   doctor_name: string | null;
+  doctor_role: string | null;
   timeslot_id?: string | null;
 }
 
@@ -172,6 +173,7 @@ interface PartnerShiftResult {
   start_time: string | null;
   end_time: string | null;
   doctor_name: string;
+  doctor_role: string | null;
 }
 
 interface TimeslotRow extends RowDataPacket {
@@ -183,6 +185,8 @@ interface TimeslotRow extends RowDataPacket {
 export interface LinkedWorkplaceShift {
   date: string | null;
   doctor_name: string;
+  /** Role of the assigned person in the PARTNER tenant (e.g. "Azubi"). */
+  doctor_role: string | null;
   start_time: string | null;
   end_time: string | null;
 }
@@ -266,7 +270,7 @@ export async function fetchPartnerShifts(
     const dateWhere = dateFilter.length > 0 ? `AND ${dateFilter.join(' AND ')}` : '';
 
     const [rows] = await pool.execute(
-      `SELECT s.date, s.position, s.start_time, s.end_time, s.timeslot_id, d.name AS doctor_name
+      `SELECT s.date, s.position, s.start_time, s.end_time, s.timeslot_id, d.name AS doctor_name, d.role AS doctor_role
          FROM ShiftEntry s
          LEFT JOIN Doctor d ON d.id = s.doctor_id
         WHERE s.position IN (${placeholders})
@@ -314,8 +318,49 @@ export async function fetchPartnerShifts(
         start_time: startTime,
         end_time: endTime,
         doctor_name: r.doctor_name || '',
+        doctor_role: r.doctor_role ?? null,
       };
     });
+  });
+}
+
+/** A single configured colour row for one role name. */
+export interface RoleColorRow {
+  name: string;
+  bg_color: string | null;
+  text_color: string | null;
+}
+
+interface RoleColorDbRow extends RowDataPacket {
+  name: string;
+  bg_color: string | null;
+  text_color: string | null;
+}
+
+/**
+ * Load all `role` category rows from a partner tenant's ColorSetting table.
+ * Used by the day view so that person chips can be coloured exactly like they
+ * appear inside the partner tenant — e.g. an "Azubi" chip shows blue when the
+ * MTR tenant has configured a blue Azubi colour. Returns an empty array if the
+ * table does not exist or no roles are configured.
+ */
+export async function loadPartnerRoleColors(token: TokenRow): Promise<RoleColorRow[]> {
+  return withTenantDb(token, async (pool) => {
+    try {
+      const [rows] = await pool.execute(
+        'SELECT name, bg_color, text_color FROM ColorSetting WHERE category = ?',
+        ['role']
+      ) as [RoleColorDbRow[], unknown];
+      return rows.map((r) => ({
+        name: String(r.name),
+        bg_color: r.bg_color ? String(r.bg_color) : null,
+        text_color: r.text_color ? String(r.text_color) : null,
+      }));
+    } catch (err) {
+      // Table may not exist in older tenants — treat as "no custom colours".
+      if ((err as { code?: string }).code === 'ER_NO_SUCH_TABLE') return [];
+      throw err;
+    }
   });
 }
 
@@ -360,6 +405,7 @@ export async function loadLinkedWorkplaceShiftsForTenant(
           list.push({
             date: row.date ? String(row.date).slice(0, 10) : null,
             doctor_name: row.doctor_name || 'Unbekannt',
+            doctor_role: row.doctor_role ?? null,
             start_time: row.start_time,
             end_time: row.end_time,
           });

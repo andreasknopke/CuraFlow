@@ -28,6 +28,7 @@ function makeCtx(overrides: Partial<ScheduleBoardContextValue> = {}): ScheduleBo
     setRotationAssignmentDialog: vi.fn(),
     crossTenantShiftsByCell: new Map(),
     linkedWorkplacesByName: {},
+    partnerRoleColors: {},
     activeLinkTenantId: 'tenant-a',
     rotationAssignmentsByCell: new Map(),
     rotationDemandsByCell: new Map(),
@@ -132,5 +133,58 @@ describe('useCellRenderers — linked workplaces (day view)', () => {
     });
     const { result } = renderHook(() => useCellRenderers(ctx));
     expect(result.current.renderLinkedWorkplacesPanel('CT', '2026-10-26')).toBeNull();
+  });
+
+  describe('partner role colours on chips', () => {
+    /** The chip is a Badge (a div carrying the inline colour style); the bold doctor name lives in its inner span. */
+    function findChipElement(nameText: string): HTMLElement | null {
+      const nameSpan = screen.queryByText(nameText);
+      return nameSpan ? (nameSpan.parentElement as HTMLElement) : null;
+    }
+
+    interface RoleColorRowFixture { name: string; bg_color: string | null; text_color: string | null }
+    function renderPanelFor(partnerShifts: Array<Record<string, unknown>>, partnerRoleColors: Record<string, RoleColorRowFixture[]>) {
+      const ctx = makeCtx({
+        linkedWorkplacesByName: {
+          CT: [{ tenant_id: 'tenant-b', tenant_name: 'MTR', workplace_name: 'CT1', shifts: partnerShifts }],
+        },
+        partnerRoleColors,
+      });
+      const { result } = renderHook(() => useCellRenderers(ctx));
+      render(<div>{result.current.renderLinkedWorkplacesPanel('CT', '2026-10-26')}</div>);
+    }
+
+    it('uses the partner tenant\'s configured colour for a matching role', () => {
+      renderPanelFor(
+        [{ date: '2026-10-26', doctor_name: 'Anna Azubi', doctor_role: 'Azubi', start_time: '07:00:00', end_time: '15:00:00' }],
+        { 'tenant-b': [{ name: 'Azubi', bg_color: '#3b82f6', text_color: '#ffffff' }] },
+      );
+
+      const chip = findChipElement('Anna Azubi');
+      expect(chip?.style.backgroundColor).toBe('#3b82f6');
+      expect(chip?.style.color).toBe('#ffffff');
+    });
+
+    it('falls back to the built-in default palette when no custom row exists', () => {
+      // "Oberarzt" has a blue default in DEFAULT_COLORS.roles — verify via a shift carrying that role.
+      renderPanelFor(
+        [{ date: '2026-10-26', doctor_name: 'Dr. Ober', doctor_role: 'Oberarzt', start_time: '07:00:00', end_time: '15:00:00' }],
+        {},
+      );
+
+      const chip = findChipElement('Dr. Ober');
+      expect(chip?.style.backgroundColor).toBe('#dbeafe'); // DEFAULT_COLORS.roles.Oberarzt.bg
+    });
+
+    it('uses neutral grey for roles without any colour configuration', () => {
+      renderPanelFor(
+        [{ date: '2026-10-26', doctor_name: 'Ben Unbekannt', doctor_role: null, start_time: '08:00:00', end_time: '14:00:00' }],
+        {},
+      );
+
+      const chip = findChipElement('Ben Unbekannt');
+      expect(chip?.style.backgroundColor).toBe('#f3f4f6');
+      expect(chip?.style.color).toBe('#1f2937');
+    });
   });
 });

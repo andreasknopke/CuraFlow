@@ -1,13 +1,30 @@
-import { describe, it, expect, vi } from 'vitest';
+import { describe, it, expect, vi, afterEach } from 'vitest';
+
+// The mocked partner DB answers per SQL pattern; tests may swap the handler
+// for scenarios like a missing ColorSetting table.
+const mocks = vi.hoisted(() => ({
+  state: {
+    colorSettingRows: [{ name: 'Azubi', bg_color: '#3b82f6', text_color: '#ffffff' }],
+    throwOnColorSetting: false,
+  },
+}));
 
 vi.mock('mysql2/promise', () => ({
   createPool: vi.fn(() => ({
     execute: vi.fn(async (sql) => {
       if (/FROM ShiftEntry/.test(sql)) {
         return [[
-          { date: '2026-10-26', position: 'CT1', start_time: '07:00:00', end_time: '15:00:00', timeslot_id: null, doctor_name: 'Dr. X' },
-          { date: '2026-10-27', position: 'CT1', start_time: null, end_time: null, timeslot_id: 'ts1', doctor_name: null },
+          { date: '2026-10-26', position: 'CT1', start_time: '07:00:00', end_time: '15:00:00', timeslot_id: null, doctor_name: 'Dr. X', doctor_role: 'MTR' },
+          { date: '2026-10-27', position: 'CT1', start_time: null, end_time: null, timeslot_id: 'ts1', doctor_name: null, doctor_role: null },
         ]];
+      }
+      if (/FROM ColorSetting/.test(sql)) {
+        if (mocks.state.throwOnColorSetting) {
+          const err = new Error("Table doesn't exist");
+          err.code = 'ER_NO_SUCH_TABLE';
+          throw err;
+        }
+        return [mocks.state.colorSettingRows];
       }
       if (/FROM WorkplaceTimeslot/.test(sql)) {
         return [[{ id: 'ts1', start_time: '08:00:00', end_time: '16:00:00' }]];
@@ -24,6 +41,8 @@ vi.mock('../../server/utils/crypto.js', () => ({
 
 import {
   loadLinkedWorkplaceShiftsForTenant,
+  loadPartnerRoleColors,
+  fetchPartnerShifts,
   buildLinkedWorkplaceShiftLines,
   buildLinkedExportColumns,
 } from '../../server/utils/workplaceLinks.js';
@@ -147,9 +166,11 @@ describe('loadLinkedWorkplaceShiftsForTenant', () => {
     const partners = result.get('CT');
     expect(partners).toHaveLength(1);
     expect(partners[0].workplace_name).toBe('CT1');
+    // The partner tenant's role travels with each shift so the day view can
+    // colour chips like inside that tenant (e.g. blue "Azubi" in MTR).
     expect(partners[0].shifts).toEqual([
-      { date: '2026-10-26', doctor_name: 'Dr. X', start_time: '07:00:00', end_time: '15:00:00' },
-      { date: '2026-10-27', doctor_name: 'Unbekannt', start_time: '08:00:00', end_time: '16:00:00' },
+      { date: '2026-10-26', doctor_name: 'Dr. X', doctor_role: 'MTR', start_time: '07:00:00', end_time: '15:00:00' },
+      { date: '2026-10-27', doctor_name: 'Unbekannt', doctor_role: null, start_time: '08:00:00', end_time: '16:00:00' },
     ]);
   });
 
@@ -164,5 +185,36 @@ describe('loadLinkedWorkplaceShiftsForTenant', () => {
     const partners = result.get('CT');
     expect(partners).toHaveLength(1);
     expect(partners[0].shifts).toEqual([]);
+  });
+});
+
+describe('fetchPartnerShifts — role passthrough', () => {
+  it('includes the assigned person\'s role from the Doctor table', async () => {
+    const rows = await fetchPartnerShifts({ id: 't2', name: 'MTR', token: 'enc' }, ['CT1'], undefined, undefined);
+    expect(rows.map((r) => r.doctor_role)).toEqual(['MTR', null]);
+  });
+});
+
+describe('loadPartnerRoleColors', () => {
+  afterEach(() => {
+    mocks.state.colorSettingRows = [{ name: 'Azubi', bg_color: '#3b82f6', text_color: '#ffffff' }];
+    mocks.state.throwOnColorSetting = false;
+  });
+
+  it('returns configured role colour rows with normalised strings', async () => {
+    const colors = await loadPartnerRoleColors({ id: 't2', name: 'MTR', token: 'enc' });
+    expect(colors).toEqual([{ name: 'Azubi', bg_color: '#3b82f6', text_color: '#ffffff' }]);
+  });
+
+  it('normalises empty colour values to null (half-filled rows are unusable)', async () => {
+    mocks.state.colorSettingRows = [{ name: 'Oberarzt', bg_color: '', text_color: null }];
+    const colors = await loadPartnerRoleColors({ id: 't2', name: 'MTR', token: 'enc' });
+    expect(colors).toEqual([{ name: 'Oberarzt', bg_color: null, text_color: null }]);
+  });
+
+  it('returns an empty array when the partner has no ColorSetting table yet', async () => {
+    mocks.state.throwOnColorSetting = true;
+    const colors = await loadPartnerRoleColors({ id: 't2', name: 'MTR', token: 'enc' });
+    expect(colors).toEqual([]);
   });
 });

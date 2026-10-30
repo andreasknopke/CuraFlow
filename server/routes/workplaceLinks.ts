@@ -27,8 +27,10 @@ import {
   listWorkplaceLinkGroups,
   loadLinkedWorkplacesForTenant,
   loadTenantTokenById,
+  loadPartnerRoleColors,
   withTenantDb,
   fetchPartnerShifts,
+  type RoleColorRow,
   type TokenRow,
 } from '../utils/workplaceLinks.js';
 
@@ -76,13 +78,13 @@ router.get('/visible-links', async (req: Request, res: Response): Promise<void> 
   try {
     const activeTenantId = await resolveTenantIdFromToken(db, req.headers['x-db-token'] as string | undefined);
     if (!activeTenantId) {
-      res.json({ linkedWorkplaces: {}, tenantId: null });
+      res.json({ linkedWorkplaces: {}, tenantId: null, partnerRoleColors: {} });
       return;
     }
 
     const linksByOwnName = await loadLinkedWorkplacesForTenant(db, activeTenantId);
     if (linksByOwnName.size === 0) {
-      res.json({ linkedWorkplaces: {}, tenantId: activeTenantId });
+      res.json({ linkedWorkplaces: {}, tenantId: activeTenantId, partnerRoleColors: {} });
       return;
     }
 
@@ -98,9 +100,12 @@ router.get('/visible-links', async (req: Request, res: Response): Promise<void> 
       }
     }
 
-    const shiftsByTenant = new Map<string, Map<string, { date: string | null; doctor_name: string; start_time: string | null; end_time: string | null }[]>>(); // tenantId -> Map(workplaceName -> shifts[])
+    type PartnerShiftItem = { date: string | null; doctor_name: string; doctor_role: string | null; start_time: string | null; end_time: string | null };
+    const shiftsByTenant = new Map<string, Map<string, PartnerShiftItem[]>>(); // tenantId -> Map(workplaceName -> shifts[])
+    const roleColorsByTenant = new Map<string, RoleColorRow[]>(); // tenantId -> configured role colours
     for (const [tenantId, namesSet] of namesByTenant.entries()) {
-      const byName = new Map<string, { date: string | null; doctor_name: string; start_time: string | null; end_time: string | null }[]>();
+      const byName = new Map<string, PartnerShiftItem[]>();
+      let roleColors: RoleColorRow[] = [];
       try {
         const token = await loadTenantTokenById(db, tenantId);
         if (token) {
@@ -110,16 +115,19 @@ router.get('/visible-links', async (req: Request, res: Response): Promise<void> 
             list.push({
               date: row.date ? String(row.date).slice(0, 10) : null,
               doctor_name: row.doctor_name || 'Unbekannt',
+              doctor_role: row.doctor_role ?? null,
               start_time: row.start_time,
               end_time: row.end_time,
             });
             byName.set(row.position, list);
           }
+          roleColors = await loadPartnerRoleColors(token);
         }
       } catch (err) {
         console.error(`[workplace-links] Failed to load partner shifts for tenant ${tenantId}:`, (err as Error).message);
       }
       shiftsByTenant.set(tenantId, byName);
+      roleColorsByTenant.set(tenantId, roleColors);
     }
 
     const linkedWorkplaces: Record<string, Record<string, unknown>[]> = {};
@@ -132,7 +140,7 @@ router.get('/visible-links', async (req: Request, res: Response): Promise<void> 
       }));
     }
 
-    res.json({ linkedWorkplaces, tenantId: activeTenantId });
+    res.json({ linkedWorkplaces, tenantId: activeTenantId, partnerRoleColors: Object.fromEntries(roleColorsByTenant) });
   } catch (err) {
     handleError(res, err);
   }

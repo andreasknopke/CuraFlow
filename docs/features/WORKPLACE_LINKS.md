@@ -84,12 +84,16 @@ Besetzung wird bei jedem Request live aus der jeweiligen Tenant-DB gelesen.
 2. `loadLinkedWorkplacesForTenant` → welche eigenen Arbeitsplätze haben Partner, und in welchem
    Partner-Tenant?
 3. Für jeden Partner-Tenant: kurzlebiger `mysql2`-Pool via `parseDbToken` + `createPool` (wie im
-   bestehenden `withTenantDb`-Muster in `groups.js`/`master.js`), `SELECT date, position, start_time,
-   end_time, Doctor.name FROM ShiftEntry ... WHERE position IN (...)`.
-4. Antwort: `{ linkedWorkplaces: { "<eigener Name>": [{ tenant_name, workplace_name, shifts: [...] }] } }`.
+   bestehenden `withTenantDb`-Muster in `groups.ts`/`master.ts`), `SELECT date, position, start_time,
+   end_time, Doctor.name, Doctor.role FROM ShiftEntry ... WHERE position IN (...)`. Zusätzlich liest
+   `loadPartnerRoleColors` die `role`-Zeilen des Partner-Tenants aus dessen `ColorSetting`-Tabelle
+   (fehlende Tabelle = leeres Array).
+4. Antwort: `{ linkedWorkplaces: { "<eigener Name>": [{ tenant_name, workplace_name, shifts: [...], doctor_role pro Schicht }] }, partnerRoleColors: { "<partnerTenantId>": [{ name, bg_color, text_color }] } }`.
 
-Es werden **nur** `position`, `start_time`, `end_time`, `date` und der `Doctor.name` gelesen — keine
-`doctor_id`, keine sonstigen Felder.
+Es werden **nur** `position`, `start_time`, `end_time`, `date`, `Doctor.name` und `Doctor.role`
+gelesen sowie die konfigurierten Rollen-Farben (`name`, `bg_color`, `text_color`) — keine
+`doctor_id`, keine sonstigen Personaldaten. Die Rolle wird ausschließlich für die Chip-Farbgebung
+verwendet (siehe unten) und ist kein sensibler Zusatz gegenüber dem Namen selbst.
 
 ## 6. Frontend
 
@@ -104,6 +108,12 @@ Es werden **nur** `position`, `start_time`, `end_time`, `date` und der `Doctor.n
     Namens-Chips der Mitarbeiter je Schicht (oder "nicht besetzt"); Chip-Schriftgröße
     entspricht der Grid-Schriftgröße der eigenen Zellen. Eingebunden in Haupt-Matrix und
     Split-View.
+  - **Chip-Farbgebung nach Partner-Tenant:** Jeder Chip trägt die Rolle des Mitarbeiters im
+    *Partner*-Tenant (`doctor_role`). Der Renderer löst daraus über `partnerRoleColors` (aus dem
+    `/visible-links`-Feed) exakt dieselbe Farbe auf, die dieser Tenant für seine Person-Chips nutzt:
+    zuerst die dort konfigurierte Rollenfarbe ("Farben anpassen"), dann die eingebaute Standardpalette
+    (`DEFAULT_COLORS.roles`, z.B. blau für Azubis), sonst neutral grau. So sieht man z.B. einen Azubi
+    aus dem MTR-Tenant sofort wiedererkennbar blau — ohne dass der eigene Tenant etwas konfigurieren muss.
   - **Wochenansicht**: `renderLinkedWorkplaceCellButton(rowName, dateStr)` zeigt weiterhin einen
     Link2-Button mit Popover in der Zelle (bei Hover). Monatsansicht: keine Anzeige.
   - **Export (nur Tagesansicht)**: Excel und PDF enthalten die Besetzung der
@@ -133,4 +143,6 @@ Es werden **nur** `position`, `start_time`, `end_time`, `date` und der `Doctor.n
   kurzlebige Pools serverseitig aus dem verschlüsselten `db_tokens.token`.
 - Verknüpfungen sind rein deklarativ (Name-Matching); ein Tenant kann nicht "erraten", welche
   Arbeitsplätze verknüpft sind, ohne dass ein Master-Admin dies explizit konfiguriert hat.
-- Antwortdaten sind auf das Minimum reduziert (Name, Zeitraum) — siehe Abschnitt 5.
+- Antwortdaten sind auf das Minimum reduziert (Name, Zeitraum, Rolle + deren Farbdefinitionen) —
+  siehe Abschnitt 5. Die Rolle ist eine Berufsbezeichnung wie im eigenen Plan sichtbar und dient
+  ausschließlich der Chip-Farbgebung; es werden keine weiteren Personaldaten übertragen.
