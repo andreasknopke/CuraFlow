@@ -76,6 +76,12 @@ export interface Capability {
      * registry. Cleared automatically when the code moves (ADR-0003).
      */
     verifiedAt?: string;
+    /**
+     * The rule ids that `catalogFidelity.test.ts` actually exercises for this
+     * capability. Required when `status` is `verified`: the check refuses a
+     * verified capability whose modelled preconditions are not all listed.
+     */
+    verifiedRules?: string[];
     tenantScope: TenantScope;
     /** Must be a `PERMISSION_KEYS` value; checked by catalog:check. */
     requiredPermission?: string;
@@ -132,7 +138,9 @@ export const capabilities: Capability[] = [
             'Besetzung',
         ],
         module: 'schedule',
-        status: 'draft',
+        status: 'verified',
+        verifiedAt: 'a08ac0b',
+        verifiedRules: ['qualification_requirements', 'absence_conflict', 'timeslot_overlap'],
         tenantScope: 'tenant',
         requiredPermission: 'can_edit_schedule',
         params: ['doctor', 'date', 'position'],

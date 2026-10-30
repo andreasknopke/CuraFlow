@@ -27,7 +27,7 @@
         "Besetzung"
       ],
       "module": "schedule",
-      "status": "draft",
+      "status": "verified",
       "endpoints": [
         "POST /api/db"
       ],

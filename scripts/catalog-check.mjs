@@ -21,6 +21,7 @@
 
 import fs from 'node:fs';
 import path from 'node:path';
+import { spawnSync } from 'node:child_process';
 
 import {
     generatedDir,
@@ -200,6 +201,30 @@ check('permission: requiredPermission is a PERMISSION_KEYS value', () => {
     return `${permissionKeys.size} known keys`;
 });
 
+check('rule: every emitted ruleId is either its class id or a registered rule', () => {
+    // A rule may emit violations under an id other than its own. Those ids are
+    // invisible to the registry, so the catalog can never cite them and no
+    // severity check covers them. This gate surfaces new ones; the list below
+    // records the known one until it is fixed or made a first-class rule.
+    const KNOWN_UNDECLARED = new Set(['timeslot_weekday']);
+
+    const undeclared = [];
+    for (const file of fs.readdirSync(path.join(repoRoot, rulesDir))) {
+        if (!file.endsWith('.ts') || file === 'index.ts' || file === 'ValidationRule.ts') continue;
+        const source = read(`${rulesDir}/${file}`);
+        const classId = source.match(/readonly id = '([^']+)'/)?.[1];
+        for (const m of source.matchAll(/ruleId:\s*'([^']+)'/g)) {
+            const emitted = m[1];
+            if (emitted === classId) continue;
+            if (ruleFacts[emitted]) continue;
+            if (KNOWN_UNDECLARED.has(emitted)) continue;
+            undeclared.push(`${file} emits ${emitted}, which is neither its id nor registered`);
+        }
+    }
+    if (undeclared.length) throw new Error(undeclared.join('; '));
+    return `${KNOWN_UNDECLARED.size} known undeclared id(s), nothing new`;
+});
+
 check('route: every endpoints entry names a declared route', () => {
     const missing = [];
     for (const c of catalog.capabilities) {
@@ -215,6 +240,74 @@ check('status: verified capabilities have a verifiedAt commit', () => {
     const bad = catalog.capabilities.filter((c) => c.status === 'verified' && !c.verifiedAt);
     if (bad.length) throw new Error(`verified without verifiedAt: ${bad.map((c) => c.id).join(', ')}`);
     return `${catalog.capabilities.filter((c) => c.status === 'verified').length} verified`;
+});
+
+check('status: verified capabilities list every modelled rule as tested', () => {
+    const bad = [];
+    for (const c of catalog.capabilities) {
+        if (c.status !== 'verified') continue;
+        const modelled = c.preconditions
+            .filter((p) => p.kind === 'validation')
+            .map((p) => p.ruleId);
+        const tested = new Set(c.verifiedRules ?? []);
+        const untested = modelled.filter((r) => !tested.has(r));
+        if (untested.length) bad.push(`${c.id}: ${untested.join(', ')}`);
+    }
+    if (bad.length) throw new Error(`verified but not exercised by a test: ${bad.join('; ')}`);
+    return 'all verified capabilities declare their tested rules';
+});
+
+/**
+ * Mechanism 4 from ADR-0003: a verified capability expires when the code it
+ * describes moves. The dependency surface is deliberately narrow — rule
+ * sources, the validator, placement primitives, routes and the permission
+ * keys. Test files are excluded, so adding coverage does not expire anything.
+ */
+check('status: verified capabilities have not outlived their sources', () => {
+    const sources = [
+        'src/components/validation/rules',
+        'src/components/validation/placement',
+        'src/components/validation/ShiftValidation.tsx',
+        'server/routes',
+        'server/utils/permissions.ts',
+    ];
+
+    const verified = catalog.capabilities.filter((c) => c.status === 'verified');
+    const expired = [];
+    for (const c of verified) {
+        const sha = c.verifiedAt;
+        if (!sha) continue;
+        const probe = spawnSync('git', ['cat-file', '-e', `${sha}^{commit}`], {
+            cwd: repoRoot, encoding: 'utf8',
+        });
+        if (probe.status !== 0) {
+            // Shallow clone or a rewritten branch: cannot prove staleness.
+            continue;
+        }
+        const diff = spawnSync(
+            'git',
+            ['diff', '--name-only', `${sha}..HEAD`, '--', ...sources],
+            { cwd: repoRoot, encoding: 'utf8' },
+        );
+        const committed = (diff.stdout || '').trim().split('\n').filter(Boolean);
+
+        // Uncommitted edits count too. A local change to a rule makes the
+        // committed claim stale just as much as a merged one, and catching it
+        // here is the difference between a gate and a CI-only formality.
+        const dirty = spawnSync(
+            'git',
+            ['status', '--porcelain', '--', ...sources],
+            { cwd: repoRoot, encoding: 'utf8' },
+        );
+        const uncommitted = (dirty.stdout || '').trim().split('\n').filter(Boolean);
+
+        const changed = [...committed, ...uncommitted];
+        if (changed.length) expired.push(`${c.id} (${changed.length} source file(s) changed since ${sha})`);
+    }
+    if (expired.length) {
+        throw new Error(`expired, re-verify or drop to draft: ${expired.join('; ')}`);
+    }
+    return `${verified.length} verified entr${verified.length === 1 ? 'y' : 'ies'} in date`;
 });
 
 /* ── Report ──────────────────────────────────────────────────────────────── */

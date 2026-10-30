@@ -19,7 +19,7 @@ Generated from `server/catalog/capabilities.ts`. Do not edit.
 
 ## `shift.assign` — Place a doctor into a position on a date.
 
-- **Status:** draft
+- **Status:** verified
 - **Module:** schedule
 - **Tenant scope:** tenant
 - **Permission:** `can_edit_schedule`

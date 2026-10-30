@@ -34,6 +34,7 @@ export function toCatalogJson({ version, capabilities }) {
             module: c.module,
             status: c.status,
             verifiedAt: c.verifiedAt ?? null,
+            verifiedRules: c.verifiedRules ?? [],
             tenantScope: c.tenantScope,
             requiredPermission: c.requiredPermission ?? null,
             params: c.params,

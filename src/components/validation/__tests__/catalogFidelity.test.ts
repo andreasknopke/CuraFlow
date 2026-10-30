@@ -178,6 +178,49 @@ describe('shift.assign fidelity', () => {
         expect(violation).toBeUndefined();
     });
 
+    it('blocks a second overlapping timeslot on the same day', () => {
+        const claimed = preconditions.find((p) => p.ruleId === 'timeslot_overlap');
+        expect(claimed).toBeDefined();
+        expect(claimed?.severity).toBe('blocker');
+
+        const timeslotWorkplace = {
+            id: 'workplace-1',
+            name: 'Bereitschaftsdienst',
+            category: 'Dienste',
+            timeslots_enabled: true,
+        };
+        const morning = { id: 'slot-morning', label: 'Früh', start_time: '08:00', end_time: '12:00' };
+        const overlapping = { id: 'slot-late', label: 'Spät', start_time: '11:00', end_time: '15:00' };
+
+        const validator = createShiftValidator(
+            baseOptions({
+                workplaces: [timeslotWorkplace],
+                timeslots: [morning, overlapping],
+                shifts: [
+                    {
+                        id: 'shift-morning',
+                        doctor_id: 'doctor-1',
+                        date: '2026-05-19',
+                        position: 'Bereitschaftsdienst',
+                        timeslot_id: 'slot-morning',
+                    },
+                ],
+            }),
+        );
+
+        const result = validator.validate(
+            'doctor-1',
+            '2026-05-19',
+            'Bereitschaftsdienst',
+            { timeslotId: 'slot-late' },
+        );
+        const violation = result.violations.find((v) => v.ruleId === 'timeslot_overlap');
+
+        expect(violation, 'timeslot_overlap did not fire').toBeDefined();
+        expect(violation?.severity).toBe(claimed?.severity);
+        expect(result.canProceed).toBe(false);
+    });
+
     /**
      * The training-mode escape hatch ADR-0003 records as unmodelled: an
      * unqualified doctor may occupy a multi-occupancy workplace when a

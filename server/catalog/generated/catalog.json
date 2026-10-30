@@ -12,6 +12,7 @@
       "module": "staff",
       "status": "draft",
       "verifiedAt": null,
+      "verifiedRules": [],
       "tenantScope": "tenant",
       "requiredPermission": "can_manage_master_data",
       "params": [
@@ -57,8 +58,13 @@
         "Besetzung"
       ],
       "module": "schedule",
-      "status": "draft",
-      "verifiedAt": null,
+      "status": "verified",
+      "verifiedAt": "a08ac0b",
+      "verifiedRules": [
+        "qualification_requirements",
+        "absence_conflict",
+        "timeslot_overlap"
+      ],
       "tenantScope": "tenant",
       "requiredPermission": "can_edit_schedule",
       "params": [
@@ -139,6 +145,7 @@
       "module": "schedule",
       "status": "draft",
       "verifiedAt": null,
+      "verifiedRules": [],
       "tenantScope": "tenant",
       "requiredPermission": "can_edit_schedule",
       "params": [
@@ -224,6 +231,7 @@
       "module": "schedule",
       "status": "draft",
       "verifiedAt": null,
+      "verifiedRules": [],
       "tenantScope": "tenant",
       "requiredPermission": "can_edit_schedule",
       "params": [
@@ -269,6 +277,7 @@
       "module": "rotation",
       "status": "draft",
       "verifiedAt": null,
+      "verifiedRules": [],
       "tenantScope": "cross-tenant",
       "requiredPermission": "can_edit_schedule",
       "params": [
@@ -335,6 +344,7 @@
       "module": "absence",
       "status": "draft",
       "verifiedAt": null,
+      "verifiedRules": [],
       "tenantScope": "tenant",
       "requiredPermission": "can_approve_absence",
       "params": [
@@ -380,6 +390,7 @@
       "module": "absence",
       "status": "draft",
       "verifiedAt": null,
+      "verifiedRules": [],
       "tenantScope": "tenant",
       "requiredPermission": "can_approve_absence",
       "params": [
@@ -425,6 +436,7 @@
       "module": "wish",
       "status": "draft",
       "verifiedAt": null,
+      "verifiedRules": [],
       "tenantScope": "tenant",
       "requiredPermission": null,
       "params": [
@@ -470,6 +482,7 @@
       "module": "wish",
       "status": "draft",
       "verifiedAt": null,
+      "verifiedRules": [],
       "tenantScope": "tenant",
       "requiredPermission": "can_approve_wishes",
       "params": [
@@ -525,6 +538,7 @@
       "module": "wish",
       "status": "draft",
       "verifiedAt": null,
+      "verifiedRules": [],
       "tenantScope": "tenant",
       "requiredPermission": "can_approve_wishes",
       "params": [
