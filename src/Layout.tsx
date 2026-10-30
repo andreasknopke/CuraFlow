@@ -263,13 +263,13 @@ function LayoutContent({ children }: { children: React.ReactNode }) {
       {/* Sidebar */}
       <aside
         data-testid="app-sidebar"
-        className={`fixed left-0 top-0 z-40 h-screen w-64 border-r border-slate-200 bg-white shadow-sm transition-transform duration-300 ${
+        className={`fixed left-0 top-0 z-40 flex h-screen w-64 flex-col border-r border-slate-200 bg-white shadow-sm transition-transform duration-300 ${
           isSidebarOpen ? 'translate-x-0' : '-translate-x-full'
         }`}
         onMouseEnter={() => { setIsSidebarHovered(true); }}
         onMouseLeave={() => { setIsSidebarHovered(false); }}
       >
-        <div className="flex h-16 items-center justify-between border-b border-slate-100 px-4">
+        <div className="flex h-16 shrink-0 items-center justify-between border-b border-slate-100 px-4">
           <Link
             to={createPageUrl('Home')}
             className="flex items-center hover:opacity-80 transition-opacity"
@@ -291,7 +291,8 @@ function LayoutContent({ children }: { children: React.ReactNode }) {
           </button>
         </div>
 
-        <div className="px-3 py-4">
+        {/* Scrollable middle section so nav entries never slip under the footer */}
+        <div className="min-h-0 flex-1 overflow-y-auto px-3 py-4">
           {isAuthenticated ? (
             <nav className="space-y-1">
               <Link
@@ -434,7 +435,8 @@ function LayoutContent({ children }: { children: React.ReactNode }) {
           )}
         </div>
 
-        <div className="absolute bottom-0 w-full border-t border-slate-100 p-4">
+        {/* In-flow footer: never overlaps nav entries on short viewports */}
+        <div className="shrink-0 border-t border-slate-100 p-4">
           {isAuthenticated ? (
             <button
               onClick={handleLogout}
