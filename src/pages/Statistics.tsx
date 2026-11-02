@@ -242,7 +242,7 @@ export default function StatisticsPage() {
                             <SelectValue placeholder="Jahr" />
                         </SelectTrigger>
                         <SelectContent>
-                            {[2023, 2024, 2025, 2026].map(y => (
+                            {Array.from({ length: 5 }, (_, i) => new Date().getFullYear() - 3 + i).map(y => (
                                 <SelectItem key={y} value={y.toString()}>{y}</SelectItem>
                             ))}
                         </SelectContent>
