@@ -7,13 +7,31 @@
  * projections carry the fields each consumer was promised.
  */
 
-import { describe, expect, it, vi } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 
-interface Handler {
-    (req: unknown, res: unknown): void;
+interface FakeRequest {
+    headers: Record<string, string | undefined>;
 }
 
+interface FakeResponse {
+    statusCode: number;
+    jsonData: unknown;
+    status(code: number): FakeResponse;
+    json(data: unknown): FakeResponse;
+}
+
+type Handler = (req: FakeRequest, res: FakeResponse) => void;
+type Middleware = (req: FakeRequest, res: FakeResponse, next: () => void) => void;
+
+// Hoisted so the auth mock can read them; vi.mock factories run before the
+// remaining top-level declarations.
+const { VALID_JWT, SERVICE_TOKEN } = vi.hoisted(() => ({
+    VALID_JWT: 'valid-session-jwt',
+    SERVICE_TOKEN: 's'.repeat(40),
+}));
+
 const handlers: Record<string, Handler> = {};
+const middlewares: Middleware[] = [];
 
 vi.mock('express', () => {
     const router = {
@@ -21,26 +39,32 @@ vi.mock('express', () => {
             handlers[`GET ${path}`] = handler;
             return router;
         },
-        use: () => router,
+        use: (handler: Middleware) => {
+            middlewares.push(handler);
+            return router;
+        },
     };
     return { default: { Router: () => router }, Router: () => router };
 });
 
+// Stands in for the real authMiddleware: rejects anything that is not the one
+// session token these tests treat as valid.
 vi.mock('../routes/auth.js', () => ({
-    authMiddleware: (_req: unknown, _res: unknown, next: () => void) => next(),
+    authMiddleware: (req: FakeRequest, res: FakeResponse, next: () => void) => {
+        if (req.headers.authorization === `Bearer ${VALID_JWT}`) {
+            next();
+            return;
+        }
+        res.status(401).json({ error: 'Nicht autorisiert' });
+    },
 }));
 
 const { default: router } = await import('../routes/catalog.js');
 
-function callGet(path: string) {
-    const handler = handlers[`GET ${path}`];
-    if (!handler) throw new Error(`no handler registered for GET ${path}`);
-
-    const res = {
+function createResponse(): FakeResponse {
+    return {
         statusCode: 200,
-        jsonData: undefined as unknown,
-        contentType: '',
-        sendData: undefined as unknown,
+        jsonData: undefined,
         status(code: number) {
             this.statusCode = code;
             return this;
@@ -49,23 +73,90 @@ function callGet(path: string) {
             this.jsonData = data;
             return this;
         },
-        type(value: string) {
-            this.contentType = value;
-            return this;
-        },
-        send(data: unknown) {
-            this.sendData = data;
-            return this;
-        },
     };
+}
 
-    handler({}, res);
+/** Runs the router middleware, then the handler when the request got through. */
+function runChain(path: string, authorization?: string): FakeResponse {
+    const req: FakeRequest = { headers: authorization ? { authorization } : {} };
+    const res = createResponse();
+
+    for (const middleware of middlewares) {
+        let advanced = false;
+        middleware(req, res, () => { advanced = true; });
+        if (!advanced) return res;
+    }
+
+    const handler = handlers[`GET ${path}`];
+    if (!handler) throw new Error(`no handler registered for GET ${path}`);
+
+    handler(req, res);
     return res;
+}
+
+function callGet(path: string): FakeResponse {
+    return runChain(path, `Bearer ${VALID_JWT}`);
 }
 
 // The router variable exists mainly to prove the module loaded; the assertions
 // go through the captured handlers.
 void router;
+
+describe('catalog authentication', () => {
+    afterEach(() => {
+        vi.unstubAllEnvs();
+    });
+
+    it('rejects a request with no credential', () => {
+        const res = runChain('/');
+
+        expect(res.statusCode).toBe(401);
+    });
+
+    it('accepts a session JWT, as every other route does', () => {
+        const res = runChain('/', `Bearer ${VALID_JWT}`);
+
+        expect(res.statusCode).toBe(200);
+        expect(res.jsonData).toBeDefined();
+    });
+
+    it('accepts the configured service token', () => {
+        vi.stubEnv('CATALOG_SERVICE_TOKEN', SERVICE_TOKEN);
+
+        const res = runChain('/', `Bearer ${SERVICE_TOKEN}`);
+
+        expect(res.statusCode).toBe(200);
+        expect(res.jsonData).toBeDefined();
+    });
+
+    it('rejects a bearer token that is neither a JWT nor the service token', () => {
+        vi.stubEnv('CATALOG_SERVICE_TOKEN', SERVICE_TOKEN);
+
+        const res = runChain('/', 'Bearer something-else-entirely');
+
+        expect(res.statusCode).toBe(401);
+    });
+
+    it('ignores the service token when none is configured', () => {
+        const res = runChain('/', `Bearer ${SERVICE_TOKEN}`);
+
+        expect(res.statusCode).toBe(401);
+    });
+
+    it('ignores a configured service token shorter than 32 characters', () => {
+        vi.stubEnv('CATALOG_SERVICE_TOKEN', 'too-short');
+        const consoleError = vi.spyOn(console, 'error').mockImplementation(() => {});
+
+        try {
+            const res = runChain('/', 'Bearer too-short');
+
+            expect(res.statusCode).toBe(401);
+            expect(consoleError).toHaveBeenCalled();
+        } finally {
+            consoleError.mockRestore();
+        }
+    });
+});
 
 describe('GET /api/catalog', () => {
     it('serves the full catalog with a version and capabilities', () => {

@@ -203,6 +203,7 @@ Nach dem Start:
 | `MYSQL_PASSWORD` | ✅ | Datenbankpasswort |
 | `MYSQL_DATABASE` | ✅ | Datenbankname |
 | `JWT_SECRET` | ✅ | Geheimer Schlüssel für JWT (min. 32 Zeichen) |
+| `CATALOG_SERVICE_TOKEN` | ☐ | Opakes Token für den Maschinen-Zugriff auf `/api/catalog`, `/api/catalog/flow` und `/api/catalog/index` (min. 32 Zeichen). Läuft nicht ab; Rotation durch Ändern des Werts auf beiden Seiten. Ohne diesen Wert ist dort nur eine JWT-Session zugelassen. Siehe [ADR-0004](adr/0004-catalog-service-token.md). |
 | `PORT` | ☐ | Server-Port (Standard: `3000`) |
 | `NODE_ENV` | ☐ | `development` oder `production` |
 | `VITE_API_URL` | ✅ (FE) | URL des Backends (für Frontend-Build) |

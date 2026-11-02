@@ -32,11 +32,16 @@ GET {CURAFLOW_BASE_URL}/api/catalog/flow    projection for the target workflow
 GET {CURAFLOW_BASE_URL}/api/catalog/index   projection for ticket analysis
 ```
 
-All three are behind JWT authentication:
+All three are authenticated:
 
 ```
 Authorization: Bearer <token>
 ```
+
+The token is **either** a session JWT (a human reading the catalog) **or** the
+service token from CuraFlow's `CATALOG_SERVICE_TOKEN` (the machine consumer).
+Use the service token for the integration: a session JWT expires after 24 hours
+and cannot hold a permanent connection open. See ADR-0004.
 
 No `X-DB-Token` is needed. The catalog describes capabilities, so it is
 identical for every tenant.
@@ -133,7 +138,7 @@ returns.reason:  string|null plain-language reason when catalog is null
 | Variable | Meaning | Default |
 |---|---|---|
 | `CURAFLOW_BASE_URL` | e.g. `https://curaflow.opnwork.de` | — (absent disables) |
-| `CURAFLOW_CATALOG_TOKEN` | JWT | — (absent = unauthenticated) |
+| `CURAFLOW_CATALOG_TOKEN` | service token or session JWT | — (absent = unauthenticated) |
 | `CURAFLOW_CATALOG_TIMEOUT_MS` | request timeout | 8000 |
 | `CURAFLOW_CATALOG_TTL_MS` | cache lifetime | 600000 |
 
@@ -268,14 +273,17 @@ Still unbuilt, deliberately:
 
 ---
 
-## 7. Two decisions the consumer must not make alone
+## 7. Decisions the consumer must not make alone
 
-**Durable access.** A session JWT expires in about an hour. The Atlas call needs
-a credential that does not. Either a long-lived service JWT for a technical user
-(needs a mechanism CuraFlow does not have yet) or a catalog endpoint without
-JWT. The second contradicts `AGENTS.md` — *every endpoint except auth verifies a
-JWT* — and would be a deliberate, justified exception. This is a security
-decision beyond the catalog.
+**Durable access — settled.** A session JWT expires after 24 hours, which is why
+one stored in an environment variable works yesterday and fails today. CuraFlow
+now accepts an opaque service token (`CATALOG_SERVICE_TOKEN`) on the three
+catalog routes only, compared in constant time and ignored when shorter than 32
+characters. The decision and its rejected alternatives are in ADR-0004.
+
+Operationally: the same value goes into CuraFlow's `CATALOG_SERVICE_TOKEN` and
+Ticketsystem's `CURAFLOW_CATALOG_TOKEN`. Rotating it means deploying both sides;
+there is no expiry that will surprise you in between.
 
 **Coverage.** The catalog holds **10 capabilities** (1 `verified`, 9 `draft`)
 and claims **4 of 250 routes**. A target workflow generated today will mark most
