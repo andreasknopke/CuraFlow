@@ -6,8 +6,10 @@
  *
  * Derived files (never edit by hand):
  *   server/catalog/generated/catalog.json
+ *   server/catalog/generated/catalog.schema.json
  *   server/catalog/generated/catalog.flow.json
  *   server/catalog/generated/catalog.index.json
+ *   server/catalog/generated/catalog.navigator.json
  *   server/catalog/generated/catalog.md
  */
 
@@ -17,10 +19,12 @@ import path from 'node:path';
 import {
     generatedDir,
     loadCatalog,
+    loadJsonSchema,
     toCatalogJson,
     toFlowProjection,
     toIndexProjection,
     toMarkdown,
+    toNavigatorProjection,
 } from './catalog-lib.mjs';
 
 const catalog = await loadCatalog();
@@ -36,8 +40,10 @@ function write(name, value) {
 }
 
 write('catalog.json', toCatalogJson(catalog));
+write('catalog.schema.json', await loadJsonSchema());
 write('catalog.flow.json', toFlowProjection(catalog));
 write('catalog.index.json', toIndexProjection(catalog));
+write('catalog.navigator.json', toNavigatorProjection(catalog));
 write('catalog.md', toMarkdown(catalog));
 
 const count = catalog.capabilities.length;

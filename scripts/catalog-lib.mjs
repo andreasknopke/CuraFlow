@@ -65,6 +65,36 @@ export async function loadCatalog() {
     return { version: mod.catalogVersion, capabilities: mod.capabilities };
 }
 
+/**
+ * The JSON Schema for the catalog, derived from the zod validator that
+ * `catalog:check` enforces, so the published schema cannot disagree with the
+ * enforced one (ADR-0005).
+ */
+export async function loadJsonSchema() {
+    const modulePath = path.join(catalogDir, 'schema.ts');
+    const mod = await import(`${modulePath}?v=${Date.now()}`);
+    return mod.catalogJsonSchema();
+}
+
+/** The zod validator the published schema is derived from. */
+export async function loadValidator() {
+    const modulePath = path.join(catalogDir, 'schema.ts');
+    const mod = await import(`${modulePath}?v=${Date.now()}`);
+    return mod.CATALOG_SCHEMA;
+}
+
+/**
+ * Page keys declared in `src/pages.config.ts`, i.e. the routes a UI anchor may
+ * name. Read as text for the same reason the routers are: the frontend is a
+ * separate compilation unit (ADR-0001).
+ */
+export function declaredPages() {
+    const source = readText('src/pages.config.ts');
+    const pages = new Set();
+    for (const m of source.matchAll(/^\s+"(\w+)":\s+\w+,$/gm)) pages.add(m[1]);
+    return pages;
+}
+
 /** The full artifact: everything the catalog knows. */
 export function toCatalogJson({ version, capabilities }) {
     return {
@@ -79,6 +109,7 @@ export function toCatalogJson({ version, capabilities }) {
             verifiedRules: c.verifiedRules ?? [],
             tenantScope: c.tenantScope,
             requiredPermission: c.requiredPermission ?? null,
+            ui: c.ui ?? null,
             params: c.params,
             preconditions: c.preconditions,
             effects: c.effects,
@@ -128,6 +159,27 @@ export function toIndexProjection({ version, capabilities }) {
     };
 }
 
+/**
+ * Projection for the in-app chatbot (ADR-0003, ADR-0005): "where do I find
+ * this function?". One line per capability plus the page that shows it.
+ *
+ * Carries no preconditions, effects or endpoints — the chatbot answers a
+ * navigation question, it does not decide availability.
+ */
+export function toNavigatorProjection({ version, capabilities }) {
+    return {
+        catalogVersion: version,
+        capabilities: capabilities.map((c) => ({
+            id: c.id,
+            label: c.aliases[0] ?? c.summary,
+            aliases: c.aliases,
+            module: c.module,
+            ui: c.ui ?? null,
+            status: c.status,
+        })),
+    };
+}
+
 /** Markdown projection, for humans and for cheap LLM context. */
 export function toMarkdown({ version, capabilities }) {
     const lines = [
@@ -141,6 +193,7 @@ export function toMarkdown({ version, capabilities }) {
         lines.push('');
         lines.push(`- **Status:** ${c.status}`);
         lines.push(`- **Module:** ${c.module}`);
+        if (c.ui) lines.push(`- **UI:** \`/${c.ui}\``);
         lines.push(`- **Tenant scope:** ${c.tenantScope}`);
         if (c.requiredPermission) lines.push(`- **Permission:** \`${c.requiredPermission}\``);
         lines.push(`- **Also called:** ${c.aliases.join(', ')}`);

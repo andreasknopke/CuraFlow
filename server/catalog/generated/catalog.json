@@ -15,6 +15,7 @@
       "verifiedRules": [],
       "tenantScope": "tenant",
       "requiredPermission": "can_manage_master_data",
+      "ui": "Staff",
       "params": [
         "doctor",
         "position"
@@ -67,6 +68,7 @@
       ],
       "tenantScope": "tenant",
       "requiredPermission": "can_edit_schedule",
+      "ui": "Schedule",
       "params": [
         "doctor",
         "date",
@@ -148,6 +150,7 @@
       "verifiedRules": [],
       "tenantScope": "tenant",
       "requiredPermission": "can_edit_schedule",
+      "ui": "Schedule",
       "params": [
         "doctor",
         "fromDate",
@@ -234,6 +237,7 @@
       "verifiedRules": [],
       "tenantScope": "tenant",
       "requiredPermission": "can_edit_schedule",
+      "ui": "Schedule",
       "params": [
         "doctor",
         "date"
@@ -280,6 +284,7 @@
       "verifiedRules": [],
       "tenantScope": "cross-tenant",
       "requiredPermission": "can_edit_schedule",
+      "ui": "Schedule",
       "params": [
         "doctor",
         "date",
@@ -347,6 +352,7 @@
       "verifiedRules": [],
       "tenantScope": "tenant",
       "requiredPermission": "can_approve_absence",
+      "ui": "Schedule",
       "params": [
         "doctor",
         "date"
@@ -393,6 +399,7 @@
       "verifiedRules": [],
       "tenantScope": "tenant",
       "requiredPermission": "can_approve_absence",
+      "ui": "Schedule",
       "params": [
         "doctor",
         "date"
@@ -439,6 +446,7 @@
       "verifiedRules": [],
       "tenantScope": "tenant",
       "requiredPermission": null,
+      "ui": "WishList",
       "params": [
         "doctor",
         "date"
@@ -485,6 +493,7 @@
       "verifiedRules": [],
       "tenantScope": "tenant",
       "requiredPermission": "can_approve_wishes",
+      "ui": "WishList",
       "params": [
         "doctor",
         "date"
@@ -541,6 +550,7 @@
       "verifiedRules": [],
       "tenantScope": "tenant",
       "requiredPermission": "can_approve_wishes",
+      "ui": "WishList",
       "params": [
         "doctor",
         "date"
@@ -579,6 +589,419 @@
         "POST /api/db"
       ],
       "dispatch": "entity WishRequest, action delete",
+      "unmodelledRules": []
+    },
+    {
+      "id": "staff.create",
+      "summary": "Create a new employee record.",
+      "aliases": [
+        "Mitarbeiter anlegen",
+        "Mitarbeiter hinzufügen",
+        "Neuen Mitarbeiter erfassen"
+      ],
+      "module": "staff",
+      "status": "draft",
+      "verifiedAt": null,
+      "verifiedRules": [],
+      "tenantScope": "tenant",
+      "requiredPermission": "can_manage_master_data",
+      "ui": "Staff",
+      "params": [
+        "doctor"
+      ],
+      "preconditions": [
+        {
+          "kind": "structural",
+          "op": "forbids",
+          "fact": "doctor",
+          "args": {
+            "doctor": "doctor"
+          },
+          "gloss": "No employee with that identity exists yet."
+        }
+      ],
+      "effects": [
+        {
+          "op": "add",
+          "fact": "doctor",
+          "args": {
+            "doctor": "doctor"
+          }
+        }
+      ],
+      "endpoints": [
+        "POST /api/db"
+      ],
+      "dispatch": "entity Doctor, action create",
+      "unmodelledRules": []
+    },
+    {
+      "id": "staff.update",
+      "summary": "Change an employee's stored details.",
+      "aliases": [
+        "Mitarbeiter bearbeiten",
+        "Mitarbeiterdaten ändern",
+        "Stammdaten pflegen"
+      ],
+      "module": "staff",
+      "status": "draft",
+      "verifiedAt": null,
+      "verifiedRules": [],
+      "tenantScope": "tenant",
+      "requiredPermission": "can_manage_master_data",
+      "ui": "Staff",
+      "params": [
+        "doctor"
+      ],
+      "preconditions": [
+        {
+          "kind": "structural",
+          "op": "requires",
+          "fact": "doctor",
+          "args": {
+            "doctor": "doctor"
+          },
+          "gloss": "The employee exists."
+        }
+      ],
+      "effects": [
+        {
+          "op": "add",
+          "fact": "doctor",
+          "args": {
+            "doctor": "doctor"
+          }
+        }
+      ],
+      "endpoints": [
+        "POST /api/db"
+      ],
+      "dispatch": "entity Doctor, action update",
+      "unmodelledRules": []
+    },
+    {
+      "id": "staff.link_central",
+      "summary": "Link a local employee to their central employee record.",
+      "aliases": [
+        "Mitarbeiter verknüpfen",
+        "Zentrale Verknüpfung herstellen",
+        "Mitarbeiter zuordnen"
+      ],
+      "module": "staff",
+      "status": "draft",
+      "verifiedAt": null,
+      "verifiedRules": [],
+      "tenantScope": "cross-tenant",
+      "requiredPermission": "can_link_employees",
+      "ui": "Staff",
+      "params": [
+        "doctor",
+        "centralEmployee"
+      ],
+      "preconditions": [
+        {
+          "kind": "structural",
+          "op": "requires",
+          "fact": "doctor",
+          "args": {
+            "doctor": "doctor"
+          },
+          "gloss": "The local employee exists."
+        }
+      ],
+      "effects": [
+        {
+          "op": "add",
+          "fact": "doctor",
+          "args": {
+            "doctor": "doctor",
+            "centralEmployee": "centralEmployee"
+          }
+        }
+      ],
+      "endpoints": [
+        "POST /api/staff/central-link"
+      ],
+      "dispatch": null,
+      "unmodelledRules": []
+    },
+    {
+      "id": "certificate.upload",
+      "summary": "Upload a qualification certificate for an employee.",
+      "aliases": [
+        "Zertifikat hochladen",
+        "Qualifikationsnachweis hochladen",
+        "Nachweis erfassen"
+      ],
+      "module": "staff",
+      "status": "draft",
+      "verifiedAt": null,
+      "verifiedRules": [],
+      "tenantScope": "tenant",
+      "requiredPermission": "can_manage_master_data",
+      "ui": "Staff",
+      "params": [
+        "doctor",
+        "certificate"
+      ],
+      "preconditions": [
+        {
+          "kind": "structural",
+          "op": "requires",
+          "fact": "doctor",
+          "args": {
+            "doctor": "doctor"
+          },
+          "gloss": "The employee exists."
+        }
+      ],
+      "effects": [
+        {
+          "op": "add",
+          "fact": "certificate",
+          "args": {
+            "doctor": "doctor",
+            "certificate": "certificate"
+          }
+        }
+      ],
+      "endpoints": [
+        "POST /api/certificates/upload"
+      ],
+      "dispatch": null,
+      "unmodelledRules": []
+    },
+    {
+      "id": "certificate.expiring",
+      "summary": "List qualification certificates that expire soon.",
+      "aliases": [
+        "Ablaufende Zertifikate",
+        "Qualifikationen laufen ab",
+        "Nachweise prüfen"
+      ],
+      "module": "staff",
+      "status": "draft",
+      "verifiedAt": null,
+      "verifiedRules": [],
+      "tenantScope": "tenant",
+      "requiredPermission": null,
+      "ui": "Staff",
+      "params": [],
+      "preconditions": [],
+      "effects": [],
+      "endpoints": [
+        "GET /api/certificates/expiring"
+      ],
+      "dispatch": null,
+      "unmodelledRules": []
+    },
+    {
+      "id": "schedule.export",
+      "summary": "Export the duty roster as a file.",
+      "aliases": [
+        "Dienstplan exportieren",
+        "Plan herunterladen",
+        "Dienstplan als Datei"
+      ],
+      "module": "schedule",
+      "status": "draft",
+      "verifiedAt": null,
+      "verifiedRules": [],
+      "tenantScope": "tenant",
+      "requiredPermission": "can_edit_schedule",
+      "ui": "Schedule",
+      "params": [
+        "fromDate",
+        "toDate"
+      ],
+      "preconditions": [
+        {
+          "kind": "structural",
+          "op": "requires",
+          "fact": "shift",
+          "args": {
+            "date": "fromDate"
+          },
+          "gloss": "The exported period contains at least one shift."
+        }
+      ],
+      "effects": [],
+      "endpoints": [
+        "POST /api/schedule/export"
+      ],
+      "dispatch": null,
+      "unmodelledRules": []
+    },
+    {
+      "id": "schedule.notify",
+      "summary": "Send shift notifications to the assigned staff.",
+      "aliases": [
+        "Dienstplan versenden",
+        "Mitarbeiter benachrichtigen",
+        "Plan per E-Mail schicken"
+      ],
+      "module": "schedule",
+      "status": "draft",
+      "verifiedAt": null,
+      "verifiedRules": [],
+      "tenantScope": "tenant",
+      "requiredPermission": "can_send_schedule_emails",
+      "ui": "Schedule",
+      "params": [
+        "doctor",
+        "date"
+      ],
+      "preconditions": [
+        {
+          "kind": "structural",
+          "op": "requires",
+          "fact": "shift",
+          "args": {
+            "doctor": "doctor",
+            "date": "date"
+          },
+          "gloss": "The employee is assigned to a shift on that date."
+        }
+      ],
+      "effects": [],
+      "endpoints": [
+        "POST /api/schedule/notify"
+      ],
+      "dispatch": null,
+      "unmodelledRules": []
+    },
+    {
+      "id": "workplace.create",
+      "summary": "Create a workplace that shifts can be assigned to.",
+      "aliases": [
+        "Arbeitsplatz anlegen",
+        "Dienst anlegen",
+        "Position erstellen"
+      ],
+      "module": "schedule",
+      "status": "draft",
+      "verifiedAt": null,
+      "verifiedRules": [],
+      "tenantScope": "tenant",
+      "requiredPermission": "can_manage_master_data",
+      "ui": "Admin",
+      "params": [
+        "workplace"
+      ],
+      "preconditions": [
+        {
+          "kind": "structural",
+          "op": "forbids",
+          "fact": "workplace",
+          "args": {
+            "workplace": "workplace"
+          },
+          "gloss": "No workplace with that name exists yet."
+        }
+      ],
+      "effects": [
+        {
+          "op": "add",
+          "fact": "workplace",
+          "args": {
+            "workplace": "workplace"
+          }
+        }
+      ],
+      "endpoints": [
+        "POST /api/db"
+      ],
+      "dispatch": "entity Workplace, action create",
+      "unmodelledRules": []
+    },
+    {
+      "id": "rotation.define",
+      "summary": "Define a rotation group with its workplaces and members.",
+      "aliases": [
+        "Rotation anlegen",
+        "Turnus definieren",
+        "Rotationsgruppe erstellen"
+      ],
+      "module": "rotation",
+      "status": "draft",
+      "verifiedAt": null,
+      "verifiedRules": [],
+      "tenantScope": "cross-tenant",
+      "requiredPermission": "can_edit_schedule",
+      "ui": "Schedule",
+      "params": [
+        "rotation"
+      ],
+      "preconditions": [
+        {
+          "kind": "structural",
+          "op": "forbids",
+          "fact": "rotation",
+          "args": {
+            "rotation": "rotation"
+          },
+          "gloss": "No rotation group with that name exists yet."
+        }
+      ],
+      "effects": [
+        {
+          "op": "add",
+          "fact": "rotation",
+          "args": {
+            "rotation": "rotation"
+          }
+        }
+      ],
+      "endpoints": [
+        "POST /api/rotations"
+      ],
+      "dispatch": null,
+      "unmodelledRules": []
+    },
+    {
+      "id": "vacation.entitlement.set",
+      "summary": "Set the vacation entitlement of an employee for a year.",
+      "aliases": [
+        "Urlaubsanspruch setzen",
+        "Urlaubstage festlegen",
+        "Anspruch pflegen"
+      ],
+      "module": "vacation",
+      "status": "draft",
+      "verifiedAt": null,
+      "verifiedRules": [],
+      "tenantScope": "tenant",
+      "requiredPermission": "can_manage_shift_vacation",
+      "ui": "Vacation",
+      "params": [
+        "doctor",
+        "year"
+      ],
+      "preconditions": [
+        {
+          "kind": "structural",
+          "op": "requires",
+          "fact": "doctor",
+          "args": {
+            "doctor": "doctor"
+          },
+          "gloss": "The employee exists."
+        }
+      ],
+      "effects": [
+        {
+          "op": "add",
+          "fact": "vacationEntitlement",
+          "args": {
+            "doctor": "doctor",
+            "year": "year"
+          }
+        }
+      ],
+      "endpoints": [
+        "PUT /api/vacation/shift-entitlement"
+      ],
+      "dispatch": null,
       "unmodelledRules": []
     }
   ]

@@ -153,6 +153,156 @@
         "POST /api/db"
       ],
       "requiredPermission": "can_approve_wishes"
+    },
+    {
+      "id": "staff.create",
+      "summary": "Create a new employee record.",
+      "aliases": [
+        "Mitarbeiter anlegen",
+        "Mitarbeiter hinzufügen",
+        "Neuen Mitarbeiter erfassen"
+      ],
+      "module": "staff",
+      "status": "draft",
+      "endpoints": [
+        "POST /api/db"
+      ],
+      "requiredPermission": "can_manage_master_data"
+    },
+    {
+      "id": "staff.update",
+      "summary": "Change an employee's stored details.",
+      "aliases": [
+        "Mitarbeiter bearbeiten",
+        "Mitarbeiterdaten ändern",
+        "Stammdaten pflegen"
+      ],
+      "module": "staff",
+      "status": "draft",
+      "endpoints": [
+        "POST /api/db"
+      ],
+      "requiredPermission": "can_manage_master_data"
+    },
+    {
+      "id": "staff.link_central",
+      "summary": "Link a local employee to their central employee record.",
+      "aliases": [
+        "Mitarbeiter verknüpfen",
+        "Zentrale Verknüpfung herstellen",
+        "Mitarbeiter zuordnen"
+      ],
+      "module": "staff",
+      "status": "draft",
+      "endpoints": [
+        "POST /api/staff/central-link"
+      ],
+      "requiredPermission": "can_link_employees"
+    },
+    {
+      "id": "certificate.upload",
+      "summary": "Upload a qualification certificate for an employee.",
+      "aliases": [
+        "Zertifikat hochladen",
+        "Qualifikationsnachweis hochladen",
+        "Nachweis erfassen"
+      ],
+      "module": "staff",
+      "status": "draft",
+      "endpoints": [
+        "POST /api/certificates/upload"
+      ],
+      "requiredPermission": "can_manage_master_data"
+    },
+    {
+      "id": "certificate.expiring",
+      "summary": "List qualification certificates that expire soon.",
+      "aliases": [
+        "Ablaufende Zertifikate",
+        "Qualifikationen laufen ab",
+        "Nachweise prüfen"
+      ],
+      "module": "staff",
+      "status": "draft",
+      "endpoints": [
+        "GET /api/certificates/expiring"
+      ],
+      "requiredPermission": null
+    },
+    {
+      "id": "schedule.export",
+      "summary": "Export the duty roster as a file.",
+      "aliases": [
+        "Dienstplan exportieren",
+        "Plan herunterladen",
+        "Dienstplan als Datei"
+      ],
+      "module": "schedule",
+      "status": "draft",
+      "endpoints": [
+        "POST /api/schedule/export"
+      ],
+      "requiredPermission": "can_edit_schedule"
+    },
+    {
+      "id": "schedule.notify",
+      "summary": "Send shift notifications to the assigned staff.",
+      "aliases": [
+        "Dienstplan versenden",
+        "Mitarbeiter benachrichtigen",
+        "Plan per E-Mail schicken"
+      ],
+      "module": "schedule",
+      "status": "draft",
+      "endpoints": [
+        "POST /api/schedule/notify"
+      ],
+      "requiredPermission": "can_send_schedule_emails"
+    },
+    {
+      "id": "workplace.create",
+      "summary": "Create a workplace that shifts can be assigned to.",
+      "aliases": [
+        "Arbeitsplatz anlegen",
+        "Dienst anlegen",
+        "Position erstellen"
+      ],
+      "module": "schedule",
+      "status": "draft",
+      "endpoints": [
+        "POST /api/db"
+      ],
+      "requiredPermission": "can_manage_master_data"
+    },
+    {
+      "id": "rotation.define",
+      "summary": "Define a rotation group with its workplaces and members.",
+      "aliases": [
+        "Rotation anlegen",
+        "Turnus definieren",
+        "Rotationsgruppe erstellen"
+      ],
+      "module": "rotation",
+      "status": "draft",
+      "endpoints": [
+        "POST /api/rotations"
+      ],
+      "requiredPermission": "can_edit_schedule"
+    },
+    {
+      "id": "vacation.entitlement.set",
+      "summary": "Set the vacation entitlement of an employee for a year.",
+      "aliases": [
+        "Urlaubsanspruch setzen",
+        "Urlaubstage festlegen",
+        "Anspruch pflegen"
+      ],
+      "module": "vacation",
+      "status": "draft",
+      "endpoints": [
+        "PUT /api/vacation/shift-entitlement"
+      ],
+      "requiredPermission": "can_manage_shift_vacation"
     }
   ]
 }

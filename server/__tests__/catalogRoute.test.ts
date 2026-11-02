@@ -239,3 +239,39 @@ describe('GET /api/catalog/index', () => {
         }
     });
 });
+
+describe('GET /api/catalog/navigator', () => {
+    it('gives every capability a German label and the page that shows it', () => {
+        const body = callGet('/navigator').jsonData as {
+            capabilities: Array<{ id: string; label: string; aliases: string[]; ui: string | null }>;
+        };
+
+        expect(body.capabilities.length).toBeGreaterThan(0);
+        for (const c of body.capabilities) {
+            expect(c.label.length).toBeGreaterThan(0);
+            expect(c.aliases).toContain(c.label);
+            // Whether a capability has a page is a real answer, so null is
+            // allowed; a wrong page is not (catalog:check gates the value).
+            expect(c.ui === null || c.ui.length > 0).toBe(true);
+        }
+    });
+
+    it('points shift assignment at the schedule page', () => {
+        const body = callGet('/navigator').jsonData as {
+            capabilities: Array<{ id: string; ui: string | null }>;
+        };
+        const assign = body.capabilities.find((c) => c.id === 'shift.assign');
+
+        expect(assign?.ui).toBe('Schedule');
+    });
+
+    it('omits preconditions, effects and endpoints, which are not navigation', () => {
+        const body = callGet('/navigator').jsonData as { capabilities: Array<Record<string, unknown>> };
+
+        for (const c of body.capabilities) {
+            expect(c.preconditions).toBeUndefined();
+            expect(c.effects).toBeUndefined();
+            expect(c.endpoints).toBeUndefined();
+        }
+    });
+});

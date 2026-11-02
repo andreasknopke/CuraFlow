@@ -27,7 +27,8 @@
 /** Predicate vocabulary. Deliberately small and closed (ADR-0003). */
 export type PreconditionOp = 'requires' | 'forbids';
 
-export type FactName = 'qualified' | 'absent' | 'shift' | 'wish' | 'wishApproved';
+export type FactName = 'qualified' | 'absent' | 'shift' | 'wish' | 'wishApproved'
+    | 'doctor' | 'certificate' | 'rotation' | 'workplace' | 'vacationEntitlement';
 
 export interface StructuralPrecondition {
     kind: 'structural';
@@ -98,6 +99,13 @@ export interface Capability {
     dispatch?: string;
     /** Rules that apply but cannot be expressed as a fact predicate. */
     unmodelledRules?: string[];
+    /**
+     * Page key from `src/pages.config.ts` that shows this capability, for the
+     * chatbot's navigator projection. Checked by catalog:check against the real
+     * route registry, so an anchor cannot rot silently (ADR-0005). Absent when
+     * no page shows it — a gap is not a place.
+     */
+    ui?: string;
 }
 
 export const catalogVersion = 1;
@@ -105,6 +113,7 @@ export const catalogVersion = 1;
 export const capabilities: Capability[] = [
     {
         id: 'staff.qualify',
+        ui: 'Staff',
         summary: 'Record that a doctor holds a qualification for a position.',
         aliases: ['Qualifikation erteilen', 'Qualifikation zuweisen', 'Mitarbeiter qualifizieren'],
         module: 'staff',
@@ -129,6 +138,7 @@ export const capabilities: Capability[] = [
     },
     {
         id: 'shift.assign',
+        ui: 'Schedule',
         summary: 'Place a doctor into a position on a date.',
         aliases: [
             'Dienst eintragen',
@@ -191,6 +201,7 @@ export const capabilities: Capability[] = [
     },
     {
         id: 'shift.move',
+        ui: 'Schedule',
         summary: "Move a doctor's existing shift from one date to another.",
         aliases: ['Dienst verschieben', 'Dienst umbuchen', 'Eintrag umtragen'],
         module: 'schedule',
@@ -242,6 +253,7 @@ export const capabilities: Capability[] = [
     },
     {
         id: 'shift.delete',
+        ui: 'Schedule',
         summary: "Remove a doctor's shift from a date.",
         aliases: ['Dienst löschen', 'Dienst entfernen', 'Eintrag austragen'],
         module: 'schedule',
@@ -266,6 +278,7 @@ export const capabilities: Capability[] = [
     },
     {
         id: 'rotation.apply',
+        ui: 'Schedule',
         summary: 'Apply a recurring rotation, placing the doctor into a position.',
         aliases: ['Rotation anwenden', 'Rotation eintragen', 'Turnus übernehmen'],
         module: 'rotation',
@@ -301,6 +314,7 @@ export const capabilities: Capability[] = [
     },
     {
         id: 'absence.create',
+        ui: 'Schedule',
         summary: 'Record that a doctor is absent on a date.',
         aliases: ['Abwesenheit eintragen', 'Krankmeldung erfassen', 'Frei eintragen', 'Urlaub eintragen'],
         module: 'absence',
@@ -324,6 +338,7 @@ export const capabilities: Capability[] = [
     },
     {
         id: 'absence.cancel',
+        ui: 'Schedule',
         summary: 'Clear a recorded absence for a doctor on a date.',
         aliases: ['Abwesenheit stornieren', 'Krankmeldung zurücknehmen', 'Frei austragen'],
         module: 'absence',
@@ -347,6 +362,7 @@ export const capabilities: Capability[] = [
     },
     {
         id: 'wish.create',
+        ui: 'WishList',
         summary: "Record a doctor's wish for a date.",
         aliases: ['Wunsch eintragen', 'Wunsch erfassen', 'Wunschkiste befüllen'],
         module: 'wish',
@@ -370,6 +386,7 @@ export const capabilities: Capability[] = [
     },
     {
         id: 'wish.approve',
+        ui: 'WishList',
         summary: "Approve a doctor's wish for a date.",
         aliases: ['Wunsch genehmigen', 'Wunsch bestätigen', 'Wunsch zusagen'],
         module: 'wish',
@@ -401,6 +418,7 @@ export const capabilities: Capability[] = [
     },
     {
         id: 'wish.deny',
+        ui: 'WishList',
         summary: "Discard a doctor's wish for a date.",
         aliases: ['Wunsch ablehnen', 'Wunsch verwerfen', 'Wunsch absagen'],
         module: 'wish',
@@ -426,5 +444,261 @@ export const capabilities: Capability[] = [
         ],
         endpoints: ['POST /api/db'],
         dispatch: 'entity WishRequest, action delete',
+    },
+
+    /* ── Staff ─────────────────────────────────────────────────────────────
+     * No rule registry covers master data, so these rest on route coverage and
+     * hand-authoring — weaker than the schedule capabilities, and recorded as
+     * such by staying `draft` (ADR-0003, "what none of this covers").
+     */
+
+    {
+        id: 'staff.create',
+        ui: 'Staff',
+        summary: 'Create a new employee record.',
+        aliases: ['Mitarbeiter anlegen', 'Mitarbeiter hinzufügen', 'Neuen Mitarbeiter erfassen'],
+        module: 'staff',
+        status: 'draft',
+        tenantScope: 'tenant',
+        requiredPermission: 'can_manage_master_data',
+        params: ['doctor'],
+        preconditions: [
+            {
+                kind: 'structural',
+                op: 'forbids',
+                fact: 'doctor',
+                args: { doctor: 'doctor' },
+                gloss: 'No employee with that identity exists yet.',
+            },
+        ],
+        effects: [
+            { op: 'add', fact: 'doctor', args: { doctor: 'doctor' } },
+        ],
+        endpoints: ['POST /api/db'],
+        dispatch: 'entity Doctor, action create',
+    },
+    {
+        id: 'staff.update',
+        ui: 'Staff',
+        summary: "Change an employee's stored details.",
+        aliases: ['Mitarbeiter bearbeiten', 'Mitarbeiterdaten ändern', 'Stammdaten pflegen'],
+        module: 'staff',
+        status: 'draft',
+        tenantScope: 'tenant',
+        requiredPermission: 'can_manage_master_data',
+        params: ['doctor'],
+        preconditions: [
+            {
+                kind: 'structural',
+                op: 'requires',
+                fact: 'doctor',
+                args: { doctor: 'doctor' },
+                gloss: 'The employee exists.',
+            },
+        ],
+        effects: [
+            { op: 'add', fact: 'doctor', args: { doctor: 'doctor' } },
+        ],
+        endpoints: ['POST /api/db'],
+        dispatch: 'entity Doctor, action update',
+    },
+    {
+        id: 'staff.link_central',
+        ui: 'Staff',
+        summary: 'Link a local employee to their central employee record.',
+        aliases: ['Mitarbeiter verknüpfen', 'Zentrale Verknüpfung herstellen', 'Mitarbeiter zuordnen'],
+        module: 'staff',
+        status: 'draft',
+        tenantScope: 'cross-tenant',
+        requiredPermission: 'can_link_employees',
+        params: ['doctor', 'centralEmployee'],
+        preconditions: [
+            {
+                kind: 'structural',
+                op: 'requires',
+                fact: 'doctor',
+                args: { doctor: 'doctor' },
+                gloss: 'The local employee exists.',
+            },
+        ],
+        effects: [
+            {
+                op: 'add',
+                fact: 'doctor',
+                args: { doctor: 'doctor', centralEmployee: 'centralEmployee' },
+            },
+        ],
+        endpoints: ['POST /api/staff/central-link'],
+    },
+    {
+        id: 'certificate.upload',
+        ui: 'Staff',
+        summary: 'Upload a qualification certificate for an employee.',
+        aliases: ['Zertifikat hochladen', 'Qualifikationsnachweis hochladen', 'Nachweis erfassen'],
+        module: 'staff',
+        status: 'draft',
+        tenantScope: 'tenant',
+        requiredPermission: 'can_manage_master_data',
+        params: ['doctor', 'certificate'],
+        preconditions: [
+            {
+                kind: 'structural',
+                op: 'requires',
+                fact: 'doctor',
+                args: { doctor: 'doctor' },
+                gloss: 'The employee exists.',
+            },
+        ],
+        effects: [
+            {
+                op: 'add',
+                fact: 'certificate',
+                args: { doctor: 'doctor', certificate: 'certificate' },
+            },
+        ],
+        endpoints: ['POST /api/certificates/upload'],
+    },
+    {
+        id: 'certificate.expiring',
+        ui: 'Staff',
+        summary: 'List qualification certificates that expire soon.',
+        aliases: ['Ablaufende Zertifikate', 'Qualifikationen laufen ab', 'Nachweise prüfen'],
+        module: 'staff',
+        status: 'draft',
+        tenantScope: 'tenant',
+        params: [],
+        preconditions: [],
+        effects: [],
+        endpoints: ['GET /api/certificates/expiring'],
+    },
+
+    /* ── Schedule, roster operations ──────────────────────────────────────── */
+
+    {
+        id: 'schedule.export',
+        ui: 'Schedule',
+        summary: 'Export the duty roster as a file.',
+        aliases: ['Dienstplan exportieren', 'Plan herunterladen', 'Dienstplan als Datei'],
+        module: 'schedule',
+        status: 'draft',
+        tenantScope: 'tenant',
+        requiredPermission: 'can_edit_schedule',
+        params: ['fromDate', 'toDate'],
+        preconditions: [
+            {
+                kind: 'structural',
+                op: 'requires',
+                fact: 'shift',
+                args: { date: 'fromDate' },
+                gloss: 'The exported period contains at least one shift.',
+            },
+        ],
+        effects: [],
+        endpoints: ['POST /api/schedule/export'],
+    },
+    {
+        id: 'schedule.notify',
+        ui: 'Schedule',
+        summary: 'Send shift notifications to the assigned staff.',
+        aliases: ['Dienstplan versenden', 'Mitarbeiter benachrichtigen', 'Plan per E-Mail schicken'],
+        module: 'schedule',
+        status: 'draft',
+        tenantScope: 'tenant',
+        requiredPermission: 'can_send_schedule_emails',
+        params: ['doctor', 'date'],
+        preconditions: [
+            {
+                kind: 'structural',
+                op: 'requires',
+                fact: 'shift',
+                args: { doctor: 'doctor', date: 'date' },
+                gloss: 'The employee is assigned to a shift on that date.',
+            },
+        ],
+        effects: [],
+        endpoints: ['POST /api/schedule/notify'],
+    },
+    {
+        id: 'workplace.create',
+        ui: 'Admin',
+        summary: 'Create a workplace that shifts can be assigned to.',
+        aliases: ['Arbeitsplatz anlegen', 'Dienst anlegen', 'Position erstellen'],
+        module: 'schedule',
+        status: 'draft',
+        tenantScope: 'tenant',
+        requiredPermission: 'can_manage_master_data',
+        params: ['workplace'],
+        preconditions: [
+            {
+                kind: 'structural',
+                op: 'forbids',
+                fact: 'workplace',
+                args: { workplace: 'workplace' },
+                gloss: 'No workplace with that name exists yet.',
+            },
+        ],
+        effects: [
+            { op: 'add', fact: 'workplace', args: { workplace: 'workplace' } },
+        ],
+        endpoints: ['POST /api/db'],
+        dispatch: 'entity Workplace, action create',
+    },
+
+    /* ── Rotation ─────────────────────────────────────────────────────────── */
+
+    {
+        id: 'rotation.define',
+        ui: 'Schedule',
+        summary: 'Define a rotation group with its workplaces and members.',
+        aliases: ['Rotation anlegen', 'Turnus definieren', 'Rotationsgruppe erstellen'],
+        module: 'rotation',
+        status: 'draft',
+        tenantScope: 'cross-tenant',
+        requiredPermission: 'can_edit_schedule',
+        params: ['rotation'],
+        preconditions: [
+            {
+                kind: 'structural',
+                op: 'forbids',
+                fact: 'rotation',
+                args: { rotation: 'rotation' },
+                gloss: 'No rotation group with that name exists yet.',
+            },
+        ],
+        effects: [
+            { op: 'add', fact: 'rotation', args: { rotation: 'rotation' } },
+        ],
+        endpoints: ['POST /api/rotations'],
+    },
+
+    /* ── Vacation ─────────────────────────────────────────────────────────── */
+
+    {
+        id: 'vacation.entitlement.set',
+        ui: 'Vacation',
+        summary: 'Set the vacation entitlement of an employee for a year.',
+        aliases: ['Urlaubsanspruch setzen', 'Urlaubstage festlegen', 'Anspruch pflegen'],
+        module: 'vacation',
+        status: 'draft',
+        tenantScope: 'tenant',
+        requiredPermission: 'can_manage_shift_vacation',
+        params: ['doctor', 'year'],
+        preconditions: [
+            {
+                kind: 'structural',
+                op: 'requires',
+                fact: 'doctor',
+                args: { doctor: 'doctor' },
+                gloss: 'The employee exists.',
+            },
+        ],
+        effects: [
+            {
+                op: 'add',
+                fact: 'vacationEntitlement',
+                args: { doctor: 'doctor', year: 'year' },
+            },
+        ],
+        endpoints: ['PUT /api/vacation/shift-entitlement'],
     },
 ];

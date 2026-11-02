@@ -24,14 +24,18 @@ import path from 'node:path';
 import { spawnSync } from 'node:child_process';
 
 import {
+    declaredPages,
     declaredRoutes,
     generatedDir,
     loadCatalog,
+    loadJsonSchema,
+    loadValidator,
     repoRoot,
     toCatalogJson,
     toFlowProjection,
     toIndexProjection,
     toMarkdown,
+    toNavigatorProjection,
 } from './catalog-lib.mjs';
 
 const failures = [];
@@ -78,11 +82,16 @@ const permissionKeys = new Set(
 
 const catalog = await loadCatalog();
 const routes = declaredRoutes();
+const pages = declaredPages();
+const catalogJson = toCatalogJson(catalog);
+const validator = await loadValidator();
 
 const expected = {
-    'catalog.json': toCatalogJson(catalog),
+    'catalog.json': catalogJson,
+    'catalog.schema.json': await loadJsonSchema(),
     'catalog.flow.json': toFlowProjection(catalog),
     'catalog.index.json': toIndexProjection(catalog),
+    'catalog.navigator.json': toNavigatorProjection(catalog),
     'catalog.md': toMarkdown(catalog),
 };
 
@@ -96,6 +105,17 @@ check('artifact: generated files match committed files', () => {
     }
     if (stale.length) throw new Error(`stale: ${stale.join(', ')} — run npm run catalog:generate`);
     return `${Object.keys(expected).length} files`;
+});
+
+check('schema: the catalog satisfies its own published schema', () => {
+    const result = validator.safeParse(catalogJson);
+    if (!result.success) {
+        const issue = result.error.issues[0];
+        throw new Error(
+            `${result.error.issues.length} violation(s) — ${issue.path.join('.')}: ${issue.message}`,
+        );
+    }
+    return `${catalogJson.capabilities.length} capabilities validated`;
 });
 
 check('rule: every cited ruleId exists in RULES', () => {
@@ -194,6 +214,19 @@ check('route: every endpoints entry names a declared route', () => {
     }
     if (missing.length) throw new Error(`unknown routes: ${missing.join(', ')}`);
     return `${routes.size} routes declared`;
+});
+
+check('anchor: every ui names a page declared in pages.config.ts', () => {
+    const missing = catalog.capabilities
+        .filter((c) => c.ui && !pages.has(c.ui))
+        .map((c) => `${c.id} -> ${c.ui}`);
+    if (missing.length) throw new Error(`unknown pages: ${missing.join(', ')}`);
+
+    // A capability that no page shows cannot answer "where do I find this".
+    // Reported, not failed: a gap is legitimately nowhere.
+    const unhoused = catalog.capabilities.filter((c) => !c.ui).map((c) => c.id);
+    const note = unhoused.length ? `, ${unhoused.length} without a page (${unhoused.join(', ')})` : '';
+    return `${pages.size} pages declared${note}`;
 });
 
 check('status: verified capabilities have a verifiedAt commit', () => {

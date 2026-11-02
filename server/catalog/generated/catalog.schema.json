@@ -1,0 +1,314 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "properties": {
+    "catalogVersion": {
+      "type": "integer",
+      "exclusiveMinimum": 0,
+      "maximum": 9007199254740991
+    },
+    "capabilities": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "pattern": "^[a-z][a-z0-9_]*(\\.[a-z][a-z0-9_]*)+$"
+          },
+          "summary": {
+            "type": "string",
+            "minLength": 1
+          },
+          "aliases": {
+            "minItems": 1,
+            "type": "array",
+            "items": {
+              "type": "string",
+              "minLength": 1
+            }
+          },
+          "module": {
+            "type": "string",
+            "minLength": 1
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "verified",
+              "draft",
+              "gap"
+            ]
+          },
+          "verifiedAt": {
+            "anyOf": [
+              {
+                "type": "string",
+                "minLength": 1
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "verifiedRules": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "tenantScope": {
+            "type": "string",
+            "enum": [
+              "tenant",
+              "cross-tenant",
+              "global"
+            ]
+          },
+          "requiredPermission": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "ui": {
+            "anyOf": [
+              {
+                "type": "string",
+                "minLength": 1
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "params": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "minLength": 1
+            }
+          },
+          "preconditions": {
+            "type": "array",
+            "items": {
+              "oneOf": [
+                {
+                  "type": "object",
+                  "properties": {
+                    "kind": {
+                      "type": "string",
+                      "const": "structural"
+                    },
+                    "op": {
+                      "type": "string",
+                      "enum": [
+                        "requires",
+                        "forbids"
+                      ]
+                    },
+                    "fact": {
+                      "type": "string",
+                      "enum": [
+                        "qualified",
+                        "absent",
+                        "shift",
+                        "wish",
+                        "wishApproved",
+                        "doctor",
+                        "certificate",
+                        "rotation",
+                        "workplace",
+                        "vacationEntitlement"
+                      ]
+                    },
+                    "args": {
+                      "type": "object",
+                      "propertyNames": {
+                        "type": "string"
+                      },
+                      "additionalProperties": {
+                        "type": "string"
+                      }
+                    },
+                    "gloss": {
+                      "type": "string",
+                      "minLength": 1
+                    }
+                  },
+                  "required": [
+                    "kind",
+                    "op",
+                    "fact",
+                    "args",
+                    "gloss"
+                  ],
+                  "additionalProperties": false
+                },
+                {
+                  "type": "object",
+                  "properties": {
+                    "kind": {
+                      "type": "string",
+                      "const": "validation"
+                    },
+                    "op": {
+                      "type": "string",
+                      "enum": [
+                        "requires",
+                        "forbids"
+                      ]
+                    },
+                    "fact": {
+                      "type": "string",
+                      "enum": [
+                        "qualified",
+                        "absent",
+                        "shift",
+                        "wish",
+                        "wishApproved",
+                        "doctor",
+                        "certificate",
+                        "rotation",
+                        "workplace",
+                        "vacationEntitlement"
+                      ]
+                    },
+                    "args": {
+                      "type": "object",
+                      "propertyNames": {
+                        "type": "string"
+                      },
+                      "additionalProperties": {
+                        "type": "string"
+                      }
+                    },
+                    "ruleId": {
+                      "type": "string",
+                      "minLength": 1
+                    },
+                    "severity": {
+                      "type": "string",
+                      "enum": [
+                        "blocker",
+                        "warning"
+                      ]
+                    },
+                    "gloss": {
+                      "type": "string",
+                      "minLength": 1
+                    }
+                  },
+                  "required": [
+                    "kind",
+                    "op",
+                    "fact",
+                    "args",
+                    "ruleId",
+                    "severity",
+                    "gloss"
+                  ],
+                  "additionalProperties": false
+                }
+              ]
+            }
+          },
+          "effects": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "op": {
+                  "type": "string",
+                  "enum": [
+                    "add",
+                    "remove"
+                  ]
+                },
+                "fact": {
+                  "type": "string",
+                  "enum": [
+                    "qualified",
+                    "absent",
+                    "shift",
+                    "wish",
+                    "wishApproved",
+                    "doctor",
+                    "certificate",
+                    "rotation",
+                    "workplace",
+                    "vacationEntitlement"
+                  ]
+                },
+                "args": {
+                  "type": "object",
+                  "propertyNames": {
+                    "type": "string"
+                  },
+                  "additionalProperties": {
+                    "type": "string"
+                  }
+                }
+              },
+              "required": [
+                "op",
+                "fact",
+                "args"
+              ],
+              "additionalProperties": false
+            }
+          },
+          "endpoints": {
+            "minItems": 1,
+            "type": "array",
+            "items": {
+              "type": "string",
+              "minLength": 1
+            }
+          },
+          "dispatch": {
+            "anyOf": [
+              {
+                "type": "string",
+                "minLength": 1
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "unmodelledRules": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          }
+        },
+        "required": [
+          "id",
+          "summary",
+          "aliases",
+          "module",
+          "status",
+          "verifiedAt",
+          "verifiedRules",
+          "tenantScope",
+          "requiredPermission",
+          "ui",
+          "params",
+          "preconditions",
+          "effects",
+          "endpoints",
+          "dispatch",
+          "unmodelledRules"
+        ],
+        "additionalProperties": false
+      }
+    }
+  },
+  "required": [
+    "catalogVersion",
+    "capabilities"
+  ],
+  "additionalProperties": false
+}

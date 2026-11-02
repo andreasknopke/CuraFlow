@@ -29,6 +29,7 @@ import { authMiddleware } from './auth.js';
 import catalogJson from '../catalog/generated/catalog.json' with { type: 'json' };
 import flowJson from '../catalog/generated/catalog.flow.json' with { type: 'json' };
 import indexJson from '../catalog/generated/catalog.index.json' with { type: 'json' };
+import navigatorJson from '../catalog/generated/catalog.navigator.json' with { type: 'json' };
 
 const SERVICE_TOKEN_ENV = 'CATALOG_SERVICE_TOKEN';
 const MIN_SERVICE_TOKEN_LENGTH = 32;
@@ -103,6 +104,14 @@ router.get('/flow', (_req: Request, res: Response): void => {
  */
 router.get('/index', (_req: Request, res: Response): void => {
     res.json(indexJson);
+});
+
+/**
+ * Projection for the in-app chatbot: where in the UI is this function. The
+ * `ui` value is a page key from `src/pages.config.ts`, gated by catalog:check.
+ */
+router.get('/navigator', (_req: Request, res: Response): void => {
+    res.json(navigatorJson);
 });
 
 export default router;

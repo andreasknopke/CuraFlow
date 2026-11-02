@@ -133,6 +133,136 @@
       "status": "draft",
       "tenantScope": "tenant",
       "summary": "Discard a doctor's wish for a date."
+    },
+    {
+      "id": "staff.create",
+      "label": "Mitarbeiter anlegen",
+      "aliases": [
+        "Mitarbeiter anlegen",
+        "Mitarbeiter hinzufügen",
+        "Neuen Mitarbeiter erfassen"
+      ],
+      "module": "staff",
+      "status": "draft",
+      "tenantScope": "tenant",
+      "summary": "Create a new employee record."
+    },
+    {
+      "id": "staff.update",
+      "label": "Mitarbeiter bearbeiten",
+      "aliases": [
+        "Mitarbeiter bearbeiten",
+        "Mitarbeiterdaten ändern",
+        "Stammdaten pflegen"
+      ],
+      "module": "staff",
+      "status": "draft",
+      "tenantScope": "tenant",
+      "summary": "Change an employee's stored details."
+    },
+    {
+      "id": "staff.link_central",
+      "label": "Mitarbeiter verknüpfen",
+      "aliases": [
+        "Mitarbeiter verknüpfen",
+        "Zentrale Verknüpfung herstellen",
+        "Mitarbeiter zuordnen"
+      ],
+      "module": "staff",
+      "status": "draft",
+      "tenantScope": "cross-tenant",
+      "summary": "Link a local employee to their central employee record."
+    },
+    {
+      "id": "certificate.upload",
+      "label": "Zertifikat hochladen",
+      "aliases": [
+        "Zertifikat hochladen",
+        "Qualifikationsnachweis hochladen",
+        "Nachweis erfassen"
+      ],
+      "module": "staff",
+      "status": "draft",
+      "tenantScope": "tenant",
+      "summary": "Upload a qualification certificate for an employee."
+    },
+    {
+      "id": "certificate.expiring",
+      "label": "Ablaufende Zertifikate",
+      "aliases": [
+        "Ablaufende Zertifikate",
+        "Qualifikationen laufen ab",
+        "Nachweise prüfen"
+      ],
+      "module": "staff",
+      "status": "draft",
+      "tenantScope": "tenant",
+      "summary": "List qualification certificates that expire soon."
+    },
+    {
+      "id": "schedule.export",
+      "label": "Dienstplan exportieren",
+      "aliases": [
+        "Dienstplan exportieren",
+        "Plan herunterladen",
+        "Dienstplan als Datei"
+      ],
+      "module": "schedule",
+      "status": "draft",
+      "tenantScope": "tenant",
+      "summary": "Export the duty roster as a file."
+    },
+    {
+      "id": "schedule.notify",
+      "label": "Dienstplan versenden",
+      "aliases": [
+        "Dienstplan versenden",
+        "Mitarbeiter benachrichtigen",
+        "Plan per E-Mail schicken"
+      ],
+      "module": "schedule",
+      "status": "draft",
+      "tenantScope": "tenant",
+      "summary": "Send shift notifications to the assigned staff."
+    },
+    {
+      "id": "workplace.create",
+      "label": "Arbeitsplatz anlegen",
+      "aliases": [
+        "Arbeitsplatz anlegen",
+        "Dienst anlegen",
+        "Position erstellen"
+      ],
+      "module": "schedule",
+      "status": "draft",
+      "tenantScope": "tenant",
+      "summary": "Create a workplace that shifts can be assigned to."
+    },
+    {
+      "id": "rotation.define",
+      "label": "Rotation anlegen",
+      "aliases": [
+        "Rotation anlegen",
+        "Turnus definieren",
+        "Rotationsgruppe erstellen"
+      ],
+      "module": "rotation",
+      "status": "draft",
+      "tenantScope": "cross-tenant",
+      "summary": "Define a rotation group with its workplaces and members."
+    },
+    {
+      "id": "vacation.entitlement.set",
+      "label": "Urlaubsanspruch setzen",
+      "aliases": [
+        "Urlaubsanspruch setzen",
+        "Urlaubstage festlegen",
+        "Anspruch pflegen"
+      ],
+      "module": "vacation",
+      "status": "draft",
+      "tenantScope": "tenant",
+      "summary": "Set the vacation entitlement of an employee for a year."
     }
   ]
 }

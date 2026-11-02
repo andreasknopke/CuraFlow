@@ -6,6 +6,7 @@ Generated from `server/catalog/capabilities.ts`. Do not edit.
 
 - **Status:** draft
 - **Module:** staff
+- **UI:** `/Staff`
 - **Tenant scope:** tenant
 - **Permission:** `can_manage_master_data`
 - **Also called:** Qualifikation erteilen, Qualifikation zuweisen, Mitarbeiter qualifizieren
@@ -21,6 +22,7 @@ Generated from `server/catalog/capabilities.ts`. Do not edit.
 
 - **Status:** verified
 - **Module:** schedule
+- **UI:** `/Schedule`
 - **Tenant scope:** tenant
 - **Permission:** `can_edit_schedule`
 - **Also called:** Dienst eintragen, Mitarbeiter einteilen, Mitarbeiter auf Arbeitsplatz ziehen, Dienst zuweisen, Besetzung
@@ -40,6 +42,7 @@ Generated from `server/catalog/capabilities.ts`. Do not edit.
 
 - **Status:** draft
 - **Module:** schedule
+- **UI:** `/Schedule`
 - **Tenant scope:** tenant
 - **Permission:** `can_edit_schedule`
 - **Also called:** Dienst verschieben, Dienst umbuchen, Eintrag umtragen
@@ -61,6 +64,7 @@ Generated from `server/catalog/capabilities.ts`. Do not edit.
 
 - **Status:** draft
 - **Module:** schedule
+- **UI:** `/Schedule`
 - **Tenant scope:** tenant
 - **Permission:** `can_edit_schedule`
 - **Also called:** Dienst löschen, Dienst entfernen, Eintrag austragen
@@ -76,6 +80,7 @@ Generated from `server/catalog/capabilities.ts`. Do not edit.
 
 - **Status:** draft
 - **Module:** rotation
+- **UI:** `/Schedule`
 - **Tenant scope:** cross-tenant
 - **Permission:** `can_edit_schedule`
 - **Also called:** Rotation anwenden, Rotation eintragen, Turnus übernehmen
@@ -94,6 +99,7 @@ Generated from `server/catalog/capabilities.ts`. Do not edit.
 
 - **Status:** draft
 - **Module:** absence
+- **UI:** `/Schedule`
 - **Tenant scope:** tenant
 - **Permission:** `can_approve_absence`
 - **Also called:** Abwesenheit eintragen, Krankmeldung erfassen, Frei eintragen, Urlaub eintragen
@@ -109,6 +115,7 @@ Generated from `server/catalog/capabilities.ts`. Do not edit.
 
 - **Status:** draft
 - **Module:** absence
+- **UI:** `/Schedule`
 - **Tenant scope:** tenant
 - **Permission:** `can_approve_absence`
 - **Also called:** Abwesenheit stornieren, Krankmeldung zurücknehmen, Frei austragen
@@ -124,6 +131,7 @@ Generated from `server/catalog/capabilities.ts`. Do not edit.
 
 - **Status:** draft
 - **Module:** wish
+- **UI:** `/WishList`
 - **Tenant scope:** tenant
 - **Also called:** Wunsch eintragen, Wunsch erfassen, Wunschkiste befüllen
 - **Params:** `doctor`, `date`
@@ -138,6 +146,7 @@ Generated from `server/catalog/capabilities.ts`. Do not edit.
 
 - **Status:** draft
 - **Module:** wish
+- **UI:** `/WishList`
 - **Tenant scope:** tenant
 - **Permission:** `can_approve_wishes`
 - **Also called:** Wunsch genehmigen, Wunsch bestätigen, Wunsch zusagen
@@ -154,6 +163,7 @@ Generated from `server/catalog/capabilities.ts`. Do not edit.
 
 - **Status:** draft
 - **Module:** wish
+- **UI:** `/WishList`
 - **Tenant scope:** tenant
 - **Permission:** `can_approve_wishes`
 - **Also called:** Wunsch ablehnen, Wunsch verwerfen, Wunsch absagen
@@ -164,3 +174,159 @@ Generated from `server/catalog/capabilities.ts`. Do not edit.
 - A wish is recorded for that date.
 
 **Effects:** remove wish(doctor, date); remove wishApproved(doctor, date)
+
+## `staff.create` — Create a new employee record.
+
+- **Status:** draft
+- **Module:** staff
+- **UI:** `/Staff`
+- **Tenant scope:** tenant
+- **Permission:** `can_manage_master_data`
+- **Also called:** Mitarbeiter anlegen, Mitarbeiter hinzufügen, Neuen Mitarbeiter erfassen
+- **Params:** `doctor`
+- **Endpoints:** `POST /api/db`
+
+**Requires (structural):**
+- No employee with that identity exists yet.
+
+**Effects:** add doctor(doctor)
+
+## `staff.update` — Change an employee's stored details.
+
+- **Status:** draft
+- **Module:** staff
+- **UI:** `/Staff`
+- **Tenant scope:** tenant
+- **Permission:** `can_manage_master_data`
+- **Also called:** Mitarbeiter bearbeiten, Mitarbeiterdaten ändern, Stammdaten pflegen
+- **Params:** `doctor`
+- **Endpoints:** `POST /api/db`
+
+**Requires (structural):**
+- The employee exists.
+
+**Effects:** add doctor(doctor)
+
+## `staff.link_central` — Link a local employee to their central employee record.
+
+- **Status:** draft
+- **Module:** staff
+- **UI:** `/Staff`
+- **Tenant scope:** cross-tenant
+- **Permission:** `can_link_employees`
+- **Also called:** Mitarbeiter verknüpfen, Zentrale Verknüpfung herstellen, Mitarbeiter zuordnen
+- **Params:** `doctor`, `centralEmployee`
+- **Endpoints:** `POST /api/staff/central-link`
+
+**Requires (structural):**
+- The local employee exists.
+
+**Effects:** add doctor(doctor, centralEmployee)
+
+## `certificate.upload` — Upload a qualification certificate for an employee.
+
+- **Status:** draft
+- **Module:** staff
+- **UI:** `/Staff`
+- **Tenant scope:** tenant
+- **Permission:** `can_manage_master_data`
+- **Also called:** Zertifikat hochladen, Qualifikationsnachweis hochladen, Nachweis erfassen
+- **Params:** `doctor`, `certificate`
+- **Endpoints:** `POST /api/certificates/upload`
+
+**Requires (structural):**
+- The employee exists.
+
+**Effects:** add certificate(doctor, certificate)
+
+## `certificate.expiring` — List qualification certificates that expire soon.
+
+- **Status:** draft
+- **Module:** staff
+- **UI:** `/Staff`
+- **Tenant scope:** tenant
+- **Also called:** Ablaufende Zertifikate, Qualifikationen laufen ab, Nachweise prüfen
+- **Params:** 
+- **Endpoints:** `GET /api/certificates/expiring`
+
+**Effects:** 
+
+## `schedule.export` — Export the duty roster as a file.
+
+- **Status:** draft
+- **Module:** schedule
+- **UI:** `/Schedule`
+- **Tenant scope:** tenant
+- **Permission:** `can_edit_schedule`
+- **Also called:** Dienstplan exportieren, Plan herunterladen, Dienstplan als Datei
+- **Params:** `fromDate`, `toDate`
+- **Endpoints:** `POST /api/schedule/export`
+
+**Requires (structural):**
+- The exported period contains at least one shift.
+
+**Effects:** 
+
+## `schedule.notify` — Send shift notifications to the assigned staff.
+
+- **Status:** draft
+- **Module:** schedule
+- **UI:** `/Schedule`
+- **Tenant scope:** tenant
+- **Permission:** `can_send_schedule_emails`
+- **Also called:** Dienstplan versenden, Mitarbeiter benachrichtigen, Plan per E-Mail schicken
+- **Params:** `doctor`, `date`
+- **Endpoints:** `POST /api/schedule/notify`
+
+**Requires (structural):**
+- The employee is assigned to a shift on that date.
+
+**Effects:** 
+
+## `workplace.create` — Create a workplace that shifts can be assigned to.
+
+- **Status:** draft
+- **Module:** schedule
+- **UI:** `/Admin`
+- **Tenant scope:** tenant
+- **Permission:** `can_manage_master_data`
+- **Also called:** Arbeitsplatz anlegen, Dienst anlegen, Position erstellen
+- **Params:** `workplace`
+- **Endpoints:** `POST /api/db`
+
+**Requires (structural):**
+- No workplace with that name exists yet.
+
+**Effects:** add workplace(workplace)
+
+## `rotation.define` — Define a rotation group with its workplaces and members.
+
+- **Status:** draft
+- **Module:** rotation
+- **UI:** `/Schedule`
+- **Tenant scope:** cross-tenant
+- **Permission:** `can_edit_schedule`
+- **Also called:** Rotation anlegen, Turnus definieren, Rotationsgruppe erstellen
+- **Params:** `rotation`
+- **Endpoints:** `POST /api/rotations`
+
+**Requires (structural):**
+- No rotation group with that name exists yet.
+
+**Effects:** add rotation(rotation)
+
+## `vacation.entitlement.set` — Set the vacation entitlement of an employee for a year.
+
+- **Status:** draft
+- **Module:** vacation
+- **UI:** `/Vacation`
+- **Tenant scope:** tenant
+- **Permission:** `can_manage_shift_vacation`
+- **Also called:** Urlaubsanspruch setzen, Urlaubstage festlegen, Anspruch pflegen
+- **Params:** `doctor`, `year`
+- **Endpoints:** `PUT /api/vacation/shift-entitlement`
+
+**Requires (structural):**
+- The employee exists.
+
+**Effects:** add vacationEntitlement(doctor, year)

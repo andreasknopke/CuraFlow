@@ -1,0 +1,248 @@
+{
+  "catalogVersion": 1,
+  "capabilities": [
+    {
+      "id": "staff.qualify",
+      "label": "Qualifikation erteilen",
+      "aliases": [
+        "Qualifikation erteilen",
+        "Qualifikation zuweisen",
+        "Mitarbeiter qualifizieren"
+      ],
+      "module": "staff",
+      "ui": "Staff",
+      "status": "draft"
+    },
+    {
+      "id": "shift.assign",
+      "label": "Dienst eintragen",
+      "aliases": [
+        "Dienst eintragen",
+        "Mitarbeiter einteilen",
+        "Mitarbeiter auf Arbeitsplatz ziehen",
+        "Dienst zuweisen",
+        "Besetzung"
+      ],
+      "module": "schedule",
+      "ui": "Schedule",
+      "status": "verified"
+    },
+    {
+      "id": "shift.move",
+      "label": "Dienst verschieben",
+      "aliases": [
+        "Dienst verschieben",
+        "Dienst umbuchen",
+        "Eintrag umtragen"
+      ],
+      "module": "schedule",
+      "ui": "Schedule",
+      "status": "draft"
+    },
+    {
+      "id": "shift.delete",
+      "label": "Dienst löschen",
+      "aliases": [
+        "Dienst löschen",
+        "Dienst entfernen",
+        "Eintrag austragen"
+      ],
+      "module": "schedule",
+      "ui": "Schedule",
+      "status": "draft"
+    },
+    {
+      "id": "rotation.apply",
+      "label": "Rotation anwenden",
+      "aliases": [
+        "Rotation anwenden",
+        "Rotation eintragen",
+        "Turnus übernehmen"
+      ],
+      "module": "rotation",
+      "ui": "Schedule",
+      "status": "draft"
+    },
+    {
+      "id": "absence.create",
+      "label": "Abwesenheit eintragen",
+      "aliases": [
+        "Abwesenheit eintragen",
+        "Krankmeldung erfassen",
+        "Frei eintragen",
+        "Urlaub eintragen"
+      ],
+      "module": "absence",
+      "ui": "Schedule",
+      "status": "draft"
+    },
+    {
+      "id": "absence.cancel",
+      "label": "Abwesenheit stornieren",
+      "aliases": [
+        "Abwesenheit stornieren",
+        "Krankmeldung zurücknehmen",
+        "Frei austragen"
+      ],
+      "module": "absence",
+      "ui": "Schedule",
+      "status": "draft"
+    },
+    {
+      "id": "wish.create",
+      "label": "Wunsch eintragen",
+      "aliases": [
+        "Wunsch eintragen",
+        "Wunsch erfassen",
+        "Wunschkiste befüllen"
+      ],
+      "module": "wish",
+      "ui": "WishList",
+      "status": "draft"
+    },
+    {
+      "id": "wish.approve",
+      "label": "Wunsch genehmigen",
+      "aliases": [
+        "Wunsch genehmigen",
+        "Wunsch bestätigen",
+        "Wunsch zusagen"
+      ],
+      "module": "wish",
+      "ui": "WishList",
+      "status": "draft"
+    },
+    {
+      "id": "wish.deny",
+      "label": "Wunsch ablehnen",
+      "aliases": [
+        "Wunsch ablehnen",
+        "Wunsch verwerfen",
+        "Wunsch absagen"
+      ],
+      "module": "wish",
+      "ui": "WishList",
+      "status": "draft"
+    },
+    {
+      "id": "staff.create",
+      "label": "Mitarbeiter anlegen",
+      "aliases": [
+        "Mitarbeiter anlegen",
+        "Mitarbeiter hinzufügen",
+        "Neuen Mitarbeiter erfassen"
+      ],
+      "module": "staff",
+      "ui": "Staff",
+      "status": "draft"
+    },
+    {
+      "id": "staff.update",
+      "label": "Mitarbeiter bearbeiten",
+      "aliases": [
+        "Mitarbeiter bearbeiten",
+        "Mitarbeiterdaten ändern",
+        "Stammdaten pflegen"
+      ],
+      "module": "staff",
+      "ui": "Staff",
+      "status": "draft"
+    },
+    {
+      "id": "staff.link_central",
+      "label": "Mitarbeiter verknüpfen",
+      "aliases": [
+        "Mitarbeiter verknüpfen",
+        "Zentrale Verknüpfung herstellen",
+        "Mitarbeiter zuordnen"
+      ],
+      "module": "staff",
+      "ui": "Staff",
+      "status": "draft"
+    },
+    {
+      "id": "certificate.upload",
+      "label": "Zertifikat hochladen",
+      "aliases": [
+        "Zertifikat hochladen",
+        "Qualifikationsnachweis hochladen",
+        "Nachweis erfassen"
+      ],
+      "module": "staff",
+      "ui": "Staff",
+      "status": "draft"
+    },
+    {
+      "id": "certificate.expiring",
+      "label": "Ablaufende Zertifikate",
+      "aliases": [
+        "Ablaufende Zertifikate",
+        "Qualifikationen laufen ab",
+        "Nachweise prüfen"
+      ],
+      "module": "staff",
+      "ui": "Staff",
+      "status": "draft"
+    },
+    {
+      "id": "schedule.export",
+      "label": "Dienstplan exportieren",
+      "aliases": [
+        "Dienstplan exportieren",
+        "Plan herunterladen",
+        "Dienstplan als Datei"
+      ],
+      "module": "schedule",
+      "ui": "Schedule",
+      "status": "draft"
+    },
+    {
+      "id": "schedule.notify",
+      "label": "Dienstplan versenden",
+      "aliases": [
+        "Dienstplan versenden",
+        "Mitarbeiter benachrichtigen",
+        "Plan per E-Mail schicken"
+      ],
+      "module": "schedule",
+      "ui": "Schedule",
+      "status": "draft"
+    },
+    {
+      "id": "workplace.create",
+      "label": "Arbeitsplatz anlegen",
+      "aliases": [
+        "Arbeitsplatz anlegen",
+        "Dienst anlegen",
+        "Position erstellen"
+      ],
+      "module": "schedule",
+      "ui": "Admin",
+      "status": "draft"
+    },
+    {
+      "id": "rotation.define",
+      "label": "Rotation anlegen",
+      "aliases": [
+        "Rotation anlegen",
+        "Turnus definieren",
+        "Rotationsgruppe erstellen"
+      ],
+      "module": "rotation",
+      "ui": "Schedule",
+      "status": "draft"
+    },
+    {
+      "id": "vacation.entitlement.set",
+      "label": "Urlaubsanspruch setzen",
+      "aliases": [
+        "Urlaubsanspruch setzen",
+        "Urlaubstage festlegen",
+        "Anspruch pflegen"
+      ],
+      "module": "vacation",
+      "ui": "Vacation",
+      "status": "draft"
+    }
+  ]
+}
