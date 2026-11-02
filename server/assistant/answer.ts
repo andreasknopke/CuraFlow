@@ -69,15 +69,17 @@ const UMLAUTS: Record<string, string> = {
 };
 
 /**
- * Verbs every capability in the catalog shares ("eintragen", "ändern"…). They
- * are content words in a sentence but not discriminating here: a question that
- * only overlaps on one of these says nothing about *which* function is meant.
- * A match therefore needs at least one token outside this list.
+ * Verbs that recur across the catalog ("eintragen", "ändern"…). They are
+ * content words in a sentence but carry no information about *which* function
+ * is meant, so they cannot establish a match on their own. The closed-world
+ * problem is handled by document frequency below; this list only covers the
+ * ones that are frequent but not literally shared, like "ändern".
+ *
+ * Compared by stem, so "ändere", "ändern" and "geändert" all resolve to it.
  */
-const GENERIC_VERBS = new Set([
-    'eintragen', 'eintrag', 'setzen', 'aendern', 'andern', 'loeschen', 'loschen',
-    'anlegen', 'erstellen', 'bearbeiten', 'oeffnen', 'offnen', 'ansehen',
-    'pflegen', 'verwalten', 'zeigen', 'finden',
+const GENERIC_VERB_STEMS = new Set([
+    'eintrag', 'setz', 'ander', 'loesch', 'anleg', 'erstell', 'bearbeit',
+    'oeffn', 'offn', 'anseh', 'pfleg', 'verwalt', 'zeig', 'find', 'such',
 ]);
 
 export function normalize(text: string): string {
@@ -94,45 +96,92 @@ function meaningfulTokens(text: string): string[] {
         .filter((token) => token.length >= 3 && !STOPWORDS.has(token));
 }
 
-/** Crude stem: German inflections change the tail, rarely the first five letters. */
-function stem(token: string): string {
-    return token.length > 5 ? token.slice(0, token.length - 2) : token;
+/**
+ * German inflection changes the tail, rarely the stem: "Dienst"/"Dienste",
+ * "tragen"/"trage", "ändern"/"ändere". Strip the usual endings rather than
+ * truncating blindly, which turned "ändere" into the prefix of "ändern" and
+ * let a generic verb match unrelated words.
+ */
+const INFLECTIONS = ['en', 'er', 'em', 'es', 'e', 'n', 's'];
+
+export function stem(token: string): string {
+    for (const ending of INFLECTIONS) {
+        if (token.length - ending.length >= 4 && token.endsWith(ending)) {
+            return token.slice(0, -ending.length);
+        }
+    }
+    return token;
 }
 
-function matchesToken(token: string, haystack: string, hayTokens: Set<string>): boolean {
+/**
+ * Whole word, same stem, or a compound either way round ("dienstplan" contains
+ * "dienst", "hoch" is the head of "hochladen"). Deliberately not a substring
+ * test: that matched on four-character coincidences.
+ */
+function matchesToken(token: string, hayTokens: Set<string>): boolean {
     if (hayTokens.has(token)) return true;
 
     const base = stem(token);
-    if (base.length >= 4 && haystack.includes(base)) return true;
-
-    // The question often uses a compound where the catalog uses the parts:
-    // "dienstplan" against "dienst eintragen".
-    return base.length >= 4 && hayTokens.size > 0
-        && [...hayTokens].some((word) => word.length >= 4 && token.includes(word));
+    for (const word of hayTokens) {
+        if (stem(word) === base) return true;
+        if (word.length >= 4 && token.includes(word)) return true;
+        if (token.length >= 4 && word.includes(token)) return true;
+    }
+    return false;
 }
 
 interface ScoreDetail {
     /** 0..1: share of the question's meaningful tokens the capability covers. */
     score: number;
-    /** How many of those matches come from a discriminating word. */
+    /** Matches from a word that is not a generic verb. */
     contentHits: number;
 }
 
-function scoreCapability(question: string, capability: NavigatorCapability): ScoreDetail {
-    const tokens = meaningfulTokens(question);
+/**
+ * How many capabilities a token matches at all. A word that matches most of the
+ * catalog ("mitarbeiter", "dienst") says nothing about which function is meant,
+ * and measuring that replaces guessing at a list of words to ignore.
+ */
+function documentFrequency(token: string): number {
+    let count = 0;
+    for (const capability of CAPABILITIES) {
+        if (matchesToken(token, hayTokensOf(capability))) count += 1;
+    }
+    return count;
+}
+
+/** A token is evidence when it narrows the catalog rather than covering it. */
+const MAX_INFORMATIVE_DF = 4;
+
+const hayCache = new Map<string, Set<string>>();
+
+function hayTokensOf(capability: NavigatorCapability): Set<string> {
+    const cached = hayCache.get(capability.id);
+    if (cached) return cached;
+
+    const tokens = new Set(
+        normalize([capability.label, ...capability.aliases, capability.module].join(' '))
+            .split(' '),
+    );
+    hayCache.set(capability.id, tokens);
+    return tokens;
+}
+
+function scoreCapability(
+    capability: NavigatorCapability,
+    tokens: string[],
+    genericTokens: Set<string>,
+): ScoreDetail {
     if (tokens.length === 0) return { score: 0, contentHits: 0 };
 
-    const haystack = normalize(
-        [capability.label, ...capability.aliases, capability.module].join(' '),
-    );
-    const hayTokens = new Set(haystack.split(' '));
-
+    const hayTokens = hayTokensOf(capability);
     let hits = 0;
     let contentHits = 0;
+
     for (const token of tokens) {
-        if (!matchesToken(token, haystack, hayTokens)) continue;
+        if (!matchesToken(token, hayTokens)) continue;
         hits += 1;
-        if (!GENERIC_VERBS.has(token)) contentHits += 1;
+        if (!genericTokens.has(token)) contentHits += 1;
     }
 
     return { score: hits / tokens.length, contentHits };
@@ -140,29 +189,91 @@ function scoreCapability(question: string, capability: NavigatorCapability): Sco
 
 /** Raw overlap for one capability; exported for tests and for ranking. */
 export function aliasScore(question: string, capability: NavigatorCapability): number {
-    return scoreCapability(question, capability).score;
+    const tokens = meaningfulTokens(question);
+    return scoreCapability(capability, tokens, new Set()).score;
+}
+
+interface Ranked {
+    capability: NavigatorCapability;
+    score: number;
+    contentHits: number;
+}
+
+function rankByAlias(question: string): Ranked[] {
+    const tokens = meaningfulTokens(question);
+    if (tokens.length === 0) return [];
+
+    // Words that describe the catalog rather than one entry are dropped from
+    // the score: they inflate every candidate equally and drown the signal.
+    const genericTokens = new Set(
+        tokens.filter((token) => {
+            const head = stem(token);
+            if (GENERIC_VERB_STEMS.has(head)) return true;
+            const df = documentFrequency(token);
+            return df === 0 || df > MAX_INFORMATIVE_DF;
+        }),
+    );
+
+    return CAPABILITIES
+        .map((capability) => ({
+            capability,
+            ...scoreCapability(capability, tokens, genericTokens),
+        }))
+        .filter((entry) => entry.score > 0)
+        .sort((a, b) => b.score - a.score);
 }
 
 /**
- * The best capability the question plausibly names, or null.
+ * The one capability the question plausibly names, or null.
  *
- * A shared generic verb is not enough: "Rechnung eintragen" overlaps 50% with
- * "Dienst eintragen" and must still answer "not found", because a wrong page is
- * worse than no page.
+ * Two guards, both learned from questions that used to produce confident wrong
+ * answers:
+ *
+ * - At least one match must come from an informative word. "Wo kündige ich
+ *   einen Mitarbeiter?" matches five capabilities on "mitarbeiter" alone, and
+ *   answering any of them would be a guess dressed as an answer.
+ * - The top score must be unique. "Wie beantrage ich Urlaub?" scores 0.50 for
+ *   both recording an absence and setting an entitlement; picking the first is
+ *   a coin flip. Ties become suggestions instead.
  */
+/** Below this score a tie is not worth breaking: the evidence is too thin. */
+const LABEL_TIEBREAK_MIN_SCORE = 0.75;
+
 export function bestAliasMatch(question: string): NavigatorCapability | null {
     const ranked = rankByAlias(question);
     const best = ranked[0];
     if (!best || best.score < MATCH_THRESHOLD || best.contentHits === 0) return null;
-    return best.capability;
+
+    const tied = ranked.filter(
+        (entry) => entry.score === best.score && entry.capability.id !== best.capability.id,
+    );
+    if (tied.length === 0) return best.capability;
+
+    // A tie on an incidental mention in an alias is not a tie on the canonical
+    // name: "Arbeitsplatz anlegen" is the workplace capability's own label,
+    // while "Arbeitsplatz" merely appears in a shift alias. Only trusted when
+    // the overlap is strong — at 0.50 the tie reflects genuine ambiguity.
+    if (best.score < LABEL_TIEBREAK_MIN_SCORE) return null;
+
+    const tokens = meaningfulTokens(question);
+    const labelMatch = [best, ...tied].filter((entry) => {
+        const label = hayTokensOfLabel(entry.capability);
+        return tokens.some((token) => matchesToken(token, label));
+    });
+    return labelMatch.length === 1 ? labelMatch[0].capability : null;
 }
 
-function rankByAlias(question: string): Array<{ capability: NavigatorCapability } & ScoreDetail> {
-    return CAPABILITIES
-        .map((capability) => ({ capability, ...scoreCapability(question, capability) }))
-        .filter((entry) => entry.score > 0)
-        .sort((a, b) => b.score - a.score || b.contentHits - a.contentHits);
+const labelCache = new Map<string, Set<string>>();
+
+function hayTokensOfLabel(capability: NavigatorCapability): Set<string> {
+    const cached = labelCache.get(capability.id);
+    if (cached) return cached;
+
+    const tokens = new Set(normalize(capability.label).split(' '));
+    labelCache.set(capability.id, tokens);
+    return tokens;
 }
+
 
 function llmConfig(): { baseUrl: string; model: string } | null {
     const baseUrl = process.env.LLM_CHAT_BASE_URL ?? process.env.LLM_VISION_BASE_URL;

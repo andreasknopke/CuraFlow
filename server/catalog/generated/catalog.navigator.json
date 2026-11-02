@@ -98,7 +98,9 @@
         "Abwesenheit eintragen",
         "Krankmeldung erfassen",
         "Frei eintragen",
-        "Urlaub eintragen"
+        "Urlaub eintragen",
+        "krankschreiben",
+        "krankmelden"
       ],
       "module": "absence",
       "ui": "Schedule",

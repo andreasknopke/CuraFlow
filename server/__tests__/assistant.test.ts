@@ -25,21 +25,20 @@ afterEach(() => {
 });
 
 describe('alias fallback, with no model configured', () => {
-    it('resolves a German question to the capability it describes', async () => {
-        const answer = await askAssistant('Wie trage ich einen Dienst ein?');
+    it('resolves an unambiguous German question to its capability', async () => {
+        const answer = await askAssistant('Wie verschiebe ich einen Dienst?');
 
         expect(answer.matched).toBe(true);
-        expect(answer.capability?.id).toBe('shift.assign');
+        expect(answer.capability?.id).toBe('shift.move');
         expect(answer.source).toBe('alias');
     });
 
     it('answers with the page and the steps from the catalog', async () => {
-        const answer = await askAssistant('Wo finde ich die Wunschkiste?');
+        const answer = await askAssistant('Wo lade ich ein Zertifikat hoch?');
 
-        expect(answer.capability?.id).toBe('wish.create');
-        expect(answer.capability?.ui).toBe('WishList');
+        expect(answer.capability?.id).toBe('certificate.upload');
+        expect(answer.capability?.ui).toBe('Staff');
         expect(answer.capability?.steps.length).toBeGreaterThan(0);
-        expect(answer.capability?.steps[0]).toContain('Wunschkiste');
     });
 
     it('reports no match for a question the catalog cannot answer', async () => {
@@ -79,6 +78,60 @@ describe('alias fallback, with no model configured', () => {
     });
 });
 
+/**
+ * The property that matters most, measured rather than argued: the fallback must
+ * never name the wrong function. Refusing is acceptable; a confident wrong page
+ * is not, because the user follows it and gets stuck.
+ *
+ * This table is the regression net for the matcher. Some of the refusals below
+ * are ties the model resolves trivially — that is the point of having both
+ * mechanisms, and the UI shows the tied candidates as suggestions.
+ */
+describe('alias fallback never names the wrong function', () => {
+    const expected: Array<[question: string, id: string | null]> = [
+        // Clear matches.
+        ['Wie verschiebe ich einen Dienst?', 'shift.move'],
+        ['Wie lösche ich einen Eintrag?', 'shift.delete'],
+        ['Wie kann ich eine Rotation eintragen?', 'rotation.apply'],
+        ['Wie lege ich einen neuen Mitarbeiter an?', 'staff.create'],
+        ['Wie genehmige ich einen Urlaubswunsch?', 'wish.approve'],
+        ['Wo lade ich ein Zertifikat hoch?', 'certificate.upload'],
+        ['Wo sehe ich ablaufende Qualifikationen?', 'certificate.expiring'],
+        ['Wie exportiere ich den Dienstplan?', 'schedule.export'],
+        ['Wie sende ich den Plan per E-Mail?', 'schedule.email_roster'],
+        ['Wo setze ich den Urlaubsanspruch?', 'vacation.entitlement.set'],
+        ['Wie lege ich einen Arbeitsplatz an?', 'workplace.create'],
+        ['Wie kann ich jemanden krankschreiben?', 'absence.create'],
+
+        // Not in the catalog at all: answering any of them would be invention.
+        ['Wo kündige ich einen Mitarbeiter?', null],
+        ['Wie ändere ich mein Passwort?', null],
+        ['Wie funktioniert die Abrechnung?', null],
+
+        // Genuine ambiguity — several capabilities fit equally well.
+        ['Wo trage ich einen Dienst ein?', null],
+        ['Wo finde ich die Wunschkiste?', null],
+        ['Wie beantrage ich Urlaub?', null],
+    ];
+
+    for (const [question, id] of expected) {
+        it(`${id ? 'maps' : 'refuses'} "${question}"`, () => {
+            expect(bestAliasMatch(question)?.id ?? null).toBe(id);
+        });
+    }
+
+    it('offers the tied candidates as suggestions instead of guessing', async () => {
+        const answer = await askAssistant('Wo trage ich einen Dienst ein?');
+
+        expect(answer.matched).toBe(false);
+        expect(answer.suggestions.map((s) => s.id)).toEqual([
+            'shift.assign',
+            'shift.move',
+            'shift.delete',
+        ]);
+    });
+});
+
 describe('the model picks, the catalog answers', () => {
     it('accepts an id from the closed list and reports the llm source', async () => {
         vi.stubEnv('LLM_CHAT_BASE_URL', 'http://llm.local/v1');
@@ -110,10 +163,10 @@ describe('the model picks, the catalog answers', () => {
         vi.stubEnv('LLM_CHAT_MODEL', 'test-model');
         vi.stubGlobal('fetch', vi.fn(async () => llmReply('shift.invented')));
 
-        const answer = await askAssistant('Wie trage ich einen Dienst ein?');
+        const answer = await askAssistant('Wie verschiebe ich einen Dienst?');
 
         expect(answer.matched).toBe(true);
-        expect(answer.capability?.id).toBe('shift.assign');
+        expect(answer.capability?.id).toBe('shift.move');
         expect(answer.source).toBe('alias');
     });
 
@@ -122,9 +175,9 @@ describe('the model picks, the catalog answers', () => {
         vi.stubEnv('LLM_CHAT_MODEL', 'test-model');
         vi.stubGlobal('fetch', vi.fn(async () => llmReply(null)));
 
-        const answer = await askAssistant('Wo finde ich die Wunschkiste?');
+        const answer = await askAssistant('Wo lade ich ein Zertifikat hoch?');
 
-        expect(answer.capability?.id).toBe('wish.create');
+        expect(answer.capability?.id).toBe('certificate.upload');
         expect(answer.source).toBe('alias');
     });
 
@@ -137,9 +190,9 @@ describe('the model picks, the catalog answers', () => {
         const consoleError = vi.spyOn(console, 'error').mockImplementation(() => {});
 
         try {
-            const answer = await askAssistant('Wie trage ich einen Dienst ein?');
+            const answer = await askAssistant('Wie verschiebe ich einen Dienst?');
 
-            expect(answer.capability?.id).toBe('shift.assign');
+            expect(answer.capability?.id).toBe('shift.move');
             expect(answer.source).toBe('alias');
             expect(consoleError).toHaveBeenCalled();
         } finally {
@@ -154,9 +207,9 @@ describe('the model picks, the catalog answers', () => {
         const consoleError = vi.spyOn(console, 'error').mockImplementation(() => {});
 
         try {
-            const answer = await askAssistant('Wie trage ich einen Dienst ein?');
+            const answer = await askAssistant('Wie verschiebe ich einen Dienst?');
 
-            expect(answer.capability?.id).toBe('shift.assign');
+            expect(answer.capability?.id).toBe('shift.move');
             expect(answer.source).toBe('alias');
         } finally {
             consoleError.mockRestore();

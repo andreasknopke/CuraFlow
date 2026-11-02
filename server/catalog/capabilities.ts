@@ -316,7 +316,7 @@ export const capabilities: Capability[] = [
         id: 'absence.create',
         ui: 'Schedule',
         summary: 'Record that a doctor is absent on a date.',
-        aliases: ['Abwesenheit eintragen', 'Krankmeldung erfassen', 'Frei eintragen', 'Urlaub eintragen'],
+        aliases: ['Abwesenheit eintragen', 'Krankmeldung erfassen', 'Frei eintragen', 'Urlaub eintragen', 'krankschreiben', 'krankmelden'],
         module: 'absence',
         status: 'draft',
         tenantScope: 'tenant',

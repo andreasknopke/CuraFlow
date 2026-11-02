@@ -41,9 +41,23 @@ The gate is the same shape as the others: every key must name a real capability,
 Two mechanisms, one contract:
 
 1. **Model configured**: it picks from the closed list. Primary path.
-2. **No model, unreachable model, or an out-of-list answer**: deterministic alias matching over the German `aliases`, with a threshold and one guard — a shared generic verb ("eintragen", "ändern") is not sufficient evidence. `"Rechnung eintragen"` overlaps 50% with `"Dienst eintragen"` and must still answer *not found*.
+2. **No model, unreachable model, or an out-of-list answer**: deterministic alias matching over the German `aliases`.
 
 The fallback exists for three reasons: the feature must not disappear when `LLM_CHAT_*` is unset, a wrong page is worse than no page, and tests need a deterministic path.
+
+### The fallback refuses rather than guesses
+
+The first version of this matcher answered confidently and wrongly. `"Wo kündige ich einen Mitarbeiter?"` resolved to `staff.qualify` and `"Wie ändere ich mein Passwort?"` to `staff.update` — both functions that do not exist in the catalog at all. The causes were a raw substring test (`stem("ändere")` = `"ande"` matched inside `"andern"`) and a tie of six capabilities at 0.50 where the first one won.
+
+Three guards replaced it, each measured rather than argued:
+
+- **Stem, do not truncate.** German endings (`-en`, `-er`, `-e`, `-s`…) are stripped, so `tragen`/`trage` agree but `andere` no longer matches `andern` by coincidence.
+- **Evidence must discriminate.** A token's document frequency is measured against the catalog: `"mitarbeiter"` and `"dienst"` match most of it and carry no information, while `"zertifikat"` narrows it to one. A match needs at least one token that is not a generic verb and not catalogue-wide. This replaces a hand-written list of verbs to ignore, which could never have been complete.
+- **A tie is not an answer.** `"Wie beantrage ich Urlaub?"` scores equally for recording an absence and for setting an entitlement; picking the first is a coin flip. Ties become suggestions. The one exception is a strong tie (≥ 0.75) where exactly one candidate's *label* contains the matched word — `"Arbeitsplatz anlegen"` is the workplace capability's own name, while `"Arbeitsplatz"` merely appears in a shift alias.
+
+Cost: the fallback now refuses some questions the model answers trivially, including `"Wo trage ich einen Dienst ein?"`, which ties between assign, move and delete. The UI shows the three as suggestions. That is the intended trade — `server/__tests__/assistant.test.ts` pins it as a table of questions with expected ids or `null`, so the matcher cannot drift back toward confident guesses.
+
+The lesson worth keeping: `aliases` is not only prompt material. It is the fallback's entire vocabulary, which makes enriching it real work rather than cosmetics — `krankschreiben` was added for exactly that reason.
 
 ## Consequences
 

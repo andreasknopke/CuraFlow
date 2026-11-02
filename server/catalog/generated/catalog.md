@@ -102,7 +102,7 @@ Generated from `server/catalog/capabilities.ts`. Do not edit.
 - **UI:** `/Schedule`
 - **Tenant scope:** tenant
 - **Permission:** `can_approve_absence`
-- **Also called:** Abwesenheit eintragen, Krankmeldung erfassen, Frei eintragen, Urlaub eintragen
+- **Also called:** Abwesenheit eintragen, Krankmeldung erfassen, Frei eintragen, Urlaub eintragen, krankschreiben, krankmelden
 - **Params:** `doctor`, `date`
 - **Endpoints:** `POST /api/absence-requests`
 
