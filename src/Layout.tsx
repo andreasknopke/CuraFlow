@@ -37,6 +37,7 @@ import { useNewsFeed } from '@/hooks/useNewsFeed';
 import AccountMenu from '@/components/auth/AccountMenu';
 import ForcePasswordChangeDialog from '@/components/auth/ForcePasswordChangeDialog';
 import AbsenceAssignmentConflictDialog from '@/components/AbsenceAssignmentConflictDialog';
+import AssistantWidget from '@/components/assistant/AssistantWidget';
 import { useAbsenceAssignmentConflicts } from '@/hooks/useAbsenceAssignmentConflicts';
 import { generateThemeCss } from '@/components/themeConfig';
 import ThemeSelector from '@/components/ThemeSelector';
@@ -502,11 +503,14 @@ function LayoutContent({ children }: { children: React.ReactNode }) {
 
       {/* Dialogs */}
       {mustChangePassword && (
-        <ForcePasswordChangeDialog
+        <ForcePasswordChangeDialog  
           isOpen={mustChangePassword}
           onPasswordChanged={() => { setMustChangePassword(false); }}
         />
       )}
+
+      {/* Navigation assistant — reachable from every page (ADR-0006). */}
+      <AssistantWidget />
       <AbsenceAssignmentConflictDialog
         open={showConflictDialog}
         current={absenceConflicts.current}

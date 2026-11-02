@@ -220,6 +220,8 @@ Nach dem Start:
 | `TRUSTED_NETWORKS` | ☐ | Kommagetrennte CIDR-Liste des Krankenhaus-LANs (z.B. `10.10.240.0/24`). Innerhalb dieser Netze entfällt der zweite Faktor beim Login – **außer für Super-Admins**, für die er immer gilt. Siehe Abschnitt [TRUSTED_NETWORKS ermitteln](#trusted_networks-ermitteln). |
 | `TRUSTED_DEVICE_DAYS` | ☐ | Gültigkeit eines „vertrauten Geräts“ in Tagen (Standard: `30`). Nach Ablauf – oder beim Löschen der Browserdaten – wird der zweite Faktor erneut abgefragt. |
 | `LLM_VISION_BASE_URL` | ☐ | OpenAI-kompatible Basis-URL eines lokalen Vision-LLM (z.B. vLLM `http://localhost:8000/v1`). Aktiviert die automatische Prüfung hochgeladener Qualifikations-Zertifikate. |
+| `LLM_CHAT_BASE_URL` | ☐ | Basis-URL für den Navigations-Assistenten (`/api/assistant/ask`). Fällt auf `LLM_VISION_BASE_URL` zurück, wenn nicht gesetzt. Siehe [ADR-0006](adr/0006-assistant-names-capabilities.md). |
+| `LLM_CHAT_MODEL` | ☐ | Modellname für den Assistenten. Fällt auf `LLM_VISION_MODEL` zurück. Ohne Modell antwortet der Assistent rein über Alias-Abgleich. |
 | `LLM_VISION_MODEL` | ☐ | Modellname, der dem Endpoint übergeben wird (z.B. `Qwen2.5-VL-7B-Instruct`). |
 
 ---

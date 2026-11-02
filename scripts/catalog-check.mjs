@@ -28,6 +28,7 @@ import {
     declaredRoutes,
     generatedDir,
     loadCatalog,
+    loadGuide,
     loadJsonSchema,
     loadValidator,
     repoRoot,
@@ -81,6 +82,7 @@ const permissionKeys = new Set(
 /* ── Gates ───────────────────────────────────────────────────────────────── */
 
 const catalog = await loadCatalog();
+const guide = await loadGuide();
 const routes = declaredRoutes();
 const pages = declaredPages();
 const catalogJson = toCatalogJson(catalog);
@@ -91,7 +93,7 @@ const expected = {
     'catalog.schema.json': await loadJsonSchema(),
     'catalog.flow.json': toFlowProjection(catalog),
     'catalog.index.json': toIndexProjection(catalog),
-    'catalog.navigator.json': toNavigatorProjection(catalog),
+    'catalog.navigator.json': toNavigatorProjection(catalog, guide),
     'catalog.md': toMarkdown(catalog),
 };
 
@@ -227,6 +229,31 @@ check('anchor: every ui names a page declared in pages.config.ts', () => {
     const unhoused = catalog.capabilities.filter((c) => !c.ui).map((c) => c.id);
     const note = unhoused.length ? `, ${unhoused.length} without a page (${unhoused.join(', ')})` : '';
     return `${pages.size} pages declared${note}`;
+});
+
+check('guide: every guide entry names a real capability', () => {
+    const ids = new Set(catalog.capabilities.map((c) => c.id));
+    const orphaned = Object.keys(guide).filter((id) => !ids.has(id));
+    if (orphaned.length) {
+        throw new Error(
+            `guide entries for unknown capabilities: ${orphaned.join(', ')} — `
+            + 'a renamed capability leaves its instructions behind',
+        );
+    }
+    const empty = Object.entries(guide)
+        .filter(([, entry]) => !Array.isArray(entry.steps) || entry.steps.length === 0)
+        .map(([id]) => id);
+    if (empty.length) throw new Error(`guide entries without steps: ${empty.join(', ')}`);
+
+    // Coverage is reported, not enforced: a capability may be real and still
+    // not have verified instructions yet, which is the honest state.
+    const undocumented = catalog.capabilities
+        .filter((c) => !guide[c.id])
+        .map((c) => c.id);
+    const note = undocumented.length
+        ? `, ${undocumented.length} without steps (${undocumented.join(', ')})`
+        : '';
+    return `${Object.keys(guide).length} entries${note}`;
 });
 
 check('status: verified capabilities have a verifiedAt commit', () => {

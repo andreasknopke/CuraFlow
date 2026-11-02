@@ -84,6 +84,15 @@ export async function loadValidator() {
 }
 
 /**
+ * The UI instructions, keyed by capability id (ADR-0006).
+ */
+export async function loadGuide() {
+    const modulePath = path.join(catalogDir, 'guide.ts');
+    const mod = await import(`${modulePath}?v=${Date.now()}`);
+    return mod.guide;
+}
+
+/**
  * Page keys declared in `src/pages.config.ts`, i.e. the routes a UI anchor may
  * name. Read as text for the same reason the routers are: the frontend is a
  * separate compilation unit (ADR-0001).
@@ -160,13 +169,14 @@ export function toIndexProjection({ version, capabilities }) {
 }
 
 /**
- * Projection for the in-app chatbot (ADR-0003, ADR-0005): "where do I find
- * this function?". One line per capability plus the page that shows it.
+ * Projection for the in-app chatbot (ADR-0003, ADR-0006): "where do I find
+ * this function, and how do I get there?".
  *
  * Carries no preconditions, effects or endpoints — the chatbot answers a
- * navigation question, it does not decide availability.
+ * navigation question, it does not decide availability. The steps come from the
+ * separately authored guide, joined by capability id.
  */
-export function toNavigatorProjection({ version, capabilities }) {
+export function toNavigatorProjection({ version, capabilities }, guide = {}) {
     return {
         catalogVersion: version,
         capabilities: capabilities.map((c) => ({
@@ -176,6 +186,8 @@ export function toNavigatorProjection({ version, capabilities }) {
             module: c.module,
             ui: c.ui ?? null,
             status: c.status,
+            steps: guide[c.id]?.steps ?? [],
+            note: guide[c.id]?.note ?? null,
         })),
     };
 }

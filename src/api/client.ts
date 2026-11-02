@@ -34,6 +34,7 @@ import type {
   PushSubscriptionPayload,
   PushStatusInfo,
   PushTestResult,
+  AssistantAnswer,
 } from '@/types';
 
 // ─── Types ───────────────────────────────────────────────────────────────────
@@ -1628,6 +1629,23 @@ class APIClient {
 
   async sendTestPush(): Promise<PushTestResult> {
     return this.request('/api/push/test', { method: 'POST' }) as Promise<PushTestResult>;
+  }
+
+  // ==================== Assistant ====================
+
+  /**
+   * Fragt den Navigations-Assistenten: „Wo finde ich diese Funktion?"
+   *
+   * Antwortet immer mit einem Ergebnisobjekt; ob etwas gefunden wurde, steht in
+   * `matched`. Der Endpoint führt nichts aus, er nennt nur Seite und Schritte.
+   */
+  async askAssistant(question: string): Promise<AssistantAnswer> {
+    const response = await this.request('/api/assistant/ask', {
+      method: 'POST',
+      body: JSON.stringify({ question }),
+    }) as { data: AssistantAnswer };
+
+    return response.data;
   }
 
   // ==================== Voice (unused / planned) ====================

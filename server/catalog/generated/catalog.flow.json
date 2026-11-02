@@ -213,17 +213,18 @@
       "summary": "Export the duty roster as a file."
     },
     {
-      "id": "schedule.notify",
+      "id": "schedule.email_roster",
       "label": "Dienstplan versenden",
       "aliases": [
         "Dienstplan versenden",
         "Mitarbeiter benachrichtigen",
-        "Plan per E-Mail schicken"
+        "Plan per E-Mail schicken",
+        "E-Mails senden"
       ],
       "module": "schedule",
       "status": "draft",
       "tenantScope": "tenant",
-      "summary": "Send shift notifications to the assigned staff."
+      "summary": "Email each employee their assigned duties for a month."
     },
     {
       "id": "workplace.create",

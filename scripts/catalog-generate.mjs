@@ -19,6 +19,7 @@ import path from 'node:path';
 import {
     generatedDir,
     loadCatalog,
+    loadGuide,
     loadJsonSchema,
     toCatalogJson,
     toFlowProjection,
@@ -28,6 +29,7 @@ import {
 } from './catalog-lib.mjs';
 
 const catalog = await loadCatalog();
+const guide = await loadGuide();
 fs.mkdirSync(generatedDir, { recursive: true });
 
 /** Stable key order and 2-space indent, so a regenerated file diffs cleanly. */
@@ -43,7 +45,7 @@ write('catalog.json', toCatalogJson(catalog));
 write('catalog.schema.json', await loadJsonSchema());
 write('catalog.flow.json', toFlowProjection(catalog));
 write('catalog.index.json', toIndexProjection(catalog));
-write('catalog.navigator.json', toNavigatorProjection(catalog));
+write('catalog.navigator.json', toNavigatorProjection(catalog, guide));
 write('catalog.md', toMarkdown(catalog));
 
 const count = catalog.capabilities.length;

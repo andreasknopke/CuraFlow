@@ -261,6 +261,68 @@ Gibt öffentliche Feiertage u. Schulferien für Mecklenburg-Vorpommern zurück.
 
 ---
 
+## Funktionskatalog (`/api/catalog`)
+
+Liefert die generierten Katalog-Artefakte unverändert aus (siehe ADR-0002 und ADR-0003). Authentifizierung per JWT oder per Dienst-Token `CATALOG_SERVICE_TOKEN` (ADR-0004).
+
+| Methode | Endpunkt | Beschreibung |
+|---|---|---|
+| GET | `/api/catalog` | Vollständiger Katalog inklusive Vorbedingungen und Endpunkten |
+| GET | `/api/catalog/flow` | Projektion für den Soll-Flow (Ticketsystem) |
+| GET | `/api/catalog/index` | Projektion für die Ticket-Analyse (Existenz und Integrationspunkte) |
+| GET | `/api/catalog/navigator` | Projektion für den Assistenten (Seite und Schritte) |
+
+---
+
+## Assistent (`/api/assistant`)
+
+Navigations-Assistent: beantwortet „Wo finde ich diese Funktion?“ mit Seite und Schritten aus dem Funktionskatalog (siehe ADR-0006). Führt keine Aktionen aus.
+
+### POST `/api/assistant/ask`
+
+**Request**
+
+```json
+{ "question": "Wo trage ich einen Dienst ein?" }
+```
+
+`question`: 2–300 Zeichen. Rate-Limit: 20 Anfragen pro Minute.
+
+**Response**
+
+```json
+{
+  "data": {
+    "matched": true,
+    "capability": {
+      "id": "shift.assign",
+      "label": "Dienst eintragen",
+      "aliases": ["Dienst eintragen", "Mitarbeiter einteilen"],
+      "module": "schedule",
+      "ui": "Schedule",
+      "status": "draft",
+      "steps": ["Öffne **Dienstplan**.", "Ziehe einen Mitarbeiter in die Zelle."],
+      "note": null
+    },
+    "suggestions": [],
+    "source": "llm"
+  }
+}
+```
+
+`matched: false` bedeutet, dass keine Funktion gefunden wurde; `suggestions` enthält dann bis zu drei ähnliche Kandidaten. `source` nennt den Weg (`llm`, `alias`, `none`) und dient der Diagnose.
+
+**Fehler**
+
+| Status | Bedeutung |
+|---|---|
+| 401 | Kein gültiges Token |
+| 422 | `question` fehlt oder verletzt die Längenbegrenzung |
+| 429 | Rate-Limit erreicht |
+| 500 | Unerwarteter Fehler im Assistenten |
+
+---
+
 ## Admin (`/api/admin`)
 
 | Methode | Endpunkt | Auth (admin) | Beschreibung |

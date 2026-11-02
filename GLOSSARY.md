@@ -57,6 +57,10 @@ Developer and AI-assistant glossary. These terms name the domain concepts and th
   _Avoid_: API docs, API reference, endpoint list
 - **UI anchor**: the page key from `src/pages.config.ts` (`Schedule`, `Staff`, `WishList`, …) that shows a capability, carried as `ui` and answered by the navigator projection to the question *where do I find this?*. A nullable value, because a capability without a page is a real gap. Not a URL and not a description: only a key that resolves against the registry is checkable, and a check that cannot fail is decoration (ADR-0005).
   _Avoid_: deep link, route, screen description
+- **Guide entry**: the German click-path that reaches a capability, authored in `server/catalog/guide.ts` and joined into the navigator projection by capability id. Separate from the capability because it changes when the UI is reworded, not when the domain changes. Coverage is reported, not enforced: a capability without a verified path is an honest gap, not a defect (ADR-0006).
+  _Avoid_: instructions, help text, documentation
+- **Navigation assistant**: the in-app panel that answers *where do I find this function?* from the navigator projection. A model may choose **which** capability a question refers to, but the answer's label, page and steps always come from the catalog — never from the model. It cannot execute anything (ADR-0006).
+  _Avoid_: chatbot (the vendor term), agent, copilot, voice control (that is the retired ElevenLabs feature)
 - **Capability sequence**: an ordered list of capabilities, each bound to concrete arguments, that reaches a goal — what the flow planner produces from the catalog.
   _Avoid_: workflow plan, work-flow plan (Ticketsystem owns **Workflow** and means a department's current, pre-introduction way of working; see ADR-0003)
 - **Current flow (Ist-Flow)**: a department's actual way of working today, before CuraFlow is introduced. Lives in Ticketsystem, derived from transcripts and sessions. **CuraFlow's catalog has no role in it.**

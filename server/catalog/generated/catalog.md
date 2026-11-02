@@ -80,7 +80,7 @@ Generated from `server/catalog/capabilities.ts`. Do not edit.
 
 - **Status:** draft
 - **Module:** rotation
-- **UI:** `/Schedule`
+- **UI:** `/Training`
 - **Tenant scope:** cross-tenant
 - **Permission:** `can_edit_schedule`
 - **Also called:** Rotation anwenden, Rotation eintragen, Turnus übernehmen
@@ -267,19 +267,19 @@ Generated from `server/catalog/capabilities.ts`. Do not edit.
 
 **Effects:** 
 
-## `schedule.notify` — Send shift notifications to the assigned staff.
+## `schedule.email_roster` — Email each employee their assigned duties for a month.
 
 - **Status:** draft
 - **Module:** schedule
-- **UI:** `/Schedule`
+- **UI:** `/ServiceStaffing`
 - **Tenant scope:** tenant
 - **Permission:** `can_send_schedule_emails`
-- **Also called:** Dienstplan versenden, Mitarbeiter benachrichtigen, Plan per E-Mail schicken
-- **Params:** `doctor`, `date`
-- **Endpoints:** `POST /api/schedule/notify`
+- **Also called:** Dienstplan versenden, Mitarbeiter benachrichtigen, Plan per E-Mail schicken, E-Mails senden
+- **Params:** `year`, `month`
+- **Endpoints:** `POST /api/staff/schedule-notifications`
 
 **Requires (structural):**
-- The employee is assigned to a shift on that date.
+- The month contains at least one assigned duty.
 
 **Effects:** 
 
@@ -287,7 +287,7 @@ Generated from `server/catalog/capabilities.ts`. Do not edit.
 
 - **Status:** draft
 - **Module:** schedule
-- **UI:** `/Admin`
+- **UI:** `/Schedule`
 - **Tenant scope:** tenant
 - **Permission:** `can_manage_master_data`
 - **Also called:** Arbeitsplatz anlegen, Dienst anlegen, Position erstellen
@@ -303,7 +303,7 @@ Generated from `server/catalog/capabilities.ts`. Do not edit.
 
 - **Status:** draft
 - **Module:** rotation
-- **UI:** `/Schedule`
+- **UI:** `/Training`
 - **Tenant scope:** cross-tenant
 - **Permission:** `can_edit_schedule`
 - **Also called:** Rotation anlegen, Turnus definieren, Rotationsgruppe erstellen

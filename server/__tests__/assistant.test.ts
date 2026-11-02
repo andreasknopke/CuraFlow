@@ -1,0 +1,196 @@
+/**
+ * The navigation assistant (ADR-0006).
+ *
+ * Two mechanisms, one contract: the model may only pick from the closed
+ * candidate list, and everything the user reads comes from the generated
+ * navigator artifact. These tests pin both — especially the case where the model
+ * invents an id, which must degrade to "no match" rather than to an answer.
+ */
+
+import { afterEach, describe, expect, it, vi } from 'vitest';
+
+import { askAssistant, aliasScore, bestAliasMatch } from '../assistant/answer.js';
+
+function llmReply(id: string | null): Response {
+    return {
+        ok: true,
+        status: 200,
+        json: async () => ({ choices: [{ message: { content: JSON.stringify({ id }) } }] }),
+    } as unknown as Response;
+}
+
+afterEach(() => {
+    vi.unstubAllEnvs();
+    vi.unstubAllGlobals();
+});
+
+describe('alias fallback, with no model configured', () => {
+    it('resolves a German question to the capability it describes', async () => {
+        const answer = await askAssistant('Wie trage ich einen Dienst ein?');
+
+        expect(answer.matched).toBe(true);
+        expect(answer.capability?.id).toBe('shift.assign');
+        expect(answer.source).toBe('alias');
+    });
+
+    it('answers with the page and the steps from the catalog', async () => {
+        const answer = await askAssistant('Wo finde ich die Wunschkiste?');
+
+        expect(answer.capability?.id).toBe('wish.create');
+        expect(answer.capability?.ui).toBe('WishList');
+        expect(answer.capability?.steps.length).toBeGreaterThan(0);
+        expect(answer.capability?.steps[0]).toContain('Wunschkiste');
+    });
+
+    it('reports no match for a question the catalog cannot answer', async () => {
+        const answer = await askAssistant('Wie kündige ich mein Arbeitsverhältnis?');
+
+        expect(answer.matched).toBe(false);
+        expect(answer.capability).toBeNull();
+        expect(answer.source).toBe('none');
+    });
+
+    it('treats a wordless question as no match', async () => {
+        const answer = await askAssistant('???');
+
+        expect(answer.matched).toBe(false);
+    });
+
+    it('does not answer from a shared generic verb alone', () => {
+        // 50% overlap with "Dienst eintragen", but the shared word is only the
+        // verb. A wrong page is worse than no page.
+        expect(bestAliasMatch('Rechnung eintragen')).toBeNull();
+    });
+
+    it('scores an unrelated capability below the match threshold', () => {
+        const capability = {
+            id: 'shift.assign',
+            label: 'Dienst eintragen',
+            aliases: ['Dienst eintragen', 'Mitarbeiter einteilen'],
+            module: 'schedule',
+            ui: 'Schedule',
+            status: 'draft',
+            steps: [],
+            note: null,
+        };
+
+        expect(aliasScore('Urlaubsanspruch eintragen', capability)).toBeLessThan(1);
+        expect(aliasScore('Dienst eintragen', capability)).toBe(1);
+    });
+});
+
+describe('the model picks, the catalog answers', () => {
+    it('accepts an id from the closed list and reports the llm source', async () => {
+        vi.stubEnv('LLM_CHAT_BASE_URL', 'http://llm.local/v1');
+        vi.stubEnv('LLM_CHAT_MODEL', 'test-model');
+        vi.stubGlobal('fetch', vi.fn(async () => llmReply('absence.create')));
+
+        const answer = await askAssistant('Kann ich jemanden für nächste Woche krankschreiben?');
+
+        expect(answer.matched).toBe(true);
+        expect(answer.capability?.id).toBe('absence.create');
+        expect(answer.source).toBe('llm');
+        // The instructions still come from the catalog, not from the model.
+        expect(answer.capability?.steps[0]).toContain('Urlaub');
+    });
+
+    it('treats an id outside the list as no model opinion', async () => {
+        vi.stubEnv('LLM_CHAT_BASE_URL', 'http://llm.local/v1');
+        vi.stubEnv('LLM_CHAT_MODEL', 'test-model');
+        vi.stubGlobal('fetch', vi.fn(async () => llmReply('shift.invented')));
+
+        const answer = await askAssistant('Wie kündige ich mein Arbeitsverhältnis?');
+
+        expect(answer.matched).toBe(false);
+        expect(answer.capability).toBeNull();
+    });
+
+    it('ignores an invented id and still falls back to a real alias match', async () => {
+        vi.stubEnv('LLM_CHAT_BASE_URL', 'http://llm.local/v1');
+        vi.stubEnv('LLM_CHAT_MODEL', 'test-model');
+        vi.stubGlobal('fetch', vi.fn(async () => llmReply('shift.invented')));
+
+        const answer = await askAssistant('Wie trage ich einen Dienst ein?');
+
+        expect(answer.matched).toBe(true);
+        expect(answer.capability?.id).toBe('shift.assign');
+        expect(answer.source).toBe('alias');
+    });
+
+    it('falls back to aliases when the model answers null', async () => {
+        vi.stubEnv('LLM_CHAT_BASE_URL', 'http://llm.local/v1');
+        vi.stubEnv('LLM_CHAT_MODEL', 'test-model');
+        vi.stubGlobal('fetch', vi.fn(async () => llmReply(null)));
+
+        const answer = await askAssistant('Wo finde ich die Wunschkiste?');
+
+        expect(answer.capability?.id).toBe('wish.create');
+        expect(answer.source).toBe('alias');
+    });
+
+    it('falls back to aliases when the model is unreachable', async () => {
+        vi.stubEnv('LLM_CHAT_BASE_URL', 'http://llm.local/v1');
+        vi.stubEnv('LLM_CHAT_MODEL', 'test-model');
+        vi.stubGlobal('fetch', vi.fn(async () => {
+            throw new Error('ECONNREFUSED');
+        }));
+        const consoleError = vi.spyOn(console, 'error').mockImplementation(() => {});
+
+        try {
+            const answer = await askAssistant('Wie trage ich einen Dienst ein?');
+
+            expect(answer.capability?.id).toBe('shift.assign');
+            expect(answer.source).toBe('alias');
+            expect(consoleError).toHaveBeenCalled();
+        } finally {
+            consoleError.mockRestore();
+        }
+    });
+
+    it('falls back to aliases on a non-200 answer', async () => {
+        vi.stubEnv('LLM_CHAT_BASE_URL', 'http://llm.local/v1');
+        vi.stubEnv('LLM_CHAT_MODEL', 'test-model');
+        vi.stubGlobal('fetch', vi.fn(async () => ({ ok: false, status: 503 }) as unknown as Response));
+        const consoleError = vi.spyOn(console, 'error').mockImplementation(() => {});
+
+        try {
+            const answer = await askAssistant('Wie trage ich einen Dienst ein?');
+
+            expect(answer.capability?.id).toBe('shift.assign');
+            expect(answer.source).toBe('alias');
+        } finally {
+            consoleError.mockRestore();
+        }
+    });
+
+    it('sends the model a closed candidate list and a JSON-only instruction', async () => {
+        vi.stubEnv('LLM_CHAT_BASE_URL', 'http://llm.local/v1');
+        vi.stubEnv('LLM_CHAT_MODEL', 'test-model');
+        const fetchMock = vi.fn(async () => llmReply('shift.assign'));
+        vi.stubGlobal('fetch', fetchMock);
+
+        await askAssistant('Wie trage ich einen Dienst ein?');
+
+        const body = JSON.parse((fetchMock.mock.calls[0] as unknown as [string, { body: string }])[1].body);
+        const system = body.messages[0].content as string;
+
+        expect(system).toContain('shift.assign');
+        expect(system).toContain('{"id": null}');
+        expect(system).toContain('Never invent an id');
+        expect(body.temperature).toBe(0);
+    });
+
+    it('prefers LLM_CHAT_* over the certificate analyzer variables', async () => {
+        vi.stubEnv('LLM_VISION_BASE_URL', 'http://vision.local/v1');
+        vi.stubEnv('LLM_VISION_MODEL', 'vision-model');
+        vi.stubEnv('LLM_CHAT_BASE_URL', 'http://chat.local/v1');
+        vi.stubEnv('LLM_CHAT_MODEL', 'chat-model');
+        const fetchMock = vi.fn(async () => llmReply('shift.assign'));
+        vi.stubGlobal('fetch', fetchMock);
+
+        await askAssistant('Wie trage ich einen Dienst ein?');
+
+        const [url] = fetchMock.mock.calls[0] as unknown as [string, unknown];
+        expect(url).toBe('http://chat.local/v1/chat/completions');
+    });
+});

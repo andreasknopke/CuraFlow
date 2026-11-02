@@ -1,0 +1,145 @@
+/**
+ * The navigation assistant panel (ADR-0006).
+ *
+ * These tests pin the contract the widget has with the server: render what came
+ * back, never invent a page, and say plainly when nothing matched.
+ */
+
+import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { screen, waitFor } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
+
+import AssistantWidget from '@/components/assistant/AssistantWidget';
+import { renderWithProviders } from '@/test-utils/renderWithProviders';
+import type { AssistantAnswer } from '@/types';
+
+const mocks = vi.hoisted(() => ({
+    askAssistant: vi.fn(),
+    navigate: vi.fn(),
+}));
+
+vi.mock('@/api/client', () => ({
+    api: { askAssistant: mocks.askAssistant },
+    db: {},
+}));
+
+vi.mock('react-router-dom', async () => {
+    const actual = await vi.importActual<typeof import('react-router-dom')>('react-router-dom');
+    return { ...actual, useNavigate: () => mocks.navigate };
+});
+
+const MATCHED: AssistantAnswer = {
+    matched: true,
+    capability: {
+        id: 'shift.assign',
+        label: 'Dienst eintragen',
+        aliases: ['Dienst eintragen', 'Mitarbeiter einteilen'],
+        module: 'schedule',
+        ui: 'Schedule',
+        status: 'draft',
+        steps: ['Öffne **Dienstplan**.', 'Ziehe einen Mitarbeiter in die Zelle.'],
+        note: 'Dienstwünsche werden automatisch genehmigt.',
+    },
+    suggestions: [],
+    source: 'llm',
+};
+
+const NOT_MATCHED: AssistantAnswer = {
+    matched: false,
+    capability: null,
+    suggestions: [
+        {
+            id: 'wish.create',
+            label: 'Wunsch eintragen',
+            aliases: ['Wunsch eintragen'],
+            module: 'wish',
+            ui: 'WishList',
+            status: 'draft',
+            steps: [],
+            note: null,
+        },
+    ],
+    source: 'none',
+};
+
+async function openPanel() {
+    renderWithProviders(<AssistantWidget />);
+    await userEvent.click(screen.getByTestId('assistant-launcher'));
+}
+
+async function ask(question: string) {
+    await userEvent.type(screen.getByLabelText('Frage'), question);
+    await userEvent.click(screen.getByRole('button', { name: 'Frage senden' }));
+}
+
+beforeEach(() => {
+    mocks.askAssistant.mockReset();
+    mocks.navigate.mockReset();
+});
+
+describe('AssistantWidget', () => {
+    it('renders a launcher and stays closed until it is used', () => {
+        renderWithProviders(<AssistantWidget />);
+
+        expect(screen.getByTestId('assistant-launcher')).toBeInTheDocument();
+        expect(screen.queryByLabelText('Frage')).not.toBeInTheDocument();
+    });
+
+    it('shows the label, the steps and the page for a match', async () => {
+        mocks.askAssistant.mockResolvedValue(MATCHED);
+        await openPanel();
+        await ask('Wie trage ich einen Dienst ein?');
+
+        expect(await screen.findByText('Dienst eintragen')).toBeInTheDocument();
+        // Emphasis splits the step across elements, so assert on the text.
+        const steps = screen.getAllByRole('listitem').map((item) => item.textContent);
+        expect(steps).toContain('Öffne Dienstplan.');
+        expect(screen.getByText('Dienstwünsche werden automatisch genehmigt.')).toBeInTheDocument();
+        expect(screen.getByRole('button', { name: /Zu Schedule/ })).toBeInTheDocument();
+        expect(mocks.askAssistant).toHaveBeenCalledWith('Wie trage ich einen Dienst ein?');
+    });
+
+    it('navigates to the page and closes the panel', async () => {
+        mocks.askAssistant.mockResolvedValue(MATCHED);
+        await openPanel();
+        await ask('Wie trage ich einen Dienst ein?');
+
+        await userEvent.click(await screen.findByRole('button', { name: /Zu Schedule/ }));
+
+        expect(mocks.navigate).toHaveBeenCalledWith('/schedule');
+        await waitFor(() => {
+            expect(screen.queryByLabelText('Frage')).not.toBeInTheDocument();
+        });
+    });
+
+    it('says so plainly and offers suggestions when nothing matched', async () => {
+        mocks.askAssistant.mockResolvedValue(NOT_MATCHED);
+        await openPanel();
+        await ask('Wie kündige ich?');
+
+        expect(await screen.findByText(/keine Funktion gefunden/)).toBeInTheDocument();
+        expect(screen.getByText('Wunsch eintragen')).toBeInTheDocument();
+    });
+
+    it('reports an unreachable assistant instead of pretending to answer', async () => {
+        mocks.askAssistant.mockRejectedValue(new Error('offline'));
+        await openPanel();
+        await ask('Wie trage ich einen Dienst ein?');
+
+        expect(await screen.findByText('Der Assistent ist gerade nicht erreichbar.')).toBeInTheDocument();
+    });
+
+    it('does not call the API for a question that is too short', async () => {
+        await openPanel();
+        await userEvent.type(screen.getByLabelText('Frage'), 'a');
+
+        expect(screen.getByRole('button', { name: 'Frage senden' })).toBeDisabled();
+        expect(mocks.askAssistant).not.toHaveBeenCalled();
+    });
+
+    it('renders nothing when hidden', () => {
+        renderWithProviders(<AssistantWidget hidden />);
+
+        expect(screen.queryByTestId('assistant-launcher')).not.toBeInTheDocument();
+    });
+});

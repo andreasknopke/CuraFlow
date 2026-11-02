@@ -278,7 +278,7 @@ export const capabilities: Capability[] = [
     },
     {
         id: 'rotation.apply',
-        ui: 'Schedule',
+        ui: 'Training',
         summary: 'Apply a recurring rotation, placing the doctor into a position.',
         aliases: ['Rotation anwenden', 'Rotation eintragen', 'Turnus übernehmen'],
         module: 'rotation',
@@ -597,30 +597,32 @@ export const capabilities: Capability[] = [
         endpoints: ['POST /api/schedule/export'],
     },
     {
-        id: 'schedule.notify',
-        ui: 'Schedule',
-        summary: 'Send shift notifications to the assigned staff.',
-        aliases: ['Dienstplan versenden', 'Mitarbeiter benachrichtigen', 'Plan per E-Mail schicken'],
+        id: 'schedule.email_roster',
+        ui: 'ServiceStaffing',
+        summary: 'Email each employee their assigned duties for a month.',
+        aliases: ['Dienstplan versenden', 'Mitarbeiter benachrichtigen', 'Plan per E-Mail schicken', 'E-Mails senden'],
         module: 'schedule',
         status: 'draft',
         tenantScope: 'tenant',
         requiredPermission: 'can_send_schedule_emails',
-        params: ['doctor', 'date'],
+        params: ['year', 'month'],
         preconditions: [
             {
                 kind: 'structural',
                 op: 'requires',
                 fact: 'shift',
-                args: { doctor: 'doctor', date: 'date' },
-                gloss: 'The employee is assigned to a shift on that date.',
+                args: { date: 'year' },
+                gloss: 'The month contains at least one assigned duty.',
             },
         ],
         effects: [],
-        endpoints: ['POST /api/schedule/notify'],
+        // The real endpoint: `POST /api/schedule/notify` exists but is a
+        // placeholder stub, so pointing at it would describe nothing.
+        endpoints: ['POST /api/staff/schedule-notifications'],
     },
     {
         id: 'workplace.create',
-        ui: 'Admin',
+        ui: 'Schedule',
         summary: 'Create a workplace that shifts can be assigned to.',
         aliases: ['Arbeitsplatz anlegen', 'Dienst anlegen', 'Position erstellen'],
         module: 'schedule',
@@ -648,7 +650,7 @@ export const capabilities: Capability[] = [
 
     {
         id: 'rotation.define',
-        ui: 'Schedule',
+        ui: 'Training',
         summary: 'Define a rotation group with its workplaces and members.',
         aliases: ['Rotation anlegen', 'Turnus definieren', 'Rotationsgruppe erstellen'],
         module: 'rotation',

@@ -245,17 +245,18 @@
       "requiredPermission": "can_edit_schedule"
     },
     {
-      "id": "schedule.notify",
-      "summary": "Send shift notifications to the assigned staff.",
+      "id": "schedule.email_roster",
+      "summary": "Email each employee their assigned duties for a month.",
       "aliases": [
         "Dienstplan versenden",
         "Mitarbeiter benachrichtigen",
-        "Plan per E-Mail schicken"
+        "Plan per E-Mail schicken",
+        "E-Mails senden"
       ],
       "module": "schedule",
       "status": "draft",
       "endpoints": [
-        "POST /api/schedule/notify"
+        "POST /api/staff/schedule-notifications"
       ],
       "requiredPermission": "can_send_schedule_emails"
     },

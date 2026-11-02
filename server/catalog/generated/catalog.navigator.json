@@ -11,7 +11,13 @@
       ],
       "module": "staff",
       "ui": "Staff",
-      "status": "draft"
+      "status": "draft",
+      "steps": [
+        "Öffne **Team**.",
+        "Gehe zur **Qualifikations-Matrix**.",
+        "Klicke in die Zelle aus Mitarbeiter und Qualifikation — ein Klick setzt sie, ein weiterer entfernt sie."
+      ],
+      "note": "Neue Qualifikationen selbst legst du über den Qualifikations-Manager oben rechts an."
     },
     {
       "id": "shift.assign",
@@ -25,7 +31,13 @@
       ],
       "module": "schedule",
       "ui": "Schedule",
-      "status": "verified"
+      "status": "verified",
+      "steps": [
+        "Öffne **Dienstplan**.",
+        "Ziehe einen Mitarbeiter aus der Seitenleiste in die gewünschte Zelle.",
+        "Alternativ in **Dienstbesetzung**: auf die Zelle klicken und die Person im Dropdown wählen."
+      ],
+      "note": "Besteht für den Tag ein Dienstwunsch, wird er bei der Zuweisung automatisch genehmigt."
     },
     {
       "id": "shift.move",
@@ -37,7 +49,12 @@
       ],
       "module": "schedule",
       "ui": "Schedule",
-      "status": "draft"
+      "status": "draft",
+      "steps": [
+        "Öffne **Dienstplan**.",
+        "Ziehe den bestehenden Eintrag auf den neuen Tag oder Arbeitsplatz."
+      ],
+      "note": null
     },
     {
       "id": "shift.delete",
@@ -49,7 +66,12 @@
       ],
       "module": "schedule",
       "ui": "Schedule",
-      "status": "draft"
+      "status": "draft",
+      "steps": [
+        "Öffne **Dienstplan**.",
+        "Fahre über den Eintrag und entferne ihn über das Papierkorb-Symbol."
+      ],
+      "note": null
     },
     {
       "id": "rotation.apply",
@@ -60,8 +82,14 @@
         "Turnus übernehmen"
       ],
       "module": "rotation",
-      "ui": "Schedule",
-      "status": "draft"
+      "ui": "Training",
+      "status": "draft",
+      "steps": [
+        "Öffne **Rotationsplaner**.",
+        "Trage die Rotation im Kalender ein: Starttag, dann Endtag.",
+        "Übertrage sie über den Transfer-Button in den Wochenplan."
+      ],
+      "note": "Beim Transfer wird geprüft, ob die Person abwesend ist oder Konflikte entstehen."
     },
     {
       "id": "absence.create",
@@ -74,7 +102,13 @@
       ],
       "module": "absence",
       "ui": "Schedule",
-      "status": "draft"
+      "status": "draft",
+      "steps": [
+        "Öffne **Urlaub**.",
+        "Wähle oben den Status, zum Beispiel „Urlaub“.",
+        "Klicke den ersten Tag des Zeitraums, dann den letzten."
+      ],
+      "note": "Ein einzelner Klick setzt nur diesen Tag; erneutes Klicken entfernt den Eintrag wieder."
     },
     {
       "id": "absence.cancel",
@@ -86,7 +120,13 @@
       ],
       "module": "absence",
       "ui": "Schedule",
-      "status": "draft"
+      "status": "draft",
+      "steps": [
+        "Öffne **Urlaub**.",
+        "Wähle oben den Status „Löschen“.",
+        "Klicke die Tage, die ausgetragen werden sollen."
+      ],
+      "note": null
     },
     {
       "id": "wish.create",
@@ -98,7 +138,14 @@
       ],
       "module": "wish",
       "ui": "WishList",
-      "status": "draft"
+      "status": "draft",
+      "steps": [
+        "Öffne **Wunschkiste**.",
+        "Wähle den Dienst-Tab, zum Beispiel Vordergrund oder Hintergrund.",
+        "Wähle den Wunschtyp „Dienstwunsch“ oder „Kein Dienst“.",
+        "Klicke den gewünschten Tag im Kalender."
+      ],
+      "note": "Wünsche stehen zunächst auf „Ausstehend“ und müssen von einem Admin genehmigt werden."
     },
     {
       "id": "wish.approve",
@@ -110,7 +157,13 @@
       ],
       "module": "wish",
       "ui": "WishList",
-      "status": "draft"
+      "status": "draft",
+      "steps": [
+        "Öffne **Wunschkiste**.",
+        "Wähle den Mitarbeiter und klicke den betroffenen Tag an.",
+        "Setze im Dialog den Status auf „Genehmigt“ und speichere."
+      ],
+      "note": "Bei einem Dienstwunsch kann der Dienst automatisch eingetragen werden, wenn die Einstellung aktiv ist."
     },
     {
       "id": "wish.deny",
@@ -122,7 +175,13 @@
       ],
       "module": "wish",
       "ui": "WishList",
-      "status": "draft"
+      "status": "draft",
+      "steps": [
+        "Öffne **Wunschkiste**.",
+        "Wähle den Mitarbeiter und klicke den betroffenen Tag an.",
+        "Setze im Dialog den Status auf „Abgelehnt“ und speichere."
+      ],
+      "note": null
     },
     {
       "id": "staff.create",
@@ -134,7 +193,13 @@
       ],
       "module": "staff",
       "ui": "Staff",
-      "status": "draft"
+      "status": "draft",
+      "steps": [
+        "Öffne **Team**.",
+        "Klicke auf „Hinzufügen“.",
+        "Fülle Name, Kürzel, Rolle und E-Mail aus und speichere."
+      ],
+      "note": null
     },
     {
       "id": "staff.update",
@@ -146,7 +211,13 @@
       ],
       "module": "staff",
       "ui": "Staff",
-      "status": "draft"
+      "status": "draft",
+      "steps": [
+        "Öffne **Team**.",
+        "Klicke den Mitarbeiter an, um den Bearbeiten-Dialog zu öffnen.",
+        "Ändere die Felder und speichere."
+      ],
+      "note": null
     },
     {
       "id": "staff.link_central",
@@ -158,7 +229,9 @@
       ],
       "module": "staff",
       "ui": "Staff",
-      "status": "draft"
+      "status": "draft",
+      "steps": [],
+      "note": null
     },
     {
       "id": "certificate.upload",
@@ -170,7 +243,13 @@
       ],
       "module": "staff",
       "ui": "Staff",
-      "status": "draft"
+      "status": "draft",
+      "steps": [
+        "Öffne **Team**.",
+        "Öffne den Zertifikate-Bereich des Mitarbeiters.",
+        "Lade die Datei hoch und bestätige die erkannten Angaben."
+      ],
+      "note": null
     },
     {
       "id": "certificate.expiring",
@@ -182,7 +261,13 @@
       ],
       "module": "staff",
       "ui": "Staff",
-      "status": "draft"
+      "status": "draft",
+      "steps": [
+        "Öffne **Team**.",
+        "Wechsle in die Zertifikatsübersicht.",
+        "Filtere nach ablaufenden Nachweisen."
+      ],
+      "note": null
     },
     {
       "id": "schedule.export",
@@ -194,19 +279,32 @@
       ],
       "module": "schedule",
       "ui": "Schedule",
-      "status": "draft"
+      "status": "draft",
+      "steps": [
+        "Öffne **Dienstplan**.",
+        "Öffne das Export-Menü in der Werkzeugleiste.",
+        "Wähle Zeitraum und Format und starte den Export."
+      ],
+      "note": null
     },
     {
-      "id": "schedule.notify",
+      "id": "schedule.email_roster",
       "label": "Dienstplan versenden",
       "aliases": [
         "Dienstplan versenden",
         "Mitarbeiter benachrichtigen",
-        "Plan per E-Mail schicken"
+        "Plan per E-Mail schicken",
+        "E-Mails senden"
       ],
       "module": "schedule",
-      "ui": "Schedule",
-      "status": "draft"
+      "ui": "ServiceStaffing",
+      "status": "draft",
+      "steps": [
+        "Öffne **Dienstbesetzung**.",
+        "Wähle Monat und Jahr.",
+        "Klicke auf „E-Mails senden“."
+      ],
+      "note": "Jede Person erhält eine eigene Mail mit ihren Diensten; ohne konfigurierten Mailversand antwortet der Server mit 503."
     },
     {
       "id": "workplace.create",
@@ -217,8 +315,14 @@
         "Position erstellen"
       ],
       "module": "schedule",
-      "ui": "Admin",
-      "status": "draft"
+      "ui": "Schedule",
+      "status": "draft",
+      "steps": [
+        "Öffne **Dienstplan**.",
+        "Klicke das Zahnrad-Symbol in der Werkzeugleiste — der Dialog heißt „Konfiguration: Arbeitsplätze & Dienste“.",
+        "Lege im passenden Tab einen neuen Eintrag an."
+      ],
+      "note": "Derselbe Dialog steckt auch hinter dem Zahnrad in Dienstbesetzung und Stellenplan."
     },
     {
       "id": "rotation.define",
@@ -229,8 +333,13 @@
         "Rotationsgruppe erstellen"
       ],
       "module": "rotation",
-      "ui": "Schedule",
-      "status": "draft"
+      "ui": "Training",
+      "status": "draft",
+      "steps": [
+        "Öffne **Rotationsplaner**.",
+        "Lege eine neue Rotation mit Name, Arbeitsplätzen und Mitgliedern an."
+      ],
+      "note": null
     },
     {
       "id": "vacation.entitlement.set",
@@ -242,7 +351,13 @@
       ],
       "module": "vacation",
       "ui": "Vacation",
-      "status": "draft"
+      "status": "draft",
+      "steps": [
+        "Öffne **Urlaub**.",
+        "Wähle den Mitarbeiter und das Jahr.",
+        "Trage den Urlaubsanspruch ein und speichere."
+      ],
+      "note": null
     }
   ]
 }
