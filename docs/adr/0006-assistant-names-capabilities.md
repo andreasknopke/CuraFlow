@@ -81,6 +81,22 @@ Two honest limits:
 - **A label assembled at runtime cannot be cited.** The roster email button reads `{servicesCaption} senden`, which follows a renameable section name; the step therefore describes it instead of quoting it, and the gate is not asked to prove a string that does not exist statically.
 - **A wrong choice among real labels is not caught.** If „Speichern" is cited where the button says „Sichern", both are real `<Button>` texts somewhere, and the gate cannot tell which one is on that page. It catches inventions, not mis-selections — which is the class that actually happened.
 
+### An icon needs three checks, and the first one is not enough
+
+Icons are worse than labels here, because several lucide glyphs mean roughly the same thing. The first version of the workplace entry cited `Settings2` — a gear-ish name — for a toolbar button that renders `<Settings />`. Both are real exports, both are rendered somewhere in the app, and the step looked right in review. The chip showed the wrong symbol, which is the one thing a visual aid must not do.
+
+Three checks now run, each catching a different mistake:
+
+| Check | Catches |
+|---|---|
+| the name is a lucide export | a typo such as `Gear` |
+| the name is in `ICON_MAP` in the widget | a valid export the widget cannot draw, which would render a red `?` |
+| some component that renders the icon also contains the step's quoted dialog or heading | a valid, drawable icon that belongs to a different control |
+
+The third one is what distinguishes `Settings` from `Settings2`: the step quotes „Konfiguration: Arbeitsplätze & Dienste", that string lives in `WorkplaceConfigDialog.tsx`, and only the icon that file actually renders can satisfy both. Verified by mutation — citing `Settings2`, `SlidersHorizontal` and (with a temporary map entry) `Eye` each fail with a different message.
+
+That check is why the step must quote the dialog or heading it leads to. An icon citation without one is rejected outright: the symbol then cannot be verified at all.
+
 Steps that could not be verified were removed rather than invented: `shift.delete` has no guide entry, because the board offers „Tag leeren" and „Zeile leeren" (both multi-entry) and no single-entry affordance was found. The gate reports it as a gap, which is the honest state.
 
 ## Consequences

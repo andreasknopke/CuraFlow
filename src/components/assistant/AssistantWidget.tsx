@@ -9,7 +9,7 @@
 
 import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { Bot, Loader2, ArrowRight, SearchX, Send, Settings2, Plus } from 'lucide-react';
+import { Bot, Loader2, ArrowRight, SearchX, Send, Settings, Plus } from 'lucide-react';
 
 import { api } from '@/api/client';
 import { createPageUrl } from '@/utils';
@@ -33,7 +33,7 @@ interface AssistantWidgetProps {
  */
 const ICON_MAP: Record<string, typeof Plus> = {
     Plus,
-    Settings2,
+    Settings,
 };
 
 /** `**…**` marks a page or section name. */
@@ -57,9 +57,16 @@ function withEmphasis(text: string) {
 function UiChip({ uiRef }: { uiRef: UiRef }) {
     if (uiRef.kind === 'icon') {
         const Icon = ICON_MAP[uiRef.value];
+        // An unmapped icon must be visibly wrong rather than an empty box: a
+        // silently blank chip reads as a rendering bug, not a data error.
         return (
-            <span className="mx-0.5 inline-flex h-5 w-5 items-center justify-center rounded border border-slate-300 bg-white align-text-bottom">
-                {Icon ? <Icon className="h-3 w-3 text-slate-600" /> : null}
+            <span
+                className="mx-0.5 inline-flex h-5 min-w-5 items-center justify-center rounded border border-slate-300 bg-white px-1 align-text-bottom"
+                title={uiRef.value}
+            >
+                {Icon
+                    ? <Icon className="h-3 w-3 text-slate-600" />
+                    : <span className="text-[10px] text-red-600">?</span>}
             </span>
         );
     }

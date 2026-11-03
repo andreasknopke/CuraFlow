@@ -314,7 +314,7 @@
       "status": "draft",
       "steps": [
         "Öffne **Wochenplan**.",
-        "Klicke das Zahnrad {{icon:Settings2}} in der Werkzeugleiste — der Dialog heißt „Konfiguration: Arbeitsplätze & Dienste“.",
+        "Klicke das Zahnrad {{icon:Settings}} in der Werkzeugleiste — der Dialog heißt „Konfiguration: Arbeitsplätze & Dienste“.",
         "Lege im passenden Tab einen neuen Eintrag an."
       ],
       "note": "Derselbe Dialog steckt auch hinter dem Zahnrad in Dienstbesetzung und Mitarbeiterplan."

@@ -185,6 +185,69 @@ export function declaredIcons() {
     return icons;
 }
 
+/**
+ * Icon names the application itself renders, with the files that render them.
+ *
+ * `lucide-react` exports several near-identical glyphs — `Settings` and
+ * `Settings2` are both gears, both valid exports, and both used somewhere in
+ * this app. So neither "is a real export" nor "is used anywhere" can tell them
+ * apart, and a guide step that picked the wrong one shipped a symbol the user
+ * could not find.
+ *
+ * What does discriminate is co-location: a step that cites an icon usually also
+ * names the dialog or heading it leads to, and that string lives in the same
+ * component that renders the icon. `catalog:check` uses this map for exactly
+ * that comparison.
+ *
+ * The assistant directory is excluded because its own icon map would otherwise
+ * satisfy the check for every name in it, making the gate self-fulfilling.
+ */
+export function declaredIconUsages() {
+    /** icon name -> raw source of every .tsx that renders it */
+    const byIcon = new Map();
+    const walk = (dir) => {
+        for (const entry of fs.readdirSync(path.join(repoRoot, dir), { withFileTypes: true })) {
+            const rel = path.join(dir, entry.name);
+            if (entry.isDirectory()) {
+                if (rel !== path.join('src', 'components', 'assistant')) walk(rel);
+            } else if (/\.tsx$/.test(entry.name)) {
+                const source = readText(rel);
+                for (const m of source.matchAll(/<([A-Z]\w*)[\s/>]/g)) {
+                    const list = byIcon.get(m[1]) ?? [];
+                    list.push(source);
+                    byIcon.set(m[1], list);
+                }
+            }
+        }
+    };
+    walk('src');
+    return byIcon;
+}
+
+/**
+ * Icon names the assistant widget can actually draw.
+ *
+ * The widget imports a fixed set rather than resolving lucide dynamically, so a
+ * guide may cite a real lucide export that the widget does not import. That chip
+ * would render as a red "?" — visibly broken but easy to miss in review, which
+ * is exactly why it belongs in the gate.
+ */
+export function renderableIcons() {
+    const source = readText('src/components/assistant/AssistantWidget.tsx');
+    const block = source.match(/const ICON_MAP[^=]*=\s*\{([\s\S]*?)\}/)?.[1];
+    if (!block) return new Set();
+
+    // One entry per line: `Plus,` or `Trash2: MousePointerClick,`.
+    const names = new Set();
+    for (const line of block.split('\n')) {
+        const entry = line.trim().replace(/,$/, '');
+        if (!entry || entry.startsWith('//')) continue;
+        const key = entry.split(':')[0].trim();
+        if (/^[A-Z]\w*$/.test(key)) names.add(key);
+    }
+    return names;
+}
+
 /** The full artifact: everything the catalog knows. */
 export function toCatalogJson({ version, capabilities }) {
     return {

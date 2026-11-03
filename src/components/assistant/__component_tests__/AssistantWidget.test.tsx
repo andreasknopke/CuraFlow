@@ -75,7 +75,7 @@ const WITH_CONTROLS: AssistantAnswer = {
         steps: [
             'Öffne **Team**.',
             'Klicke {{button:Teammitglied hinzufügen}}.',
-            'Klicke das Zahnrad {{icon:Settings2}}.',
+            'Klicke das Zahnrad {{icon:Settings}}.',
         ],
         note: null,
     },
@@ -199,6 +199,8 @@ describe('AssistantWidget', () => {
 
         // The icon step has no text of its own beyond the sentence.
         expect(steps).toContain('Klicke das Zahnrad .');
-        expect(steps.join(' ')).not.toContain('Settings2');
+        expect(steps.join(' ')).not.toContain('Settings');
+        // A mapped icon draws a glyph; an unmapped one renders a visible "?".
+        expect(steps.join(' ')).not.toContain('?');
     });
 });

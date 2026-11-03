@@ -24,6 +24,7 @@ import path from 'node:path';
 import { spawnSync } from 'node:child_process';
 
 import {
+    declaredIconUsages,
     declaredIcons,
     declaredPages,
     declaredRoutes,
@@ -33,6 +34,7 @@ import {
     loadGuide,
     loadJsonSchema,
     loadValidator,
+    renderableIcons,
     repoRoot,
     toCatalogJson,
     toFlowProjection,
@@ -56,6 +58,17 @@ function check(name, fn) {
 
 function read(relative) {
     return fs.readFileSync(path.join(repoRoot, relative), 'utf8');
+}
+
+/**
+ * The literal UI strings a step quotes, i.e. the dialog or heading it leads to.
+ *
+ * Only „…“ counts. `**…**` is a page name, and a page name appears in many
+ * components — using it as an anchor let `Settings2` pass a check it should have
+ * failed, because the word "Wochenplan" sits in the same file.
+ */
+function quotedPhrases(step) {
+    return [...step.matchAll(/„([^“”]{4,80})[“”]/g)].map((m) => m[1].trim());
 }
 
 /* ── Source facts, read once ─────────────────────────────────────────────── */
@@ -89,6 +102,8 @@ const routes = declaredRoutes();
 const pages = declaredPages();
 const uiLabels = declaredUiLabels();
 const icons = declaredIcons();
+const iconUsages = declaredIconUsages();
+const renderable = renderableIcons();
 const catalogJson = toCatalogJson(catalog);
 const validator = await loadValidator();
 
@@ -283,7 +298,47 @@ check('ui: every control named in a guide step exists on screen', () => {
                 const value = m[2].trim();
 
                 if (kind === 'icon') {
-                    if (!icons.has(value)) missing.push(`${id}: icon ${value} is not a lucide-react export`);
+                    if (!icons.has(value)) {
+                        missing.push(`${id}: icon ${value} is not a lucide-react export`);
+                        continue;
+                    }
+                    const renderers = iconUsages.get(value);
+                    if (!renderers || renderers.length === 0) {
+                        missing.push(`${id}: icon ${value} is never rendered under src/ outside the assistant`);
+                        continue;
+                    }
+                    // The widget draws the icon from a hand-maintained map, so a
+                    // valid lucide name it does not import renders a red "?"
+                    // instead of the symbol the user must look for.
+                    if (!renderable.has(value)) {
+                        missing.push(
+                            `${id}: icon ${value} is not in ICON_MAP in `
+                            + 'src/components/assistant/AssistantWidget.tsx, so the chip cannot draw it',
+                        );
+                        continue;
+                    }
+                    // Existence is not enough: several lucide glyphs look alike
+                    // and are all used somewhere, so a wrong-but-valid name
+                    // passes every check above. What does discriminate is
+                    // co-location — the step quotes the dialog or heading the
+                    // icon leads to, and that string sits in the component that
+                    // renders the icon. Citing `Settings2` for a button that
+                    // renders `<Settings />` fails here, because the quoted
+                    // dialog title is not in the files that render Settings2.
+                    const phrases = quotedPhrases(step);
+                    if (phrases.length === 0) {
+                        missing.push(
+                            `${id}: icon ${value} is cited without quoting the dialog or `
+                            + 'heading it leads to, so the symbol cannot be verified',
+                        );
+                        continue;
+                    }
+                    if (!renderers.some((src) => phrases.some((p) => src.includes(p)))) {
+                        missing.push(
+                            `${id}: icon ${value} is not rendered by any component that contains `
+                            + `"${phrases[0]}", so it is probably not the symbol on that screen`,
+                        );
+                    }
                     continue;
                 }
 

@@ -164,7 +164,10 @@ export const guide: Record<string, GuideEntry> = {
     'workplace.create': {
         steps: [
             'Öffne **Wochenplan**.',
-            'Klicke das Zahnrad {{icon:Settings2}} in der Werkzeugleiste — der Dialog heißt „Konfiguration: Arbeitsplätze & Dienste“.',
+            // Settings, not Settings2: the trigger in WorkplaceConfigDialog
+            // renders `<Settings />`. A nearby-looking lucide name is still the
+            // wrong symbol to look for.
+            'Klicke das Zahnrad {{icon:Settings}} in der Werkzeugleiste — der Dialog heißt „Konfiguration: Arbeitsplätze & Dienste“.',
             'Lege im passenden Tab einen neuen Eintrag an.',
         ],
         note: 'Derselbe Dialog steckt auch hinter dem Zahnrad in Dienstbesetzung und Mitarbeiterplan.',
