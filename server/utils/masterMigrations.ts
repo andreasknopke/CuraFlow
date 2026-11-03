@@ -63,6 +63,13 @@ export async function runMasterMigrations(dbPool: Pool): Promise<Array<{migratio
     return changed || SKIPPED;
   }, { duplicateCodes: ['ER_DUP_FIELDNAME'], duplicateReason: 'Spalte bereits vorhanden', skippedReason: 'Spalte bereits vorhanden' });
 
+  // Session generation counter: a password change/reset increments it, which
+  // revokes every JWT issued before the change (see authenticateSession).
+  await run('add_token_version', async () => {
+    const changed = await addColumnIfMissing('app_users', 'token_version', 'INT NOT NULL DEFAULT 0');
+    return changed || SKIPPED;
+  }, { duplicateCodes: ['ER_DUP_FIELDNAME'], duplicateReason: 'Spalte bereits vorhanden', skippedReason: 'Spalte bereits vorhanden' });
+
   await run('add_must_change_password', async () => {
     const changed = await addColumnIfMissing('app_users', 'must_change_password', 'BOOLEAN DEFAULT FALSE');
     return changed || SKIPPED;
@@ -83,6 +90,15 @@ export async function runMasterMigrations(dbPool: Pool): Promise<Array<{migratio
     // rollout. Kept for existing databases; never read or written anymore.
     const addedSetupDue = await addColumnIfMissing('app_users', 'two_factor_setup_required_by', 'DATETIME DEFAULT NULL');
     return addedEnabled || addedTotpSecret || addedTotpEnabled || addedTotpConfirmed || addedSetupDue || SKIPPED;
+  }, { duplicateCodes: ['ER_DUP_FIELDNAME'], duplicateReason: 'Spalten bereits vorhanden', skippedReason: 'Spalten bereits vorhanden' });
+
+  // TOTP hardening: single-use codes (replay protection) and a failed-attempt
+  // lockout, so `/2fa/verify-login` cannot be brute-forced at request rate.
+  await run('add_totp_hardening_columns', async () => {
+    const addedLastStep = await addColumnIfMissing('app_users', 'totp_last_step', 'BIGINT DEFAULT NULL');
+    const addedAttempts = await addColumnIfMissing('app_users', 'totp_failed_attempts', 'INT NOT NULL DEFAULT 0');
+    const addedLockedUntil = await addColumnIfMissing('app_users', 'totp_locked_until', 'DATETIME DEFAULT NULL');
+    return addedLastStep || addedAttempts || addedLockedUntil || SKIPPED;
   }, { duplicateCodes: ['ER_DUP_FIELDNAME'], duplicateReason: 'Spalten bereits vorhanden', skippedReason: 'Spalten bereits vorhanden' });
 
   await run('create_two_factor_code_table', async () => {

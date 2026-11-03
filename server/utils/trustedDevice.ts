@@ -151,8 +151,12 @@ export async function isTrustedDeviceToken({
   const row = rows?.[0];
   if (!row) return false;
 
+  // Fail closed: a device row without a usable expiry is not trusted. The old
+  // check only rejected an expiry it could parse, so a NULL (or corrupt) value
+  // meant "never expires" — a remembered browser could skip the second factor
+  // forever.
   const expires = row.expires_date ? new Date(row.expires_date) : null;
-  if (expires && !Number.isNaN(expires.getTime()) && expires <= now) return false;
+  if (!expires || Number.isNaN(expires.getTime()) || expires <= now) return false;
 
   try {
     await pool.execute(

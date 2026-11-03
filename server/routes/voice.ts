@@ -16,12 +16,18 @@ router.use(authMiddleware);
 // ===== PROCESS VOICE COMMAND =====
 router.post('/command', async (req: Request, res: Response, next: NextFunction): Promise<void> => {
   try {
-    const { command, context } = req.body;
-    
+    const { command } = req.body;
+
     // Placeholder for voice command processing
     // Would integrate with AI service (OpenAI, etc.)
-    
-    console.log('Voice command received:', command);
+
+    // Log metadata only. The command text is dictated by clinical staff and can
+    // contain names, patient references or shift details — PHI must not reach
+    // stdout or a log aggregator.
+    console.log('Voice command received:', {
+      userId: (req as CuraRequest).user?.sub,
+      length: typeof command === 'string' ? command.length : 0,
+    });
     
     res.json({ 
       success: true,

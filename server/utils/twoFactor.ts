@@ -12,8 +12,16 @@
  */
 import type { Pool } from 'mysql2/promise';
 import { encryptToken, decryptToken } from './crypto.js';
-import { generateTotpSecret, buildOtpauthUri, verifyTotp } from './totp.js';
+import { generateTotpSecret, buildOtpauthUri, verifyTotp, matchTotpStep } from './totp.js';
 import { issueEmailLoginCode, verifyEmailLoginCode } from './twoFactorEmail.js';
+
+/**
+ * Wrong TOTP codes tolerated before the account's TOTP factor locks. Without a
+ * counter the 6-digit space is guessable at request rate: a pending-login token
+ * carried no attempt state, so `/2fa/verify-login` was unbounded.
+ */
+const MAX_TOTP_FAILED_ATTEMPTS = 5;
+const TOTP_LOCK_MINUTES = 15;
 
 export interface TwoFactorUserRow {
   id: string;
@@ -122,8 +130,7 @@ export async function confirmTotpSetup({
 /**
  * Disable 2FA. Requires a currently-valid TOTP code so a hijacked session
  * cannot silently turn the second factor off.
- */
-export async function disableTwoFactor({
+ */export async function disableTwoFactor({
   pool,
   userId,
   code,
@@ -178,10 +185,111 @@ export async function verifyLoginSecondFactor({
     return;
   }
 
-  const secret = await loadTotpSecret(pool, user.id);
-  if (!secret || !verifyTotp(secret, code)) {
+  const state = await loadTotpState(pool, user.id);
+  if (!state.secret) {
     throw createTwoFactorError('Code ungueltig oder abgelaufen.', 401, 'invalid_code');
   }
+
+  if (state.lockedUntil && state.lockedUntil.getTime() > Date.now()) {
+    throw createTwoFactorError(
+      'Zu viele Fehlversuche. Bitte spaeter erneut versuchen.',
+      429,
+      'totp_locked',
+    );
+  }
+
+  // Reject a code that was already accepted for this account (replay) and
+  // require a step strictly newer than the last accepted one.
+  const matchedStep = matchTotpStep(state.secret, code, Date.now(), undefined, state.lastStep);
+  if (matchedStep === null) {
+    await registerTotpFailure(pool, user.id);
+    throw createTwoFactorError('Code ungueltig oder abgelaufen.', 401, 'invalid_code');
+  }
+
+  await pool.execute(
+    'UPDATE app_users SET totp_last_step = ?, totp_failed_attempts = 0, totp_locked_until = NULL WHERE id = ?',
+    [matchedStep, user.id],
+  );
+}
+
+interface TotpState {
+  secret: string | null;
+  lastStep: number | null;
+  failedAttempts: number;
+  lockedUntil: Date | null;
+}
+
+async function loadTotpState(pool: Pool, userId: string): Promise<TotpState> {
+  const [rows] = await pool.execute(
+    'SELECT totp_secret, totp_last_step, totp_failed_attempts, totp_locked_until FROM app_users WHERE id = ? LIMIT 1',
+    [userId],
+  ) as [Record<string, unknown>[], unknown];
+  const row = rows[0] ?? {};
+
+  let secret: string | null = null;
+  if (row.totp_secret) {
+    try {
+      secret = decryptToken(row.totp_secret as string);
+    } catch {
+      secret = null;
+    }
+  }
+
+  const lastStep = row.totp_last_step === null || row.totp_last_step === undefined
+    ? null
+    : Number(row.totp_last_step);
+
+  return {
+    secret,
+    lastStep: lastStep !== null && Number.isFinite(lastStep) ? lastStep : null,
+    failedAttempts: Number(row.totp_failed_attempts ?? 0) || 0,
+    lockedUntil: row.totp_locked_until ? new Date(String(row.totp_locked_until)) : null,
+  };
+}
+
+async function registerTotpFailure(pool: Pool, userId: string): Promise<void> {
+  // Single conditional statement so concurrent guesses cannot each read the
+  // pre-increment value and hand out a fresh budget.
+  await pool.execute(
+    `UPDATE app_users
+        SET totp_failed_attempts = totp_failed_attempts + 1,
+            totp_locked_until = CASE
+              WHEN totp_failed_attempts + 1 >= ? THEN DATE_ADD(NOW(), INTERVAL ? MINUTE)
+              ELSE totp_locked_until
+            END
+      WHERE id = ?`,
+    [MAX_TOTP_FAILED_ATTEMPTS, TOTP_LOCK_MINUTES, userId],
+  );
+}
+
+/** True when the account already has a confirmed TOTP factor. */
+export async function isTotpEnabled(pool: Pool, userId: string): Promise<boolean> {
+  const [rows] = await pool.execute(
+    'SELECT totp_enabled FROM app_users WHERE id = ? LIMIT 1',
+    [userId],
+  ) as [Record<string, unknown>[], unknown];
+  return rows[0]?.totp_enabled === 1 || rows[0]?.totp_enabled === true;
+}
+
+/**
+ * Check a currently-valid TOTP code without changing any state.
+ *
+ * Used before re-binding an existing factor: `startTotpSetup` overwrites
+ * `totp_secret`, so without this proof a stolen session could point 2FA at an
+ * attacker-known authenticator and lock the real owner out.
+ */
+export async function verifyCurrentTotp({
+  pool,
+  userId,
+  code,
+}: {
+  pool: Pool;
+  userId: string;
+  code: string;
+}): Promise<boolean> {
+  const state = await loadTotpState(pool, userId);
+  if (!state.secret) return false;
+  return verifyTotp(state.secret, code);
 }
 
 async function loadTotpSecret(pool: Pool, userId: string): Promise<string | null> {

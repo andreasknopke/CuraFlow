@@ -143,6 +143,22 @@ export function smtpRejectUnauthorized(): boolean {
   return !smtpAllowsInsecureTls();
 }
 
+/**
+ * Escape a value for interpolation into the HTML part of an e-mail.
+ *
+ * Display names are user- or admin-controlled. Unescaped, they let an account
+ * holder inject markup into mail sent from a trusted sender (phishing content
+ * inside a genuine CuraFlow message).
+ */
+export function escapeEmailHtml(value: unknown): string {
+  return String(value ?? '')
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;')
+    .replace(/'/g, '&#39;');
+}
+
 export function resetTransporter(): void {
   transporter = null;
 }

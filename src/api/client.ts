@@ -561,17 +561,34 @@ class APIClient {
   }
 
   async changePassword(currentPassword: string, newPassword: string): Promise<unknown> {
-    return this.request('/api/auth/change-password', {
+    const result = await this.request('/api/auth/change-password', {
       method: 'POST',
       body: JSON.stringify({ currentPassword, newPassword }),
     });
+    this.adoptReissuedToken(result);
+    return result;
   }
 
   async forceChangePassword(newPassword: string): Promise<unknown> {
-    return this.request('/api/auth/force-change-password', {
+    const result = await this.request('/api/auth/force-change-password', {
       method: 'POST',
       body: JSON.stringify({ newPassword }),
     });
+    this.adoptReissuedToken(result);
+    return result;
+  }
+
+  /**
+   * A password change revokes every session of the account server-side and
+   * returns a fresh token for the session that performed it. Adopt it so the
+   * user is not logged out by their own password change.
+   */
+  private adoptReissuedToken(result: unknown): void {
+    if (typeof result !== 'object' || result === null || !('token' in result)) return;
+    const { token } = result;
+    if (typeof token === 'string' && token) {
+      this.setToken(token);
+    }
   }
 
   async changeEmail(newEmail: string, password: string): Promise<unknown> {
