@@ -286,8 +286,8 @@ Prüft live, ob das Modell erreichbar ist und warum der Assistent gegebenenfalls
 {
   "data": {
     "configured": true,
-    "baseUrl": "https://api.deepseek.com/v1",
-    "model": "deepseek-chat",
+    "baseUrl": "https://api.deepseek.com",
+    "model": "deepseek-flash",
     "hasKey": true,
     "ok": true,
     "reason": null,

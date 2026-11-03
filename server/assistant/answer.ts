@@ -469,8 +469,9 @@ export async function probeModel(): Promise<ModelProbe> {
                     return `Zugriff abgelehnt (HTTP ${outcome.status}). LLM_CHAT_API_KEY prüfen.`;
                 }
                 if (outcome.status === 404) {
-                    return 'HTTP 404 — LLM_CHAT_BASE_URL zeigt nicht auf einen OpenAI-kompatiblen '
-                        + 'Endpoint (meist fehlt /v1) oder LLM_CHAT_MODEL existiert dort nicht.';
+                    return 'HTTP 404 — Basis-URL oder Modellname stimmt nicht. Manche Anbieter '
+                        + 'erwarten ein /v1 am Ende (OpenAI, vLLM), andere nicht (DeepSeek: '
+                        + 'https://api.deepseek.com). Auch prüfen, ob LLM_CHAT_MODEL dort existiert.';
                 }
                 return `Modell antwortete mit HTTP ${outcome.status}.`;
             case 'timeout':

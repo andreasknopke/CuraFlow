@@ -345,7 +345,11 @@ describe('the model probe explains why the assistant fell back', () => {
         try {
             const probe = await probeModel();
 
-            expect(probe.reason).toContain('/v1');
+            // Names both conventions: providers disagree about the /v1 suffix,
+            // so claiming one is right would be a wrong hint half the time.
+            expect(probe.reason).toContain('404');
+            expect(probe.reason).toContain('Modellname');
+            expect(probe.reason).toContain('api.deepseek.com');
         } finally {
             spy.mockRestore();
         }

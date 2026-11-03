@@ -106,8 +106,10 @@ LLM_VISION_MODEL=Qwen2.5-VL-7B-Instruct
 # Optional: Modell für den Navigations-Assistenten (/api/assistant/ask).
 # Fällt auf LLM_VISION_* zurück, wenn nicht gesetzt. Ein API-Key wird nur
 # gesendet, wenn er konfiguriert ist – ein lokales vLLM braucht keinen.
-LLM_CHAT_BASE_URL=https://api.deepseek.com/v1
-LLM_CHAT_MODEL=deepseek-chat
+# Achtung: manche Anbieter erwarten /v1 am Ende der Basis-URL, andere nicht.
+# DeepSeek: https://api.deepseek.com (ohne /v1), Modell deepseek-flash.
+LLM_CHAT_BASE_URL=https://api.deepseek.com
+LLM_CHAT_MODEL=deepseek-flash
 LLM_CHAT_API_KEY=your_llm_key
 ```
 
