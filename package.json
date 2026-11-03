@@ -35,7 +35,9 @@
     "catalog:check": "node ./scripts/catalog-check.mjs",
     "catalog:baseline": "node ./scripts/catalog-baseline.mjs",
     "catalog:baseline:prune": "node ./scripts/catalog-baseline.mjs --prune",
-    "catalog:review": "node ./scripts/catalog-review.mjs"
+    "catalog:review": "node ./scripts/catalog-review.mjs",
+    "catalog:e2e": "node ./scripts/catalog-e2e.mjs && playwright test e2e/specs/catalog --pass-with-no-tests",
+    "catalog:e2e:generate": "node ./scripts/catalog-e2e.mjs"
   },
   "dependencies": {
     "@hello-pangea/dnd": "^17.0.0",

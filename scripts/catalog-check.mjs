@@ -23,6 +23,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { spawnSync } from 'node:child_process';
 
+import { buildSpecs } from './catalog-e2e.mjs';
 import {
     declaredIconUsages,
     declaredIcons,
@@ -107,6 +108,7 @@ const iconUsages = declaredIconUsages();
 const renderable = renderableIcons();
 const catalogJson = toCatalogJson(catalog);
 const validator = await loadValidator();
+const e2eSpecs = await buildSpecs();
 
 const expected = {
     'catalog.json': catalogJson,
@@ -144,6 +146,24 @@ check('artifact: generated files match committed files', () => {
         );
     }
     return `${Object.keys(expected).length + 1} files`;
+});
+
+/**
+ * The browser specs are generated from the same artifact, so they can promise
+ * coverage they no longer have. Committed and gated for the same reason as the
+ * review sheet: a stale test is worse than a missing one, because it looks like
+ * proof.
+ */
+check('e2e: generated browser specs match the catalog', () => {
+    const stale = [];
+    for (const { file, content } of e2eSpecs) {
+        const have = fs.existsSync(file) ? fs.readFileSync(file, 'utf8') : null;
+        if (have !== content) stale.push(path.relative(repoRoot, file));
+    }
+    if (stale.length) {
+        throw new Error(`stale: ${stale.join(', ')} — run npm run catalog:e2e:generate`);
+    }
+    return `${e2eSpecs.length} files`;
 });
 
 check('schema: the catalog satisfies its own published schema', () => {

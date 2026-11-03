@@ -12,10 +12,15 @@ Die Schritte stehen so da, wie der Assistent sie zeigt. Die Seite heißt so, wie
 | `ruleId` existiert und Severity stimmt | ob die Regel auf *diese* Funktion zutrifft |
 | Route ist deklariert | ob die Route das tut, was der Titel behauptet |
 | Seite existiert | ob es die *richtige* Seite ist |
-| Button-Label existiert im Quelltext | ob es der Button *auf dieser Seite* ist |
+| Button-Label existiert im Quelltext | ob es der Button an der *richtigen Stelle* steht |
 | Icon ist ein lucide-Export und wird gezeichnet | ob es das Symbol *dieses* Dialogs ist |
 | — | **ob die Aliase der Sprache der Nutzer entsprechen** |
 | — | ob Berechtigung und Mandantenbezug stimmen |
+
+Zusätzlich prüft `npm run catalog:e2e` im Browser, dass jedes zitierte Control
+auf der genannten Seite **sichtbar** ist, und dass jede Seite rendert. Das
+braucht die Docker-Testumgebung; ohne sie bleibt die Aussage auf den Quelltext
+beschränkt.
 
 `*` = Abschnittsname ist pro Mandant umbenennbar; hier steht der Standard.
 

@@ -524,10 +524,15 @@ export function toReviewSheet({ version, capabilities }, guide = {}) {
     out.push('| `ruleId` existiert und Severity stimmt | ob die Regel auf *diese* Funktion zutrifft |');
     out.push('| Route ist deklariert | ob die Route das tut, was der Titel behauptet |');
     out.push('| Seite existiert | ob es die *richtige* Seite ist |');
-    out.push('| Button-Label existiert im Quelltext | ob es der Button *auf dieser Seite* ist |');
+    out.push('| Button-Label existiert im Quelltext | ob es der Button an der *richtigen Stelle* steht |');
     out.push('| Icon ist ein lucide-Export und wird gezeichnet | ob es das Symbol *dieses* Dialogs ist |');
     out.push('| — | **ob die Aliase der Sprache der Nutzer entsprechen** |');
     out.push('| — | ob Berechtigung und Mandantenbezug stimmen |');
+    out.push('');
+    out.push('Zusätzlich prüft `npm run catalog:e2e` im Browser, dass jedes zitierte Control');
+    out.push('auf der genannten Seite **sichtbar** ist, und dass jede Seite rendert. Das');
+    out.push('braucht die Docker-Testumgebung; ohne sie bleibt die Aussage auf den Quelltext');
+    out.push('beschränkt.');
     out.push('');
     out.push('`*` = Abschnittsname ist pro Mandant umbenennbar; hier steht der Standard.');
     out.push('');

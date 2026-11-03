@@ -97,6 +97,23 @@ The third one is what distinguishes `Settings` from `Settings2`: the step quotes
 
 That check is why the step must quote the dialog or heading it leads to. An icon citation without one is rejected outright: the symbol then cannot be verified at all.
 
+### The browser check, and what it is allowed to claim
+
+Everything above reads source text. That is a weaker claim than the one the guide makes: a label can exist three files away and still be the wrong instruction, which is precisely how `Settings2` shipped for a button that renders `<Settings />`.
+
+`npm run catalog:e2e:generate` therefore emits two Playwright specs from the navigator artifact, and `catalog:check` fails if they are stale:
+
+- **`controls.spec.ts`** — for every cited control, navigate to the capability's page and assert a control with that accessible name is visible. Icons are located by the class lucide puts on the rendered element (`lucide-settings`), so symbol-only buttons are checked rather than skipped. Class matching is by whole token, so `lucide-settings` does not match `lucide-settings2`.
+- **`pages.spec.ts`** — every page a capability claims renders for an admin. The cheapest way to catch a capability anchored to a page that no longer exists.
+
+Three properties make this trustworthy rather than decorative:
+
+- **Admin session.** Generated with the seeded admin `storageState`. A read-only account would fail for the wrong reason: `!isReadOnly` gates several of the cited buttons.
+- **Generated, not written.** A human editing these files is editing a test to match a bug. The gate rejects it.
+- **A dialog-only control failing is correct feedback.** If a step cites something that only exists after opening a dialog, the guide is missing the step that opens it. The spec header says so, so the failure is not misread as a flake.
+
+The claim stays narrower than "the instructions work". It proves the control is on the page; it does not prove the sequence reaches the goal, that the aliases match staff vocabulary, or that the permission suits the role. Those remain on the review sheet, and the sheet says so in the same table it always had — updated, because "is it the button on that page" is now checked rather than assumed.
+
 Steps that could not be verified were removed rather than invented: `shift.delete` has no guide entry, because the board offers „Tag leeren" and „Zeile leeren" (both multi-entry) and no single-entry affordance was found. The gate reports it as a gap, which is the honest state.
 
 ## Consequences
