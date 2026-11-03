@@ -14,7 +14,7 @@
       "status": "draft",
       "steps": [
         "Öffne **Team**.",
-        "Gehe zur **Qualifikations-Matrix**.",
+        "Gehe zur {{tab:Qualifikationen}}.",
         "Klicke in die Zelle aus Mitarbeiter und Qualifikation — ein Klick setzt sie, ein weiterer entfernt sie."
       ],
       "note": "Neue Qualifikationen selbst legst du über den Qualifikations-Manager oben rechts an."
@@ -67,10 +67,7 @@
       "module": "schedule",
       "ui": "Schedule",
       "status": "draft",
-      "steps": [
-        "Öffne **Wochenplan**.",
-        "Fahre über den Eintrag und entferne ihn über das Papierkorb-Symbol."
-      ],
+      "steps": [],
       "note": null
     },
     {
@@ -198,7 +195,7 @@
       "status": "draft",
       "steps": [
         "Öffne **Team**.",
-        "Klicke auf „Hinzufügen“.",
+        "Klicke {{button:Teammitglied hinzufügen}}.",
         "Fülle Name, Kürzel, Rolle und E-Mail aus und speichere."
       ],
       "note": null
@@ -248,7 +245,7 @@
       "status": "draft",
       "steps": [
         "Öffne **Team**.",
-        "Öffne den Zertifikate-Bereich des Mitarbeiters.",
+        "Öffne den Mitarbeiter und scrolle zu **Zertifikate**.",
         "Lade die Datei hoch und bestätige die erkannten Angaben."
       ],
       "note": null
@@ -264,11 +261,7 @@
       "module": "staff",
       "ui": "Staff",
       "status": "draft",
-      "steps": [
-        "Öffne **Team**.",
-        "Wechsle in die Zertifikatsübersicht.",
-        "Filtere nach ablaufenden Nachweisen."
-      ],
+      "steps": [],
       "note": null
     },
     {
@@ -284,7 +277,7 @@
       "status": "draft",
       "steps": [
         "Öffne **Wochenplan**.",
-        "Öffne das Export-Menü in der Werkzeugleiste.",
+        "Öffne {{menu:Exportieren/Drucken}} in der Werkzeugleiste.",
         "Wähle Zeitraum und Format und starte den Export."
       ],
       "note": null
@@ -304,7 +297,7 @@
       "steps": [
         "Öffne **Dienstbesetzung**.",
         "Wähle Monat und Jahr.",
-        "Klicke auf „E-Mails senden“."
+        "Klicke oben rechts auf den Senden-Button — er heißt „<Abschnitt> senden“, zum Beispiel „Dienste senden“."
       ],
       "note": "Jede Person erhält eine eigene Mail mit ihren Diensten; ohne konfigurierten Mailversand antwortet der Server mit 503."
     },
@@ -321,7 +314,7 @@
       "status": "draft",
       "steps": [
         "Öffne **Wochenplan**.",
-        "Klicke das Zahnrad-Symbol in der Werkzeugleiste — der Dialog heißt „Konfiguration: Arbeitsplätze & Dienste“.",
+        "Klicke das Zahnrad {{icon:Settings2}} in der Werkzeugleiste — der Dialog heißt „Konfiguration: Arbeitsplätze & Dienste“.",
         "Lege im passenden Tab einen neuen Eintrag an."
       ],
       "note": "Derselbe Dialog steckt auch hinter dem Zahnrad in Dienstbesetzung und Mitarbeiterplan."

@@ -104,6 +104,87 @@ export function declaredPages() {
     return pages;
 }
 
+/**
+ * Every string the UI can actually show, split by where it comes from.
+ *
+ * The guide cites control labels, and a cited label that appears nowhere in the
+ * frontend is a wrong instruction. Splitting by element matters: "Hinzufügen"
+ * exists in the app — as a `SelectItem` and as a `div` heading — so a flat set of
+ * strings would accept it for a button that actually reads "Teammitglied
+ * hinzufügen". Requiring the label to be inside the same kind of element the
+ * guide claims is what makes the check discriminate.
+ *
+ * Reading text is still approximate: a label assembled at runtime cannot be
+ * found, and `menu` therefore also accepts quoted literals, because menu labels
+ * are usually passed as a `label` prop rather than written inline.
+ */
+export function declaredUiLabels() {
+    const byElement = { button: new Set(), tab: new Set() };
+    const textNodes = new Set();
+    const literals = new Set();
+    const files = [];
+    const walk = (dir) => {
+        for (const entry of fs.readdirSync(path.join(repoRoot, dir), { withFileTypes: true })) {
+            const rel = path.join(dir, entry.name);
+            if (entry.isDirectory()) walk(rel);
+            else if (/\.(tsx|ts)$/.test(entry.name) && rel.startsWith('src/')) files.push(rel);
+        }
+    };
+    walk('src');
+
+    /**
+     * The text a user reads inside a JSX element: tags and `{…}` expressions
+     * removed. A label that is assembled at runtime leaves nothing behind, which
+     * is correct — an interpolated label cannot be verified, so the guide must
+     * not claim it.
+     */
+    const innerText = (inner) => inner
+        .replace(/<[^>]*>/g, ' ')
+        .replace(/\{[^}]*\}/g, ' ')
+        .replace(/\s+/g, ' ')
+        .trim();
+
+    for (const file of files) {
+        const source = readText(file);
+
+        for (const m of source.matchAll(/>([^<>{}]+)</g)) {
+            const text = m[1].replace(/\s+/g, ' ').trim();
+            if (text) textNodes.add(text);
+        }
+        for (const m of source.matchAll(/(?:aria-label|title|placeholder|alt)="([^"]+)"/g)) {
+            literals.add(m[1]);
+        }
+        for (const m of source.matchAll(/'([^'\\]{2,60})'/g)) literals.add(m[1]);
+        for (const m of source.matchAll(/"([^"\\]{2,60})"/g)) literals.add(m[1]);
+
+        for (const m of source.matchAll(/<Button\b[^>]*>([\s\S]*?)<\/Button>/g)) {
+            const text = innerText(m[1]);
+            if (text) byElement.button.add(text);
+        }
+        for (const m of source.matchAll(/<TabsTrigger\b[^>]*>([\s\S]*?)<\/TabsTrigger>/g)) {
+            const text = innerText(m[1]);
+            if (text) byElement.tab.add(text);
+        }
+    }
+
+    return { byElement, textNodes, literals };
+}
+
+/** Icon names lucide-react exports, read from its type declarations. */
+export function declaredIcons() {
+    const icons = new Set();
+    const dir = path.join(repoRoot, 'node_modules', 'lucide-react', 'dist');
+    if (!fs.existsSync(dir)) return icons;
+
+    const dts = fs.readdirSync(dir).find((name) => name.endsWith('.d.ts'));
+    if (!dts) return icons;
+
+    const source = fs.readFileSync(path.join(dir, dts), 'utf8');
+    for (const m of source.matchAll(/declare const (\w+):\s*LucideIcon/g)) icons.add(m[1]);
+    for (const m of source.matchAll(/\b(\w+) as \w+/g)) icons.add(m[1]);
+    return icons;
+}
+
 /** The full artifact: everything the catalog knows. */
 export function toCatalogJson({ version, capabilities }) {
     return {

@@ -59,6 +59,30 @@ Cost: the fallback now refuses some questions the model answers trivially, inclu
 
 The lesson worth keeping: `aliases` is not only prompt material. It is the fallback's entire vocabulary, which makes enriching it real work rather than cosmetics — `krankschreiben` was added for exactly that reason.
 
+## Guide steps cite controls, and the citation is gated
+
+A step used to describe a control in prose: „Klicke auf „Hinzufügen"". The real button says „Teammitglied hinzufügen", so the instruction pointed at nothing. The same error appeared twice more within a day — „Öffne Urlaub" for a menu entry called „Abwesenheiten", and „Dienstplan" for a page called „Wochenplan". Prose that nobody can check does not converge.
+
+Steps therefore carry markers, one level finer than the `ui` page anchor:
+
+| Marker | Means | Rendered as |
+|---|---|---|
+| `{{button:Teammitglied hinzufügen}}` | a labelled button | a button-shaped chip |
+| `{{tab:Qualifikationen}}` | a tab in the page | a tab-shaped chip |
+| `{{menu:Exportieren/Drucken}}` | a menu trigger | a chip |
+| `{{icon:Settings2}}` | a symbol-only button | the actual icon |
+
+The chip is the point: a reader who is told to look for a small gear recognises it faster than one who reads „Zahnrad". For symbol-only controls the icon *is* the instruction.
+
+`catalog:check` verifies the citation: a `button` label must be the text of a real `<Button>`, a `tab` label the text of a real `<TabsTrigger>`, an `icon` a real lucide-react export. Splitting by element matters — „Hinzufügen" does exist in the app, as a `SelectItem` and as a `div` heading, so a flat string set would accept it for a button that says something else.
+
+Two honest limits:
+
+- **A label assembled at runtime cannot be cited.** The roster email button reads `{servicesCaption} senden`, which follows a renameable section name; the step therefore describes it instead of quoting it, and the gate is not asked to prove a string that does not exist statically.
+- **A wrong choice among real labels is not caught.** If „Speichern" is cited where the button says „Sichern", both are real `<Button>` texts somewhere, and the gate cannot tell which one is on that page. It catches inventions, not mis-selections — which is the class that actually happened.
+
+Steps that could not be verified were removed rather than invented: `shift.delete` has no guide entry, because the board offers „Tag leeren" and „Zeile leeren" (both multi-entry) and no single-entry affordance was found. The gate reports it as a gap, which is the honest state.
+
 ## Consequences
 
 - **The assistant cannot execute anything.** There is no route from a question to a write. The only actions it offers are navigation links.

@@ -62,6 +62,27 @@ const NOT_MATCHED: AssistantAnswer = {
     source: 'none',
 };
 
+/** A capability whose steps cite controls, to prove the chips render. */
+const WITH_CONTROLS: AssistantAnswer = {
+    matched: true,
+    capability: {
+        id: 'staff.create',
+        label: 'Mitarbeiter anlegen',
+        aliases: ['Mitarbeiter anlegen'],
+        module: 'staff',
+        ui: 'Staff',
+        status: 'draft',
+        steps: [
+            'Öffne **Team**.',
+            'Klicke {{button:Teammitglied hinzufügen}}.',
+            'Klicke das Zahnrad {{icon:Settings2}}.',
+        ],
+        note: null,
+    },
+    suggestions: [],
+    source: 'llm',
+};
+
 async function openPanel() {
     renderWithProviders(<AssistantWidget />);
     await userEvent.click(screen.getByTestId('assistant-launcher'));
@@ -154,5 +175,30 @@ describe('AssistantWidget', () => {
         renderWithProviders(<AssistantWidget hidden />);
 
         expect(screen.queryByTestId('assistant-launcher')).not.toBeInTheDocument();
+    });
+
+    it('renders a cited control as a chip with its real label', async () => {
+        mocks.askAssistant.mockResolvedValue(WITH_CONTROLS);
+        await openPanel();
+        await ask('Wie lege ich einen Mitarbeiter an?');
+
+        // The chip carries the label the button really has, so the reader can
+        // match it against the screen.
+        expect(await screen.findByText('Teammitglied hinzufügen')).toBeInTheDocument();
+        // Markers never leak into the rendered text.
+        expect(document.body.textContent).not.toContain('{{');
+    });
+
+    it('renders a symbol-only control as an icon, without inventing a label', async () => {
+        mocks.askAssistant.mockResolvedValue(WITH_CONTROLS);
+        await openPanel();
+        await ask('Wie lege ich einen Mitarbeiter an?');
+
+        await screen.findByText('Teammitglied hinzufügen');
+        const steps = screen.getAllByRole('listitem').map((item) => item.textContent);
+
+        // The icon step has no text of its own beyond the sentence.
+        expect(steps).toContain('Klicke das Zahnrad .');
+        expect(steps.join(' ')).not.toContain('Settings2');
     });
 });

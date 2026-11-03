@@ -24,8 +24,10 @@ import path from 'node:path';
 import { spawnSync } from 'node:child_process';
 
 import {
+    declaredIcons,
     declaredPages,
     declaredRoutes,
+    declaredUiLabels,
     generatedDir,
     loadCatalog,
     loadGuide,
@@ -85,6 +87,8 @@ const catalog = await loadCatalog();
 const guide = await loadGuide();
 const routes = declaredRoutes();
 const pages = declaredPages();
+const uiLabels = declaredUiLabels();
+const icons = declaredIcons();
 const catalogJson = toCatalogJson(catalog);
 const validator = await loadValidator();
 
@@ -254,6 +258,60 @@ check('guide: every guide entry names a real capability', () => {
         ? `, ${undocumented.length} without steps (${undocumented.join(', ')})`
         : '';
     return `${Object.keys(guide).length} entries${note}`;
+});
+
+/**
+ * A guide step that names a control must name the one that is on screen.
+ *
+ * The first version of the guide said „Klicke auf Hinzufügen“ for a button that
+ * reads „Teammitglied hinzufügen“, and „Öffne Urlaub“ for a menu entry called
+ * „Abwesenheiten“. Neither was checkable, so neither was caught. This gate
+ * checks the label occurs in the frontend source and the icon is a real
+ * lucide-react export; a renamed button then breaks the build instead of
+ * shipping a wrong instruction.
+ */
+check('ui: every control named in a guide step exists on screen', () => {
+    const marker = /\{\{\s*(button|tab|menu|icon)\s*:\s*([^}]+?)\s*\}\}/g;
+    const missing = [];
+    let cited = 0;
+
+    for (const [id, entry] of Object.entries(guide)) {
+        for (const step of entry.steps) {
+            for (const m of step.matchAll(marker)) {
+                cited += 1;
+                const kind = m[1];
+                const value = m[2].trim();
+
+                if (kind === 'icon') {
+                    if (!icons.has(value)) missing.push(`${id}: icon ${value} is not a lucide-react export`);
+                    continue;
+                }
+
+                // A button must be the text of a real `<Button>`, not merely a
+                // string that exists somewhere — "Hinzufügen" is a SelectItem.
+                if (kind === 'button' && !uiLabels.byElement.button.has(value)) {
+                    missing.push(`${id}: "${value}" is the text of no <Button> under src/`);
+                    continue;
+                }
+                if (kind === 'tab' && !uiLabels.byElement.tab.has(value)) {
+                    missing.push(`${id}: "${value}" is the text of no <TabsTrigger> under src/`);
+                    continue;
+                }
+                // Menu labels are usually a `label` prop rendered inside the
+                // trigger, so they cannot be matched by element text.
+                if (kind === 'menu' && !(uiLabels.literals.has(value) || uiLabels.textNodes.has(value))) {
+                    missing.push(`${id}: "${value}" appears in no .tsx/.ts under src/`);
+                }
+            }
+        }
+    }
+
+    if (missing.length) {
+        throw new Error(
+            `${missing.join('; ')} — a control the guide names must be the text on screen`,
+        );
+    }
+    return `${cited} control(s) verified against the frontend`;
 });
 
 check('status: verified capabilities have a verifiedAt commit', () => {

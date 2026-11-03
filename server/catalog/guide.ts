@@ -19,8 +19,14 @@
  *    could not be verified against the implementation, the capability is left
  *    out rather than described plausibly — the same principle as `status: gap`.
  * 3. German, second person, one action per step.
- * 4. `**…**` marks the page or control the user has to find. It is the only
- *    markup a step may carry, and it is rendered, never interpreted as HTML.
+ * 4. `**…**` marks a page or section name. It is emphasis, not a control.
+ * 5. `{{button:…}}`, `{{tab:…}}` and `{{menu:…}}` mark a control the user must
+ *    find; `{{icon:…}}` names a lucide-react export for a symbol-only button.
+ *    The widget renders each as a chip. The label must be the literal text on
+ *    screen — `catalog:check` fails when it does not occur in the frontend
+ *    source. That gate exists because the first version of this file told users
+ *    to click "Hinzufügen" when the button says "Teammitglied hinzufügen":
+ *    prose nobody can check drifts from the UI.
  */
 
 export interface GuideEntry {
@@ -45,16 +51,13 @@ export const guide: Record<string, GuideEntry> = {
             'Ziehe den bestehenden Eintrag auf den neuen Tag oder Arbeitsplatz.',
         ],
     },
-    'shift.delete': {
-        steps: [
-            'Öffne **Wochenplan**.',
-            'Fahre über den Eintrag und entferne ihn über das Papierkorb-Symbol.',
-        ],
-    },
+    // No entry for shift.delete: the board offers "Tag leeren" and "Zeile leeren"
+    // (both multi-entry) but no verified way to remove a single entry. Describing
+    // one of those would delete more than the user asked for.
     'staff.qualify': {
         steps: [
             'Öffne **Team**.',
-            'Gehe zur **Qualifikations-Matrix**.',
+            'Gehe zur {{tab:Qualifikationen}}.',
             'Klicke in die Zelle aus Mitarbeiter und Qualifikation — ein Klick setzt sie, ein weiterer entfernt sie.',
         ],
         note: 'Neue Qualifikationen selbst legst du über den Qualifikations-Manager oben rechts an.',
@@ -101,7 +104,7 @@ export const guide: Record<string, GuideEntry> = {
     'staff.create': {
         steps: [
             'Öffne **Team**.',
-            'Klicke auf „Hinzufügen“.',
+            'Klicke {{button:Teammitglied hinzufügen}}.',
             'Fülle Name, Kürzel, Rolle und E-Mail aus und speichere.',
         ],
     },
@@ -115,21 +118,14 @@ export const guide: Record<string, GuideEntry> = {
     'certificate.upload': {
         steps: [
             'Öffne **Team**.',
-            'Öffne den Zertifikate-Bereich des Mitarbeiters.',
+            'Öffne den Mitarbeiter und scrolle zu **Zertifikate**.',
             'Lade die Datei hoch und bestätige die erkannten Angaben.',
-        ],
-    },
-    'certificate.expiring': {
-        steps: [
-            'Öffne **Team**.',
-            'Wechsle in die Zertifikatsübersicht.',
-            'Filtere nach ablaufenden Nachweisen.',
         ],
     },
     'schedule.export': {
         steps: [
             'Öffne **Wochenplan**.',
-            'Öffne das Export-Menü in der Werkzeugleiste.',
+            'Öffne {{menu:Exportieren/Drucken}} in der Werkzeugleiste.',
             'Wähle Zeitraum und Format und starte den Export.',
         ],
     },
@@ -137,7 +133,10 @@ export const guide: Record<string, GuideEntry> = {
         steps: [
             'Öffne **Dienstbesetzung**.',
             'Wähle Monat und Jahr.',
-            'Klicke auf „E-Mails senden“.',
+            // The button reads "{Abschnitt} senden" and follows the renameable
+            // section name, so there is no literal to cite. Naming one would be
+            // wrong for any tenant that renamed the section.
+            'Klicke oben rechts auf den Senden-Button — er heißt „<Abschnitt> senden“, zum Beispiel „Dienste senden“.',
         ],
         note: 'Jede Person erhält eine eigene Mail mit ihren Diensten; ohne konfigurierten Mailversand antwortet der Server mit 503.',
     },
@@ -165,7 +164,7 @@ export const guide: Record<string, GuideEntry> = {
     'workplace.create': {
         steps: [
             'Öffne **Wochenplan**.',
-            'Klicke das Zahnrad-Symbol in der Werkzeugleiste — der Dialog heißt „Konfiguration: Arbeitsplätze & Dienste“.',
+            'Klicke das Zahnrad {{icon:Settings2}} in der Werkzeugleiste — der Dialog heißt „Konfiguration: Arbeitsplätze & Dienste“.',
             'Lege im passenden Tab einen neuen Eintrag an.',
         ],
         note: 'Derselbe Dialog steckt auch hinter dem Zahnrad in Dienstbesetzung und Mitarbeiterplan.',

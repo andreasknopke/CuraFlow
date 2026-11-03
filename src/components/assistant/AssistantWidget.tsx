@@ -9,11 +9,12 @@
 
 import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { Bot, Loader2, ArrowRight, SearchX, Send } from 'lucide-react';
+import { Bot, Loader2, ArrowRight, SearchX, Send, Settings2, Plus } from 'lucide-react';
 
 import { api } from '@/api/client';
 import { createPageUrl } from '@/utils';
 import { usePageLabel } from '@/hooks/usePageLabel';
+import { splitStep, type UiRef } from '@/components/assistant/uiRefs';
 import type { AssistantAnswer, AssistantCapability } from '@/types';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -26,15 +27,65 @@ interface AssistantWidgetProps {
 }
 
 /**
- * Steps may mark the place or control the user must find with **emphasis**.
- * Rendering it is cheaper and safer than letting a model write HTML.
+ * Icons a step may reference. Deliberately a closed map rather than a dynamic
+ * lookup: the component library is tree-shaken, and `catalog:check` verifies
+ * every referenced name exists here *and* is a real lucide export.
  */
+const ICON_MAP: Record<string, typeof Plus> = {
+    Plus,
+    Settings2,
+};
+
+/** `**…**` marks a page or section name. */
 function withEmphasis(text: string) {
     return text.split(/(\*\*[^*]+\*\*)/).map((part, index) => (
         part.startsWith('**') && part.endsWith('**')
             ? <strong key={index}>{part.slice(2, -2)}</strong>
             : <span key={index}>{part}</span>
     ));
+}
+
+/**
+ * Renders a control the way it looks on screen.
+ *
+ * This is why the markers exist: "Klicke {{button:Teammitglied hinzufügen}}"
+ * shows a button-shaped chip, and a symbol-only control renders its actual icon,
+ * so the reader knows it is a small icon to look for rather than a labelled
+ * button. The label itself is gated against the frontend source, so the chip can
+ * only show text that really exists.
+ */
+function UiChip({ uiRef }: { uiRef: UiRef }) {
+    if (uiRef.kind === 'icon') {
+        const Icon = ICON_MAP[uiRef.value];
+        return (
+            <span className="mx-0.5 inline-flex h-5 w-5 items-center justify-center rounded border border-slate-300 bg-white align-text-bottom">
+                {Icon ? <Icon className="h-3 w-3 text-slate-600" /> : null}
+            </span>
+        );
+    }
+
+    const tone = uiRef.kind === 'tab'
+        ? 'border-slate-300 bg-slate-50 text-slate-700'
+        : 'border-indigo-200 bg-indigo-50 text-indigo-800';
+
+    return (
+        <span className={`mx-0.5 inline-flex items-center gap-1 rounded border px-1.5 py-0.5 text-xs font-medium ${tone}`}>
+            {uiRef.kind === 'button' && <Plus className="h-3 w-3" aria-hidden />}
+            {uiRef.value}
+        </span>
+    );
+}
+
+function StepText({ step }: { step: string }) {
+    return (
+        <>
+            {splitStep(step).map((part, index) => (
+                'uiRef' in part
+                    ? <UiChip key={index} uiRef={part.uiRef} />
+                    : <span key={index}>{withEmphasis(part.text)}</span>
+            ))}
+        </>
+    );
 }
 
 function CapabilityAnswer({
@@ -58,7 +109,7 @@ function CapabilityAnswer({
             {capability.steps.length > 0 ? (
                 <ol className="list-decimal space-y-1 pl-5 text-sm text-slate-700">
                     {capability.steps.map((step) => (
-                        <li key={step}>{withEmphasis(step)}</li>
+                        <li key={step}><StepText step={step} /></li>
                     ))}
                 </ol>
             ) : (
