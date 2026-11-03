@@ -156,6 +156,25 @@ describe('isTrustedDeviceToken', () => {
     ).resolves.toBe(false);
   });
 
+  it('rejects a row with a missing or unparsable expiry', async () => {
+    for (const expires_date of [null, 'not-a-date']) {
+      const pool = fakePool((sql) =>
+        sql.includes('SELECT')
+          ? [[{ id: 'dev-1', expires_date }], []]
+          : [{}, []],
+      );
+
+      await expect(
+        isTrustedDeviceToken({
+          pool: pool as never,
+          userId: USER,
+          rawToken: 'token',
+          now: new Date('2026-09-18T10:00:00Z'),
+        }),
+      ).resolves.toBe(false);
+    }
+  });
+
   it('rejects a missing or empty token without querying', async () => {
     const pool = fakePool(() => [[], []]);
 
