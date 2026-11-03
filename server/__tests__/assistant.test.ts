@@ -7,7 +7,7 @@
  * invents an id, which must degrade to "no match" rather than to an answer.
  */
 
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { askAssistant, aliasScore, bestAliasMatch, probeModel } from '../assistant/answer.js';
 
@@ -400,7 +400,7 @@ describe('the model probe explains why the assistant fell back', () => {
 
         const probe = await probeModel();
 
-        expect(probe.reason).toContain('JSON');
+        expect(probe.reason).toContain('kein JSON-Objekt');
     });
 
     it('never returns the key', async () => {
@@ -411,5 +411,156 @@ describe('the model probe explains why the assistant fell back', () => {
 
         expect(JSON.stringify(probe)).not.toContain('sk-secret-value');
         expect(probe.hasKey).toBe(true);
+    });
+});
+
+/**
+ * These four all used to arrive as the same `unparsable` with a guess attached.
+ * Each is now a separate sentence, and `raw` carries finish_reason plus a
+ * snippet, so a production failure reports itself instead of being inferred.
+ */
+describe('the probe says which parse failure it was', () => {
+    const configure = () => {
+        vi.stubEnv('LLM_CHAT_BASE_URL', 'http://llm.local/v1');
+        vi.stubEnv('LLM_CHAT_MODEL', 'test-model');
+    };
+
+    const reply = (choices: unknown): Response => ({
+        ok: true,
+        status: 200,
+        json: async () => ({ choices }),
+    }) as unknown as Response;
+
+    it('diagnoses truncation via finish_reason and the snippet', async () => {
+        configure();
+        vi.stubGlobal('fetch', vi.fn(async () => reply([
+            { message: { content: '{"id": "shift.as' }, finish_reason: 'length' },
+        ])));
+
+        const probe = await probeModel();
+
+        expect(probe.ok).toBe(false);
+        expect(probe.reason).toContain('length');
+        expect(probe.raw).toContain('{"id": "shift.as');
+    });
+
+    it('diagnoses empty content and notes reasoning_content when present', async () => {
+        configure();
+        vi.stubGlobal('fetch', vi.fn(async () => reply([
+            { message: { content: '', reasoning_content: 'Ich denke nach …' }, finish_reason: 'stop' },
+        ])));
+
+        const probe = await probeModel();
+
+        expect(probe.reason).toContain('content ist leer');
+        expect(probe.reason).toContain('reasoning_content');
+    });
+
+    it('diagnoses empty content without claiming reasoning when there is none', async () => {
+        configure();
+        vi.stubGlobal('fetch', vi.fn(async () => reply([
+            { message: { content: null }, finish_reason: 'stop' },
+        ])));
+
+        const probe = await probeModel();
+
+        expect(probe.reason).toContain('content ist leer');
+        expect(probe.reason).not.toContain('reasoning_content');
+    });
+
+    it('diagnoses JSON that lacks a string id', async () => {
+        configure();
+        vi.stubGlobal('fetch', vi.fn(async () => reply([
+            { message: { content: '{"capability": "shift.assign"}' }, finish_reason: 'stop' },
+        ])));
+
+        const probe = await probeModel();
+
+        expect(probe.reason).toContain('ohne string-"id"');
+    });
+
+    it('diagnoses a response with no choices at all', async () => {
+        configure();
+        vi.stubGlobal('fetch', vi.fn(async () => reply([])));
+
+        const probe = await probeModel();
+
+        expect(probe.reason).toContain('Keine choices');
+    });
+
+    it('names a valid id that is not in the catalog', async () => {
+        configure();
+        vi.stubGlobal('fetch', vi.fn(async () => llmReply('shift.invented')));
+
+        const probe = await probeModel();
+
+        expect(probe.reason).toContain('shift.invented');
+        expect(probe.reason).toContain('nicht im Katalog');
+    });
+});
+
+describe('a 401 without a configured key is a deployment problem', () => {
+    beforeEach(() => {
+        vi.stubEnv('LLM_CHAT_BASE_URL', 'http://llm.local/v1');
+        vi.stubEnv('LLM_CHAT_MODEL', 'test-model');
+    });
+
+    it('says the key never reached the process, not that it was rejected', async () => {
+        vi.stubGlobal('fetch', vi.fn(async () => ({ ok: false, status: 401, text: async () => '' }) as unknown as Response));
+        const spy = vi.spyOn(console, 'error').mockImplementation(() => {});
+
+        try {
+            const probe = await probeModel();
+
+            expect(probe.hasKey).toBe(false);
+            expect(probe.reason).toContain('kein API-Key gesendet');
+            expect(probe.reason).toContain('erreicht diesen Prozess nicht');
+        } finally {
+            spy.mockRestore();
+        }
+    });
+
+    it('says the key was rejected when one was actually sent', async () => {
+        vi.stubEnv('LLM_CHAT_API_KEY', 'sk-wrong');
+        vi.stubGlobal('fetch', vi.fn(async () => ({ ok: false, status: 401, text: async () => '' }) as unknown as Response));
+        const spy = vi.spyOn(console, 'error').mockImplementation(() => {});
+
+        try {
+            const probe = await probeModel();
+
+            expect(probe.hasKey).toBe(true);
+            expect(probe.reason).toContain('Der Key wurde gesendet');
+        } finally {
+            spy.mockRestore();
+        }
+    });
+
+    it('explains an exhausted balance separately', async () => {
+        vi.stubGlobal('fetch', vi.fn(async () => ({ ok: false, status: 402, text: async () => '' }) as unknown as Response));
+        const spy = vi.spyOn(console, 'error').mockImplementation(() => {});
+
+        try {
+            const probe = await probeModel();
+
+            expect(probe.reason).toContain('402');
+            expect(probe.reason).toContain('Guthaben');
+        } finally {
+            spy.mockRestore();
+        }
+    });
+});
+
+describe('the token budget is not what breaks parsing', () => {
+    it('asks for enough tokens to finish a JSON answer', async () => {
+        vi.stubEnv('LLM_CHAT_BASE_URL', 'http://llm.local/v1');
+        vi.stubEnv('LLM_CHAT_MODEL', 'test-model');
+        const fetchMock = vi.fn(async () => llmReply('shift.assign'));
+        vi.stubGlobal('fetch', fetchMock);
+
+        await askAssistant('Wie verschiebe ich einen Dienst?');
+
+        const body = JSON.parse((fetchMock.mock.calls[0] as unknown as [string, { body: string }])[1].body);
+        // 40 truncated answers that begin with a short preamble.
+        expect(body.max_tokens).toBeGreaterThanOrEqual(128);
     });
 });

@@ -291,13 +291,16 @@ Prüft live, ob das Modell erreichbar ist und warum der Assistent gegebenenfalls
     "hasKey": true,
     "ok": true,
     "reason": null,
+    "raw": null,
     "latencyMs": 412,
     "answeredId": "certificate.upload"
   }
 }
 ```
 
-`reason` benennt bei `ok: false` die konkrete Ursache — nicht gesetzt, Key abgelehnt, HTTP 404 (meist fehlendes `/v1` oder unbekannter Modellname), nicht erreichbar, Zeitüberschreitung, oder Antwort ohne `{"id": …}`.
+`reason` benennt bei `ok: false` die konkrete Ursache — nicht gesetzt, kein Key im Prozess (im Unterschied zu „Key abgelehnt“), Guthaben aufgebraucht, HTTP 404 (Basis-URL mit oder ohne `/v1`, oder unbekannter Modellname), nicht erreichbar, Zeitüberschreitung, leerer `content`, fehlendes JSON, JSON ohne `id`, oder eine `id` außerhalb des Katalogs.
+
+`raw` enthält bei unlesbarer Antwort den `finish_reason` und die ersten 120 Zeichen des Inhalts. Frage und Key stehen nie darin.
 
 ### POST `/api/assistant/ask`
 

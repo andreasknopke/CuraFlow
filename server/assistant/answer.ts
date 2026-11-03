@@ -317,26 +317,80 @@ function buildPrompt(question: string): { system: string; user: string } {
     };
 }
 
-function extractId(body: unknown): string | null {
-    if (typeof body !== 'object' || body === null) return null;
-    const choices = (body as { choices?: unknown }).choices;
-    if (!Array.isArray(choices) || choices.length === 0) return null;
+interface ParseResult {
+    id: string | null;
+    /** Why the id is null. Empty when it is not. */
+    detail: string;
+}
 
-    const message = (choices[0] as { message?: { content?: unknown } }).message;
-    const content = message?.content;
-    if (typeof content !== 'string') return null;
+/**
+ * Parses the chat-completion body into a candidate id, saying why when it
+ * cannot.
+ *
+ * There are four distinct ways to fail here — no choices, empty `content`, no
+ * JSON object in `content`, JSON without a string `id` — and collapsing them
+ * into one `null` is what made the first production failure undiagnosable. The
+ * snippet in `detail` is the difference between "the model misbehaved" and a
+ * fixable report.
+ *
+ * Nothing user-supplied can reach `detail` on the probe path: it asks a fixed
+ * question about the catalog.
+ */
+function extractId(body: unknown): ParseResult {
+    if (typeof body !== 'object' || body === null) {
+        return { id: null, detail: 'Antwort war kein JSON-Objekt.' };
+    }
+
+    const choices = (body as { choices?: unknown }).choices;
+    if (!Array.isArray(choices) || choices.length === 0) {
+        return { id: null, detail: 'Keine choices in der Antwort.' };
+    }
+
+    const choice = choices[0] as {
+        message?: { content?: unknown; reasoning_content?: unknown };
+        finish_reason?: unknown;
+    };
+    const finish = typeof choice.finish_reason === 'string' ? choice.finish_reason : 'unbekannt';
+    const content = choice.message?.content;
+
+    // Empty content is its own case: either the budget ran out, or the model
+    // put everything in reasoning_content, which is a different fix.
+    if (typeof content !== 'string' || content.trim() === '') {
+        const reasoning = choice.message?.reasoning_content;
+        const hasReasoning = typeof reasoning === 'string' && reasoning.trim() !== '';
+        return {
+            id: null,
+            detail: `content ist leer (finish_reason: ${finish}`
+                + `${hasReasoning ? ', Inhalt steckt in reasoning_content' : ''}).`,
+        };
+    }
 
     const start = content.indexOf('{');
     const end = content.lastIndexOf('}');
-    if (start < 0 || end <= start) return null;
+    if (start < 0 || end <= start) {
+        return {
+            id: null,
+            detail: `kein JSON-Objekt in content (finish_reason: ${finish}): ${content.slice(0, 120)}`,
+        };
+    }
 
     try {
         const parsed: unknown = JSON.parse(content.slice(start, end + 1));
-        if (typeof parsed !== 'object' || parsed === null) return null;
+        if (typeof parsed !== 'object' || parsed === null) {
+            return { id: null, detail: `JSON war kein Objekt: ${content.slice(0, 120)}` };
+        }
         const id = (parsed as { id?: unknown }).id;
-        return typeof id === 'string' ? id : null;
+        if (typeof id !== 'string') {
+            return { id: null, detail: `JSON ohne string-"id": ${content.slice(0, 120)}` };
+        }
+        return { id, detail: '' };
     } catch {
-        return null;
+        // Almost always truncation: the closing brace is missing because
+        // finish_reason was "length".
+        return {
+            id: null,
+            detail: `JSON nicht lesbar (finish_reason: ${finish}): ${content.slice(0, 120)}`,
+        };
     }
 }
 
@@ -356,7 +410,7 @@ export type ModelOutcome =
     | { kind: 'http'; status: number }
     | { kind: 'network'; reason: string }
     | { kind: 'timeout' }
-    | { kind: 'unparsable' }
+    | { kind: 'unparsable'; detail: string }
     | { kind: 'unknown-id'; id: string };
 
 function configSummary(): { configured: boolean; baseUrl: string | null; model: string | null; hasKey: boolean } {
@@ -395,7 +449,11 @@ export async function askModel(question: string): Promise<ModelOutcome> {
             body: JSON.stringify({
                 model: config.model,
                 temperature: 0,
-                max_tokens: 40,
+                // 40 was a guess and truncated answers that begin with a short
+                // preamble, which then failed to parse. The task is one id out
+                // of a closed list; a few hundred tokens is generous and still
+                // cheap.
+                max_tokens: 256,
                 messages: [
                     { role: 'system', content: system },
                     { role: 'user', content: user },
@@ -414,13 +472,15 @@ export async function askModel(question: string): Promise<ModelOutcome> {
         }
 
         const body: unknown = await response.json();
-        const id = extractId(body);
-        if (!id) return { kind: 'unparsable' };
+        const parsed = extractId(body);
+        if (!parsed.id) return { kind: 'unparsable', detail: parsed.detail };
 
         // Closed-world check: an id outside the list is not a match, it is an
         // invention, and treating it as one would be the whole failure mode.
-        if (!CAPABILITIES.some((c) => c.id === id)) return { kind: 'unknown-id', id };
-        return { kind: 'ok', id };
+        if (!CAPABILITIES.some((c) => c.id === parsed.id)) {
+            return { kind: 'unknown-id', id: parsed.id };
+        }
+        return { kind: 'ok', id: parsed.id };
     } catch (error) {
         const name = error instanceof Error ? error.name : 'unknown';
         console.error('[assistant] LLM-Aufruf fehlgeschlagen', { reason: name });
@@ -439,6 +499,11 @@ export interface ModelProbe {
     ok: boolean;
     /** Plain-language cause when `ok` is false. Never contains the key. */
     reason: string | null;
+    /**
+     * Verbatim parser complaint when the answer was unreadable: finish_reason
+     * plus a snippet of what came back. Null otherwise.
+     */
+    raw: string | null;
     /** Round trip, useful for telling slowness from failure. */
     latencyMs: number;
     answeredId: string | null;
@@ -465,8 +530,21 @@ export async function probeModel(): Promise<ModelProbe> {
             case 'no-opinion':
                 return 'Das Modell hat keine Funktion genannt.';
             case 'http':
+                if ((outcome.status === 401 || outcome.status === 403) && !summary.hasKey) {
+                    // Nothing was sent, so "check the key" would send the
+                    // operator looking for a rejected credential that was never
+                    // configured. The variable did not reach this process,
+                    // which is a deployment problem, not a wrong value.
+                    return `Zugriff abgelehnt (HTTP ${outcome.status}), und es wurde kein API-Key `
+                        + 'gesendet: LLM_CHAT_API_KEY erreicht diesen Prozess nicht. Variable am '
+                        + 'Backend-Service setzen (nicht am Frontend) und neu deployen.';
+                }
                 if (outcome.status === 401 || outcome.status === 403) {
-                    return `Zugriff abgelehnt (HTTP ${outcome.status}). LLM_CHAT_API_KEY prüfen.`;
+                    return `Zugriff abgelehnt (HTTP ${outcome.status}). Der Key wurde gesendet, `
+                        + 'aber abgelehnt — LLM_CHAT_API_KEY prüfen (gültig? richtiger Anbieter?).';
+                }
+                if (outcome.status === 402) {
+                    return 'HTTP 402 — Guthaben des Anbieters aufgebraucht.';
                 }
                 if (outcome.status === 404) {
                     return 'HTTP 404 — Basis-URL oder Modellname stimmt nicht. Manche Anbieter '
@@ -479,8 +557,7 @@ export async function probeModel(): Promise<ModelProbe> {
             case 'network':
                 return `Nicht erreichbar: ${outcome.reason}`;
             case 'unparsable':
-                return 'Antwort war kein JSON mit {"id": …}. Bei Reasoning-Modellen landet die '
-                    + 'Antwort teils in reasoning_content statt content — ein Nicht-Reasoning-Modell wählen.';
+                return `Antwort war kein JSON mit {"id": …}: ${outcome.detail}`;
             case 'unknown-id':
                 return `Modell nannte "${outcome.id}", das nicht im Katalog steht.`;
         }
@@ -490,6 +567,7 @@ export async function probeModel(): Promise<ModelProbe> {
         ...summary,
         ok: outcome.kind === 'ok',
         reason: reasonOf(),
+        raw: outcome.kind === 'unparsable' ? outcome.detail : null,
         latencyMs,
         answeredId: outcome.kind === 'ok' ? outcome.id : null,
     };
