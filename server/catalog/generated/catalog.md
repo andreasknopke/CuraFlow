@@ -99,7 +99,7 @@ Generated from `server/catalog/capabilities.ts`. Do not edit.
 
 - **Status:** draft
 - **Module:** absence
-- **UI:** `/Schedule`
+- **UI:** `/Vacation`
 - **Tenant scope:** tenant
 - **Permission:** `can_approve_absence`
 - **Also called:** Abwesenheit eintragen, Krankmeldung erfassen, Frei eintragen, Urlaub eintragen, krankschreiben, krankmelden
@@ -115,7 +115,7 @@ Generated from `server/catalog/capabilities.ts`. Do not edit.
 
 - **Status:** draft
 - **Module:** absence
-- **UI:** `/Schedule`
+- **UI:** `/Vacation`
 - **Tenant scope:** tenant
 - **Permission:** `can_approve_absence`
 - **Also called:** Abwesenheit stornieren, Krankmeldung zurücknehmen, Frei austragen

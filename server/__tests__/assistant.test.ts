@@ -143,8 +143,10 @@ describe('the model picks, the catalog answers', () => {
         expect(answer.matched).toBe(true);
         expect(answer.capability?.id).toBe('absence.create');
         expect(answer.source).toBe('llm');
-        // The instructions still come from the catalog, not from the model.
-        expect(answer.capability?.steps[0]).toContain('Urlaub');
+        // The instructions come from the catalog, not from the model, and they
+        // name the page the way the sidebar does.
+        expect(answer.capability?.steps[0]).toContain('Abwesenheiten');
+        expect(answer.capability?.ui).toBe('Vacation');
     });
 
     it('treats an id outside the list as no model opinion', async () => {

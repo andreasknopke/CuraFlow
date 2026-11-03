@@ -37,7 +37,7 @@ const MATCHED: AssistantAnswer = {
         module: 'schedule',
         ui: 'Schedule',
         status: 'draft',
-        steps: ['Öffne **Dienstplan**.', 'Ziehe einen Mitarbeiter in die Zelle.'],
+        steps: ['Öffne **Wochenplan**.', 'Ziehe einen Mitarbeiter in die Zelle.'],
         note: 'Dienstwünsche werden automatisch genehmigt.',
     },
     suggestions: [],
@@ -93,10 +93,23 @@ describe('AssistantWidget', () => {
         expect(await screen.findByText('Dienst eintragen')).toBeInTheDocument();
         // Emphasis splits the step across elements, so assert on the text.
         const steps = screen.getAllByRole('listitem').map((item) => item.textContent);
-        expect(steps).toContain('Öffne Dienstplan.');
+        expect(steps).toContain('Öffne Wochenplan.');
         expect(screen.getByText('Dienstwünsche werden automatisch genehmigt.')).toBeInTheDocument();
-        expect(screen.getByRole('button', { name: /Zu Schedule/ })).toBeInTheDocument();
+        // The button names the page the way the sidebar does, not the page key.
+        expect(screen.getByRole('button', { name: /Zu Wochenplan/ })).toBeInTheDocument();
         expect(mocks.askAssistant).toHaveBeenCalledWith('Wie trage ich einen Dienst ein?');
+    });
+
+    it('never shows an internal identifier such as the page key or the module', async () => {
+        mocks.askAssistant.mockResolvedValue(MATCHED);
+        await openPanel();
+        await ask('Wie trage ich einen Dienst ein?');
+
+        await screen.findByText('Dienst eintragen');
+        const text = document.body.textContent ?? '';
+
+        // "Schedule" and "schedule" are internal; the user reads "Wochenplan".
+        expect(text).not.toMatch(/\bschedule\b/i);
     });
 
     it('navigates to the page and closes the panel', async () => {
@@ -104,7 +117,7 @@ describe('AssistantWidget', () => {
         await openPanel();
         await ask('Wie trage ich einen Dienst ein?');
 
-        await userEvent.click(await screen.findByRole('button', { name: /Zu Schedule/ }));
+        await userEvent.click(await screen.findByRole('button', { name: /Zu Wochenplan/ }));
 
         expect(mocks.navigate).toHaveBeenCalledWith('/schedule');
         await waitFor(() => {

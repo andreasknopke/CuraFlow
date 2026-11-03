@@ -314,7 +314,7 @@ export const capabilities: Capability[] = [
     },
     {
         id: 'absence.create',
-        ui: 'Schedule',
+        ui: 'Vacation',
         summary: 'Record that a doctor is absent on a date.',
         aliases: ['Abwesenheit eintragen', 'Krankmeldung erfassen', 'Frei eintragen', 'Urlaub eintragen', 'krankschreiben', 'krankmelden'],
         module: 'absence',
@@ -338,7 +338,7 @@ export const capabilities: Capability[] = [
     },
     {
         id: 'absence.cancel',
-        ui: 'Schedule',
+        ui: 'Vacation',
         summary: 'Clear a recorded absence for a doctor on a date.',
         aliases: ['Abwesenheit stornieren', 'Krankmeldung zurücknehmen', 'Frei austragen'],
         module: 'absence',

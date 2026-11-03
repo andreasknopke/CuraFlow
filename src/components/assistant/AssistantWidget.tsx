@@ -13,6 +13,7 @@ import { Bot, Loader2, ArrowRight, SearchX, Send } from 'lucide-react';
 
 import { api } from '@/api/client';
 import { createPageUrl } from '@/utils';
+import { usePageLabel } from '@/hooks/usePageLabel';
 import type { AssistantAnswer, AssistantCapability } from '@/types';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -38,16 +39,17 @@ function withEmphasis(text: string) {
 
 function CapabilityAnswer({
     capability,
+    pageLabel,
     onNavigate,
 }: {
     capability: AssistantCapability;
+    pageLabel: string | null;
     onNavigate: () => void;
 }) {
     return (
         <div className="space-y-3 rounded-lg border border-slate-200 bg-white p-4">
             <div className="flex flex-wrap items-center gap-2">
                 <span className="font-semibold text-slate-900">{capability.label}</span>
-                <Badge variant="secondary" className="text-xs">{capability.module}</Badge>
                 {capability.status === 'gap' && (
                     <Badge variant="outline" className="text-xs">nicht umgesetzt</Badge>
                 )}
@@ -69,9 +71,9 @@ function CapabilityAnswer({
                 <p className="text-sm text-slate-600">{capability.note}</p>
             )}
 
-            {capability.ui ? (
+            {capability.ui && pageLabel ? (
                 <Button size="sm" onClick={onNavigate} className="mt-1">
-                    Zu {capability.ui}
+                    Zu {pageLabel}
                     <ArrowRight className="ml-2 h-4 w-4" />
                 </Button>
             ) : (
@@ -85,6 +87,7 @@ function CapabilityAnswer({
 
 export default function AssistantWidget({ hidden = false }: AssistantWidgetProps) {
     const navigate = useNavigate();
+    const pageLabel = usePageLabel();
     const [open, setOpen] = useState(false);
     const [question, setQuestion] = useState('');
     const [answer, setAnswer] = useState<AssistantAnswer | null>(null);
@@ -169,6 +172,7 @@ export default function AssistantWidget({ hidden = false }: AssistantWidgetProps
                     {!error && answer?.matched && answer.capability && (
                         <CapabilityAnswer
                             capability={answer.capability}
+                            pageLabel={pageLabel(answer.capability.ui)}
                             onNavigate={() => { goTo(answer.capability?.ui ?? ''); }}
                         />
                     )}
@@ -192,13 +196,13 @@ export default function AssistantWidget({ hidden = false }: AssistantWidgetProps
                                         className="block w-full rounded-md border border-slate-200 px-3 py-2 text-left text-sm text-slate-700 hover:bg-slate-50"
                                     >
                                         {suggestion.label}
-                                        {suggestion.ui && (
+                                        {pageLabel(suggestion.ui) && (
                                             <span className="ml-2 text-xs text-slate-500">
-                                                {suggestion.ui}
+                                                {pageLabel(suggestion.ui)}
                                             </span>
                                         )}
-                                        </button>
-                                    ))}
+                                    </button>
+                                ))}
                                 </div>
                             )}
                         </div>

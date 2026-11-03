@@ -33,7 +33,7 @@ export interface GuideEntry {
 export const guide: Record<string, GuideEntry> = {
     'shift.assign': {
         steps: [
-            'Öffne **Dienstplan**.',
+            'Öffne **Wochenplan**.',
             'Ziehe einen Mitarbeiter aus der Seitenleiste in die gewünschte Zelle.',
             'Alternativ in **Dienstbesetzung**: auf die Zelle klicken und die Person im Dropdown wählen.',
         ],
@@ -41,13 +41,13 @@ export const guide: Record<string, GuideEntry> = {
     },
     'shift.move': {
         steps: [
-            'Öffne **Dienstplan**.',
+            'Öffne **Wochenplan**.',
             'Ziehe den bestehenden Eintrag auf den neuen Tag oder Arbeitsplatz.',
         ],
     },
     'shift.delete': {
         steps: [
-            'Öffne **Dienstplan**.',
+            'Öffne **Wochenplan**.',
             'Fahre über den Eintrag und entferne ihn über das Papierkorb-Symbol.',
         ],
     },
@@ -61,7 +61,7 @@ export const guide: Record<string, GuideEntry> = {
     },
     'absence.create': {
         steps: [
-            'Öffne **Urlaub**.',
+            'Öffne **Abwesenheiten**.',
             'Wähle oben den Status, zum Beispiel „Urlaub“.',
             'Klicke den ersten Tag des Zeitraums, dann den letzten.',
         ],
@@ -69,7 +69,7 @@ export const guide: Record<string, GuideEntry> = {
     },
     'absence.cancel': {
         steps: [
-            'Öffne **Urlaub**.',
+            'Öffne **Abwesenheiten**.',
             'Wähle oben den Status „Löschen“.',
             'Klicke die Tage, die ausgetragen werden sollen.',
         ],
@@ -128,7 +128,7 @@ export const guide: Record<string, GuideEntry> = {
     },
     'schedule.export': {
         steps: [
-            'Öffne **Dienstplan**.',
+            'Öffne **Wochenplan**.',
             'Öffne das Export-Menü in der Werkzeugleiste.',
             'Wähle Zeitraum und Format und starte den Export.',
         ],
@@ -157,17 +157,17 @@ export const guide: Record<string, GuideEntry> = {
     },
     'vacation.entitlement.set': {
         steps: [
-            'Öffne **Urlaub**.',
+            'Öffne **Abwesenheiten**.',
             'Wähle den Mitarbeiter und das Jahr.',
             'Trage den Urlaubsanspruch ein und speichere.',
         ],
     },
     'workplace.create': {
         steps: [
-            'Öffne **Dienstplan**.',
+            'Öffne **Wochenplan**.',
             'Klicke das Zahnrad-Symbol in der Werkzeugleiste — der Dialog heißt „Konfiguration: Arbeitsplätze & Dienste“.',
             'Lege im passenden Tab einen neuen Eintrag an.',
         ],
-        note: 'Derselbe Dialog steckt auch hinter dem Zahnrad in Dienstbesetzung und Stellenplan.',
+        note: 'Derselbe Dialog steckt auch hinter dem Zahnrad in Dienstbesetzung und Mitarbeiterplan.',
     },
 };

@@ -33,7 +33,7 @@
       "ui": "Schedule",
       "status": "verified",
       "steps": [
-        "Öffne **Dienstplan**.",
+        "Öffne **Wochenplan**.",
         "Ziehe einen Mitarbeiter aus der Seitenleiste in die gewünschte Zelle.",
         "Alternativ in **Dienstbesetzung**: auf die Zelle klicken und die Person im Dropdown wählen."
       ],
@@ -51,7 +51,7 @@
       "ui": "Schedule",
       "status": "draft",
       "steps": [
-        "Öffne **Dienstplan**.",
+        "Öffne **Wochenplan**.",
         "Ziehe den bestehenden Eintrag auf den neuen Tag oder Arbeitsplatz."
       ],
       "note": null
@@ -68,7 +68,7 @@
       "ui": "Schedule",
       "status": "draft",
       "steps": [
-        "Öffne **Dienstplan**.",
+        "Öffne **Wochenplan**.",
         "Fahre über den Eintrag und entferne ihn über das Papierkorb-Symbol."
       ],
       "note": null
@@ -103,10 +103,10 @@
         "krankmelden"
       ],
       "module": "absence",
-      "ui": "Schedule",
+      "ui": "Vacation",
       "status": "draft",
       "steps": [
-        "Öffne **Urlaub**.",
+        "Öffne **Abwesenheiten**.",
         "Wähle oben den Status, zum Beispiel „Urlaub“.",
         "Klicke den ersten Tag des Zeitraums, dann den letzten."
       ],
@@ -121,10 +121,10 @@
         "Frei austragen"
       ],
       "module": "absence",
-      "ui": "Schedule",
+      "ui": "Vacation",
       "status": "draft",
       "steps": [
-        "Öffne **Urlaub**.",
+        "Öffne **Abwesenheiten**.",
         "Wähle oben den Status „Löschen“.",
         "Klicke die Tage, die ausgetragen werden sollen."
       ],
@@ -283,7 +283,7 @@
       "ui": "Schedule",
       "status": "draft",
       "steps": [
-        "Öffne **Dienstplan**.",
+        "Öffne **Wochenplan**.",
         "Öffne das Export-Menü in der Werkzeugleiste.",
         "Wähle Zeitraum und Format und starte den Export."
       ],
@@ -320,11 +320,11 @@
       "ui": "Schedule",
       "status": "draft",
       "steps": [
-        "Öffne **Dienstplan**.",
+        "Öffne **Wochenplan**.",
         "Klicke das Zahnrad-Symbol in der Werkzeugleiste — der Dialog heißt „Konfiguration: Arbeitsplätze & Dienste“.",
         "Lege im passenden Tab einen neuen Eintrag an."
       ],
-      "note": "Derselbe Dialog steckt auch hinter dem Zahnrad in Dienstbesetzung und Stellenplan."
+      "note": "Derselbe Dialog steckt auch hinter dem Zahnrad in Dienstbesetzung und Mitarbeiterplan."
     },
     {
       "id": "rotation.define",
@@ -355,7 +355,7 @@
       "ui": "Vacation",
       "status": "draft",
       "steps": [
-        "Öffne **Urlaub**.",
+        "Öffne **Abwesenheiten**.",
         "Wähle den Mitarbeiter und das Jahr.",
         "Trage den Urlaubsanspruch ein und speichere."
       ],

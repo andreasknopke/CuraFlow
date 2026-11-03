@@ -354,7 +354,7 @@
       "verifiedRules": [],
       "tenantScope": "tenant",
       "requiredPermission": "can_approve_absence",
-      "ui": "Schedule",
+      "ui": "Vacation",
       "params": [
         "doctor",
         "date"
@@ -401,7 +401,7 @@
       "verifiedRules": [],
       "tenantScope": "tenant",
       "requiredPermission": "can_approve_absence",
-      "ui": "Schedule",
+      "ui": "Vacation",
       "params": [
         "doctor",
         "date"
