@@ -32,6 +32,10 @@ vi.mock('express', () => {
             routes[`POST ${path}`] = handler;
             return router;
         },
+        get: (path: string, ...args: unknown[]) => {
+            routes[`GET ${path}`] = args[args.length - 1] as Handler;
+            return router;
+        },
         use: (handler: Middleware) => {
             middlewares.push(handler);
             return router;
@@ -48,11 +52,18 @@ vi.mock('../routes/auth.js', () => ({
         }
         res.status(401).json({ error: 'Nicht autorisiert' });
     },
+    adminMiddleware: (_req: FakeRequest, res: FakeResponse, next: () => void) => {
+        // The real one reads req.user, which this fake request does not set; the
+        // authorisation itself is covered by auth middleware tests.
+        next();
+    },
 }));
 
 const askAssistant = vi.fn();
+const probeModel = vi.fn();
 vi.mock('../assistant/answer.js', () => ({
     askAssistant: (...args: unknown[]) => askAssistant(...args) as unknown,
+    probeModel: () => probeModel() as unknown,
 }));
 
 const { default: router } = await import('../routes/assistant.js');
@@ -89,6 +100,22 @@ async function callAsk(body: unknown, authorization = 'Bearer good'): Promise<Fa
     return res;
 }
 
+async function callStatus(authorization = 'Bearer good'): Promise<FakeResponse> {
+    const req: FakeRequest = { headers: authorization ? { authorization } : {}, body: undefined };
+    const res = createResponse();
+
+    for (const middleware of middlewares) {
+        let advanced = false;
+        middleware(req, res, () => { advanced = true; });
+        if (!advanced) return res;
+    }
+
+    const handler = routes['GET /status'];
+    if (!handler) throw new Error('no handler registered for GET /status');
+    await handler(req, res);
+    return res;
+}
+
 const ANSWER = {
     matched: true,
     capability: { id: 'shift.assign', label: 'Dienst eintragen', ui: 'Schedule', steps: ['a'] },
@@ -100,6 +127,7 @@ const ANSWER = {
 // leak between cases.
 beforeEach(() => {
     askAssistant.mockReset();
+    probeModel.mockReset();
 });
 
 describe('POST /api/assistant/ask', () => {
@@ -154,6 +182,64 @@ describe('POST /api/assistant/ask', () => {
 
             expect(res.statusCode).toBe(500);
             expect(consoleError).toHaveBeenCalled();
+        } finally {
+            consoleError.mockRestore();
+        }
+    });
+});
+
+describe('GET /api/assistant/status', () => {
+    const PROBE = {
+        configured: true,
+        baseUrl: 'https://api.example.com/v1',
+        model: 'test-model',
+        hasKey: true,
+        ok: true,
+        reason: null,
+        latencyMs: 42,
+        answeredId: 'certificate.upload',
+    };
+
+    it('requires authentication', async () => {
+        const res = await callStatus('');
+
+        expect(res.statusCode).toBe(401);
+        expect(probeModel).not.toHaveBeenCalled();
+    });
+
+    it('returns the probe in a data envelope', async () => {
+        probeModel.mockResolvedValueOnce(PROBE);
+
+        const res = await callStatus();
+
+        expect(res.statusCode).toBe(200);
+        expect(res.jsonData).toEqual({ data: PROBE });
+    });
+
+    it('reports a misconfiguration with its reason rather than a bare false', async () => {
+        probeModel.mockResolvedValueOnce({
+            ...PROBE,
+            configured: false,
+            ok: false,
+            reason: 'Kein Modell konfiguriert (LLM_CHAT_BASE_URL / LLM_CHAT_MODEL).',
+            answeredId: null,
+        });
+
+        const res = await callStatus();
+        const body = res.jsonData as { data: { ok: boolean; reason: string } };
+
+        expect(body.data.ok).toBe(false);
+        expect(body.data.reason).toContain('LLM_CHAT_BASE_URL');
+    });
+
+    it('answers 500 when the probe itself throws', async () => {
+        probeModel.mockRejectedValueOnce(new Error('boom'));
+        const consoleError = vi.spyOn(console, 'error').mockImplementation(() => {});
+
+        try {
+            const res = await callStatus();
+
+            expect(res.statusCode).toBe(500);
         } finally {
             consoleError.mockRestore();
         }

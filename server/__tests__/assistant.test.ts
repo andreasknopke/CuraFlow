@@ -9,7 +9,7 @@
 
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
-import { askAssistant, aliasScore, bestAliasMatch } from '../assistant/answer.js';
+import { askAssistant, aliasScore, bestAliasMatch, probeModel } from '../assistant/answer.js';
 
 function llmReply(id: string | null): Response {
     return {
@@ -284,5 +284,128 @@ describe('the model picks, the catalog answers', () => {
 
         const [url] = fetchMock.mock.calls[0] as unknown as [string, unknown];
         expect(url).toBe('http://chat.local/v1/chat/completions');
+    });
+});
+
+/**
+ * The probe exists because every failure of the model call used to look the
+ * same from outside: the assistant answered 200 from aliases and nothing said
+ * why. Each case below is a distinct operator action, so each gets its own
+ * message.
+ */
+describe('the model probe explains why the assistant fell back', () => {
+    const configure = () => {
+        vi.stubEnv('LLM_CHAT_BASE_URL', 'http://llm.local/v1');
+        vi.stubEnv('LLM_CHAT_MODEL', 'test-model');
+        vi.stubEnv('LLM_CHAT_API_KEY', 'sk-secret-value');
+    };
+
+    const silence = () => vi.spyOn(console, 'error').mockImplementation(() => {});
+
+    it('reports not-configured and names the variables', async () => {
+        const probe = await probeModel();
+
+        expect(probe.configured).toBe(false);
+        expect(probe.ok).toBe(false);
+        expect(probe.reason).toContain('LLM_CHAT_BASE_URL');
+    });
+
+    it('succeeds and reports the answering id and latency', async () => {
+        configure();
+        vi.stubGlobal('fetch', vi.fn(async () => llmReply('certificate.upload')));
+
+        const probe = await probeModel();
+
+        expect(probe.ok).toBe(true);
+        expect(probe.answeredId).toBe('certificate.upload');
+        expect(probe.reason).toBeNull();
+        expect(probe.latencyMs).toBeGreaterThanOrEqual(0);
+    });
+
+    it('explains a rejected key', async () => {
+        configure();
+        vi.stubGlobal('fetch', vi.fn(async () => ({ ok: false, status: 401, text: async () => '' }) as unknown as Response));
+        const spy = silence();
+
+        try {
+            const probe = await probeModel();
+
+            expect(probe.ok).toBe(false);
+            expect(probe.reason).toContain('LLM_CHAT_API_KEY');
+        } finally {
+            spy.mockRestore();
+        }
+    });
+
+    it('explains a 404 as a base-URL or model-name problem', async () => {
+        configure();
+        vi.stubGlobal('fetch', vi.fn(async () => ({ ok: false, status: 404, text: async () => '' }) as unknown as Response));
+        const spy = silence();
+
+        try {
+            const probe = await probeModel();
+
+            expect(probe.reason).toContain('/v1');
+        } finally {
+            spy.mockRestore();
+        }
+    });
+
+    it('explains an unreachable host', async () => {
+        configure();
+        vi.stubGlobal('fetch', vi.fn(async () => {
+            throw new TypeError('fetch failed');
+        }));
+        const spy = silence();
+
+        try {
+            const probe = await probeModel();
+
+            expect(probe.ok).toBe(false);
+            expect(probe.reason).toContain('Nicht erreichbar');
+        } finally {
+            spy.mockRestore();
+        }
+    });
+
+    it('explains a timeout as such, not as an unreachable host', async () => {
+        configure();
+        vi.stubGlobal('fetch', vi.fn(async () => {
+            const error = new Error('aborted');
+            error.name = 'AbortError';
+            throw error;
+        }));
+        const spy = silence();
+
+        try {
+            const probe = await probeModel();
+
+            expect(probe.reason).toContain('Zeitüberschreitung');
+        } finally {
+            spy.mockRestore();
+        }
+    });
+
+    it('explains an answer that is not the promised JSON', async () => {
+        configure();
+        vi.stubGlobal('fetch', vi.fn(async () => ({
+            ok: true,
+            status: 200,
+            json: async () => ({ choices: [{ message: { content: 'certificate.upload' } }] }),
+        }) as unknown as Response));
+
+        const probe = await probeModel();
+
+        expect(probe.reason).toContain('JSON');
+    });
+
+    it('never returns the key', async () => {
+        configure();
+        vi.stubGlobal('fetch', vi.fn(async () => llmReply('certificate.upload')));
+
+        const probe = await probeModel();
+
+        expect(JSON.stringify(probe)).not.toContain('sk-secret-value');
+        expect(probe.hasKey).toBe(true);
     });
 });

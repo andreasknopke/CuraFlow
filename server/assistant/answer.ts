@@ -341,13 +341,42 @@ function extractId(body: unknown): string | null {
 }
 
 /**
- * Asks the model to pick a capability. Returns null when the model is not
- * configured, unreachable, or answered with anything that is not a candidate id
- * — in which case the caller falls back to alias matching.
+ * What happened when the model was asked.
+ *
+ * The resolver used to return `null` for every failure, which made a wrong base
+ * URL, an invalid key and a timeout indistinguishable from "the model had no
+ * opinion" — all three fell back to aliases and answered 200. Naming the
+ * outcomes is what lets `GET /api/assistant/status` tell the operator which of
+ * them they are looking at.
  */
-async function chooseWithLlm(question: string): Promise<string | null> {
+export type ModelOutcome =
+    | { kind: 'disabled' }
+    | { kind: 'ok'; id: string }
+    | { kind: 'no-opinion' }
+    | { kind: 'http'; status: number }
+    | { kind: 'network'; reason: string }
+    | { kind: 'timeout' }
+    | { kind: 'unparsable' }
+    | { kind: 'unknown-id'; id: string };
+
+function configSummary(): { configured: boolean; baseUrl: string | null; model: string | null; hasKey: boolean } {
     const config = llmConfig();
-    if (!config) return null;
+    return {
+        configured: config !== null,
+        // The base URL is not a secret, and it is the thing most likely to be
+        // typo'd. The model name likewise. The key is never returned.
+        baseUrl: config?.baseUrl ?? null,
+        model: config?.model ?? null,
+        hasKey: Boolean(config?.apiKey),
+    };
+}
+
+/**
+ * Asks the model to pick a capability, and says why when it could not.
+ */
+export async function askModel(question: string): Promise<ModelOutcome> {
+    const config = llmConfig();
+    if (!config) return { kind: 'disabled' };
 
     const { system, user } = buildPrompt(question);
     const controller = new AbortController();
@@ -376,27 +405,93 @@ async function chooseWithLlm(question: string): Promise<string | null> {
 
         if (!response.ok) {
             // The question itself is never logged: it can carry a name.
+            const detail = await response.text().catch(() => '');
             console.error('[assistant] LLM beantwortete die Anfrage nicht', {
                 status: response.status,
+                body: detail.slice(0, 300),
             });
-            return null;
+            return { kind: 'http', status: response.status };
         }
 
         const body: unknown = await response.json();
         const id = extractId(body);
-        if (!id) return null;
+        if (!id) return { kind: 'unparsable' };
 
         // Closed-world check: an id outside the list is not a match, it is an
         // invention, and treating it as one would be the whole failure mode.
-        return CAPABILITIES.some((c) => c.id === id) ? id : null;
+        if (!CAPABILITIES.some((c) => c.id === id)) return { kind: 'unknown-id', id };
+        return { kind: 'ok', id };
     } catch (error) {
-        console.error('[assistant] LLM-Aufruf fehlgeschlagen', {
-            reason: error instanceof Error ? error.name : 'unknown',
-        });
-        return null;
+        const name = error instanceof Error ? error.name : 'unknown';
+        console.error('[assistant] LLM-Aufruf fehlgeschlagen', { reason: name });
+        if (name === 'AbortError' || name === 'TimeoutError') return { kind: 'timeout' };
+        return { kind: 'network', reason: error instanceof Error ? error.message : name };
     } finally {
         clearTimeout(timer);
     }
+}
+
+export interface ModelProbe {
+    configured: boolean;
+    baseUrl: string | null;
+    model: string | null;
+    hasKey: boolean;
+    ok: boolean;
+    /** Plain-language cause when `ok` is false. Never contains the key. */
+    reason: string | null;
+    /** Round trip, useful for telling slowness from failure. */
+    latencyMs: number;
+    answeredId: string | null;
+}
+
+/**
+ * A live probe for the operator. A fixed question with a known answer, so a
+ * green result proves the whole path — URL, key, model name, response shape —
+ * rather than only that something answered.
+ */
+export async function probeModel(): Promise<ModelProbe> {
+    const summary = configSummary();
+    const startedAt = Date.now();
+    const outcome = await askModel('Wo lade ich ein Zertifikat hoch?');
+    const latencyMs = Date.now() - startedAt;
+
+    const reasonOf = (): string | null => {
+        switch (outcome.kind) {
+            case 'ok':
+                return null;
+            case 'disabled':
+                return 'Kein Modell konfiguriert (LLM_CHAT_BASE_URL / LLM_CHAT_MODEL). '
+                    + 'Der Assistent antwortet nur über Alias-Abgleich.';
+            case 'no-opinion':
+                return 'Das Modell hat keine Funktion genannt.';
+            case 'http':
+                if (outcome.status === 401 || outcome.status === 403) {
+                    return `Zugriff abgelehnt (HTTP ${outcome.status}). LLM_CHAT_API_KEY prüfen.`;
+                }
+                if (outcome.status === 404) {
+                    return 'HTTP 404 — LLM_CHAT_BASE_URL zeigt nicht auf einen OpenAI-kompatiblen '
+                        + 'Endpoint (meist fehlt /v1) oder LLM_CHAT_MODEL existiert dort nicht.';
+                }
+                return `Modell antwortete mit HTTP ${outcome.status}.`;
+            case 'timeout':
+                return `Zeitüberschreitung nach ${REQUEST_TIMEOUT_MS} ms.`;
+            case 'network':
+                return `Nicht erreichbar: ${outcome.reason}`;
+            case 'unparsable':
+                return 'Antwort war kein JSON mit {"id": …}. Bei Reasoning-Modellen landet die '
+                    + 'Antwort teils in reasoning_content statt content — ein Nicht-Reasoning-Modell wählen.';
+            case 'unknown-id':
+                return `Modell nannte "${outcome.id}", das nicht im Katalog steht.`;
+        }
+    };
+
+    return {
+        ...summary,
+        ok: outcome.kind === 'ok',
+        reason: reasonOf(),
+        latencyMs,
+        answeredId: outcome.kind === 'ok' ? outcome.id : null,
+    };
 }
 
 function byId(id: string): NavigatorCapability | undefined {
@@ -416,15 +511,16 @@ export async function askAssistant(question: string): Promise<AssistantAnswer> {
     const ranked = rankByAlias(trimmed);
     const suggestions = ranked.slice(0, MAX_SUGGESTIONS).map((entry) => entry.capability);
 
-    const chosenId = await chooseWithLlm(trimmed);
-    if (chosenId) {
-        const capability = byId(chosenId);
+    const outcome = await askModel(trimmed);
+    if (outcome.kind === 'ok') {
+        const capability = byId(outcome.id);
         if (capability) {
             return { matched: true, capability, suggestions, source: 'llm' };
         }
     }
 
-    // No model opinion: answer from aliases when one capability clearly fits.
+    // No usable model opinion: answer from aliases when one capability clearly
+    // fits. `source` stays 'alias' so the caller can tell the two paths apart.
     const matched = bestAliasMatch(trimmed);
     if (matched) {
         return { matched: true, capability: matched, suggestions, source: 'alias' };

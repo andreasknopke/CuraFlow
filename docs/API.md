@@ -278,6 +278,27 @@ Liefert die generierten Katalog-Artefakte unverändert aus (siehe ADR-0002 und A
 
 Navigations-Assistent: beantwortet „Wo finde ich diese Funktion?“ mit Seite und Schritten aus dem Funktionskatalog (siehe ADR-0006). Führt keine Aktionen aus.
 
+### GET `/api/assistant/status` (Rolle: `admin`)
+
+Prüft live, ob das Modell erreichbar ist und warum der Assistent gegebenenfalls nur über Alias-Abgleich antwortet. Der API-Key wird nie zurückgegeben; Basis-URL und Modellname schon.
+
+```json
+{
+  "data": {
+    "configured": true,
+    "baseUrl": "https://api.deepseek.com/v1",
+    "model": "deepseek-chat",
+    "hasKey": true,
+    "ok": true,
+    "reason": null,
+    "latencyMs": 412,
+    "answeredId": "certificate.upload"
+  }
+}
+```
+
+`reason` benennt bei `ok: false` die konkrete Ursache — nicht gesetzt, Key abgelehnt, HTTP 404 (meist fehlendes `/v1` oder unbekannter Modellname), nicht erreichbar, Zeitüberschreitung, oder Antwort ohne `{"id": …}`.
+
 ### POST `/api/assistant/ask`
 
 **Request**
