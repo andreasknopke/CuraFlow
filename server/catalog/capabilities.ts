@@ -284,7 +284,7 @@ export const capabilities: Capability[] = [
         module: 'rotation',
         status: 'draft',
         tenantScope: 'cross-tenant',
-        requiredPermission: 'can_edit_schedule',
+        requiredPermission: 'can_manage_groups',
         params: ['doctor', 'date', 'position'],
         preconditions: [
             {
@@ -320,7 +320,10 @@ export const capabilities: Capability[] = [
         module: 'absence',
         status: 'draft',
         tenantScope: 'tenant',
-        requiredPermission: 'can_approve_absence',
+        // No permission key guards this: the route lets an admin record for
+        // anyone and restricts everyone else to their own record. That rule is
+        // inline in the handler, so claiming `can_approve_absence` here — as an
+        // earlier version did — would overstate the requirement.
         params: ['doctor', 'date'],
         preconditions: [
             {
@@ -344,7 +347,8 @@ export const capabilities: Capability[] = [
         module: 'absence',
         status: 'draft',
         tenantScope: 'tenant',
-        requiredPermission: 'can_approve_absence',
+        // Same inline rule as absence.create: your own pending request only,
+        // unless you are an admin. No permission key is checked.
         params: ['doctor', 'date'],
         preconditions: [
             {
@@ -359,6 +363,33 @@ export const capabilities: Capability[] = [
             { op: 'remove', fact: 'absent', args: { doctor: 'doctor', date: 'date' } },
         ],
         endpoints: ['DELETE /api/absence-requests/:id'],
+    },
+    {
+        id: 'absence.approve',
+        ui: 'Vacation',
+        summary: 'Approve or reject an absence request.',
+        aliases: ['Abwesenheit genehmigen', 'Krankmeldung genehmigen', 'Urlaubsantrag genehmigen', 'Abwesenheit ablehnen'],
+        module: 'absence',
+        status: 'draft',
+        tenantScope: 'tenant',
+        // The only absence route that really checks a permission — which is why
+        // the review found `can_approve_absence` attached to the two entries
+        // that do not use it, while the route that does went unclaimed.
+        requiredPermission: 'can_approve_absence',
+        params: ['absenceRequest'],
+        preconditions: [
+            {
+                kind: 'structural',
+                op: 'requires',
+                fact: 'absent',
+                args: { absenceRequest: 'absenceRequest' },
+                gloss: 'An absence request is waiting for a decision.',
+            },
+        ],
+        effects: [
+            { op: 'add', fact: 'absent', args: { absenceRequest: 'absenceRequest' } },
+        ],
+        endpoints: ['PATCH /api/absence-requests/:id'],
     },
     {
         id: 'wish.create',
@@ -656,7 +687,7 @@ export const capabilities: Capability[] = [
         module: 'rotation',
         status: 'draft',
         tenantScope: 'cross-tenant',
-        requiredPermission: 'can_edit_schedule',
+        requiredPermission: 'can_manage_groups',
         params: ['rotation'],
         preconditions: [
             {

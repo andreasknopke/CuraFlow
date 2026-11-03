@@ -128,7 +128,6 @@
     "GET /api/workplace-links",
     "GET /api/workplace-links/tenant-workplaces/:tenantId",
     "GET /api/workplace-links/visible-links",
-    "PATCH /api/absence-requests/:id",
     "PATCH /api/absence-requests/:id/viewed",
     "PATCH /api/auth/me",
     "PATCH /api/auth/users/:userId",

@@ -76,7 +76,7 @@
       "endpoints": [
         "POST /api/rotations"
       ],
-      "requiredPermission": "can_edit_schedule"
+      "requiredPermission": "can_manage_groups"
     },
     {
       "id": "absence.create",
@@ -94,7 +94,7 @@
       "endpoints": [
         "POST /api/absence-requests"
       ],
-      "requiredPermission": "can_approve_absence"
+      "requiredPermission": null
     },
     {
       "id": "absence.cancel",
@@ -108,6 +108,22 @@
       "status": "draft",
       "endpoints": [
         "DELETE /api/absence-requests/:id"
+      ],
+      "requiredPermission": null
+    },
+    {
+      "id": "absence.approve",
+      "summary": "Approve or reject an absence request.",
+      "aliases": [
+        "Abwesenheit genehmigen",
+        "Krankmeldung genehmigen",
+        "Urlaubsantrag genehmigen",
+        "Abwesenheit ablehnen"
+      ],
+      "module": "absence",
+      "status": "draft",
+      "endpoints": [
+        "PATCH /api/absence-requests/:id"
       ],
       "requiredPermission": "can_approve_absence"
     },
@@ -290,7 +306,7 @@
       "endpoints": [
         "POST /api/rotations"
       ],
-      "requiredPermission": "can_edit_schedule"
+      "requiredPermission": "can_manage_groups"
     },
     {
       "id": "vacation.entitlement.set",

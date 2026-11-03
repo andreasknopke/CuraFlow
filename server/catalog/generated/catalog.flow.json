@@ -98,6 +98,20 @@
       "summary": "Clear a recorded absence for a doctor on a date."
     },
     {
+      "id": "absence.approve",
+      "label": "Abwesenheit genehmigen",
+      "aliases": [
+        "Abwesenheit genehmigen",
+        "Krankmeldung genehmigen",
+        "Urlaubsantrag genehmigen",
+        "Abwesenheit ablehnen"
+      ],
+      "module": "absence",
+      "status": "draft",
+      "tenantScope": "tenant",
+      "summary": "Approve or reject an absence request."
+    },
+    {
       "id": "wish.create",
       "label": "Wunsch eintragen",
       "aliases": [

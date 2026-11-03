@@ -41,6 +41,7 @@ import {
     toIndexProjection,
     toMarkdown,
     toNavigatorProjection,
+    toReviewSheet,
 } from './catalog-lib.mjs';
 
 const failures = [];
@@ -116,6 +117,13 @@ const expected = {
     'catalog.md': toMarkdown(catalog),
 };
 
+/**
+ * The review sheet lives outside `generated/` because a human reads it, not a
+ * consumer. It is still an artifact: stale review text is worse than none,
+ * because it invites a verdict on a version that no longer exists.
+ */
+const REVIEW_SHEET = path.join(repoRoot, 'docs', 'catalog-review.md');
+
 check('artifact: generated files match committed files', () => {
     const stale = [];
     for (const [name, value] of Object.entries(expected)) {
@@ -125,7 +133,17 @@ check('artifact: generated files match committed files', () => {
         if (have !== want) stale.push(name);
     }
     if (stale.length) throw new Error(`stale: ${stale.join(', ')} — run npm run catalog:generate`);
-    return `${Object.keys(expected).length} files`;
+
+    const reviewWant = `${toReviewSheet(catalog, guide)}\n`;
+    const reviewHave = fs.existsSync(REVIEW_SHEET) ? fs.readFileSync(REVIEW_SHEET, 'utf8') : null;
+    if (reviewHave !== reviewWant) stale.push('docs/catalog-review.md');
+
+    if (stale.length) {
+        throw new Error(
+            `stale: ${stale.join(', ')} — run npm run catalog:generate && npm run catalog:review`,
+        );
+    }
+    return `${Object.keys(expected).length + 1} files`;
 });
 
 check('schema: the catalog satisfies its own published schema', () => {

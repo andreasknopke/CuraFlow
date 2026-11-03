@@ -283,7 +283,7 @@
       "verifiedAt": null,
       "verifiedRules": [],
       "tenantScope": "cross-tenant",
-      "requiredPermission": "can_edit_schedule",
+      "requiredPermission": "can_manage_groups",
       "ui": "Training",
       "params": [
         "doctor",
@@ -353,7 +353,7 @@
       "verifiedAt": null,
       "verifiedRules": [],
       "tenantScope": "tenant",
-      "requiredPermission": "can_approve_absence",
+      "requiredPermission": null,
       "ui": "Vacation",
       "params": [
         "doctor",
@@ -400,7 +400,7 @@
       "verifiedAt": null,
       "verifiedRules": [],
       "tenantScope": "tenant",
-      "requiredPermission": "can_approve_absence",
+      "requiredPermission": null,
       "ui": "Vacation",
       "params": [
         "doctor",
@@ -430,6 +430,51 @@
       ],
       "endpoints": [
         "DELETE /api/absence-requests/:id"
+      ],
+      "dispatch": null,
+      "unmodelledRules": []
+    },
+    {
+      "id": "absence.approve",
+      "summary": "Approve or reject an absence request.",
+      "aliases": [
+        "Abwesenheit genehmigen",
+        "Krankmeldung genehmigen",
+        "Urlaubsantrag genehmigen",
+        "Abwesenheit ablehnen"
+      ],
+      "module": "absence",
+      "status": "draft",
+      "verifiedAt": null,
+      "verifiedRules": [],
+      "tenantScope": "tenant",
+      "requiredPermission": "can_approve_absence",
+      "ui": "Vacation",
+      "params": [
+        "absenceRequest"
+      ],
+      "preconditions": [
+        {
+          "kind": "structural",
+          "op": "requires",
+          "fact": "absent",
+          "args": {
+            "absenceRequest": "absenceRequest"
+          },
+          "gloss": "An absence request is waiting for a decision."
+        }
+      ],
+      "effects": [
+        {
+          "op": "add",
+          "fact": "absent",
+          "args": {
+            "absenceRequest": "absenceRequest"
+          }
+        }
+      ],
+      "endpoints": [
+        "PATCH /api/absence-requests/:id"
       ],
       "dispatch": null,
       "unmodelledRules": []
@@ -929,7 +974,7 @@
       "verifiedAt": null,
       "verifiedRules": [],
       "tenantScope": "cross-tenant",
-      "requiredPermission": "can_edit_schedule",
+      "requiredPermission": "can_manage_groups",
       "ui": "Training",
       "params": [
         "rotation"

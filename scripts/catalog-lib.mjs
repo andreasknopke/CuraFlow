@@ -381,3 +381,203 @@ export function toMarkdown({ version, capabilities }) {
     }
     return lines.join('\n');
 }
+
+/* ── Review sheet ─────────────────────────────────────────────────────────
+ * The generated artifacts are for machines and gates. This one is for a human
+ * deciding whether each entry is *true about the app* — a question no gate can
+ * answer, because it needs to know what a nurse would say and where a button
+ * really sits. It is generated and gated like the others so that "reviewed"
+ * cannot mean "reviewed an older version".
+ */
+
+/**
+ * German page labels, read from the hook the sidebar uses.
+ *
+ * Duplicating that mapping here would recreate the drift this exercise is about,
+ * so the same text is parsed. A page whose label cannot be read falls back to its
+ * key — visibly wrong in review rather than silently plausible.
+ */
+function pageLabelReader() {
+    const source = readText('src/hooks/usePageLabel.ts');
+
+    const fixed = {};
+    const fixedBlock = source.match(/FIXED_LABELS[^=]*=\s*\{([\s\S]*?)\};/)?.[1] ?? '';
+    for (const m of fixedBlock.matchAll(/(\w+):\s*'([^']+)'/g)) fixed[m[1]] = m[2];
+
+    const sectioned = new Map();
+    const sectionBlock = source.match(/SECTION_LABELS[^=]*=\s*\{([\s\S]*?)\n\};/)?.[1] ?? '';
+    for (const m of sectionBlock.matchAll(/(\w+):\s*\{\s*section:\s*'([^']+)',\s*pageName:\s*'([^']+)'\s*\}/g)) {
+        sectioned.set(m[1], { section: m[2], pageName: m[3] });
+    }
+
+    return (key) => {
+        if (!key) return null;
+        if (fixed[key]) return fixed[key];
+        const entry = sectioned.get(key);
+        return entry ? `${entry.pageName}*` : key;
+    };
+}
+
+/** Flatten the step markers back into readable text. */
+function readable(step) {
+    return step
+        .replace(/\{\{\s*button\s*:\s*([^}]+?)\s*\}\}/g, '[ Button „$1" ]')
+        .replace(/\{\{\s*tab\s*:\s*([^}]+?)\s*\}\}/g, '[ Tab „$1" ]')
+        .replace(/\{\{\s*menu\s*:\s*([^}]+?)\s*\}\}/g, '[ Menü „$1" ]')
+        .replace(/\{\{\s*icon\s*:\s*([^}]+?)\s*\}\}/g, '[ Symbol $1 ]')
+        .replace(/\*\*([^*]+)\*\*/g, '$1');
+}
+
+/**
+ * The declared permission next to what the server actually enforces.
+ *
+ * These disagree in this codebase, and the reviewer needs to see it: everything
+ * routed through `/api/db` declares a permission that nothing applies, because
+ * the generic proxy has no guard. Printing only the declared value would make an
+ * unenforced claim look like a fact.
+ */
+function permissionLine(capability, routePermissions) {
+    const declared = capability?.requiredPermission;
+    const endpoints = capability?.endpoints ?? [];
+    const enforced = [...new Set(endpoints.map((e) => routePermissions.get(e) ?? null))];
+
+    if (enforced.length === 1 && enforced[0] === declared) {
+        return `\`${declared}\` — serverseitig geprüft`;
+    }
+    if (enforced.length === 1 && enforced[0] === null) {
+        return declared
+            ? `\`${declared}\` — **serverseitig nicht geprüft**`
+            : '— nicht geprüft';
+    }
+    if (enforced.length === 1) {
+        return `\`${declared ?? '—'}\` — **weicht ab: Server verlangt \`${enforced[0]}\`**`;
+    }
+    return `\`${declared ?? '—'}\` — mehrere Routen, unterschiedlich geprüft`;
+}
+
+/**
+ * The permission a route really requires, or null when nothing enforces one.
+ *
+ * The catalog's `requiredPermission` states what the *UI* expects. Whether the
+ * server enforces it is a different fact, and the two disagree in this codebase:
+ * `/api/db` has no permission check at all, so every capability routed through
+ * the generic proxy declares a permission that nothing applies. The review sheet
+ * reports that rather than asserting the declared value is true.
+ */
+export function declaredRoutePermissions() {
+    const indexSource = readText('server/index.ts');
+
+    const fileByVar = {};
+    for (const m of indexSource.matchAll(/import\s+(\w+)\s+from\s+'\.\/routes\/([\w-]+)\.js'/g)) {
+        fileByVar[m[1]] = m[2];
+    }
+    const prefixByFile = {};
+    for (const m of indexSource.matchAll(/app\.use\('(\/api\/[\w-]+)',\s*(\w+)\)/g)) {
+        const file = fileByVar[m[2]];
+        if (file) prefixByFile[file] = m[1];
+    }
+
+    const permissions = new Map();
+    const routeDir = path.join(repoRoot, 'server/routes');
+    for (const file of fs.readdirSync(routeDir)) {
+        if (!file.endsWith('.ts')) continue;
+        const prefix = prefixByFile[file.replace(/\.ts$/, '')];
+        if (!prefix) continue;
+
+        const source = readText(`server/routes/${file}`);
+        // `router.use(requirePermission('x'))` applies to every route in the file.
+        const routerWide = source.match(/router\.use\(\s*requirePermission\('([^']+)'\)/)?.[1] ?? null;
+
+        for (const m of source.matchAll(/router\.(get|post|put|patch|delete)\(\s*'([^']+)'([^\n]*)/g)) {
+            const sub = m[2].startsWith('/') ? m[2] : `/${m[2]}`;
+            const key = `${m[1].toUpperCase()} ${prefix}${sub === '/' ? '' : sub}`;
+            // A guard written on the route line wins over the router-wide one.
+            const inline = m[3].match(/requirePermission\('([^']+)'\)/)?.[1] ?? routerWide;
+            permissions.set(key, inline);
+        }
+    }
+    return permissions;
+}
+
+/** The review sheet, as one markdown document. */
+export function toReviewSheet({ version, capabilities }, guide = {}) {
+    const navigator = toNavigatorProjection({ version, capabilities }, guide);
+    const byId = new Map(capabilities.map((c) => [c.id, c]));
+    const labels = pageLabelReader();
+    const routePermissions = declaredRoutePermissions();
+    const modules = [...new Set(navigator.capabilities.map((c) => c.module))];
+
+    const out = [];
+    let n = 0;
+
+    out.push('# Katalog prüfen');
+    out.push('');
+    out.push('Generated by `npm run catalog:review`. Do not edit — a snapshot to read, not to change.');
+    out.push('');
+    out.push('Geprüft wird die Frage, die kein Gate beantworten kann: **ist der Eintrag wahr über die App?**');
+    out.push('Die Schritte stehen so da, wie der Assistent sie zeigt. Die Seite heißt so, wie die Sidebar sie nennt.');
+    out.push('');
+    out.push(`**${navigator.capabilities.length} Einträge** in ${modules.length} Modulen.`);
+    out.push('');
+    out.push('| Geprüft | Nicht geprüft — hier hinsehen |');
+    out.push('|---|---|');
+    out.push('| `ruleId` existiert und Severity stimmt | ob die Regel auf *diese* Funktion zutrifft |');
+    out.push('| Route ist deklariert | ob die Route das tut, was der Titel behauptet |');
+    out.push('| Seite existiert | ob es die *richtige* Seite ist |');
+    out.push('| Button-Label existiert im Quelltext | ob es der Button *auf dieser Seite* ist |');
+    out.push('| Icon ist ein lucide-Export und wird gezeichnet | ob es das Symbol *dieses* Dialogs ist |');
+    out.push('| — | **ob die Aliase der Sprache der Nutzer entsprechen** |');
+    out.push('| — | ob Berechtigung und Mandantenbezug stimmen |');
+    out.push('');
+    out.push('`*` = Abschnittsname ist pro Mandant umbenennbar; hier steht der Standard.');
+    out.push('');
+    out.push('---');
+    out.push('');
+
+    for (const moduleName of modules) {
+        const inModule = navigator.capabilities.filter((c) => c.module === moduleName);
+        out.push(`## Modul \`${moduleName}\` (${inModule.length})`);
+        out.push('');
+
+        for (const cap of inModule) {
+            n += 1;
+            const full = byId.get(cap.id);
+            const page = labels(cap.ui);
+
+            out.push(`### ${n}. ${cap.label}`);
+            out.push('');
+            out.push(`\`${cap.id}\` · Status **${cap.status}** · Mandant \`${full?.tenantScope ?? '?'}\``);
+            out.push('');
+            out.push(page ? `**Seite:** ${page} (\`${cap.ui}\`)  ` : '**Seite:** keine  ');
+            out.push(`**Berechtigung:** ${permissionLine(full, routePermissions)}`);
+            out.push('');
+            out.push(`**Auch genannt:** ${cap.aliases.join(' · ')}`);
+            out.push('');
+
+            if (cap.steps.length > 0) {
+                out.push('**Antwort:**');
+                out.push('');
+                cap.steps.forEach((step, i) => out.push(`${i + 1}. ${readable(step)}`));
+                out.push('');
+            } else {
+                out.push('**Antwort:** keine Schritte hinterlegt.');
+                out.push('');
+            }
+
+            if (cap.note) {
+                out.push(`> ${readable(cap.note)}`);
+                out.push('');
+            }
+
+            out.push(`**Frage zum Testen:** „${cap.aliases[0]}?"`);
+            out.push('');
+            out.push('Prüfen: `[ ]` Seite richtig · `[ ]` Schritte richtig · `[ ]` Aliase passend · `[ ]` Berechtigung richtig');
+            out.push('');
+        }
+
+        out.push('---');
+        out.push('');
+    }
+
+    return out.join('\n');
+}

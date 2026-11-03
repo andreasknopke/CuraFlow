@@ -115,8 +115,14 @@ export function stem(token: string): string {
 
 /**
  * Whole word, same stem, or a compound either way round ("dienstplan" contains
- * "dienst", "hoch" is the head of "hochladen"). Deliberately not a substring
- * test: that matched on four-character coincidences.
+ * "dienst", "hoch" is the head of "hochladen", "lege" sits inside "anlegen").
+ *
+ * Deliberately not a bare substring test — that matched on four-character
+ * coincidences. Even so, containment across a stem boundary is a real hazard:
+ * "beantrage" contains "antrag", so an alias "Antrag ablehnen" used to make
+ * "Wie beantrage ich Urlaub?" resolve to the *approve* capability. Ambiguous
+ * vocabulary is fixed in the aliases, not by making this rule stricter, because
+ * the looser rule is what carries German compounds.
  */
 function matchesToken(token: string, hayTokens: Set<string>): boolean {
     if (hayTokens.has(token)) return true;

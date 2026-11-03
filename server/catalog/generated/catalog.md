@@ -82,7 +82,7 @@ Generated from `server/catalog/capabilities.ts`. Do not edit.
 - **Module:** rotation
 - **UI:** `/Training`
 - **Tenant scope:** cross-tenant
-- **Permission:** `can_edit_schedule`
+- **Permission:** `can_manage_groups`
 - **Also called:** Rotation anwenden, Rotation eintragen, Turnus übernehmen
 - **Params:** `doctor`, `date`, `position`
 - **Endpoints:** `POST /api/rotations`
@@ -101,7 +101,6 @@ Generated from `server/catalog/capabilities.ts`. Do not edit.
 - **Module:** absence
 - **UI:** `/Vacation`
 - **Tenant scope:** tenant
-- **Permission:** `can_approve_absence`
 - **Also called:** Abwesenheit eintragen, Krankmeldung erfassen, Frei eintragen, Urlaub eintragen, krankschreiben, krankmelden
 - **Params:** `doctor`, `date`
 - **Endpoints:** `POST /api/absence-requests`
@@ -117,7 +116,6 @@ Generated from `server/catalog/capabilities.ts`. Do not edit.
 - **Module:** absence
 - **UI:** `/Vacation`
 - **Tenant scope:** tenant
-- **Permission:** `can_approve_absence`
 - **Also called:** Abwesenheit stornieren, Krankmeldung zurücknehmen, Frei austragen
 - **Params:** `doctor`, `date`
 - **Endpoints:** `DELETE /api/absence-requests/:id`
@@ -126,6 +124,22 @@ Generated from `server/catalog/capabilities.ts`. Do not edit.
 - Doctor is in fact absent that day.
 
 **Effects:** remove absent(doctor, date)
+
+## `absence.approve` — Approve or reject an absence request.
+
+- **Status:** draft
+- **Module:** absence
+- **UI:** `/Vacation`
+- **Tenant scope:** tenant
+- **Permission:** `can_approve_absence`
+- **Also called:** Abwesenheit genehmigen, Krankmeldung genehmigen, Urlaubsantrag genehmigen, Abwesenheit ablehnen
+- **Params:** `absenceRequest`
+- **Endpoints:** `PATCH /api/absence-requests/:id`
+
+**Requires (structural):**
+- An absence request is waiting for a decision.
+
+**Effects:** add absent(absenceRequest)
 
 ## `wish.create` — Record a doctor's wish for a date.
 
@@ -305,7 +319,7 @@ Generated from `server/catalog/capabilities.ts`. Do not edit.
 - **Module:** rotation
 - **UI:** `/Training`
 - **Tenant scope:** cross-tenant
-- **Permission:** `can_edit_schedule`
+- **Permission:** `can_manage_groups`
 - **Also called:** Rotation anlegen, Turnus definieren, Rotationsgruppe erstellen
 - **Params:** `rotation`
 - **Endpoints:** `POST /api/rotations`
