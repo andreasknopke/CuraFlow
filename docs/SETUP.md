@@ -218,6 +218,9 @@ Nach dem Start:
 | `ALLOWED_ORIGINS` | ☐ | Kommaseparierte CORS-Origins |
 | `TRUSTED_NETWORKS` | ☐ | Kommagetrennte CIDR-Liste des Krankenhaus-LANs (z.B. `10.10.240.0/24`). Innerhalb dieser Netze entfällt der zweite Faktor beim Login – **außer für Super-Admins**, für die er immer gilt. Siehe Abschnitt [TRUSTED_NETWORKS ermitteln](#trusted_networks-ermitteln). |
 | `TRUSTED_DEVICE_DAYS` | ☐ | Gültigkeit eines „vertrauten Geräts“ in Tagen (Standard: `30`). Nach Ablauf – oder beim Löschen der Browserdaten – wird der zweite Faktor erneut abgefragt. |
+| `CERTIFICATE_TOKEN_SECRET` | ☐ | Eigenes HMAC-Secret für Zertifikats-Bestätigungs- und Erinnerungslinks. Fällt auf `JWT_SECRET` zurück. Es gibt **kein** eingebautes Default-Secret: ist weder dieses noch `JWT_SECRET` gesetzt, schlägt das Signieren fehl (statt fälschbare Tokens zu erzeugen). |
+| `CURAFLOW_MIGRATE_USERS_JSON` | ☐ | Nur für `POST /api/admin/migrate-users`: JSON-Array der zu importierenden Bestandskonten (`[{"name":"…","email":"…","role":"user"}]`). Ohne die Variable antwortet der Endpunkt mit 400 – es gibt keine eingebaute Namensliste mehr. |
+| `CURAFLOW_MIGRATE_DEFAULT_PASSWORD` | ☐ | Nur für `POST /api/admin/migrate-users`: Startpasswort für die importierten Konten. Pflicht, sobald die Migration genutzt wird; muss die Passwortrichtlinie erfüllen. |
 | `LLM_VISION_BASE_URL` | ☐ | OpenAI-kompatible Basis-URL eines lokalen Vision-LLM (z.B. vLLM `http://localhost:8000/v1`). Aktiviert die automatische Prüfung hochgeladener Qualifikations-Zertifikate. |
 | `LLM_VISION_MODEL` | ☐ | Modellname, der dem Endpoint übergeben wird (z.B. `Qwen2.5-VL-7B-Instruct`). |
 
