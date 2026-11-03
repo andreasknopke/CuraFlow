@@ -233,6 +233,45 @@ describe('the model picks, the catalog answers', () => {
         expect(body.temperature).toBe(0);
     });
 
+    it('sends the API key as a Bearer token when one is configured', async () => {
+        vi.stubEnv('LLM_CHAT_BASE_URL', 'http://llm.local/v1');
+        vi.stubEnv('LLM_CHAT_MODEL', 'test-model');
+        vi.stubEnv('LLM_CHAT_API_KEY', 'sk-test-key');
+        const fetchMock = vi.fn(async () => llmReply('shift.assign'));
+        vi.stubGlobal('fetch', fetchMock);
+
+        await askAssistant('Wie verschiebe ich einen Dienst?');
+
+        const headers = (fetchMock.mock.calls[0] as unknown as [string, { headers: Record<string, string> }])[1].headers;
+        expect(headers.Authorization).toBe('Bearer sk-test-key');
+    });
+
+    it('omits the Authorization header when no key is configured', async () => {
+        // A local vLLM takes no auth; an empty bearer header would be worse.
+        vi.stubEnv('LLM_CHAT_BASE_URL', 'http://llm.local/v1');
+        vi.stubEnv('LLM_CHAT_MODEL', 'test-model');
+        const fetchMock = vi.fn(async () => llmReply('shift.assign'));
+        vi.stubGlobal('fetch', fetchMock);
+
+        await askAssistant('Wie verschiebe ich einen Dienst?');
+
+        const headers = (fetchMock.mock.calls[0] as unknown as [string, { headers: Record<string, string> }])[1].headers;
+        expect(headers.Authorization).toBeUndefined();
+    });
+
+    it('falls back to LLM_VISION_API_KEY when the chat key is absent', async () => {
+        vi.stubEnv('LLM_CHAT_BASE_URL', 'http://llm.local/v1');
+        vi.stubEnv('LLM_CHAT_MODEL', 'test-model');
+        vi.stubEnv('LLM_VISION_API_KEY', 'sk-vision-key');
+        const fetchMock = vi.fn(async () => llmReply('shift.assign'));
+        vi.stubGlobal('fetch', fetchMock);
+
+        await askAssistant('Wie verschiebe ich einen Dienst?');
+
+        const headers = (fetchMock.mock.calls[0] as unknown as [string, { headers: Record<string, string> }])[1].headers;
+        expect(headers.Authorization).toBe('Bearer sk-vision-key');
+    });
+
     it('prefers LLM_CHAT_* over the certificate analyzer variables', async () => {
         vi.stubEnv('LLM_VISION_BASE_URL', 'http://vision.local/v1');
         vi.stubEnv('LLM_VISION_MODEL', 'vision-model');

@@ -275,11 +275,20 @@ function hayTokensOfLabel(capability: NavigatorCapability): Set<string> {
 }
 
 
-function llmConfig(): { baseUrl: string; model: string } | null {
+interface LlmConfig {
+    baseUrl: string;
+    model: string;
+    /** Null for a local endpoint that has no auth, such as vLLM on the LAN. */
+    apiKey: string | null;
+}
+
+function llmConfig(): LlmConfig | null {
     const baseUrl = process.env.LLM_CHAT_BASE_URL ?? process.env.LLM_VISION_BASE_URL;
     const model = process.env.LLM_CHAT_MODEL ?? process.env.LLM_VISION_MODEL;
     if (!baseUrl || !model) return null;
-    return { baseUrl: baseUrl.replace(/\/$/, ''), model };
+
+    const apiKey = (process.env.LLM_CHAT_API_KEY ?? process.env.LLM_VISION_API_KEY ?? '').trim();
+    return { baseUrl: baseUrl.replace(/\/$/, ''), model, apiKey: apiKey || null };
 }
 
 function buildPrompt(question: string): { system: string; user: string } {
@@ -345,9 +354,14 @@ async function chooseWithLlm(question: string): Promise<string | null> {
     const timer = setTimeout(() => controller.abort(), REQUEST_TIMEOUT_MS);
 
     try {
+        // The key is optional: a local vLLM takes no Authorization header, and
+        // sending an empty one is worse than sending none.
+        const headers: Record<string, string> = { 'Content-Type': 'application/json' };
+        if (config.apiKey) headers.Authorization = `Bearer ${config.apiKey}`;
+
         const response = await fetch(`${config.baseUrl}/chat/completions`, {
             method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
+            headers,
             signal: controller.signal,
             body: JSON.stringify({
                 model: config.model,

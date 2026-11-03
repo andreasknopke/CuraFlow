@@ -64,6 +64,7 @@ The lesson worth keeping: `aliases` is not only prompt material. It is the fallb
 - **The assistant cannot execute anything.** There is no route from a question to a write. The only actions it offers are navigation links.
 - **Breadth bounds usefulness.** 20 capabilities are described; 241 of 251 routes are not. Most "how do I" questions will answer *not found*, which is honest and is the intended signal that the catalog needs authoring, not that the assistant needs a bigger model.
 - **`LLM_CHAT_BASE_URL` / `LLM_CHAT_MODEL`** configure the model, falling back to the existing `LLM_VISION_*` values so an installation that already has those works without new configuration. `temperature: 0` and `max_tokens: 40` because the task is classification, not generation.
+- **`LLM_CHAT_API_KEY`** is sent as `Authorization: Bearer …`, and only when it is set. A local vLLM takes no auth, and an empty bearer header is a worse signal than none at all. It falls back to `LLM_VISION_API_KEY` for the same reason as the URL and model.
 - **Rate-limited.** Each request may call the model, so the endpoint is capped per minute rather than relying on the general limiter.
 - **The question is never logged.** A question can contain a name ("Dienst für Dr. Müller"); logs carry the status code and the failure kind instead.
 - **MCP is still not built.** ADR-0003 §5 orders it after the schema is settled, which ADR-0005 did. An in-process consumer does not need it; a separate agent would.

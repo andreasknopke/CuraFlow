@@ -102,6 +102,13 @@ ELEVENLABS_API_KEY=your_elevenlabs_key
 # (vLLM, OpenAI-kompatible API, ohne Auth – z.B. lokal gehostet)
 LLM_VISION_BASE_URL=http://localhost:8000/v1
 LLM_VISION_MODEL=Qwen2.5-VL-7B-Instruct
+
+# Optional: Modell für den Navigations-Assistenten (/api/assistant/ask).
+# Fällt auf LLM_VISION_* zurück, wenn nicht gesetzt. Ein API-Key wird nur
+# gesendet, wenn er konfiguriert ist – ein lokales vLLM braucht keinen.
+LLM_CHAT_BASE_URL=https://api.deepseek.com/v1
+LLM_CHAT_MODEL=deepseek-chat
+LLM_CHAT_API_KEY=your_llm_key
 ```
 
 ### Backend starten
@@ -222,6 +229,7 @@ Nach dem Start:
 | `LLM_VISION_BASE_URL` | ☐ | OpenAI-kompatible Basis-URL eines lokalen Vision-LLM (z.B. vLLM `http://localhost:8000/v1`). Aktiviert die automatische Prüfung hochgeladener Qualifikations-Zertifikate. |
 | `LLM_CHAT_BASE_URL` | ☐ | Basis-URL für den Navigations-Assistenten (`/api/assistant/ask`). Fällt auf `LLM_VISION_BASE_URL` zurück, wenn nicht gesetzt. Siehe [ADR-0006](adr/0006-assistant-names-capabilities.md). |
 | `LLM_CHAT_MODEL` | ☐ | Modellname für den Assistenten. Fällt auf `LLM_VISION_MODEL` zurück. Ohne Modell antwortet der Assistent rein über Alias-Abgleich. |
+| `LLM_CHAT_API_KEY` | ☐ | API-Key für den Assistenten, wird als `Authorization: Bearer …` gesendet. Nur nötig für gehostete Anbieter; ein lokales vLLM braucht keinen und bekommt dann auch keinen Header. Fällt auf `LLM_VISION_API_KEY` zurück. |
 | `LLM_VISION_MODEL` | ☐ | Modellname, der dem Endpoint übergeben wird (z.B. `Qwen2.5-VL-7B-Instruct`). |
 
 ---
