@@ -109,16 +109,26 @@ export function declaredPages() {
  *
  * The guide cites control labels, and a cited label that appears nowhere in the
  * frontend is a wrong instruction. Splitting by element matters: "Hinzufügen"
- * exists in the app — as a `SelectItem` and as a `div` heading — so a flat set of
- * strings would accept it for a button that actually reads "Teammitglied
- * hinzufügen". Requiring the label to be inside the same kind of element the
- * guide claims is what makes the check discriminate.
+ * exists in the app — as a `SelectItem`, as a `div` heading, and as a button on
+ * a *different* page — so a flat set of strings would accept it for a button that
+ * actually reads "Teammitglied hinzufügen".
  *
- * Reading text is still approximate: a label assembled at runtime cannot be
- * found, and `menu` therefore also accepts quoted literals, because menu labels
- * are usually passed as a `label` prop rather than written inline.
+ * Element-scoped labels are read from the TypeScript AST. Three earlier text
+ * approaches failed on real markup and are worth not repeating: `onClick={() =>
+ * …}` puts a `>` inside an attribute, a German `'` is indistinguishable from a
+ * string delimiter to a scanner that does not know the grammar, and a regex over
+ * `{…}` left a stray `)` behind when an element had several children. The parser
+ * is already a devDependency and makes the two citeable elements exact.
+ *
+ * Two limits remain, both deliberate:
+ *
+ * - A label assembled at runtime (`{cond ? 'A' : 'B'}`, `{name} senden`) is
+ *   invisible here. That is correct: the guide must not cite what cannot be
+ *   verified, so those steps describe the control instead.
+ * - A cited label is verified to exist as that element *somewhere*, not on the
+ *   capability's page. The browser specs from `catalog:e2e` cover that half.
  */
-export function declaredUiLabels() {
+export async function declaredUiLabels() {
     const byElement = { button: new Set(), tab: new Set() };
     const textNodes = new Set();
     const literals = new Set();
@@ -132,18 +142,8 @@ export function declaredUiLabels() {
     };
     walk('src');
 
-    /**
-     * The text a user reads inside a JSX element: tags and `{…}` expressions
-     * removed. A label that is assembled at runtime leaves nothing behind, which
-     * is correct — an interpolated label cannot be verified, so the guide must
-     * not claim it.
-     */
-    const innerText = (inner) => inner
-        .replace(/<[^>]*>/g, ' ')
-        .replace(/\{[^}]*\}/g, ' ')
-        .replace(/\s+/g, ' ')
-        .trim();
-
+    // The set of strings a user can read anywhere. Used for `menu` citations,
+    // which are usually a `label` prop rendered inside a trigger.
     for (const file of files) {
         const source = readText(file);
 
@@ -156,15 +156,59 @@ export function declaredUiLabels() {
         }
         for (const m of source.matchAll(/'([^'\\]{2,60})'/g)) literals.add(m[1]);
         for (const m of source.matchAll(/"([^"\\]{2,60})"/g)) literals.add(m[1]);
+    }
 
-        for (const m of source.matchAll(/<Button\b[^>]*>([\s\S]*?)<\/Button>/g)) {
-            const text = innerText(m[1]);
-            if (text) byElement.button.add(text);
-        }
-        for (const m of source.matchAll(/<TabsTrigger\b[^>]*>([\s\S]*?)<\/TabsTrigger>/g)) {
-            const text = innerText(m[1]);
-            if (text) byElement.tab.add(text);
-        }
+    // Element-scoped labels come from the AST, not from text.
+    //
+    // Two regex attempts and one hand-written scanner all failed on real markup:
+    // `onClick={() => …}` puts a `>` inside an attribute, and a `'` inside German
+    // copy is indistinguishable from a string delimiter to a scanner that does
+    // not know the grammar. The parser does, it is already a devDependency, and
+    // it makes the label set exact for the two elements the guide may cite.
+    const ts = await import('typescript');
+    const TARGETS = { Button: 'button', TabsTrigger: 'tab' };
+
+    for (const file of files) {
+        if (!file.endsWith('.tsx')) continue;
+        const sourceFile = ts.createSourceFile(
+            file, readText(file), ts.ScriptTarget.Latest, true, ts.ScriptKind.TSX,
+        );
+
+        const visit = (node) => {
+            if (ts.isJsxElement(node) || ts.isJsxSelfClosingElement?.(node)) {
+                const opening = ts.isJsxElement(node) ? node.openingElement : node;
+                const tagName = opening.tagName.getText(sourceFile);
+                const target = TARGETS[tagName];
+
+                if (target) {
+                    // Collect literal text from the element and its children,
+                    // but never from a `{…}` expression: a label assembled at
+                    // runtime cannot be verified, so the guide must not cite it.
+                    // Recursion is needed because most buttons put their label
+                    // in a `<span>` next to an icon, not directly in the button.
+                    const collectText = (current) => {
+                        let text = '';
+                        for (const child of current.children ?? []) {
+                            if (ts.isJsxText(child)) {
+                                text += ` ${child.getText(sourceFile)}`;
+                            } else if (ts.isJsxElement(child) || ts.isJsxFragment?.(child)) {
+                                text += ` ${collectText(child)}`;
+                            }
+                            // JsxExpression and JsxSelfClosingElement contribute
+                            // nothing: both are runtime values.
+                        }
+                        return text;
+                    };
+
+                    const text = collectText(node).replace(/\s+/g, ' ').trim();
+                    if (text) byElement[target].add(text);
+                }
+            }
+
+            ts.forEachChild(node, visit);
+        };
+
+        visit(sourceFile);
     }
 
     return { byElement, textNodes, literals };

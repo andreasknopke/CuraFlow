@@ -256,6 +256,189 @@
       "summary": "Create a workplace that shifts can be assigned to."
     },
     {
+      "id": "schedule.autofill",
+      "label": "Auto-Fill",
+      "aliases": [
+        "Auto-Fill",
+        "Vorschläge generieren",
+        "Plan automatisch füllen",
+        "Dienste vorschlagen lassen"
+      ],
+      "module": "schedule",
+      "status": "draft",
+      "tenantScope": "tenant",
+      "summary": "Generate filling suggestions for the open duties of a period."
+    },
+    {
+      "id": "schedule.preview_confirm",
+      "label": "Vorschläge übernehmen",
+      "aliases": [
+        "Vorschläge übernehmen",
+        "Vorschläge verwerfen",
+        "Auto-Fill bestätigen",
+        "Vorschläge annehmen"
+      ],
+      "module": "schedule",
+      "status": "draft",
+      "tenantScope": "tenant",
+      "summary": "Accept or discard the generated filling suggestions."
+    },
+    {
+      "id": "schedule.undo",
+      "label": "Rückgängig",
+      "aliases": [
+        "Rückgängig",
+        "Letzte Änderung zurücknehmen",
+        "Rückgängig machen",
+        "Undo"
+      ],
+      "module": "schedule",
+      "status": "draft",
+      "tenantScope": "tenant",
+      "summary": "Undo the last change to the board."
+    },
+    {
+      "id": "schedule.block_cell",
+      "label": "Zelle sperren",
+      "aliases": [
+        "Zelle sperren",
+        "Arbeitsplatz sperren",
+        "Zelle blockieren",
+        "Sperrung eintragen"
+      ],
+      "module": "schedule",
+      "status": "draft",
+      "tenantScope": "tenant",
+      "summary": "Lock a cell so no one can be planned into it, with a reason."
+    },
+    {
+      "id": "schedule.unblock_cell",
+      "label": "Sperrung aufheben",
+      "aliases": [
+        "Sperrung aufheben",
+        "Zelle entsperren",
+        "Sperre entfernen",
+        "Blockierung lösen"
+      ],
+      "module": "schedule",
+      "status": "draft",
+      "tenantScope": "tenant",
+      "summary": "Remove a lock from a cell."
+    },
+    {
+      "id": "schedule.info_add",
+      "label": "Info hinterlegen",
+      "aliases": [
+        "Info hinterlegen",
+        "Zellinfo eintragen",
+        "Hinweis in Zelle",
+        "Info an Zelle"
+      ],
+      "module": "schedule",
+      "status": "draft",
+      "tenantScope": "tenant",
+      "summary": "Attach a short informational note to a cell."
+    },
+    {
+      "id": "schedule.clear_day",
+      "label": "Tag leeren",
+      "aliases": [
+        "Tag leeren",
+        "Tag freiräumen",
+        "Alle Einträge des Tages löschen",
+        "Tag zurücksetzen"
+      ],
+      "module": "schedule",
+      "status": "draft",
+      "tenantScope": "tenant",
+      "summary": "Remove every entry of one day in a row."
+    },
+    {
+      "id": "schedule.clear_row",
+      "label": "Zeile leeren",
+      "aliases": [
+        "Zeile leeren",
+        "Arbeitsplatz leeren",
+        "Ganze Zeile freiräumen",
+        "Zeile zurücksetzen"
+      ],
+      "module": "schedule",
+      "status": "draft",
+      "tenantScope": "tenant",
+      "summary": "Remove every entry of one row across the visible period."
+    },
+    {
+      "id": "schedule.clear_week",
+      "label": "Woche leeren",
+      "aliases": [
+        "Woche leeren",
+        "Wochenplan leeren",
+        "Ganze Woche freiräumen",
+        "Woche zurücksetzen"
+      ],
+      "module": "schedule",
+      "status": "draft",
+      "tenantScope": "tenant",
+      "summary": "Remove every entry of the displayed week."
+    },
+    {
+      "id": "schedule.note",
+      "label": "Notiz erfassen",
+      "aliases": [
+        "Notiz erfassen",
+        "Freitext eintragen",
+        "Bemerkung erfassen",
+        "Hinweis in Sonstiges"
+      ],
+      "module": "schedule",
+      "status": "draft",
+      "tenantScope": "tenant",
+      "summary": "Write a free-text note into a cell of the \"Sonstiges\" row."
+    },
+    {
+      "id": "schedule.conflict_check",
+      "label": "Regelprüfung",
+      "aliases": [
+        "Regelprüfung",
+        "Regelkonformität prüfen",
+        "Konflikte prüfen",
+        "Plan auf Fehler prüfen"
+      ],
+      "module": "schedule",
+      "status": "draft",
+      "tenantScope": "tenant",
+      "summary": "Check the visible period against the validation rules."
+    },
+    {
+      "id": "schedule.view_switch",
+      "label": "Ansicht wechseln",
+      "aliases": [
+        "Ansicht wechseln",
+        "Tagesansicht",
+        "Wochenansicht",
+        "Monatsansicht",
+        "Ansicht ändern"
+      ],
+      "module": "schedule",
+      "status": "draft",
+      "tenantScope": "tenant",
+      "summary": "Switch the board between day, week and month view."
+    },
+    {
+      "id": "schedule.time_display",
+      "label": "Zeitkonten-Information",
+      "aliases": [
+        "Zeitkonten-Information",
+        "Arbeitszeit anzeigen",
+        "Uhrzeit im Plan anzeigen",
+        "Zeitfenster anzeigen"
+      ],
+      "module": "schedule",
+      "status": "draft",
+      "tenantScope": "tenant",
+      "summary": "Choose whether a plan cell shows no time, the exact time or the timeslot name."
+    },
+    {
       "id": "rotation.define",
       "label": "Rotation anlegen",
       "aliases": [

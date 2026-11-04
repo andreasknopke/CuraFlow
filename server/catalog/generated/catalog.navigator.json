@@ -335,6 +335,253 @@
       "note": "Derselbe Dialog steckt auch hinter dem Zahnrad in Dienstbesetzung und Mitarbeiterplan."
     },
     {
+      "id": "schedule.autofill",
+      "label": "Auto-Fill",
+      "aliases": [
+        "Auto-Fill",
+        "Vorschläge generieren",
+        "Plan automatisch füllen",
+        "Dienste vorschlagen lassen"
+      ],
+      "module": "schedule",
+      "ui": "Schedule",
+      "status": "draft",
+      "steps": [
+        "Öffne **Wochenplan**.",
+        "Klicke in der Werkzeugleiste auf **Auto-Fill**.",
+        "Wähle im Menü „Vorschläge generieren“, ob alle Kategorien oder nur eine gefüllt werden sollen."
+      ],
+      "note": "Es wird nichts gespeichert, bevor du die Vorschläge übernimmst."
+    },
+    {
+      "id": "schedule.preview_confirm",
+      "label": "Vorschläge übernehmen",
+      "aliases": [
+        "Vorschläge übernehmen",
+        "Vorschläge verwerfen",
+        "Auto-Fill bestätigen",
+        "Vorschläge annehmen"
+      ],
+      "module": "schedule",
+      "ui": "Schedule",
+      "status": "draft",
+      "steps": [
+        "Lass dir über **Auto-Fill** Vorschläge generieren.",
+        "In der Leiste erscheint die Anzahl der Vorschläge.",
+        "Klicke {{button:Alle übernehmen}} oder {{button:Verwerfen}}."
+      ],
+      "note": "Solange die Vorschau läuft, sind Ansichtswechsel und weitere Planung gesperrt."
+    },
+    {
+      "id": "schedule.undo",
+      "label": "Rückgängig",
+      "aliases": [
+        "Rückgängig",
+        "Letzte Änderung zurücknehmen",
+        "Rückgängig machen",
+        "Undo"
+      ],
+      "module": "schedule",
+      "ui": "Schedule",
+      "status": "draft",
+      "steps": [
+        "Öffne **Wochenplan**.",
+        "Klicke den Pfeil nach links in der Werkzeugleiste — oder drücke Strg+Z."
+      ],
+      "note": "Rückgängig gilt nur für die laufende Sitzung; nach dem Neuladen ist der Verlauf leer."
+    },
+    {
+      "id": "schedule.block_cell",
+      "label": "Zelle sperren",
+      "aliases": [
+        "Zelle sperren",
+        "Arbeitsplatz sperren",
+        "Zelle blockieren",
+        "Sperrung eintragen"
+      ],
+      "module": "schedule",
+      "ui": "Schedule",
+      "status": "draft",
+      "steps": [
+        "Öffne **Wochenplan**.",
+        "Rechtsklick auf die Zelle, die gesperrt werden soll.",
+        "Trage eine Begründung ein, zum Beispiel „Wartung“.",
+        "Klicke auf „Zelle sperren“."
+      ],
+      "note": "Eine gesperrte Zelle zeigt ein Schloss und nimmt keine Einteilung an."
+    },
+    {
+      "id": "schedule.unblock_cell",
+      "label": "Sperrung aufheben",
+      "aliases": [
+        "Sperrung aufheben",
+        "Zelle entsperren",
+        "Sperre entfernen",
+        "Blockierung lösen"
+      ],
+      "module": "schedule",
+      "ui": "Schedule",
+      "status": "draft",
+      "steps": [
+        "Öffne **Wochenplan**.",
+        "Rechtsklick auf die gesperrte Zelle.",
+        "Klicke auf „Sperrung aufheben“."
+      ],
+      "note": null
+    },
+    {
+      "id": "schedule.info_add",
+      "label": "Info hinterlegen",
+      "aliases": [
+        "Info hinterlegen",
+        "Zellinfo eintragen",
+        "Hinweis in Zelle",
+        "Info an Zelle"
+      ],
+      "module": "schedule",
+      "ui": "Schedule",
+      "status": "draft",
+      "steps": [
+        "Öffne **Wochenplan**.",
+        "Rechtsklick auf die Zelle.",
+        "Trage unter „Info“ den Text ein, zum Beispiel „Wartung ab 8:00“.",
+        "Klicke auf „Info hinterlegen“."
+      ],
+      "note": "Eine Info erscheint als blaues „i“ und blockiert nichts."
+    },
+    {
+      "id": "schedule.clear_day",
+      "label": "Tag leeren",
+      "aliases": [
+        "Tag leeren",
+        "Tag freiräumen",
+        "Alle Einträge des Tages löschen",
+        "Tag zurücksetzen"
+      ],
+      "module": "schedule",
+      "ui": "Schedule",
+      "status": "draft",
+      "steps": [
+        "Öffne **Wochenplan**.",
+        "Fahre über die Tageszelle, bis das Papierkorb-Symbol erscheint.",
+        "Klicke es an — es leert diesen Tag in dieser Zeile."
+      ],
+      "note": "Der Tag wird in der aktuellen Zeile geleert, nicht im ganzen Plan."
+    },
+    {
+      "id": "schedule.clear_row",
+      "label": "Zeile leeren",
+      "aliases": [
+        "Zeile leeren",
+        "Arbeitsplatz leeren",
+        "Ganze Zeile freiräumen",
+        "Zeile zurücksetzen"
+      ],
+      "module": "schedule",
+      "ui": "Schedule",
+      "status": "draft",
+      "steps": [
+        "Öffne **Wochenplan**.",
+        "Fahre über den Zeilenkopf, bis das Papierkorb-Symbol erscheint.",
+        "Klicke es an — es leert die ganze Zeile im sichtbaren Zeitraum."
+      ],
+      "note": null
+    },
+    {
+      "id": "schedule.clear_week",
+      "label": "Woche leeren",
+      "aliases": [
+        "Woche leeren",
+        "Wochenplan leeren",
+        "Ganze Woche freiräumen",
+        "Woche zurücksetzen"
+      ],
+      "module": "schedule",
+      "ui": "Schedule",
+      "status": "draft",
+      "steps": [
+        "Öffne **Wochenplan**.",
+        "Klicke in der Werkzeugleiste auf {{button:Leeren}}.",
+        "Bestätige die Rückfrage."
+      ],
+      "note": "Das entfernt alle Einträge der angezeigten Woche — nicht nur einer Zeile."
+    },
+    {
+      "id": "schedule.note",
+      "label": "Notiz erfassen",
+      "aliases": [
+        "Notiz erfassen",
+        "Freitext eintragen",
+        "Bemerkung erfassen",
+        "Hinweis in Sonstiges"
+      ],
+      "module": "schedule",
+      "ui": "Schedule",
+      "status": "draft",
+      "steps": [
+        "Öffne **Wochenplan**.",
+        "Gehe zur Zeile „Sonstiges“ — nur dort sind Zellen frei beschreibbar.",
+        "Klicke in die Zelle und tippe den Text."
+      ],
+      "note": "Der Text wird beim Verlassen der Zelle gespeichert."
+    },
+    {
+      "id": "schedule.conflict_check",
+      "label": "Regelprüfung",
+      "aliases": [
+        "Regelprüfung",
+        "Regelkonformität prüfen",
+        "Konflikte prüfen",
+        "Plan auf Fehler prüfen"
+      ],
+      "module": "schedule",
+      "ui": "Schedule",
+      "status": "draft",
+      "steps": [
+        "Öffne **Wochenplan**.",
+        "Klicke in der Werkzeugleiste auf {{button:Regelprüfung}}."
+      ],
+      "note": "Gefundene Konflikte erscheinen als Liste; die Zahl neben dem Knopf zeigt, wie viele es sind."
+    },
+    {
+      "id": "schedule.view_switch",
+      "label": "Ansicht wechseln",
+      "aliases": [
+        "Ansicht wechseln",
+        "Tagesansicht",
+        "Wochenansicht",
+        "Monatsansicht",
+        "Ansicht ändern"
+      ],
+      "module": "schedule",
+      "ui": "Schedule",
+      "status": "draft",
+      "steps": [
+        "Öffne **Wochenplan**.",
+        "Nutze oben rechts die Umschaltung mit den Symbolen für Monat, Woche und Tag."
+      ],
+      "note": "Der Wechsel springt auf den Anfang des gewählten Zeitraums."
+    },
+    {
+      "id": "schedule.time_display",
+      "label": "Zeitkonten-Information",
+      "aliases": [
+        "Zeitkonten-Information",
+        "Arbeitszeit anzeigen",
+        "Uhrzeit im Plan anzeigen",
+        "Zeitfenster anzeigen"
+      ],
+      "module": "schedule",
+      "ui": "Schedule",
+      "status": "draft",
+      "steps": [
+        "Öffne **Wochenplan**.",
+        "Öffne das Menü „Ansicht anpassen“ in der Werkzeugleiste.",
+        "Wähle unter „Zeitkonten-Information“ zwischen „Aus“, „Genaue Zeit“ und „Zeitfenster“."
+      ],
+      "note": "Die Einstellung gilt nur für deinen Browser, nicht für das ganze Team."
+    },
+    {
       "id": "rotation.define",
       "label": "Rotation anlegen",
       "aliases": [

@@ -5,7 +5,7 @@
  * capability claims. A renamed button, a moved tab or a removed symbol fails
  * here, which is the failure a changed label is supposed to cause.
  *
- * 4 capabilities, 4 controls, 6 pages.
+ * 7 capabilities, 8 controls, 6 pages.
  *
  * A failure on a control that only exists inside a dialog is not a bug in
  * this file: the guide is then missing the step that opens the dialog.
@@ -34,6 +34,35 @@ test.describe('Schedule', () => {
 
     // {{icon:Settings}}
     await expect(page.locator('svg.lucide-settings').first()).toBeVisible();
+  });
+
+  test('schedule.preview_confirm — Vorschläge übernehmen', async ({ page }) => {
+    await page.goto('/schedule');
+    await expect(page.getByTestId('app-shell')).toBeVisible();
+    await expect(page).not.toHaveURL(/\/authlogin/);
+
+    // {{button:Alle übernehmen}}
+    await expect(page.getByRole('button', { name: 'Alle übernehmen' }).first()).toBeVisible();
+    // {{button:Verwerfen}}
+    await expect(page.getByRole('button', { name: 'Verwerfen' }).first()).toBeVisible();
+  });
+
+  test('schedule.clear_week — Woche leeren', async ({ page }) => {
+    await page.goto('/schedule');
+    await expect(page.getByTestId('app-shell')).toBeVisible();
+    await expect(page).not.toHaveURL(/\/authlogin/);
+
+    // {{button:Leeren}}
+    await expect(page.getByRole('button', { name: 'Leeren' }).first()).toBeVisible();
+  });
+
+  test('schedule.conflict_check — Regelprüfung', async ({ page }) => {
+    await page.goto('/schedule');
+    await expect(page.getByTestId('app-shell')).toBeVisible();
+    await expect(page).not.toHaveURL(/\/authlogin/);
+
+    // {{button:Regelprüfung}}
+    await expect(page.getByRole('button', { name: 'Regelprüfung' }).first()).toBeVisible();
   });
 });
 

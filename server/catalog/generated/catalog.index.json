@@ -294,6 +294,215 @@
       "requiredPermission": "can_manage_master_data"
     },
     {
+      "id": "schedule.autofill",
+      "summary": "Generate filling suggestions for the open duties of a period.",
+      "aliases": [
+        "Auto-Fill",
+        "Vorschläge generieren",
+        "Plan automatisch füllen",
+        "Dienste vorschlagen lassen"
+      ],
+      "module": "schedule",
+      "status": "draft",
+      "endpoints": [
+        "POST /api/db"
+      ],
+      "requiredPermission": "can_edit_schedule"
+    },
+    {
+      "id": "schedule.preview_confirm",
+      "summary": "Accept or discard the generated filling suggestions.",
+      "aliases": [
+        "Vorschläge übernehmen",
+        "Vorschläge verwerfen",
+        "Auto-Fill bestätigen",
+        "Vorschläge annehmen"
+      ],
+      "module": "schedule",
+      "status": "draft",
+      "endpoints": [
+        "POST /api/db"
+      ],
+      "requiredPermission": "can_edit_schedule"
+    },
+    {
+      "id": "schedule.undo",
+      "summary": "Undo the last change to the board.",
+      "aliases": [
+        "Rückgängig",
+        "Letzte Änderung zurücknehmen",
+        "Rückgängig machen",
+        "Undo"
+      ],
+      "module": "schedule",
+      "status": "draft",
+      "endpoints": [
+        "POST /api/db"
+      ],
+      "requiredPermission": "can_edit_schedule"
+    },
+    {
+      "id": "schedule.block_cell",
+      "summary": "Lock a cell so no one can be planned into it, with a reason.",
+      "aliases": [
+        "Zelle sperren",
+        "Arbeitsplatz sperren",
+        "Zelle blockieren",
+        "Sperrung eintragen"
+      ],
+      "module": "schedule",
+      "status": "draft",
+      "endpoints": [
+        "POST /api/db"
+      ],
+      "requiredPermission": "can_edit_schedule"
+    },
+    {
+      "id": "schedule.unblock_cell",
+      "summary": "Remove a lock from a cell.",
+      "aliases": [
+        "Sperrung aufheben",
+        "Zelle entsperren",
+        "Sperre entfernen",
+        "Blockierung lösen"
+      ],
+      "module": "schedule",
+      "status": "draft",
+      "endpoints": [
+        "POST /api/db"
+      ],
+      "requiredPermission": "can_edit_schedule"
+    },
+    {
+      "id": "schedule.info_add",
+      "summary": "Attach a short informational note to a cell.",
+      "aliases": [
+        "Info hinterlegen",
+        "Zellinfo eintragen",
+        "Hinweis in Zelle",
+        "Info an Zelle"
+      ],
+      "module": "schedule",
+      "status": "draft",
+      "endpoints": [
+        "POST /api/db"
+      ],
+      "requiredPermission": "can_edit_schedule"
+    },
+    {
+      "id": "schedule.clear_day",
+      "summary": "Remove every entry of one day in a row.",
+      "aliases": [
+        "Tag leeren",
+        "Tag freiräumen",
+        "Alle Einträge des Tages löschen",
+        "Tag zurücksetzen"
+      ],
+      "module": "schedule",
+      "status": "draft",
+      "endpoints": [
+        "POST /api/db"
+      ],
+      "requiredPermission": "can_edit_schedule"
+    },
+    {
+      "id": "schedule.clear_row",
+      "summary": "Remove every entry of one row across the visible period.",
+      "aliases": [
+        "Zeile leeren",
+        "Arbeitsplatz leeren",
+        "Ganze Zeile freiräumen",
+        "Zeile zurücksetzen"
+      ],
+      "module": "schedule",
+      "status": "draft",
+      "endpoints": [
+        "POST /api/db"
+      ],
+      "requiredPermission": "can_edit_schedule"
+    },
+    {
+      "id": "schedule.clear_week",
+      "summary": "Remove every entry of the displayed week.",
+      "aliases": [
+        "Woche leeren",
+        "Wochenplan leeren",
+        "Ganze Woche freiräumen",
+        "Woche zurücksetzen"
+      ],
+      "module": "schedule",
+      "status": "draft",
+      "endpoints": [
+        "POST /api/db"
+      ],
+      "requiredPermission": "can_edit_schedule"
+    },
+    {
+      "id": "schedule.note",
+      "summary": "Write a free-text note into a cell of the \"Sonstiges\" row.",
+      "aliases": [
+        "Notiz erfassen",
+        "Freitext eintragen",
+        "Bemerkung erfassen",
+        "Hinweis in Sonstiges"
+      ],
+      "module": "schedule",
+      "status": "draft",
+      "endpoints": [
+        "POST /api/db"
+      ],
+      "requiredPermission": "can_edit_schedule"
+    },
+    {
+      "id": "schedule.conflict_check",
+      "summary": "Check the visible period against the validation rules.",
+      "aliases": [
+        "Regelprüfung",
+        "Regelkonformität prüfen",
+        "Konflikte prüfen",
+        "Plan auf Fehler prüfen"
+      ],
+      "module": "schedule",
+      "status": "draft",
+      "endpoints": [
+        "POST /api/db"
+      ],
+      "requiredPermission": null
+    },
+    {
+      "id": "schedule.view_switch",
+      "summary": "Switch the board between day, week and month view.",
+      "aliases": [
+        "Ansicht wechseln",
+        "Tagesansicht",
+        "Wochenansicht",
+        "Monatsansicht",
+        "Ansicht ändern"
+      ],
+      "module": "schedule",
+      "status": "draft",
+      "endpoints": [
+        "POST /api/db"
+      ],
+      "requiredPermission": null
+    },
+    {
+      "id": "schedule.time_display",
+      "summary": "Choose whether a plan cell shows no time, the exact time or the timeslot name.",
+      "aliases": [
+        "Zeitkonten-Information",
+        "Arbeitszeit anzeigen",
+        "Uhrzeit im Plan anzeigen",
+        "Zeitfenster anzeigen"
+      ],
+      "module": "schedule",
+      "status": "draft",
+      "endpoints": [
+        "POST /api/db"
+      ],
+      "requiredPermission": null
+    },
+    {
       "id": "rotation.define",
       "summary": "Define a rotation group with its workplaces and members.",
       "aliases": [

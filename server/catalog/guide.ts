@@ -172,4 +172,114 @@ export const guide: Record<string, GuideEntry> = {
         ],
         note: 'Derselbe Dialog steckt auch hinter dem Zahnrad in Dienstbesetzung und Mitarbeiterplan.',
     },
+
+    /* ── Wochenplan: Werkzeuge ────────────────────────────────────────────── *
+     * Wording follows the toolbar, not what the feature is called internally.
+     * Where the control is a plain `<button>` rather than the shared `<Button>`
+     * component — the view switcher, the cell context menu — the step describes
+     * it instead of citing a marker, because the label gate only accepts text it
+     * can find inside a `<Button>` or `<TabsTrigger>`.
+     */
+
+    'schedule.autofill': {
+        steps: [
+            'Öffne **Wochenplan**.',
+            'Klicke in der Werkzeugleiste auf **Auto-Fill**.',
+            'Wähle im Menü „Vorschläge generieren“, ob alle Kategorien oder nur eine gefüllt werden sollen.',
+        ],
+        note: 'Es wird nichts gespeichert, bevor du die Vorschläge übernimmst.',
+    },
+    'schedule.preview_confirm': {
+        steps: [
+            'Lass dir über **Auto-Fill** Vorschläge generieren.',
+            'In der Leiste erscheint die Anzahl der Vorschläge.',
+            'Klicke {{button:Alle übernehmen}} oder {{button:Verwerfen}}.',
+        ],
+        note: 'Solange die Vorschau läuft, sind Ansichtswechsel und weitere Planung gesperrt.',
+    },
+    'schedule.undo': {
+        steps: [
+            'Öffne **Wochenplan**.',
+            'Klicke den Pfeil nach links in der Werkzeugleiste — oder drücke Strg+Z.',
+        ],
+        note: 'Rückgängig gilt nur für die laufende Sitzung; nach dem Neuladen ist der Verlauf leer.',
+    },
+    'schedule.block_cell': {
+        steps: [
+            'Öffne **Wochenplan**.',
+            'Rechtsklick auf die Zelle, die gesperrt werden soll.',
+            'Trage eine Begründung ein, zum Beispiel „Wartung“.',
+            'Klicke auf „Zelle sperren“.',
+        ],
+        note: 'Eine gesperrte Zelle zeigt ein Schloss und nimmt keine Einteilung an.',
+    },
+    'schedule.unblock_cell': {
+        steps: [
+            'Öffne **Wochenplan**.',
+            'Rechtsklick auf die gesperrte Zelle.',
+            'Klicke auf „Sperrung aufheben“.',
+        ],
+    },
+    'schedule.info_add': {
+        steps: [
+            'Öffne **Wochenplan**.',
+            'Rechtsklick auf die Zelle.',
+            'Trage unter „Info“ den Text ein, zum Beispiel „Wartung ab 8:00“.',
+            'Klicke auf „Info hinterlegen“.',
+        ],
+        note: 'Eine Info erscheint als blaues „i“ und blockiert nichts.',
+    },
+    'schedule.clear_day': {
+        steps: [
+            'Öffne **Wochenplan**.',
+            'Fahre über die Tageszelle, bis das Papierkorb-Symbol erscheint.',
+            'Klicke es an — es leert diesen Tag in dieser Zeile.',
+        ],
+        note: 'Der Tag wird in der aktuellen Zeile geleert, nicht im ganzen Plan.',
+    },
+    'schedule.clear_row': {
+        steps: [
+            'Öffne **Wochenplan**.',
+            'Fahre über den Zeilenkopf, bis das Papierkorb-Symbol erscheint.',
+            'Klicke es an — es leert die ganze Zeile im sichtbaren Zeitraum.',
+        ],
+    },
+    'schedule.clear_week': {
+        steps: [
+            'Öffne **Wochenplan**.',
+            'Klicke in der Werkzeugleiste auf {{button:Leeren}}.',
+            'Bestätige die Rückfrage.',
+        ],
+        note: 'Das entfernt alle Einträge der angezeigten Woche — nicht nur einer Zeile.',
+    },
+    'schedule.note': {
+        steps: [
+            'Öffne **Wochenplan**.',
+            'Gehe zur Zeile „Sonstiges“ — nur dort sind Zellen frei beschreibbar.',
+            'Klicke in die Zelle und tippe den Text.',
+        ],
+        note: 'Der Text wird beim Verlassen der Zelle gespeichert.',
+    },
+    'schedule.conflict_check': {
+        steps: [
+            'Öffne **Wochenplan**.',
+            'Klicke in der Werkzeugleiste auf {{button:Regelprüfung}}.',
+        ],
+        note: 'Gefundene Konflikte erscheinen als Liste; die Zahl neben dem Knopf zeigt, wie viele es sind.',
+    },
+    'schedule.view_switch': {
+        steps: [
+            'Öffne **Wochenplan**.',
+            'Nutze oben rechts die Umschaltung mit den Symbolen für Monat, Woche und Tag.',
+        ],
+        note: 'Der Wechsel springt auf den Anfang des gewählten Zeitraums.',
+    },
+    'schedule.time_display': {
+        steps: [
+            'Öffne **Wochenplan**.',
+            'Öffne das Menü „Ansicht anpassen“ in der Werkzeugleiste.',
+            'Wähle unter „Zeitkonten-Information“ zwischen „Aus“, „Genaue Zeit“ und „Zeitfenster“.',
+        ],
+        note: 'Die Einstellung gilt nur für deinen Browser, nicht für das ganze Team.',
+    },
 };

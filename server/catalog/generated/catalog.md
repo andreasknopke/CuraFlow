@@ -313,6 +313,193 @@ Generated from `server/catalog/capabilities.ts`. Do not edit.
 
 **Effects:** add workplace(workplace)
 
+## `schedule.autofill` — Generate filling suggestions for the open duties of a period.
+
+- **Status:** draft
+- **Module:** schedule
+- **UI:** `/Schedule`
+- **Tenant scope:** tenant
+- **Permission:** `can_edit_schedule`
+- **Also called:** Auto-Fill, Vorschläge generieren, Plan automatisch füllen, Dienste vorschlagen lassen
+- **Params:** `date`, `category`
+- **Endpoints:** `POST /api/db`
+
+**Requires (structural):**
+- The period has at least one duty that is not filled yet.
+
+**Effects:** 
+
+## `schedule.preview_confirm` — Accept or discard the generated filling suggestions.
+
+- **Status:** draft
+- **Module:** schedule
+- **UI:** `/Schedule`
+- **Tenant scope:** tenant
+- **Permission:** `can_edit_schedule`
+- **Also called:** Vorschläge übernehmen, Vorschläge verwerfen, Auto-Fill bestätigen, Vorschläge annehmen
+- **Params:** `date`
+- **Endpoints:** `POST /api/db`
+
+**Requires (structural):**
+- A preview with suggestions is showing.
+
+**Effects:** add shift(date)
+
+## `schedule.undo` — Undo the last change to the board.
+
+- **Status:** draft
+- **Module:** schedule
+- **UI:** `/Schedule`
+- **Tenant scope:** tenant
+- **Permission:** `can_edit_schedule`
+- **Also called:** Rückgängig, Letzte Änderung zurücknehmen, Rückgängig machen, Undo
+- **Params:** 
+- **Endpoints:** `POST /api/db`
+
+**Requires (structural):**
+- The session has at least one undoable change.
+
+**Effects:** 
+
+## `schedule.block_cell` — Lock a cell so no one can be planned into it, with a reason.
+
+- **Status:** draft
+- **Module:** schedule
+- **UI:** `/Schedule`
+- **Tenant scope:** tenant
+- **Permission:** `can_edit_schedule`
+- **Also called:** Zelle sperren, Arbeitsplatz sperren, Zelle blockieren, Sperrung eintragen
+- **Params:** `date`, `position`, `reason`
+- **Endpoints:** `POST /api/db`
+
+**Effects:** 
+
+## `schedule.unblock_cell` — Remove a lock from a cell.
+
+- **Status:** draft
+- **Module:** schedule
+- **UI:** `/Schedule`
+- **Tenant scope:** tenant
+- **Permission:** `can_edit_schedule`
+- **Also called:** Sperrung aufheben, Zelle entsperren, Sperre entfernen, Blockierung lösen
+- **Params:** `date`, `position`
+- **Endpoints:** `POST /api/db`
+
+**Requires (structural):**
+- The cell is locked.
+
+**Effects:** 
+
+## `schedule.info_add` — Attach a short informational note to a cell.
+
+- **Status:** draft
+- **Module:** schedule
+- **UI:** `/Schedule`
+- **Tenant scope:** tenant
+- **Permission:** `can_edit_schedule`
+- **Also called:** Info hinterlegen, Zellinfo eintragen, Hinweis in Zelle, Info an Zelle
+- **Params:** `date`, `position`, `text`
+- **Endpoints:** `POST /api/db`
+
+**Effects:** 
+
+## `schedule.clear_day` — Remove every entry of one day in a row.
+
+- **Status:** draft
+- **Module:** schedule
+- **UI:** `/Schedule`
+- **Tenant scope:** tenant
+- **Permission:** `can_edit_schedule`
+- **Also called:** Tag leeren, Tag freiräumen, Alle Einträge des Tages löschen, Tag zurücksetzen
+- **Params:** `date`, `position`
+- **Endpoints:** `POST /api/db`
+
+**Requires (structural):**
+- The day holds at least one entry in that row.
+
+**Effects:** remove shift(date)
+
+## `schedule.clear_row` — Remove every entry of one row across the visible period.
+
+- **Status:** draft
+- **Module:** schedule
+- **UI:** `/Schedule`
+- **Tenant scope:** tenant
+- **Permission:** `can_edit_schedule`
+- **Also called:** Zeile leeren, Arbeitsplatz leeren, Ganze Zeile freiräumen, Zeile zurücksetzen
+- **Params:** `position`
+- **Endpoints:** `POST /api/db`
+
+**Requires (structural):**
+- The row holds at least one entry.
+
+**Effects:** remove shift(position)
+
+## `schedule.clear_week` — Remove every entry of the displayed week.
+
+- **Status:** draft
+- **Module:** schedule
+- **UI:** `/Schedule`
+- **Tenant scope:** tenant
+- **Permission:** `can_edit_schedule`
+- **Also called:** Woche leeren, Wochenplan leeren, Ganze Woche freiräumen, Woche zurücksetzen
+- **Params:** `date`
+- **Endpoints:** `POST /api/db`
+
+**Requires (structural):**
+- The week holds at least one entry.
+
+**Effects:** remove shift(date)
+
+## `schedule.note` — Write a free-text note into a cell of the "Sonstiges" row.
+
+- **Status:** draft
+- **Module:** schedule
+- **UI:** `/Schedule`
+- **Tenant scope:** tenant
+- **Permission:** `can_edit_schedule`
+- **Also called:** Notiz erfassen, Freitext eintragen, Bemerkung erfassen, Hinweis in Sonstiges
+- **Params:** `date`, `text`
+- **Endpoints:** `POST /api/db`
+
+**Effects:** 
+
+## `schedule.conflict_check` — Check the visible period against the validation rules.
+
+- **Status:** draft
+- **Module:** schedule
+- **UI:** `/Schedule`
+- **Tenant scope:** tenant
+- **Also called:** Regelprüfung, Regelkonformität prüfen, Konflikte prüfen, Plan auf Fehler prüfen
+- **Params:** 
+- **Endpoints:** `POST /api/db`
+
+**Effects:** 
+
+## `schedule.view_switch` — Switch the board between day, week and month view.
+
+- **Status:** draft
+- **Module:** schedule
+- **UI:** `/Schedule`
+- **Tenant scope:** tenant
+- **Also called:** Ansicht wechseln, Tagesansicht, Wochenansicht, Monatsansicht, Ansicht ändern
+- **Params:** `view`
+- **Endpoints:** `POST /api/db`
+
+**Effects:** 
+
+## `schedule.time_display` — Choose whether a plan cell shows no time, the exact time or the timeslot name.
+
+- **Status:** draft
+- **Module:** schedule
+- **UI:** `/Schedule`
+- **Tenant scope:** tenant
+- **Also called:** Zeitkonten-Information, Arbeitszeit anzeigen, Uhrzeit im Plan anzeigen, Zeitfenster anzeigen
+- **Params:** `mode`
+- **Endpoints:** `POST /api/db`
+
+**Effects:** 
+
 ## `rotation.define` — Define a rotation group with its workplaces and members.
 
 - **Status:** draft
