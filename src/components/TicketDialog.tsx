@@ -235,6 +235,19 @@ export default function TicketDialog({ open, onOpenChange, initialType = 'bug', 
                   <li>Mandant (Tenant)</li>
                   <li>Browser & Betriebssystem</li>
                   <li>IP-Adresse (serverseitig)</li>
+                  {/*
+                    The last 50 console entries are attached to every report
+                    (ticketService.createTicket → collectConsoleLogs). Leaving
+                    this out of the list would make the disclosure incomplete,
+                    and client-side logs can carry names and identifiers.
+                  */}
+                  <li>
+                    Die letzten 50 Einträge der Browser-Konsole
+                    <span className="block text-slate-400">
+                      Technische Meldungen der App. Bitte vor dem Senden prüfen, ob
+                      darin Namen oder personenbezogene Angaben stehen.
+                    </span>
+                  </li>
                 </ul>
               </div>
 

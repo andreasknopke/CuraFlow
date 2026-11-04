@@ -100,4 +100,28 @@ describe('TicketDialog prefill', () => {
         expect(title).toBe(PREFILL.title);
         expect(description).toBe(PREFILL.description);
     });
+
+    /**
+     * The dialog claims to list what is transmitted. `createTicket` also attaches
+     * the last 50 console entries, so that claim was incomplete until it named
+     * them — and client-side logs can contain names. Pinned here because the
+     * payload grows in a different file from the list.
+     */
+    it('discloses the console logs that go with every report', () => {
+        renderDialog(PREFILL);
+
+        const disclosure = screen.getByText('Automatisch übermittelte Daten:').closest('div');
+        expect(disclosure?.textContent).toContain('letzten 50 Einträge der Browser-Konsole');
+    });
+
+    it('discloses every field the service actually sends', () => {
+        renderDialog(PREFILL);
+
+        const text = screen.getByText('Automatisch übermittelte Daten:').closest('div')?.textContent ?? '';
+        // Mirrors createTicket's body: system info, user, tenant, browser, IP,
+        // console logs.
+        for (const field of ['CuraFlow', 'Benutzername', 'Mandant', 'Browser', 'IP-Adresse', 'Browser-Konsole']) {
+            expect(text).toContain(field);
+        }
+    });
 });
