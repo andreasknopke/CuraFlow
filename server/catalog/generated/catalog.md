@@ -500,6 +500,32 @@ Generated from `server/catalog/capabilities.ts`. Do not edit.
 
 **Effects:** 
 
+## `schedule.colors` — Recolour roles, workplaces, rotations, absences and sections for the whole tenant.
+
+- **Status:** draft
+- **Module:** schedule
+- **UI:** `/Schedule`
+- **Tenant scope:** tenant
+- **Permission:** `can_edit_schedule`
+- **Also called:** Farben anpassen, Farbeinstellungen, Farben ändern, Farben zuweisen, Farbe für Arbeitsplatz
+- **Params:** `category`, `name`, `color`
+- **Endpoints:** `POST /api/db`
+
+**Effects:** 
+
+## `schedule.sections` — Rename, reorder and show or hide the panel sections of the board.
+
+- **Status:** draft
+- **Module:** schedule
+- **UI:** `/Schedule`
+- **Tenant scope:** tenant
+- **Permission:** `can_edit_schedule`
+- **Also called:** Panel-Konfiguration, Bereiche anpassen, Abschnitte sortieren, Bereiche umbenennen, Bereiche ausblenden
+- **Params:** `section`, `order`
+- **Endpoints:** `POST /api/db`
+
+**Effects:** 
+
 ## `rotation.define` — Define a rotation group with its workplaces and members.
 
 - **Status:** draft

@@ -503,6 +503,40 @@
       "requiredPermission": null
     },
     {
+      "id": "schedule.colors",
+      "summary": "Recolour roles, workplaces, rotations, absences and sections for the whole tenant.",
+      "aliases": [
+        "Farben anpassen",
+        "Farbeinstellungen",
+        "Farben ändern",
+        "Farben zuweisen",
+        "Farbe für Arbeitsplatz"
+      ],
+      "module": "schedule",
+      "status": "draft",
+      "endpoints": [
+        "POST /api/db"
+      ],
+      "requiredPermission": "can_edit_schedule"
+    },
+    {
+      "id": "schedule.sections",
+      "summary": "Rename, reorder and show or hide the panel sections of the board.",
+      "aliases": [
+        "Panel-Konfiguration",
+        "Bereiche anpassen",
+        "Abschnitte sortieren",
+        "Bereiche umbenennen",
+        "Bereiche ausblenden"
+      ],
+      "module": "schedule",
+      "status": "draft",
+      "endpoints": [
+        "POST /api/db"
+      ],
+      "requiredPermission": "can_edit_schedule"
+    },
+    {
       "id": "rotation.define",
       "summary": "Define a rotation group with its workplaces and members.",
       "aliases": [

@@ -949,6 +949,40 @@ export const capabilities: Capability[] = [
         endpoints: ['POST /api/db'],
         dispatch: 'entity ShiftEntry, action list',
     },
+    {
+        id: 'schedule.colors',
+        ui: 'Schedule',
+        summary: 'Recolour roles, workplaces, rotations, absences and sections for the whole tenant.',
+        aliases: ['Farben anpassen', 'Farbeinstellungen', 'Farben ändern', 'Farben zuweisen', 'Farbe für Arbeitsplatz'],
+        module: 'schedule',
+        status: 'draft',
+        tenantScope: 'tenant',
+        // Tenant-wide appearance, not a planning action: the colours are stored
+        // as system settings and every user of the tenant sees them.
+        requiredPermission: 'can_edit_schedule',
+        params: ['category', 'name', 'color'],
+        preconditions: [],
+        effects: [],
+        endpoints: ['POST /api/db'],
+        dispatch: 'entity ColorSetting, action update',
+    },
+    {
+        id: 'schedule.sections',
+        ui: 'Schedule',
+        summary: 'Rename, reorder and show or hide the panel sections of the board.',
+        aliases: ['Panel-Konfiguration', 'Bereiche anpassen', 'Abschnitte sortieren', 'Bereiche umbenennen', 'Bereiche ausblenden'],
+        module: 'schedule',
+        status: 'draft',
+        tenantScope: 'tenant',
+        // The section names are also what the sidebar and the assistant call a
+        // page — renaming here renames them everywhere.
+        requiredPermission: 'can_edit_schedule',
+        params: ['section', 'order'],
+        preconditions: [],
+        effects: [],
+        endpoints: ['POST /api/db'],
+        dispatch: 'entity SystemSetting, action update (section_config)',
+    },
 
     /* ── Rotation ─────────────────────────────────────────────────────────── */
 

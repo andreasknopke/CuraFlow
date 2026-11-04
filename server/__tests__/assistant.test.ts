@@ -103,6 +103,15 @@ describe('alias fallback never names the wrong function', () => {
         ['Wie lege ich einen Arbeitsplatz an?', 'workplace.create'],
         ['Wie kann ich jemanden krankschreiben?', 'absence.create'],
 
+        // The Wochenplan tools added in the 34-capability expansion.
+        ['Wie sperre ich eine Zelle?', 'schedule.block_cell'],
+        ['Wie mache ich etwas rückgängig?', 'schedule.undo'],
+        ['Wie lasse ich den Plan automatisch füllen?', 'schedule.autofill'],
+        ['Wie prüfe ich den Plan auf Konflikte?', 'schedule.conflict_check'],
+        ['Wie blende ich einen Bereich aus?', 'schedule.sections'],
+        ['Wie benenne ich einen Bereich um?', 'schedule.sections'],
+        ['Wo stelle ich die Farbe für einen Arbeitsplatz ein?', 'schedule.colors'],
+
         // Not in the catalog at all: answering any of them would be invention.
         ['Wo kündige ich einen Mitarbeiter?', null],
         ['Wie ändere ich mein Passwort?', null],

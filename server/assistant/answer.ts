@@ -163,8 +163,26 @@ function documentFrequency(token: string): number {
     return count;
 }
 
-/** A token is evidence when it narrows the catalog rather than covering it. */
-const MAX_INFORMATIVE_DF = 4;
+/**
+ * A token is evidence when it narrows the catalog rather than covering it.
+ *
+ * The cutoff has to scale with the catalog. When this was a fixed 4, it was
+ * calibrated against 21 capabilities; at 36 the word „arbeitsplatz" appeared in
+ * five of them — one label and four passing alias mentions — and was dropped as
+ * noise, which silently made „Wie lege ich einen Arbeitsplatz an?" unanswerable.
+ *
+ * A proportion alone would be too loose for a small catalog, and an absolute
+ * number alone breaks as the catalog grows, so both bounds apply: at least 4, and
+ * at least 15 % of the entries. That separates the two words that matter —
+ * „arbeitsplatz" (5 of 36, 14 %) is evidence, „mitarbeiter" (6 of 36, 17 %) is
+ * not, because half the catalog mentions employees in passing.
+ */
+const MIN_INFORMATIVE_DF = 4;
+const INFORMATIVE_DF_RATIO = 0.15;
+
+function informativeDfLimit(): number {
+    return Math.max(MIN_INFORMATIVE_DF, CAPABILITIES.length * INFORMATIVE_DF_RATIO);
+}
 
 const hayCache = new Map<string, Set<string>>();
 
@@ -218,12 +236,13 @@ function rankByAlias(question: string): Ranked[] {
 
     // Words that describe the catalog rather than one entry are dropped from
     // the score: they inflate every candidate equally and drown the signal.
+    const limit = informativeDfLimit();
     const genericTokens = new Set(
         tokens.filter((token) => {
             const head = stem(token);
             if (GENERIC_VERB_STEMS.has(head)) return true;
             const df = documentFrequency(token);
-            return df === 0 || df > MAX_INFORMATIVE_DF;
+            return df === 0 || df > limit;
         }),
     );
 

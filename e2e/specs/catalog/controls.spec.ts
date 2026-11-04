@@ -5,7 +5,7 @@
  * capability claims. A renamed button, a moved tab or a removed symbol fails
  * here, which is the failure a changed label is supposed to cause.
  *
- * 7 capabilities, 8 controls, 6 pages.
+ * 9 capabilities, 15 controls, 6 pages.
  *
  * A failure on a control that only exists inside a dialog is not a bug in
  * this file: the guide is then missing the step that opens the dialog.
@@ -63,6 +63,34 @@ test.describe('Schedule', () => {
 
     // {{button:Regelprüfung}}
     await expect(page.getByRole('button', { name: 'Regelprüfung' }).first()).toBeVisible();
+  });
+
+  test('schedule.colors — Farben anpassen', async ({ page }) => {
+    await page.goto('/schedule');
+    await expect(page.getByTestId('app-shell')).toBeVisible();
+    await expect(page).not.toHaveURL(/\/authlogin/);
+
+    // {{icon:Palette}}
+    await expect(page.locator('svg.lucide-palette').first()).toBeVisible();
+    // {{tab:Funktionen}}
+    await expect(page.getByRole('tab', { name: 'Funktionen' }).first()).toBeVisible();
+    // {{tab:Arbeitsplätze}}
+    await expect(page.getByRole('tab', { name: 'Arbeitsplätze' }).first()).toBeVisible();
+    // {{tab:Rotationen}}
+    await expect(page.getByRole('tab', { name: 'Rotationen' }).first()).toBeVisible();
+    // {{tab:Abwesenheiten}}
+    await expect(page.getByRole('tab', { name: 'Abwesenheiten' }).first()).toBeVisible();
+    // {{tab:Bereiche}}
+    await expect(page.getByRole('tab', { name: 'Bereiche' }).first()).toBeVisible();
+  });
+
+  test('schedule.sections — Panel-Konfiguration', async ({ page }) => {
+    await page.goto('/schedule');
+    await expect(page.getByTestId('app-shell')).toBeVisible();
+    await expect(page).not.toHaveURL(/\/authlogin/);
+
+    // {{icon:Settings2}}
+    await expect(page.locator('svg.lucide-settings2').first()).toBeVisible();
   });
 });
 

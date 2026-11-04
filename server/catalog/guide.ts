@@ -282,4 +282,24 @@ export const guide: Record<string, GuideEntry> = {
         ],
         note: 'Die Einstellung gilt nur für deinen Browser, nicht für das ganze Team.',
     },
+    'schedule.colors': {
+        steps: [
+            'Öffne **Wochenplan**.',
+            // A symbol-only button: no visible text, the name lives in its
+            // title. The icon is what the user actually has to spot.
+            'Klicke in der Werkzeugleiste auf das Paletten-Symbol {{icon:Palette}} („Farben anpassen“).',
+            'Wähle oben den Bereich — {{tab:Funktionen}}, {{tab:Arbeitsplätze}}, {{tab:Rotationen}}, {{tab:Abwesenheiten}} oder {{tab:Bereiche}}.',
+            'Wähle für jeden Eintrag eine Farbe. Die Änderung wird sofort gespeichert.',
+        ],
+        note: 'Die Farben gelten für den ganzen Mandanten — alle sehen den Plan so. Zurücksetzen stellt die Standardfarbe je Eintrag wieder her.',
+    },
+    'schedule.sections': {
+        steps: [
+            'Öffne **Wochenplan**.',
+            'Klicke in der Werkzeugleiste auf das Zahnrad {{icon:Settings2}} — der Dialog heißt „Panel-Konfiguration“.',
+            'Ziehe die Bereiche in die gewünschte Reihenfolge.',
+            'Blende Bereiche aus, die du nicht brauchst.',
+        ],
+        note: 'Ein umbenannter Bereich heißt danach überall so — auch in der Seitenleiste und in den Antworten des Assistenten.',
+    },
 };

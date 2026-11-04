@@ -439,6 +439,36 @@
       "summary": "Choose whether a plan cell shows no time, the exact time or the timeslot name."
     },
     {
+      "id": "schedule.colors",
+      "label": "Farben anpassen",
+      "aliases": [
+        "Farben anpassen",
+        "Farbeinstellungen",
+        "Farben ändern",
+        "Farben zuweisen",
+        "Farbe für Arbeitsplatz"
+      ],
+      "module": "schedule",
+      "status": "draft",
+      "tenantScope": "tenant",
+      "summary": "Recolour roles, workplaces, rotations, absences and sections for the whole tenant."
+    },
+    {
+      "id": "schedule.sections",
+      "label": "Panel-Konfiguration",
+      "aliases": [
+        "Panel-Konfiguration",
+        "Bereiche anpassen",
+        "Abschnitte sortieren",
+        "Bereiche umbenennen",
+        "Bereiche ausblenden"
+      ],
+      "module": "schedule",
+      "status": "draft",
+      "tenantScope": "tenant",
+      "summary": "Rename, reorder and show or hide the panel sections of the board."
+    },
+    {
       "id": "rotation.define",
       "label": "Rotation anlegen",
       "aliases": [
