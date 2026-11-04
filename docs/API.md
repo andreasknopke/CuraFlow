@@ -325,16 +325,23 @@ Prüft live, ob das Modell erreichbar ist und warum der Assistent gegebenenfalls
       "module": "schedule",
       "ui": "Schedule",
       "status": "draft",
-      "steps": ["Öffne **Dienstplan**.", "Ziehe einen Mitarbeiter in die Zelle."],
+      "steps": ["Öffne **Wochenplan**.", "Ziehe einen Mitarbeiter in die Zelle."],
       "note": null
     },
     "suggestions": [],
-    "source": "llm"
+    "source": "llm",
+    "catalogVersion": 1
   }
 }
 ```
 
+`catalogVersion` nennt den Katalog, aus dem die Antwort stammt. Ein Bug-Report zitiert ihn, weil der Katalog sich mit jedem Deploy ändert — ohne diese Angabe ist eine falsche Antwort später nicht mehr nachvollziehbar.
+
 `matched: false` bedeutet, dass keine Funktion gefunden wurde; `suggestions` enthält dann bis zu drei ähnliche Kandidaten. `source` nennt den Weg (`llm`, `alias`, `none`) und dient der Diagnose.
+
+**Falsche Antwort melden**
+
+Die Assistenten-Oberfläche bietet unter jeder Antwort einen Link, der den bestehenden Bug-Report-Dialog vorbefüllt: Frage, gewählte Funktion, Seite, Schritte wie angezeigt, `source` und `catalogVersion`. Der Text landet in einem editierbaren Formular — die meldende Person entscheidet, was gesendet wird, und kann Namen entfernen. Das ist der Unterschied zur Protokollierung: Fragen werden nie geloggt, aber eine Meldung darf die Frage enthalten, weil sie sichtbar und änderbar ist.
 
 **Fehler**
 

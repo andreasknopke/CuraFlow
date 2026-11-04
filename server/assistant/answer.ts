@@ -38,9 +38,16 @@ export interface AssistantAnswer {
     suggestions: NavigatorCapability[];
     /** Which mechanism produced the match, for support and for tests. */
     source: 'llm' | 'alias' | 'none';
+    /**
+     * The catalog this answer came from. A bug report is only reproducible if it
+     * says which catalog produced it, and the catalog changes on every deploy.
+     */
+    catalogVersion: number;
 }
 
-const CAPABILITIES = (navigatorJson as { capabilities: NavigatorCapability[] }).capabilities;
+const NAVIGATOR = navigatorJson as { catalogVersion?: number; capabilities: NavigatorCapability[] };
+const CAPABILITIES = NAVIGATOR.capabilities;
+const CATALOG_VERSION = NAVIGATOR.catalogVersion ?? 0;
 
 const REQUEST_TIMEOUT_MS = 12_000;
 const MAX_SUGGESTIONS = 3;
@@ -590,7 +597,10 @@ function byId(id: string): NavigatorCapability | undefined {
 export async function askAssistant(question: string): Promise<AssistantAnswer> {
     const trimmed = question.trim();
     if (trimmed.length === 0 || CAPABILITIES.length === 0) {
-        return { matched: false, capability: null, suggestions: [], source: 'none' };
+        return {
+            matched: false, capability: null, suggestions: [], source: 'none',
+            catalogVersion: CATALOG_VERSION,
+        };
     }
 
     const ranked = rankByAlias(trimmed);
@@ -600,7 +610,7 @@ export async function askAssistant(question: string): Promise<AssistantAnswer> {
     if (outcome.kind === 'ok') {
         const capability = byId(outcome.id);
         if (capability) {
-            return { matched: true, capability, suggestions, source: 'llm' };
+            return { matched: true, capability, suggestions, source: 'llm', catalogVersion: CATALOG_VERSION };
         }
     }
 
@@ -608,8 +618,8 @@ export async function askAssistant(question: string): Promise<AssistantAnswer> {
     // fits. `source` stays 'alias' so the caller can tell the two paths apart.
     const matched = bestAliasMatch(trimmed);
     if (matched) {
-        return { matched: true, capability: matched, suggestions, source: 'alias' };
+        return { matched: true, capability: matched, suggestions, source: 'alias', catalogVersion: CATALOG_VERSION };
     }
 
-    return { matched: false, capability: null, suggestions, source: 'none' };
+    return { matched: false, capability: null, suggestions, source: 'none', catalogVersion: CATALOG_VERSION };
 }

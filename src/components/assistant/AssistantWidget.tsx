@@ -15,6 +15,7 @@ import { api } from '@/api/client';
 import { createPageUrl } from '@/utils';
 import { usePageLabel } from '@/hooks/usePageLabel';
 import { splitStep, type UiRef } from '@/components/assistant/uiRefs';
+import { buildAnswerReport, type ReportPrefill } from '@/components/assistant/buildReport';
 import type { AssistantAnswer, AssistantCapability } from '@/types';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -24,6 +25,11 @@ import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle } from '
 interface AssistantWidgetProps {
     /** Hide the launcher, e.g. inside the embedded schedule view. */
     hidden?: boolean;
+    /**
+     * Opens the existing bug-report dialog with the answer already filled in.
+     * Optional so the widget still works where no ticket dialog exists.
+     */
+    onReportAnswer?: (prefill: ReportPrefill) => void;
 }
 
 /**
@@ -99,10 +105,13 @@ function CapabilityAnswer({
     capability,
     pageLabel,
     onNavigate,
+    onReport,
 }: {
     capability: AssistantCapability;
     pageLabel: string | null;
     onNavigate: () => void;
+    /** Absent when the widget is embedded without a ticket dialog. */
+    onReport?: () => void;
 }) {
     return (
         <div className="space-y-3 rounded-lg border border-slate-200 bg-white p-4">
@@ -139,11 +148,25 @@ function CapabilityAnswer({
                     Diese Funktion hat noch keine Seite im Menü.
                 </p>
             )}
+
+            {/* The whole point of the button is that a wrong answer is cheap to
+                report: one click, with the question and the answer already in
+                the form. */}
+            {onReport && (
+                <button
+                    type="button"
+                    onClick={onReport}
+                    data-testid="assistant-report-answer"
+                    className="block text-xs text-slate-500 underline-offset-2 hover:text-slate-700 hover:underline"
+                >
+                    Antwort ist falsch oder unvollständig?
+                </button>
+            )}
         </div>
     );
 }
 
-export default function AssistantWidget({ hidden = false }: AssistantWidgetProps) {
+export default function AssistantWidget({ hidden = false, onReportAnswer }: AssistantWidgetProps) {
     const navigate = useNavigate();
     const pageLabel = usePageLabel();
     const [open, setOpen] = useState(false);
@@ -156,6 +179,12 @@ export default function AssistantWidget({ hidden = false }: AssistantWidgetProps
 
     const goTo = (pageKey: string) => {
         navigate(createPageUrl(pageKey));
+        setOpen(false);
+    };
+
+    const report = () => {
+        if (!answer || !onReportAnswer) return;
+        onReportAnswer(buildAnswerReport(question, answer, answer.catalogVersion));
         setOpen(false);
     };
 
@@ -232,6 +261,7 @@ export default function AssistantWidget({ hidden = false }: AssistantWidgetProps
                             capability={answer.capability}
                             pageLabel={pageLabel(answer.capability.ui)}
                             onNavigate={() => { goTo(answer.capability?.ui ?? ''); }}
+                            onReport={onReportAnswer ? report : undefined}
                         />
                     )}
 
@@ -262,6 +292,19 @@ export default function AssistantWidget({ hidden = false }: AssistantWidgetProps
                                     </button>
                                 ))}
                                 </div>
+                            )}
+
+                            {/* "Nothing found" is also a wrong answer when the
+                                function exists, so it needs the same escape. */}
+                            {onReportAnswer && (
+                                <button
+                                    type="button"
+                                    onClick={report}
+                                    data-testid="assistant-report-answer"
+                                    className="block text-xs text-slate-500 underline-offset-2 hover:text-slate-700 hover:underline"
+                                >
+                                    Die Funktion gibt es aber — melden
+                                </button>
                             )}
                         </div>
                     )}

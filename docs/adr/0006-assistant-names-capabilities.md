@@ -116,6 +116,24 @@ The claim stays narrower than "the instructions work". It proves the control is 
 
 Steps that could not be verified were removed rather than invented: `shift.delete` has no guide entry, because the board offers „Tag leeren" and „Zeile leeren" (both multi-entry) and no single-entry affordance was found. The gate reports it as a gap, which is the honest state.
 
+### A wrong answer is reportable in one click
+
+Every gate in this document checks the catalog. None of them can tell that an answer was wrong *for this user, on this screen* — the aliases may not match how a department talks, the steps may assume a setting that tenant disabled, or the model may have picked a real capability that does not fit. The only reliable detector is the person who just got the answer.
+
+So each answer carries a report link that opens the existing bug-report dialog pre-filled with:
+
+- the question, verbatim
+- the capability id, label, page and status
+- the steps **as they were displayed**, with markers resolved, so a catalog edit between the answer and the report cannot make the report describe something else
+- the mechanism (`llm` or `alias`) and the catalog version
+
+Two constraints shaped this:
+
+- **It reuses the existing dialog.** A second reporting path would need its own routing, its own system info and its own error handling, and the two would drift. `TicketDialog` gained a generic `initialContext` beside its existing `initialError`, and the layout owns the state.
+- **Nothing is sent automatically.** The text lands in an editable textarea. The rule that questions are never logged still holds — a log is written without the user's knowledge, whereas this message is visible, editable and sent on purpose. That distinction is why quoting the question here is acceptable and logging it in the server is not.
+
+The link appears in both answer states. "Nothing found" is also a wrong answer when the function exists, so it gets the same escape with wording that says so, and the report then asks which function was meant.
+
 ## Consequences
 
 - **The assistant cannot execute anything.** There is no route from a question to a write. The only actions it offers are navigation links.

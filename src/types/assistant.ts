@@ -24,4 +24,6 @@ export interface AssistantAnswer {
     capability: AssistantCapability | null;
     suggestions: AssistantCapability[];
     source: 'llm' | 'alias' | 'none';
+    /** Catalog the answer came from; quoted in a bug report so it is reproducible. */
+    catalogVersion: number;
 }

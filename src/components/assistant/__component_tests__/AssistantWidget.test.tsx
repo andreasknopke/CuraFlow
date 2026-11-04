@@ -42,6 +42,7 @@ const MATCHED: AssistantAnswer = {
     },
     suggestions: [],
     source: 'llm',
+    catalogVersion: 1,
 };
 
 const NOT_MATCHED: AssistantAnswer = {
@@ -60,6 +61,7 @@ const NOT_MATCHED: AssistantAnswer = {
         },
     ],
     source: 'none',
+    catalogVersion: 1,
 };
 
 /** A capability whose steps cite controls, to prove the chips render. */
@@ -81,11 +83,17 @@ const WITH_CONTROLS: AssistantAnswer = {
     },
     suggestions: [],
     source: 'llm',
+    catalogVersion: 1,
 };
 
-async function openPanel() {
-    renderWithProviders(<AssistantWidget />);
+async function openPanel(onReportAnswer?: (prefill: { title: string; description: string }) => void) {
+    renderWithProviders(<AssistantWidget onReportAnswer={onReportAnswer} />);
     await userEvent.click(screen.getByTestId('assistant-launcher'));
+}
+
+/** Typed so the assertions read the real payload instead of casting it. */
+function reportSpy() {
+    return vi.fn<(prefill: { title: string; description: string }) => void>();
 }
 
 async function ask(question: string) {
@@ -202,5 +210,43 @@ describe('AssistantWidget', () => {
         expect(steps.join(' ')).not.toContain('Settings');
         // A mapped icon draws a glyph; an unmapped one renders a visible "?".
         expect(steps.join(' ')).not.toContain('?');
+    });
+
+    it('reports a wrong answer with the question and the answer already filled in', async () => {
+        const onReport = reportSpy();
+        mocks.askAssistant.mockResolvedValue(MATCHED);
+        await openPanel(onReport);
+        await ask('Wie trage ich einen Dienst ein?');
+
+        await userEvent.click(await screen.findByTestId('assistant-report-answer'));
+
+        expect(onReport).toHaveBeenCalledTimes(1);
+        const [prefill] = onReport.mock.calls[0];
+        expect(prefill.title).toContain('Wie trage ich einen Dienst ein?');
+        expect(prefill.description).toContain('shift.assign');
+        // The panel closes so the report dialog is not behind it.
+        expect(screen.queryByLabelText('Frage')).not.toBeInTheDocument();
+    });
+
+    it('offers the same report path when nothing was found', async () => {
+        const onReport = reportSpy();
+        mocks.askAssistant.mockResolvedValue(NOT_MATCHED);
+        await openPanel(onReport);
+        await ask('Wie beantrage ich Urlaub?');
+
+        await userEvent.click(await screen.findByTestId('assistant-report-answer'));
+
+        const [prefill] = onReport.mock.calls[0];
+        expect(prefill.description).toContain('keine Funktion gefunden');
+    });
+
+    it('does not offer a report button without a report destination', async () => {
+        // The widget is embedded elsewhere too; a dead button is worse than none.
+        mocks.askAssistant.mockResolvedValue(MATCHED);
+        await openPanel();
+        await ask('Wie trage ich einen Dienst ein?');
+
+        expect(await screen.findByText('Dienst eintragen')).toBeInTheDocument();
+        expect(screen.queryByTestId('assistant-report-answer')).not.toBeInTheDocument();
     });
 });

@@ -68,6 +68,9 @@ function LayoutContent({ children }: { children: React.ReactNode }) {
     undefined,
   );
   const [ticketDialogError, setTicketDialogError] = useState<Error | null | undefined>(null);
+  // Pre-filled report text from another surface (the assistant). Cleared on
+  // close so the next manual report does not inherit an old answer.
+  const [ticketDialogContext, setTicketDialogContext] = useState<{ title?: string; description?: string } | null>(null);
   // Page labels come from one place so the sidebar and the assistant cannot
   // disagree about what a page is called. The hook reads the same section
   // config this file used to read directly.
@@ -507,7 +510,14 @@ function LayoutContent({ children }: { children: React.ReactNode }) {
       )}
 
       {/* Navigation assistant — reachable from every page (ADR-0006). */}
-      <AssistantWidget />
+      <AssistantWidget
+        onReportAnswer={(prefill) => {
+          setTicketDialogError(null);
+          setTicketDialogType('bug');
+          setTicketDialogContext(prefill);
+          setIsTicketDialogOpen(true);
+        }}
+      />
       <AbsenceAssignmentConflictDialog
         open={showConflictDialog}
         current={absenceConflicts.current}
@@ -523,9 +533,13 @@ function LayoutContent({ children }: { children: React.ReactNode }) {
       <ThemeSelector open={isThemeOpen} onOpenChange={setIsThemeOpen} />
       <TicketDialog
         open={isTicketDialogOpen}
-        onOpenChange={setIsTicketDialogOpen}
+        onOpenChange={(open) => {
+          setIsTicketDialogOpen(open);
+          if (!open) setTicketDialogContext(null);
+        }}
         initialType={ticketDialogType as 'bug' | 'feature'}
         initialError={ticketDialogError}
+        initialContext={ticketDialogContext}
       />
     </div>
   );
