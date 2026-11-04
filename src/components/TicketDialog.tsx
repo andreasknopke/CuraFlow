@@ -241,13 +241,7 @@ export default function TicketDialog({ open, onOpenChange, initialType = 'bug', 
                     this out of the list would make the disclosure incomplete,
                     and client-side logs can carry names and identifiers.
                   */}
-                  <li>
-                    Die letzten 50 Einträge der Browser-Konsole
-                    <span className="block text-slate-400">
-                      Technische Meldungen der App. Bitte vor dem Senden prüfen, ob
-                      darin Namen oder personenbezogene Angaben stehen.
-                    </span>
-                  </li>
+                  <li>Die letzten 50 Einträge der Browser-Konsole</li>
                 </ul>
               </div>
 
