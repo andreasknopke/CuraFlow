@@ -598,10 +598,16 @@ class APIClient {
     });
   }
 
-  async reportDataIssue(description: string, correction?: string): Promise<unknown> {
+  /**
+   * Meldet fehlerhafte personenbezogene Daten (Art. 16 DSGVO).
+   *
+   * `tenantId` ist der Mandant, in dem der Nutzer gerade arbeitet — der Server
+   * adressiert die Meldung damit nur an die dort zuständigen Administratoren.
+   */
+  async reportDataIssue(description: string, correction?: string, tenantId?: string | null): Promise<unknown> {
     return this.request('/api/auth/report-data-issue', {
       method: 'POST',
-      body: JSON.stringify({ description, correction }),
+      body: JSON.stringify({ description, correction, tenantId: tenantId ?? undefined }),
     });
   }
 

@@ -28,6 +28,7 @@ import {
   setCachedAutoLogoutChoice,
 } from '@/utils/autoLogout';
 import { validatePasswordPolicy } from '@/utils/passwordPolicy';
+import { getActiveTokenId } from '@/components/dbTokenStorage';
 import TwoFactorSetupDialog from '@/components/auth/TwoFactorSetupDialog';
 import TrustedDevicesDialog from '@/components/auth/TrustedDevicesDialog';
 import PushNotificationSettingsDialog from '@/components/push/PushNotificationSettingsDialog';
@@ -308,7 +309,13 @@ export default function AccountMenu() {
 
     setIsSendingDataIssue(true);
     try {
-      await api.reportDataIssue(dataIssueForm.description.trim(), dataIssueForm.correction.trim() || undefined);
+      // The report must reach the admins of the tenant the user is working in,
+      // so the active tenant goes with it.
+      await api.reportDataIssue(
+        dataIssueForm.description.trim(),
+        dataIssueForm.correction.trim() || undefined,
+        getActiveTokenId(),
+      );
 
       toast({
         title: "Erfolg",
