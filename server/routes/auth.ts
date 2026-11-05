@@ -1311,13 +1311,19 @@ router.patch('/me', authMiddleware, async (req: Request, res: Response, next: Ne
 });
 // ============ REPORT DATA ISSUE (Art. 16 DSGVO) ============
 // Einfache Einweg-Meldung an die Administratoren: Nutzer melden fehlerhafte
-// personenbezogene Daten. Die Meldung wird per E-Mail an aktive Admins und
-// Super-Admins gesendet und zusätzlich als SystemLog-Eintrag vermerkt (ohne
-// den Freitext-Inhalt, um keine personenbezogenen Daten in das Log zu ziehen).
+// personenbezogene Daten. Die Meldung wird per E-Mail an die für den AKTUELLEN
+// Mandanten zuständigen Admins und an die konfigurierten Super-Admins gesendet
+// und zusätzlich als SystemLog-Eintrag vermerkt (ohne den Freitext-Inhalt, um
+// keine personenbezogenen Daten in das Log zu ziehen).
+//
+// Wichtig: Der Empfängerkreis hängt am Mandanten, in dem der Melder gerade
+// arbeitet — nicht an seiner gesamten Allowlist. Ein Nutzer mit Zugriff auf
+// mehrere Abteilungen würde sonst die Admins fremder Abteilungen anschreiben,
+// und ein Konto mit Vollzugriff (leere Allowlist) sogar alle Admins.
 router.post('/report-data-issue', authMiddleware, async (req: Request, res: Response, next: NextFunction): Promise<void> => {
   try {
     const authReq = req as AuthRequest;
-    const { description, correction } = (req.body ?? {}) as Record<string, unknown>;
+    const { description, correction, tenantId } = (req.body ?? {}) as Record<string, unknown>;
 
     const desc = typeof description === 'string' ? description.trim() : '';
     const corr = typeof correction === 'string' ? correction.trim() : '';
@@ -1332,7 +1338,7 @@ router.post('/report-data-issue', authMiddleware, async (req: Request, res: Resp
     }
 
     const [reporterRows] = await db.execute(
-      'SELECT id, email, full_name, allowed_tenants FROM app_users WHERE id = ?',
+      'SELECT id, email, full_name FROM app_users WHERE id = ?',
       [authReq.user?.sub],
     ) as [Record<string, unknown>[], unknown];
     const reporter = reporterRows[0];
@@ -1340,13 +1346,48 @@ router.post('/report-data-issue', authMiddleware, async (req: Request, res: Resp
     const reporterName = (typeof reporter?.full_name === 'string' && reporter.full_name.trim())
       ? reporter.full_name
       : reporterEmail;
-    const reporterAllowedTenants = reporter?.allowed_tenants;
 
-    // Empfänger: aktive Admins, die sich DIESELBE Abteilung (Mandant) mit dem
-    // Melder teilen, plus konfigurierte Super-Admins (dedupliziert). So erhält
-    // ein Planer einer Abteilung keine Meldungen fremder Abteilungen — die
-    // Rolle `admin` ist je Abteilung (allowed_tenants) begrenzt. Super-Admins
-    // (leere/null-Allowlist = Vollzugriff) teilen Zugriff mit allen.
+    // Der Client schickt den Mandanten, in dem er gerade arbeitet
+    // (db_tokens.id der aktivierten Verbindung). Er wird nur akzeptiert, wenn
+    // er in der Allowlist des Melders liegt — sonst könnte ein Konto die
+    // Meldung gezielt in eine fremde Abteilung schicken. `listAccessibleTenantTokens`
+    // liefert genau diese Sicht (fail-closed bei kaputter Allowlist).
+    const { fullAccess: reporterFullAccess, tokens: accessibleTenants } = await listAccessibleTenantTokens(
+      db,
+      typeof authReq.user?.sub === 'string' ? authReq.user.sub : null,
+    );
+
+    const requestedTenantId = typeof tenantId === 'string' ? tenantId.trim() : '';
+    let targetTenant = requestedTenantId
+      ? accessibleTenants.find((tenant) => String(tenant.id) === requestedTenantId)
+      : undefined;
+
+    if (requestedTenantId && !targetTenant) {
+      // Unbekannter Mandant und fremder Mandant bekommen dieselbe Antwort, damit
+      // sich die Existenz fremder Mandanten nicht ausprobieren lässt.
+      res.status(403).json({ error: 'Der gewählte Mandant gehört nicht zu Ihrem Zugang.' });
+      return;
+    }
+    if (!targetTenant && !reporterFullAccess && accessibleTenants.length === 1) {
+      // Kein Mandant vom Client (z. B. älterer Build), aber die Allowlist lässt
+      // nur einen zu — dann ist er eindeutig.
+      targetTenant = accessibleTenants[0];
+    }
+
+    if (!targetTenant) {
+      res.status(409).json({
+        error: 'Bitte wählen Sie zuerst einen Mandanten aus, damit die Meldung die zuständigen Administratoren erreicht.',
+      });
+      return;
+    }
+
+    const targetTenantId = String(targetTenant.id);
+    const targetTenantName = typeof targetTenant.name === 'string' ? targetTenant.name : null;
+
+    // Empfänger: aktive Admins mit Zugriff auf GENAU DIESEN Mandanten, plus die
+    // konfigurierten Super-Admins (dedupliziert). Vollzugriff-Admins
+    // (leere/null-Allowlist) haben Zugriff auf jeden Mandanten und bleiben
+    // deshalb im Empfängerkreis — ein Admin einer anderen Abteilung nicht.
     const [adminRows] = await db.execute(
       "SELECT email, allowed_tenants FROM app_users WHERE is_active = 1 AND role = 'admin'",
     ) as [Record<string, unknown>[], unknown];
@@ -1360,7 +1401,8 @@ router.post('/report-data-issue', authMiddleware, async (req: Request, res: Resp
     for (const row of adminRows) {
       const email = String(row.email ?? '').trim().toLowerCase();
       if (!email) continue;
-      if (usersShareTenantAccess(reporterAllowedTenants, row.allowed_tenants)) {
+      const adminAccess = parseAllowedTenants(row.allowed_tenants);
+      if (adminAccess.fullAccess || adminAccess.tenantIds.includes(targetTenantId)) {
         recipients.add(email);
       }
     }
@@ -1378,6 +1420,7 @@ router.post('/report-data-issue', authMiddleware, async (req: Request, res: Resp
         'Meldung fehlerhafter personenbezogener Daten (Art. 16 DSGVO)',
         '',
         `Gemeldet von: ${reporterName}${reporterEmail ? ` <${reporterEmail}>` : ''}`,
+        `Mandant: ${targetTenantName || targetTenantId}`,
         '',
         'Beschreibung des Fehlers:',
         desc,
@@ -1388,7 +1431,7 @@ router.post('/report-data-issue', authMiddleware, async (req: Request, res: Resp
     await writeAuditLog(db, {
       level: 'audit',
       source: 'Datenkorrektur',
-      message: `Meldung fehlerhafter Daten an Administratoren gesendet (${desc.length} Zeichen)`,
+      message: `Meldung fehlerhafter Daten an Administratoren gesendet (${desc.length} Zeichen, Mandant ${targetTenantId})`,
       actorId: typeof authReq.user?.sub === 'string' ? authReq.user.sub : undefined,
     });
 
