@@ -29,6 +29,7 @@ import {
 } from '@/utils/autoLogout';
 import { validatePasswordPolicy } from '@/utils/passwordPolicy';
 import { getActiveTokenId } from '@/components/dbTokenStorage';
+import { resolveDoctorTargetWeeklyHours } from '@/components/schedule/doctorWorkTime';
 import TwoFactorSetupDialog from '@/components/auth/TwoFactorSetupDialog';
 import TrustedDevicesDialog from '@/components/auth/TrustedDevicesDialog';
 import PushNotificationSettingsDialog from '@/components/push/PushNotificationSettingsDialog';
@@ -59,6 +60,7 @@ interface PersonalData {
     role?: string | null;
     fte?: number | null;
     target_weekly_hours?: number | null;
+    central_employee_id?: string | null;
     part_time_model?: string | null;
   } | null;
   employee: Record<string, unknown> | null;
@@ -86,6 +88,67 @@ function formatFte(value: unknown): string {
   const num = Number(value);
   if (!Number.isFinite(num)) return '—';
   return num.toLocaleString('de-DE', { minimumFractionDigits: 1, maximumFractionDigits: 2 });
+}
+
+/**
+ * Positive Zahl oder `null` — dieselbe Schwelle, die `parsePositiveNumber` in
+ * der Dienstplanung ansetzt, damit "0" oder ein leerer Wert nicht als
+ * Vertragsstunden durchgeht.
+ */
+function toPositiveNumber(value: unknown): number | null {
+  if (value === null || value === undefined || value === '') return null;
+  const parsed = Number(value);
+  return Number.isFinite(parsed) && parsed > 0 ? parsed : null;
+}
+
+/**
+ * Wochenstunden bei einem Stellenanteil, z. B. (0,5, 40) → "20".
+ *
+ * `Doctor.target_weekly_hours` ist nur bei zentral verknüpften Mitarbeitern der
+ * Vollzeit-Vertragswert; ohne Verknüpfung ist er bereits die absolute
+ * Verpflichtung und darf nicht noch einmal gekürzt werden. Deshalb rechnet die
+ * Anzeige mit derselben Regel wie die Dienstplanung
+ * (`resolveDoctorTargetWeeklyHours`) statt selbst zu multiplizieren.
+ *
+ * Liefert `null`, wenn keine belastbare Quelle existiert — die Planung würde
+ * sonst auf einen Default (38,5 h) zurückfallen, der hier wie ein Vertragswert
+ * aussähe.
+ */
+function resolveWeeklyHours(
+  doctor: NonNullable<PersonalData['doctor']>,
+  employee: PersonalData['employee'],
+  fteOverride: number | null,
+): number | null {
+  const hoursSource = employee ? {
+    target_hours_per_week: toPositiveNumber(employee.target_hours_per_week),
+    model_hours_per_week: toPositiveNumber(employee.model_hours_per_week),
+  } : null;
+
+  const isCentralLinked = Boolean(doctor.central_employee_id);
+  const hasSource = isCentralLinked
+    ? (toPositiveNumber(hoursSource?.target_hours_per_week) !== null
+      || toPositiveNumber(hoursSource?.model_hours_per_week) !== null
+      || toPositiveNumber(doctor.target_weekly_hours) !== null)
+    : toPositiveNumber(doctor.target_weekly_hours) !== null;
+
+  if (!hasSource) return null;
+
+  const hours = resolveDoctorTargetWeeklyHours(
+    {
+      fte: fteOverride ?? toPositiveNumber(doctor.fte) ?? undefined,
+      central_employee_id: doctor.central_employee_id ?? null,
+      target_weekly_hours: toPositiveNumber(doctor.target_weekly_hours),
+    },
+    null,
+    hoursSource,
+  );
+  return Math.round(hours * 10) / 10;
+}
+
+/** Stundenangabe in deutscher Schreibweise, z. B. 20 → "20", 38.5 → "38,5". */
+function formatWeeklyHours(value: number | null): string {
+  if (value === null) return '—';
+  return value.toLocaleString('de-DE', { maximumFractionDigits: 1 });
 }
 
 /** Human-readable German label for a user role. */
@@ -492,7 +555,18 @@ export default function AccountMenu() {
                     <Row label="Kürzel" value={personalData.doctor.initials || '—'} />
                     <Row label="Funktion" value={personalData.doctor.role || '—'} />
                     <Row label="Stellenanteil (1.0 = Vollzeit)" value={formatFte(personalData.doctor.fte)} />
-                    <Row label="Wochen-h (Soll)" value={personalData.doctor.target_weekly_hours != null ? String(personalData.doctor.target_weekly_hours) : '—'} />
+                    {/* Die Zeile nennt bewusst die Bezugsgröße: ohne den zweiten
+                        Wert wirkt "40 h" wie die eigene Verpflichtung. */}
+                    <Row
+                      label="Wochen-h (bei Vollzeit)"
+                      value={formatWeeklyHours(resolveWeeklyHours(personalData.doctor, personalData.employee, 1))}
+                    />
+                    <Row
+                      label={formatFte(personalData.doctor.fte) === '—'
+                        ? 'Wochen-h (bei Stellenanteil)'
+                        : `Wochen-h (bei ${formatFte(personalData.doctor.fte)})`}
+                      value={formatWeeklyHours(resolveWeeklyHours(personalData.doctor, personalData.employee, null))}
+                    />
                     <Row
                       label="Arbeitszeitmodell"
                       value={personalData.doctor.part_time_model

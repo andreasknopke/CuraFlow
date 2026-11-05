@@ -12,6 +12,14 @@ interface WorkTimeModel {
     hours_per_day?: number;
 }
 
+/**
+ * The two central-employee fields the weekly-hours rule reads. Narrow on purpose
+ * so callers that only have a partial employee record (e.g. the read-only
+ * personal-data view) can reuse {@link resolveDoctorTargetWeeklyHours} instead of
+ * re-implementing the FTE rule and drifting from the planner.
+ */
+export type WeeklyHoursSource = Pick<CentralEmployee, 'target_hours_per_week' | 'model_hours_per_week'>;
+
 const DEFAULT_FULLTIME_HOURS = 38.5;
 const DEFAULT_FULLTIME_DAILY_HOURS = 7.7;
 
@@ -42,7 +50,7 @@ export function isFullDaysOffModel(doctor: Doctor | null | undefined): boolean {
 export function resolveDoctorTargetWeeklyHours(
     doctor: Doctor | null | undefined,
     workTimeModel: WorkTimeModel | null = null,
-    centralEmployee: CentralEmployee | null = null,
+    centralEmployee: WeeklyHoursSource | null = null,
 ): number {
   const isCentralLinked = Boolean(doctor?.central_employee_id);
   const localWeeklyHours = parsePositiveNumber(doctor?.target_weekly_hours);
