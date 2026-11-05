@@ -215,7 +215,7 @@ export const getNoServiceWishStatus = (
 export interface WishSubmissionTarget {
   date: string; // 'yyyy-MM-dd'
   position: string | null; // null for no_service
-  type: 'service' | 'no_service';
+  type: 'service' | 'avoid_service' | 'no_service';
 }
 
 export interface ExistingWishLike {

@@ -228,8 +228,15 @@ export default function WishListPage() {
           .forEach((workplace, index) => {
               map[workplace.name] = resolveWishServiceColor(workplace.name, colorSettings, index);
           });
+      crossTenantServiceWorkplaces.forEach((workplace, index) => {
+          map[`ct:${workplace.id}`] = resolveWishServiceColor(
+              workplace.name,
+              colorSettings,
+              workplaces.filter((item) => item.category === 'Dienste').length + index,
+          );
+      });
       return map;
-  }, [workplaces, colorSettings]);
+  }, [workplaces, crossTenantServiceWorkplaces, colorSettings]);
 
   // NOTE: serviceTypes (qualification-filtered) is computed further down,
   // after selectedDoctorCentralEmployeeId is known, because cross-tenant
@@ -698,7 +705,7 @@ export default function WishListPage() {
   // Identify days where ANY doctor has a 'service' wish
   const occupiedWishDates = new Set(
       allWishes
-        .filter(w => w.type === 'service')
+        .filter(w => w.type === 'service' || w.type === 'avoid_service')
         .map(w => w.date)
   );
 
@@ -834,7 +841,7 @@ export default function WishListPage() {
         const precheckedPositions = new Set(activeTabs);
         if (targetDateKeys.length === 1) {
             for (const w of dateWishes) {
-                if (w.type === 'service' && w.position) {
+                if (['service', 'avoid_service'].includes(w.type) && w.position) {
                     precheckedPositions.add(w.position);
                 }
             }
@@ -884,7 +891,7 @@ export default function WishListPage() {
   // Gespeichert im Master-DB über /api/groups/central-wishes. Kein lokaler
   // Shift wird automatisch erzeugt — Verbund-Dienste werden über den Pool
   // verwaltet.
-  const saveCentralServiceWishes = async (dates, positions, formData) => {
+    const saveCentralServiceWishes = async (dates, positions, formData, wishType = 'service') => {
       const employeeId = dialogDoctor?.central_employee_id;
       if (!employeeId) {
           alert('Dieser Arzt ist noch keiner zentralen Mitarbeiterkennung zugeordnet. Bitte wende dich an die Verwaltung.');
@@ -910,7 +917,7 @@ export default function WishListPage() {
                   employee_id: employeeId,
                   shared_workplace_id: sharedWorkplaceId,
                   position: posKey,
-                  type: 'service',
+                  type: wishType,
                   priority: formData.priority || 'medium',
                   reason: formData.reason || '',
                   status: formData.status || 'pending',
@@ -926,7 +933,7 @@ export default function WishListPage() {
       // Nicht mehr gewünschte zentrale service-Wünsche der Tage entfernen
       // (Satz-Ersetzung pro Tag über alle gewählten Positionen).
       for (const w of allCentralWishes) {
-          if (String(w.employee_id) !== String(employeeId) || w.type !== 'service' || !dates.includes(w.date)) continue;
+          if (String(w.employee_id) !== String(employeeId) || !['service', 'avoid_service'].includes(w.type) || !dates.includes(w.date)) continue;
           const key = `${w.date}|ct:${w.shared_workplace_id}`;
           if (!wantedKeys.has(key)) {
               await api.deleteGroupCentralWish(w.centralId || w.id);
@@ -967,7 +974,7 @@ export default function WishListPage() {
 
       // Bestehende zentrale service-Wünsche der Tage entfernen (Satz-Ersetzung).
       for (const w of allCentralWishes) {
-          if (String(w.employee_id) !== String(employeeId) || w.type !== 'service' || !dates.includes(w.date)) continue;
+          if (String(w.employee_id) !== String(employeeId) || !['service', 'avoid_service'].includes(w.type) || !dates.includes(w.date)) continue;
           await api.deleteGroupCentralWish(w.centralId || w.id);
       }
   };
@@ -1020,7 +1027,7 @@ export default function WishListPage() {
               await applyLocalDiff(buildLocalDiff(dates, targets), dataToSave);
           }
       } else {
-          // Dienstwunsch: pro gewählter Position — lokal oder Verbund (ct:).
+          // Dienstbezogener Wunsch: pro gewählter Position — lokal oder Verbund (ct:).
           const localPositions = positions.filter(p => !isCrossTenantTab(p));
           const centralPositions = positions.filter(p => isCrossTenantTab(p));
 
@@ -1028,14 +1035,14 @@ export default function WishListPage() {
               const targets = [];
               for (const date of dates) {
                   for (const position of localPositions) {
-                      targets.push({ date, position, type: 'service' });
+                      targets.push({ date, position, type: dataToSave.type });
                   }
               }
               await applyLocalDiff(buildLocalDiff(dates, targets), dataToSave);
           }
 
           if (centralPositions.length > 0) {
-              await saveCentralServiceWishes(dates, centralPositions, dataToSave);
+              await saveCentralServiceWishes(dates, centralPositions, dataToSave, dataToSave.type);
           }
       }
 
@@ -1077,7 +1084,7 @@ export default function WishListPage() {
               doctor_id: dialogDoctorId,
               date: t.date,
               type: t.type,
-              position: t.type === 'service' ? t.position : null,
+              position: t.type === 'service' || t.type === 'avoid_service' ? t.position : null,
               status,
               priority: dataToSave.priority || 'medium',
               reason: dataToSave.reason || '',
@@ -1105,7 +1112,7 @@ export default function WishListPage() {
               doctor_id: dialogDoctorId,
               date: u.date,
               type: u.type,
-              position: u.type === 'service' ? u.position : null,
+              position: u.type === 'service' || u.type === 'avoid_service' ? u.position : null,
               status: nextStatus,
               priority: dataToSave.priority || 'medium',
               reason: dataToSave.reason || '',

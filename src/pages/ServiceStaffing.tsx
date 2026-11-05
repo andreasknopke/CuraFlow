@@ -1374,6 +1374,7 @@ export default function ServiceStaffingPage() {
                                                                     let itemClassName = '';
                                                                     if (wish) {
                                                                         if (wish.type === 'service') itemClassName = 'text-green-600 font-medium bg-green-50';
+                                                                        else if (wish.type === 'avoid_service') itemClassName = 'text-rose-700 font-medium bg-rose-50';
                                                                         else if (wish.type === 'no_service') itemClassName = 'text-red-600 font-medium bg-red-50';
                                                                     }
 
@@ -1390,7 +1391,7 @@ export default function ServiceStaffingPage() {
                                                                         .join(', ');
 
                                                                     const warningText = [
-                                                                        wish ? (wish.type === 'service' ? 'Dienstwunsch' : 'Kein-Dienst-Wunsch') : '',
+                                                                        wish ? (wish.type === 'service' ? 'Dienstwunsch' : wish.type === 'avoid_service' ? `${wish.position || 'Dienst'} vermeiden` : 'Kein-Dienst-Wunsch') : '',
                                                                         hasPreferredWarning ? `Fehlt: ${missingPreferredNames}` : '',
                                                                         hasDiscouragedWarning ? `Warnung: ${discouragedNames}` : '',
                                                                     ].filter(Boolean).join(' · ');

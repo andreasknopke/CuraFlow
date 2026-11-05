@@ -66,6 +66,8 @@ function centralWishSummary(row: Record<string, unknown> | null | undefined): st
   if (row.date) parts.push(String(row.date));
   if (row.type === 'service') {
     parts.push(row.position ? `Dienst: ${String(row.position)}` : 'Dienstwunsch');
+  } else if (row.type === 'avoid_service') {
+    parts.push(`Dienst vermeiden: ${String(row.position || 'Dienst')}`);
   } else if (row.type) {
     parts.push('Kein Dienst');
   }
@@ -886,10 +888,10 @@ router.post('/central-wishes', async (req: Request, res: Response) => {
     if (!date || typeof date !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(date)) {
       return res.status(400).json({ error: 'date (YYYY-MM-DD) ist erforderlich' });
     }
-    if (!['service', 'no_service'].includes(body.type)) {
-      return res.status(400).json({ error: "type muss 'service' oder 'no_service' sein" });
+    if (!['service', 'avoid_service', 'no_service'].includes(body.type)) {
+      return res.status(400).json({ error: "type muss 'service', 'avoid_service' oder 'no_service' sein" });
     }
-    if (!shared_workplace_id && body.type === 'service') {
+    if (!shared_workplace_id && body.type !== 'no_service') {
       return res.status(400).json({ error: 'shared_workplace_id ist fuer Dienstwuensche erforderlich' });
     }
 

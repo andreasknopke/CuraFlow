@@ -50,6 +50,8 @@ const WEIGHTS = {
     WISH_PENDING:        -10,      // Pending service wish → moderate bonus
     WISH_NO_SERVICE_APPROVED: Infinity, // Approved "kein Dienst" → impossible
     WISH_NO_SERVICE_PENDING: 12,   // Pending "kein Dienst" → soft penalty (assign if nobody else)
+    WISH_AVOID_SERVICE_APPROVED: Infinity,
+    WISH_AVOID_SERVICE_PENDING: 12,
 
     // Understaffing consequence.
     // Leaving a workplace below its minimum (or completely empty) must dominate
@@ -471,6 +473,16 @@ export class CostFunction {
             w.status === 'pending'
         );
         if (hasPendingNoService) return WEIGHTS.WISH_NO_SERVICE_PENDING;
+
+        const avoidServiceWish = this.wishes.find(w =>
+            w.doctor_id === doctorId &&
+            w.date === dateStr &&
+            w.type === 'avoid_service' &&
+            w.position === positionName &&
+            (w.status === 'approved' || w.status === 'pending')
+        );
+        if (avoidServiceWish?.status === 'approved') return WEIGHTS.WISH_AVOID_SERVICE_APPROVED;
+        if (avoidServiceWish?.status === 'pending') return WEIGHTS.WISH_AVOID_SERVICE_PENDING;
 
         // Service wish for this position → bonus
         const serviceWish = this.wishes.find(w =>

@@ -150,10 +150,11 @@ export default function PoolShiftEditDialog({
                 || String(w.shared_workplace_id) === String(workplace?.id);
             if (!wpMatch) continue;
             if (!isWishOnDate(w, dateStr)) continue;
-            // Prefer service wishes over no_service when both apply.
+            // Prefer global no-service, then service avoidance, then positive wishes.
             const empKey = String(w.employee_id);
             const existing = map.get(empKey);
-            if (!existing || (existing.type === 'no_service' && w.type === 'service')) {
+            const wishPriority = (type: string) => type === 'no_service' ? 3 : type === 'avoid_service' ? 2 : 1;
+            if (!existing || wishPriority(w.type) > wishPriority(existing.type)) {
                 map.set(empKey, w);
             }
         }
@@ -323,14 +324,19 @@ export default function PoolShiftEditDialog({
                                     {visibleStaff.map((s) => {
                                         const wish = wishByEmployeeId.get(String(s.id));
                                         const isServiceWish = wish?.type === 'service' && wish?.status !== 'rejected';
+                                        const isAvoidServiceWish = wish?.type === 'avoid_service' && wish?.status !== 'rejected';
                                         const isNoServiceWish = !isServiceWish && wish?.type === 'no_service' && wish?.status !== 'rejected';
                                         const className = isServiceWish
                                             ? 'text-green-700 font-medium bg-green-50'
+                                            : isAvoidServiceWish
+                                                ? 'text-rose-700 font-medium bg-rose-50'
                                             : isNoServiceWish
                                                 ? 'text-red-700 font-medium bg-red-50'
                                                 : undefined;
                                         const labelExtra = isServiceWish
                                             ? ' · Dienstwunsch'
+                                            : isAvoidServiceWish
+                                                ? ` · ${wish.position || 'Dienst'} vermeiden`
                                             : isNoServiceWish
                                                 ? ' · Kein-Dienst-Wunsch'
                                                 : '';
