@@ -551,6 +551,23 @@ describe('StaffPlanPage', () => {
       .toHaveTextContent('07:00-14:00');
   });
 
+  it('shows the chosen time in a read-only session', async () => {
+    // The chip label is a view preference, not a write permission: a regular
+    // account must get the same information as an admin.
+    isReadOnly = true;
+    profileExtras = { role: 'user' };
+    const user = userEvent.setup();
+    await renderPage();
+    await screen.findByText('Anna Meyer');
+
+    await user.click(screen.getByTestId('staff-plan-view-settings'));
+    await user.click(await screen.findByRole('menuitemradio', { name: 'Genaue Zeit' }));
+
+    const cell = screen.getByTestId(`staff-plan-cell-d1-${today}`);
+    // Read-only chips are plain labels without an entry test id.
+    expect(within(cell).getByText('07:00-14:00')).toBeInTheDocument();
+  });
+
   it('keeps absence codes whatever the time display is', async () => {
     const user = userEvent.setup();
     await renderPage();
@@ -571,6 +588,32 @@ describe('StaffPlanPage', () => {
 
     const cell = await screen.findByTestId(`staff-plan-cell-d1-${today}`);
     expect(within(cell).getByTestId(`staff-plan-entry-d1-${today}-s1`)).toHaveTextContent('Früh');
+  });
+
+  it('takes the time display from the profile, so it follows the user to another device', async () => {
+    // No localStorage value: only the profile carries the choice.
+    profileExtras = { staff_plan_chip_label_mode: 'time' };
+
+    await renderPage();
+
+    const cell = await screen.findByTestId(`staff-plan-cell-d1-${today}`);
+    expect(within(cell).getByTestId(`staff-plan-entry-d1-${today}-s1`))
+      .toHaveTextContent('07:00-14:00');
+  });
+
+  it('saves the time display to the profile when it changes', async () => {
+    const user = userEvent.setup();
+    await renderPage();
+    await screen.findByText('Anna Meyer');
+
+    updateMe.mockClear();
+    await user.click(screen.getByTestId('staff-plan-view-settings'));
+    await user.click(await screen.findByRole('menuitemradio', { name: 'Zeitfenster' }));
+
+    expect(updateMe).toHaveBeenCalledWith({ staff_plan_chip_label_mode: 'timeslot' });
+    // The local mirror keeps the choice available before /me answers.
+    expect(JSON.parse(localStorage.getItem('radioplan_staffPlanChipLabelMode') ?? 'null'))
+      .toBe('timeslot');
   });
 
   it('stops explaining service codes when the chips show times', async () => {

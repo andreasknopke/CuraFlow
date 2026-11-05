@@ -2,7 +2,7 @@
 // Auth & user types — derived from app_users table and API responses.
 // ---------------------------------------------------------------------------
 
-import type { DoctorSortMode, ScheduleNameMode, ScheduleTimeDisplayMode } from './schedule';
+import type { DoctorSortMode, ScheduleNameMode, ScheduleTimeDisplayMode, StaffPlanChipLabelMode } from './schedule';
 import type { PushPreferences } from './api';
 
 export interface AppUser {
@@ -26,6 +26,8 @@ export interface AppUser {
   schedule_name_mode_day?: ScheduleNameMode;
   /** Zeitangabe in Plan-Zellen; NULL = noch nicht gewählt (Legacy-Boolean gilt). */
   schedule_time_display_mode?: ScheduleTimeDisplayMode | null;
+  /** Beschriftung der Chips im Mitarbeiterplan; NULL = noch nicht gewählt. */
+  staff_plan_chip_label_mode?: StaffPlanChipLabelMode | null;
   schedule_show_time_account?: boolean;
   highlight_my_name: boolean;
   grid_font_size?: string | null;
@@ -83,6 +85,8 @@ export interface AuthUser {
   schedule_doctor_sort_mode?: DoctorSortMode;
   /** Zeitangabe in Plan-Zellen; NULL = noch nicht gewählt (Legacy-Boolean gilt). */
   schedule_time_display_mode?: ScheduleTimeDisplayMode | null;
+  /** Beschriftung der Chips im Mitarbeiterplan; NULL = noch nicht gewählt. */
+  staff_plan_chip_label_mode?: StaffPlanChipLabelMode | null;
   schedule_show_time_account?: boolean;
   highlight_my_name: boolean;
   grid_font_size?: string | null;

@@ -79,7 +79,7 @@ describe('resolveStaffPlanChipLabel', () => {
 
 describe('readStaffPlanChipLabelMode', () => {
   it('defaults to the abbreviation when nothing is stored', () => {
-    expect(readStaffPlanChipLabelMode(createStorage().storage)).toBe('abbreviation');
+    expect(readStaffPlanChipLabelMode(undefined, createStorage().storage)).toBe('abbreviation');
     expect(DEFAULT_STAFF_PLAN_CHIP_LABEL_MODE).toBe('abbreviation');
   });
 
@@ -88,20 +88,38 @@ describe('readStaffPlanChipLabelMode', () => {
       [STAFF_PLAN_CHIP_LABEL_STORAGE_KEY]: JSON.stringify('timeslot'),
     });
 
-    expect(readStaffPlanChipLabelMode(storage)).toBe('timeslot');
+    expect(readStaffPlanChipLabelMode(undefined, storage)).toBe('timeslot');
+  });
+
+  it('prefers the profile value over the local mirror', () => {
+    // The profile is what makes the choice follow the user to another device.
+    const { storage } = createStorage({
+      [STAFF_PLAN_CHIP_LABEL_STORAGE_KEY]: JSON.stringify('timeslot'),
+    });
+
+    expect(readStaffPlanChipLabelMode('time', storage)).toBe('time');
+  });
+
+  it('ignores an unknown profile value and uses the stored one', () => {
+    const { storage } = createStorage({
+      [STAFF_PLAN_CHIP_LABEL_STORAGE_KEY]: JSON.stringify('time'),
+    });
+
+    expect(readStaffPlanChipLabelMode('duration', storage)).toBe('time');
+    expect(readStaffPlanChipLabelMode(null, storage)).toBe('time');
   });
 
   it('ignores an unknown or corrupt value', () => {
-    expect(readStaffPlanChipLabelMode(createStorage({
+    expect(readStaffPlanChipLabelMode(undefined, createStorage({
       [STAFF_PLAN_CHIP_LABEL_STORAGE_KEY]: JSON.stringify('duration'),
     }).storage)).toBe('abbreviation');
-    expect(readStaffPlanChipLabelMode(createStorage({
+    expect(readStaffPlanChipLabelMode(undefined, createStorage({
       [STAFF_PLAN_CHIP_LABEL_STORAGE_KEY]: '{not json',
     }).storage)).toBe('abbreviation');
   });
 
   it('works without any storage', () => {
-    expect(readStaffPlanChipLabelMode(null)).toBe('abbreviation');
+    expect(readStaffPlanChipLabelMode(undefined, null)).toBe('abbreviation');
   });
 });
 

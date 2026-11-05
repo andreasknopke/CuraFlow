@@ -84,9 +84,12 @@ Rückfallregel dieselbe Funktion nutzt wie Wochenplan und Dienstbesetzung
 Fehlt die gewünschte Angabe, greift das Kürzel — ein Dienst ohne Zeitfenster
 bleibt so erkennbar, statt als leerer Chip zu erscheinen. **Abwesenheiten**
 zeigen in jedem Modus ihren Code (`U`, `K`, …), weil sie weder Zeitfenster
-noch Zeit haben. Die Einstellung liegt als reine Anzeigepräferenz im
-localStorage (`radioplan_staffPlanChipLabelMode`), wie die Detail-Ansicht der
-Dienstbesetzung.
+noch Zeit haben. Die Einstellung gehört dem Benutzer und liegt am Profil
+(`app_users.staff_plan_chip_label_mode`, wie die Zeitangabe des Wochenplans);
+zusätzlich wird sie lokal gespiegelt (`radioplan_staffPlanChipLabelMode`).
+Sie gilt damit auf jedem Gerät und für alle Rollen — auch im
+schreibgeschützten Modus, weil sie die Ansicht betrifft und nicht das
+Planen.
 
 - **Dienste** zeigen ihr Kürzel (z. B. `RF` für „Röntgen Früh“) im Standard;
   im Tooltip steht immer der vollständige Name und – falls gesetzt – das

@@ -184,15 +184,19 @@ type Layer = {
   route?: { path: string; methods: Record<string, boolean>; stack: { handle: unknown }[] };
 };
 
-function patchUserHandler() {
+function routeHandler(path: string, method: 'patch') {
   const stack = (router as unknown as { stack: Layer[] }).stack;
-  const layer = stack.find((entry) => entry.route?.path === '/users/:userId' && entry.route.methods.patch);
-  if (!layer?.route) throw new Error('PATCH /users/:userId handler not found');
+  const layer = stack.find((entry) => entry.route?.path === path && entry.route.methods[method]);
+  if (!layer?.route) throw new Error(`${method.toUpperCase()} ${path} handler not found`);
   return layer.route.stack[layer.route.stack.length - 1].handle as (
     req: unknown,
     res: unknown,
     next: unknown,
   ) => Promise<void>;
+}
+
+function patchUserHandler() {
+  return routeHandler('/users/:userId', 'patch');
 }
 
 function fakeRes() {
@@ -307,6 +311,41 @@ describe('PATCH /users/:userId', () => {
     expect(res.statusCode).toBe(200);
     const update = dbMock.execute.mock.calls.find(([sql]) => String(sql).includes('UPDATE app_users'));
     expect(update?.[1]).toEqual(['Renamed', 'target-1']);
+  });
+});
+
+async function patchMe(data: Row) {
+  const res = fakeRes();
+  const req = {
+    params: {},
+    body: { data },
+    headers: {},
+    query: {},
+    user: { sub: ACTOR.id, role: 'admin' },
+  };
+  await routeHandler('/me', 'patch')(req, res, vi.fn());
+  return res;
+}
+
+describe('PATCH /me', () => {
+  it('persists the Mitarbeiterplan chip label on the profile', async () => {
+    installDb({ actor: { ...ACTOR, staff_plan_chip_label_mode: 'abbreviation' } });
+
+    const res = await patchMe({ staff_plan_chip_label_mode: 'timeslot' });
+
+    expect(res.statusCode).toBe(200);
+    const update = dbMock.execute.mock.calls.find(([sql]) => String(sql).includes('UPDATE app_users'));
+    expect(String(update?.[0])).toContain('`staff_plan_chip_label_mode` = ?');
+    expect(update?.[1]).toEqual(['timeslot', ACTOR.id]);
+  });
+
+  it('rejects an unknown chip label without writing', async () => {
+    installDb({ actor: ACTOR });
+
+    const res = await patchMe({ staff_plan_chip_label_mode: 'duration' });
+
+    expect(res.statusCode).toBe(400);
+    expect(dbMock.execute.mock.calls.some(([sql]) => String(sql).includes('UPDATE app_users'))).toBe(false);
   });
 });
 
