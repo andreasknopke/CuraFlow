@@ -362,7 +362,7 @@ describe('ScheduleBoard rendering (Pre-PR 3.0B)', () => {
     renderBoard({ user: VIEWER_USER });
 
     const chip = await screen.findByTestId('schedule-shift-shift-fg');
-    expect(chip).toHaveTextContent('07:00-15:00');
+    expect(chip).toHaveTextContent('7-15');
   });
 
   it('shows the Zeitfenster name when that information is chosen', async () => {

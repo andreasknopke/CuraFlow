@@ -4,6 +4,8 @@
  * testable.
  */
 
+import { formatCompactTimeRange } from '@/utils/timeRange';
+
 export interface WishServiceWindow {
   /** Optional timeslot label (e.g. "Früh"). */
   label?: string | null;
@@ -37,14 +39,16 @@ export const normalizeTimeValue = (value?: string | null): string => {
   return `${match[1].padStart(2, '0')}:${match[2]}`;
 };
 
-/** Compact display of a service's standard windows, e.g. "07:00–15:00 · 13:00–21:00". */
+/**
+ * Compact display of a service's standard windows, e.g. "7-14 · 13-21".
+ *
+ * A service can offer several windows (Früh 07:00-14:00, 08:00-15:00,
+ * 09:00-16:00), so the full form made the row grow without bound. The compact
+ * form keeps the information and fits the checkbox list.
+ */
 export const formatServiceWindows = (windows?: WishServiceWindow[] | null): string =>
   (windows || [])
-    .map((window) => {
-      const start = normalizeTimeValue(window.start);
-      const end = normalizeTimeValue(window.end);
-      return start && end ? `${start}–${end}` : '';
-    })
+    .map((window) => formatCompactTimeRange(window.start, window.end))
     .filter(Boolean)
     .join(' · ');
 
