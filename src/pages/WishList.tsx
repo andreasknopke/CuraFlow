@@ -25,6 +25,7 @@ import { filterQualifiedWishServiceTypes } from '@/components/wishlist/wishQuali
 import { buildSubmissionDiff, describeServiceWindows, formatServiceWindows, getNoServiceWishStatus, getServiceWishStatus, parseApprovalRules, resolveDefaultTimeWindow, resolveRequestedTimeWindow } from '@/components/wishlist/wishSubmission';
 import type { WorkplaceTimeslot } from '@/types';
 import { selectTimeslotsForDate } from '@/utils/timeslotDays';
+import { resolveWishServiceColor } from '@/utils/scheduleColors';
 
 const getDateRangeDays = (startDate, endDate) => {
     if (!startDate || !endDate) return [];
@@ -210,6 +211,25 @@ export default function WishListPage() {
       // admin month-overview can manage these wishes from the Wunschbox too.
       return [...local, ...crossTenantServiceTypes];
   }, [workplaces, crossTenantServiceTypes]);
+
+  // Farbe je Dienst: die unter „Farben anpassen" gesetzte Arbeitsplatzfarbe,
+  // sonst die Palette nach Position. Rot bleibt dem „Kein Dienst"-Wunsch
+  // vorbehalten. Dieselben Einträge gelten in allen Planansichten.
+  const { data: colorSettings = [] } = useQuery({
+      queryKey: ['colorSettings'],
+      queryFn: () => db.ColorSetting.list(),
+  });
+
+  const serviceColors = React.useMemo(() => {
+      const map: Record<string, { bg: string; text: string }> = {};
+      workplaces
+          .filter((workplace) => workplace.category === 'Dienste')
+          .sort((a, b) => (a.order || 0) - (b.order || 0))
+          .forEach((workplace, index) => {
+              map[workplace.name] = resolveWishServiceColor(workplace.name, colorSettings, index);
+          });
+      return map;
+  }, [workplaces, colorSettings]);
 
   // NOTE: serviceTypes (qualification-filtered) is computed further down,
   // after selectedDoctorCentralEmployeeId is known, because cross-tenant
@@ -669,29 +689,16 @@ export default function WishListPage() {
   }, [allWishes, isAdmin, queryClient, user?.doctor_id]);
 
   const filteredDoctorWishes = React.useMemo(() => {
-      if (activeTabs.length === 0) return [];
-      return mergedDoctorWishes.filter(w => {
-          if (w.type === 'no_service') {
-              // Lokale no_service-Wünsche immer zeigen; zentrale nur, wenn sie
-              // zu einem aktiven Verbunddienst (ct:) gehören.
-              if (w._isCentral) {
-                  return activeTabs.some(tab => {
-                      if (!isCrossTenantTab(tab)) return false;
-                      const wpId = tab.slice(3);
-                      return !w.shared_workplace_id || w.shared_workplace_id === wpId;
-                  });
-              }
-              return true;
-          }
-          return activeTabs.includes(w.position); // Match any selected position
-      });
-  }, [mergedDoctorWishes, activeTabs]);
+      // Angezeigt wird jeder Wunsch, unabhängig von den Häkchen oben: die Farbe
+      // sagt, um welchen Dienst es geht. Die Häkchen wählen nur noch aus,
+      // welcher Dienst beim Anlegen eines Wunsches voreingestellt ist.
+      return mergedDoctorWishes;
+  }, [mergedDoctorWishes]);
 
-  // Identify days where ANY doctor has a 'service' wish (for any selected tab)
+  // Identify days where ANY doctor has a 'service' wish
   const occupiedWishDates = new Set(
       allWishes
         .filter(w => w.type === 'service')
-        .filter(w => activeTabs.includes(w.position))
         .map(w => w.date)
   );
 
@@ -1191,7 +1198,7 @@ export default function WishListPage() {
           <span className="font-medium text-slate-700 mr-2">Legende:</span>
           <div className="flex items-center gap-2">
               <div className="w-3 h-3 bg-green-100 border border-green-500 rounded shrink-0"></div>
-              <span>Dienstwunsch</span>
+              <span>Dienstwunsch (Farbe = Dienst)</span>
           </div>
           <div className="flex items-center gap-2">
               <div className="w-3 h-3 bg-red-100 border border-red-500 rounded shrink-0"></div>
@@ -1219,13 +1226,16 @@ export default function WishListPage() {
           </div>
       </div>
 
-      {/* Service-Auswahl (Mehrfachauswahl über Checkboxen) */}
+      {/* Dienst-Auswahl. Die Häkchen filtern die Anzeige nicht mehr — jeder
+          Wunsch ist sichtbar und trägt die Farbe seines Dienstes. Sie wählen
+          den Dienst vor, der beim Klick auf einen Tag angeboten wird. */}
       <div className="mb-6 overflow-x-auto pb-2">
           <div className="flex flex-wrap gap-2">
               {(isAdmin && viewMode === 'month' ? allServiceTypes : serviceTypes).map(type => {
                   const isActive = activeTabs.includes(type);
                   const windows = serviceWindowsByName.get(type);
                   const windowLabel = formatServiceWindows(windows);
+                  const serviceColor = serviceColors[type];
                   return (
                       <label
                           key={type}
@@ -1242,6 +1252,14 @@ export default function WishListPage() {
                               onCheckedChange={() => handleToggleActiveTab(type)}
                               className="h-4 w-4"
                           />
+                          {serviceColor && (
+                              <span
+                                  className="h-2.5 w-2.5 shrink-0 rounded-sm"
+                                  style={{ backgroundColor: serviceColor.bg }}
+                                  aria-hidden="true"
+                                  data-testid={`wishlist-service-swatch-${type.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '')}`}
+                              />
+                          )}
                           {isCrossTenantTab(type)
                               ? crossTenantTabLabel(type)
                               : type.replace('Dienst ', '')}
@@ -1284,6 +1302,7 @@ export default function WishListPage() {
                          activeType={activeTabs[0]}
                          workplaces={workplaces}
                          workplaceTimeslots={workplaceTimeslots}
+                         serviceColors={serviceColors}
                      />
                   ) : (
                     <div className="text-center py-12 text-slate-500">
@@ -1309,6 +1328,7 @@ export default function WishListPage() {
                       isPublicHoliday={isPublicHoliday}
                       workplaces={workplaces}
                       workplaceTimeslots={workplaceTimeslots}
+                      serviceColors={serviceColors}
                   />
               </TabsContent>
           </Tabs>
@@ -1328,6 +1348,7 @@ export default function WishListPage() {
                  activeType={activeTabs[0]}
                  workplaces={workplaces}
                  workplaceTimeslots={workplaceTimeslots}
+                 serviceColors={serviceColors}
              />
         ) : (
             <div className="text-center py-12 text-slate-500">

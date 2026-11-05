@@ -24,6 +24,30 @@ export interface ColorPalette {
   positions: Record<string, ColorValue>;
 }
 
+/**
+ * Dienst-Palette für die Wunschkiste, durchlaufen in der Reihenfolge der
+ * Dienste. Rot fehlt bewusst: es ist dem „Kein Dienst"-Wunsch vorbehalten.
+ */
+export const SERVICE_COLOR_PALETTE: readonly ColorValue[] = [
+  { bg: '#2563eb', text: '#ffffff' }, // blue-600
+  { bg: '#0891b2', text: '#ffffff' }, // cyan-600
+  { bg: '#059669', text: '#ffffff' }, // emerald-600
+  { bg: '#65a30d', text: '#ffffff' }, // lime-600
+  { bg: '#a16207', text: '#ffffff' }, // yellow-700
+  { bg: '#ea580c', text: '#ffffff' }, // orange-600
+  { bg: '#7c3aed', text: '#ffffff' }, // violet-600
+  { bg: '#c026d3', text: '#ffffff' }, // fuchsia-600
+  { bg: '#db2777', text: '#ffffff' }, // pink-600
+  { bg: '#0d9488', text: '#ffffff' }, // teal-600
+  { bg: '#4f46e5', text: '#ffffff' }, // indigo-600
+  { bg: '#475569', text: '#ffffff' }, // slate-600
+];
+
+/** Die Dienstfarbe an `index`, zyklisch durch die Palette. */
+export function getDefaultServiceColor(index: number): ColorValue {
+  return SERVICE_COLOR_PALETTE[Math.abs(index) % SERVICE_COLOR_PALETTE.length];
+}
+
 /** Rotation palette, cycled when no rotation colour is configured. */
 export const ROTATION_COLOR_PALETTE: readonly ColorValue[] = [
   { bg: '#3b82f6', text: '#ffffff' }, // blue-500

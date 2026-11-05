@@ -39,6 +39,8 @@ interface WishMonthOverviewProps {
     activeTypes?: string[];
     workplaces?: Workplace[];
     workplaceTimeslots?: WorkplaceTimeslot[];
+    /** Farbe je Dienstname; siehe Kommentar am Zell-Renderer. */
+    serviceColors?: Record<string, { bg: string; text: string }>;
 }
 
 export default function WishMonthOverview({
@@ -55,6 +57,7 @@ export default function WishMonthOverview({
     activeTypes,
     workplaces = [],
     workplaceTimeslots = [],
+    serviceColors = {},
 }: WishMonthOverviewProps) {
     const [hiddenDoctorIds, setHiddenDoctorIds] = useState<string[]>([]);
     const [isConfigOpen, setIsConfigOpen] = useState(false);
@@ -187,15 +190,18 @@ export default function WishMonthOverview({
 
     const metricTooltip = (metric: HoursMetric): string => HOURS_METRIC_TOOLTIPS[metric];
 
-    const getWish = (doctor: Doctor, date: Date) => resolveWishForCell(wishes, doctor.id, date, activeTypes);
+    // Alle Wünsche werden angezeigt, nicht nur die der angehakten Dienste: die
+    // Farbe sagt, um welchen Dienst es geht. Eine Zelle zeigt weiterhin genau
+    // einen Wunsch („Kein Dienst" hat Vorrang), deshalb wird hier ohne
+    // Dienst-Filter aufgelöst.
+    const getWish = (doctor: Doctor, date: Date) => resolveWishForCell(wishes, doctor.id, date, null);
 
     const hasAnyWish = (date: Date) => {
         const dateStr = format(date, 'yyyy-MM-dd');
         return wishes.some((w: WishRequest) => 
             isWishOnDate(w, dateStr) &&
             w.type === 'service' &&
-            !!w.position &&
-            activeTypes?.includes(w.position) === true
+            !!w.position
         );
     };
 
@@ -337,11 +343,26 @@ export default function WishMonthOverview({
             let icon: React.ReactNode = null;
         let borderColor = 'border-transparent';
         let textColor = 'text-slate-700';
+        let cellStyle: React.CSSProperties | undefined;
 
         if (wish.type === 'service') {
-            bgColor = wish.status === 'approved' ? 'bg-green-200' : 'bg-green-100';
-            borderColor = wish.status === 'approved' ? 'border-green-600' : 'border-green-400';
-            textColor = 'text-green-900';
+            // Die Farbe trägt die Information, welcher Dienst gewünscht ist —
+            // sie gilt unabhängig von den Häkchen in der Liste. Rot bleibt dem
+            // „Kein Dienst"-Wunsch vorbehalten.
+            const serviceColor = wish.position ? serviceColors[wish.position] : undefined;
+            if (serviceColor) {
+                bgColor = '';
+                textColor = '';
+                cellStyle = {
+                    backgroundColor: serviceColor.bg,
+                    color: serviceColor.text,
+                    ...(wish.status === 'approved' ? {} : { opacity: 0.85 }),
+                };
+            } else {
+                bgColor = wish.status === 'approved' ? 'bg-green-200' : 'bg-green-100';
+                textColor = 'text-green-900';
+            }
+            borderColor = wish.status === 'approved' ? 'border-slate-700' : 'border-slate-400';
             icon = <div className="font-bold text-[10px] leading-tight">D</div>;
         } else if (wish.type === 'no_service') {
             bgColor = wish.status === 'approved' ? 'bg-red-200' : 'bg-red-100';
@@ -366,6 +387,7 @@ export default function WishMonthOverview({
                     <TooltipTrigger asChild>
                         <div 
                             className={`relative w-full h-full min-h-[40px] flex items-center justify-center border rounded-sm ${bgColor} ${borderColor} ${textColor} transition-all hover:opacity-80 cursor-pointer p-0.5`}
+                            style={cellStyle}
                             onClick={() => onToggle && onToggle(date, doctor.id)}
                         >
                             {icon}
