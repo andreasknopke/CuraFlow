@@ -1464,6 +1464,10 @@ router.get('/my-personal-data', authMiddleware, async (req: Request, res: Respon
 
     let doctor: RowDataPacket | null = null;
     let employee: RowDataPacket | null = null;
+    // Der Stellenplan liegt im Mandanten-DB, nicht im Master. Der echte
+    // Stellenanteil steht dort pro Monat — `Doctor.fte` ist oft nur der
+    // Ausgangswert und nicht der gelebte Anteil.
+    let staffingPlanEntries: RowDataPacket[] = [];
 
     if (doctorId) {
       // The Doctor lives in a tenant DB. `/api/auth/*` requests do NOT carry
@@ -1472,6 +1476,7 @@ router.get('/my-personal-data', authMiddleware, async (req: Request, res: Respon
       // doctor. Resolve it instead by scanning the tenant pools the user is
       // actually allowed to access — `doctor_id` is globally unique (UUID), so
       // the first tenant that contains it is the right one.
+      const staffingYear = new Date().getFullYear();
       const { tokens } = await listAccessibleTenantTokens(db, userId);
       for (const token of tokens) {
         let pool: Pool;
@@ -1488,6 +1493,15 @@ router.get('/my-personal-data', authMiddleware, async (req: Request, res: Respon
           );
           if (doctorRows.length > 0) {
             doctor = doctorRows[0];
+            try {
+              const [planRows] = await pool.execute<RowDataPacket[]>(
+                'SELECT doctor_id, year, month, value, status_start_day, status_end_day FROM StaffingPlanEntry WHERE doctor_id = ? AND year = ? ORDER BY month ASC',
+                [doctorId, staffingYear],
+              );
+              staffingPlanEntries = planRows;
+            } catch {
+              // Kein Stellenplan in diesem Mandanten — dann bleibt es bei `Doctor.fte`.
+            }
             break;
           }
         } catch {
@@ -1524,6 +1538,7 @@ router.get('/my-personal-data', authMiddleware, async (req: Request, res: Respon
     res.json({
       account,
       doctor: doctor ? {
+        id: doctor.id ?? null,
         name: doctor.name ?? null,
         initials: doctor.initials ?? null,
         email: doctor.email ?? null,
@@ -1537,6 +1552,9 @@ router.get('/my-personal-data', authMiddleware, async (req: Request, res: Respon
         part_time_model: doctor.part_time_model ?? null,
       } : null,
       employee,
+      // Rohdaten des laufenden Jahres: der Client löst den Monatswert mit
+      // derselben Regel auf wie der Stellenplan (Codes wie EZ/MS/KO/BV).
+      staffing_plan: staffingPlanEntries,
     });
   } catch (error) {
     next(error);

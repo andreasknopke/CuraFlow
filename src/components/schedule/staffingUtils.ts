@@ -24,7 +24,21 @@ function parseFteValue(value: string | number | null | undefined): number | null
     return Number.isNaN(parsed) ? null : parsed;
 }
 
-function getLastNumericFteBeforeMonth(doctor: Doctor, year: number, month: number, planEntries: StaffingPlanEntry[]): number {
+/**
+ * Das Wenige, was die Stellenplan-Regeln von einem Mitarbeiter lesen.
+ *
+ * Absichtlich schmal und mit optionalem `fte`: wer den Anteil nur aus den
+ * Stellenplan-Einträgen beantworten will (z. B. die Ansicht "Persönliche
+ * Daten"), hat oft nur `id` und `fte` zur Hand und soll keinen vollen `Doctor`
+ * vortäuschen müssen. Die Regeln unten behandeln ein fehlendes `fte` ohnehin
+ * als "nicht gesetzt".
+ */
+export interface StaffingFteDoctor {
+    id: string;
+    fte?: number | null;
+}
+
+function getLastNumericFteBeforeMonth(doctor: StaffingFteDoctor, year: number, month: number, planEntries: StaffingPlanEntry[]): number {
     for (let m = month - 1; m >= 1; m--) {
         const entry = planEntries.find(e => e.doctor_id === doctor.id && e.year === year && e.month === m);
         const entryValue = typeof entry?.value === 'string' ? entry.value.trim() : entry?.value;
@@ -55,7 +69,7 @@ function getLastNumericFteBeforeMonth(doctor: Doctor, year: number, month: numbe
     return parsed !== null && parsed > 0.0001 ? parsed : 0;
 }
 
-function getDefaultFte(doctor: Doctor): number {
+function getDefaultFte(doctor: StaffingFteDoctor): number {
     if (doctor.fte !== undefined && doctor.fte !== null && String(doctor.fte).trim() !== '') {
         const parsed = parseFteValue(doctor.fte);
         if (parsed !== null) return parsed;
@@ -63,11 +77,11 @@ function getDefaultFte(doctor: Doctor): number {
     return 1.0;
 }
 
-function getMonthEntry(doctor: Doctor, year: number, month: number, planEntries: StaffingPlanEntry[]): StaffingPlanEntry | undefined {
+function getMonthEntry(doctor: StaffingFteDoctor, year: number, month: number, planEntries: StaffingPlanEntry[]): StaffingPlanEntry | undefined {
     return planEntries.find(e => e.doctor_id === doctor.id && e.year === year && e.month === month);
 }
 
-function getEntryValue(entry: StaffingPlanEntry | undefined, _doctor: Doctor): string | null {
+function getEntryValue(entry: StaffingPlanEntry | undefined, _doctor: StaffingFteDoctor): string | null {
     const entryValue = typeof entry?.value === 'string' ? entry.value.trim() : entry?.value;
     if (entryValue !== undefined && entryValue !== null && entryValue !== '') {
         return String(entryValue).trim();
@@ -107,7 +121,7 @@ function isDateInStatusRange(date: Date, entry: StaffingPlanEntry | undefined): 
 
 // ── Exported functions ─────────────────────────────────────────────────────
 
-export function getDoctorEffectiveFte(doctor: Doctor, date: Date, planEntries: StaffingPlanEntry[]): number {
+export function getDoctorEffectiveFte(doctor: StaffingFteDoctor, date: Date, planEntries: StaffingPlanEntry[]): number {
     const year = date.getFullYear();
     const month = date.getMonth() + 1;
     const entry = getMonthEntry(doctor, year, month, planEntries);
@@ -149,7 +163,7 @@ export function getDoctorEffectiveFte(doctor: Doctor, date: Date, planEntries: S
     return parsedFte;
 }
 
-export function getMonthlyEffectiveFte(doctor: Doctor, year: number, month: number, planEntries: StaffingPlanEntry[]): number {
+export function getMonthlyEffectiveFte(doctor: StaffingFteDoctor, year: number, month: number, planEntries: StaffingPlanEntry[]): number {
     const entry = getMonthEntry(doctor, year, month, planEntries);
     const value = getEntryValue(entry, doctor);
 
