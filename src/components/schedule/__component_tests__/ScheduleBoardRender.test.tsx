@@ -69,6 +69,19 @@ const ADMIN_USER = {
   must_change_password: false,
 };
 
+/**
+ * A regular (non-admin) account that has chosen the exact time as its
+ * Zeitkonten-Information. It is not linked to an employee, so only one rule
+ * can be in play: the display setting itself.
+ */
+const VIEWER_USER = {
+  id: 'user-viewer',
+  email: 'viewer@test.local',
+  role: 'user',
+  must_change_password: false,
+  schedule_time_display_mode: 'time',
+};
+
 /** Catch-all handlers for unhandled API endpoints. */
 const catchAllGet = createRouteHandler('get', '*/api/*', () =>
   Response.json([])
@@ -176,10 +189,11 @@ function renderBoard(overrides = {}) {
   const entities = (overrides as any).entities ?? createSeedEntities();
   const route = (overrides as any).route ?? `/schedule?view=week&date=${FOCUS_DATE}`;
   const extraGetHandlers: any[] = (overrides as any).extraGetHandlers ?? [];
+  const user = (overrides as any).user ?? ADMIN_USER;
 
   server.use(
     ...createDbHandlers({ entities }),
-    ...createAuthHandlers({ user: ADMIN_USER }),
+    ...createAuthHandlers({ user }),
     createRouteHandler('get', '*/api/auth/my-groups', () =>
       Response.json({ groups: [] })
     ),
@@ -317,6 +331,15 @@ describe('ScheduleBoard rendering (Pre-PR 3.0B)', () => {
     expect(await screen.findByTestId('schedule-shift-shift-ct')).toBeInTheDocument();
     expect(await screen.findByTestId('schedule-shift-shift-mrt')).toBeInTheDocument();
     expect(await screen.findByTestId('schedule-shift-shift-sonne')).toBeInTheDocument();
+  });
+
+  it('shows the chosen time for every employee in a read-only session', async () => {
+    // The Zeitkonten-Information is a view preference, not a write permission:
+    // a regular account must see the same detail as an admin.
+    renderBoard({ user: VIEWER_USER });
+
+    const chip = await screen.findByTestId('schedule-shift-shift-fg');
+    expect(chip).toHaveTextContent('07:00-15:00');
   });
 
   // ---- 2. Qualification warning icon ----

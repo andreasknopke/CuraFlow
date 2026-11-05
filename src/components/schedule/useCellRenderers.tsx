@@ -962,10 +962,10 @@ export function useCellRenderers(ctx: ScheduleBoardContextValue) {
             ? shiftTimeslot.label || formatTimeslotTimeRange(shiftTimeslot.start_time, shiftTimeslot.end_time)
             : null;
         // "Zeitkonten-Information": keine Zeit, genaue Zeit oder Zeitfenster.
+        // Die Einstellung ist eine Ansichtswahl des Betrachters, keine
+        // Planungsberechtigung: sie gilt deshalb für alle Rollen und für alle
+        // Zeilen — auch im schreibgeschützten Modus.
         const detailTimeLabel = resolveScheduleTimeLabel(timeDisplayMode, shiftTimeLabel, shiftTimeslotLabel);
-        // Im Benutzermodus (ReadOnly) nur die Zeiten des eigenen Mitarbeiters anzeigen
-        const isOwnShift = user?.doctor_id && doctor.id === user?.doctor_id;
-        const effectiveTimeLabel = isReadOnly && !isOwnShift ? null : detailTimeLabel;
         const lateRotationTooltip = lateRotationIndicatorByDoctorDay.get(`${doctor.id}__${dateStr}`) || null;
         // Tisoware absence description for the hover tooltip: only relevant on
         // non-working (absence) rows, e.g. "[TISO:530] Krank ohne AU-Bescheinigung".
@@ -1056,10 +1056,10 @@ export function useCellRenderers(ctx: ScheduleBoardContextValue) {
                     fairnessInfo={shift.isPreview && !isMonthView ? getFairnessInfo(shift) : null}
                     wishMarker={getShiftWishMarker(shift)}
                     timeslotLabel={null}
-                    timeLabelOverride={effectiveTimeLabel}
-                    onTimeLabelClick={!shift.isPreview && !isReadOnly && (effectiveTimeLabel || (workplace)?.timeslots_enabled) ? () => { handleShiftTimeslotEdit(shift, doctor, workplace); } : null}
+                    timeLabelOverride={detailTimeLabel}
+                    onTimeLabelClick={!shift.isPreview && !isReadOnly && (detailTimeLabel || (workplace)?.timeslots_enabled) ? () => { handleShiftTimeslotEdit(shift, doctor, workplace); } : null}
                     onDoubleClick={!shift.isPreview && !isReadOnly && (workplace)?.timeslots_enabled ? () => { handleShiftTimeslotEdit(shift, doctor, workplace); } : null}
-                    hideTimeLabel={Boolean(isReadOnly && !isOwnShift) || timeDisplayMode === 'none'}
+                    hideTimeLabel={timeDisplayMode === 'none'}
                     showLateStartIndicator={Boolean(lateRotationTooltip)}
                     lateStartTooltip={lateRotationTooltip}
                     tisowareDescription={tisowareDescription}
