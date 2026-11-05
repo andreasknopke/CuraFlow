@@ -16,6 +16,28 @@ const makeDoctor = (id: string, name: string, role = ''): Doctor => ({
 });
 
 describe('buildWishFulfillmentStats', () => {
+  it('counts an avoidance wish fulfilled when the avoided service is not assigned', () => {
+    const stats = buildWishFulfillmentStats({
+      doctors: [makeDoctor('doctor-anna', 'Anna Adler', 'doctor')],
+      wishes: [{
+        id: 'wish-avoid-night',
+        doctor_id: 'doctor-anna',
+        type: 'avoid_service',
+        position: 'Nachtdienst',
+        date: '2026-05-01',
+        status: 'approved',
+      }] as any,
+      shifts: [{
+        id: 'shift-other-service',
+        doctor_id: 'doctor-anna',
+        date: '2026-05-01',
+        position: 'Tagdienst',
+      }] as any,
+    });
+
+    expect(stats[0]).toMatchObject({ total: 1, fulfilled: 1, rate: 100 });
+  });
+
   it('calculates fulfillment from each doctors own shifts across wish ranges', () => {
     const stats = buildWishFulfillmentStats({
       doctors: [

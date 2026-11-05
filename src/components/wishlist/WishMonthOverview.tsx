@@ -1,7 +1,7 @@
 import { useState, useEffect, useMemo } from 'react';
 import { format, getDaysInMonth, addMonths, subMonths, isSameDay, isWeekend } from 'date-fns';
 import { de } from 'date-fns/locale';
-import { ChevronLeft, ChevronRight, XCircle, Eye, CheckSquare, Square } from 'lucide-react';
+import { ChevronLeft, ChevronRight, Ban, XCircle, Eye, CheckSquare, Square } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { StickyHorizontalScrollbar } from '@/components/ui/sticky-horizontal-scrollbar';
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip";
@@ -345,7 +345,7 @@ export default function WishMonthOverview({
         let textColor = 'text-slate-700';
         let cellStyle: React.CSSProperties | undefined;
 
-        if (wish.type === 'service') {
+        if (wish.type === 'service' || wish.type === 'avoid_service') {
             // Die Farbe trägt die Information, welcher Dienst gewünscht ist —
             // sie gilt unabhängig von den Häkchen in der Liste. Rot bleibt dem
             // „Kein Dienst"-Wunsch vorbehalten.
@@ -363,7 +363,9 @@ export default function WishMonthOverview({
                 textColor = 'text-green-900';
             }
             borderColor = wish.status === 'approved' ? 'border-slate-700' : 'border-slate-400';
-            icon = <div className="font-bold text-[10px] leading-tight">D</div>;
+            icon = wish.type === 'avoid_service'
+                ? <Ban className="w-4 h-4 text-rose-700 mx-auto" aria-hidden="true" />
+                : <div className="font-bold text-[10px] leading-tight">D</div>;
         } else if (wish.type === 'no_service') {
             bgColor = wish.status === 'approved' ? 'bg-red-200' : 'bg-red-100';
             borderColor = wish.status === 'approved' ? 'border-red-600' : 'border-red-400';
@@ -404,7 +406,11 @@ export default function WishMonthOverview({
                             <div className="font-bold">{doctor.name}</div>
                             <div>{format(date, 'dd.MM.yyyy')}</div>
                             <div className="my-1 border-t border-white/20 pt-1">
-                                {wish.type === 'service' ? <span className="text-green-300 font-bold">Dienstwunsch: {wish.position || 'Allgemein'}</span> : <span className="text-red-300 font-bold">Kein Dienst</span>}
+                                {wish.type === 'service'
+                                    ? <span className="text-green-300 font-bold">Dienstwunsch: {wish.position || 'Allgemein'}</span>
+                                    : wish.type === 'avoid_service'
+                                        ? <span className="text-rose-300 font-bold">Dienst vermeiden: {wish.position || 'Dienst'}</span>
+                                        : <span className="text-red-300 font-bold">Kein Dienst</span>}
                             </div>
                             {customWindow && (
                                 <div className="text-cyan-300">Zeitfenster: {customWindow}</div>

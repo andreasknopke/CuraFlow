@@ -646,6 +646,8 @@ router.post('/logs/resolve-names', requireSuperAdmin(), async (req: Request, res
     const wishKind = (type: unknown, position: unknown): string | null =>
       type === 'service'
         ? (position ? `Dienst: ${String(position)}` : 'Dienstwunsch')
+        : type === 'avoid_service'
+          ? `Dienst vermeiden: ${String(position || 'Dienst')}`
         : type === 'no_service'
           ? 'Kein Dienst'
           : null;

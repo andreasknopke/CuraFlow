@@ -9,7 +9,7 @@ import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
 import { Input } from "@/components/ui/input";
 import { format, addMonths, isBefore, startOfDay, startOfMonth } from "date-fns";
 import { de } from "date-fns/locale";
-import { CheckCircle2, XCircle, Trash2, AlertCircle, AlertTriangle, ChevronDown, CalendarRange, Clock } from "lucide-react";
+import { Ban, CheckCircle2, XCircle, Trash2, AlertCircle, AlertTriangle, ChevronDown, CalendarRange, Clock } from "lucide-react";
 import { useQuery } from "@tanstack/react-query";
 import { db } from "@/api/client";
 import { clampRangeToContract, isDateWithinContract } from '@/components/training/trainingContractUtils';
@@ -69,6 +69,9 @@ interface WishRequestDialogProps {
     initialDraft?: Partial<WishFormData>;
     rangeWishes?: WishEntry[];
 }
+
+const supportsServicePositions = (type: string | undefined): boolean =>
+    type === 'service' || type === 'avoid_service';
 
 export default function WishRequestDialog({ 
     isOpen, 
@@ -136,7 +139,7 @@ export default function WishRequestDialog({
     useEffect(() => {
         if (!isOpen) return;
 
-        const wishPositions = wish?.type === 'service'
+        const wishPositions = wish && supportsServicePositions(wish.type)
             ? (initialDraft?.positions?.length ? initialDraft.positions : (wish.position ? [wish.position] : (activePosition ? [activePosition] : [])))
             : [];
         const draftPositions = initialDraft?.positions?.length ? initialDraft.positions : (activePosition ? [activePosition] : []);
@@ -249,7 +252,7 @@ export default function WishRequestDialog({
             }
         }
 
-        if (formData.type === 'service' && formData.positions.length === 0) {
+        if (supportsServicePositions(formData.type) && formData.positions.length === 0) {
             alert('Bitte mindestens einen Dienst auswählen.');
             return;
         }
@@ -345,13 +348,20 @@ export default function WishRequestDialog({
                                     Kein Dienst
                                 </Label>
                             </div>
+                            <div className="flex items-center space-x-2">
+                                <RadioGroupItem value="avoid_service" id="r-avoid_service" />
+                                <Label htmlFor="r-avoid_service" className="flex items-center cursor-pointer text-rose-700 font-medium">
+                                    <Ban className="w-4 h-4 mr-2" />
+                                    Dienst vermeiden
+                                </Label>
+                            </div>
                         </RadioGroup>
                     </div>
 
-                    {formData.type === 'service' && positions.length > 0 && (
+                    {supportsServicePositions(formData.type) && positions.length > 0 && (
                         <div className="space-y-2 min-w-0">
                             <Label className="text-xs uppercase tracking-wider font-semibold text-slate-500">
-                                Dienste (Mehrfachauswahl möglich)
+                                {formData.type === 'avoid_service' ? 'Zu vermeidende Dienste' : 'Dienste (Mehrfachauswahl möglich)'}
                             </Label>
                             <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
                                 {positions.map(option => {

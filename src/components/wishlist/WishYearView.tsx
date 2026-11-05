@@ -2,6 +2,7 @@ import { useEffect, useMemo, useState } from 'react';
 import type { MouseEvent } from 'react';
 import { format, startOfYear, endOfYear, eachMonthOfInterval, startOfMonth, endOfMonth, startOfWeek, isWeekend, parseISO, isAfter, addDays } from 'date-fns';
 import { de } from 'date-fns/locale';
+import { Ban } from 'lucide-react';
 import { cn } from "@/lib/utils";
 import { isWishOnDate, hasWishRange, getWishStartDate, getWishEndDate } from '@/utils/wishRange';
 import { isDateWithinContract } from '@/components/training/trainingContractUtils';
@@ -254,7 +255,10 @@ export default function WishYearView({ doctor, year, wishes, shifts, contractInf
     if (shift) return { type: 'absence', label: shift.position };
 
     // 2. Check Wishes
-    const wish = wishes.find(w => isWishOnDate(w, dateStr));
+    const dateWishes = wishes.filter(w => isWishOnDate(w, dateStr));
+    const wish = dateWishes.find(w => w.type === 'no_service')
+      || dateWishes.find(w => w.type === 'avoid_service')
+      || dateWishes[0];
     if (wish) return { type: 'wish', label: wish.type, data: wish };
 
     return null;
@@ -374,6 +378,7 @@ function MonthCalendar({ month, getDayStatus, occupiedWishDates, onDateClick, on
     const content = format(date, 'd');
     let title = isHoliday ? 'Feiertag' : isSchoolHoliday ? 'Ferien' : '';
     let style: React.CSSProperties = {};
+    let isNegativeWish = false;
 
     // Green border if ANYONE has a wish here (only if enabled)
     const dateStr = format(date, 'yyyy-MM-dd');
@@ -421,11 +426,13 @@ function MonthCalendar({ month, getDayStatus, occupiedWishDates, onDateClick, on
             // Ein Dienstwunsch trägt die Farbe seines Dienstes; Rot bleibt dem
             // „Kein Dienst"-Wunsch. Ohne konfigurierte Farbe bleibt das grüne
             // Standardfeld, damit ein unbekannter Dienst lesbar bleibt.
-            const serviceColor = status.label === 'service' && wish?.position
+            const isPositionWish = status.label === 'service' || status.label === 'avoid_service';
+            const serviceColor = isPositionWish && wish?.position
                 ? serviceColors[wish.position]
                 : undefined;
 
-            if (status.label === 'service') {
+            if (isPositionWish) {
+              isNegativeWish = status.label === 'avoid_service';
                 if (serviceColor) {
                     baseColor = "";
                     // Abgelehnt wird nur abgeschwächt statt umgefärbt — die
@@ -440,8 +447,10 @@ function MonthCalendar({ month, getDayStatus, occupiedWishDates, onDateClick, on
                 } else {
                     baseColor = isRejected ? "bg-green-50 text-green-300" : "bg-green-100 text-green-700";
                 }
-                ringColor = "ring-slate-700";
-                title = `Dienstwunsch: ${wish?.position ?? 'Dienst'} (${wish?.priority || 'mittel'})`;
+                ringColor = isNegativeWish ? 'ring-rose-700' : "ring-slate-700";
+                title = isNegativeWish
+                  ? `Dienst vermeiden: ${wish?.position ?? 'Dienst'} (${wish?.priority || 'mittel'})`
+                  : `Dienstwunsch: ${wish?.position ?? 'Dienst'} (${wish?.priority || 'mittel'})`;
             } else {
                 baseColor = isRejected ? "bg-red-50 text-red-300" : "bg-red-100 text-red-700";
                 ringColor = "ring-red-600";
@@ -517,6 +526,7 @@ function MonthCalendar({ month, getDayStatus, occupiedWishDates, onDateClick, on
         }
       >
         {content}
+        {isNegativeWish && <Ban className="pointer-events-none absolute right-0.5 top-0.5 h-3 w-3 text-rose-700" aria-hidden="true" />}
         {isContractEnd && (
             <span className="pointer-events-none absolute inset-y-0 right-0 w-[2px] bg-rose-500" aria-hidden="true" />
         )}

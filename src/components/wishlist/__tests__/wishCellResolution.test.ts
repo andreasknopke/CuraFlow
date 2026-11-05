@@ -43,6 +43,18 @@ describe('resolveWishForCell', () => {
         expect(resolveWishForCell([service, noService], 'd1', date, 'Dienst Vordergrund')).toBe(noService);
     });
 
+    it('prefers a matching negative service wish over a positive service wish', () => {
+        const avoid = makeWish({ id: 'w-avoid', type: 'avoid_service', position: 'Dienst Nacht' });
+        const service = makeWish({ id: 'w-service', type: 'service', position: 'Dienst Vordergrund' });
+        expect(resolveWishForCell([service, avoid], 'd1', date, null)).toBe(avoid);
+    });
+
+    it('keeps negative service wishes scoped to the active position', () => {
+        const avoid = makeWish({ type: 'avoid_service', position: 'Dienst Nacht' });
+        expect(resolveWishForCell([avoid], 'd1', date, 'Dienst Vordergrund')).toBeUndefined();
+        expect(resolveWishForCell([avoid], 'd1', date, 'Dienst Nacht')).toBe(avoid);
+    });
+
     it('prefers no_service when no active tab is selected', () => {
         const noService = makeWish({ type: 'no_service', position: 'Dienst Hintergrund' });
         const service = makeWish({ id: 'w-2', type: 'service' });

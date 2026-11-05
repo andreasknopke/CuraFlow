@@ -89,7 +89,7 @@ export interface ShiftEntry extends Auditable {
 
 // ── Wish ───────────────────────────────────────────────────────────────────
 
-export type WishType = 'service' | 'absence' | string;
+export type WishType = 'service' | 'avoid_service' | 'no_service' | 'absence' | string;
 export type WishPriority = 'low' | 'medium' | 'high';
 export type WishStatus = 'pending' | 'approved' | 'rejected';
 

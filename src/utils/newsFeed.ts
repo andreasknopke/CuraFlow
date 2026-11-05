@@ -83,8 +83,9 @@ export interface NewsSources {
 const DECIDED_WISH_STATUSES = new Set(['approved', 'rejected']);
 const DECIDED_ABSENCE_STATUSES = new Set(['approved', 'rejected']);
 
-function wishTitle(status: string): string {
-  return status === 'approved' ? 'Dienstwunsch genehmigt' : 'Dienstwunsch abgelehnt';
+function wishTitle(status: string, type?: string | null): string {
+  const label = type === 'avoid_service' ? 'Vermeidungswunsch' : 'Dienstwunsch';
+  return status === 'approved' ? `${label} genehmigt` : `${label} abgelehnt`;
 }
 
 function absenceTitle(status: string): string {
@@ -94,7 +95,8 @@ function absenceTitle(status: string): string {
 /** Describe a wish compactly: position if present, otherwise the wish type. */
 function wishDetail(wish: WishRequestLike): string | null {
   const parts: string[] = [];
-  if (wish.position) parts.push(wish.position);
+  if (wish.type === 'avoid_service') parts.push(`Dienst vermeiden: ${wish.position || 'Dienst'}`);
+  else if (wish.position) parts.push(wish.position);
   else if (wish.type) parts.push(wish.type === 'service' ? 'Diensteintrag' : 'Kein Dienst');
   return parts.length > 0 ? parts.join(' · ') : null;
 }
@@ -106,7 +108,7 @@ export function buildWishItems(wishes: WishRequestLike[]): NewsItem[] {
     .map((wish) => ({
       id: wish.id,
       category: 'wish_decisions' as const,
-      title: wishTitle(wish.status as string),
+      title: wishTitle(wish.status as string, wish.type),
       detail: wishDetail(wish),
       date: wish.date ?? wish.range_start ?? null,
       href: NEWS_CATEGORY_META.wish_decisions.href,

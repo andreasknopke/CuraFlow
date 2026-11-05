@@ -25,6 +25,21 @@ describe('buildWishItems', () => {
     const items = buildWishItems([{ id: 'w1', status: 'approved', range_start: '2026-04-01' }]);
     expect(items[0].date).toBe('2026-04-01');
   });
+
+  it('labels negative service decisions as avoidance wishes', () => {
+    const items = buildWishItems([{
+      id: 'w-avoid',
+      type: 'avoid_service',
+      status: 'approved',
+      position: 'Nachtdienst',
+      date: '2026-04-02',
+    }]);
+
+    expect(items[0]).toMatchObject({
+      title: 'Vermeidungswunsch genehmigt',
+      detail: 'Dienst vermeiden: Nachtdienst',
+    });
+  });
 });
 
 describe('buildAbsenceItems', () => {

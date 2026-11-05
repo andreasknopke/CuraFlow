@@ -4,9 +4,8 @@ import type { WishRequest } from '@/types';
 
 /**
  * Resolve which wish is displayed for a doctor/date cell in the month
- * overview. A "Kein Dienst" (no_service) wish takes precedence over a
- * service wish on the same day: it is the stronger statement and matches
- * how the scheduler / Dienstplan display these days.
+ * overview. A global "Kein Dienst" wish takes precedence, followed by a
+ * service-specific avoidance wish, then a positive service wish.
  *
  * `activeTypes` accepts a single position (legacy) or a list of positions
  * (multi-select service chips above the calendar).
@@ -35,6 +34,12 @@ export const resolveWishForCell = (
             && (!w.position || activeList.length === 0 || activeList.includes(w.position)),
     );
     if (noServiceWish) return noServiceWish;
+
+    const avoidedServiceWish = doctorDateWishes.find(
+        (w) => w.type === 'avoid_service' && w.position != null
+            && (activeList.length === 0 || activeList.includes(w.position)),
+    );
+    if (avoidedServiceWish) return avoidedServiceWish;
 
     if (activeList.length === 0) {
         return doctorDateWishes.find((w) => w.type === 'service') || doctorDateWishes[0];

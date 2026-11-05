@@ -3128,6 +3128,9 @@ export default function ScheduleBoard() {
         const statusLabel = w.status === 'approved' ? '✓' : w.status === 'pending' ? '?' : '✗';
         const posLabel = w.position ? ` (${w.position})` : '';
         wishTexts.push(`Wunsch: Dienst${posLabel} ${statusLabel}`);
+            } else if (w.type === 'avoid_service') {
+                const statusLabel = w.status === 'approved' ? '✓' : w.status === 'pending' ? '?' : '✗';
+                wishTexts.push(`Wunsch: ${w.position || 'Dienst'} vermeiden ${statusLabel}`);
       } else if (w.type === 'no_service') {
         const statusLabel = w.status === 'approved' ? '✓' : w.status === 'pending' ? '?' : '✗';
         wishTexts.push(`Wunsch: kein Dienst ${statusLabel}`);
@@ -3152,6 +3155,8 @@ export default function ScheduleBoard() {
         for (const wish of doctorWishes) {
             if (wish.type === 'service') {
                 lines.push(`Dienstwunsch: ${wish.position || 'Beliebiger Dienst'}`);
+            } else if (wish.type === 'avoid_service') {
+                lines.push(`Dienst vermeiden: ${wish.position || 'Dienst'}`);
             } else if (wish.type === 'no_service') {
                 lines.push(`Kein-Dienst-Wunsch: ${wish.position || 'Alle Dienste'}`);
             }
@@ -3173,6 +3178,9 @@ export default function ScheduleBoard() {
             if (wish.type === 'service') {
                 style = { backgroundColor: '#dcfce7', color: '#166534' };
                 wishClass = 'ring-1 ring-green-500';
+            } else if (wish.type === 'avoid_service') {
+                style = { backgroundColor: '#ffe4e6', color: '#9f1239' };
+                wishClass = 'ring-1 ring-rose-500';
             } else if (wish.type === 'no_service') {
                 style = { backgroundColor: '#fee2e2', color: '#991b1b' };
                 wishClass = 'ring-1 ring-red-500';
@@ -3196,16 +3204,6 @@ export default function ScheduleBoard() {
         const doctorWishes = getDoctorDayWishes(shift.doctor_id!, shift.date);
         if (!doctorWishes.length) return null;
 
-        const matchingServiceWish = doctorWishes.find((w: any) =>
-            w.type === 'service' && (!w.position || w.position === shift.position)
-        );
-        if (matchingServiceWish) {
-            return {
-                color: 'green',
-                title: `Dienstwunsch erfüllt: ${matchingServiceWish.position || shift.position}`
-            };
-        }
-
         const conflictingNoServiceWish = doctorWishes.find((w: any) =>
             w.type === 'no_service' && (!w.position || w.position === shift.position)
         );
@@ -3213,6 +3211,26 @@ export default function ScheduleBoard() {
             return {
                 color: 'red',
                 title: `Kein-Dienst-Wunsch verletzt: ${conflictingNoServiceWish.position || shift.position}`
+            };
+        }
+
+        const conflictingAvoidWish = doctorWishes.find((w: any) =>
+            w.type === 'avoid_service' && w.position === shift.position
+        );
+        if (conflictingAvoidWish) {
+            return {
+                color: 'red',
+                title: `Vermeidungswunsch verletzt: ${conflictingAvoidWish.position}`
+            };
+        }
+
+        const matchingServiceWish = doctorWishes.find((w: any) =>
+            w.type === 'service' && (!w.position || w.position === shift.position)
+        );
+        if (matchingServiceWish) {
+            return {
+                color: 'green',
+                title: `Dienstwunsch erfüllt: ${matchingServiceWish.position || shift.position}`
             };
         }
 

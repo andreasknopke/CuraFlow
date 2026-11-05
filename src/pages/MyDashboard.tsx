@@ -216,8 +216,12 @@ function AdminTasksSection({ allPendingWishes, isLoadingPending, doctors, handle
                                                                                 : (safeFormatDate(wish.date, 'dd.MM.yyyy') || 'Datum ungültig')}
                                                                         </span>
                                                                         <span className="mx-1">•</span>
-                                                                        <span className={wish.type === 'service' ? "text-green-600" : "text-red-600"}>
-                                                                            {wish.type === 'service' ? (wish.position ? `Dienst: ${wish.position}` : 'Dienstwunsch') : 'Kein Dienst'}
+                                                                        <span className={wish.type === 'service' ? "text-green-600" : wish.type === 'avoid_service' ? "text-rose-700" : "text-red-600"}>
+                                                                            {wish.type === 'service'
+                                                                                ? (wish.position ? `Dienst: ${wish.position}` : 'Dienstwunsch')
+                                                                                : wish.type === 'avoid_service'
+                                                                                    ? `${wish.position || 'Dienst'} vermeiden`
+                                                                                    : 'Kein Dienst'}
                                                                         </span>
                                                                         {(() => {
                                                                             const windowDisplay = wish.type === 'service'
@@ -1170,7 +1174,7 @@ export default function MyDashboardPage() {
                                                             : safeFormatDate(w.date, 'dd.MM.yyyy')}
                                                     </span>
                                                     <span className="text-xs text-slate-500">
-                                                        {w.type === 'service' ? 'Dienstwunsch' : 'Kein Dienst'}
+                                                        {w.type === 'service' ? 'Dienstwunsch' : w.type === 'avoid_service' ? `${w.position || 'Dienst'} vermeiden` : 'Kein Dienst'}
                                                     </span>
                                                 </div>
                                                 <Badge variant="outline" className="border-amber-200 text-amber-700 bg-amber-50">

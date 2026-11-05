@@ -130,4 +130,21 @@ describe('WishRequestDialog requested time window', () => {
     expect(payload.requested_time_window_start).toBe('');
     expect(payload.requested_time_window_end).toBe('');
   });
+
+  it('saves a selected service as a negative wish', async () => {
+    const user = userEvent.setup();
+    const { onSave } = renderDialog();
+
+    await user.click(await screen.findByLabelText('Dienst vermeiden'));
+    expect(screen.getByText('Zu vermeidende Dienste')).toBeInTheDocument();
+    expect(screen.getByRole('checkbox', { name: /CT/ })).toBeChecked();
+    await user.click(screen.getByTestId('wish-save-button'));
+
+    expect(onSave).toHaveBeenCalledWith(expect.objectContaining({
+      type: 'avoid_service',
+      positions: ['CT'],
+      requested_time_window_start: '',
+      requested_time_window_end: '',
+    }));
+  });
 });
