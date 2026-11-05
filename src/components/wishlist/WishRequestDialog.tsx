@@ -359,9 +359,10 @@ export default function WishRequestDialog({
                                     return (
                                     <label
                                         key={option.value}
-                                        className="flex items-center gap-2 cursor-pointer rounded-md border border-slate-200 bg-white px-2 py-1.5 text-sm text-slate-700 hover:bg-slate-50 select-none"
+                                        className="flex items-start gap-2 cursor-pointer rounded-md border border-slate-200 bg-white px-2 py-1.5 text-sm text-slate-700 hover:bg-slate-50 select-none"
                                     >
                                         <Checkbox
+                                            className="mt-0.5 shrink-0"
                                             checked={formData.positions.includes(option.value)}
                                             onCheckedChange={(checked) => {
                                                 const next = checked === true
@@ -371,10 +372,18 @@ export default function WishRequestDialog({
                                             }}
                                             disabled={(isReadOnly && !isAdmin) || isBlockedByDeadline || isBlockedByContract}
                                         />
-                                        <span className="truncate">{option.label}</span>
-                                        {windowLabel && (
-                                            <span className="ml-auto shrink-0 text-[10px] text-slate-400">{windowLabel}</span>
-                                        )}
+                                        {/* Der Name bleibt die Hauptzeile; die
+                                            Zeitfenster stehen darunter, damit ein
+                                            Dienst mit vielen Fenstern den Namen
+                                            nicht aus der Zeile drängt. */}
+                                        <span className="min-w-0 flex-1">
+                                            <span className="block truncate">{option.label}</span>
+                                            {windowLabel && (
+                                                <span className="block truncate text-[11px] leading-tight text-slate-400">
+                                                    {windowLabel}
+                                                </span>
+                                            )}
+                                        </span>
                                     </label>
                                     );
                                 })}

@@ -62,7 +62,7 @@ import ExportPrintMenu from '@/components/schedule/ExportPrintMenu';
 import { savePlanPdf } from '@/components/schedule/planPdf';
 import { splitServiceOptionsForEmployee } from '@/components/schedule/staffPlanServiceOptions';
 import { DoctorSortSection, useDoctorOrderDialog } from '@/components/schedule/DoctorSortMenu';
-import { formatTimeslotTimeRange } from '@/components/schedule/scheduleBoardHelpers';
+import { formatCompactTimeRange } from '@/utils/timeRange';
 import { useDoctorSortMode } from '@/hooks/useDoctorSortMode';
 import { useScheduleColors } from '@/hooks/useScheduleColors';
 import {
@@ -905,7 +905,8 @@ function EmployeeDayCell({
           mode: chipLabelMode,
           abbreviation: shortLabel,
           timeslotLabel: timeslot?.label,
-          timeRange: formatTimeslotTimeRange(
+          // Kompakt ("7-14"): ein Tagesspalten-Chip ist sehr schmal.
+          timeRange: formatCompactTimeRange(
             entry.start_time || timeslot?.start_time,
             entry.end_time || timeslot?.end_time,
           ),

@@ -7,6 +7,7 @@ import { isScheduleNameMode, type DoctorSortMode, type ScheduleNameMode } from '
 import { resolveDoctorTargetDailyHours } from '@/components/schedule/doctorWorkTime';
 import { splitDoctorName } from '@/utils/doctorSorting';
 import { selectTimeslotsForDate } from '@/utils/timeslotDays';
+import { formatCompactTimeRange } from '@/utils/timeRange';
 
 // ── Types used by helpers ──────────────────────────────────────────
 
@@ -862,7 +863,9 @@ export const getShiftTimeWindow = (
 
 export const getShiftTimeRangeLabel = (shift: ShiftEntry, doctor: Doctor | undefined, workplace: Workplace | undefined | null, workplaceTimeslots: WorkplaceTimeslot[], workTimeModelMap: Map<string, WorkTimeModel>, centralEmployeesById: Map<string, CentralEmployee>, isPublicHoliday?: (date: Date) => unknown): string | null => {
     const window = getShiftTimeWindow(shift, doctor, workplace, workplaceTimeslots, workTimeModelMap, centralEmployeesById, isPublicHoliday);
-    return window ? `${window.startTime}-${window.endTime}` : null;
+    // Kompakt ("7-15" statt "07:00-15:00"): die Angabe steht neben dem Namen
+    // in einer schmalen Zelle.
+    return window ? formatCompactTimeRange(window.startTime, window.endTime) : null;
 };
 
 export const getLateRotationIndicator = (shift: ShiftEntry, workplace: Workplace | undefined | null, workplaceTimeslots: WorkplaceTimeslot[]): { show: boolean; tooltip: string | null } => {

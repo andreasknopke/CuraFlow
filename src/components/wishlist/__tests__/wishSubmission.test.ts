@@ -242,7 +242,7 @@ describe('formatServiceWindows / describeServiceWindows', () => {
   ];
 
   it('joins the time ranges', () => {
-    expect(formatServiceWindows(windows)).toBe('07:00–15:00 · 13:00–21:00');
+    expect(formatServiceWindows(windows)).toBe('7-15 · 13-21');
     expect(formatServiceWindows([])).toBe('');
     expect(formatServiceWindows(undefined)).toBe('');
   });

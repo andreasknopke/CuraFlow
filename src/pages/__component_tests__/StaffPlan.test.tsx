@@ -548,7 +548,7 @@ describe('StaffPlanPage', () => {
 
     const cell = screen.getByTestId(`staff-plan-cell-d1-${today}`);
     expect(within(cell).getByTestId(`staff-plan-entry-d1-${today}-s1`))
-      .toHaveTextContent('07:00-14:00');
+      .toHaveTextContent('7-14');
   });
 
   it('shows the chosen time in a read-only session', async () => {
@@ -565,7 +565,7 @@ describe('StaffPlanPage', () => {
 
     const cell = screen.getByTestId(`staff-plan-cell-d1-${today}`);
     // Read-only chips are plain labels without an entry test id.
-    expect(within(cell).getByText('07:00-14:00')).toBeInTheDocument();
+    expect(within(cell).getByText('7-14')).toBeInTheDocument();
   });
 
   it('keeps absence codes whatever the time display is', async () => {
@@ -598,7 +598,7 @@ describe('StaffPlanPage', () => {
 
     const cell = await screen.findByTestId(`staff-plan-cell-d1-${today}`);
     expect(within(cell).getByTestId(`staff-plan-entry-d1-${today}-s1`))
-      .toHaveTextContent('07:00-14:00');
+      .toHaveTextContent('7-14');
   });
 
   it('saves the time display to the profile when it changes', async () => {
