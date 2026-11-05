@@ -2,6 +2,11 @@ import { format } from 'date-fns';
 import { isWishOnDate } from '@/utils/wishRange';
 import type { WishRequest } from '@/types';
 
+/** Thick red diagonal line drawn over a service colour to mark an avoided service. */
+export const AVOID_STRIKE_STYLE = {
+    backgroundImage: 'linear-gradient(to top right, transparent calc(50% - 1.5px), #dc2626 calc(50% - 1.5px), #dc2626 calc(50% + 1.5px), transparent calc(50% + 1.5px))',
+} as const;
+
 /**
  * Resolve which wish is displayed for a doctor/date cell in the month
  * overview. A global "Kein Dienst" wish takes precedence, followed by a

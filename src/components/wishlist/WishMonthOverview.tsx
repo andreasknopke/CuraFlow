@@ -1,14 +1,14 @@
 import { useState, useEffect, useMemo } from 'react';
 import { format, getDaysInMonth, addMonths, subMonths, isSameDay, isWeekend } from 'date-fns';
 import { de } from 'date-fns/locale';
-import { ChevronLeft, ChevronRight, Ban, XCircle, Eye, CheckSquare, Square } from 'lucide-react';
+import { ChevronLeft, ChevronRight, XCircle, Eye, CheckSquare, Square } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { StickyHorizontalScrollbar } from '@/components/ui/sticky-horizontal-scrollbar';
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from "@/components/ui/dialog";
 import { api } from "@/api/client";
 import { isWishOnDate } from '@/utils/wishRange';
-import { resolveWishForCell } from '@/components/wishlist/wishCellResolution';
+import { AVOID_STRIKE_STYLE, resolveWishForCell } from '@/components/wishlist/wishCellResolution';
 import { normalizeTimeValue } from '@/components/wishlist/wishSubmission';
 import { isDateWithinContract } from '@/components/training/trainingContractUtils';
 import type { ContractInfo } from '@/components/training/trainingContractUtils';
@@ -364,7 +364,7 @@ export default function WishMonthOverview({
             }
             borderColor = wish.status === 'approved' ? 'border-slate-700' : 'border-slate-400';
             icon = wish.type === 'avoid_service'
-                ? <Ban className="w-4 h-4 text-rose-700 mx-auto" aria-hidden="true" />
+                ? null
                 : <div className="font-bold text-[10px] leading-tight">D</div>;
         } else if (wish.type === 'no_service') {
             bgColor = wish.status === 'approved' ? 'bg-red-200' : 'bg-red-100';
@@ -375,6 +375,10 @@ export default function WishMonthOverview({
 
         if (wish.status === 'pending') {
             borderColor = 'border-amber-400 border-dashed border-2';
+        }
+
+        if (wish.type === 'avoid_service') {
+            borderColor = 'border-red-600 border-2';
         }
 
         const customWindow = wish.type === 'service'
@@ -393,6 +397,9 @@ export default function WishMonthOverview({
                             onClick={() => onToggle && onToggle(date, doctor.id)}
                         >
                             {icon}
+                            {wish.type === 'avoid_service' && (
+                                <div className="pointer-events-none absolute inset-0" style={AVOID_STRIKE_STYLE} aria-hidden="true" />
+                            )}
                             {wish.status === 'pending' && (
                                 <div className="absolute top-0.5 right-0.5 w-1.5 h-1.5 bg-amber-500 rounded-full animate-pulse" />
                             )}

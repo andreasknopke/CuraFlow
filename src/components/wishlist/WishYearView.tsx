@@ -2,7 +2,7 @@ import { useEffect, useMemo, useState } from 'react';
 import type { MouseEvent } from 'react';
 import { format, startOfYear, endOfYear, eachMonthOfInterval, startOfMonth, endOfMonth, startOfWeek, isWeekend, parseISO, isAfter, addDays } from 'date-fns';
 import { de } from 'date-fns/locale';
-import { Ban } from 'lucide-react';
+import { AVOID_STRIKE_STYLE } from '@/components/wishlist/wishCellResolution';
 import { cn } from "@/lib/utils";
 import { isWishOnDate, hasWishRange, getWishStartDate, getWishEndDate } from '@/utils/wishRange';
 import { isDateWithinContract } from '@/components/training/trainingContractUtils';
@@ -447,7 +447,7 @@ function MonthCalendar({ month, getDayStatus, occupiedWishDates, onDateClick, on
                 } else {
                     baseColor = isRejected ? "bg-green-50 text-green-300" : "bg-green-100 text-green-700";
                 }
-                ringColor = isNegativeWish ? 'ring-rose-700' : "ring-slate-700";
+                ringColor = isNegativeWish ? 'ring-red-600' : "ring-slate-700";
                 title = isNegativeWish
                   ? `Dienst vermeiden: ${wish?.position ?? 'Dienst'} (${wish?.priority || 'mittel'})`
                   : `Dienstwunsch: ${wish?.position ?? 'Dienst'} (${wish?.priority || 'mittel'})`;
@@ -526,7 +526,7 @@ function MonthCalendar({ month, getDayStatus, occupiedWishDates, onDateClick, on
         }
       >
         {content}
-        {isNegativeWish && <Ban className="pointer-events-none absolute right-0.5 top-0.5 h-3 w-3 text-rose-700" aria-hidden="true" />}
+        {isNegativeWish && <span className="pointer-events-none absolute inset-0 rounded-sm ring-2 ring-inset ring-red-600" style={AVOID_STRIKE_STYLE} aria-hidden="true" />}
         {isContractEnd && (
             <span className="pointer-events-none absolute inset-y-0 right-0 w-[2px] bg-rose-500" aria-hidden="true" />
         )}

@@ -9,7 +9,7 @@ import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
 import { Input } from "@/components/ui/input";
 import { format, addMonths, isBefore, startOfDay, startOfMonth } from "date-fns";
 import { de } from "date-fns/locale";
-import { Ban, CheckCircle2, XCircle, Trash2, AlertCircle, AlertTriangle, ChevronDown, CalendarRange, Clock } from "lucide-react";
+import { Ban, CheckCircle2, Trash2, AlertCircle, AlertTriangle, ChevronDown, CalendarRange, Clock } from "lucide-react";
 import { useQuery } from "@tanstack/react-query";
 import { db } from "@/api/client";
 import { clampRangeToContract, isDateWithinContract } from '@/components/training/trainingContractUtils';
@@ -72,6 +72,9 @@ interface WishRequestDialogProps {
 
 const supportsServicePositions = (type: string | undefined): boolean =>
     type === 'service' || type === 'avoid_service';
+
+/** Pseudo-position for "Kein Dienst"; saved as a no_service wish. */
+const NO_SERVICE_OPTION = '__no_service__';
 
 export default function WishRequestDialog({ 
     isOpen, 
@@ -150,9 +153,10 @@ export default function WishRequestDialog({
         setTimeWindowOpen(!!(normalizeTimeValue(wish?.requested_time_window_start) && normalizeTimeValue(wish?.requested_time_window_end)));
 
         if (wish) {
+            const isNoServiceWish = wish.type === 'no_service';
             setFormData({
-                type: wish.type || 'service',
-                positions: wishPositions,
+                type: isNoServiceWish ? 'avoid_service' : (wish.type || 'service'),
+                positions: isNoServiceWish ? [NO_SERVICE_OPTION] : wishPositions,
                 priority: wish.priority || 'medium',
                 reason: wish.reason || '',
                 status: wish.status || 'pending',
@@ -259,6 +263,10 @@ export default function WishRequestDialog({
 
         const dataToSave: WishFormData = { ...formData };
 
+        if (formData.type === 'avoid_service' && formData.positions.includes(NO_SERVICE_OPTION)) {
+            dataToSave.type = 'no_service';
+            dataToSave.positions = [];
+        }
         if (!formData.range_enabled) {
             dataToSave.range_start = '';
             dataToSave.range_end = '';
@@ -330,7 +338,13 @@ export default function WishRequestDialog({
                         <Label>Art des Wunsches</Label>
                         <RadioGroup 
                             value={formData.type} 
-                            onValueChange={(val) => { setFormData({...formData, type: val}); }}
+                            onValueChange={(val) => {
+                                setFormData({
+                                    ...formData,
+                                    type: val,
+                                    positions: formData.positions.filter(p => p !== NO_SERVICE_OPTION),
+                                });
+                            }}
                             className="flex flex-col gap-2 sm:flex-row sm:flex-wrap sm:gap-x-4 sm:gap-y-2"
                             disabled={(isReadOnly && !isAdmin) || isBlockedByDeadline || isBlockedByContract}
                         >
@@ -339,13 +353,6 @@ export default function WishRequestDialog({
                                 <Label htmlFor="r-service" className="flex items-center cursor-pointer text-green-700 font-medium">
                                     <CheckCircle2 className="w-4 h-4 mr-2" />
                                     Dienstwunsch
-                                </Label>
-                            </div>
-                            <div className="flex items-center space-x-2">
-                                <RadioGroupItem value="no_service" id="r-no_service" />
-                                <Label htmlFor="r-no_service" className="flex items-center cursor-pointer text-red-700 font-medium">
-                                    <XCircle className="w-4 h-4 mr-2" />
-                                    Kein Dienst
                                 </Label>
                             </div>
                             <div className="flex items-center space-x-2">
@@ -358,12 +365,25 @@ export default function WishRequestDialog({
                         </RadioGroup>
                     </div>
 
-                    {supportsServicePositions(formData.type) && positions.length > 0 && (
+                    {supportsServicePositions(formData.type) && (positions.length > 0 || formData.type === 'avoid_service') && (
                         <div className="space-y-2 min-w-0">
                             <Label className="text-xs uppercase tracking-wider font-semibold text-slate-500">
                                 {formData.type === 'avoid_service' ? 'Zu vermeidende Dienste' : 'Dienste (Mehrfachauswahl möglich)'}
                             </Label>
                             <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                                {formData.type === 'avoid_service' && (
+                                    <label className="flex items-center gap-2 cursor-pointer rounded-md border border-red-200 bg-red-50 px-2 py-1.5 text-sm font-medium text-red-700 select-none">
+                                        <Checkbox
+                                            className="shrink-0"
+                                            checked={formData.positions.includes(NO_SERVICE_OPTION)}
+                                            onCheckedChange={(checked) => {
+                                                setFormData({ ...formData, positions: checked === true ? [NO_SERVICE_OPTION] : [] });
+                                            }}
+                                            disabled={(isReadOnly && !isAdmin) || isBlockedByDeadline || isBlockedByContract}
+                                        />
+                                        Kein Dienst
+                                    </label>
+                                )}
                                 {positions.map(option => {
                                     const windowLabel = formatServiceWindows(option.windows);
                                     return (
@@ -376,7 +396,7 @@ export default function WishRequestDialog({
                                             checked={formData.positions.includes(option.value)}
                                             onCheckedChange={(checked) => {
                                                 const next = checked === true
-                                                    ? [...formData.positions, option.value]
+                                                    ? [...formData.positions.filter(p => p !== NO_SERVICE_OPTION), option.value]
                                                     : formData.positions.filter(p => p !== option.value);
                                                 setFormData({ ...formData, positions: next });
                                             }}

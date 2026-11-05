@@ -122,11 +122,13 @@ describe('WishRequestDialog requested time window', () => {
     const user = userEvent.setup();
     const { onSave } = renderDialog();
 
+    await user.click(screen.getByLabelText('Dienst vermeiden'));
     await user.click(screen.getByLabelText('Kein Dienst'));
     await user.click(screen.getByTestId('wish-save-button'));
 
     const payload = onSave.mock.calls[0][0];
     expect(payload.type).toBe('no_service');
+    expect(payload.positions).toEqual([]);
     expect(payload.requested_time_window_start).toBe('');
     expect(payload.requested_time_window_end).toBe('');
   });
