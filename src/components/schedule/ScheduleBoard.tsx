@@ -551,10 +551,11 @@ export default function ScheduleBoard() {
 
     // "Zeitkonten-Information": keine Zeit, genaue Zeit oder Zeitfenster.
     // Migriert vom früheren Boolean (schedule_show_time_account).
+    const profileTimeDisplayMode = user?.schedule_time_display_mode;
     const [timeDisplayMode, setTimeDisplayMode] = useState<ScheduleTimeDisplayMode>(() =>
         readScheduleTimeDisplayMode(
             TIME_DISPLAY_STORAGE_KEY,
-            user?.schedule_time_display_mode,
+            profileTimeDisplayMode,
             user?.schedule_show_time_account === true,
         )
     );
@@ -593,9 +594,6 @@ export default function ScheduleBoard() {
       if (user?.schedule_name_mode_day !== undefined) {
           setNameModeDay(user.schedule_name_mode_day as ScheduleNameMode);
       }
-      if (isScheduleTimeDisplayMode(user?.schedule_time_display_mode)) {
-          setTimeDisplayMode(user.schedule_time_display_mode);
-      }
   }, [user]);
 
   useEffect(() => {
@@ -618,12 +616,24 @@ export default function ScheduleBoard() {
       }
   }, [nameModeWeek, nameModeDay, updateMe, user]);
 
+  // Adopt the stored Zeitkonten-Information once the profile is loaded — keyed on
+  // the value, so an unrelated profile update does not reset a fresh choice.
+  //
+  // Deliberately no effect that writes the state back into the profile: on the
+  // first render the state is the pre-load default ("none"), and such an effect
+  // would PATCH that default over the stored value before the profile arrived.
+  // The choice is persisted in the handler instead.
   useEffect(() => {
-      writeScheduleTimeDisplayMode(TIME_DISPLAY_STORAGE_KEY, timeDisplayMode);
-      if (user && user.schedule_time_display_mode !== timeDisplayMode) {
-          updateMe({ schedule_time_display_mode: timeDisplayMode }).catch((e) => { console.error("Pref save failed", e); });
-      }
-  }, [timeDisplayMode, updateMe, user]);
+      if (!isScheduleTimeDisplayMode(profileTimeDisplayMode)) return;
+      setTimeDisplayMode(profileTimeDisplayMode);
+      writeScheduleTimeDisplayMode(TIME_DISPLAY_STORAGE_KEY, profileTimeDisplayMode);
+  }, [profileTimeDisplayMode]);
+
+  const handleTimeDisplayModeChange = useCallback((mode: ScheduleTimeDisplayMode) => {
+      setTimeDisplayMode(mode);
+      writeScheduleTimeDisplayMode(TIME_DISPLAY_STORAGE_KEY, mode);
+      updateMe({ schedule_time_display_mode: mode }).catch((e) => { console.error("Pref save failed", e); });
+  }, [updateMe]);
 
   const [gridFontSize, setGridFontSize] = useState(() => {
       try {
@@ -3986,7 +3996,7 @@ export default function ScheduleBoard() {
                            <DropdownMenuSubContent>
                                <DropdownMenuRadioGroup
                                    value={timeDisplayMode}
-                                   onValueChange={(value) => { setTimeDisplayMode(value as ScheduleTimeDisplayMode); }}
+                                   onValueChange={(value) => { handleTimeDisplayModeChange(value as ScheduleTimeDisplayMode); }}
                                    data-testid="schedule-time-display-mode"
                                >
                                    {SCHEDULE_TIME_DISPLAY_OPTIONS.map((option) => (

@@ -182,6 +182,27 @@ function createSeedEntities() {
 }
 
 /**
+ * Seed with one workplace that has a single Zeitfenster, so the shift carries a
+ * `timeslot_id` and the "Zeitfenster" display mode has a name to show.
+ */
+function createSeedWithTimeslot() {
+  const entities = createSeedEntities();
+
+  return {
+    ...entities,
+    Workplace: [
+      { id: 'wp-ct', name: 'CT', category: 'Dienste', order: 1, canWrite: true, active_days: [1, 2, 3, 4, 5], timeslots_enabled: true },
+    ],
+    WorkplaceTimeslot: [
+      { id: 'ts-frueh', workplace_id: 'wp-ct', label: 'Früh', start_time: '07:00:00', end_time: '15:00:00', order: 1 },
+    ],
+    ShiftEntry: [
+      { id: 'shift-ts', date: FOCUS_DATE, position: 'CT', doctor_id: 'doc-1', timeslot_id: 'ts-frueh' },
+    ],
+  };
+}
+
+/**
  * Render ScheduleBoard with standard seed data and MSW handlers.
  * Returns the renderWithProviders result.
  */
@@ -189,6 +210,7 @@ function renderBoard(overrides = {}) {
   const entities = (overrides as any).entities ?? createSeedEntities();
   const route = (overrides as any).route ?? `/schedule?view=week&date=${FOCUS_DATE}`;
   const extraGetHandlers: any[] = (overrides as any).extraGetHandlers ?? [];
+  const extraPatchHandlers: any[] = (overrides as any).extraPatchHandlers ?? [];
   const user = (overrides as any).user ?? ADMIN_USER;
 
   server.use(
@@ -202,6 +224,7 @@ function renderBoard(overrides = {}) {
     ),
     ...extraGetHandlers,
     catchAllGet,
+    ...extraPatchHandlers,
     catchAllPatch
   );
 
@@ -340,6 +363,50 @@ describe('ScheduleBoard rendering (Pre-PR 3.0B)', () => {
 
     const chip = await screen.findByTestId('schedule-shift-shift-fg');
     expect(chip).toHaveTextContent('07:00-15:00');
+  });
+
+  it('shows the Zeitfenster name when that information is chosen', async () => {
+    const profile = { ...ADMIN_USER, schedule_time_display_mode: 'timeslot' };
+
+    renderBoard({
+      entities: createSeedWithTimeslot(),
+      user: profile,
+      // `/api/auth/me` answers with the full updated profile, like the real
+      // route. A stray write-back would therefore land in the visible state.
+      extraPatchHandlers: [
+        createRouteHandler('patch', '*/api/auth/me', async ({ request }: { request: Request }) => {
+          const body = (await request.json()) as { data?: Record<string, unknown> };
+          return Response.json({ ...profile, ...body.data });
+        }),
+      ],
+    });
+
+    const chip = await screen.findByTestId('schedule-shift-shift-ts');
+    await waitFor(() => { expect(chip).toHaveTextContent('Früh'); });
+  });
+
+  it('does not overwrite the stored time display when the board loads', async () => {
+    // The board starts on the pre-load default ("Aus") before the profile
+    // arrives; a write-back effect used to PATCH that default over the stored
+    // value, so the setting appeared to reset itself on every reload.
+    const patched: Array<Record<string, unknown>> = [];
+
+    renderBoard({
+      user: { ...ADMIN_USER, schedule_time_display_mode: 'timeslot' },
+      extraPatchHandlers: [
+        createRouteHandler('patch', '*/api/auth/me', async ({ request }: { request: Request }) => {
+          const body = (await request.json()) as { data?: Record<string, unknown> };
+          if (body.data) patched.push(body.data);
+          return Response.json({});
+
+          }),
+      ],
+    });
+
+    await screen.findByTestId('schedule-toolbar');
+    await waitFor(() => {
+      expect(patched.some((entry) => 'schedule_time_display_mode' in entry)).toBe(false);
+    });
   });
 
   // ---- 2. Qualification warning icon ----

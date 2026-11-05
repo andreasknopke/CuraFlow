@@ -177,25 +177,27 @@ export default function StaffPlanPage() {
   const [anchor, setAnchor] = useState<Date>(() => new Date());
   const [isExporting, setIsExporting] = useState(false);
   // What a matrix chip shows: the service label, the Zeitfenster or the time.
+  const profileChipLabelMode = user?.staff_plan_chip_label_mode;
   const [chipLabelMode, setChipLabelMode] = useState<StaffPlanChipLabelMode>(() =>
-    readStaffPlanChipLabelMode(user?.staff_plan_chip_label_mode),
+    readStaffPlanChipLabelMode(profileChipLabelMode),
   );
 
-  // The profile is the source of truth once it is loaded (same pattern as the
-  // Wochenplan's time display); the local mirror only bridges the first render.
+  // Adopt the stored value once the profile is loaded. No effect writes the
+  // state back: on the first render it still holds the pre-load default
+  // ("abbreviation"), which would overwrite the stored choice before the
+  // profile arrives. The choice is persisted in the handler instead.
   useEffect(() => {
-    if (isStaffPlanChipLabelMode(user?.staff_plan_chip_label_mode)) {
-      setChipLabelMode(user.staff_plan_chip_label_mode);
-    }
-  }, [user]);
+    if (!isStaffPlanChipLabelMode(profileChipLabelMode)) return;
+    setChipLabelMode(profileChipLabelMode);
+    writeStaffPlanChipLabelMode(profileChipLabelMode);
+  }, [profileChipLabelMode]);
 
-  useEffect(() => {
-    writeStaffPlanChipLabelMode(chipLabelMode);
-    if (user && user.staff_plan_chip_label_mode !== chipLabelMode) {
-      updateMe({ staff_plan_chip_label_mode: chipLabelMode })
-        .catch((e) => { console.error('Pref save failed', e); });
-    }
-  }, [chipLabelMode, updateMe, user]);
+  const handleChipLabelModeChange = (mode: StaffPlanChipLabelMode) => {
+    setChipLabelMode(mode);
+    writeStaffPlanChipLabelMode(mode);
+    updateMe({ staff_plan_chip_label_mode: mode })
+      .catch((e) => { console.error('Pref save failed', e); });
+  };
 
   // ── Range ────────────────────────────────────────────────────────────────
 
@@ -681,7 +683,7 @@ export default function StaffPlanPage() {
                 <DropdownMenuRadioGroup
                   value={chipLabelMode}
                   onValueChange={(value) => {
-                    if (isStaffPlanChipLabelMode(value)) setChipLabelMode(value);
+                    if (isStaffPlanChipLabelMode(value)) handleChipLabelModeChange(value);
                   }}
                   data-testid="staff-plan-chip-label-mode"
                 >
