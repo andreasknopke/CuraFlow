@@ -79,8 +79,8 @@ describe('WishRequestDialog requested time window', () => {
     renderDialog();
 
     // The service option list is rendered above the collapsible sections.
-    // CT carries a window, MRT does not.
-    expect(await screen.findByText('07:00–15:00')).toBeInTheDocument();
+    // CT carries a window, MRT does not. Times are printed compactly.
+    expect(await screen.findByText('7-15')).toBeInTheDocument();
   });
 
   it('starts expanded with a stored custom window when editing an existing wish', async () => {

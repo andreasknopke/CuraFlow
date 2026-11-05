@@ -22,7 +22,7 @@
  */
 
 import type { ColorSetting, Workplace } from '@/types';
-import { DEFAULT_COLORS, getDefaultRotationColor } from '@/utils/colorDefaults';
+import { DEFAULT_COLORS, getDefaultRotationColor, getDefaultServiceColor } from '@/utils/colorDefaults';
 
 /** A resolved background/text pair, ready for an inline style. */
 export interface ResolvedColor {
@@ -101,6 +101,30 @@ export function resolveWorkplaceColor(
   }
 
   return null;
+}
+
+/**
+ * Farbe eines Dienstes in der Wunschkiste.
+ *
+ * Anders als {@link resolveWorkplaceColor} liefert sie immer eine Farbe: in der
+ * Wunschkiste trägt die Farbe die Information, *welcher* Dienst gewünscht ist —
+ * ein Wunsch ohne Farbe wäre nicht lesbar. Vorrang hat die vom Administrator
+ * unter „Farben anpassen" gesetzte Arbeitsplatzfarbe; ohne Eintrag kommt die
+ * Palette nach Position des Dienstes in der Liste.
+ *
+ * Rot bleibt dem „Kein Dienst"-Wunsch vorbehalten und kommt hier nicht vor.
+ */
+export function resolveWishServiceColor(
+  position: string,
+  rows: ColorRows,
+  serviceIndex = 0,
+): ResolvedColor {
+  const name = String(position ?? '').trim();
+  if (name) {
+    const custom = findRow(rows, name, 'position');
+    if (custom) return custom;
+  }
+  return getDefaultServiceColor(serviceIndex);
 }
 
 /**

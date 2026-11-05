@@ -50,6 +50,12 @@ interface WishYearViewProps {
   isPublicHoliday?: (date: Date) => boolean;
   workplaces?: Workplace[];
   workplaceTimeslots?: WorkplaceTimeslot[];
+  /**
+   * Farbe je Dienstname. Die Farbe trägt hier die Information, *welcher* Dienst
+   * gewünscht ist — deshalb gilt sie unabhängig von den Häkchen in der Liste.
+   * Rot bleibt für „Kein Dienst" reserviert.
+   */
+  serviceColors?: Record<string, { bg: string; text: string }>;
 }
 
 interface MonthCalendarProps {
@@ -74,9 +80,11 @@ interface MonthCalendarProps {
    * im Muster nicht mehr als die Position der Zeile.
    */
   weekHoursLabels?: Array<{ key: string; segments: HoursSegment[] }>;
+  /** Farbe je Dienstname; siehe {@link WishYearViewProps.serviceColors}. */
+  serviceColors?: Record<string, { bg: string; text: string }>;
 }
 
-export default function WishYearView({ doctor, year, wishes, shifts, contractInfo, occupiedWishDates, onToggle, onRangeSelect, minSelectableDate, activeType, isSchoolHoliday, isPublicHoliday, workplaces = [], workplaceTimeslots = [] }: WishYearViewProps) {
+export default function WishYearView({ doctor, year, wishes, shifts, contractInfo, occupiedWishDates, onToggle, onRangeSelect, minSelectableDate, activeType, isSchoolHoliday, isPublicHoliday, workplaces = [], workplaceTimeslots = [], serviceColors = {} }: WishYearViewProps) {
   // Wunschmarkierung ist immer ausgeschaltet
   const showOccupiedDates = false;
 
@@ -323,6 +331,7 @@ export default function WishYearView({ doctor, year, wishes, shifts, contractInf
             isSchoolHoliday={isSchoolHoliday}
             isPublicHoliday={isPublicHoliday}
             showOccupiedDates={showOccupiedDates}
+            serviceColors={serviceColors}
             hoursLabel={hoursByMonth.get(format(month, 'yyyy-MM'))?.monthSegments ?? null}
             weekHoursLabels={hoursByMonth.get(format(month, 'yyyy-MM'))?.weeks ?? []}
           />
@@ -332,7 +341,7 @@ export default function WishYearView({ doctor, year, wishes, shifts, contractInf
   );
 }
 
-function MonthCalendar({ month, getDayStatus, occupiedWishDates, onDateClick, onDayMouseDown, onDayMouseEnter, onDayMouseUp, dragSelectedDateKeys, minSelectableDate, contractInfo, isSchoolHoliday: checkSchoolHoliday, isPublicHoliday: checkPublicHoliday, showOccupiedDates, hoursLabel, weekHoursLabels = [] }: MonthCalendarProps) {
+function MonthCalendar({ month, getDayStatus, occupiedWishDates, onDateClick, onDayMouseDown, onDayMouseEnter, onDayMouseUp, dragSelectedDateKeys, minSelectableDate, contractInfo, isSchoolHoliday: checkSchoolHoliday, isPublicHoliday: checkPublicHoliday, showOccupiedDates, hoursLabel, weekHoursLabels = [], serviceColors = {} }: MonthCalendarProps) {
   const weeks = useMemo(() => {
     const firstOfMonth = startOfMonth(month);
     const lastOfMonth = endOfMonth(month);
@@ -409,11 +418,30 @@ function MonthCalendar({ month, getDayStatus, occupiedWishDates, onDateClick, on
 
             let baseColor = "";
             let ringColor = "";
+            // Ein Dienstwunsch trägt die Farbe seines Dienstes; Rot bleibt dem
+            // „Kein Dienst"-Wunsch. Ohne konfigurierte Farbe bleibt das grüne
+            // Standardfeld, damit ein unbekannter Dienst lesbar bleibt.
+            const serviceColor = status.label === 'service' && wish?.position
+                ? serviceColors[wish.position]
+                : undefined;
 
             if (status.label === 'service') {
-                baseColor = isRejected ? "bg-green-50 text-green-300" : "bg-green-100 text-green-700";
-                ringColor = "ring-green-600";
-                title = `Dienstwunsch (${wish?.priority || 'mittel'})`;
+                if (serviceColor) {
+                    baseColor = "";
+                    // Abgelehnt wird nur abgeschwächt statt umgefärbt — die
+                    // Dienstfarbe bleibt erkennbar. `opacity` statt eines
+                    // Alpha-Suffixes, weil die Farbe aus den Einstellungen
+                    // jedes gültige CSS-Format haben darf.
+                    style = {
+                        backgroundColor: serviceColor.bg,
+                        color: serviceColor.text,
+                        ...(isRejected ? { opacity: 0.45 } : {}),
+                    };
+                } else {
+                    baseColor = isRejected ? "bg-green-50 text-green-300" : "bg-green-100 text-green-700";
+                }
+                ringColor = "ring-slate-700";
+                title = `Dienstwunsch: ${wish?.position ?? 'Dienst'} (${wish?.priority || 'mittel'})`;
             } else {
                 baseColor = isRejected ? "bg-red-50 text-red-300" : "bg-red-100 text-red-700";
                 ringColor = "ring-red-600";
