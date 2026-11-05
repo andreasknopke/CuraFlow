@@ -183,6 +183,13 @@ export async function runMasterMigrations(dbPool: Pool): Promise<Array<{migratio
     return changed || SKIPPED;
   }, { duplicateCodes: ['ER_DUP_FIELDNAME'], duplicateReason: 'Spalte bereits vorhanden', skippedReason: 'Spalte bereits vorhanden' });
 
+  // NULL means "not chosen yet" — the Mitarbeiterplan then shows the service
+  // abbreviation, which is what the matrix showed before the setting existed.
+  await run('add_staff_plan_chip_label_mode', async () => {
+    const changed = await addColumnIfMissing('app_users', 'staff_plan_chip_label_mode', 'VARCHAR(30) DEFAULT NULL');
+    return changed || SKIPPED;
+  }, { duplicateCodes: ['ER_DUP_FIELDNAME'], duplicateReason: 'Spalte bereits vorhanden', skippedReason: 'Spalte bereits vorhanden' });
+
   await run('add_schedule_name_mode_week', async () => {
     const changed = await addColumnIfMissing('app_users', 'schedule_name_mode_week', "VARCHAR(30) DEFAULT 'adaptive'");
     return changed || SKIPPED;

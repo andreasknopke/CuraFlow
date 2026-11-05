@@ -1168,6 +1168,7 @@ router.patch('/me', authMiddleware, async (req: Request, res: Response, next: Ne
       'schedule_initials_only', 'schedule_sort_doctors_alphabetically',
       'schedule_name_mode_week', 'schedule_name_mode_day',
       'schedule_doctor_sort_mode', 'schedule_custom_doctor_order', 'schedule_time_display_mode',
+      'staff_plan_chip_label_mode',
       'wish_hours_display', 'push_preferences',
       'auto_logout_minutes', 'auto_logout_disabled_until'
     ];
@@ -1200,6 +1201,13 @@ router.patch('/me', authMiddleware, async (req: Request, res: Response, next: Ne
     const validTimeDisplayModes = ['none', 'time', 'timeslot'];
     if (data.schedule_time_display_mode !== undefined && !validTimeDisplayModes.includes(data.schedule_time_display_mode as string)) {
       res.status(400).json({ error: 'Ungültiger Wert für schedule_time_display_mode' });
+      return;
+    }
+
+    // Validate the Mitarbeiterplan chip label (abbreviation | timeslot | time).
+    const validChipLabelModes = ['abbreviation', 'timeslot', 'time'];
+    if (data.staff_plan_chip_label_mode !== undefined && !validChipLabelModes.includes(data.staff_plan_chip_label_mode as string)) {
+      res.status(400).json({ error: 'Ungültiger Wert für staff_plan_chip_label_mode' });
       return;
     }
 
@@ -1631,6 +1639,7 @@ router.patch('/users/:userId', authMiddleware, requirePermission('can_manage_use
       'schedule_initials_only', 'schedule_sort_doctors_alphabetically',
       'schedule_name_mode_week', 'schedule_name_mode_day',
       'schedule_doctor_sort_mode', 'schedule_custom_doctor_order', 'schedule_time_display_mode',
+      'staff_plan_chip_label_mode',
       'permissions',
     ];
 
@@ -1662,6 +1671,13 @@ router.patch('/users/:userId', authMiddleware, requirePermission('can_manage_use
     const validTimeDisplayModes = ['none', 'time', 'timeslot'];
     if (data.schedule_time_display_mode !== undefined && !validTimeDisplayModes.includes(data.schedule_time_display_mode as string)) {
       res.status(400).json({ error: 'Ungültiger Wert für schedule_time_display_mode' });
+      return;
+    }
+
+    // Validate the Mitarbeiterplan chip label (abbreviation | timeslot | time).
+    const validChipLabelModes = ['abbreviation', 'timeslot', 'time'];
+    if (data.staff_plan_chip_label_mode !== undefined && !validChipLabelModes.includes(data.staff_plan_chip_label_mode as string)) {
+      res.status(400).json({ error: 'Ungültiger Wert für staff_plan_chip_label_mode' });
       return;
     }
     

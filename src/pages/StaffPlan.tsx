@@ -177,9 +177,25 @@ export default function StaffPlanPage() {
   const [anchor, setAnchor] = useState<Date>(() => new Date());
   const [isExporting, setIsExporting] = useState(false);
   // What a matrix chip shows: the service label, the Zeitfenster or the time.
-  const [chipLabelMode, setChipLabelMode] = useState<StaffPlanChipLabelMode>(readStaffPlanChipLabelMode);
+  const [chipLabelMode, setChipLabelMode] = useState<StaffPlanChipLabelMode>(() =>
+    readStaffPlanChipLabelMode(user?.staff_plan_chip_label_mode),
+  );
 
-  useEffect(() => { writeStaffPlanChipLabelMode(chipLabelMode); }, [chipLabelMode]);
+  // The profile is the source of truth once it is loaded (same pattern as the
+  // Wochenplan's time display); the local mirror only bridges the first render.
+  useEffect(() => {
+    if (isStaffPlanChipLabelMode(user?.staff_plan_chip_label_mode)) {
+      setChipLabelMode(user.staff_plan_chip_label_mode);
+    }
+  }, [user]);
+
+  useEffect(() => {
+    writeStaffPlanChipLabelMode(chipLabelMode);
+    if (user && user.staff_plan_chip_label_mode !== chipLabelMode) {
+      updateMe({ staff_plan_chip_label_mode: chipLabelMode })
+        .catch((e) => { console.error('Pref save failed', e); });
+    }
+  }, [chipLabelMode, updateMe, user]);
 
   // ── Range ────────────────────────────────────────────────────────────────
 

@@ -14,8 +14,10 @@
  * `resolveScheduleTimeLabel` — damit eine fehlende Zeitfenster-Angabe nicht
  * zu einem leeren Chip führt.
  *
- * Die Einstellung ist eine reine Anzeigepräferenz dieses Browsers (wie die
- * Detail-Ansicht der Dienstbesetzung), kein Planungsdatum.
+ * Die Einstellung ist eine Anzeigepräferenz des Benutzers, kein Planungsdatum:
+ * sie liegt am Profil (`app_users.staff_plan_chip_label_mode`), damit sie auf
+ * jedem Gerät gilt, und wird lokal gespiegelt — wie die Zeitangabe des
+ * Wochenplans.
  *
  * @module utils/staffPlanChipLabel
  */
@@ -81,10 +83,18 @@ const getDefaultStorage = (): PreferenceStorage | null => {
   }
 };
 
-/** Liest die gespeicherte Beschriftungsart; Unlesbares fällt auf den Default. */
+/**
+ * Liest die Beschriftungsart.
+ *
+ * Reihenfolge wie bei den übrigen Anzeige-Einstellungen: Wert aus dem
+ * Benutzerprofil, dann der lokale Spiegel. Unlesbares fällt auf den Default.
+ */
 export const readStaffPlanChipLabelMode = (
+  userValue?: unknown,
   storage: PreferenceStorage | null = getDefaultStorage(),
 ): StaffPlanChipLabelMode => {
+  if (isStaffPlanChipLabelMode(userValue)) return userValue;
+
   try {
     const stored: unknown = JSON.parse(storage?.getItem(STAFF_PLAN_CHIP_LABEL_STORAGE_KEY) ?? 'null');
     if (isStaffPlanChipLabelMode(stored)) return stored;

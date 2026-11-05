@@ -134,6 +134,28 @@ describe('runMasterMigrations', () => {
     ]);
   });
 
+  it('adds app_users.staff_plan_chip_label_mode as NULL so the default stays in the app', async () => {
+    const dbPool = createMockDbPool();
+
+    await runMasterMigrations(dbPool);
+
+    const calls = dbPool.calls.filter(
+      ({ sql, params }) =>
+        sql.includes('ALTER TABLE `app_users` ADD COLUMN `staff_plan_chip_label_mode`') ||
+        (sql.includes('FROM information_schema.COLUMNS') && params[0] === 'app_users' && params[1] === 'staff_plan_chip_label_mode')
+    );
+
+    expect(calls).toEqual([
+      expect.objectContaining({
+        sql: expect.stringContaining('FROM information_schema.COLUMNS'),
+        params: ['app_users', 'staff_plan_chip_label_mode'],
+      }),
+      expect.objectContaining({
+        sql: expect.stringContaining('ALTER TABLE `app_users` ADD COLUMN `staff_plan_chip_label_mode` VARCHAR(30) DEFAULT NULL'),
+      }),
+    ]);
+  });
+
   it('checks Employee.work_time_model_id before altering the Employee table', async () => {
     const dbPool = createMockDbPool();
 
