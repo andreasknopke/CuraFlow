@@ -68,8 +68,12 @@ interface MonthCalendarProps {
   showOccupiedDates: boolean;
   /** Segments for the month, or null when the summary is off. */
   hoursLabel?: HoursSegment[] | null;
-  /** Per calendar week of this month, in display order. */
-  weekHoursLabels?: Array<{ key: string; label: string; segments: HoursSegment[] }>;
+  /**
+   * Per calendar week of this month, in display order. Just the hours — the
+   * gutter sitzt neben den Tageszellen, und die Kalenderwoche ("KW 09") sagt
+   * im Muster nicht mehr als die Position der Zeile.
+   */
+  weekHoursLabels?: Array<{ key: string; segments: HoursSegment[] }>;
 }
 
 export default function WishYearView({ doctor, year, wishes, shifts, contractInfo, occupiedWishDates, onToggle, onRangeSelect, minSelectableDate, activeType, isSchoolHoliday, isPublicHoliday, workplaces = [], workplaceTimeslots = [] }: WishYearViewProps) {
@@ -133,7 +137,7 @@ export default function WishYearView({ doctor, year, wishes, shifts, contractInf
   const hoursByMonth = useMemo(() => {
     const map = new Map<string, {
       monthSegments: HoursSegment[] | null;
-      weeks: Array<{ key: string; label: string; segments: HoursSegment[] }>;
+      weeks: Array<{ key: string; segments: HoursSegment[] }>;
     }>();
     if (!hoursSettings.enabled || enabledHourMetrics.length === 0) return map;
 
@@ -145,7 +149,6 @@ export default function WishYearView({ doctor, year, wishes, shifts, contractInf
       const weeks = showWeeks
         ? weekRangesInMonth(month.getFullYear(), month.getMonth()).map((week) => ({
           key: week.key,
-          label: week.label,
           segments: rangeSegments(week.from, week.to),
         }))
         : [];
@@ -347,9 +350,9 @@ function MonthCalendar({ month, getDayStatus, occupiedWishDates, onDateClick, on
     return result;
   }, [month]);
 
-  // The KW gutter is only reserved while week labels are shown.
+  // The hours gutter is only reserved while week labels are shown.
   const hasWeekLabels = weekHoursLabels.length > 0;
-  const weekColumn = hasWeekLabels ? '3.6rem repeat(7, minmax(0, 1fr))' : 'repeat(7, minmax(0, 1fr))';
+  const weekColumn = hasWeekLabels ? '2.9rem repeat(7, minmax(0, 1fr))' : 'repeat(7, minmax(0, 1fr))';
   const weekHoursByKey = new Map(weekHoursLabels.map((week) => [week.key, week]));
 
   const renderDayCell = (date: Date) => {
@@ -522,7 +525,6 @@ function MonthCalendar({ month, getDayStatus, occupiedWishDates, onDateClick, on
                   className="flex flex-col items-end justify-center pr-1 text-[9px] leading-tight text-slate-400"
                   data-testid={`wishlist-year-week-hours-${week.key}`}
                 >
-                  <span className="font-medium text-slate-500">{`${weekHours?.label ?? ''} `}</span>
                   {weekHours && (
                     <HoursSegments segments={weekHours.segments} className="text-[9px]" parentheses />
                   )}
