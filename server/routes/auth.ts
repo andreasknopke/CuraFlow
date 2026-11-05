@@ -1508,10 +1508,13 @@ router.get('/my-personal-data', authMiddleware, async (req: Request, res: Respon
 
       if (centralEmployeeId) {
         const [employeeRows] = await db.execute<RowDataPacket[]>(
-          `SELECT first_name, last_name, former_name, date_of_birth, email, phone,
-                  address, contract_type, position, payroll_id, target_hours_per_week,
-                  vacation_days_annual, contract_start, contract_end
-             FROM Employee WHERE id = ? LIMIT 1`,
+          `SELECT e.first_name, e.last_name, e.former_name, e.date_of_birth, e.email, e.phone,
+                  e.address, e.contract_type, e.position, e.payroll_id, e.target_hours_per_week,
+                  e.vacation_days_annual, e.contract_start, e.contract_end,
+                  wtm.hours_per_week AS model_hours_per_week
+             FROM Employee e
+             LEFT JOIN WorkTimeModel wtm ON e.work_time_model_id = wtm.id
+            WHERE e.id = ? LIMIT 1`,
           [centralEmployeeId],
         );
         employee = employeeRows[0] ?? null;
@@ -1528,6 +1531,9 @@ router.get('/my-personal-data', authMiddleware, async (req: Request, res: Respon
         role: doctor.role ?? null,
         fte: doctor.fte ?? null,
         target_weekly_hours: doctor.target_weekly_hours ?? null,
+        // Entscheidet, ob `target_weekly_hours` der Vollzeit-Vertragswert ist
+        // (zentral verknüpft) oder bereits die absolute Verpflichtung.
+        central_employee_id: doctor.central_employee_id ?? null,
         part_time_model: doctor.part_time_model ?? null,
       } : null,
       employee,
