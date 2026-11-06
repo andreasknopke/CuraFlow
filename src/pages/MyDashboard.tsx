@@ -181,7 +181,7 @@ function AdminTasksSection({ allPendingWishes, isLoadingPending, doctors, handle
                                             </Badge>
                                         </div>
                                         {groupHasDecidable && (
-                                            <div className="flex gap-1.5 pb-2">
+                                            <div className="flex flex-wrap justify-end gap-1.5 pb-2">
                                                 {groupHasEnterable && (
                                                     <Button 
                                                         size="sm" 
@@ -210,14 +210,17 @@ function AdminTasksSection({ allPendingWishes, isLoadingPending, doctors, handle
 
                                         {dateGroups.map(dateGroup => (
                                             <React.Fragment key={dateGroup.key}>
-                                                <div data-testid={`admin-task-datebox-${dateGroup.key}`} className="col-span-2 rounded-md border border-indigo-100 bg-indigo-50/50 p-2">
+                                                <div data-testid={`admin-task-datebox-${dateGroup.key}`} className="col-span-2 min-w-0 rounded-md border border-indigo-100 bg-indigo-50/50 p-2">
                                                     <div className="text-xs font-semibold text-indigo-700 mb-1.5">
                                                         {safeFormatDate(dateGroup.key, 'EEEE, dd.MM.yyyy', { locale: de })}
                                                     </div>
-                                                    <div className="grid grid-cols-[minmax(0,1fr)_auto] items-start gap-x-2">
+                                                    {/* Flex statt Grid: bei drei Aktionen (eintragen /
+                                                        merken / ablehnen) passt die Button-Gruppe sonst
+                                                        nicht mehr neben den Text und läuft aus der Karte. */}
+                                                    <div className="flex flex-wrap items-start gap-x-2 gap-y-1">
                                                         {dateGroup.wishes.map(wish => (
                                                             <React.Fragment key={wish.id}>
-                                                                <div data-testid={`admin-task-row-${wish.id}`} className="min-w-0 py-1.5 flex flex-col gap-1.5">
+                                                                <div data-testid={`admin-task-row-${wish.id}`} className="min-w-0 flex-1 basis-[10rem] py-1.5 flex flex-col gap-1.5">
                                                                     {wish.status === 'cancellation_requested' && (
                                                                         <div className="bg-red-50 border border-red-100 text-red-700 text-xs p-1.5 rounded font-medium">
                                                                             ⚠️ Möchte stornieren
@@ -268,7 +271,7 @@ function AdminTasksSection({ allPendingWishes, isLoadingPending, doctors, handle
                                                                         </p>
                                                                     )}
                                                                 </div>
-                                                                <div className="flex gap-1.5 py-1.5 items-start">
+                                                                <div className="flex flex-wrap gap-1.5 py-1.5 items-start">
                                                                     {wish.status === 'cancellation_requested' ? (
                                                                         <>
                                                                             <Button 
