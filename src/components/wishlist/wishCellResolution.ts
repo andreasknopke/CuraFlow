@@ -8,6 +8,26 @@ export const AVOID_STRIKE_STYLE = {
 } as const;
 
 /**
+ * Restrict wishes to the "Ansichtsfilter" selection above the wishlist.
+ *
+ * An empty selection means "Alle anzeigen": every wish stays visible. Once a
+ * service is selected, only wishes for that service remain — including the
+ * matching "Dienst vermeiden" wish, which carries the same position.
+ * "Kein Dienst" has no position and is therefore hidden while filtering.
+ */
+export const filterWishesByService = (
+    wishes: WishRequest[],
+    serviceFilters?: string[] | null,
+): WishRequest[] => {
+    if (!serviceFilters || serviceFilters.length === 0) return wishes;
+    return wishes.filter(
+        (wish) => (wish.type === 'service' || wish.type === 'avoid_service')
+            && wish.position != null
+            && serviceFilters.includes(wish.position),
+    );
+};
+
+/**
  * Resolve which wish is displayed for a doctor/date cell in the month
  * overview. A global "Kein Dienst" wish takes precedence, followed by a
  * service-specific avoidance wish, then a positive service wish.
