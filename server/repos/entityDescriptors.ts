@@ -44,6 +44,7 @@ import { writeAuditLog } from '../utils/auditLog.js';
 import { logPlanChange } from '../utils/auditEvents.js';
 import { getValidColumns, COLUMNS_CACHE, ensureColumns } from '../utils/schema.js';
 import { approvalWriteRequiresPermission } from '../utils/approvalPermission.js';
+import { syncWishesForPlannedShift } from '../utils/wishPlanSync.js';
 import { createKysely } from '../utils/db.js';
 import type { PermissionKey } from '../utils/permissions.js';
 
@@ -554,11 +555,24 @@ export function registerAllEntityDescriptors(): void {
       bulkCreate: async (ctx) => {
         const rows = ctx.bulkData ?? [];
         if (rows.length === 0) return [];
-        return bulkCreateShiftEntry({
+        const created = await bulkCreateShiftEntry({
           dbPool: ctx.dbPool, masterDb: ctx.masterDb, req: shiftEntryRepoRequest(ctx),
           rows, cacheKey: ctx.cacheKey, getValidColumns,
           WORKPLACE_CACHE, WORKPLACE_CACHE_TTL,
         });
+        // A created shift answers the wishes of that day — close them and tell
+        // the employee (see utils/wishPlanSync). Best effort: never fail a write.
+        if (ctx.isTenantDb && Array.isArray(created)) {
+          for (const entry of created as Record<string, unknown>[]) {
+            await syncWishesForPlannedShift(ctx.dbPool, {
+              id: entry.id as string | null,
+              doctor_id: entry.doctor_id as string | null,
+              date: entry.date as string | null,
+              position: entry.position as string | null,
+            });
+          }
+        }
+        return created;
       },
       create: async (ctx) => {
         if (!ctx.data) throw new ProxyError(400, 'Data required for create');
@@ -568,6 +582,10 @@ export function registerAllEntityDescriptors(): void {
             data: ctx.data, cacheKey: ctx.cacheKey, getValidColumns,
             WORKPLACE_CACHE, WORKPLACE_CACHE_TTL, ensureScheduleBlockTable,
           });
+          // See wishPlanSync: a planned shift decides the day's open wishes.
+          if (ctx.isTenantDb && result) {
+            await syncWishesForPlannedShift(ctx.dbPool, result as Record<string, unknown>);
+          }
           return result;
         } catch (err) {
           throw toSentinelProxyError(err);

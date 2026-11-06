@@ -99,38 +99,10 @@ export function useScheduleMutations({
         setUndoStack((prev) => [...prev, { type: 'DELETE', id: data.id }]);
         queryClient.invalidateQueries({ queryKey: shiftsQueryKey });
 
-        if (user?.role === 'admin' && newData.doctor_id) {
-            const doc = doctors.find((d) => d.id === newData.doctor_id);
-            if (doc && doc.id !== user.doctor_id) {
-                db.ShiftNotification.create({
-                    doctor_id: newData.doctor_id,
-                    date: newData.date,
-                    type: 'create',
-                    message: `Neuer Dienst eingetragen: ${newData.position}`,
-                    acknowledged: false,
-                }).catch((err) => { console.warn('[ScheduleBoard] Notification create failed:', err?.message); });
-            }
-        }
-
-        const matchingWish = wishes.find((w) =>
-            w.doctor_id === newData.doctor_id &&
-            w.date === newData.date &&
-            w.type === 'service' &&
-            w.status === 'pending' &&
-            (!w.position || w.position === newData.position)
-        );
-        if (matchingWish) {
-            db.WishRequest.update(matchingWish.id, {
-                status: 'approved',
-                user_viewed: false,
-                admin_comment: 'Automatisch genehmigt durch Diensteinteilung',
-            })
-                .then(() => queryClient.invalidateQueries({ queryKey: ['wishes'] }))
-                .catch((err) => {
-                    console.warn('[ScheduleBoard] Wunsch-Auto-Genehmigung fehlgeschlagen:', err?.message);
-                    toast.warning('Dienst wurde gespeichert, aber der zugehörige Wunsch konnte nicht automatisch genehmigt werden.');
-                });
-        }
+        // Der Server beantwortet mit dem Dienst die offenen Wünsche des Tages
+        // und benachrichtigt den Mitarbeiter (server/utils/wishPlanSync.ts).
+        queryClient.invalidateQueries({ queryKey: ['wishes'] });
+        queryClient.invalidateQueries({ queryKey: ['shiftNotifications'] });
     },
     onSettled: (_data, _error, newData) => {
         if (newData?.date && newData?.position) {
@@ -171,38 +143,11 @@ export function useScheduleMutations({
     onSuccess: (data, _variables, _context) => {
         if (Array.isArray(data)) {
              setUndoStack((prev) => [...prev, { type: 'BULK_DELETE', ids: data.map((s) => s.id) }]);
-             for (const shift of data) {
-                 if (user?.role === 'admin' && shift.doctor_id) {
-                     const doc = doctors.find((d) => d.id === shift.doctor_id);
-                     if (doc && doc.id !== user.doctor_id) {
-                         db.ShiftNotification.create({
-                             doctor_id: shift.doctor_id,
-                             date: shift.date,
-                             type: 'create',
-                             message: `Neuer Dienst eingetragen: ${shift.position}`,
-                             acknowledged: false,
-                         }).catch((err) => { console.warn('[ScheduleBoard] Bulk notification failed:', err?.message); });
-                     }
-                 }
-                 const matchingWish = wishes.find((w) =>
-                     w.doctor_id === shift.doctor_id &&
-                     w.date === shift.date &&
-                     w.type === 'service' &&
-                     w.status === 'pending' &&
-                     (!w.position || w.position === shift.position)
-                 );
-                 if (matchingWish) {
-                     db.WishRequest.update(matchingWish.id, {
-                         status: 'approved',
-                         user_viewed: false,
-                         admin_comment: 'Automatisch genehmigt durch Diensteinteilung',
-                     })
-                         .then(() => queryClient.invalidateQueries({ queryKey: ['wishes'] }))
-                         .catch((err) => { console.warn('[ScheduleBoard] Bulk wish approval failed:', err?.message); });
-                 }
-             }
         }
         queryClient.invalidateQueries({ queryKey: shiftsQueryKey });
+        // Siehe createShiftMutation: Wünsche und Benachrichtigungen macht der Server.
+        queryClient.invalidateQueries({ queryKey: ['wishes'] });
+        queryClient.invalidateQueries({ queryKey: ['shiftNotifications'] });
     },
     onError: (error, _variables, context) => {
         console.error('DEBUG: Bulk Create Failed', error);
@@ -243,26 +188,9 @@ export function useScheduleMutations({
             const { id: _, created_date: _createdDate, updated_date: _updatedDate, created_by: _createdBy, ...oldData } = context.oldShift;
             setUndoStack((prev) => [...prev, { type: 'UPDATE', id, data: oldData }]);
 
-            const fullShift = { ...context.oldShift, ...inputData };
-            const matchingWish = wishes.find((w) =>
-                w.doctor_id === fullShift.doctor_id &&
-                w.date === fullShift.date &&
-                w.type === 'service' &&
-                w.status === 'pending' &&
-                (!w.position || w.position === fullShift.position)
-            );
-            if (matchingWish) {
-                db.WishRequest.update(matchingWish.id, {
-                    status: 'approved',
-                    user_viewed: false,
-                    admin_comment: 'Automatisch genehmigt durch Diensteinteilung',
-                })
-                    .then(() => queryClient.invalidateQueries({ queryKey: ['wishes'] }))
-                    .catch((err) => {
-                        console.warn('[ScheduleBoard] Wunsch-Auto-Genehmigung fehlgeschlagen:', err?.message);
-                        toast.warning('Dienst wurde aktualisiert, aber der zugehörige Wunsch konnte nicht automatisch genehmigt werden.');
-                    });
-            }
+            // Der Server hat den Wunsch des Tages bereits neu bewertet
+            // (utils/wishPlanSync), deshalb hier nur noch auffrischen.
+            queryClient.invalidateQueries({ queryKey: ['wishes'] });
 
             if (user?.role === 'admin') {
                 const newShift = { ...context.oldShift, ...inputData };

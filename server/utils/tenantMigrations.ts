@@ -399,6 +399,14 @@ export async function runTenantMigrations(dbPool: Pool, cacheKey = 'default'): P
   await addCol('add_staffing_status_start_day', `ALTER TABLE StaffingPlanEntry ADD COLUMN status_start_day INT DEFAULT NULL`);
   await addCol('add_staffing_status_end_day', `ALTER TABLE StaffingPlanEntry ADD COLUMN status_end_day INT DEFAULT NULL`);
 
+  // ── ShiftNotification: Bezugstag und Text ──
+  // Die Tabelle war ursprünglich nur ein technisches Signal (acknowledged).
+  // Die Neuigkeiten im Dashboard zeigen aber einen Satz je Änderung, deshalb
+  // braucht die Zeile den Tag und den Text. Beides nullable: alte Zeilen
+  // bleiben gültig und die Ansicht hat einen Fallback-Text.
+  await addCol('add_shiftnotification_date', `ALTER TABLE ShiftNotification ADD COLUMN \`date\` DATE DEFAULT NULL`);
+  await addCol('add_shiftnotification_message', `ALTER TABLE ShiftNotification ADD COLUMN message TEXT DEFAULT NULL`);
+
   // ── PHASE N+1: Ensure default WorkplaceTimeslots for Rotation/Custom workplaces ──
   await run('ensure_default_workplace_timeslots', async () => {
     const { ensureDefaultWorkplaceTimeslots: ensureFn } = await import('./ensureDefaultWorkplaceTimeslots.js') as {

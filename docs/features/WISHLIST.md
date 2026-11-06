@@ -210,6 +210,30 @@ Negative Wünsche (`avoid_service`, `no_service`) kennen kein „eintragen“ �
 können nur vorgemerkt oder abgelehnt werden, weil sich daraus kein Dienst
 erzeugen lässt.
 
+### Wunsch und tatsächliche Einteilung
+
+Wird eine Person für einen Tag eingeplant, entscheidet der Plan den Wunsch:
+
+| Wunsch | Eingeteilt für | Ergebnis |
+|---|---|---|
+| Dienstwunsch Frühschicht | Frühschicht | erfüllt → `approved` |
+| Dienstwunsch Frühschicht | Spätschicht | nicht erfüllt → `rejected` |
+| Dienstwunsch ohne Dienstangabe | irgendein Dienst | erfüllt → `approved` |
+| Dienst vermeiden: Frühschicht | Frühschicht | nicht erfüllt → `rejected` |
+| Dienst vermeiden: Frühschicht | Spätschicht | erfüllt → `approved` |
+| Kein Dienst | irgendein Dienst | nicht erfüllt → `rejected` |
+
+Damit verschwindet der Wunsch aus der Aufgabenliste des Dashboards — er ist ja
+beantwortet — und die betroffene Person erhält eine Benachrichtigung, z. B.
+„Eingeteilt am 12.11.2026: Frühschicht – Dienstwunsch: Frühschicht ist damit
+erfüllt.“
+
+Die Regel liegt in `server/utils/wishPlanSync.ts` und läuft nach jedem Anlegen
+eines `ShiftEntry` (einzeln und Bulk), damit Wochenplan, Dienstbesetzung und
+Mitarbeiterplan identisch reagieren. Abwesenheiten (`Urlaub`, `Frei`, …) sind
+keine Einteilung und lösen die Regel nicht aus. Fehler in diesem Nachlauf machen
+den Dienst-Eintrag nie ungültig.
+
 ### T-WISH-03: Nicht-Admin sieht nur eigene Wünsche
 
 ```
