@@ -18,6 +18,7 @@
 export const VIEW_PREFERENCE_PAGES = [
   'staffPlan',
   'schedule',
+  'scheduleMobile',
   'wishList',
   'serviceStaffing',
   'vacation',

@@ -12,6 +12,7 @@
 export const VIEW_PREFERENCE_PAGES = [
   'staffPlan',
   'schedule',
+  'scheduleMobile',
   'wishList',
   'serviceStaffing',
   'vacation',
@@ -39,6 +40,15 @@ export interface ScheduleViewState extends ViewPageState {
   /** Reference day as `yyyy-MM-dd`. */
   anchor: string;
   sectionTab: string;
+}
+
+/**
+ * Dienstplan auf dem Telefon: eigene Lesarten (Tag/Woche/Monat) und die
+ * betrachtete Person. Getrennt vom Desktop-Zustand, weil dort die Matrix gilt.
+ */
+export interface ScheduleMobileViewState extends ViewPageState {
+  viewMode: 'day' | 'week' | 'month';
+  doctorId: string;
 }
 
 /** Wunschkiste: year/month view, person, filter and visible year. */
