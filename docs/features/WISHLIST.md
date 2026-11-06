@@ -196,6 +196,20 @@ Erwartet:
   - Farbe/Icon in Kalender ändert sich
 ```
 
+### Statuswerte
+
+| Status | Bedeutung | Wirkung |
+|---|---|---|
+| `pending` | eingereicht, noch nicht entschieden | steht in der Aufgabenliste des Dashboards |
+| `noted` | für die Planung vorgemerkt | verschwindet aus dem Dashboard, bleibt im Kalender und im Wochenplan sichtbar; der Mitarbeiter erhält eine entsprechende Meldung |
+| `approved` | genehmigt | bei Dienstwünschen wird der Dienst am Tag eingetragen |
+| `rejected` | abgelehnt | wird im Kalender nicht mehr angezeigt |
+| `cancellation_requested` | Storno eines genehmigten Wunsches angefragt | steht erneut in der Aufgabenliste |
+
+Negative Wünsche (`avoid_service`, `no_service`) kennen kein „eintragen“ — sie
+können nur vorgemerkt oder abgelehnt werden, weil sich daraus kein Dienst
+erzeugen lässt.
+
 ### T-WISH-03: Nicht-Admin sieht nur eigene Wünsche
 
 ```

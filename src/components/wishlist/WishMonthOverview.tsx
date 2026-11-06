@@ -10,6 +10,7 @@ import { api } from "@/api/client";
 import { isWishOnDate } from '@/utils/wishRange';
 import { AVOID_STRIKE_STYLE, resolveWishForCell } from '@/components/wishlist/wishCellResolution';
 import { normalizeTimeValue } from '@/components/wishlist/wishSubmission';
+import { resolveWishStatusLabel } from '@/utils/wishStatus';
 import { isDateWithinContract } from '@/components/training/trainingContractUtils';
 import type { ContractInfo } from '@/components/training/trainingContractUtils';
 import {
@@ -377,6 +378,12 @@ export default function WishMonthOverview({
             borderColor = 'border-amber-400 border-dashed border-2';
         }
 
+        // "Vermerkt" ist noch keine Entscheidung: gleiche gestrichelte Kante
+        // wie "Ausstehend", aber ohne den pulsierenden Punkt.
+        if (wish.status === 'noted') {
+            borderColor = 'border-amber-400 border-dashed border-2';
+        }
+
         if (wish.type === 'avoid_service') {
             borderColor = 'border-red-600 border-2';
         }
@@ -422,10 +429,7 @@ export default function WishMonthOverview({
                             {customWindow && (
                                 <div className="text-cyan-300">Zeitfenster: {customWindow}</div>
                             )}
-                            <div className="italic opacity-90">Status: {
-                                wish.status === 'pending' ? 'Ausstehend' : 
-                                wish.status === 'approved' ? 'Genehmigt' : 'Abgelehnt'
-                            }</div>
+                            <div className="italic opacity-90">Status: {resolveWishStatusLabel(wish.status)}</div>
                             {wish.reason && <div className="mt-1 text-slate-300 italic">"{wish.reason}"</div>}
                             {wish.admin_comment && <div className="mt-1 text-amber-300 border-t border-white/10 pt-1">Admin: {wish.admin_comment}</div>}
                         </div>

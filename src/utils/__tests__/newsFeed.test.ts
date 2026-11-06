@@ -40,6 +40,20 @@ describe('buildWishItems', () => {
       detail: 'Dienst vermeiden: Nachtdienst',
     });
   });
+
+  it('reports a noted wish as such and says that a decision is still pending', () => {
+    const items = buildWishItems([{
+      id: 'w-noted',
+      status: 'noted',
+      position: 'CT',
+      date: '2026-04-03',
+    }]);
+
+    expect(items).toHaveLength(1);
+    expect(items[0].title).toBe('Dienstwunsch vermerkt');
+    expect(items[0].detail).toContain('CT');
+    expect(items[0].detail).toContain('Sobald eine Entscheidung getroffen wurde');
+  });
 });
 
 describe('buildAbsenceItems', () => {

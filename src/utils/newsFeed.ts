@@ -80,13 +80,18 @@ export interface NewsSources {
   absenceRequests?: AbsenceRequestLike[];
 }
 
-const DECIDED_WISH_STATUSES = new Set(['approved', 'rejected']);
+const DECIDED_WISH_STATUSES = new Set(['approved', 'rejected', 'noted']);
 const DECIDED_ABSENCE_STATUSES = new Set(['approved', 'rejected']);
 
 function wishTitle(status: string, type?: string | null): string {
   const label = type === 'avoid_service' ? 'Vermeidungswunsch' : 'Dienstwunsch';
+  if (status === 'noted') return `${label} vermerkt`;
   return status === 'approved' ? `${label} genehmigt` : `${label} abgelehnt`;
 }
+
+/** The employee must know that "vermerkt" is not yet a decision. */
+const NOTED_WISH_HINT =
+  'Für die Planung vorgemerkt. Sobald eine Entscheidung getroffen wurde, wirst du benachrichtigt.';
 
 function absenceTitle(status: string): string {
   return status === 'approved' ? 'Abwesenheit genehmigt' : 'Abwesenheit abgelehnt';
@@ -98,6 +103,7 @@ function wishDetail(wish: WishRequestLike): string | null {
   if (wish.type === 'avoid_service') parts.push(`Dienst vermeiden: ${wish.position || 'Dienst'}`);
   else if (wish.position) parts.push(wish.position);
   else if (wish.type) parts.push(wish.type === 'service' ? 'Diensteintrag' : 'Kein Dienst');
+  if (wish.status === 'noted') parts.push(NOTED_WISH_HINT);
   return parts.length > 0 ? parts.join(' · ') : null;
 }
 

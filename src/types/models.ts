@@ -91,7 +91,15 @@ export interface ShiftEntry extends Auditable {
 
 export type WishType = 'service' | 'avoid_service' | 'no_service' | 'absence' | string;
 export type WishPriority = 'low' | 'medium' | 'high';
-export type WishStatus = 'pending' | 'approved' | 'rejected';
+/**
+ * `pending`   – waiting for a planner decision
+ * `noted`     – acknowledged for planning, deliberately not decided yet; the
+ *               planner wants to keep it in sight but nothing is placed
+ * `approved`  – decided positively (a service wish becomes a ShiftEntry)
+ * `rejected`  – decided negatively
+ * `cancellation_requested` – the employee withdrew an approved wish
+ */
+export type WishStatus = 'pending' | 'noted' | 'approved' | 'rejected' | 'cancellation_requested';
 
 export interface WishRequest extends Auditable {
   id: string;
