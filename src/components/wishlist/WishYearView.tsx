@@ -465,9 +465,10 @@ function MonthCalendar({ month, getDayStatus, occupiedWishDates, onDateClick, on
                 colorClass = `${baseColor} ring-2 ${ringColor} font-extrabold hover:brightness-95`;
                 title += " - Genehmigt";
             } else {
-                // Pending
+                // Ausstehend oder nur vermerkt: beides ist noch offen, der
+                // Tooltip nennt den Unterschied.
                 colorClass = `${baseColor} ring-1 ${ringColor} border-dashed border-2 border-white hover:brightness-95`;
-                title += " - Ausstehend";
+                title += wish?.status === 'noted' ? " - Vermerkt" : " - Ausstehend";
             }
 
             if (wish?.reason) title += `\nGrund: ${wish.reason}`;

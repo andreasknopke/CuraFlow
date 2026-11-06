@@ -574,6 +574,7 @@ export default function WishRequestDialog({
                                     </SelectTrigger>
                                     <SelectContent>
                                         <SelectItem value="pending">Ausstehend</SelectItem>
+                                        <SelectItem value="noted">Vermerkt</SelectItem>
                                         <SelectItem value="approved">Genehmigt</SelectItem>
                                         <SelectItem value="rejected">Abgelehnt</SelectItem>
                                         <SelectItem value="cancellation_requested">Stornierung angefragt</SelectItem>

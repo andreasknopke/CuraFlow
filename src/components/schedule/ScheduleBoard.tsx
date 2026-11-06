@@ -49,6 +49,9 @@ import { orderSections, isStickySectionAt, moveSectionToEnd } from '@/utils/sect
 import { useViewportBoundedHeight } from './useViewportBoundedHeight';
 import { downloadExcelFile } from '@/utils/excelDownload';
 import { resolveScheduleTimeLabel } from '@/utils/scheduleTimeDisplay';
+import { resolveWishServiceColor } from '@/utils/scheduleColors';
+import { AVOID_STRIKE_STYLE } from '@/components/wishlist/wishCellResolution';
+import { resolveWishChipPresentation } from './wishChipPresentation';
 import { savePlanPdf, type PlanPdfModel } from './planPdf';
 import { getScheduleExportSettingsFromSettings } from './exportSettings';
 import { buildLinkedExportColumns, buildLinkedWorkplaceShiftLines } from './linkedWorkplaceExport';
@@ -3172,51 +3175,32 @@ export default function ScheduleBoard() {
         );
     }, [wishes]);
 
-    const buildWishTooltip = useMemo(() => (doctor: Doctor, doctorWishes: WishRequest[] = []): string => {
-        const lines = [doctor.name];
-
-        for (const wish of doctorWishes) {
-            if (wish.type === 'service') {
-                lines.push(`Dienstwunsch: ${wish.position || 'Beliebiger Dienst'}`);
-            } else if (wish.type === 'avoid_service') {
-                lines.push(`Dienst vermeiden: ${wish.position || 'Dienst'}`);
-            } else if (wish.type === 'no_service') {
-                lines.push(`Kein-Dienst-Wunsch: ${wish.position || 'Alle Dienste'}`);
-            }
-
-            if (wish.priority) lines.push(`Prio: ${wish.priority}`);
-            if (wish.reason) lines.push(`Grund: ${wish.reason}`);
-        }
-
-        return lines.join('\n');
-    }, []);
+    // Colour per service, identical to the Wunschkiste: the colour configured in
+    // "Farben anpassen", else the palette by position.
+    const wishServiceColor = useMemo(() => {
+        const serviceIndex = new Map<string, number>();
+        workplaces
+            .filter((workplace: any) => workplace.category === 'Dienste')
+            .sort((a: any, b: any) => (a.order ?? 0) - (b.order ?? 0))
+            .forEach((workplace: any, index: number) => { serviceIndex.set(workplace.name, index); });
+        return (position: string | null | undefined) => {
+            const name = String(position ?? '');
+            return resolveWishServiceColor(name, colorSettings, serviceIndex.get(name) ?? 0);
+        };
+    }, [colorSettings, workplaces]);
 
     const getAvailableDoctorWishPresentation = useMemo(() => (doctor: Doctor, dateStr: string): any => {
         const doctorWishes = getDoctorDayWishes(doctor.id, dateStr);
-        const wish = doctorWishes[0];
-        let style = getRoleColor(doctor.role);
-        let wishClass = '';
-
-        if (wish) {
-            if (wish.type === 'service') {
-                style = { backgroundColor: '#dcfce7', color: '#166534' };
-                wishClass = 'ring-1 ring-green-500';
-            } else if (wish.type === 'avoid_service') {
-                style = { backgroundColor: '#ffe4e6', color: '#9f1239' };
-                wishClass = 'ring-1 ring-rose-500';
-            } else if (wish.type === 'no_service') {
-                style = { backgroundColor: '#fee2e2', color: '#991b1b' };
-                wishClass = 'ring-1 ring-red-500';
-            }
-        }
+        const presentation = resolveWishChipPresentation(doctor.name, doctorWishes, wishServiceColor);
 
         return {
             doctorWishes,
-            style,
-            wishClass,
-            tooltipText: buildWishTooltip(doctor, doctorWishes),
+            showStrike: presentation.showStrike,
+            style: presentation.style ?? getRoleColor(doctor.role),
+            wishClass: presentation.ringClass,
+            tooltipText: presentation.title,
         };
-    }, [buildWishTooltip, getDoctorDayWishes, getRoleColor]);
+    }, [getDoctorDayWishes, getRoleColor, wishServiceColor]);
 
     const getShiftWishMarker = useMemo(() => (shift: ShiftEntry): any => {
         if (!shift) return null;
@@ -3657,7 +3641,7 @@ export default function ScheduleBoard() {
                                                                                               </div>
                                                                                           );
                                                                                       }
-                                                                                      const { style, wishClass, tooltipText } = getAvailableDoctorWishPresentation(doc, dateStr);
+                                                                                      const { style, wishClass, tooltipText, showStrike } = getAvailableDoctorWishPresentation(doc, dateStr);
                                                                                       const splitQualIds = rowQualFilter ? getDoctorQualIds(doc.id) : [];
                                                                                       const splitHint = rowQualFilter ? getDoctorRowQualHint(rowQualFilter, splitQualIds) : null;
                                                                                       const splitHintRing = getDoctorRowQualRingClass(splitHint);
@@ -3676,6 +3660,9 @@ export default function ScheduleBoard() {
                                                                                               title={splitHintTitle ? `${splitHintTitle} — ${tooltipText}` : tooltipText}
                                                                                           >
                                                                                               {getDoctorChipLabel(doc)}
+                                                                                              {showStrike && (
+                                                                                                  <div className="pointer-events-none absolute inset-0 rounded" style={AVOID_STRIKE_STYLE} aria-hidden="true" />
+                                                                                              )}
                                                                                               {lateRotationIndicatorByDoctorDay.get(`${doc.id}__${dateStr}`) && (
                                                                                                   <LateAvailabilityBadge tooltip={lateRotationIndicatorByDoctorDay.get(`${doc.id}__${dateStr}`)} compact />
                                                                                               )}
@@ -4815,7 +4802,7 @@ export default function ScheduleBoard() {
                                                                             );
                                                                         }
                                                                         // Regular doctor rendering (unchanged)
-                                                                        const { style, wishClass: baseWishClass, tooltipText } = getAvailableDoctorWishPresentation(doc, dateStr);
+                                                                        const { style, wishClass: baseWishClass, tooltipText, showStrike } = getAvailableDoctorWishPresentation(doc, dateStr);
                                                                         let wishClass = "";
                                                                         const isCurrentUser = user?.doctor_id && doc.id === user.doctor_id;
                                                                         const isSelectedDoctor = selectedDoctorId != null && doc.id === selectedDoctorId;
@@ -4849,6 +4836,9 @@ export default function ScheduleBoard() {
                                                                                 title={hintTitle ? `${hintTitle} — ${tooltipText}` : tooltipText}
                                                                             >
                                                                                 {getDoctorChipLabel(doc)}
+                                                                                {showStrike && (
+                                                                                    <div className="pointer-events-none absolute inset-0 rounded" style={AVOID_STRIKE_STYLE} aria-hidden="true" />
+                                                                                )}
                                                                                 {lateRotationIndicatorByDoctorDay.get(`${doc.id}__${dateStr}`) && (
                                                                                     <LateAvailabilityBadge tooltip={lateRotationIndicatorByDoctorDay.get(`${doc.id}__${dateStr}`)} compact />
                                                                                 )}
