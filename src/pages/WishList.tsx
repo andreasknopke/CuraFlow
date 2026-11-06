@@ -110,7 +110,7 @@ export default function WishListPage() {
       setSelectedDoctorId(stored.viewMode === 'month' ? '' : (stored.doctorId || null));
       setActiveTabs(Array.isArray(stored.serviceFilters) ? stored.serviceFilters : []);
   }, []);
-  useViewStateBridge<WishListViewState>(
+  const { restored: viewRestored } = useViewStateBridge<WishListViewState>(
       'wishList',
       {
           viewMode: 'year',
@@ -386,8 +386,11 @@ export default function WishListPage() {
         refetchOnWindowFocus: false,
     });
 
-  // Select first doctor by default or user's assigned doctor
+  // Select first doctor by default or user's assigned doctor. Waits for the
+  // stored view state, otherwise this effect would overwrite the remembered
+  // person with the default on every visit.
   React.useEffect(() => {
+    if (!viewRestored) return;
     if (doctorsForSelection.length > 0 && selectedDoctorId === null) {
         if (user && user.role !== 'admin') {
             // Non-admins can ONLY see their assigned doctor
@@ -407,7 +410,7 @@ export default function WishListPage() {
             setSelectedDoctorId(doctorsForSelection[0].id);
         }
     }
-  }, [doctorsForSelection, selectedDoctorId, user]);
+  }, [doctorsForSelection, selectedDoctorId, user, viewRestored]);
 
   // A remembered person may have left the team — fall back to the auto-select.
   React.useEffect(() => {

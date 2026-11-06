@@ -35,7 +35,10 @@ export interface UseViewStateResult<T extends ViewPageState> {
     /** Current view state, defaults extended by the stored values. */
     value: T;
     setValue: (update: Update<T>) => void;
-    /** True once the account is known and its stored value has been adopted. */
+    /**
+     * True once the account value has been adopted into `value`. The profile is
+     * fetched after the first render, so this is not the same as "user known".
+     */
     hydrated: boolean;
 }
 
@@ -50,7 +53,6 @@ export function useViewState<T extends ViewPageState>(
 ): UseViewStateResult<T> {
     const { user, updateMe } = useAuth();
     const userId = user?.id ?? null;
-    const isHydrated = Boolean(userId);
 
     const profilePreferences = isViewPreferences(user?.view_preferences)
         ? user?.view_preferences
@@ -69,11 +71,22 @@ export function useViewState<T extends ViewPageState>(
      */
     const dirtyRef = useRef(false);
 
+    /**
+     * False until the profile value has been applied to `value`. Consumers that
+     * decide something on mount (seed a page, pick a default) must wait for it,
+     * otherwise they compare against the defaults from before the profile
+     * arrived.
+     */
+    const [hydrated, setHydrated] = useState(false);
+
     // Adopt the account value when the profile arrives (or another device
     // changed it). Keep the local value otherwise, so a slow save cannot
     // revert what the user just clicked.
     useEffect(() => {
-        if (!userId) return;
+        if (!userId) {
+            setHydrated(false);
+            return;
+        }
         if (!profilePage) {
             // No account value yet: a mirror written by another user must not
             // leak into this session.
@@ -82,10 +95,12 @@ export function useViewState<T extends ViewPageState>(
                 const reset = mergeViewState<T>(defaults, null);
                 setValueState((current) => (viewStateEquals(current, reset) ? current : reset));
             }
+            setHydrated(true);
             return;
         }
         const next = mergeViewState<T>(defaults, profilePage);
         setValueState((current) => (viewStateEquals(current, next) ? current : next));
+        setHydrated(true);
         // `defaults` is a literal at the call site; only the stored value matters.
     }, [userId, profileKey]);
 
@@ -141,7 +156,7 @@ export function useViewState<T extends ViewPageState>(
     // Leaving the page (navigating) must not drop the last change.
     useEffect(() => () => { sendRef.current(); }, []);
 
-    return { value, setValue, hydrated: isHydrated };
+    return { value, setValue, hydrated };
 }
 
 export interface UseViewStateBridgeOptions {
@@ -151,6 +166,16 @@ export interface UseViewStateBridgeOptions {
      * persists it.
      */
     adoptStored?: boolean;
+}
+
+export interface UseViewStateBridgeResult {
+    /**
+     * True once the stored value has been considered (seed applied, or nothing
+     * to restore). Pages whose mount effect picks a default — "select the first
+     * person" — must wait for this: their effect runs in the same commit as the
+     * seed and would otherwise see the pre-seed state and overwrite it.
+     */
+    restored: boolean;
 }
 
 /**
@@ -166,9 +191,10 @@ export function useViewStateBridge<T extends ViewPageState>(
     current: T,
     seed: (stored: T) => void,
     { adoptStored = true }: UseViewStateBridgeOptions = {},
-): void {
+): UseViewStateBridgeResult {
     const { value, setValue, hydrated: isHydrated } = useViewState(page, defaults);
     const seededRef = useRef(false);
+    const [restored, setRestored] = useState(false);
 
     const currentKey = JSON.stringify(current);
     const storedKey = JSON.stringify(value);
@@ -188,6 +214,9 @@ export function useViewStateBridge<T extends ViewPageState>(
             if (adoptStored && storedKey !== currentKey) {
                 seed(storedRef.current);
             }
+            // Same commit as the seed, so the page's default-selection effect
+            // re-runs on the next render with the restored value in place.
+            setRestored(true);
             return;
         }
 
@@ -195,4 +224,6 @@ export function useViewStateBridge<T extends ViewPageState>(
             setValue(currentRef.current);
         }
     }, [isHydrated, adoptStored, currentKey, storedKey, seed, setValue]);
+
+    return { restored };
 }
