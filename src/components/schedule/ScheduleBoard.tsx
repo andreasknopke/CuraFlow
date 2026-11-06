@@ -3734,12 +3734,14 @@ export default function ScheduleBoard() {
           <MobileScheduleView
               currentDate={currentDate}
               setCurrentDate={setCurrentDate}
-              shifts={currentWeekShifts}
+              // Woche/Monat auf dem Handy brauchen mehr als die sichtbare Woche.
+              shifts={allShifts}
               doctors={doctors}
               workplaces={workplaces}
               systemSettings={systemSettings}
               isPublicHoliday={isPublicHoliday}
               isSchoolHoliday={isSchoolHoliday}
+              currentUserDoctorId={(user as { doctor_id?: string | null } | null)?.doctor_id ?? null}
           />
       );
   }

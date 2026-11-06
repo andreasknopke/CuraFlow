@@ -1,11 +1,31 @@
-import { useEffect, useState, useMemo } from 'react';
-import { format, addDays, startOfWeek, isSameDay, isSameWeek, isWeekend } from 'date-fns';
+import { useCallback, useEffect, useState, useMemo } from 'react';
+import {
+    addDays,
+    addMonths,
+    addWeeks,
+    eachDayOfInterval,
+    endOfMonth,
+    endOfWeek,
+    format,
+    getISOWeek,
+    isSameDay,
+    isSameMonth,
+    isSameWeek,
+    isWeekend,
+    startOfMonth,
+    startOfWeek,
+} from 'date-fns';
 import { de } from 'date-fns/locale';
 import { ChevronLeft, ChevronRight, Calendar, User, MapPin } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
 import { ScrollArea } from '@/components/ui/scroll-area';
+import EmployeeSelect from '@/components/staff/EmployeeSelect';
+import { useScheduleColors } from '@/hooks/useScheduleColors';
+import { useViewStateBridge } from '@/hooks/useViewState';
+import type { ScheduleMobileViewState } from '@/types/viewPreferences';
+import { absenceAbbreviation, createShiftAbbreviationLookup } from '@/utils/shiftAbbreviation';
 import type { Doctor, ShiftEntry, Workplace } from '@/types';
 import { getWorkplaceCategoriesFromSettings } from '@/utils/workplaceCategoryUtils';
 import { normalizeScheduleRowPosition } from '@/components/schedule/scheduleShiftLookup';
@@ -16,15 +36,24 @@ interface HolidayResult {
   name: string;
 }
 
+/**
+ * Lesarten derselben Daten: eine Tagesliste für alle, oder Woche/Monat einer
+ * einzelnen Person. Das ganze Team passt auf einem Telefon in keine Matrix.
+ */
+type MobileViewMode = 'day' | 'week' | 'month';
+
 interface MobileScheduleViewProps {
   currentDate: Date;
   setCurrentDate: React.Dispatch<React.SetStateAction<Date>>;
+  /** Alle Einträge des geladenen Bereichs (± ein Monat um `currentDate`). */
   shifts: ShiftEntry[];
   doctors: Doctor[];
   workplaces: Workplace[];
   systemSettings: { key: string; value?: string | null }[];
   isPublicHoliday: (date: Date) => HolidayResult | null;
   isSchoolHoliday: (date: Date) => HolidayResult | null;
+  /** Eigene Mitarbeiterzuordnung — Vorauswahl für Woche und Monat. */
+  currentUserDoctorId?: string | null;
 }
 
 interface CategoryStyle {
@@ -41,6 +70,14 @@ interface CategoryGroup {
 // ── Constants ──────────────────────────────────────────────────────────────
 
 const ABSENCE_POSITIONS = ["Frei", "Krank", "Urlaub", "Schichturlaub", "Dienstreise", "Nicht verfügbar"];
+
+const VIEW_MODES: ReadonlyArray<{ value: MobileViewMode; label: string }> = [
+  { value: 'day', label: 'Tag' },
+  { value: 'week', label: 'Woche' },
+  { value: 'month', label: 'Monat' },
+];
+
+const WEEKDAY_LABELS = ['Mo', 'Di', 'Mi', 'Do', 'Fr', 'Sa', 'So'];
 
 const BUILT_IN_CATEGORY_STYLES: Record<string, CategoryStyle> = {
   'Dienste': { headerColor: 'text-blue-600', cardColor: 'bg-blue-50' },
@@ -67,12 +104,25 @@ export default function MobileScheduleView({
     workplaces,
     systemSettings,
     isPublicHoliday,
-    isSchoolHoliday 
+    isSchoolHoliday,
+    currentUserDoctorId = null,
 }: MobileScheduleViewProps) {
+    const [viewMode, setViewMode] = useState<MobileViewMode>('day');
     const [selectedDay, setSelectedDay] = useState<Date>(() => {
         const today = new Date();
         return isSameWeek(today, currentDate, { weekStartsOn: 1 }) ? today : currentDate;
     });
+
+    // Person für Woche/Monat: zuerst die eigene Zuordnung, sonst die erste
+    // Person der Liste — die Ansicht ist so nie leer.
+    const [selectedDoctorId, setSelectedDoctorId] = useState<string>(() => (
+        currentUserDoctorId ?? doctors[0]?.id ?? ''
+    ));
+    useEffect(() => {
+        if (selectedDoctorId) return;
+        const fallback = currentUserDoctorId ?? doctors[0]?.id ?? '';
+        if (fallback) setSelectedDoctorId(fallback);
+    }, [currentUserDoctorId, doctors, selectedDoctorId]);
     useEffect(() => {
         setSelectedDay(prev => {
             if (isSameWeek(prev, currentDate, { weekStartsOn: 1 })) {
@@ -83,6 +133,25 @@ export default function MobileScheduleView({
             return isSameWeek(today, currentDate, { weekStartsOn: 1 }) ? today : currentDate;
         });
     }, [currentDate]);
+
+    // Ansicht und Person bleiben erhalten: auf dem Telefon ist die gewählte
+    // Lesart ("meine Woche") der Einstieg beim nächsten Besuch.
+    const seedMobileView = useCallback((stored: ScheduleMobileViewState) => {
+        if (stored.viewMode === 'day' || stored.viewMode === 'week' || stored.viewMode === 'month') {
+            setViewMode(stored.viewMode);
+        }
+        // Nur übernehmen, wenn die Person noch existiert — sonst bliebe die
+        // Auswahl leer.
+        if (stored.doctorId && doctors.some((doctor) => doctor.id === stored.doctorId)) {
+            setSelectedDoctorId(stored.doctorId);
+        }
+    }, [doctors]);
+    useViewStateBridge<ScheduleMobileViewState>(
+        'scheduleMobile',
+        { viewMode: 'day', doctorId: '' },
+        { viewMode, doctorId: selectedDoctorId },
+        seedMobileView,
+    );
 
     const weekDays = useMemo(() => {
         const start = startOfWeek(currentDate, { weekStartsOn: 1 });
@@ -145,6 +214,96 @@ export default function MobileScheduleView({
 
     const getDoctor = (id: string | undefined | null): Doctor | undefined => doctors.find(d => d.id === id);
 
+    // ── Woche/Monat: Einträge je Person und Tag, Farbe und Kürzel ──────────
+    const shiftsByDoctorAndDate = useMemo(() => {
+        const map = new Map<string, ShiftEntry[]>();
+        for (const shift of shifts) {
+            const key = `${shift.doctor_id}|${String(shift.date).slice(0, 10)}`;
+            const list = map.get(key) ?? [];
+            list.push(shift);
+            map.set(key, list);
+        }
+        return map;
+    }, [shifts]);
+
+    const shiftsForDoctorOn = useCallback(
+        (doctorId: string, day: Date): ShiftEntry[] => (
+            shiftsByDoctorAndDate.get(`${doctorId}|${format(day, 'yyyy-MM-dd')}`) ?? []
+        ),
+        [shiftsByDoctorAndDate],
+    );
+
+    // Dieselben Farben wie in den großen Ansichten, damit ein Dienst überall
+    // gleich aussieht; ohne konfigurierte Farbe bleibt es neutral.
+    const { workplaceColor, absenceColor } = useScheduleColors();
+    const abbreviationFor = useMemo(
+        () => createShiftAbbreviationLookup(workplaces),
+        [workplaces],
+    );
+
+    const entryChipStyle = useCallback((shift: ShiftEntry): { label: string; bg: string; text: string } => {
+        const absence = ABSENCE_POSITIONS.includes(shift.position);
+        const color = absence ? absenceColor(shift.position) : workplaceColor(shift.position);
+        const abbreviation = (absence ? absenceAbbreviation(shift.position) : null)
+            ?? abbreviationFor(shift.position);
+        return {
+            label: abbreviation || normalizeScheduleRowPosition(shift.position),
+            bg: color?.bg ?? (absence ? '#f1f5f9' : '#eff6ff'),
+            text: color?.text ?? (absence ? '#334155' : '#1e3a8a'),
+        };
+    }, [abbreviationFor, absenceColor, workplaceColor]);
+
+    const selectedDoctor = getDoctor(selectedDoctorId);
+
+    const doctorOptions = useMemo(() => (
+        doctors.map((doctor) => ({
+            value: doctor.id,
+            label: doctor.name,
+            triggerLabel: doctor.initials ? `${doctor.name} (${doctor.initials})` : doctor.name,
+            description: doctor.role || undefined,
+            searchText: [doctor.role, doctor.initials].filter(Boolean).join(' '),
+            sortLabel: doctor.name,
+        }))
+    ), [doctors]);
+
+    /** Ein Tag, eine Woche oder ein Monat weiter — je nach Ansicht. */
+    const step = (direction: 1 | -1) => {
+        if (viewMode === 'month') {
+            setCurrentDate((current) => addMonths(current, direction));
+            return;
+        }
+        if (viewMode === 'week') {
+            setCurrentDate((current) => addWeeks(current, direction));
+            return;
+        }
+        // Tagesansicht: eine Woche weiter, derselbe Wochentag bleibt gewählt.
+        setSelectedDay((day) => addDays(day, direction * 7));
+        setCurrentDate((current) => addDays(current, direction * 7));
+    };
+
+    /** Zurück zum heute angezeigten Zeitraum — auf dem Telefon der häufigste Wunsch. */
+    const jumpToToday = () => {
+        const today = new Date();
+        setCurrentDate(today);
+        setSelectedDay(today);
+    };
+
+    const isCurrentPeriod = viewMode === 'month'
+        ? isSameMonth(currentDate, new Date())
+        : viewMode === 'week'
+            ? isSameWeek(currentDate, new Date(), { weekStartsOn: 1 })
+            : isSameDay(selectedDay, new Date());
+
+    const periodLabel = (() => {
+        if (viewMode === 'month') return format(currentDate, 'MMMM yyyy', { locale: de });
+        if (viewMode === 'week') {
+            const start = startOfWeek(currentDate, { weekStartsOn: 1 });
+            const end = addDays(start, 6);
+            return `KW ${getISOWeek(start)} · ${format(start, 'dd.MM.')}–${format(end, 'dd.MM.yyyy')}`;
+        }
+        return format(selectedDay, 'd. MMMM yyyy', { locale: de });
+    })();
+
     const renderShiftCard = (shift: ShiftEntry, colorClass: string = "bg-slate-100") => {
         const doctor = getDoctor(shift.doctor_id);
         if (!doctor) return null;
@@ -167,6 +326,21 @@ export default function MobileScheduleView({
         );
     };
 
+    /** Ein Eintrag als kleiner farbiger Chip (für Woche und Monat). */
+    const renderEntryChip = (shift: ShiftEntry) => {
+        const chip = entryChipStyle(shift);
+        return (
+            <span
+                key={shift.id}
+                className="inline-flex max-w-full items-center rounded px-1 py-0.5 text-[10px] font-medium leading-tight"
+                style={{ backgroundColor: chip.bg, color: chip.text }}
+                title={normalizeScheduleRowPosition(shift.position)}
+            >
+                <span className="truncate">{chip.label}</span>
+            </span>
+        );
+    };
+
     const isHoliday = isPublicHoliday(selectedDay);
     const isSchoolHol = isSchoolHoliday(selectedDay);
 
@@ -174,24 +348,73 @@ export default function MobileScheduleView({
         <div className="flex flex-col h-full bg-slate-50">
             {/* Header with Date Navigation */}
             <div className="bg-white border-b border-slate-200 p-4 sticky top-0 z-10">
-                <div className="flex items-center justify-between mb-4">
-                    <Button variant="ghost" size="icon" onClick={() => { setCurrentDate(d => addDays(d, -7)); }}>
+                {/* Tag / Woche / Monat */}
+                <div className="mb-3 flex rounded-lg bg-slate-100 p-1" role="tablist" aria-label="Ansicht">
+                    {VIEW_MODES.map((mode) => (
+                        <button
+                            key={mode.value}
+                            type="button"
+                            role="tab"
+                            aria-selected={viewMode === mode.value}
+                            onClick={() => { setViewMode(mode.value); }}
+                            className={`flex-1 rounded-md py-1.5 text-sm font-medium transition-colors ${
+                                viewMode === mode.value
+                                    ? 'bg-white text-indigo-700 shadow-sm'
+                                    : 'text-slate-600'
+                            }`}
+                        >
+                            {mode.label}
+                        </button>
+                    ))}
+                </div>
+
+                <div className="mb-4 flex items-center justify-between">
+                    <Button variant="ghost" size="icon" onClick={() => { step(-1); }} aria-label="Zurück">
                         <ChevronLeft className="h-5 w-5" />
                     </Button>
-                    <div className="text-center">
-                        <div className="font-bold text-lg">
-                            {format(selectedDay, 'EEEE', { locale: de })}
+                    <div className="min-w-0 flex-1 px-2 text-center">
+                        {viewMode === 'day' && (
+                            <div className="font-bold text-lg">
+                                {format(selectedDay, 'EEEE', { locale: de })}
+                            </div>
+                        )}
+                        <div className={`truncate ${viewMode === 'day' ? 'text-sm text-slate-500' : 'font-bold text-lg'}`}>
+                            {periodLabel}
                         </div>
-                        <div className="text-sm text-slate-500">
-                            {format(selectedDay, 'd. MMMM yyyy', { locale: de })}
-                        </div>
+                        {!isCurrentPeriod && (
+                            <button
+                                type="button"
+                                onClick={jumpToToday}
+                                className="mt-0.5 text-[11px] font-medium text-indigo-600 underline decoration-dotted underline-offset-2"
+                            >
+                                zu heute
+                            </button>
+                        )}
                     </div>
-                    <Button variant="ghost" size="icon" onClick={() => { setCurrentDate(d => addDays(d, 7)); }}>
+                    <Button variant="ghost" size="icon" onClick={() => { step(1); }} aria-label="Weiter">
                         <ChevronRight className="h-5 w-5" />
                     </Button>
                 </div>
 
-                {/* Week Day Selector */}
+                {/* Woche und Monat zeigen eine Person — das ganze Team wäre auf
+                    einem Telefon unlesbar. */}
+                {viewMode !== 'day' && (
+                    <div className="mb-3">
+                        <EmployeeSelect
+                            value={selectedDoctorId}
+                            onValueChange={setSelectedDoctorId}
+                            options={doctorOptions}
+                            placeholder="Person auswählen"
+                            searchPlaceholder="Person suchen..."
+                            triggerClassName="w-full"
+                            triggerTestId="mobile-schedule-doctor-select"
+                            optionTestIdPrefix="mobile-schedule-doctor-option-"
+                        />
+                    </div>
+                )}
+
+                {/* Week Day Selector — nur in der Tagesansicht nötig */}
+                {viewMode === 'day' && (
                 <div className="flex gap-1 overflow-x-auto pb-2 -mx-4 px-4">
                     {weekDays.map(day => {
                         const isSelected = isSameDay(day, selectedDay);
@@ -225,8 +448,9 @@ export default function MobileScheduleView({
                         );
                     })}
                 </div>
+                )}
 
-                {(isHoliday || isSchoolHol) && (
+                {viewMode === 'day' && (isHoliday || isSchoolHol) && (
                     <div className={`mt-2 text-xs py-1 px-2 rounded text-center ${isHoliday ? 'bg-blue-100 text-blue-700' : 'bg-green-100 text-green-700'}`}>
                         {isHoliday ? '🎉 Feiertag' : '🏫 Schulferien'}
                     </div>
@@ -234,6 +458,7 @@ export default function MobileScheduleView({
             </div>
 
             {/* Content */}
+            {viewMode === 'day' && (
             <ScrollArea className="flex-1 p-4">
                 <div className="space-y-4">
                     {/* Dynamic category sections (Dienste, Rotationen, custom areas, …) */}
@@ -314,6 +539,141 @@ export default function MobileScheduleView({
                     )}
                 </div>
             </ScrollArea>
+            )}
+
+            {/* Woche einer Person: Tag für Tag untereinander */}
+            {viewMode === 'week' && (
+                <ScrollArea className="flex-1 p-4">
+                    {!selectedDoctor ? (
+                        <div className="text-center py-12 text-slate-400">Bitte eine Person auswählen.</div>
+                    ) : (
+                        <div className="space-y-3">
+                            {weekDays.map((day) => {
+                                const entries = shiftsForDoctorOn(selectedDoctor.id, day);
+                                const holiday = isPublicHoliday(day);
+                                const isToday = isSameDay(day, new Date());
+                                return (
+                                    <Card key={day.toISOString()} className={isToday ? 'border-indigo-300' : undefined}>
+                                        <CardContent className="flex items-start gap-3 p-3">
+                                            <button
+                                                type="button"
+                                                onClick={() => { setSelectedDay(day); setViewMode('day'); }}
+                                                className={`flex w-12 shrink-0 flex-col items-center rounded-lg py-1 ${
+                                                    isToday
+                                                        ? 'bg-indigo-600 text-white'
+                                                        : holiday
+                                                            ? 'bg-blue-50 text-blue-700'
+                                                            : isWeekend(day)
+                                                                ? 'bg-orange-50 text-orange-700'
+                                                                : 'bg-slate-100 text-slate-600'
+                                                }`}
+                                            >
+                                                <span className="text-[10px] font-medium uppercase">{format(day, 'EE', { locale: de })}</span>
+                                                <span className="text-lg font-bold leading-none">{format(day, 'd')}</span>
+                                            </button>
+                                            <div className="min-w-0 flex-1">
+                                                <div className="mb-1 flex items-baseline justify-between gap-2 text-xs text-slate-500">
+                                                    <span className="truncate">
+                                                        {holiday ? holiday.name : format(day, 'MMMM', { locale: de })}
+                                                    </span>
+                                                    {entries.length > 0 && (
+                                                        <span className="shrink-0 text-[10px] text-slate-400">
+                                                            {entries.length} {entries.length === 1 ? 'Eintrag' : 'Einträge'}
+                                                        </span>
+                                                    )}
+                                                </div>
+                                                {entries.length === 0 ? (
+                                                    <span className="text-xs text-slate-300">keine Einträge</span>
+                                                ) : (
+                                                    <div className="flex flex-wrap gap-1">
+                                                        {entries.map(renderEntryChip)}
+                                                    </div>
+                                                )}
+                                            </div>
+                                        </CardContent>
+                                    </Card>
+                                );
+                            })}
+                        </div>
+                    )}
+                </ScrollArea>
+            )}
+
+            {/* Monat einer Person: 7 Spalten, Wochen als Zeilen — wie in der Wunschkiste */}
+            {viewMode === 'month' && (() => {
+                const monthStart = startOfMonth(currentDate);
+                const monthDays = eachDayOfInterval({
+                    start: startOfWeek(monthStart, { weekStartsOn: 1 }),
+                    end: endOfWeek(endOfMonth(currentDate), { weekStartsOn: 1 }),
+                });
+                const weeks: Date[][] = [];
+                for (let index = 0; index < monthDays.length; index += 7) {
+                    weeks.push(monthDays.slice(index, index + 7));
+                }
+
+                return (
+                    <ScrollArea className="flex-1 p-3">
+                        {!selectedDoctor ? (
+                            <div className="text-center py-12 text-slate-400">Bitte eine Person auswählen.</div>
+                        ) : (
+                            <>
+                                <div className="rounded-lg border border-slate-200 bg-white p-2">
+                                    <div className="mb-1 grid grid-cols-7 gap-1">
+                                        {WEEKDAY_LABELS.map((label) => (
+                                            <div key={label} className="text-center text-[10px] font-semibold uppercase text-slate-400">
+                                                {label}
+                                            </div>
+                                        ))}
+                                    </div>
+                                    <div className="space-y-1">
+                                        {weeks.map((week) => (
+                                            <div key={week[0].toISOString()} className="grid grid-cols-7 gap-1">
+                                                {week.map((day) => {
+                                                    const entries = shiftsForDoctorOn(selectedDoctor.id, day);
+                                                    const inMonth = isSameMonth(day, currentDate);
+                                                    const isToday = isSameDay(day, new Date());
+                                                    const holiday = isPublicHoliday(day);
+                                                    return (
+                                                        <button
+                                                            key={day.toISOString()}
+                                                            type="button"
+                                                            onClick={() => { setSelectedDay(day); setViewMode('day'); }}
+                                                            className={`flex min-h-[52px] flex-col items-start gap-0.5 rounded border p-1 text-left transition-colors ${
+                                                                isToday
+                                                                    ? 'border-indigo-500 bg-indigo-50'
+                                                                    : holiday
+                                                                        ? 'border-blue-200 bg-blue-50/60'
+                                                                        : isWeekend(day)
+                                                                            ? 'border-orange-100 bg-orange-50/40'
+                                                                            : 'border-slate-200 bg-white'
+                                                            } ${inMonth ? '' : 'opacity-40'}`}
+                                                        >
+                                                            <span className={`text-[11px] font-semibold leading-none ${isToday ? 'text-indigo-700' : 'text-slate-500'}`}>
+                                                                {format(day, 'd')}
+                                                            </span>
+                                                            <span className="flex w-full flex-col gap-px">
+                                                                {entries.slice(0, 3).map(renderEntryChip)}
+                                                                {entries.length > 3 && (
+                                                                    <span className="text-[9px] font-medium leading-none text-slate-500">
+                                                                        +{entries.length - 3}
+                                                                    </span>
+                                                                )}
+                                                            </span>
+                                                        </button>
+                                                    );
+                                                })}
+                                            </div>
+                                        ))}
+                                    </div>
+                                </div>
+                                <p className="mt-2 text-center text-[11px] text-slate-400">
+                                    {selectedDoctor.name} · ein Tipp auf einen Tag öffnet die Tagesansicht
+                                </p>
+                            </>
+                        )}
+                    </ScrollArea>
+                );
+            })()}
         </div>
     );
 }
