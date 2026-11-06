@@ -8,7 +8,7 @@ import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/comp
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from "@/components/ui/dialog";
 import { api } from "@/api/client";
 import { isWishOnDate } from '@/utils/wishRange';
-import { AVOID_STRIKE_STYLE, resolveWishForCell } from '@/components/wishlist/wishCellResolution';
+import { AVOID_STRIKE_STYLE, buildServiceColorStripes, collectDayServiceWishes, resolveWishForCell } from '@/components/wishlist/wishCellResolution';
 import { normalizeTimeValue } from '@/components/wishlist/wishSubmission';
 import { resolveWishStatusLabel } from '@/utils/wishStatus';
 import { isDateWithinContract } from '@/components/training/trainingContractUtils';
@@ -346,6 +346,13 @@ export default function WishMonthOverview({
         let textColor = 'text-slate-700';
         let cellStyle: React.CSSProperties | undefined;
 
+        // Alle Dienstwünsche dieser Person an diesem Tag — Grundlage für die
+        // Farbsegmente und den Hover-Text.
+        const dayServiceWishes = collectDayServiceWishes(
+            wishes.filter((entry: WishRequest) => entry.doctor_id === doctor.id),
+            date,
+        );
+
         if (wish.type === 'service' || wish.type === 'avoid_service') {
             // Die Farbe trägt die Information, welcher Dienst gewünscht ist —
             // sie gilt unabhängig von den Häkchen in der Liste. Rot bleibt dem
@@ -362,6 +369,16 @@ export default function WishMonthOverview({
             } else {
                 bgColor = wish.status === 'approved' ? 'bg-green-200' : 'bg-green-100';
                 textColor = 'text-green-900';
+            }
+
+            // Mehrere Dienstwünsche am selben Tag: die Zelle wird in
+            // Farbsegmente geteilt — wie im Wochenplan. So sieht der Planer
+            // alle gewünschten Dienste statt nur des ersten.
+            const stripes = buildServiceColorStripes(
+                dayServiceWishes.map((entry: WishRequest) => (entry.position ? serviceColors[entry.position]?.bg : undefined) ?? ''),
+            );
+            if (stripes) {
+                cellStyle = { ...cellStyle, backgroundImage: stripes };
             }
             borderColor = wish.status === 'approved' ? 'border-slate-700' : 'border-slate-400';
             icon = wish.type === 'avoid_service'
@@ -426,6 +443,13 @@ export default function WishMonthOverview({
                                         ? <span className="text-rose-300 font-bold">Dienst vermeiden: {wish.position || 'Dienst'}</span>
                                         : <span className="text-red-300 font-bold">Kein Dienst</span>}
                             </div>
+                            {dayServiceWishes.length > 1 && (
+                                <div className="mb-1 text-slate-200">
+                                    alle: {dayServiceWishes.map((entry: WishRequest) => (
+                                        `${entry.type === 'avoid_service' ? 'vermeiden' : ''}${entry.position}`
+                                    )).join(' · ')}
+                                </div>
+                            )}
                             {customWindow && (
                                 <div className="text-cyan-300">Zeitfenster: {customWindow}</div>
                             )}

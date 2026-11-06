@@ -14,6 +14,8 @@
  * @module components/schedule/wishChipPresentation
  */
 
+import { buildServiceColorStripes } from '@/components/wishlist/wishCellResolution';
+
 /** A background/foreground pair, matching `ResolvedColor` in utils/scheduleColors. */
 export interface WishChipColor {
   bg: string;
@@ -87,16 +89,7 @@ const segmentFor = (wish: WishChipWish, colorFor: (position: string | null | und
  * Equal vertical stripes, one per wish. Hard colour stops (no fade) keep the
  * boundary readable at chip size; a single wish stays a plain background.
  */
-const buildStripedBackground = (colors: ReadonlyArray<string>): string | undefined => {
-  if (colors.length < 2) return undefined;
-  const step = 100 / colors.length;
-  const stops = colors.map((color, index) => {
-    const from = (index * step).toFixed(4);
-    const to = ((index + 1) * step).toFixed(4);
-    return `${color} ${from}% ${to}%`;
-  });
-  return `linear-gradient(90deg, ${stops.join(', ')})`;
-};
+const buildStripedBackground = buildServiceColorStripes;
 
 /**
  * @param name      Employee name, first line of the hover text.

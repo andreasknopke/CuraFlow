@@ -8,6 +8,42 @@ export const AVOID_STRIKE_STYLE = {
 } as const;
 
 /**
+ * Mehrere Dienstwünsche am selben Tag: der Platz wird in gleich breite
+ * Farbsegmente geteilt (harte Stopps, kein Verlauf), damit alle Dienste
+ * erkennbar sind. Ein einzelner Wunsch ergibt `undefined` — dann bleibt es bei
+ * der einfarbigen Fläche.
+ */
+export const buildServiceColorStripes = (colors: ReadonlyArray<string>): string | undefined => {
+    const usable = colors.filter((color) => typeof color === 'string' && color.length > 0);
+    if (usable.length < 2) return undefined;
+
+    const step = 100 / usable.length;
+    const stops = usable.map((color, index) => {
+        const from = (index * step).toFixed(4);
+        const to = ((index + 1) * step).toFixed(4);
+        return `${color} ${from}% ${to}%`;
+    });
+    return `linear-gradient(90deg, ${stops.join(', ')})`;
+};
+
+/**
+ * Alle Dienstwünsche eines Tages, die die Zelle einfärben sollen.
+ *
+ * Abgelehnte Wünsche bleiben außen vor (sie sind keine Planungsabsicht mehr),
+ * „Kein Dienst“ ebenfalls — es hat keine Dienstfarbe und gewinnt in der
+ * Auflösung ohnehin.
+ */
+export const collectDayServiceWishes = (
+    wishes: WishRequest[],
+    dateValue: string | Date,
+): WishRequest[] => wishes.filter((wish) => (
+    (wish.type === 'service' || wish.type === 'avoid_service')
+    && Boolean(wish.position)
+    && wish.status !== 'rejected'
+    && isWishOnDate(wish, dateValue)
+));
+
+/**
  * Restrict wishes to the "Ansichtsfilter" selection above the wishlist.
  *
  * An empty selection means "Alle anzeigen": every wish stays visible. Once a

@@ -15,6 +15,7 @@ import DraggableShift from './DraggableShift';
 import DroppableCell from './DroppableCell';
 import { LateAvailabilityBadge } from './scheduleBoardHelpers';
 import { getRotationTimeDisplay } from './rotationTimeDisplay';
+import { getShiftTimeDeviation } from './scheduleBoardHelpers';
 import { cn } from '@/lib/utils';
 import {
   getShiftTimeRangeLabel,
@@ -961,6 +962,12 @@ export function useCellRenderers(ctx: ScheduleBoardContextValue) {
         const shiftTimeslotLabel = shiftTimeslot
             ? shiftTimeslot.label || formatTimeslotTimeRange(shiftTimeslot.start_time, shiftTimeslot.end_time)
             : null;
+        // Eigene Zeiten am Eintrag (7-14 → 8-15) müssen ins Auge fallen. Als
+        // Standard gilt das Fenster, das der Chip ohne eigene Zeiten zeigen
+        // würde — inklusive FTE-Skalierung.
+        const shiftTimeDeviation = getShiftTimeDeviation(
+            shift, doctor, workplace, workplaceTimeslots, workTimeModelMap, centralEmployeesById, isPublicHoliday as any,
+        );
         // "Zeitkonten-Information": keine Zeit, genaue Zeit oder Zeitfenster.
         // Die Einstellung ist eine Ansichtswahl des Betrachters, keine
         // Planungsberechtigung: sie gilt deshalb für alle Rollen und für alle
@@ -1057,6 +1064,8 @@ export function useCellRenderers(ctx: ScheduleBoardContextValue) {
                     wishMarker={getShiftWishMarker(shift)}
                     timeslotLabel={null}
                     timeLabelOverride={detailTimeLabel}
+                    timeLabelDeviation={shiftTimeDeviation.isDeviation}
+                    timeLabelStandard={shiftTimeDeviation.standardLabel}
                     onTimeLabelClick={!shift.isPreview && !isReadOnly && (detailTimeLabel || (workplace)?.timeslots_enabled) ? () => { handleShiftTimeslotEdit(shift, doctor, workplace); } : null}
                     onDoubleClick={!shift.isPreview && !isReadOnly && (workplace)?.timeslots_enabled ? () => { handleShiftTimeslotEdit(shift, doctor, workplace); } : null}
                     hideTimeLabel={timeDisplayMode === 'none'}
