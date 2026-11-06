@@ -93,3 +93,43 @@ CuraFlow/
 │   └── scripts/            # Deployment-/Migrations-Skripte
 └── docs/                   # Diese Dokumentation
 ```
+
+---
+
+## Ansichtszustand je Seite (View Preferences)
+
+Planungsseiten merken sich, wie der Nutzer sie verlassen hat: die Spaltenbreite
+im Mitarbeiterplan (Tag/Woche/Monat), die gewählte Person und der Filter in der
+Wunschkiste, Ansicht und Zeitraum im Dienstplan usw. Der Wert gehört zum Konto
+(`app_users.view_preferences`, JSON) und gilt damit auch auf einem anderen Gerät.
+
+**Regeln**
+
+- Die erlaubten Seiten-Keys stehen in `server/utils/viewPreferences.ts` **und**
+  `src/types/viewPreferences.ts` — beide Listen müssen übereinstimmen. Eine neue
+  Seite braucht dort einen Eintrag, aber keine Migration.
+- Nur Ansichtszustand speichern (Ansichtsart, Filter, Zeitraum, Person) — keine
+  Formulareingaben und nichts, was serverseitig bereits fachlich gespeichert ist.
+- Werte sind flach und JSON-serialisierbar; verschachtelte Objekte lehnt der
+  Endpunkt ab. Datumswerte als `yyyy-MM-dd`, keine `Date`-Objekte.
+
+**Verwendung**
+
+```ts
+// Seite hält ihren Zustand in useState (z. B. Date-Objekte):
+useViewStateBridge<StaffPlanViewState>(
+  'staffPlan',
+  { granularity: 'week', anchor: format(new Date(), 'yyyy-MM-dd') },
+  { granularity, anchor: format(anchor, 'yyyy-MM-dd') },
+  seedViewState,           // useCallback, setzt die lokalen States
+);
+
+// Seite liest den Zustand direkt aus dem Hook:
+const { value, setValue } = useViewState('admin', { tab: 'users' });
+```
+
+Der Hook schreibt lokal sofort (localStorage-Spiegel, damit der erste Frame
+stimmig ist) und das Konto verzögert über `PATCH /api/auth/me`; beim Verlassen
+der Seite wird ein ausstehender Wert sofort gesendet. Die Profilwerte gewinnen
+gegenüber dem lokalen Spiegel, sobald sie geladen sind.
+

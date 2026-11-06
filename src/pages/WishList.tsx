@@ -24,9 +24,11 @@ import { resolveWishDefaultPosition } from '@/components/wishlist/wishPreference
 import { filterWishesByService } from '@/components/wishlist/wishCellResolution';
 import { useAllDoctorQualifications, useAllWorkplaceQualifications } from '@/hooks/useQualifications';
 import { useIsMobile } from '@/hooks/use-mobile';
+import { useViewStateBridge } from '@/hooks/useViewState';
 import { filterQualifiedWishServiceTypes } from '@/components/wishlist/wishQualificationFilter';
 import { buildSubmissionDiff, describeServiceWindows, formatServiceWindows, getNoServiceWishStatus, getServiceWishStatus, parseApprovalRules, resolveDefaultTimeWindow, resolveRequestedTimeWindow } from '@/components/wishlist/wishSubmission';
 import type { WorkplaceTimeslot } from '@/types';
+import type { WishListViewState } from '@/types/viewPreferences';
 import { selectTimeslotsForDate } from '@/utils/timeslotDays';
 import { resolveWishServiceColor } from '@/utils/scheduleColors';
 
@@ -91,6 +93,41 @@ export default function WishListPage() {
   // angezeigt.
   const [activeTabs, setActiveTabs] = useState([]);
   const isMobile = useIsMobile();
+
+  // Remember how the user left the Wunschkiste: year/month view, visible
+  // period, selected person and the Ansichtsfilter.
+  const seedWishlistView = React.useCallback((stored: WishListViewState) => {
+      const now = new Date();
+      const year = Number.isInteger(stored.year) ? stored.year : now.getFullYear();
+      const month = Number.isInteger(stored.month) && stored.month >= 0 && stored.month <= 11
+          ? stored.month
+          : now.getMonth();
+      setViewDate(new Date(year, month, 1));
+      if (stored.viewMode === 'year' || stored.viewMode === 'month') {
+          setViewMode(stored.viewMode);
+      }
+      // The month overview is designed as an "all people" grid.
+      setSelectedDoctorId(stored.viewMode === 'month' ? '' : (stored.doctorId || null));
+      setActiveTabs(Array.isArray(stored.serviceFilters) ? stored.serviceFilters : []);
+  }, []);
+  useViewStateBridge<WishListViewState>(
+      'wishList',
+      {
+          viewMode: 'year',
+          year: new Date().getFullYear(),
+          month: new Date().getMonth(),
+          doctorId: '',
+          serviceFilters: [],
+      },
+      {
+          viewMode,
+          year: viewDate.getFullYear(),
+          month: viewDate.getMonth(),
+          doctorId: selectedDoctorId ?? '',
+          serviceFilters: activeTabs,
+      },
+      seedWishlistView,
+  );
   
   const [dialogState, setDialogState] = useState({
     isOpen: false,
@@ -371,6 +408,14 @@ export default function WishListPage() {
         }
     }
   }, [doctorsForSelection, selectedDoctorId, user]);
+
+  // A remembered person may have left the team — fall back to the auto-select.
+  React.useEffect(() => {
+      if (!selectedDoctorId || selectedDoctorId === '' || doctorsForSelection.length === 0) return;
+      if (!doctorsForSelection.some((doctor) => doctor.id === selectedDoctorId)) {
+          setSelectedDoctorId(null);
+      }
+  }, [doctorsForSelection, selectedDoctorId]);
 
   const selectedDoctor = doctors.find(d => d.id === selectedDoctorId);
   // Doctor the currently open dialog operates on. In the month overview the

@@ -347,6 +347,25 @@ describe('PATCH /me', () => {
     expect(res.statusCode).toBe(400);
     expect(dbMock.execute.mock.calls.some(([sql]) => String(sql).includes('UPDATE app_users'))).toBe(false);
   });
+
+  it('stores the per-page view state as JSON', async () => {
+    installDb({ actor: ACTOR });
+
+    const res = await patchMe({ view_preferences: { staffPlan: { granularity: 'month' } } });
+
+    expect(res.statusCode).toBe(200);
+    const update = dbMock.execute.mock.calls.find(([sql]) => String(sql).includes('UPDATE app_users'));
+    expect(update?.[1]).toEqual([JSON.stringify({ staffPlan: { granularity: 'month' } }), ACTOR.id]);
+  });
+
+  it('rejects a view state for an unknown page without writing', async () => {
+    installDb({ actor: ACTOR });
+
+    const res = await patchMe({ view_preferences: { dashboard: { tab: 'x' } } });
+
+    expect(res.statusCode).toBe(400);
+    expect(dbMock.execute.mock.calls.some(([sql]) => String(sql).includes('UPDATE app_users'))).toBe(false);
+  });
 });
 
 function postHandler(path: string) {

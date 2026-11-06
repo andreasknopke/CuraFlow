@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useState, useCallback } from 'react';
 import { useAuth } from '@/components/AuthProvider';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import UserManagement from '@/components/admin/UserManagement';
@@ -9,10 +9,18 @@ import ConnectionDiagnostics from '@/components/admin/ConnectionDiagnostics';
 import TenantGroupManagement from '@/components/admin/TenantGroupManagement';
 import WorkplaceLinkManagement from '@/components/admin/WorkplaceLinkManagement';
 import { ShieldCheck } from 'lucide-react';
+import { useViewStateBridge } from '@/hooks/useViewState';
+import type { AdminViewState } from '@/types/viewPreferences';
 
 export default function AdminPage() {
     const { user, isAuthenticated } = useAuth();
     const [activeTab, setActiveTab] = useState('users');
+
+    // Remember the last opened tab for this user.
+    const seedAdminView = useCallback((stored: AdminViewState) => {
+        if (stored.tab) setActiveTab(stored.tab);
+    }, []);
+    useViewStateBridge<AdminViewState>('admin', { tab: 'users' }, { tab: activeTab }, seedAdminView);
 
     if (!isAuthenticated) return <div>Bitte anmelden.</div>;
     if (user?.role !== 'admin') {
