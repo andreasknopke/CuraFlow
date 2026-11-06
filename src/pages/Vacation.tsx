@@ -28,6 +28,8 @@ import { readDoctorSortMode, sortDoctorsForDisplay } from '@/utils/doctorSorting
 import { clampRangeToContract, getTrainingContractInfo, isDateWithinContract } from '@/components/training/trainingContractUtils';
 import { useQualifications, useAllDoctorQualifications } from '@/hooks/useQualifications';
 import { getAvailabilityWarnings } from '@/utils/staffingUtils';
+import { useViewStateBridge } from '@/hooks/useViewState';
+import type { VacationViewState } from '@/types/viewPreferences';
 
 /** Absence types a read-only user may select in the planner. */
 const RO_SELECTABLE_TYPES: string[] = [...READ_ONLY_ABSENCE_POSITIONS, 'DELETE'];
@@ -109,6 +111,14 @@ export default function VacationPage() {
       }
     }
   }, [doctorsForSelection, selectedDoctorId, user, isReadOnly]);
+
+  // A remembered person may have left the team — fall back to the auto-select.
+  React.useEffect(() => {
+    if (!selectedDoctorId || visibleDoctors.length === 0) return;
+    if (!visibleDoctors.some((doctor) => doctor.id === selectedDoctorId)) {
+      setSelectedDoctorId(null);
+    }
+  }, [visibleDoctors, selectedDoctorId]);
 
   const selectedDoctor = doctors.find(d => d.id === selectedDoctorId);
 
@@ -596,6 +606,33 @@ export default function VacationPage() {
   const [activeType, setActiveType] = useState('Urlaub');
   const [rangeStart, setRangeStart] = useState(null);
   const [weekdayDialogOpen, setWeekdayDialogOpen] = useState(false);
+
+  // Remember year, person, mode and category for this user.
+  const seedVacationView = React.useCallback((stored: VacationViewState) => {
+      const year = Number.isInteger(stored.year) ? stored.year : new Date().getFullYear();
+      setSelectedYear(year);
+      if (stored.viewMode === 'single' || stored.viewMode === 'overview') {
+          setViewMode(stored.viewMode);
+      }
+      setSelectedDoctorId(stored.doctorId || null);
+      if (stored.category) setActiveType(stored.category);
+  }, []);
+  useViewStateBridge<VacationViewState>(
+      'vacation',
+      {
+          year: new Date().getFullYear(),
+          doctorId: '',
+          viewMode: 'single',
+          category: 'Urlaub',
+      },
+      {
+          year: selectedYear,
+          doctorId: selectedDoctorId ?? '',
+          viewMode,
+          category: activeType,
+      },
+      seedVacationView,
+  );
   
   // Conflict Dialog State
   const [conflictDialog, setConflictDialog] = useState({

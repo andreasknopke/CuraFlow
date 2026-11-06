@@ -4,6 +4,7 @@
 
 import type { DoctorSortMode, ScheduleNameMode, ScheduleTimeDisplayMode, StaffPlanChipLabelMode } from './schedule';
 import type { PushPreferences } from './api';
+import type { ViewPreferences } from './viewPreferences';
 
 export interface AppUser {
   id: string;
@@ -41,6 +42,9 @@ export interface AppUser {
   // Push notifications
   /** Which push message categories this account wants to receive. */
   push_preferences?: PushPreferences | null;
+
+  /** Per-page view state (granularity, selected month, filters), see viewPreferences.ts. */
+  view_preferences?: ViewPreferences | null;
 
   // Auto-logout (Automatisches Abmelden)
   auto_logout_minutes?: number | null;
@@ -100,6 +104,9 @@ export interface AuthUser {
   // Push notifications
   /** Which push message categories this account wants to receive. */
   push_preferences?: PushPreferences | null;
+
+  /** Per-page view state (granularity, selected month, filters), see viewPreferences.ts. */
+  view_preferences?: ViewPreferences | null;
 
   // Auto-logout (Automatisches Abmelden)
   auto_logout_minutes?: number | null;

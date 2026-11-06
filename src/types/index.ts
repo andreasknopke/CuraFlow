@@ -8,3 +8,5 @@ export type * from './auth';
 export type * from './api';
 export type * from './master';
 export type * from './schedule';
+export type * from './viewPreferences';
+export { VIEW_PREFERENCE_PAGES } from './viewPreferences';

@@ -3,7 +3,7 @@ import { useSearchParams } from 'react-router-dom';
 import { flushSync } from 'react-dom';
 import { DragDropContext, Droppable, Draggable } from '@hello-pangea/dnd';
 import type { DragStart, BeforeCapture } from '@hello-pangea/dnd';
-import { format, addDays, subDays, startOfWeek, isSameDay, isSameWeek, startOfMonth, endOfMonth, addMonths, eachDayOfInterval, isValid } from 'date-fns';
+import { format, addDays, subDays, startOfWeek, isSameDay, isSameWeek, startOfMonth, endOfMonth, addMonths, eachDayOfInterval, isValid, parseISO } from 'date-fns';
 import { de } from 'date-fns/locale';
 import { ChevronLeft, ChevronRight, ChevronDown, Wand2, Loader2, Trash2, Eye, EyeOff, Layout, Calendar, LayoutList, StickyNote, AlertTriangle, Undo, ExternalLink, X, Lock, Unlock, Settings2, Globe2, Filter, Check, ChevronsUpDown, ShieldCheck } from 'lucide-react';
 import { toast } from "sonner";
@@ -29,6 +29,7 @@ import { ScrollArea } from "@/components/ui/scroll-area";
 import { db, api } from "@/api/client";
 import type { Doctor, ShiftEntry, Workplace, WorkplaceTimeslot, WorkTimeModel, ScheduleBlock, WishRequest, ScheduleNameMode, ScheduleTimeDisplayMode } from '@/types';
 import { isScheduleTimeDisplayMode } from '@/types/schedule';
+import type { ScheduleViewState } from '@/types/viewPreferences';
 import type { CentralEmployee } from '@/types/master';
 import { cn } from '@/lib/utils';
 import { useQuery, useQueryClient, keepPreviousData } from '@tanstack/react-query';
@@ -68,6 +69,7 @@ import { useHolidays } from '@/components/useHolidays';
 import { getAvailabilityBlockingDoctorIdsByDate, getDoctorEffectiveFte, isDoctorAvailable } from './staffingUtils';
 import { sortDoctorsForDisplay } from '@/utils/doctorSorting';
 import { useDoctorSortMode } from '@/hooks/useDoctorSortMode';
+import { useViewStateBridge } from '@/hooks/useViewState';
 import { DoctorSortSubmenu, useDoctorOrderDialog } from './DoctorSortMenu';
 import {
     SCHEDULE_TIME_DISPLAY_OPTIONS,
@@ -710,6 +712,27 @@ export default function ScheduleBoard() {
     const [activeSectionTabId, setActiveSectionTabId] = useState(initialState.activeSectionTabId);
     const [isSplitViewEnabled, setIsSplitViewEnabled] = useState(false);
     const [splitSectionTabId, setSplitSectionTabId] = useState('');
+
+    // Remember view mode, visible period and section tab for this user. The URL
+    // wins on explicit deep links; otherwise the stored view is restored.
+    const hasUrlViewState = searchParams.has('view')
+        || searchParams.has('date')
+        || searchParams.has('sectionTab');
+    const seedScheduleView = useCallback((stored: ScheduleViewState) => {
+        const restored = parseISO(stored.anchor);
+        if (isValid(restored)) setCurrentDate(restored);
+        if (stored.viewMode === 'day' || stored.viewMode === 'week' || stored.viewMode === 'month') {
+            setViewMode(stored.viewMode);
+        }
+        if (stored.sectionTab) setActiveSectionTabId(stored.sectionTab);
+    }, []);
+    useViewStateBridge<ScheduleViewState>(
+        'schedule',
+        { viewMode: 'week', anchor: format(new Date(), 'yyyy-MM-dd'), sectionTab: 'main' },
+        { viewMode, anchor: format(currentDate, 'yyyy-MM-dd'), sectionTab: activeSectionTabId },
+        seedScheduleView,
+        { adoptStored: !hasUrlViewState },
+    );
 
   const queryClient = useQueryClient();
 

@@ -1,10 +1,10 @@
 // @ts-nocheck — deferred typing; depends on unconverted components and TanStack Query v5 migration
-import { useState, useMemo, useEffect } from 'react';
+import { useState, useMemo, useEffect, useCallback } from 'react';
 import { useQuery, useMutation, useQueryClient, keepPreviousData } from '@tanstack/react-query';
 import { toast } from 'sonner';
 import { api, db } from "@/api/client";
 import { useAuth } from '@/components/AuthProvider';
-import { format, startOfMonth, endOfMonth, eachDayOfInterval, addMonths, subMonths, isWeekend } from 'date-fns';
+import { format, startOfMonth, endOfMonth, eachDayOfInterval, addMonths, subMonths, isWeekend, parseISO } from 'date-fns';
 import { de } from 'date-fns/locale';
 import { ChevronLeft, ChevronRight, Send, Globe2, Plus, Eye } from 'lucide-react';
 import { Button } from '@/components/ui/button';
@@ -35,6 +35,7 @@ import { isAutoFreiSource, planAutoFreiPlacement } from '@/utils/autoFrei';
 import { workplaceAllowsMultiple, getWorkplaceCategoriesFromSettings } from '@/utils/workplaceCategoryUtils';
 import { sortDoctorsForDisplay } from '@/utils/doctorSorting';
 import { useDoctorSortMode } from '@/hooks/useDoctorSortMode';
+import { useViewStateBridge } from '@/hooks/useViewState';
 import { DoctorSortSection, useDoctorOrderDialog } from '@/components/schedule/DoctorSortMenu';
 import { decideTimeslotPrompt } from '@/utils/serviceStaffingTimeslot';
 import { selectTimeslotsForDate } from '@/utils/timeslotDays';
@@ -50,6 +51,7 @@ import {
 import { SCHEDULE_TIME_DISPLAY_OPTIONS } from '@/utils/scheduleTimeDisplay';
 import { NAME_MODE_OPTIONS } from '@/components/schedule/scheduleBoardHelpers';
 import type { ScheduleNameMode, ScheduleTimeDisplayMode } from '@/types/schedule';
+import type { ServiceStaffingViewState } from '@/types/viewPreferences';
 import PoolShiftEditDialog from '@/components/schedule/PoolShiftEditDialog';
 import TimeslotSelectionDialog from '@/components/schedule/TimeslotSelectionDialog';
 import { buildPoolTimeslotOptions } from '@/components/schedule/poolTimeslotOptions';
@@ -85,6 +87,28 @@ export default function ServiceStaffingPage() {
     const [detailMode, setDetailMode] = useState<ScheduleTimeDisplayMode>(() => readServiceStaffingDetailMode());
     useEffect(() => { writeServiceStaffingNameMode(nameMode); }, [nameMode]);
     useEffect(() => { writeServiceStaffingDetailMode(detailMode); }, [detailMode]);
+
+    // Remember reference day and display columns for this user.
+    const seedServiceStaffingView = useCallback((stored: ServiceStaffingViewState) => {
+        const restored = parseISO(stored.anchor);
+        if (!Number.isNaN(restored.getTime())) setCurrentDate(restored);
+        if (NAME_MODE_OPTIONS.some((option) => option.value === stored.nameMode)) {
+            setNameMode(stored.nameMode as ScheduleNameMode);
+        }
+        if (SCHEDULE_TIME_DISPLAY_OPTIONS.some((option) => option.value === stored.detailMode)) {
+            setDetailMode(stored.detailMode as ScheduleTimeDisplayMode);
+        }
+    }, []);
+    useViewStateBridge<ServiceStaffingViewState>(
+        'serviceStaffing',
+        {
+            anchor: format(new Date(), 'yyyy-MM-dd'),
+            nameMode: readServiceStaffingNameMode(),
+            detailMode: readServiceStaffingDetailMode(),
+        },
+        { anchor: format(currentDate, 'yyyy-MM-dd'), nameMode, detailMode },
+        seedServiceStaffingView,
+    );
     // Zeitfenster-Dialog für Dienste mit mehreren Arbeitszeitfenstern.
     const [timeslotDialog, setTimeslotDialog] = useState({
         open: false,

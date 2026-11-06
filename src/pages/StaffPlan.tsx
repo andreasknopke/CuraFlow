@@ -18,7 +18,7 @@
  * @module pages/StaffPlan
  */
 
-import { useMemo, useState, useEffect } from 'react';
+import { useMemo, useState, useEffect, useCallback } from 'react';
 import { keepPreviousData, useQuery } from '@tanstack/react-query';
 import { toast } from 'sonner';
 import {
@@ -31,6 +31,7 @@ import {
   format,
   isSameDay,
   isWeekend,
+  parseISO,
   startOfMonth,
   startOfWeek,
   subDays,
@@ -65,6 +66,7 @@ import { DoctorSortSection, useDoctorOrderDialog } from '@/components/schedule/D
 import { formatCompactTimeRange } from '@/utils/timeRange';
 import { useDoctorSortMode } from '@/hooks/useDoctorSortMode';
 import { useScheduleColors } from '@/hooks/useScheduleColors';
+import { useViewStateBridge } from '@/hooks/useViewState';
 import {
   useAllDoctorQualifications,
   useAllWorkplaceQualifications,
@@ -87,6 +89,7 @@ import {
   isAbsencePosition,
 } from '@/utils/shiftAbbreviation';
 import type { Doctor, ShiftEntry, Workplace, WorkplaceTimeslot } from '@/types';
+import type { StaffPlanViewState } from '@/types/viewPreferences';
 
 /** Which span of dates the columns cover. */
 type Granularity = 'day' | 'week' | 'month';
@@ -175,6 +178,21 @@ export default function StaffPlanPage() {
 
   const [granularity, setGranularity] = useState<Granularity>('week');
   const [anchor, setAnchor] = useState<Date>(() => new Date());
+
+  // Remember the chosen granularity and period for this user. The bridge seeds
+  // these two states once from the account value, then persists every change.
+  const seedViewState = useCallback((stored: StaffPlanViewState) => {
+    setGranularity(stored.granularity);
+    const restored = parseISO(stored.anchor);
+    setAnchor(Number.isNaN(restored.getTime()) ? new Date() : restored);
+  }, []);
+  useViewStateBridge<StaffPlanViewState>(
+    'staffPlan',
+    { granularity: 'week', anchor: format(new Date(), 'yyyy-MM-dd') },
+    { granularity, anchor: format(anchor, 'yyyy-MM-dd') },
+    seedViewState,
+  );
+
   const [isExporting, setIsExporting] = useState(false);
   // What a matrix chip shows: the service label, the Zeitfenster or the time.
   const profileChipLabelMode = user?.staff_plan_chip_label_mode;

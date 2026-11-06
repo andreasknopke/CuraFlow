@@ -35,6 +35,7 @@ import {
 import { coworkGone } from '../utils/coworkDeprecated.js';
 import { validatePasswordPolicy, generateCompliantPassword } from '../utils/passwordPolicy.js';
 import { isValidPushPreferences } from '../utils/pushPreferences.js';
+import { isValidViewPreferences } from '../utils/viewPreferences.js';
 
 const router = express.Router();
 
@@ -385,7 +386,7 @@ function sanitizeUser(user: Record<string, unknown> | null): Record<string, unkn
   const { password_hash, totp_secret, ...safe } = user;
   
   // Parse JSON fields
-  const jsonFields = ['allowed_tenants', 'allowed_groups', 'group_admin_groups', 'collapsed_sections', 'schedule_hidden_rows', 'wish_hidden_doctors', 'permissions', 'push_preferences', 'schedule_custom_doctor_order'];
+  const jsonFields = ['allowed_tenants', 'allowed_groups', 'group_admin_groups', 'collapsed_sections', 'schedule_hidden_rows', 'wish_hidden_doctors', 'permissions', 'push_preferences', 'schedule_custom_doctor_order', 'view_preferences'];
   for (const field of jsonFields) {
     if (safe[field] && typeof safe[field] === 'string') {
       try {
@@ -1169,7 +1170,7 @@ router.patch('/me', authMiddleware, async (req: Request, res: Response, next: Ne
       'schedule_name_mode_week', 'schedule_name_mode_day',
       'schedule_doctor_sort_mode', 'schedule_custom_doctor_order', 'schedule_time_display_mode',
       'staff_plan_chip_label_mode',
-      'wish_hours_display', 'push_preferences',
+      'wish_hours_display', 'push_preferences', 'view_preferences',
       'auto_logout_minutes', 'auto_logout_disabled_until'
     ];
 
@@ -1271,6 +1272,16 @@ router.patch('/me', authMiddleware, async (req: Request, res: Response, next: Ne
       }
       if (!isValidPushPreferences(parsedPreferences)) {
         res.status(400).json({ error: 'Ungültiger Wert für push_preferences' });
+        return;
+      }
+    }
+
+    // Validate the per-page view state. Page keys and value shapes are fixed
+    // (see utils/viewPreferences.ts); a page cannot store arbitrary data.
+    const viewPreferences = (data as Record<string, unknown>).view_preferences;
+    if (viewPreferences !== undefined && viewPreferences !== null) {
+      if (!isValidViewPreferences(viewPreferences)) {
+        res.status(400).json({ error: 'Ungültiger Wert für view_preferences' });
         return;
       }
     }

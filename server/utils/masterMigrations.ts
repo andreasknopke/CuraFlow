@@ -241,6 +241,14 @@ export async function runMasterMigrations(dbPool: Pool): Promise<Array<{migratio
     return changed || SKIPPED;
   }, { duplicateCodes: ['ER_DUP_FIELDNAME'], duplicateReason: 'Spalte bereits vorhanden', skippedReason: 'Spalte bereits vorhanden' });
 
+  // Per-user view state of the planning pages (granularity, selected month,
+  // person, filter) as one JSON object keyed by page. See
+  // utils/viewPreferences.ts for the accepted shape.
+  await run('add_view_preferences', async () => {
+    const changed = await addColumnIfMissing('app_users', 'view_preferences', 'TEXT DEFAULT NULL');
+    return changed || SKIPPED;
+  }, { duplicateCodes: ['ER_DUP_FIELDNAME'], duplicateReason: 'Spalte bereits vorhanden', skippedReason: 'Spalte bereits vorhanden' });
+
   await run('create_email_verification_table', async () => {
     await dbPool.execute(`
       CREATE TABLE IF NOT EXISTS EmailVerification (
