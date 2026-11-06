@@ -35,6 +35,12 @@ interface EmployeeSelectProps {
   /** Inline style for the trigger, e.g. a colour configured in the plan views. */
   triggerStyle?: React.CSSProperties;
   contentClassName?: string;
+  /**
+   * Höhe der Optionsliste. Standard ist die Begrenzung der `CommandList`
+   * (300px); Aufrufer mit vielen Einträgen setzen hier eine
+   * viewport-relative Höhe.
+   */
+  listClassName?: string;
   align?: 'start' | 'center' | 'end';
   triggerTestId?: string;
   optionTestIdPrefix?: string;
@@ -79,6 +85,7 @@ export default function EmployeeSelect({
   triggerClassName,
   triggerStyle,
   contentClassName,
+  listClassName,
   align = 'start',
   triggerTestId,
   optionTestIdPrefix,
@@ -154,7 +161,13 @@ export default function EmployeeSelect({
           )}
         </Button>
       </PopoverTrigger>
-      <PopoverContent className={cn('w-[320px] p-0', contentClassName)} align={align}>
+      <PopoverContent
+        className={cn('w-[320px] p-0', contentClassName)}
+        align={align}
+        // Der Popover darf bis an den Fensterrand gehen; Radix verschiebt
+        // ihn dann, statt ihn abzuschneiden.
+        collisionPadding={8}
+      >
         <Command shouldFilter={false}>
           <CommandInput
             value={search}
@@ -187,7 +200,7 @@ export default function EmployeeSelect({
               </Button>
             </div>
           </div>
-          <CommandList>
+          <CommandList className={listClassName}>
             <CommandEmpty>{emptyText}</CommandEmpty>
             {filteredOptions.map((option) => {
               const isSelected = multiple
