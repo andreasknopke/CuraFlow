@@ -42,10 +42,38 @@ export default function VacationPage() {
   const { isSchoolHoliday, isPublicHoliday } = useHolidays(selectedYear);
   const [selectedDoctorId, setSelectedDoctorId] = useState(null);
   const [viewMode, setViewMode] = useState('single'); // 'single' | 'overview'
+  const [activeType, setActiveType] = useState('Urlaub');
   const [simulationData, setSimulationData] = useState(null); // { newShifts, shiftsToDelete, shiftsToDeleteIds }
   const [showSimulationDialog, setShowSimulationDialog] = useState(false);
   const absencesCaption = getSectionName('Abwesenheiten');
   const availableCaption = getSectionName('Anwesenheiten');
+
+  // Remember year, person, mode and category for this user.
+  const seedVacationView = React.useCallback((stored: VacationViewState) => {
+      const year = Number.isInteger(stored.year) ? stored.year : new Date().getFullYear();
+      setSelectedYear(year);
+      if (stored.viewMode === 'single' || stored.viewMode === 'overview') {
+          setViewMode(stored.viewMode);
+      }
+      setSelectedDoctorId(stored.doctorId || null);
+      if (stored.category) setActiveType(stored.category);
+  }, []);
+  const { restored: viewRestored } = useViewStateBridge<VacationViewState>(
+      'vacation',
+      {
+          year: new Date().getFullYear(),
+          doctorId: '',
+          viewMode: 'single',
+          category: 'Urlaub',
+      },
+      {
+          year: selectedYear,
+          doctorId: selectedDoctorId ?? '',
+          viewMode,
+          category: activeType,
+      },
+      seedVacationView,
+  );
   
   const queryClient = useQueryClient();
 
@@ -101,8 +129,11 @@ export default function VacationPage() {
   });
 
   // Select doctor: prefer user's assigned doctor, otherwise first in list
-  // Für Read-Only-User wird automatisch der zugeordnete Arzt gesetzt
+  // Für Read-Only-User wird automatisch der zugeordnete Arzt gesetzt.
+  // Wartet auf den gespeicherten Ansichtszustand, sonst würde dieser Effekt
+  // die gemerkte Person bei jedem Besuch überschreiben.
   React.useEffect(() => {
+    if (!viewRestored) return;
     if (doctorsForSelection.length > 0 && selectedDoctorId === null) {
       if (user?.doctor_id && doctorsForSelection.some(d => d.id === user.doctor_id)) {
         setSelectedDoctorId(user.doctor_id);
@@ -110,7 +141,7 @@ export default function VacationPage() {
         setSelectedDoctorId(doctorsForSelection[0].id);
       }
     }
-  }, [doctorsForSelection, selectedDoctorId, user, isReadOnly]);
+  }, [doctorsForSelection, selectedDoctorId, user, isReadOnly, viewRestored]);
 
   // A remembered person may have left the team — fall back to the auto-select.
   React.useEffect(() => {
@@ -603,37 +634,9 @@ export default function VacationPage() {
     },
   });
 
-  const [activeType, setActiveType] = useState('Urlaub');
   const [rangeStart, setRangeStart] = useState(null);
   const [weekdayDialogOpen, setWeekdayDialogOpen] = useState(false);
 
-  // Remember year, person, mode and category for this user.
-  const seedVacationView = React.useCallback((stored: VacationViewState) => {
-      const year = Number.isInteger(stored.year) ? stored.year : new Date().getFullYear();
-      setSelectedYear(year);
-      if (stored.viewMode === 'single' || stored.viewMode === 'overview') {
-          setViewMode(stored.viewMode);
-      }
-      setSelectedDoctorId(stored.doctorId || null);
-      if (stored.category) setActiveType(stored.category);
-  }, []);
-  useViewStateBridge<VacationViewState>(
-      'vacation',
-      {
-          year: new Date().getFullYear(),
-          doctorId: '',
-          viewMode: 'single',
-          category: 'Urlaub',
-      },
-      {
-          year: selectedYear,
-          doctorId: selectedDoctorId ?? '',
-          viewMode,
-          category: activeType,
-      },
-      seedVacationView,
-  );
-  
   // Conflict Dialog State
   const [conflictDialog, setConflictDialog] = useState({
       open: false,

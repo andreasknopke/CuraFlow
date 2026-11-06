@@ -1,6 +1,7 @@
 // @vitest-environment happy-dom
+import { useEffect, useState } from 'react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { act, renderHook } from '@testing-library/react';
+import { act, cleanup, render, renderHook, screen, waitFor } from '@testing-library/react';
 
 import type { ViewPageState } from '@/types';
 import { VIEW_PREFERENCES_STORAGE_KEY, writeStoredViewPreferences } from '@/utils/viewPreferences';
@@ -14,7 +15,7 @@ vi.mock('@/components/AuthProvider', () => ({
     useAuth: () => ({ user: authState.user, updateMe: authState.updateMe }),
 }));
 
-const { useViewState } = await import('@/hooks/useViewState');
+const { useViewState, useViewStateBridge } = await import('@/hooks/useViewState');
 
 const DEFAULTS = { granularity: 'week', anchor: '2026-01-01' } satisfies ViewPageState;
 
@@ -64,7 +65,10 @@ describe('useViewState', () => {
         const { result } = renderHook(() => useViewState('staffPlan', { ...DEFAULTS }));
 
         act(() => { result.current.setValue({ granularity: 'month' }); });
-        await act(async () => { vi.advanceTimersByTime(600); });
+        await act(async () => {
+            vi.advanceTimersByTime(600);
+            await Promise.resolve();
+        });
 
         expect(authState.updateMe).toHaveBeenCalledTimes(1);
         expect(authState.updateMe).toHaveBeenCalledWith({
@@ -80,12 +84,15 @@ describe('useViewState', () => {
         setUser('user-1');
 
         renderHook(() => useViewState('staffPlan', { ...DEFAULTS }));
-        await act(async () => { vi.advanceTimersByTime(1000); });
+        await act(async () => {
+            vi.advanceTimersByTime(1000);
+            await Promise.resolve();
+        });
 
         expect(authState.updateMe).not.toHaveBeenCalled();
     });
 
-    it('flushes a pending change when the page unmounts', async () => {
+    it('flushes a pending change when the page unmounts', () => {
         vi.useFakeTimers();
         setUser('user-1');
 
@@ -105,7 +112,7 @@ describe('useViewState', () => {
         const { result } = renderHook(() => useViewState('staffPlan', { ...DEFAULTS }));
         act(() => { result.current.setValue({ anchor: '2026-05-05' }); });
 
-        const stored = JSON.parse(localStorage.getItem(VIEW_PREFERENCES_STORAGE_KEY) ?? 'null');
+        const stored: unknown = JSON.parse(localStorage.getItem(VIEW_PREFERENCES_STORAGE_KEY) ?? 'null');
         expect(stored).toEqual({
             userId: 'user-1',
             pages: { staffPlan: { granularity: 'week', anchor: '2026-05-05' } },
@@ -120,5 +127,58 @@ describe('useViewState', () => {
         rerender();
 
         expect(result.current.value).toEqual(DEFAULTS);
+    });
+});
+
+/**
+ * Minimal stand-in for a page like the Wunschkiste: the page's own effect picks
+ * a default person when nothing is selected. Without the `restored` guard both
+ * effects run in the same commit, the default wins over the remembered person,
+ * and that default is then persisted.
+ */
+function DefaultSelectingPage() {
+    const [doctorId, setDoctorId] = useState<string | null>(null);
+
+    const { restored } = useViewStateBridge(
+        'wishList',
+        { doctorId: '' },
+        { doctorId: doctorId ?? '' },
+        (stored) => { setDoctorId(stored.doctorId === '' ? null : stored.doctorId); },
+    );
+
+    useEffect(() => {
+        if (!restored) return;
+        if (doctorId === null) { setDoctorId('first-default'); }
+    }, [restored, doctorId]);
+
+    return <span data-testid="doctor">{doctorId ?? 'none'}</span>;
+}
+
+describe('useViewStateBridge', () => {
+    beforeEach(() => {
+        localStorage.clear();
+        authState.user = null;
+        authState.updateMe = vi.fn(() => Promise.resolve(null));
+    });
+
+    afterEach(() => {
+        cleanup();
+    });
+
+    it('keeps the remembered person even though the page picks a default on mount', async () => {
+        setUser('user-1', { wishList: { doctorId: 'doc-9' } });
+
+        render(<DefaultSelectingPage />);
+
+        await waitFor(() => { expect(screen.getByTestId('doctor').textContent).toBe('doc-9'); });
+        expect(authState.updateMe).not.toHaveBeenCalled();
+    });
+
+    it('still falls back to the page default without a stored person', async () => {
+        setUser('user-1');
+
+        render(<DefaultSelectingPage />);
+
+        await waitFor(() => { expect(screen.getByTestId('doctor').textContent).toBe('first-default'); });
     });
 });
