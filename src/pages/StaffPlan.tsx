@@ -292,14 +292,6 @@ export default function StaffPlanPage() {
     placeholderData: keepPreviousData,
   });
 
-  const { data: wishes = [] } = useQuery({
-    queryKey: ['wishes', fetchRange.start, fetchRange.end],
-    queryFn: () => db.WishRequest.filter({
-      date: { $gte: fetchRange.start, $lte: fetchRange.end },
-    }),
-    placeholderData: keepPreviousData,
-  });
-
   const {
     assignShift,
     removeShift,
@@ -317,7 +309,6 @@ export default function StaffPlanPage() {
     shiftsQueryKey,
     workplaces,
     timeslots: workplaceTimeslots,
-    wishes,
     isPublicHoliday,
     canEdit,
     user,

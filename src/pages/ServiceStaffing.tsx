@@ -552,30 +552,13 @@ export default function ServiceStaffingPage() {
     });
 
     // ============================================================
-    //  Helpers — keep side-effects (wish approval, notifications)
+    //  Helpers — keep side-effects (wish refresh, notifications)
     //  outside the primary write so a transient failure on a side-
     //  effect does NOT roll back the user-visible main change.
     // ============================================================
-    const approveMatchingWishSafe = (shiftLike) => {
-        if (!shiftLike?.doctor_id || !shiftLike?.date) return;
-        const matchingWish = wishes.find(w =>
-            w.doctor_id === shiftLike.doctor_id &&
-            isWishOnDate(w, shiftLike.date) &&
-            w.type === 'service' &&
-            w.status === 'pending' &&
-            (!w.position || w.position === shiftLike.position)
-        );
-        if (!matchingWish) return;
-        db.WishRequest.update(matchingWish.id, {
-            status: 'approved',
-            user_viewed: false,
-            admin_comment: 'Automatisch genehmigt durch Diensteinteilung',
-        })
-            .then(() => queryClient.invalidateQueries(['wishes']))
-            .catch((err) => {
-                console.error('[ServiceStaffing] Wunsch-Auto-Genehmigung fehlgeschlagen:', err);
-                toast.warning('Dienst wurde gespeichert, aber der zugehörige Wunsch konnte nicht automatisch genehmigt werden. Bitte manuell prüfen.');
-            });
+    /** Die Server-Logik (utils/wishPlanSync) entscheidet den Wunsch des Tages. */
+    const refreshWishesAfterWrite = () => {
+        queryClient.invalidateQueries(['wishes']);
     };
 
     const reportMutationError = (action, error) => {
@@ -612,7 +595,7 @@ export default function ServiceStaffingPage() {
                 return { ...s, ...merged };
             }));
             const fullShift = { ...allShifts.find(s => s.id === id), ...data };
-            approveMatchingWishSafe(fullShift);
+            refreshWishesAfterWrite();
         },
         onError: (error) => reportMutationError('Dienst aktualisieren', error),
     });
@@ -622,7 +605,7 @@ export default function ServiceStaffingPage() {
         onSuccess: (createdShift, data) => {
             trackDbChange();
             applyShiftListUpdate((list) => [...list, createdShift]);
-            approveMatchingWishSafe(data);
+            refreshWishesAfterWrite();
         },
         onError: (error) => reportMutationError('Dienst eintragen', error),
     });
