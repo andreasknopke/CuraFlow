@@ -64,6 +64,7 @@ import { savePlanPdf } from '@/components/schedule/planPdf';
 import { splitServiceOptionsForEmployee } from '@/components/schedule/staffPlanServiceOptions';
 import { DoctorSortSection, useDoctorOrderDialog } from '@/components/schedule/DoctorSortMenu';
 import { formatCompactTimeRange } from '@/utils/timeRange';
+import { resolveShiftTimeDeviation, type ReferenceWindowLike } from '@/utils/shiftTimeDeviation';
 import { useDoctorSortMode } from '@/hooks/useDoctorSortMode';
 import { useScheduleColors } from '@/hooks/useScheduleColors';
 import { useViewStateBridge } from '@/hooks/useViewState';
@@ -129,6 +130,13 @@ const isServiceWorkplace = (workplace: WorkplaceWithPlanFlag): boolean =>
 
 const cellKey = (doctorId: string, dateStr: string): string => `${doctorId}|${dateStr}`;
 
+/** Zeitfenster eines Eintrags als Vergleichsfenster für die Abweichungsprüfung. */
+const toReferenceWindow = (
+  timeslot: Pick<WorkplaceTimeslot, 'start_time' | 'end_time'> | null | undefined,
+): ReferenceWindowLike | null => (
+  timeslot ? { start_time: timeslot.start_time, end_time: timeslot.end_time } : null
+);
+
 const shiftTooltip = (shift: ShiftEntry, timeslotById: Map<string, WorkplaceTimeslot>): string => {
   const timeslot = shift.timeslot_id ? timeslotById.get(shift.timeslot_id) : null;
   return timeslot ? `${shift.position} · ${timeslot.label}` : shift.position;
@@ -145,10 +153,12 @@ interface EntryChipProps {
   /** Colour configured in "Farben anpassen"; omitted keeps the class-based look. */
   customColor?: { bg: string; text: string } | null;
   compact: boolean;
+  /** Eigene, vom Zeitfenster abweichende Arbeitszeit — rot angehängt. */
+  deviationTime?: string | null;
 }
 
 /** Day entry for viewers without write permission — not clickable. */
-function EntryChip({ label, title, colorClassName, customColor, compact }: EntryChipProps) {
+function EntryChip({ label, title, colorClassName, customColor, compact, deviationTime = null }: EntryChipProps) {
   return (
     <span
       title={title}
@@ -158,6 +168,9 @@ function EntryChip({ label, title, colorClassName, customColor, compact }: Entry
         : undefined}
     >
       <span className="truncate font-medium">{label}</span>
+      {deviationTime && (
+        <span className="flex-shrink-0 font-semibold text-red-600">{deviationTime}</span>
+      )}
     </span>
   );
 }
@@ -921,16 +934,28 @@ function EmployeeDayCell({
           ),
         });
         const customColor = colorFor(entry.position);
+        // Eigene Zeiten (7-14 → 8-15) müssen auffallen: als rote Zeitangabe
+        // neben dem Kürzel, unabhängig davon, was der Chip sonst zeigt.
+        const timeDeviation = absence
+          ? { isDeviation: false, standardLabel: null }
+          : resolveShiftTimeDeviation(entry, toReferenceWindow(timeslot));
+        const deviationTime = timeDeviation.isDeviation
+          ? formatCompactTimeRange(entry.start_time, entry.end_time) || null
+          : null;
+        const chipTitle = timeDeviation.isDeviation
+          ? `${title} · Abweichend von ${timeDeviation.standardLabel}`
+          : title;
 
         if (!canEdit) {
           return (
             <EntryChip
               key={entry.id}
               label={label}
-              title={title}
+              title={chipTitle}
               colorClassName={colorClassName}
               customColor={customColor}
               compact={compact}
+              deviationTime={deviationTime}
             />
           );
         }
@@ -945,7 +970,7 @@ function EmployeeDayCell({
             trigger={(
               <button
                 type="button"
-                title={title}
+                title={chipTitle}
                 data-testid={`staff-plan-entry-${doctor.id}-${dateStr}-${entry.id}`}
                 className={`${entryChipClassName(customColor ? '' : colorClassName, compact)} hover:border-indigo-400 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-400`}
                 style={customColor
@@ -953,6 +978,9 @@ function EmployeeDayCell({
                   : undefined}
               >
                 <span className="truncate font-medium">{label}</span>
+                {deviationTime && (
+                  <span className="flex-shrink-0 font-semibold text-red-600">{deviationTime}</span>
+                )}
               </button>
             )}
             entry={{

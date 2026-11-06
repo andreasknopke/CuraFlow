@@ -49,6 +49,7 @@ import {
     writeServiceStaffingNameMode,
 } from '@/utils/serviceStaffingView';
 import { SCHEDULE_TIME_DISPLAY_OPTIONS } from '@/utils/scheduleTimeDisplay';
+import { resolveShiftTimeDeviation } from '@/utils/shiftTimeDeviation';
 import { NAME_MODE_OPTIONS } from '@/components/schedule/scheduleBoardHelpers';
 import type { ScheduleNameMode, ScheduleTimeDisplayMode } from '@/types/schedule';
 import type { ServiceStaffingViewState } from '@/types/viewPreferences';
@@ -643,6 +644,18 @@ export default function ServiceStaffingPage() {
         if (!shift) return '';
         const timeslot = shift.timeslot_id ? timeslotById.get(shift.timeslot_id) : null;
         return resolveServiceStaffingDetail(detailMode, shift, timeslot);
+    };
+
+    /**
+     * Weicht die eingetragene Arbeitszeit vom Zeitfenster ab? Wird rot
+     * dargestellt, damit eine individuell geänderte Zeit auffällt.
+     */
+    const shiftTimeDeviation = (shift) => {
+        if (!shift) return { isDeviation: false, standardLabel: null };
+        const timeslot = shift.timeslot_id ? timeslotById.get(shift.timeslot_id) : null;
+        return resolveShiftTimeDeviation(shift, timeslot
+            ? { start_time: timeslot.start_time, end_time: timeslot.end_time }
+            : null);
     };
 
     /**
@@ -1291,6 +1304,7 @@ export default function ServiceStaffingPage() {
                                                     {isMulti && cellShifts.map((shift) => {
                                                         const doc = doctors.find(d => d.id === shift.doctor_id);
                                                         const detailLabel = shiftDetailLabel(shift);
+                                                        const deviation = shiftTimeDeviation(shift);
                                                         const color = roleColor(doc?.role);
                                                         return (
                                                             <span
@@ -1305,7 +1319,12 @@ export default function ServiceStaffingPage() {
                                                                 <span className="flex min-w-0 flex-col leading-tight">
                                                                     <span className="truncate">{doc ? doctorDisplayName(doc) : shift.doctor_id}</span>
                                                                     {detailLabel && (
-                                                                        <span className="text-[10px] opacity-80">{detailLabel}</span>
+                                                                        <span
+                                                                            className={`text-[10px] ${deviation.isDeviation ? 'font-semibold text-red-600 opacity-100' : 'opacity-80'}`}
+                                                                            title={deviation.isDeviation ? `Abweichend von ${deviation.standardLabel}` : undefined}
+                                                                        >
+                                                                            {detailLabel}
+                                                                        </span>
                                                                     )}
                                                                 </span>
                                                                 {!isReadOnly && (

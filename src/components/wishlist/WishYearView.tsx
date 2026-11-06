@@ -2,7 +2,7 @@ import { useEffect, useMemo, useState } from 'react';
 import type { MouseEvent } from 'react';
 import { format, startOfYear, endOfYear, eachMonthOfInterval, startOfMonth, endOfMonth, startOfWeek, isWeekend, parseISO, isAfter, addDays } from 'date-fns';
 import { de } from 'date-fns/locale';
-import { AVOID_STRIKE_STYLE } from '@/components/wishlist/wishCellResolution';
+import { AVOID_STRIKE_STYLE, buildServiceColorStripes, collectDayServiceWishes } from '@/components/wishlist/wishCellResolution';
 import { cn } from "@/lib/utils";
 import { isWishOnDate, hasWishRange, getWishStartDate, getWishEndDate } from '@/utils/wishRange';
 import { isDateWithinContract } from '@/components/training/trainingContractUtils';
@@ -34,6 +34,8 @@ interface DayStatus {
   type: 'absence' | 'wish';
   label: string;
   data?: WishRequest;
+  /** Alle Dienstwünsche des Tages — Grundlage für die Farbsegmente. */
+  serviceWishes?: WishRequest[];
 }
 
 interface WishYearViewProps {
@@ -259,7 +261,14 @@ export default function WishYearView({ doctor, year, wishes, shifts, contractInf
     const wish = dateWishes.find(w => w.type === 'no_service')
       || dateWishes.find(w => w.type === 'avoid_service')
       || dateWishes[0];
-    if (wish) return { type: 'wish', label: wish.type, data: wish };
+    if (wish) {
+      return {
+        type: 'wish',
+        label: wish.type,
+        data: wish,
+        serviceWishes: collectDayServiceWishes(wishes, dateStr),
+      };
+    }
 
     return null;
   };
@@ -451,6 +460,21 @@ function MonthCalendar({ month, getDayStatus, occupiedWishDates, onDateClick, on
                 title = isNegativeWish
                   ? `Dienst vermeiden: ${wish?.position ?? 'Dienst'} (${wish?.priority || 'mittel'})`
                   : `Dienstwunsch: ${wish?.position ?? 'Dienst'} (${wish?.priority || 'mittel'})`;
+
+                // Mehrere Dienstwünsche am selben Tag: die Zelle wird in
+                // Farbsegmente geteilt — dieselbe Darstellung wie der Chip im
+                // Wochenplan. Ein einzelner Wunsch bleibt einfarbig.
+                const dayServiceWishes = status.serviceWishes ?? [];
+                const stripes = buildServiceColorStripes(
+                  dayServiceWishes.map((entry) => (entry.position ? serviceColors[entry.position]?.bg : undefined) ?? ''),
+                );
+                if (stripes) {
+                  style = { ...style, backgroundImage: stripes };
+                  const parts = dayServiceWishes.map((entry) => (
+                    `${entry.type === 'avoid_service' ? 'vermeiden' : 'wünscht'}: ${entry.position}`
+                  ));
+                  title = `${dayServiceWishes.length} Dienstwünsche — ${parts.join(' · ')}`;
+                }
             } else {
                 baseColor = isRejected ? "bg-red-50 text-red-300" : "bg-red-100 text-red-700";
                 ringColor = "ring-red-600";

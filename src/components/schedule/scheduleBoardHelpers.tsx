@@ -8,6 +8,7 @@ import { resolveDoctorTargetDailyHours } from '@/components/schedule/doctorWorkT
 import { splitDoctorName } from '@/utils/doctorSorting';
 import { selectTimeslotsForDate } from '@/utils/timeslotDays';
 import { formatCompactTimeRange } from '@/utils/timeRange';
+import { resolveShiftTimeDeviation, type ShiftTimeDeviation as ShiftTimeDeviationResult } from '@/utils/shiftTimeDeviation';
 
 // ── Types used by helpers ──────────────────────────────────────────
 
@@ -866,6 +867,32 @@ export const getShiftTimeRangeLabel = (shift: ShiftEntry, doctor: Doctor | undef
     // Kompakt ("7-15" statt "07:00-15:00"): die Angabe steht neben dem Namen
     // in einer schmalen Zelle.
     return window ? formatCompactTimeRange(window.startTime, window.endTime) : null;
+};
+
+/**
+ * Hat der Eintrag eigene Zeiten, die vom Standardfenster abweichen?
+ *
+ * Der Planer kann für einen Mitarbeiter 8–15 Uhr statt 7–14 Uhr setzen. Der Chip
+ * zeigt diese Zeit dann rot, damit die Abweichung beim Prüfen des Plans auffällt.
+ * Als Standard gilt genau das Fenster, das der Chip ohne eigene Zeiten zeigen
+ * würde — derselbe Auflösungsweg, damit auch FTE-Skalierung und
+ * Feiertags-Zeitfenster stimmen.
+ */
+export const getShiftTimeDeviation = (shift: ShiftEntry, doctor: Doctor | undefined, workplace: Workplace | undefined | null, workplaceTimeslots: WorkplaceTimeslot[], workTimeModelMap: Map<string, WorkTimeModel>, centralEmployeesById: Map<string, CentralEmployee>, isPublicHoliday?: (date: Date) => unknown): ShiftTimeDeviationResult => {
+    if (!shift?.start_time || !shift?.end_time) {
+        return { isDeviation: false, standardLabel: null };
+    }
+
+    const standard = getShiftTimeWindow(
+        { ...shift, start_time: null, end_time: null },
+        doctor, workplace, workplaceTimeslots, workTimeModelMap, centralEmployeesById, isPublicHoliday,
+    );
+    if (!standard) return { isDeviation: false, standardLabel: null };
+
+    return resolveShiftTimeDeviation(shift, {
+        start_time: standard.startTime,
+        end_time: standard.endTime,
+    });
 };
 
 export const getLateRotationIndicator = (shift: ShiftEntry, workplace: Workplace | undefined | null, workplaceTimeslots: WorkplaceTimeslot[]): { show: boolean; tooltip: string | null } => {

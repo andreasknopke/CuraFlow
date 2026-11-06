@@ -2,6 +2,7 @@ import { useMemo, useCallback } from 'react';
 import type { ReactNode, CSSProperties, MouseEvent } from 'react';
 import { Draggable } from '@hello-pangea/dnd';
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@/components/ui/tooltip';
+import { getShiftTimeDeviationTitle } from '@/utils/shiftTimeDeviation';
 import type { Doctor, ShiftEntry } from '@/types';
 
 // ── Local types ────────────────────────────────────────────────────────────
@@ -57,6 +58,10 @@ interface DraggableShiftProps extends DraggableShiftStyleProps {
   timeslotLabel?: string | null;
   timeslotLabelTone?: 'default' | 'warning';
   timeLabelOverride?: string | null;
+  /** Eigene Zeiten weichen vom Zeitfenster ab — rot darstellen. */
+  timeLabelDeviation?: boolean;
+  /** Standardfenster für den Hover-Text („Abweichend von 7-14"). */
+  timeLabelStandard?: string | null;
   onTimeLabelClick?: ((event: MouseEvent) => void) | null;
   onDoubleClick?: ((event: MouseEvent) => void) | null;
   showLateStartIndicator?: boolean;
@@ -119,7 +124,7 @@ function LateStartIndicator({ tooltip, compact = false }: LateStartIndicatorProp
 
 // ── Main component ─────────────────────────────────────────────────────────
 
-export default function DraggableShift({ shift, doctor, index, onRemove: _onRemove, displayMode = 'compact', compactLabel = null, nameLabel = null, nameFontSize, flexibleWidth = false, hideHandle = false, fillHeight = true, isDragDisabled, fontSize = 14, boxSize = 48, currentUserDoctorId, highlightMyName = true, selectedDoctorId = null, isBeingDragged = false, qualificationStatus = null, fairnessInfo = null, wishMarker = null, draggableIdPrefix = '', timeslotLabel = null, timeslotLabelTone = 'default', timeLabelOverride = null, onTimeLabelClick = null, onDoubleClick = null, showLateStartIndicator = false, lateStartTooltip = 'Später Dienst mit Rotationsmöglichkeit', hideTimeLabel = false, tisowareDescription = null, ...props }: DraggableShiftProps) {
+export default function DraggableShift({ shift, doctor, index, onRemove: _onRemove, displayMode = 'compact', compactLabel = null, nameLabel = null, nameFontSize, flexibleWidth = false, hideHandle = false, fillHeight = true, isDragDisabled, fontSize = 14, boxSize = 48, currentUserDoctorId, highlightMyName = true, selectedDoctorId = null, isBeingDragged = false, qualificationStatus = null, fairnessInfo = null, wishMarker = null, draggableIdPrefix = '', timeslotLabel = null, timeslotLabelTone = 'default', timeLabelOverride = null, timeLabelDeviation = false, timeLabelStandard = null, onTimeLabelClick = null, onDoubleClick = null, showLateStartIndicator = false, lateStartTooltip = 'Später Dienst mit Rotationsmöglichkeit', hideTimeLabel = false, tisowareDescription = null, ...props }: DraggableShiftProps) {
   const isPreview = shift.isPreview;
   const isCurrentUser = currentUserDoctorId != null && doctor.id === currentUserDoctorId;
   const isSelectedDoctor = selectedDoctorId != null && doctor.id === selectedDoctorId;
@@ -129,6 +134,14 @@ export default function DraggableShift({ shift, doctor, index, onRemove: _onRemo
   const displayFontSize = isFullWidth ? (nameFontSize ?? fontSize) : fontSize;
   const timeLabel = (timeLabelOverride || getTimeLabel(shift));
   const effectiveTimeLabel = hideTimeLabel ? null : timeLabel;
+  // Abweichende Arbeitszeit: rote Schrift plus Hover-Erklärung, damit der
+  // Planer beim Prüfen sofort sieht, dass hier jemand anders arbeitet.
+  const timeLabelToneClass = timeLabelDeviation
+    ? 'font-semibold text-red-600'
+    : 'text-slate-500 font-normal';
+  const timeLabelTitle = timeLabelDeviation
+    ? getShiftTimeDeviationTitle(timeLabelStandard) ?? undefined
+    : undefined;
   const timeslotBadgeClasses = timeslotLabelTone === 'warning'
     ? 'bg-amber-300 text-amber-950'
     : 'bg-indigo-600 text-white';
@@ -317,8 +330,9 @@ export default function DraggableShift({ shift, doctor, index, onRemove: _onRemo
                         onTimeLabelClick ? (
                           <button
                             type="button"
-                            className="block min-w-0 w-full px-1 text-center whitespace-nowrap text-slate-500 font-normal underline decoration-dotted underline-offset-2 hover:text-indigo-700"
+                            className={`block min-w-0 w-full px-1 text-center whitespace-nowrap underline decoration-dotted underline-offset-2 hover:text-indigo-700 ${timeLabelToneClass}`}
                             style={{ fontSize: `${Math.max(fontSize * 0.65, 8)}px`, lineHeight: '1.2' }}
+                            title={timeLabelTitle}
                             onMouseDown={handleTimeLabelMouseDown}
                             onClick={handleTimeLabelClick}
                           >
@@ -326,8 +340,9 @@ export default function DraggableShift({ shift, doctor, index, onRemove: _onRemo
                           </button>
                         ) : (
                           <span
-                            className="block min-w-0 w-full px-1 text-center whitespace-nowrap text-slate-500 font-normal"
+                            className={`block min-w-0 w-full px-1 text-center whitespace-nowrap ${timeLabelToneClass}`}
                             style={{ fontSize: `${Math.max(fontSize * 0.65, 8)}px`, lineHeight: '1.2' }}
+                            title={timeLabelTitle}
                           >
                             {effectiveTimeLabel}
                           </span>
@@ -371,8 +386,9 @@ export default function DraggableShift({ shift, doctor, index, onRemove: _onRemo
                     onTimeLabelClick ? (
                       <button
                         type="button"
-                        className="leading-none text-center whitespace-nowrap opacity-60 underline decoration-dotted underline-offset-2 hover:opacity-100 hover:text-indigo-700"
+                        className={`leading-none text-center whitespace-nowrap underline decoration-dotted underline-offset-2 hover:opacity-100 hover:text-indigo-700 ${timeLabelDeviation ? timeLabelToneClass : `opacity-60 ${timeLabelToneClass}`}`}
                         style={{ fontSize: `${Math.max(displayFontSize * 0.55, 7)}px`, marginTop: '1px' }}
+                        title={timeLabelTitle}
                         onMouseDown={handleTimeLabelMouseDown}
                         onClick={handleTimeLabelClick}
                       >
@@ -380,8 +396,9 @@ export default function DraggableShift({ shift, doctor, index, onRemove: _onRemo
                       </button>
                     ) : (
                       <span 
-                        className="leading-none text-center whitespace-nowrap opacity-60"
+                        className={`leading-none text-center whitespace-nowrap ${timeLabelDeviation ? timeLabelToneClass : `opacity-60 ${timeLabelToneClass}`}`}
                         style={{ fontSize: `${Math.max(displayFontSize * 0.55, 7)}px`, marginTop: '1px' }}
+                        title={timeLabelTitle}
                       >
                         {effectiveTimeLabel}
                       </span>
