@@ -304,7 +304,7 @@ function AdminTasksSection({ allPendingWishes, isLoadingPending, doctors, handle
                                                                                 title="Für die Planung vormerken — bleibt im Plan sichtbar"
                                                                                 data-testid={`admin-task-noted-${wish.id}`}
                                                                             >
-                                                                                <BookmarkPlus className="w-3 h-3 mr-0.5" /> Vermerken
+                                                                                <BookmarkPlus className="w-3 h-3 mr-0.5" /> Merken
                                                                             </Button>
                                                                             <Button 
                                                                                 size="sm" 
@@ -341,7 +341,7 @@ function AdminTasksSection({ allPendingWishes, isLoadingPending, doctors, handle
                                                                                 title="Dienst am gewünschten Tag eintragen"
                                                                                 data-testid={`admin-task-approve-${wish.id}`}
                                                                             >
-                                                                                <Check className="w-3 h-3 mr-0.5" /> Gleich eintragen
+                                                                                <Check className="w-3 h-3 mr-0.5" /> Eintragen
                                                                             </Button>
                                                                             <Button 
                                                                                 size="sm" 
@@ -352,7 +352,7 @@ function AdminTasksSection({ allPendingWishes, isLoadingPending, doctors, handle
                                                                                 title="Für die Planung vormerken — bleibt im Plan sichtbar"
                                                                                 data-testid={`admin-task-noted-${wish.id}`}
                                                                             >
-                                                                                <BookmarkPlus className="w-3 h-3 mr-0.5" /> Für Planung merken
+                                                                                <BookmarkPlus className="w-3 h-3 mr-0.5" /> Merken
                                                                             </Button>
                                                                             <Button 
                                                                                 size="sm" 
