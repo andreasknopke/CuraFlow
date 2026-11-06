@@ -50,6 +50,7 @@ import {
 } from '@/utils/serviceStaffingView';
 import { SCHEDULE_TIME_DISPLAY_OPTIONS } from '@/utils/scheduleTimeDisplay';
 import { resolveShiftTimeDeviation } from '@/utils/shiftTimeDeviation';
+import { resolveStaffingWishRanking, sortByStaffingWishRank } from '@/components/schedule/staffingWishRanking';
 import { NAME_MODE_OPTIONS } from '@/components/schedule/scheduleBoardHelpers';
 import type { ScheduleNameMode, ScheduleTimeDisplayMode } from '@/types/schedule';
 import type { ServiceStaffingViewState } from '@/types/viewPreferences';
@@ -1268,6 +1269,20 @@ export default function ServiceStaffingPage() {
                                                 return 0;
                                             });
 
+                                        // Wünsche schlagen die Personalreihenfolge: wer genau
+                                        // diesen Dienst wünscht, steht oben, wer ihn vermeidet
+                                        // oder an dem Tag gar nicht arbeiten will, unten.
+                                        // Innerhalb einer Stufe bleibt die Sortierung oben erhalten.
+                                        const wishesForDoctorOnDay = (doctorId) => wishes.filter(entry =>
+                                            entry.doctor_id === doctorId
+                                            && isWishOnDate(entry, dateStr)
+                                            && entry.status !== 'rejected'
+                                        );
+                                        availableDoctors = sortByStaffingWishRank(
+                                            availableDoctors,
+                                            (doc) => resolveStaffingWishRanking(wishesForDoctorOnDay(doc.id), type.id),
+                                        );
+
                                         // Check if active (for Demos/Konsile with restricted days)
                                         // Default active_days: Mo-Fr [1,2,3,4,5]
                                         let isActive = true;
@@ -1385,6 +1400,10 @@ export default function ServiceStaffingPage() {
                                                                 return { backgroundColor: color.bg, color: color.text, borderColor: color.bg };
                                                             })() : undefined}
                                                             contentClassName="w-[380px]"
+                                                            // Nutze den Platz, den das Fenster bietet (Radix
+                                                            // liefert die verfügbare Höhe als CSS-Variable),
+                                                            // begrenzt auf 70 % der Fensterhöhe.
+                                                            listClassName="max-h-[min(70vh,var(--radix-popover-content-available-height,560px))]"
                                                             options={[
                                                                 ...(isMulti || !assignedDoctorId ? [] : [{
                                                                     value: UNASSIGNED_SELECTION,
@@ -1396,13 +1415,12 @@ export default function ServiceStaffingPage() {
                                                                 }]),
                                                                 ...availableDoctors.map((doc) => {
                                                                     const dateStr = format(day, 'yyyy-MM-dd');
-                                                                    const wish = wishes.find((entry) => entry.doctor_id === doc.id && isWishOnDate(entry, dateStr) && entry.status !== 'rejected');
-                                                                    let itemClassName = '';
-                                                                    if (wish) {
-                                                                        if (wish.type === 'service') itemClassName = 'text-green-600 font-medium bg-green-50';
-                                                                        else if (wish.type === 'avoid_service') itemClassName = 'text-rose-700 font-medium bg-rose-50';
-                                                                        else if (wish.type === 'no_service') itemClassName = 'text-red-600 font-medium bg-red-50';
-                                                                    }
+                                                                    // Einordnung nach Wunsch: Treffer oben, Widerspruch unten;
+                                                                    // Wünsche zu anderen Diensten anders eingefärbt.
+                                                                    const ranking = resolveStaffingWishRanking(
+                                                                        wishesForDoctorOnDay(doc.id),
+                                                                        type.id,
+                                                                    );
 
                                                                     const docQualIds = getDoctorQualIds(doc.id);
                                                                     const missingPreferred = preferredQualIds.filter((qualificationId) => !docQualIds.includes(qualificationId));
@@ -1417,7 +1435,7 @@ export default function ServiceStaffingPage() {
                                                                         .join(', ');
 
                                                                     const warningText = [
-                                                                        wish ? (wish.type === 'service' ? 'Dienstwunsch' : wish.type === 'avoid_service' ? `${wish.position || 'Dienst'} vermeiden` : 'Kein-Dienst-Wunsch') : '',
+                                                                        ranking.label || '',
                                                                         hasPreferredWarning ? `Fehlt: ${missingPreferredNames}` : '',
                                                                         hasDiscouragedWarning ? `Warnung: ${discouragedNames}` : '',
                                                                     ].filter(Boolean).join(' · ');
@@ -1431,7 +1449,7 @@ export default function ServiceStaffingPage() {
                                                                         description: warningText || undefined,
                                                                         searchText: [doc.initials, doc.role, warningText].filter(Boolean).join(' '),
                                                                         sortLabel: doc.name,
-                                                                        itemClassName: `${itemClassName} ${(hasPreferredWarning || hasDiscouragedWarning) ? 'text-amber-700' : ''}`.trim(),
+                                                                        itemClassName: `${ranking.itemClassName} ${ranking.tone === 'none' && (hasPreferredWarning || hasDiscouragedWarning) ? 'text-amber-700' : ''}`.trim(),
                                                                     };
                                                                 }),
                                                             ]}
