@@ -61,9 +61,10 @@ import TimeslotSelectionDialog from '@/components/schedule/TimeslotSelectionDial
 import { useShiftAssignment } from '@/components/schedule/useShiftAssignment';
 import ExportPrintMenu from '@/components/schedule/ExportPrintMenu';
 import { savePlanPdf } from '@/components/schedule/planPdf';
-import { splitServiceOptionsForEmployee } from '@/components/schedule/staffPlanServiceOptions';
+import { splitServiceOptionsForEmployee, applyWishesToPickerGroups, type StaffPlanWishLike } from '@/components/schedule/staffPlanServiceOptions';
 import { DoctorSortSection, useDoctorOrderDialog } from '@/components/schedule/DoctorSortMenu';
 import { formatCompactTimeRange } from '@/utils/timeRange';
+import { isWishOnDate } from '@/utils/wishRange';
 import { resolveShiftTimeDeviation, type ReferenceWindowLike } from '@/utils/shiftTimeDeviation';
 import { useDoctorSortMode } from '@/hooks/useDoctorSortMode';
 import { useScheduleColors } from '@/hooks/useScheduleColors';
@@ -129,6 +130,9 @@ const isServiceWorkplace = (workplace: WorkplaceWithPlanFlag): boolean =>
   || (workplace.category === 'Demonstrationen & Konsile' && workplace.show_in_service_plan === true);
 
 const cellKey = (doctorId: string, dateStr: string): string => `${doctorId}|${dateStr}`;
+
+/** Stable empty value: a new `[]` on every render would defeat the cell memo. */
+const NO_WISHES: StaffPlanWishLike[] = [];
 
 /** Zeitfenster eines Eintrags als Vergleichsfenster für die Abweichungsprüfung. */
 const toReferenceWindow = (
@@ -305,6 +309,18 @@ export default function StaffPlanPage() {
     placeholderData: keepPreviousData,
   });
 
+  // Wünsche des sichtbaren Bereichs. Sie entscheiden nicht über die Einteilung
+  // (das macht der Server), sondern markieren in der Auswahl einer Zelle, was
+  // die Person an dem Tag möchte oder vermeiden will.
+  const { data: planWishes = [] } = useQuery({
+    queryKey: ['wishes', fetchRange.start, fetchRange.end],
+    queryFn: () => db.WishRequest.filter({
+      date: { $gte: fetchRange.start, $lte: fetchRange.end },
+    }),
+    placeholderData: keepPreviousData,
+    staleTime: 60 * 1000,
+  });
+
   const {
     assignShift,
     removeShift,
@@ -445,6 +461,29 @@ export default function StaffPlanPage() {
     })),
     [abbreviationFor, serviceWorkplaces],
   );
+
+  /**
+   * Wünsche je Mitarbeiter und Tag. Ein Wunsch mit Zeitraum gilt für jeden Tag
+   * des Zeitraums, deshalb wird nicht nur `wish.date` verglichen. Die Arrays
+   * sind stabil, damit eine Zelle nicht bei jedem Render neu rechnet.
+   */
+  const wishesByCell = useMemo(() => {
+    const map = new Map<string, StaffPlanWishLike[]>();
+    if (planWishes.length === 0) return map;
+
+    for (const day of days) {
+      const dateStr = format(day, 'yyyy-MM-dd');
+      for (const doctor of rows) {
+        const forDay = planWishes.filter((wish) => (
+          wish.doctor_id === doctor.id
+          && wish.status !== 'rejected'
+          && isWishOnDate(wish, dateStr)
+        ));
+        if (forDay.length > 0) map.set(cellKey(doctor.id, dateStr), forDay);
+      }
+    }
+    return map;
+  }, [days, planWishes, rows]);
 
   const today = new Date();
   const columnWidth = COLUMN_WIDTH[granularity];
@@ -831,6 +870,7 @@ export default function StaffPlanPage() {
                       onRemove={removeShift}
                       colorFor={entryColorFor}
                       chipLabelMode={chipLabelMode}
+                      wishes={wishesByCell.get(cellKey(doctor.id, format(day, 'yyyy-MM-dd'))) ?? NO_WISHES}
                     />
                   </td>
                 ))}
@@ -892,6 +932,8 @@ interface EmployeeDayCellProps {
   colorFor: (position: string) => { bg: string; text: string } | null;
   /** What the chip shows: service label, Zeitfenster name or the exact time. */
   chipLabelMode: StaffPlanChipLabelMode;
+  /** Wünsche dieser Person an diesem Tag — markieren die Auswahl. */
+  wishes: StaffPlanWishLike[];
 }
 
 /** One employee × one day: the entries of that day plus the way to add one. */
@@ -910,7 +952,14 @@ function EmployeeDayCell({
   onRemove,
   colorFor,
   chipLabelMode,
+  wishes,
 }: EmployeeDayCellProps) {
+  // Wünsche färben die Auswahl und stehen als Hinweis über der Liste.
+  const picker = useMemo(
+    () => applyWishesToPickerGroups(pickerGroups, wishes),
+    [pickerGroups, wishes],
+  );
+
   return (
     <div className="flex min-h-[26px] flex-wrap items-center gap-0.5">
       {entries.map((entry) => {
@@ -965,7 +1014,8 @@ function EmployeeDayCell({
         return (
           <ShiftPicker
             key={entry.id}
-            groups={pickerGroups}
+            groups={picker.groups}
+            notice={picker.notice}
             testId={`staff-plan-entry-${doctor.id}-${dateStr}-${entry.id}`}
             trigger={(
               <button
@@ -993,7 +1043,8 @@ function EmployeeDayCell({
       })}
       {canEdit && entries.length === 0 && (
         <ShiftPicker
-          groups={pickerGroups}
+          groups={picker.groups}
+          notice={picker.notice}
           onSelect={onAssign}
           testId={`staff-plan-add-${doctor.id}-${dateStr}`}
         />
