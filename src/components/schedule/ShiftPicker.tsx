@@ -24,11 +24,24 @@ export interface ShiftPickerOption {
   itemClassName?: string;
   /** Warning line under the label, e.g. the missing qualification. */
   note?: string;
+  /** Farbe der Hinweiszeile; ohne Angabe rot (Warnung). */
+  itemNoteClassName?: string;
 }
 
 export interface ShiftPickerGroup {
   label: string;
   options: ShiftPickerOption[];
+}
+
+/**
+ * Kurzhinweis über der Liste, z. B. der Wunsch des Tages. Die Liste selbst
+ * bleibt unverändert durchsuchbar; der Hinweis erklärt nur, warum Einträge
+ * farbig sind.
+ */
+export interface ShiftPickerNotice {
+  text: string;
+  /** `wish` = gewünscht (grün), `avoid` = zu vermeiden (rot), `neutral` = Info. */
+  tone: 'wish' | 'avoid' | 'neutral';
 }
 
 /** Actions offered when the trigger is an existing entry instead of a `+`. */
@@ -55,6 +68,8 @@ interface ShiftPickerProps {
   emptyText?: string;
   triggerClassName?: string;
   testId?: string;
+  /** Hinweise über der Liste (Wünsche des Tages). */
+  notice?: ShiftPickerNotice[];
 }
 
 /**
@@ -77,6 +92,7 @@ export default function ShiftPicker({
   emptyText = 'Kein Eintrag gefunden.',
   triggerClassName,
   testId,
+  notice = [],
 }: ShiftPickerProps) {
   const [open, setOpen] = useState(false);
   const [mode, setMode] = useState<'change' | 'add'>('change');
@@ -157,6 +173,27 @@ export default function ShiftPicker({
         )}
         <Command>
           <CommandInput placeholder={searchPlaceholder} />
+          {notice.length > 0 && (
+            <div
+              className="space-y-0.5 border-b border-slate-200 bg-slate-50 px-2 py-1.5"
+              data-testid={testId ? `${testId}-notice` : undefined}
+            >
+              {notice.map((entry) => (
+                <div
+                  key={`${entry.tone}:${entry.text}`}
+                  className={`truncate text-[11px] font-medium ${
+                    entry.tone === 'wish'
+                      ? 'text-emerald-700'
+                      : entry.tone === 'avoid'
+                        ? 'text-rose-700'
+                        : 'text-slate-600'
+                  }`}
+                >
+                  {entry.text}
+                </div>
+              ))}
+            </div>
+          )}
           <CommandList>
             <CommandEmpty>{emptyText}</CommandEmpty>
             {groups.map((group) => (
@@ -174,7 +211,9 @@ export default function ShiftPicker({
                         <span className="truncate text-xs text-slate-500">{option.description}</span>
                       )}
                       {option.note && (
-                        <span className="truncate text-xs text-red-600">{option.note}</span>
+                        <span className={`truncate text-xs ${option.itemNoteClassName ?? 'text-red-600'}`}>
+                          {option.note}
+                        </span>
                       )}
                     </span>
                   </CommandItem>
