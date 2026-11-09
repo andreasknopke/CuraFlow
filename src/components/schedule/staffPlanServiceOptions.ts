@@ -178,6 +178,12 @@ const rankOf = (option: ShiftPickerOption, decorations: Map<string, PositionDeco
 export interface StaffPlanWishPicker {
   groups: ShiftPickerGroup[];
   notice: ShiftPickerNotice[];
+  /**
+   * Farbe für die leere Zelle ("+"-Knopf): grün bei einem Dienstwunsch, rot
+   * bei Vermeidung/"kein Dienst", sonst null. Der Planer sieht so schon vor
+   * dem Öffnen, dass an dem Tag ein Wunsch vorliegt.
+   */
+  cellTone: 'wish' | 'avoid' | null;
 }
 
 /**
@@ -219,7 +225,9 @@ export function applyWishesToPickerGroups(
     }
   }
 
-  if (decorations.size === 0) return { groups, notice };
+  if (decorations.size === 0) {
+    return { groups, notice, cellTone: cellToneOf(active) };
+  }
 
   const decoratedGroups = groups.map((group) => {
     const options = group.options.map((option) => {
@@ -245,5 +253,16 @@ export function applyWishesToPickerGroups(
     return { ...group, options: sorted };
   });
 
-  return { groups: decoratedGroups, notice };
+  return { groups: decoratedGroups, notice, cellTone: cellToneOf(active) };
+}
+
+/**
+ * Ein Dienstwunsch ist für den Planer die handlungsleitende Information — er
+ * gewinnt gegen eine gleichzeitige Vermeidung. Ohne Dienstwunsch färbt eine
+ * Vermeidung oder "kein Dienst" die Zelle rot.
+ */
+function cellToneOf(wishes: ReadonlyArray<StaffPlanWishLike>): 'wish' | 'avoid' | null {
+  if (wishes.some((wish) => wish.type === 'service')) return 'wish';
+  if (wishes.some((wish) => wish.type === 'avoid_service' || wish.type === 'no_service')) return 'avoid';
+  return null;
 }

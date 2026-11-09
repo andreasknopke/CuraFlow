@@ -1045,6 +1045,8 @@ function EmployeeDayCell({
         <ShiftPicker
           groups={picker.groups}
           notice={picker.notice}
+          // Leere Zelle: ein Wunsch färbt das "+" schon vor dem Öffnen.
+          triggerTone={picker.cellTone}
           onSelect={onAssign}
           testId={`staff-plan-add-${doctor.id}-${dateStr}`}
         />
