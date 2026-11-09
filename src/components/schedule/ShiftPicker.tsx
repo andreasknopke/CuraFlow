@@ -70,7 +70,23 @@ interface ShiftPickerProps {
   testId?: string;
   /** Hinweise über der Liste (Wünsche des Tages). */
   notice?: ShiftPickerNotice[];
+  /**
+   * Tönung des "+"-Knopfes, wenn für diesen Tag ein Wunsch vorliegt: grün für
+   * einen Dienstwunsch, rot für Vermeidung/"kein Dienst".
+   */
+  triggerTone?: 'wish' | 'avoid' | null;
 }
+
+/** Tönung des "+"-Knopfes; die späteren Klassen überschreiben via twMerge. */
+const TRIGGER_TONE_CLASSES: Record<'wish' | 'avoid', string> = {
+  wish: 'border-emerald-400 bg-emerald-50 text-emerald-600 hover:border-emerald-500 hover:text-emerald-700',
+  avoid: 'border-rose-400 bg-rose-50 text-rose-600 hover:border-rose-500 hover:text-rose-700',
+};
+
+const TRIGGER_TONE_TITLE: Record<'wish' | 'avoid', string> = {
+  wish: 'Dienstwunsch vorhanden',
+  avoid: 'Vermeidungswunsch bzw. kein Dienst gewünscht',
+};
 
 /**
  * Searchable list of positions for one Mitarbeiterplan cell.
@@ -93,6 +109,7 @@ export default function ShiftPicker({
   triggerClassName,
   testId,
   notice = [],
+  triggerTone = null,
 }: ShiftPickerProps) {
   const [open, setOpen] = useState(false);
   const [mode, setMode] = useState<'change' | 'add'>('change');
@@ -122,13 +139,14 @@ export default function ShiftPicker({
             variant="ghost"
             size="icon"
             disabled={disabled}
-            title={title}
-            aria-label={title}
+            title={triggerTone ? `${title} — ${TRIGGER_TONE_TITLE[triggerTone]}` : title}
+            aria-label={triggerTone ? `${title} — ${TRIGGER_TONE_TITLE[triggerTone]}` : title}
             data-testid={testId}
             className={cn(
               'h-6 w-6 shrink-0 rounded border border-dashed border-slate-300 text-slate-400',
               'hover:border-indigo-400 hover:text-indigo-600 disabled:opacity-40',
               triggerClassName,
+              triggerTone ? TRIGGER_TONE_CLASSES[triggerTone] : null,
             )}
           >
             <Plus className="h-3.5 w-3.5" />
