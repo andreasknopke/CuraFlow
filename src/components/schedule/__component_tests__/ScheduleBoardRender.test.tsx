@@ -362,7 +362,9 @@ describe('ScheduleBoard rendering (Pre-PR 3.0B)', () => {
     renderBoard({ user: VIEWER_USER });
 
     const chip = await screen.findByTestId('schedule-shift-shift-fg');
-    expect(chip).toHaveTextContent('7-15');
+    // The chip first renders with the pre-load default (name); the chosen
+    // time appears once the profile arrives, so wait for the re-render.
+    await waitFor(() => { expect(chip).toHaveTextContent('7-15'); });
   });
 
   it('shows the Zeitfenster name when that information is chosen', async () => {
