@@ -464,7 +464,10 @@ export default function ScheduleBoard() {
               } else if (action.type === 'BULK_CREATE') {
                   await db.ShiftEntry.bulkCreate(action.data as Record<string, unknown>[]);
               } else if (action.type === 'BULK_DELETE') {
-                  await Promise.all(action.ids!.map((id) => db.ShiftEntry.delete(id)));
+                  // Sequential: parallel deletes exhaust the DB connection pool.
+                  for (const id of action.ids!) {
+                      await db.ShiftEntry.delete(id);
+                  }
               }
           }
           queryClient.invalidateQueries({ queryKey: ['shifts'] });

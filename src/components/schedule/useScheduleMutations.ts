@@ -356,17 +356,29 @@ export function useScheduleMutations({
 
   const bulkDeleteMutation = useMutation<void, Error, string[], BulkDeleteContext>({
     mutationFn: async (ids: string[]) => {
-        const results = await Promise.allSettled(ids.map((id) => db.ShiftEntry.delete(id)));
-        const failures = results
-            .map((r, idx) => ({ r, id: ids[idx] }))
-            .filter(({ r }) => r.status === 'rejected');
-        if (failures.length > 0) {
-            const firstError = failures[0].r.status === 'rejected' ? failures[0].r.reason : undefined;
+        // Delete sequentially: each ShiftEntry delete runs the full server-side
+        // guard path (permissions, central-absence routing, ScheduleBlock lock)
+        // and holds a pool connection. Firing them all in parallel exhausts the
+        // connection pool and surfaces as a DB error, so "clear week/month"
+        // silently failed. One-at-a-time keeps the load bounded.
+        const failedIds: string[] = [];
+        let firstErrorMessage: string | undefined;
+        for (const id of ids) {
+            try {
+                await db.ShiftEntry.delete(id);
+            } catch (e) {
+                failedIds.push(id);
+                if (firstErrorMessage === undefined) {
+                    firstErrorMessage = e instanceof Error ? e.message : String(e);
+                }
+            }
+        }
+        if (failedIds.length > 0) {
             const err = new Error(
-                `${failures.length} von ${ids.length} Löschvorgängen sind fehlgeschlagen: ${firstError?.message || 'Unbekannter Fehler'}`,
+                `${failedIds.length} von ${ids.length} Löschvorgängen sind fehlgeschlagen: ${firstErrorMessage || 'Unbekannter Fehler'}`,
             ) as PartialBulkError;
-            err.failedIds = failures.map((f) => f.id);
-            err.partial = failures.length < ids.length;
+            err.failedIds = failedIds;
+            err.partial = failedIds.length < ids.length;
             throw err;
         }
     },

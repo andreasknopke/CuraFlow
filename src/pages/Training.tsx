@@ -212,7 +212,11 @@ export default function TrainingPage() {
 
   const bulkDeleteShiftMutation = useMutation({
     mutationFn: async (ids: string[]) => {
-        await Promise.all(ids.map(id => db.ShiftEntry.delete(id)));
+        // Sequential deletes: parallel deletes exhaust the DB connection pool
+        // (each delete runs the full guard path) and surface as a DB error.
+        for (const id of ids) {
+            await db.ShiftEntry.delete(id);
+        }
     },
     onSuccess: () => {
         queryClient.invalidateQueries({ queryKey: ['shifts', selectedYear] });
