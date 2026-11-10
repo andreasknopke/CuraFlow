@@ -112,6 +112,11 @@ Wunschkiste, Ansicht und Zeitraum im Dienstplan usw. Der Wert gehört zum Konto
   Formulareingaben und nichts, was serverseitig bereits fachlich gespeichert ist.
 - Werte sind flach und JSON-serialisierbar; verschachtelte Objekte lehnt der
   Endpunkt ab. Datumswerte als `yyyy-MM-dd`, keine `Date`-Objekte.
+- **Ausnahme Zeitraum im Dienstplan:** Der sichtbare Tag/die Woche wird
+  bewusst **nicht** am Konto gespeichert, sondern in `sessionStorage`
+  (`src/utils/scheduleAnchor.ts`). Innerhalb einer Session bleibt der Zeitraum
+  erhalten; eine neue Session startet auf heute. Ein am Konto gespeicherter
+  Zeitraum würde Nutzer nach dem Login in eine alte Woche springen lassen.
 
 **Verwendung**
 

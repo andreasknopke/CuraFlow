@@ -34,11 +34,15 @@ export interface StaffPlanViewState extends ViewPageState {
   anchor: string;
 }
 
-/** Dienstplan (ScheduleBoard): view mode, visible period, section tab. */
+/**
+ * Dienstplan (ScheduleBoard): view mode and section tab.
+ *
+ * The visible day/week (`anchor`) is deliberately NOT stored here: it is
+ * session-scoped (see `utils/scheduleAnchor.ts`) so a new session starts on
+ * today instead of a period left over from an earlier visit.
+ */
 export interface ScheduleViewState extends ViewPageState {
   viewMode: 'day' | 'week' | 'month';
-  /** Reference day as `yyyy-MM-dd`. */
-  anchor: string;
   sectionTab: string;
 }
 

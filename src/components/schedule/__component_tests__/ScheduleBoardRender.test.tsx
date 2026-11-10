@@ -16,6 +16,8 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import React from 'react';
+import { addDays, format, startOfWeek } from 'date-fns';
+import { de } from 'date-fns/locale';
 
 import { renderWithProviders } from '@/test-utils/renderWithProviders';
 import {
@@ -92,6 +94,12 @@ const catchAllPatch = createRouteHandler('patch', '*/api/*', () =>
 
 function seedAdminToken() {
   localStorage.setItem('radioplan_jwt_token', 'stored-test-token');
+}
+
+/** The period label the board renders for a week view anchored on `anchor`. */
+function expectedWeekLabel(anchor: Date): string {
+  const start = startOfWeek(anchor, { weekStartsOn: 1 });
+  return `${format(start, 'd. MMM', { locale: de })} - ${format(addDays(start, 6), 'd. MMM', { locale: de })}`;
 }
 
 /**
@@ -335,6 +343,8 @@ describe('ScheduleBoard rendering (Pre-PR 3.0B)', () => {
   beforeEach(() => {
     seedAdminToken();
     autoFillMocks.generateSuggestions.mockReturnValue([]);
+    // The visible period is session-scoped: start every test from a fresh session.
+    sessionStorage.clear();
     server.resetHandlers();
   });
 
@@ -343,6 +353,72 @@ describe('ScheduleBoard rendering (Pre-PR 3.0B)', () => {
   });
 
   // ---- 1. Seeded data rendering: shift chips visible ----
+
+  // ---- Session-scoped period (new session → today) ----
+
+  it('opens on the current week in a fresh session', async () => {
+    renderBoard({ route: '/schedule' });
+
+    expect(await screen.findByTestId('schedule-toolbar')).toBeInTheDocument();
+    expect(screen.getByTestId('schedule-current-period')).toHaveTextContent(
+      expectedWeekLabel(new Date()),
+    );
+  });
+
+  it('keeps the chosen period within the session (reload/navigation)', async () => {
+    sessionStorage.setItem('curaflow_schedule_anchor', '2026-07-06');
+
+    renderBoard({ route: '/schedule' });
+
+    expect(await screen.findByTestId('schedule-toolbar')).toBeInTheDocument();
+    expect(screen.getByTestId('schedule-current-period')).toHaveTextContent(
+      expectedWeekLabel(new Date(2026, 6, 6)),
+    );
+  });
+
+  it('ignores a period stored on the account by an earlier session', async () => {
+    // Accounts that used the board before this change still carry an `anchor`.
+    // The view mode is still adopted (it is a real preference); the period must
+    // fall back to today instead of jumping to the stored week.
+    renderBoard({
+      route: '/schedule',
+      user: {
+        ...ADMIN_USER,
+        view_preferences: { schedule: { viewMode: 'month', anchor: '2026-07-06', sectionTab: 'main' } },
+      },
+    });
+
+    await screen.findByTestId('schedule-toolbar');
+
+    // Waiting for the adopted view mode proves hydration has completed, so the
+    // period assertion below is not simply reading the pre-hydration default.
+    await waitFor(() => {
+      expect(screen.getByTestId('schedule-view-month')).toHaveAttribute('data-state', 'active');
+    });
+    expect(screen.getByTestId('schedule-current-period')).toHaveTextContent(
+      format(new Date(), 'MMMM yyyy', { locale: de }),
+    );
+  });
+
+  it('lets an explicit deep link win over the session period', async () => {
+    sessionStorage.setItem('curaflow_schedule_anchor', '2026-07-06');
+
+    renderBoard({ route: `/schedule?view=week&date=${FOCUS_DATE}` });
+
+    expect(await screen.findByTestId('schedule-toolbar')).toBeInTheDocument();
+    expect(screen.getByTestId('schedule-current-period')).toHaveTextContent(
+      expectedWeekLabel(new Date(2026, 6, 6)),
+    );
+  });
+
+  it('remembers the period it lands on for the rest of the session', async () => {
+    renderBoard({ route: '/schedule' });
+
+    await screen.findByTestId('schedule-toolbar');
+    expect(sessionStorage.getItem('curaflow_schedule_anchor')).toBe(
+      format(startOfWeek(new Date(), { weekStartsOn: 1 }), 'yyyy-MM-dd'),
+    );
+  });
 
   it('renders shift chips matching seeded shift data', async () => {
     renderBoard();

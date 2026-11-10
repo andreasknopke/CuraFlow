@@ -3,7 +3,7 @@ import { useSearchParams } from 'react-router-dom';
 import { flushSync } from 'react-dom';
 import { DragDropContext, Droppable, Draggable } from '@hello-pangea/dnd';
 import type { DragStart, BeforeCapture } from '@hello-pangea/dnd';
-import { format, addDays, subDays, startOfWeek, isSameDay, isSameWeek, startOfMonth, endOfMonth, addMonths, eachDayOfInterval, isValid, parseISO } from 'date-fns';
+import { format, addDays, subDays, startOfWeek, isSameDay, isSameWeek, startOfMonth, endOfMonth, addMonths, eachDayOfInterval, isValid } from 'date-fns';
 import { de } from 'date-fns/locale';
 import { ChevronLeft, ChevronRight, ChevronDown, Wand2, Loader2, Trash2, Eye, EyeOff, Layout, Calendar, LayoutList, StickyNote, AlertTriangle, Undo, ExternalLink, X, Lock, Unlock, Settings2, Globe2, Filter, Check, ChevronsUpDown, ShieldCheck } from 'lucide-react';
 import { toast } from "sonner";
@@ -74,6 +74,7 @@ import { getAvailabilityBlockingDoctorIdsByDate, getDoctorEffectiveFte, isDoctor
 import { sortDoctorsForDisplay } from '@/utils/doctorSorting';
 import { useDoctorSortMode } from '@/hooks/useDoctorSortMode';
 import { useViewStateBridge } from '@/hooks/useViewState';
+import { readScheduleAnchor, writeScheduleAnchor } from '@/utils/scheduleAnchor';
 import { DoctorSortSubmenu, useDoctorOrderDialog } from './DoctorSortMenu';
 import {
     SCHEDULE_TIME_DISPLAY_OPTIONS,
@@ -407,7 +408,13 @@ export default function ScheduleBoard() {
     }, [searchParams]);
   // const { isReadOnly } = useAuth(); // Removed duplicate destructuring
   const isMobile = useIsMobile();
-    const [currentDate, setCurrentDate] = useState(initialState.currentDate);
+    const [currentDate, setCurrentDate] = useState(() => (
+        // A deep link wins; otherwise the period is session-scoped, so a new
+        // session starts on today instead of a week left over from last time.
+        searchParams.has('date')
+            ? initialState.currentDate
+            : (readScheduleAnchor() ?? initialState.currentDate)
+    ));
     const [viewMode, setViewMode] = useState<ScheduleViewMode>(initialState.viewMode);
     const isMonthView = viewMode === 'month';
   const [isGenerating, setIsGenerating] = useState(false);
@@ -718,14 +725,13 @@ export default function ScheduleBoard() {
     const [isSplitViewEnabled, setIsSplitViewEnabled] = useState(false);
     const [splitSectionTabId, setSplitSectionTabId] = useState('');
 
-    // Remember view mode, visible period and section tab for this user. The URL
-    // wins on explicit deep links; otherwise the stored view is restored.
+    // Remember view mode and section tab for this user. The visible day/week is
+    // session-scoped instead (see `readScheduleAnchor` / `writeScheduleAnchor`),
+    // so a new session always opens on today. The URL wins on explicit deep links.
     const hasUrlViewState = searchParams.has('view')
         || searchParams.has('date')
         || searchParams.has('sectionTab');
     const seedScheduleView = useCallback((stored: ScheduleViewState) => {
-        const restored = parseISO(stored.anchor);
-        if (isValid(restored)) setCurrentDate(restored);
         if (stored.viewMode === 'day' || stored.viewMode === 'week' || stored.viewMode === 'month') {
             setViewMode(stored.viewMode);
         }
@@ -733,11 +739,15 @@ export default function ScheduleBoard() {
     }, []);
     useViewStateBridge<ScheduleViewState>(
         'schedule',
-        { viewMode: 'week', anchor: format(new Date(), 'yyyy-MM-dd'), sectionTab: 'main' },
-        { viewMode, anchor: format(currentDate, 'yyyy-MM-dd'), sectionTab: activeSectionTabId },
+        { viewMode: 'week', sectionTab: 'main' },
+        { viewMode, sectionTab: activeSectionTabId },
         seedScheduleView,
         { adoptStored: !hasUrlViewState },
     );
+
+    useEffect(() => {
+        writeScheduleAnchor(currentDate);
+    }, [currentDate]);
 
   const queryClient = useQueryClient();
 
