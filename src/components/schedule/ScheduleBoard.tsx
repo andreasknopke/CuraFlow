@@ -57,7 +57,7 @@ import { getScheduleExportSettingsFromSettings } from './exportSettings';
 import { buildLinkedExportColumns, buildLinkedWorkplaceShiftLines } from './linkedWorkplaceExport';
 import ColorSettingsDialog from '@/components/settings/ColorSettingsDialog';
 import { DEFAULT_COLORS } from '@/utils/colorDefaults';
-import { mapWithConcurrency, BULK_DELETE_CONCURRENCY } from '@/utils/mapWithConcurrency';
+import { enqueueBulkDelete } from '@/utils/bulkDeleteQueue';
 import FreeTextCell from './FreeTextCell';
 import { isWishOnDate } from '@/utils/wishRange';
 import { isAutoFreiSource, findAutoFreiToCleanup, planAutoFreiPlacement } from '@/utils/autoFrei';
@@ -465,10 +465,8 @@ export default function ScheduleBoard() {
               } else if (action.type === 'BULK_CREATE') {
                   await db.ShiftEntry.bulkCreate(action.data as Record<string, unknown>[]);
               } else if (action.type === 'BULK_DELETE') {
-                  // Bounded concurrency to avoid exhausting the DB connection pool.
-                  const results = await mapWithConcurrency(action.ids!, BULK_DELETE_CONCURRENCY, (id) => db.ShiftEntry.delete(id));
-                  const firstFailure = results.find((r) => r.status === 'rejected');
-                  if (firstFailure) throw firstFailure.reason instanceof Error ? firstFailure.reason : new Error(String(firstFailure.reason));
+                  // Parallel within a batch; the queue serialises overlapping batches.
+                  await enqueueBulkDelete(() => Promise.all(action.ids!.map((id) => db.ShiftEntry.delete(id))));
               }
           }
           queryClient.invalidateQueries({ queryKey: ['shifts'] });

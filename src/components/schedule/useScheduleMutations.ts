@@ -2,7 +2,7 @@ import { format } from 'date-fns';
 import { toast } from 'sonner';
 import { useMutation } from '@tanstack/react-query';
 import { db } from '@/api/client';
-import { mapWithConcurrency, BULK_DELETE_CONCURRENCY } from '@/utils/mapWithConcurrency';
+import { enqueueBulkDelete } from '@/utils/bulkDeleteQueue';
 import type { Doctor, ShiftEntry, ScheduleBlock, ScheduleNote, SystemSetting, WishRequest } from '@/types';
 
 interface UndoAction {
@@ -357,22 +357,21 @@ export function useScheduleMutations({
 
   const bulkDeleteMutation = useMutation<void, Error, string[], BulkDeleteContext>({
     mutationFn: async (ids: string[]) => {
-        // Each ShiftEntry delete runs the full server-side guard path
-        // (permissions, central-absence routing, ScheduleBlock lock) and holds a
-        // pool connection. Firing them all in parallel exhausts the small
-        // connection pool and surfaced as a silent DB error; fully serial is
-        // correct but far too slow for month tables with hundreds of entries.
-        // Bounded concurrency (4, under the tenant pool limit of 5) parallelises
-        // the network round-trips without monopolising the pool.
-        const results = await mapWithConcurrency(ids, BULK_DELETE_CONCURRENCY, (id) => db.ShiftEntry.delete(id));
-        const failedIds = ids.filter((_, i) => results[i].status === 'rejected');
-        if (failedIds.length > 0) {
-            const firstReason = results.find((r) => r.status === 'rejected')?.reason;
+        // Fast path: delete the whole batch in parallel. The queue ensures that
+        // when the user clears week after week, the batches run one after
+        // another instead of overlapping and exhausting the DB pool.
+        const results = await enqueueBulkDelete(() => Promise.allSettled(ids.map((id) => db.ShiftEntry.delete(id))));
+        const failures = results
+            .map((r, idx) => ({ r, id: ids[idx] }))
+            .filter(({ r }) => r.status === 'rejected');
+        if (failures.length > 0) {
+            const firstError = failures[0].r.status === 'rejected' ? failures[0].r.reason : undefined;
+            const firstMessage = firstError instanceof Error ? firstError.message : 'Unbekannter Fehler';
             const err = new Error(
-                `${failedIds.length} von ${ids.length} Löschvorgängen sind fehlgeschlagen: ${firstReason instanceof Error ? firstReason.message : 'Unbekannter Fehler'}`,
+                `${failures.length} von ${ids.length} Löschvorgängen sind fehlgeschlagen: ${firstMessage}`,
             ) as PartialBulkError;
-            err.failedIds = failedIds;
-            err.partial = failedIds.length < ids.length;
+            err.failedIds = failures.map((f) => f.id);
+            err.partial = failures.length < ids.length;
             throw err;
         }
     },

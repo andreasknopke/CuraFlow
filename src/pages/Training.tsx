@@ -16,7 +16,7 @@ import { useTeamRoles } from '@/components/settings/TeamRoleSettings';
 import { useHolidays } from '@/components/useHolidays';
 import { useToast } from '@/components/ui/use-toast';
 import { getDefaultRotationColor } from '@/utils/colorDefaults';
-import { mapWithConcurrency, BULK_DELETE_CONCURRENCY } from '@/utils/mapWithConcurrency';
+import { enqueueBulkDelete } from '@/utils/bulkDeleteQueue';
 import { useSectionConfig } from '@/components/settings/SectionConfigDialog';
 import { readDoctorSortMode, sortDoctorsForDisplay } from '@/utils/doctorSorting';
 
@@ -213,9 +213,9 @@ export default function TrainingPage() {
 
   const bulkDeleteShiftMutation = useMutation({
     mutationFn: async (ids: string[]) => {
-        // Bounded concurrency: parallel deletes exhaust the DB connection pool,
-        // serial deletes are too slow for large ranges. See mapWithConcurrency.
-        await mapWithConcurrency(ids, BULK_DELETE_CONCURRENCY, (id) => db.ShiftEntry.delete(id));
+        // Parallel within a batch; the queue serialises overlapping batches so
+        // clearing several ranges back to back never exhausts the DB pool.
+        await enqueueBulkDelete(() => Promise.all(ids.map((id) => db.ShiftEntry.delete(id))));
     },
     onSuccess: () => {
         queryClient.invalidateQueries({ queryKey: ['shifts', selectedYear] });
