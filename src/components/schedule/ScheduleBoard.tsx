@@ -57,6 +57,7 @@ import { getScheduleExportSettingsFromSettings } from './exportSettings';
 import { buildLinkedExportColumns, buildLinkedWorkplaceShiftLines } from './linkedWorkplaceExport';
 import ColorSettingsDialog from '@/components/settings/ColorSettingsDialog';
 import { DEFAULT_COLORS } from '@/utils/colorDefaults';
+import { mapWithConcurrency, BULK_DELETE_CONCURRENCY } from '@/utils/mapWithConcurrency';
 import FreeTextCell from './FreeTextCell';
 import { isWishOnDate } from '@/utils/wishRange';
 import { isAutoFreiSource, findAutoFreiToCleanup, planAutoFreiPlacement } from '@/utils/autoFrei';
@@ -464,10 +465,10 @@ export default function ScheduleBoard() {
               } else if (action.type === 'BULK_CREATE') {
                   await db.ShiftEntry.bulkCreate(action.data as Record<string, unknown>[]);
               } else if (action.type === 'BULK_DELETE') {
-                  // Sequential: parallel deletes exhaust the DB connection pool.
-                  for (const id of action.ids!) {
-                      await db.ShiftEntry.delete(id);
-                  }
+                  // Bounded concurrency to avoid exhausting the DB connection pool.
+                  const results = await mapWithConcurrency(action.ids!, BULK_DELETE_CONCURRENCY, (id) => db.ShiftEntry.delete(id));
+                  const firstFailure = results.find((r) => r.status === 'rejected');
+                  if (firstFailure) throw firstFailure.reason instanceof Error ? firstFailure.reason : new Error(String(firstFailure.reason));
               }
           }
           queryClient.invalidateQueries({ queryKey: ['shifts'] });

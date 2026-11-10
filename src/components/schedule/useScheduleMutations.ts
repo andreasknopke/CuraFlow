@@ -2,6 +2,7 @@ import { format } from 'date-fns';
 import { toast } from 'sonner';
 import { useMutation } from '@tanstack/react-query';
 import { db } from '@/api/client';
+import { mapWithConcurrency, BULK_DELETE_CONCURRENCY } from '@/utils/mapWithConcurrency';
 import type { Doctor, ShiftEntry, ScheduleBlock, ScheduleNote, SystemSetting, WishRequest } from '@/types';
 
 interface UndoAction {
@@ -356,26 +357,19 @@ export function useScheduleMutations({
 
   const bulkDeleteMutation = useMutation<void, Error, string[], BulkDeleteContext>({
     mutationFn: async (ids: string[]) => {
-        // Delete sequentially: each ShiftEntry delete runs the full server-side
-        // guard path (permissions, central-absence routing, ScheduleBlock lock)
-        // and holds a pool connection. Firing them all in parallel exhausts the
-        // connection pool and surfaces as a DB error, so "clear week/month"
-        // silently failed. One-at-a-time keeps the load bounded.
-        const failedIds: string[] = [];
-        let firstErrorMessage: string | undefined;
-        for (const id of ids) {
-            try {
-                await db.ShiftEntry.delete(id);
-            } catch (e) {
-                failedIds.push(id);
-                if (firstErrorMessage === undefined) {
-                    firstErrorMessage = e instanceof Error ? e.message : String(e);
-                }
-            }
-        }
+        // Each ShiftEntry delete runs the full server-side guard path
+        // (permissions, central-absence routing, ScheduleBlock lock) and holds a
+        // pool connection. Firing them all in parallel exhausts the small
+        // connection pool and surfaced as a silent DB error; fully serial is
+        // correct but far too slow for month tables with hundreds of entries.
+        // Bounded concurrency (4, under the tenant pool limit of 5) parallelises
+        // the network round-trips without monopolising the pool.
+        const results = await mapWithConcurrency(ids, BULK_DELETE_CONCURRENCY, (id) => db.ShiftEntry.delete(id));
+        const failedIds = ids.filter((_, i) => results[i].status === 'rejected');
         if (failedIds.length > 0) {
+            const firstReason = results.find((r) => r.status === 'rejected')?.reason;
             const err = new Error(
-                `${failedIds.length} von ${ids.length} Löschvorgängen sind fehlgeschlagen: ${firstErrorMessage || 'Unbekannter Fehler'}`,
+                `${failedIds.length} von ${ids.length} Löschvorgängen sind fehlgeschlagen: ${firstReason instanceof Error ? firstReason.message : 'Unbekannter Fehler'}`,
             ) as PartialBulkError;
             err.failedIds = failedIds;
             err.partial = failedIds.length < ids.length;
