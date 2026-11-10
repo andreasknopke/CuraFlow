@@ -1837,6 +1837,16 @@ export class EntityClient<T = unknown> {
   async bulkCreate(dataArray: Record<string, unknown>[]): Promise<T[]> {
     return api.bulkCreate(this.entityName, dataArray) as Promise<T[]>;
   }
+
+  /**
+   * Delete many records in a single request. Use this instead of a per-id loop
+   * for bulk clears: N individual deletes trip the API rate limit ("Too many
+   * requests") and exhaust the DB pool once a month's table is large.
+   */
+  async bulkDelete(ids: string[]): Promise<T[]> {
+    if (ids.length === 0) return [] as T[];
+    return api.dbAction('bulkDelete', this.entityName, { ids }) as Promise<T[]>;
+  }
 }
 
 // ─── Named Entity Clients ────────────────────────────────────────────────────

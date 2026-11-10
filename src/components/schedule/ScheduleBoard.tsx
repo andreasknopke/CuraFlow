@@ -57,7 +57,7 @@ import { getScheduleExportSettingsFromSettings } from './exportSettings';
 import { buildLinkedExportColumns, buildLinkedWorkplaceShiftLines } from './linkedWorkplaceExport';
 import ColorSettingsDialog from '@/components/settings/ColorSettingsDialog';
 import { DEFAULT_COLORS } from '@/utils/colorDefaults';
-import { enqueueBulkDelete } from '@/utils/bulkDeleteQueue';
+import { deleteShiftsBulk } from '@/utils/bulkDeleteShifts';
 import FreeTextCell from './FreeTextCell';
 import { isWishOnDate } from '@/utils/wishRange';
 import { isAutoFreiSource, findAutoFreiToCleanup, planAutoFreiPlacement } from '@/utils/autoFrei';
@@ -465,8 +465,8 @@ export default function ScheduleBoard() {
               } else if (action.type === 'BULK_CREATE') {
                   await db.ShiftEntry.bulkCreate(action.data as Record<string, unknown>[]);
               } else if (action.type === 'BULK_DELETE') {
-                  // Parallel within a batch; the queue serialises overlapping batches.
-                  await enqueueBulkDelete(() => Promise.all(action.ids!.map((id) => db.ShiftEntry.delete(id))));
+                  // One queued, 429-resilient request for the whole batch.
+                  await deleteShiftsBulk(action.ids!);
               }
           }
           queryClient.invalidateQueries({ queryKey: ['shifts'] });

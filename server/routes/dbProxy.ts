@@ -357,7 +357,7 @@ export { writeAuditLog, enrichAuditDetails };
 router.post('/', async (req: Request, res: Response, next: NextFunction) => {
   const creq = req as unknown as CuraRequest;
   try {
-    const { action, operation, entity, table, data, id, query, sort, limit, skip } = req.body;
+    const { action, operation, entity, table, data, id, ids, query, sort, limit, skip } = req.body;
     const effectiveAction = action || operation; // Support both 'action' and 'operation' keys
     const tableName = entity || table;
     
@@ -494,7 +494,7 @@ router.post('/', async (req: Request, res: Response, next: NextFunction) => {
       effectiveAction === 'list' || effectiveAction === 'filter' ||
       effectiveAction === 'get' || effectiveAction === 'create' ||
       effectiveAction === 'update' || effectiveAction === 'delete' ||
-      effectiveAction === 'bulkCreate'
+      effectiveAction === 'bulkCreate' || effectiveAction === 'bulkDelete'
     ) {
       const ctx: EntityContext = {
         tableName,
@@ -512,6 +512,7 @@ router.post('/', async (req: Request, res: Response, next: NextFunction) => {
         userEmail: creq.user?.email,
         data,
         bulkData: effectiveAction === 'bulkCreate' && Array.isArray(data) ? data : undefined,
+        bulkIds: effectiveAction === 'bulkDelete' && Array.isArray(ids) ? (ids as unknown[]).map(String) : undefined,
         id,
         filters: query || req.body.filters || {},
         sort,

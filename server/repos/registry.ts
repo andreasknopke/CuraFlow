@@ -39,7 +39,7 @@ interface CuraDbError extends Error {
   status?: number;
 }
 
-export type EntityAction = 'list' | 'filter' | 'get' | 'create' | 'update' | 'delete' | 'bulkCreate';
+export type EntityAction = 'list' | 'filter' | 'get' | 'create' | 'update' | 'delete' | 'bulkCreate' | 'bulkDelete';
 
 /**
  * Everything an adapter needs, resolved by the router. The pool is the
@@ -67,6 +67,8 @@ export interface EntityContext {
   data?: SqlRow;
   /** Row array for bulkCreate (kept separate from `data` so single-row code is untouched). */
   bulkData?: SqlRow[];
+  /** Id array for bulkDelete (one request for a whole "clear week/month" batch). */
+  bulkIds?: string[];
   id?: string;
   filters?: SqlRow;
   sort?: string;
@@ -82,6 +84,7 @@ export interface EntityAdapter {
   update?: (ctx: EntityContext) => Promise<unknown>;
   delete?: (ctx: EntityContext) => Promise<unknown>;
   bulkCreate?: (ctx: EntityContext) => Promise<unknown>;
+  bulkDelete?: (ctx: EntityContext) => Promise<unknown>;
 }
 
 /**
@@ -369,6 +372,25 @@ export async function dispatchEntityAction(ctx: EntityContext): Promise<unknown>
         scope: ctx.scope,
         entity: ctx.tableName,
         action: 'bulkCreate',
+        recordCount: result.length,
+        actor: ctx.actor,
+      });
+    }
+    return result;
+  }
+
+  if (ctx.action === 'bulkDelete') {
+    const result = await impl(ctx);
+    // One dashboard nudge and one plan broadcast for the whole batch instead of
+    // one per record — the single-request counterpart to N sequential deletes.
+    if (ctx.tableName === 'ShiftEntry' && Array.isArray(result)) {
+      notifyDashboardChange(ctx.masterDb, ctx.dbToken, 'shift_changes', result);
+    }
+    if (Array.isArray(result) && result.length > 0 && isPlanSyncEntity(ctx.tableName)) {
+      broadcastPlanUpdate({
+        scope: ctx.scope,
+        entity: ctx.tableName,
+        action: 'delete',
         recordCount: result.length,
         actor: ctx.actor,
       });

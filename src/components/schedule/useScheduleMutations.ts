@@ -2,7 +2,7 @@ import { format } from 'date-fns';
 import { toast } from 'sonner';
 import { useMutation } from '@tanstack/react-query';
 import { db } from '@/api/client';
-import { enqueueBulkDelete } from '@/utils/bulkDeleteQueue';
+import { deleteShiftsBulk } from '@/utils/bulkDeleteShifts';
 import type { Doctor, ShiftEntry, ScheduleBlock, ScheduleNote, SystemSetting, WishRequest } from '@/types';
 
 interface UndoAction {
@@ -357,21 +357,17 @@ export function useScheduleMutations({
 
   const bulkDeleteMutation = useMutation<void, Error, string[], BulkDeleteContext>({
     mutationFn: async (ids: string[]) => {
-        // Fast path: delete the whole batch in parallel. The queue ensures that
-        // when the user clears week after week, the batches run one after
-        // another instead of overlapping and exhausting the DB pool.
-        const results = await enqueueBulkDelete(() => Promise.allSettled(ids.map((id) => db.ShiftEntry.delete(id))));
-        const failures = results
-            .map((r, idx) => ({ r, id: ids[idx] }))
-            .filter(({ r }) => r.status === 'rejected');
-        if (failures.length > 0) {
-            const firstError = failures[0].r.status === 'rejected' ? failures[0].r.reason : undefined;
-            const firstMessage = firstError instanceof Error ? firstError.message : 'Unbekannter Fehler';
-            const err = new Error(
-                `${failures.length} von ${ids.length} Löschvorgängen sind fehlgeschlagen: ${firstMessage}`,
-            ) as PartialBulkError;
-            err.failedIds = failures.map((f) => f.id);
-            err.partial = failures.length < ids.length;
+        // One request for the whole batch (queued + 429-resilient). Firing a
+        // DELETE per entry tripped the API rate limiter on large months.
+        try {
+            await deleteShiftsBulk(ids);
+        } catch (error) {
+            const message = error instanceof Error ? error.message : 'Unbekannter Fehler';
+            const err = new Error(`Löschen fehlgeschlagen: ${message}`) as PartialBulkError;
+            err.failedIds = ids;
+            // The server deletes record by record and aborts on the first
+            // failure, so a failed batch may be partially applied: force a reload.
+            err.partial = true;
             throw err;
         }
     },
