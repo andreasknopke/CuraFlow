@@ -37,6 +37,10 @@ Issues and specs live as GitHub issues in `andreasknopke/CuraFlow`, managed with
 
 Single-context: `GLOSSARY.md` at the repo root plus `docs/adr/`. See `docs/agents/domain.md`.
 
+### Catalog maintenance
+
+When a code change drifts from the capability catalog, run `npm run catalog:diagnose` and follow its tiers — regenerate `deterministic` failures, ask before resolving `decision` failures. See `docs/agents/catalog-maintenance.md`.
+
 ---
 
 ## 1. Think Before Coding
