@@ -25,7 +25,7 @@ interface CuraRequest extends Request {
 }
 
 import { db, removeTenantPool } from '../index.js';
-import { authMiddleware } from './auth.js';
+import { authenticateSession } from './auth.js';
 import crypto from 'crypto';
 import { buildRealtimeScope } from '../utils/realtime.js';
 import { COLUMNS_CACHE, clearColumnsCache, ensureColumns, assertValidIdentifier } from '../utils/schema.js';
@@ -357,7 +357,7 @@ export { writeAuditLog, enrichAuditDetails };
 router.post('/', async (req: Request, res: Response, next: NextFunction) => {
   const creq = req as unknown as CuraRequest;
   try {
-    const { action, operation, entity, table, data, id, query, sort, limit, skip } = req.body;
+    const { action, operation, entity, table, data, id, ids, query, sort, limit, skip } = req.body;
     const effectiveAction = action || operation; // Support both 'action' and 'operation' keys
     const tableName = entity || table;
     
@@ -420,23 +420,21 @@ router.post('/', async (req: Request, res: Response, next: NextFunction) => {
     const isPublicRead = PUBLIC_READ_TABLES.includes(tableName) && 
                          (effectiveAction === 'list' || effectiveAction === 'filter' || effectiveAction === 'get');
     
-    // Require auth for non-public operations
+    // Require auth for non-public operations.
+    // Uses the shared session check instead of a bare signature verify: a
+    // pending-2FA token, a deactivated account, or a token issued before a
+    // password change is not a session and must not reach data here.
     if (!isPublicRead) {
-      // Check for auth token
       const authHeader = req.headers.authorization;
       if (!authHeader || !authHeader.startsWith('Bearer ')) {
         return res.status(401).json({ error: 'Nicht autorisiert' });
       }
-      
-      // Verify token (inline check)
-      const token = authHeader.split(' ')[1];
-      try {
-        const jwt = await import('jsonwebtoken');
-        const decoded = jwt.default.verify(token, process.env.JWT_SECRET!);
-        creq.user = decoded as CuraRequest['user'];
-      } catch (err) {
-        return res.status(401).json({ error: 'Token ungültig' });
+
+      const session = await authenticateSession(authHeader.substring(7));
+      if (!session.ok) {
+        return res.status(session.status).json({ error: session.error });
       }
+      creq.user = session.payload as CuraRequest['user'];
     }
     
     // Write-permission guards (ShiftEntry can_edit_schedule, WishRequest
@@ -496,7 +494,7 @@ router.post('/', async (req: Request, res: Response, next: NextFunction) => {
       effectiveAction === 'list' || effectiveAction === 'filter' ||
       effectiveAction === 'get' || effectiveAction === 'create' ||
       effectiveAction === 'update' || effectiveAction === 'delete' ||
-      effectiveAction === 'bulkCreate'
+      effectiveAction === 'bulkCreate' || effectiveAction === 'bulkDelete'
     ) {
       const ctx: EntityContext = {
         tableName,
@@ -514,6 +512,7 @@ router.post('/', async (req: Request, res: Response, next: NextFunction) => {
         userEmail: creq.user?.email,
         data,
         bulkData: effectiveAction === 'bulkCreate' && Array.isArray(data) ? data : undefined,
+        bulkIds: effectiveAction === 'bulkDelete' && Array.isArray(ids) ? (ids as unknown[]).map(String) : undefined,
         id,
         filters: query || req.body.filters || {},
         sort,

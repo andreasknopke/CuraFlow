@@ -6,7 +6,7 @@ import bcrypt from 'bcryptjs';
 import crypto from 'crypto';
 import { db, getTenantDb } from '../index.js';
 import { broadcastUserEvent, buildRealtimeScope, registerRealtimeClient } from '../utils/realtime.js';
-import { getEmailProviderInfo, sendEmail } from '../utils/email.js';
+import { getEmailProviderInfo, sendEmail, escapeEmailHtml } from '../utils/email.js';
 import { loadUserGroupContext, listUserGroups } from '../utils/tenantGroups.js';
 import { parseAllowedTenants, listAccessibleTenantTokens, checkTenantGrant, isUserVisibleToGranter } from '../utils/tenantAccess.js';
 import { requirePermission, isSuperAdmin, loadPermissions, clampPermissionsToGranter, diffPermissionChanges, ALL_PERMISSIONS_TRUE, requireSuperAdmin, denySuperAdmin } from '../utils/permissions.js';
@@ -20,6 +20,8 @@ import {
   sendLoginEmailCode,
   verifyLoginSecondFactor,
   maySkipSecondFactor,
+  isTotpEnabled,
+  verifyCurrentTotp,
 } from '../utils/twoFactor.js';
 import { describeConnection } from '../utils/trustedNetwork.js';
 import {
@@ -33,6 +35,7 @@ import {
 import { coworkGone } from '../utils/coworkDeprecated.js';
 import { validatePasswordPolicy, generateCompliantPassword } from '../utils/passwordPolicy.js';
 import { isValidPushPreferences } from '../utils/pushPreferences.js';
+import { isValidViewPreferences } from '../utils/viewPreferences.js';
 
 const router = express.Router();
 
@@ -61,6 +64,10 @@ const JITSI_JWT_EXPIRY_SECONDS = Math.max(Number.isFinite(parsedJitsiJwtExpirySe
 // @deprecated CoWork is retired — see `router.use(['/cowork', '/jitsi-token'])` above.
 const COWORK_INVITE_EXPIRY_MINUTES = parseInt(process.env.COWORK_INVITE_EXPIRY_MINUTES || '10', 10);
 const COWORK_ONLINE_WINDOW_SECONDS = parseInt(process.env.COWORK_ONLINE_WINDOW_SECONDS || '120', 10);
+
+// A real bcrypt hash of a random value, compared against when the login e-mail
+// is unknown so both branches cost the same. Never matches any input.
+const DUMMY_PASSWORD_HASH = '$2a$12$qfBzgnXsPmqQu9sVF7Po2.LUTVD6VSZLKFw2rTNE2vyXUNXmlrl4K';
 
 function createToken(payload: Record<string, unknown>): string {
   return jwt.sign(payload, JWT_SECRET as string, { expiresIn: TOKEN_EXPIRY });
@@ -233,31 +240,133 @@ async function broadcastCoworkUpdate({ type, actor = null, allowedTenants = null
   });
 }
 
+// ─── Session state (revocation) ─────────────────────────────────────────────
+// A JWT is a bearer credential valid for 24 h. Without a server-side state
+// check, deactivating an account or changing/resetting its password left every
+// issued token fully usable (there is no session store). The state is cached
+// for a few seconds so revocation lands quickly without a master-DB query on
+// every single request.
+const SESSION_STATE_TTL_MS = 30_000;
+
+interface SessionState {
+  active: boolean;
+  tokenVersion: number;
+  expiresAt: number;
+}
+
+const sessionStateCache = new Map<string, SessionState>();
+
+/** Drop the cached revocation state for a user (call after any auth change). */
+export function invalidateSessionState(userId: string): void {
+  sessionStateCache.delete(userId);
+}
+
+async function loadSessionState(userId: string): Promise<SessionState> {
+  const cached = sessionStateCache.get(userId);
+  if (cached && cached.expiresAt > Date.now()) {
+    return cached;
+  }
+  const [rows] = await db.execute(
+    'SELECT is_active, token_version FROM app_users WHERE id = ? LIMIT 1',
+    [userId],
+  ) as [Record<string, unknown>[], unknown];
+  const row = rows[0];
+  const state: SessionState = {
+    active: !!row && (row.is_active === 1 || row.is_active === true),
+    tokenVersion: Number(row?.token_version ?? 0) || 0,
+    expiresAt: Date.now() + SESSION_STATE_TTL_MS,
+  };
+  sessionStateCache.set(userId, state);
+  return state;
+}
+
+export type SessionAuthResult =
+  | { ok: true; payload: Record<string, unknown> }
+  | { ok: false; status: number; error: string };
+
+/**
+ * Authenticate a bearer token as a *session*: valid signature, not a pending
+ * 2FA token, an active account, and no password change since the token was
+ * issued. Shared by `authMiddleware` and the `/api/db` handler so every
+ * token-accepting surface applies the same rules.
+ */
+export async function authenticateSession(token: string | undefined): Promise<SessionAuthResult> {
+  const payload = token ? verifyToken(token) : null;
+  if (!payload) {
+    return { ok: false, status: 401, error: 'Token ungültig oder abgelaufen' };
+  }
+
+  // A pending 2FA token is NOT a session: it only unlocks /2fa/verify-login.
+  if (payload.twofactor_pending === true) {
+    return { ok: false, status: 401, error: 'Zwei-Faktor-Authentifizierung ausstehend' };
+  }
+
+  const userId = payload.sub ? String(payload.sub) : '';
+  if (!userId) {
+    return { ok: false, status: 401, error: 'Token ungültig oder abgelaufen' };
+  }
+
+  let state: SessionState;
+  try {
+    state = await loadSessionState(userId);
+  } catch (err) {
+    // Fail closed: an unavailable revocation check must not authenticate.
+    console.error('[auth] session state lookup failed:', (err as Error).message);
+    return { ok: false, status: 503, error: 'Sitzungsprüfung nicht möglich' };
+  }
+
+  if (!state.active) {
+    return { ok: false, status: 401, error: 'Konto ist deaktiviert' };
+  }
+  if (Number(payload.tv ?? 0) !== state.tokenVersion) {
+    return { ok: false, status: 401, error: 'Sitzung abgelaufen. Bitte erneut anmelden.' };
+  }
+
+  return { ok: true, payload };
+}
+
+/**
+ * Issue a replacement session token for the *acting* session.
+ *
+ * A self-service password change bumps `token_version`, which revokes every
+ * token of the account — including the one the client is currently using.
+ * Returning a fresh token keeps the acting session alive while every other
+ * session stays revoked.
+ */
+async function reissueSessionToken(user: Record<string, unknown> | undefined): Promise<string | null> {
+  const userId = user?.sub ? String(user.sub) : '';
+  if (!userId) return null;
+
+  const [rows] = await db.execute(
+    'SELECT token_version FROM app_users WHERE id = ? LIMIT 1',
+    [userId],
+  ) as [Record<string, unknown>[], unknown];
+
+  return createToken({
+    sub: userId,
+    email: user?.email,
+    role: user?.role,
+    doctor_id: user?.doctor_id,
+    tv: Number(rows[0]?.token_version ?? 0) || 0,
+  });
+}
+
 // Middleware to verify authentication
-export function authMiddleware(req: AuthRequest, res: Response, next: NextFunction): void {
+export async function authMiddleware(req: AuthRequest, res: Response, next: NextFunction): Promise<void> {
   const authHeader = req.headers.authorization;
-  
+
   if (!authHeader?.startsWith('Bearer ')) {
     res.status(401).json({ error: 'Nicht autorisiert' });
     return;
   }
-  
-  const token = authHeader.substring(7);
-  const payload = verifyToken(token);
-  
-  if (!payload) {
-    res.status(401).json({ error: 'Token ungültig oder abgelaufen' });
+
+  const result = await authenticateSession(authHeader.substring(7));
+  if (!result.ok) {
+    res.status(result.status).json({ error: result.error });
     return;
   }
 
-  // A pending 2FA token is NOT a session: it only unlocks /2fa/verify-login.
-  // Reject it here so it can never be used to reach protected endpoints.
-  if (payload.twofactor_pending === true) {
-    res.status(401).json({ error: 'Zwei-Faktor-Authentifizierung ausstehend' });
-    return;
-  }
-  
-  req.user = payload;
+  req.user = result.payload;
   next();
 }
 
@@ -277,7 +386,7 @@ function sanitizeUser(user: Record<string, unknown> | null): Record<string, unkn
   const { password_hash, totp_secret, ...safe } = user;
   
   // Parse JSON fields
-  const jsonFields = ['allowed_tenants', 'allowed_groups', 'group_admin_groups', 'collapsed_sections', 'schedule_hidden_rows', 'wish_hidden_doctors', 'permissions', 'push_preferences'];
+  const jsonFields = ['allowed_tenants', 'allowed_groups', 'group_admin_groups', 'collapsed_sections', 'schedule_hidden_rows', 'wish_hidden_doctors', 'permissions', 'push_preferences', 'schedule_custom_doctor_order', 'view_preferences'];
   for (const field of jsonFields) {
     if (safe[field] && typeof safe[field] === 'string') {
       try {
@@ -309,6 +418,25 @@ function generateTemporaryPassword(): string {
   return generateCompliantPassword(16);
 }
 
+/** Sort modes accepted for `schedule_doctor_sort_mode`. Mirrors `DoctorSortMode`. */
+const VALID_DOCTOR_SORT_MODES = ['order', 'fullName', 'lastName', 'custom'];
+
+/** Upper bound for the personal doctor order, well above any real team size. */
+const MAX_CUSTOM_ORDER_ENTRIES = 500;
+
+/**
+ * Validates the personal staff order (`schedule_custom_doctor_order`).
+ *
+ * It is a plain array of `Doctor.id` values, stored as JSON. Anything that is
+ * not an id string would end up in the sort comparator, so it is rejected
+ * here rather than silently ignored on read.
+ */
+function isValidCustomDoctorOrder(value: unknown): boolean {
+  if (!Array.isArray(value)) return false;
+  if (value.length > MAX_CUSTOM_ORDER_ENTRIES) return false;
+  return value.every((id) => typeof id === 'string' && id.length > 0 && id.length <= 64);
+}
+
 // Load the requesting admin's ("granter's") authoritative permissions from the
 // master DB by their user id — NOT from `req.user` (the JWT carries no
 // `permissions`, so `loadPermissions(req.user)` would hit the lockout-safe
@@ -334,6 +462,62 @@ async function loadGranterAllowedTenants(granterUser: Record<string, unknown>): 
     [granterUser?.sub],
   ) as [Record<string, unknown>[], unknown];
   return rows[0]?.allowed_tenants ?? null;
+}
+
+interface ManageableTarget {
+  id: string;
+  email: string;
+  role: string;
+  allowed_tenants: unknown;
+}
+
+type ManageableTargetResult =
+  | { ok: true; target: ManageableTarget }
+  | { ok: false; status: number; error: string };
+
+/**
+ * Authorize a user-administration action against its target account.
+ *
+ * `requirePermission('can_manage_users')` only proves that the *actor* may
+ * manage users. Without a target check, an admin scoped to one department can
+ * rewrite, reset or delete any account in any tenant — including super-admins.
+ * This loads the target row from the DB and fails closed:
+ * missing target (404), super-admin target for a non-super-admin actor (403),
+ * or a target outside the actor's tenant scope (403).
+ */
+async function loadManageableTarget(
+  actor: Record<string, unknown> | undefined,
+  userId: string,
+): Promise<ManageableTargetResult> {
+  const [rows] = await db.execute(
+    'SELECT id, email, role, allowed_tenants FROM app_users WHERE id = ?',
+    [userId],
+  ) as [Record<string, unknown>[], unknown];
+
+  const row = rows[0];
+  if (!row) {
+    return { ok: false, status: 404, error: 'Benutzer nicht gefunden' };
+  }
+
+  const target: ManageableTarget = {
+    id: String(row.id),
+    email: String(row.email ?? ''),
+    role: String(row.role ?? 'user'),
+    allowed_tenants: row.allowed_tenants,
+  };
+
+  // Super-admin accounts are never manageable by a lesser admin: they hold the
+  // master-DB and Tisoware surfaces and are identified by an env allow-list.
+  if (isSuperAdmin(target.email) && !isSuperAdmin(actor?.email as string | undefined)) {
+    return { ok: false, status: 403, error: 'Kein Zugriff auf dieses Konto' };
+  }
+
+  const granterAllowedTenants = await loadGranterAllowedTenants(actor ?? {});
+  if (!isUserVisibleToGranter(granterAllowedTenants, target.allowed_tenants)) {
+    return { ok: false, status: 403, error: 'Kein Zugriff auf dieses Konto' };
+  }
+
+  return { ok: true, target };
 }
 
 async function sendTemporaryPasswordEmail({ email, fullName, tempPassword }: {
@@ -367,7 +551,7 @@ async function sendTemporaryPasswordEmail({ email, fullName, tempPassword }: {
       appUrl ? `Login: ${appUrl}` : '',
     ].filter(Boolean).join('\n'),
     html: `
-      <p>Hallo ${displayName},</p>
+      <p>Hallo ${escapeEmailHtml(displayName)},</p>
       <p>für Ihr CuraFlow-Konto wurde ein neues temporäres Passwort erstellt.</p>
       <p><strong>Temporäres Passwort:</strong> ${tempPassword}</p>
       <p>Bitte melden Sie sich damit an und ändern Sie Ihr Passwort direkt anschließend.</p>
@@ -395,6 +579,11 @@ router.post('/login', async (req: Request, res: Response, next: NextFunction): P
     ) as [Record<string, unknown>[], unknown];
     
     if (rows.length === 0) {
+      // Burn the same bcrypt cost as a real comparison. Without it the response
+      // time reveals whether the address exists, turning login into a staff
+      // e-mail enumeration oracle.
+      await bcrypt.compare(password, DUMMY_PASSWORD_HASH);
+
       // P1: failed authentication attempts are protocoled so that brute-force
       // attacks and account probing become detectable (Abschnitt 5.2a).
       await logAuthEvent(db, {
@@ -510,7 +699,10 @@ router.post('/login', async (req: Request, res: Response, next: NextFunction): P
       sub: user.id,
       email: user.email,
       role: user.role,
-      doctor_id: user.doctor_id
+      doctor_id: user.doctor_id,
+      // Session generation: bumping `app_users.token_version` revokes every
+      // token issued before a password change or reset.
+      tv: Number(user.token_version ?? 0) || 0,
     });
     
     await logAuthEvent(db, {
@@ -599,6 +791,7 @@ router.post('/2fa/verify-login', async (req: Request, res: Response, next: NextF
       email: user.email,
       role: user.role,
       doctor_id: user.doctor_id,
+      tv: Number(user.token_version ?? 0) || 0,
     });
 
     await logAuthEvent(db, {
@@ -679,11 +872,33 @@ router.post('/2fa/send-email-code', async (req: Request, res: Response, next: Ne
 
 // ============ TWO-FACTOR: SETUP (start) ============
 // Authenticated. Generates a pending TOTP secret + otpauth URI for the QR code.
+//
+// Re-binding an EXISTING factor requires a currently-valid code: the call below
+// overwrites `totp_secret`, so without proof of possession a stolen session
+// could point the second factor at an attacker-known authenticator, lock the
+// real owner out, and defeat the super-admin "always present a second factor"
+// rule.
 router.post('/2fa/setup', authMiddleware, async (req: Request, res: Response, next: NextFunction): Promise<void> => {
   try {
     const authReq = req as AuthRequest;
     const userId = authReq.user?.sub as string;
     const accountName = (authReq.user?.email as string) || userId;
+
+    if (await isTotpEnabled(db, userId)) {
+      const code = typeof req.body?.code === 'string' ? req.body.code : '';
+      if (!code) {
+        res.status(403).json({
+          error: 'Für die Neueinrichtung ist der aktuelle Bestätigungscode erforderlich',
+          requiresCurrentCode: true,
+        });
+        return;
+      }
+      if (!(await verifyCurrentTotp({ pool: db, userId, code }))) {
+        res.status(401).json({ error: 'Code ungueltig oder abgelaufen' });
+        return;
+      }
+    }
+
     const { secret, otpauthUri } = await startTotpSetup({ pool: db, userId, accountName });
     res.json({ data: { secret, otpauthUri } });
   } catch (error) {
@@ -953,8 +1168,9 @@ router.patch('/me', authMiddleware, async (req: Request, res: Response, next: Ne
       'grid_font_size', 'wish_show_occupied', 'wish_show_absences', 'wish_hidden_doctors', 'wish_default_position',
       'schedule_initials_only', 'schedule_sort_doctors_alphabetically',
       'schedule_name_mode_week', 'schedule_name_mode_day',
-      'schedule_doctor_sort_mode', 'schedule_time_display_mode',
-      'wish_hours_display', 'push_preferences',
+      'schedule_doctor_sort_mode', 'schedule_custom_doctor_order', 'schedule_time_display_mode',
+      'staff_plan_chip_label_mode',
+      'wish_hours_display', 'push_preferences', 'view_preferences',
       'auto_logout_minutes', 'auto_logout_disabled_until'
     ];
 
@@ -969,9 +1185,16 @@ router.patch('/me', authMiddleware, async (req: Request, res: Response, next: Ne
     }
 
     // Validate sort-mode values before persisting
-    const validSortModes = ['order', 'fullName', 'lastName'];
+    const validSortModes = VALID_DOCTOR_SORT_MODES;
     if (data.schedule_doctor_sort_mode !== undefined && !validSortModes.includes(data.schedule_doctor_sort_mode as string)) {
       res.status(400).json({ error: 'Ungültiger Wert für schedule_doctor_sort_mode' });
+      return;
+    }
+
+    // Validate the personal staff order (sort mode "custom").
+    const customDoctorOrder = (data as Record<string, unknown>).schedule_custom_doctor_order;
+    if (customDoctorOrder !== undefined && customDoctorOrder !== null && !isValidCustomDoctorOrder(customDoctorOrder)) {
+      res.status(400).json({ error: 'Ungültiger Wert für schedule_custom_doctor_order' });
       return;
     }
 
@@ -979,6 +1202,13 @@ router.patch('/me', authMiddleware, async (req: Request, res: Response, next: Ne
     const validTimeDisplayModes = ['none', 'time', 'timeslot'];
     if (data.schedule_time_display_mode !== undefined && !validTimeDisplayModes.includes(data.schedule_time_display_mode as string)) {
       res.status(400).json({ error: 'Ungültiger Wert für schedule_time_display_mode' });
+      return;
+    }
+
+    // Validate the Mitarbeiterplan chip label (abbreviation | timeslot | time).
+    const validChipLabelModes = ['abbreviation', 'timeslot', 'time'];
+    if (data.staff_plan_chip_label_mode !== undefined && !validChipLabelModes.includes(data.staff_plan_chip_label_mode as string)) {
+      res.status(400).json({ error: 'Ungültiger Wert für staff_plan_chip_label_mode' });
       return;
     }
 
@@ -1046,6 +1276,16 @@ router.patch('/me', authMiddleware, async (req: Request, res: Response, next: Ne
       }
     }
 
+    // Validate the per-page view state. Page keys and value shapes are fixed
+    // (see utils/viewPreferences.ts); a page cannot store arbitrary data.
+    const viewPreferences = (data as Record<string, unknown>).view_preferences;
+    if (viewPreferences !== undefined && viewPreferences !== null) {
+      if (!isValidViewPreferences(viewPreferences)) {
+        res.status(400).json({ error: 'Ungültiger Wert für view_preferences' });
+        return;
+      }
+    }
+
     const updates: string[] = [];
     const values: unknown[] = [];
     
@@ -1082,13 +1322,19 @@ router.patch('/me', authMiddleware, async (req: Request, res: Response, next: Ne
 });
 // ============ REPORT DATA ISSUE (Art. 16 DSGVO) ============
 // Einfache Einweg-Meldung an die Administratoren: Nutzer melden fehlerhafte
-// personenbezogene Daten. Die Meldung wird per E-Mail an aktive Admins und
-// Super-Admins gesendet und zusätzlich als SystemLog-Eintrag vermerkt (ohne
-// den Freitext-Inhalt, um keine personenbezogenen Daten in das Log zu ziehen).
+// personenbezogene Daten. Die Meldung wird per E-Mail an die für den AKTUELLEN
+// Mandanten zuständigen Admins und an die konfigurierten Super-Admins gesendet
+// und zusätzlich als SystemLog-Eintrag vermerkt (ohne den Freitext-Inhalt, um
+// keine personenbezogenen Daten in das Log zu ziehen).
+//
+// Wichtig: Der Empfängerkreis hängt am Mandanten, in dem der Melder gerade
+// arbeitet — nicht an seiner gesamten Allowlist. Ein Nutzer mit Zugriff auf
+// mehrere Abteilungen würde sonst die Admins fremder Abteilungen anschreiben,
+// und ein Konto mit Vollzugriff (leere Allowlist) sogar alle Admins.
 router.post('/report-data-issue', authMiddleware, async (req: Request, res: Response, next: NextFunction): Promise<void> => {
   try {
     const authReq = req as AuthRequest;
-    const { description, correction } = (req.body ?? {}) as Record<string, unknown>;
+    const { description, correction, tenantId } = (req.body ?? {}) as Record<string, unknown>;
 
     const desc = typeof description === 'string' ? description.trim() : '';
     const corr = typeof correction === 'string' ? correction.trim() : '';
@@ -1103,7 +1349,7 @@ router.post('/report-data-issue', authMiddleware, async (req: Request, res: Resp
     }
 
     const [reporterRows] = await db.execute(
-      'SELECT id, email, full_name, allowed_tenants FROM app_users WHERE id = ?',
+      'SELECT id, email, full_name FROM app_users WHERE id = ?',
       [authReq.user?.sub],
     ) as [Record<string, unknown>[], unknown];
     const reporter = reporterRows[0];
@@ -1111,13 +1357,48 @@ router.post('/report-data-issue', authMiddleware, async (req: Request, res: Resp
     const reporterName = (typeof reporter?.full_name === 'string' && reporter.full_name.trim())
       ? reporter.full_name
       : reporterEmail;
-    const reporterAllowedTenants = reporter?.allowed_tenants;
 
-    // Empfänger: aktive Admins, die sich DIESELBE Abteilung (Mandant) mit dem
-    // Melder teilen, plus konfigurierte Super-Admins (dedupliziert). So erhält
-    // ein Planer einer Abteilung keine Meldungen fremder Abteilungen — die
-    // Rolle `admin` ist je Abteilung (allowed_tenants) begrenzt. Super-Admins
-    // (leere/null-Allowlist = Vollzugriff) teilen Zugriff mit allen.
+    // Der Client schickt den Mandanten, in dem er gerade arbeitet
+    // (db_tokens.id der aktivierten Verbindung). Er wird nur akzeptiert, wenn
+    // er in der Allowlist des Melders liegt — sonst könnte ein Konto die
+    // Meldung gezielt in eine fremde Abteilung schicken. `listAccessibleTenantTokens`
+    // liefert genau diese Sicht (fail-closed bei kaputter Allowlist).
+    const { fullAccess: reporterFullAccess, tokens: accessibleTenants } = await listAccessibleTenantTokens(
+      db,
+      typeof authReq.user?.sub === 'string' ? authReq.user.sub : null,
+    );
+
+    const requestedTenantId = typeof tenantId === 'string' ? tenantId.trim() : '';
+    let targetTenant = requestedTenantId
+      ? accessibleTenants.find((tenant) => String(tenant.id) === requestedTenantId)
+      : undefined;
+
+    if (requestedTenantId && !targetTenant) {
+      // Unbekannter Mandant und fremder Mandant bekommen dieselbe Antwort, damit
+      // sich die Existenz fremder Mandanten nicht ausprobieren lässt.
+      res.status(403).json({ error: 'Der gewählte Mandant gehört nicht zu Ihrem Zugang.' });
+      return;
+    }
+    if (!targetTenant && !reporterFullAccess && accessibleTenants.length === 1) {
+      // Kein Mandant vom Client (z. B. älterer Build), aber die Allowlist lässt
+      // nur einen zu — dann ist er eindeutig.
+      targetTenant = accessibleTenants[0];
+    }
+
+    if (!targetTenant) {
+      res.status(409).json({
+        error: 'Bitte wählen Sie zuerst einen Mandanten aus, damit die Meldung die zuständigen Administratoren erreicht.',
+      });
+      return;
+    }
+
+    const targetTenantId = String(targetTenant.id);
+    const targetTenantName = typeof targetTenant.name === 'string' ? targetTenant.name : null;
+
+    // Empfänger: aktive Admins mit Zugriff auf GENAU DIESEN Mandanten, plus die
+    // konfigurierten Super-Admins (dedupliziert). Vollzugriff-Admins
+    // (leere/null-Allowlist) haben Zugriff auf jeden Mandanten und bleiben
+    // deshalb im Empfängerkreis — ein Admin einer anderen Abteilung nicht.
     const [adminRows] = await db.execute(
       "SELECT email, allowed_tenants FROM app_users WHERE is_active = 1 AND role = 'admin'",
     ) as [Record<string, unknown>[], unknown];
@@ -1131,7 +1412,8 @@ router.post('/report-data-issue', authMiddleware, async (req: Request, res: Resp
     for (const row of adminRows) {
       const email = String(row.email ?? '').trim().toLowerCase();
       if (!email) continue;
-      if (usersShareTenantAccess(reporterAllowedTenants, row.allowed_tenants)) {
+      const adminAccess = parseAllowedTenants(row.allowed_tenants);
+      if (adminAccess.fullAccess || adminAccess.tenantIds.includes(targetTenantId)) {
         recipients.add(email);
       }
     }
@@ -1149,6 +1431,7 @@ router.post('/report-data-issue', authMiddleware, async (req: Request, res: Resp
         'Meldung fehlerhafter personenbezogener Daten (Art. 16 DSGVO)',
         '',
         `Gemeldet von: ${reporterName}${reporterEmail ? ` <${reporterEmail}>` : ''}`,
+        `Mandant: ${targetTenantName || targetTenantId}`,
         '',
         'Beschreibung des Fehlers:',
         desc,
@@ -1159,7 +1442,7 @@ router.post('/report-data-issue', authMiddleware, async (req: Request, res: Resp
     await writeAuditLog(db, {
       level: 'audit',
       source: 'Datenkorrektur',
-      message: `Meldung fehlerhafter Daten an Administratoren gesendet (${desc.length} Zeichen)`,
+      message: `Meldung fehlerhafter Daten an Administratoren gesendet (${desc.length} Zeichen, Mandant ${targetTenantId})`,
       actorId: typeof authReq.user?.sub === 'string' ? authReq.user.sub : undefined,
     });
 
@@ -1192,6 +1475,10 @@ router.get('/my-personal-data', authMiddleware, async (req: Request, res: Respon
 
     let doctor: RowDataPacket | null = null;
     let employee: RowDataPacket | null = null;
+    // Der Stellenplan liegt im Mandanten-DB, nicht im Master. Der echte
+    // Stellenanteil steht dort pro Monat — `Doctor.fte` ist oft nur der
+    // Ausgangswert und nicht der gelebte Anteil.
+    let staffingPlanEntries: RowDataPacket[] = [];
 
     if (doctorId) {
       // The Doctor lives in a tenant DB. `/api/auth/*` requests do NOT carry
@@ -1200,6 +1487,7 @@ router.get('/my-personal-data', authMiddleware, async (req: Request, res: Respon
       // doctor. Resolve it instead by scanning the tenant pools the user is
       // actually allowed to access — `doctor_id` is globally unique (UUID), so
       // the first tenant that contains it is the right one.
+      const staffingYear = new Date().getFullYear();
       const { tokens } = await listAccessibleTenantTokens(db, userId);
       for (const token of tokens) {
         let pool: Pool;
@@ -1216,6 +1504,15 @@ router.get('/my-personal-data', authMiddleware, async (req: Request, res: Respon
           );
           if (doctorRows.length > 0) {
             doctor = doctorRows[0];
+            try {
+              const [planRows] = await pool.execute<RowDataPacket[]>(
+                'SELECT doctor_id, year, month, value, status_start_day, status_end_day FROM StaffingPlanEntry WHERE doctor_id = ? AND year = ? ORDER BY month ASC',
+                [doctorId, staffingYear],
+              );
+              staffingPlanEntries = planRows;
+            } catch {
+              // Kein Stellenplan in diesem Mandanten — dann bleibt es bei `Doctor.fte`.
+            }
             break;
           }
         } catch {
@@ -1236,10 +1533,13 @@ router.get('/my-personal-data', authMiddleware, async (req: Request, res: Respon
 
       if (centralEmployeeId) {
         const [employeeRows] = await db.execute<RowDataPacket[]>(
-          `SELECT first_name, last_name, former_name, date_of_birth, email, phone,
-                  address, contract_type, position, payroll_id, target_hours_per_week,
-                  vacation_days_annual, contract_start, contract_end
-             FROM Employee WHERE id = ? LIMIT 1`,
+          `SELECT e.first_name, e.last_name, e.former_name, e.date_of_birth, e.email, e.phone,
+                  e.address, e.contract_type, e.position, e.payroll_id, e.target_hours_per_week,
+                  e.vacation_days_annual, e.contract_start, e.contract_end,
+                  wtm.hours_per_week AS model_hours_per_week
+             FROM Employee e
+             LEFT JOIN WorkTimeModel wtm ON e.work_time_model_id = wtm.id
+            WHERE e.id = ? LIMIT 1`,
           [centralEmployeeId],
         );
         employee = employeeRows[0] ?? null;
@@ -1249,6 +1549,7 @@ router.get('/my-personal-data', authMiddleware, async (req: Request, res: Respon
     res.json({
       account,
       doctor: doctor ? {
+        id: doctor.id ?? null,
         name: doctor.name ?? null,
         initials: doctor.initials ?? null,
         email: doctor.email ?? null,
@@ -1256,9 +1557,15 @@ router.get('/my-personal-data', authMiddleware, async (req: Request, res: Respon
         role: doctor.role ?? null,
         fte: doctor.fte ?? null,
         target_weekly_hours: doctor.target_weekly_hours ?? null,
+        // Entscheidet, ob `target_weekly_hours` der Vollzeit-Vertragswert ist
+        // (zentral verknüpft) oder bereits die absolute Verpflichtung.
+        central_employee_id: doctor.central_employee_id ?? null,
         part_time_model: doctor.part_time_model ?? null,
       } : null,
       employee,
+      // Rohdaten des laufenden Jahres: der Client löst den Monatswert mit
+      // derselben Regel auf wie der Stellenplan (Codes wie EZ/MS/KO/BV).
+      staffing_plan: staffingPlanEntries,
     });
   } catch (error) {
     next(error);
@@ -1299,14 +1606,17 @@ router.post('/change-password', authMiddleware, async (req: Request, res: Respon
     
     const newHash = await bcrypt.hash(newPassword, 12);
     await db.execute(
-      'UPDATE app_users SET password_hash = ?, must_change_password = 0, updated_date = NOW() WHERE id = ?',
+      'UPDATE app_users SET password_hash = ?, must_change_password = 0, updated_date = NOW(), token_version = token_version + 1 WHERE id = ?',
       [newHash, authReq.user?.sub]
     );
+    invalidateSessionState(String(authReq.user?.sub));
 
     // A password change invalidates the basis on which devices were trusted.
     await revokeAllTrustedDevices(db, String(authReq.user?.sub));
 
-    res.json({ success: true });
+    // Every other session is now revoked; keep this one alive.
+    const replacement = await reissueSessionToken(authReq.user);
+    res.json({ success: true, ...(replacement ? { token: replacement } : {}) });
   } catch (error) {
     next(error);
   }
@@ -1331,14 +1641,16 @@ router.post('/force-change-password', authMiddleware, async (req: Request, res: 
 
     const newHash = await bcrypt.hash(newPassword, 12);
     await db.execute(
-      'UPDATE app_users SET password_hash = ?, must_change_password = 0, updated_date = NOW() WHERE id = ?',
+      'UPDATE app_users SET password_hash = ?, must_change_password = 0, updated_date = NOW(), token_version = token_version + 1 WHERE id = ?',
       [newHash, authReq.user?.sub]
     );
+    invalidateSessionState(String(authReq.user?.sub));
 
     // See /change-password: new credentials invalidate trusted devices.
     await revokeAllTrustedDevices(db, String(authReq.user?.sub));
 
-    res.json({ success: true });
+    const replacement = await reissueSessionToken(authReq.user);
+    res.json({ success: true, ...(replacement ? { token: replacement } : {}) });
   } catch (error) {
     next(error);
   }
@@ -1375,7 +1687,27 @@ router.patch('/users/:userId', authMiddleware, requirePermission('can_manage_use
       res.status(400).json({ error: 'Keine Daten zum Aktualisieren' });
       return;
     }
-    
+
+    // The actor's permission is not enough: the target account must be visible
+    // to them and must not be a super-admin. Fails closed (403/404).
+    const targetResult = await loadManageableTarget(authReq.user, String(userId));
+    if (!targetResult.ok) {
+      res.status(targetResult.status).json({ error: targetResult.error });
+      return;
+    }
+    const target = targetResult.target;
+
+    // Self-editing role, permissions or tenant scope crosses a privilege
+    // boundary; those changes must come from another administrator.
+    if (target.id === String(authReq.user?.sub)) {
+      const selfEscalating = ['role', 'permissions', 'allowed_tenants', 'is_active']
+        .some((key) => (data as Record<string, unknown>)[key] !== undefined);
+      if (selfEscalating) {
+        res.status(403).json({ error: 'Eigene Rolle, Berechtigungen und Mandanten können nicht geändert werden' });
+        return;
+      }
+    }
+
     // Admin can update more fields
     const allowedFields = [
       'full_name', 'email', 'role', 'doctor_id', 'is_active', 'allowed_tenants', 'allowed_groups', 'group_admin_groups',
@@ -1384,7 +1716,8 @@ router.patch('/users/:userId', authMiddleware, requirePermission('can_manage_use
       'grid_font_size', 'wish_show_occupied', 'wish_show_absences', 'wish_hidden_doctors', 'wish_default_position',
       'schedule_initials_only', 'schedule_sort_doctors_alphabetically',
       'schedule_name_mode_week', 'schedule_name_mode_day',
-      'schedule_doctor_sort_mode', 'schedule_time_display_mode',
+      'schedule_doctor_sort_mode', 'schedule_custom_doctor_order', 'schedule_time_display_mode',
+      'staff_plan_chip_label_mode',
       'permissions',
     ];
 
@@ -1399,9 +1732,16 @@ router.patch('/users/:userId', authMiddleware, requirePermission('can_manage_use
     }
 
     // Validate sort-mode values before persisting
-    const validSortModes = ['order', 'fullName', 'lastName'];
+    const validSortModes = VALID_DOCTOR_SORT_MODES;
     if (data.schedule_doctor_sort_mode !== undefined && !validSortModes.includes(data.schedule_doctor_sort_mode as string)) {
       res.status(400).json({ error: 'Ungültiger Wert für schedule_doctor_sort_mode' });
+      return;
+    }
+
+    // Validate the personal staff order (sort mode "custom").
+    const customDoctorOrder = (data as Record<string, unknown>).schedule_custom_doctor_order;
+    if (customDoctorOrder !== undefined && customDoctorOrder !== null && !isValidCustomDoctorOrder(customDoctorOrder)) {
+      res.status(400).json({ error: 'Ungültiger Wert für schedule_custom_doctor_order' });
       return;
     }
 
@@ -1409,6 +1749,13 @@ router.patch('/users/:userId', authMiddleware, requirePermission('can_manage_use
     const validTimeDisplayModes = ['none', 'time', 'timeslot'];
     if (data.schedule_time_display_mode !== undefined && !validTimeDisplayModes.includes(data.schedule_time_display_mode as string)) {
       res.status(400).json({ error: 'Ungültiger Wert für schedule_time_display_mode' });
+      return;
+    }
+
+    // Validate the Mitarbeiterplan chip label (abbreviation | timeslot | time).
+    const validChipLabelModes = ['abbreviation', 'timeslot', 'time'];
+    if (data.staff_plan_chip_label_mode !== undefined && !validChipLabelModes.includes(data.staff_plan_chip_label_mode as string)) {
+      res.status(400).json({ error: 'Ungültiger Wert für staff_plan_chip_label_mode' });
       return;
     }
     
@@ -1428,6 +1775,23 @@ router.patch('/users/:userId', authMiddleware, requirePermission('can_manage_use
       }
     }
     
+    // Tenant grant clamp: the same rule as user creation (`/register`).
+    // Without it a restricted admin could write `allowed_tenants = []` — which
+    // `parseAllowedTenants` reads as full access — and reach every tenant.
+    if (data.allowed_tenants !== undefined) {
+      const granterAllowedTenants = await loadGranterAllowedTenants(authReq.user!);
+      const tenantGrant = checkTenantGrant(data.allowed_tenants, granterAllowedTenants);
+      if (!tenantGrant.ok) {
+        res.status(tenantGrant.reason === 'empty' ? 422 : 403).json({
+          error: tenantGrant.reason === 'empty'
+            ? 'Mindestens ein Mandant muss zugewiesen werden'
+            : 'Kein Zugriff auf einen der gewählten Mandanten',
+        });
+        return;
+      }
+      data.allowed_tenants = tenantGrant.tenants;
+    }
+
     // Permission inheritance + clamp (F2/F3): for an admin target, load the
     // granter's AUTHORITATIVE permissions from the DB (the JWT has none, so the
     // old `loadPermissions(req.user)` returned ALL_PERMISSIONS_TRUE and enabled
@@ -1436,7 +1800,13 @@ router.patch('/users/:userId', authMiddleware, requirePermission('can_manage_use
     // the granter lacks — the granter can never grant a capability they do not
     // hold. The clamp is the authoritative control; the dialog disabling (F3)
     // is UX.
-    if (data.role === 'admin') {
+    //
+    // The decision keys on the *resulting* role of the target row, not on the
+    // submitted `role`: omitting `role` for an account that is already an admin
+    // used to skip the clamp entirely.
+    const resultingRole = typeof data.role === 'string' ? data.role : target.role;
+    const promotingToAdmin = data.role === 'admin' && target.role !== 'admin';
+    if (resultingRole === 'admin' && (promotingToAdmin || data.permissions !== undefined)) {
       const granterPerms = await loadGranterPermissions(authReq.user!);
       if (data.permissions === undefined) {
         data.permissions = granterPerms ?? ALL_PERMISSIONS_TRUE;
@@ -1487,7 +1857,10 @@ router.patch('/users/:userId', authMiddleware, requirePermission('can_manage_use
       `UPDATE app_users SET ${updates.join(', ')}, updated_date = NOW() WHERE id = ?`,
       values
     );
-    
+    // Role / active-state changes must take effect on the next request, not
+    // after the revocation cache expires.
+    invalidateSessionState(String(userId));
+
     const [rows] = await db.execute('SELECT * FROM app_users WHERE id = ?', [userId]) as [Record<string, unknown>[], unknown];
     const updated = rows[0];
 
@@ -1521,6 +1894,14 @@ router.delete('/users/:userId', authMiddleware, requirePermission('can_manage_us
     const { userId } = req.params;
     const authReq = req as AuthRequest;
 
+    // The target must be inside the actor's tenant scope and must not be a
+    // super-admin. Without this a department admin can erase foreign accounts.
+    const targetResult = await loadManageableTarget(authReq.user, String(userId));
+    if (!targetResult.ok) {
+      res.status(targetResult.status).json({ error: targetResult.error });
+      return;
+    }
+
     // P3: read the account before deleting it — afterwards the protocol entry
     // is the only remaining evidence of whose personal data was erased.
     const [rows] = await db.execute(
@@ -1529,6 +1910,7 @@ router.delete('/users/:userId', authMiddleware, requirePermission('can_manage_us
     ) as [Record<string, unknown>[], unknown];
 
     await db.execute('DELETE FROM app_users WHERE id = ?', [userId]);
+    invalidateSessionState(String(userId));
 
     if (rows[0]) {
       await logPersonalDataDeletion(db, {
@@ -1550,6 +1932,15 @@ router.delete('/users/:userId', authMiddleware, requirePermission('can_manage_us
 router.post('/users/:userId/reset-password', authMiddleware, requirePermission('can_manage_users'), async (req: Request, res: Response, next: NextFunction): Promise<void> => {
   try {
     const { userId } = req.params;
+    const authReq = req as AuthRequest;
+
+    // Same target scoping as PATCH/DELETE: a reset mails a temporary password,
+    // so an unscoped target would let an admin take over a foreign account.
+    const targetResult = await loadManageableTarget(authReq.user, String(userId));
+    if (!targetResult.ok) {
+      res.status(targetResult.status).json({ error: targetResult.error });
+      return;
+    }
 
     const [rows] = await db.execute(
       'SELECT id, email, full_name, is_active FROM app_users WHERE id = ?',
@@ -1577,9 +1968,15 @@ router.post('/users/:userId/reset-password', authMiddleware, requirePermission('
     });
 
     await db.execute(
-      'UPDATE app_users SET password_hash = ?, must_change_password = 1, updated_date = NOW() WHERE id = ?',
+      'UPDATE app_users SET password_hash = ?, must_change_password = 1, updated_date = NOW(), token_version = token_version + 1 WHERE id = ?',
       [passwordHash, userId]
     );
+    // Revoke every token that was issued against the old credential.
+    invalidateSessionState(String(userId));
+
+    // A trusted device token skips the second factor. It was issued for the
+    // old credential, so it must not survive an administrative reset.
+    await revokeAllTrustedDevices(db, String(userId));
 
     res.json({ success: true, message: `Passwort-E-Mail an ${user.email} gesendet` });
   } catch (error) {
@@ -1690,11 +2087,14 @@ router.post('/activate-tenant/:tokenId', authMiddleware, async (req: Request, re
       return;
     }
 
-    // Deactivate all, activate selected
-    await db.execute('UPDATE db_tokens SET is_active = FALSE');
-    await db.execute('UPDATE db_tokens SET is_active = TRUE WHERE id = ?', [tokenId]);
-
-    console.log(`[Auth] Tenant "${existing[0].name}" activated by user ${authReq.user?.sub}`);
+    // NOTE: this endpoint deliberately does NOT flip the global
+    // `db_tokens.is_active` flag. That flag is a *single* server-wide default,
+    // so writing it here let any authenticated user of one tenant change the
+    // default tenant for every other user (cross-tenant state mutation), and
+    // the server never reads it when resolving a request — tenant resolution is
+    // per request via `x-db-token`. The client remembers its own selection.
+    // Managing the default remains an admin action under /api/admin/db-tokens.
+    console.log(`[Auth] Tenant "${existing[0].name}" selected by user ${authReq.user?.sub}`);
 
     res.json({
       success: true,
@@ -1709,18 +2109,11 @@ router.post('/activate-tenant/:tokenId', authMiddleware, async (req: Request, re
 });
 
 // ============ VERIFY TOKEN ============
-router.get('/verify', (req: Request, res: Response): void => {
-  const authHeader = req.headers.authorization;
-  
-  if (!authHeader?.startsWith('Bearer ')) {
-    res.json({ valid: false });
-    return;
-  }
-  
-  const token = authHeader.substring(7);
-  const payload = verifyToken(token);
-  
-  res.json({ valid: !!payload, payload });
+// Answers only whether the caller's own session is valid. It deliberately does
+// not echo the decoded payload: this route needs no authentication, so echoing
+// `sub`/`email`/`role`/`doctor_id` turned it into a token-confirmation oracle.
+router.get('/verify', authMiddleware, (_req: Request, res: Response): void => {
+  res.json({ valid: true });
 });
 
 router.post('/presence', authMiddleware, async (req: Request, res: Response, next: NextFunction): Promise<void> => {

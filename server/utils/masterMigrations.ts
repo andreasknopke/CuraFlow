@@ -63,6 +63,13 @@ export async function runMasterMigrations(dbPool: Pool): Promise<Array<{migratio
     return changed || SKIPPED;
   }, { duplicateCodes: ['ER_DUP_FIELDNAME'], duplicateReason: 'Spalte bereits vorhanden', skippedReason: 'Spalte bereits vorhanden' });
 
+  // Session generation counter: a password change/reset increments it, which
+  // revokes every JWT issued before the change (see authenticateSession).
+  await run('add_token_version', async () => {
+    const changed = await addColumnIfMissing('app_users', 'token_version', 'INT NOT NULL DEFAULT 0');
+    return changed || SKIPPED;
+  }, { duplicateCodes: ['ER_DUP_FIELDNAME'], duplicateReason: 'Spalte bereits vorhanden', skippedReason: 'Spalte bereits vorhanden' });
+
   await run('add_must_change_password', async () => {
     const changed = await addColumnIfMissing('app_users', 'must_change_password', 'BOOLEAN DEFAULT FALSE');
     return changed || SKIPPED;
@@ -83,6 +90,15 @@ export async function runMasterMigrations(dbPool: Pool): Promise<Array<{migratio
     // rollout. Kept for existing databases; never read or written anymore.
     const addedSetupDue = await addColumnIfMissing('app_users', 'two_factor_setup_required_by', 'DATETIME DEFAULT NULL');
     return addedEnabled || addedTotpSecret || addedTotpEnabled || addedTotpConfirmed || addedSetupDue || SKIPPED;
+  }, { duplicateCodes: ['ER_DUP_FIELDNAME'], duplicateReason: 'Spalten bereits vorhanden', skippedReason: 'Spalten bereits vorhanden' });
+
+  // TOTP hardening: single-use codes (replay protection) and a failed-attempt
+  // lockout, so `/2fa/verify-login` cannot be brute-forced at request rate.
+  await run('add_totp_hardening_columns', async () => {
+    const addedLastStep = await addColumnIfMissing('app_users', 'totp_last_step', 'BIGINT DEFAULT NULL');
+    const addedAttempts = await addColumnIfMissing('app_users', 'totp_failed_attempts', 'INT NOT NULL DEFAULT 0');
+    const addedLockedUntil = await addColumnIfMissing('app_users', 'totp_locked_until', 'DATETIME DEFAULT NULL');
+    return addedLastStep || addedAttempts || addedLockedUntil || SKIPPED;
   }, { duplicateCodes: ['ER_DUP_FIELDNAME'], duplicateReason: 'Spalten bereits vorhanden', skippedReason: 'Spalten bereits vorhanden' });
 
   await run('create_two_factor_code_table', async () => {
@@ -167,6 +183,13 @@ export async function runMasterMigrations(dbPool: Pool): Promise<Array<{migratio
     return changed || SKIPPED;
   }, { duplicateCodes: ['ER_DUP_FIELDNAME'], duplicateReason: 'Spalte bereits vorhanden', skippedReason: 'Spalte bereits vorhanden' });
 
+  // NULL means "not chosen yet" — the Mitarbeiterplan then shows the service
+  // abbreviation, which is what the matrix showed before the setting existed.
+  await run('add_staff_plan_chip_label_mode', async () => {
+    const changed = await addColumnIfMissing('app_users', 'staff_plan_chip_label_mode', 'VARCHAR(30) DEFAULT NULL');
+    return changed || SKIPPED;
+  }, { duplicateCodes: ['ER_DUP_FIELDNAME'], duplicateReason: 'Spalte bereits vorhanden', skippedReason: 'Spalte bereits vorhanden' });
+
   await run('add_schedule_name_mode_week', async () => {
     const changed = await addColumnIfMissing('app_users', 'schedule_name_mode_week', "VARCHAR(30) DEFAULT 'adaptive'");
     return changed || SKIPPED;
@@ -181,6 +204,14 @@ export async function runMasterMigrations(dbPool: Pool): Promise<Array<{migratio
   // legacy schedule_sort_doctors_alphabetically flag, so no data backfill is needed.
   await run('add_schedule_doctor_sort_mode', async () => {
     const changed = await addColumnIfMissing('app_users', 'schedule_doctor_sort_mode', 'VARCHAR(30) DEFAULT NULL');
+    return changed || SKIPPED;
+  }, { duplicateCodes: ['ER_DUP_FIELDNAME'], duplicateReason: 'Spalte bereits vorhanden', skippedReason: 'Spalte bereits vorhanden' });
+
+  // The planner's own staff order (sort mode "Individuell"), stored as a JSON
+  // array of Doctor ids. Per user, because the arrangement is personal and must
+  // not overwrite the team order in `Doctor.order`.
+  await run('add_schedule_custom_doctor_order', async () => {
+    const changed = await addColumnIfMissing('app_users', 'schedule_custom_doctor_order', 'TEXT DEFAULT NULL');
     return changed || SKIPPED;
   }, { duplicateCodes: ['ER_DUP_FIELDNAME'], duplicateReason: 'Spalte bereits vorhanden', skippedReason: 'Spalte bereits vorhanden' });
 
@@ -207,6 +238,14 @@ export async function runMasterMigrations(dbPool: Pool): Promise<Array<{migratio
   // object (see utils/pushPreferences.ts). Missing/NULL means "all categories".
   await run('add_push_preferences', async () => {
     const changed = await addColumnIfMissing('app_users', 'push_preferences', 'TEXT DEFAULT NULL');
+    return changed || SKIPPED;
+  }, { duplicateCodes: ['ER_DUP_FIELDNAME'], duplicateReason: 'Spalte bereits vorhanden', skippedReason: 'Spalte bereits vorhanden' });
+
+  // Per-user view state of the planning pages (granularity, selected month,
+  // person, filter) as one JSON object keyed by page. See
+  // utils/viewPreferences.ts for the accepted shape.
+  await run('add_view_preferences', async () => {
+    const changed = await addColumnIfMissing('app_users', 'view_preferences', 'TEXT DEFAULT NULL');
     return changed || SKIPPED;
   }, { duplicateCodes: ['ER_DUP_FIELDNAME'], duplicateReason: 'Spalte bereits vorhanden', skippedReason: 'Spalte bereits vorhanden' });
 

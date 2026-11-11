@@ -22,12 +22,15 @@ import { findWithdrawableRequests, READ_ONLY_ABSENCE_POSITIONS } from '@/compone
 
 import { useHolidays } from '@/components/useHolidays';
 import { DEFAULT_COLORS } from '@/utils/colorDefaults';
+import { deleteShiftsBulk } from '@/utils/bulkDeleteShifts';
 import { useTeamRoles } from '@/components/settings/TeamRoleSettings';
 import { useSectionConfig } from '@/components/settings/SectionConfigDialog';
 import { readDoctorSortMode, sortDoctorsForDisplay } from '@/utils/doctorSorting';
 import { clampRangeToContract, getTrainingContractInfo, isDateWithinContract } from '@/components/training/trainingContractUtils';
 import { useQualifications, useAllDoctorQualifications } from '@/hooks/useQualifications';
 import { getAvailabilityWarnings } from '@/utils/staffingUtils';
+import { useViewStateBridge } from '@/hooks/useViewState';
+import type { VacationViewState } from '@/types/viewPreferences';
 
 /** Absence types a read-only user may select in the planner. */
 const RO_SELECTABLE_TYPES: string[] = [...READ_ONLY_ABSENCE_POSITIONS, 'DELETE'];
@@ -40,10 +43,38 @@ export default function VacationPage() {
   const { isSchoolHoliday, isPublicHoliday } = useHolidays(selectedYear);
   const [selectedDoctorId, setSelectedDoctorId] = useState(null);
   const [viewMode, setViewMode] = useState('single'); // 'single' | 'overview'
+  const [activeType, setActiveType] = useState('Urlaub');
   const [simulationData, setSimulationData] = useState(null); // { newShifts, shiftsToDelete, shiftsToDeleteIds }
   const [showSimulationDialog, setShowSimulationDialog] = useState(false);
   const absencesCaption = getSectionName('Abwesenheiten');
   const availableCaption = getSectionName('Anwesenheiten');
+
+  // Remember year, person, mode and category for this user.
+  const seedVacationView = React.useCallback((stored: VacationViewState) => {
+      const year = Number.isInteger(stored.year) ? stored.year : new Date().getFullYear();
+      setSelectedYear(year);
+      if (stored.viewMode === 'single' || stored.viewMode === 'overview') {
+          setViewMode(stored.viewMode);
+      }
+      setSelectedDoctorId(stored.doctorId || null);
+      if (stored.category) setActiveType(stored.category);
+  }, []);
+  const { restored: viewRestored } = useViewStateBridge<VacationViewState>(
+      'vacation',
+      {
+          year: new Date().getFullYear(),
+          doctorId: '',
+          viewMode: 'single',
+          category: 'Urlaub',
+      },
+      {
+          year: selectedYear,
+          doctorId: selectedDoctorId ?? '',
+          viewMode,
+          category: activeType,
+      },
+      seedVacationView,
+  );
   
   const queryClient = useQueryClient();
 
@@ -99,8 +130,11 @@ export default function VacationPage() {
   });
 
   // Select doctor: prefer user's assigned doctor, otherwise first in list
-  // Für Read-Only-User wird automatisch der zugeordnete Arzt gesetzt
+  // Für Read-Only-User wird automatisch der zugeordnete Arzt gesetzt.
+  // Wartet auf den gespeicherten Ansichtszustand, sonst würde dieser Effekt
+  // die gemerkte Person bei jedem Besuch überschreiben.
   React.useEffect(() => {
+    if (!viewRestored) return;
     if (doctorsForSelection.length > 0 && selectedDoctorId === null) {
       if (user?.doctor_id && doctorsForSelection.some(d => d.id === user.doctor_id)) {
         setSelectedDoctorId(user.doctor_id);
@@ -108,7 +142,15 @@ export default function VacationPage() {
         setSelectedDoctorId(doctorsForSelection[0].id);
       }
     }
-  }, [doctorsForSelection, selectedDoctorId, user, isReadOnly]);
+  }, [doctorsForSelection, selectedDoctorId, user, isReadOnly, viewRestored]);
+
+  // A remembered person may have left the team — fall back to the auto-select.
+  React.useEffect(() => {
+    if (!selectedDoctorId || visibleDoctors.length === 0) return;
+    if (!visibleDoctors.some((doctor) => doctor.id === selectedDoctorId)) {
+      setSelectedDoctorId(null);
+    }
+  }, [visibleDoctors, selectedDoctorId]);
 
   const selectedDoctor = doctors.find(d => d.id === selectedDoctorId);
 
@@ -593,10 +635,9 @@ export default function VacationPage() {
     },
   });
 
-  const [activeType, setActiveType] = useState('Urlaub');
   const [rangeStart, setRangeStart] = useState(null);
   const [weekdayDialogOpen, setWeekdayDialogOpen] = useState(false);
-  
+
   // Conflict Dialog State
   const [conflictDialog, setConflictDialog] = useState({
       open: false,
@@ -615,7 +656,8 @@ export default function VacationPage() {
 
   const bulkDeleteShiftMutation = useMutation({
     mutationFn: async (ids) => {
-        await Promise.all(ids.map(id => db.ShiftEntry.delete(id)));
+        // One queued, 429-resilient request for the whole batch.
+        await deleteShiftsBulk(ids);
     },
     onSuccess: () => {
         queryClient.invalidateQueries({ queryKey: ['shifts', selectedYear] });

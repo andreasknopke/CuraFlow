@@ -53,14 +53,14 @@ describe('formatServiceStaffingTimeRange', () => {
         expect(formatServiceStaffingTimeRange(
             { start_time: null, end_time: null },
             { start_time: '07:00:00', end_time: '14:00:00' },
-        )).toBe('07:00-14:00');
+        )).toBe('7-14');
     });
 
     it('prefers the shift custom times over the timeslot', () => {
         expect(formatServiceStaffingTimeRange(
             { start_time: '08:00', end_time: '15:30' },
             { start_time: '07:00:00', end_time: '14:00:00' },
-        )).toBe('08:00-15:30');
+        )).toBe('8-15:30');
     });
 
     it('returns null when nothing is known (e.g. Frei/Urlaub)', () => {
@@ -75,7 +75,7 @@ describe('resolveServiceStaffingDetail', () => {
     });
 
     it('shows the exact window in mode "time"', () => {
-        expect(resolveServiceStaffingDetail('time', null, timeslot)).toBe('07:00-14:00');
+        expect(resolveServiceStaffingDetail('time', null, timeslot)).toBe('7-14');
     });
 
     it('shows the slot label in mode "timeslot"', () => {
@@ -87,7 +87,7 @@ describe('resolveServiceStaffingDetail', () => {
             'time',
             { start_time: '08:30', end_time: '15:00' },
             timeslot,
-        )).toBe('08:30-15:00');
+        )).toBe('8:30-15');
     });
 
     it('falls back to the slot label when no window is known', () => {

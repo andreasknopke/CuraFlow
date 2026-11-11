@@ -95,6 +95,22 @@ describe('getNoServiceWishStatus', () => {
 });
 
 describe('buildSubmissionDiff', () => {
+  it('updates an existing service wish to a negative wish without changing its identity', () => {
+    const diff = buildSubmissionDiff(
+      [makeWish('wish-1', '2026-03-10', 'service', 'Nachtdienst')],
+      [{ date: '2026-03-10', position: 'Nachtdienst', type: 'avoid_service' }],
+    );
+
+    expect(diff.update).toEqual([{
+      id: 'wish-1',
+      date: '2026-03-10',
+      position: 'Nachtdienst',
+      type: 'avoid_service',
+    }]);
+    expect(diff.create).toEqual([]);
+    expect(diff.delete).toEqual([]);
+  });
+
   it('creates wishes that do not exist yet', () => {
     const diff = buildSubmissionDiff(
       [],
@@ -242,7 +258,7 @@ describe('formatServiceWindows / describeServiceWindows', () => {
   ];
 
   it('joins the time ranges', () => {
-    expect(formatServiceWindows(windows)).toBe('07:00–15:00 · 13:00–21:00');
+    expect(formatServiceWindows(windows)).toBe('7-15 · 13-21');
     expect(formatServiceWindows([])).toBe('');
     expect(formatServiceWindows(undefined)).toBe('');
   });

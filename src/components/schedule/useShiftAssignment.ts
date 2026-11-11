@@ -26,7 +26,6 @@ import { trackDbChange } from '@/components/utils/dbTracker';
 import { useShiftValidation } from '@/components/validation/useShiftValidation';
 import { useOverrideValidation } from '@/components/validation/useOverrideValidation';
 import { resolvePlacement } from '@/components/validation/placement/placementDecision';
-import { isWishOnDate } from '@/utils/wishRange';
 import { planAutoFreiPlacement } from '@/utils/autoFrei';
 import { decideTimeslotPrompt } from '@/utils/serviceStaffingTimeslot';
 import { selectTimeslotsForDate } from '@/utils/timeslotDays';
@@ -141,7 +140,6 @@ export function useShiftAssignment({
   shiftsQueryKey,
   workplaces,
   timeslots,
-  wishes = [],
   isPublicHoliday,
   canEdit,
   user,
@@ -194,46 +192,20 @@ export function useShiftAssignment({
   }, [queryClient]);
 
   /**
-   * Approves a matching pending service wish in the background. Deliberately
-   * detached from the main write: a failed wish update must not roll back the
-   * assignment the user just made.
+   * A planned shift decides the day's open wishes. That rule lives on the
+   * server (`server/utils/wishPlanSync.ts`) so all three plan views share it;
+   * the client only refreshes afterwards.
    */
-  const approveMatchingWishSafe = useCallback(
-    (shiftLike: { doctor_id?: string | null; date?: string; position?: string }) => {
-      const dateStr = shiftLike.date;
-      if (!shiftLike.doctor_id || !dateStr) return;
-      const matchingWish = wishes.find(
-        (wish) =>
-          wish.doctor_id === shiftLike.doctor_id
-          && isWishOnDate(wish, dateStr)
-          && wish.type === 'service'
-          && wish.status === 'pending'
-          && (!wish.position || wish.position === shiftLike.position),
-      );
-      if (!matchingWish) return;
-
-      db.WishRequest.update(matchingWish.id, {
-        status: 'approved',
-        user_viewed: false,
-        admin_comment: 'Automatisch genehmigt durch Diensteinteilung',
-      })
-        .then(() => queryClient.invalidateQueries({ queryKey: ['wishes'] }))
-        .catch((error: unknown) => {
-          console.error('[ShiftAssignment] Wunsch-Auto-Genehmigung fehlgeschlagen:', error);
-          toast.warning(
-            'Dienst wurde gespeichert, aber der zugehörige Wunsch konnte nicht automatisch genehmigt werden. Bitte manuell prüfen.',
-          );
-        });
-    },
-    [queryClient, wishes],
-  );
+  const refreshWishesAfterWrite = useCallback(() => {
+    void queryClient.invalidateQueries({ queryKey: ['wishes'] });
+  }, [queryClient]);
 
   const createShiftMutation = useMutation({
     mutationFn: (data: Record<string, unknown>) => db.ShiftEntry.create(data),
-    onSuccess: (created, data) => {
+    onSuccess: (created) => {
       trackDbChange();
       patchShiftList((list) => (created?.id ? [...list, created] : list));
-      approveMatchingWishSafe(data);
+      refreshWishesAfterWrite();
     },
     onError: (error) => { reportError('Dienst eintragen', error); },
   });
@@ -250,12 +222,7 @@ export function useShiftAssignment({
           return { ...shift, ...merged };
         }),
       );
-      const previous = shifts.find((shift) => shift.id === id);
-      approveMatchingWishSafe({
-        doctor_id: asString(data.doctor_id) ?? previous?.doctor_id,
-        date: previous?.date,
-        position: asString(data.position) ?? previous?.position,
-      });
+      refreshWishesAfterWrite();
     },
     onError: (error) => { reportError('Dienst aktualisieren', error); },
   });

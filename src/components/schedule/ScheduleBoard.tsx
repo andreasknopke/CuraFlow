@@ -27,8 +27,9 @@ import {
 } from "@/components/ui/dropdown-menu";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import { db, api } from "@/api/client";
-import type { Doctor, ShiftEntry, Workplace, WorkplaceTimeslot, WorkTimeModel, ScheduleBlock, WishRequest, ScheduleNameMode, DoctorSortMode, ScheduleTimeDisplayMode } from '@/types';
+import type { Doctor, ShiftEntry, Workplace, WorkplaceTimeslot, WorkTimeModel, ScheduleBlock, WishRequest, ScheduleNameMode, ScheduleTimeDisplayMode } from '@/types';
 import { isScheduleTimeDisplayMode } from '@/types/schedule';
+import type { ScheduleViewState } from '@/types/viewPreferences';
 import type { CentralEmployee } from '@/types/master';
 import { cn } from '@/lib/utils';
 import { useQuery, useQueryClient, keepPreviousData } from '@tanstack/react-query';
@@ -48,11 +49,15 @@ import { orderSections, isStickySectionAt, moveSectionToEnd } from '@/utils/sect
 import { useViewportBoundedHeight } from './useViewportBoundedHeight';
 import { downloadExcelFile } from '@/utils/excelDownload';
 import { resolveScheduleTimeLabel } from '@/utils/scheduleTimeDisplay';
+import { resolveWishServiceColor } from '@/utils/scheduleColors';
+import { AVOID_STRIKE_STYLE } from '@/components/wishlist/wishCellResolution';
+import { resolveWishChipPresentation } from './wishChipPresentation';
 import { savePlanPdf, type PlanPdfModel } from './planPdf';
 import { getScheduleExportSettingsFromSettings } from './exportSettings';
 import { buildLinkedExportColumns, buildLinkedWorkplaceShiftLines } from './linkedWorkplaceExport';
 import ColorSettingsDialog from '@/components/settings/ColorSettingsDialog';
 import { DEFAULT_COLORS } from '@/utils/colorDefaults';
+import { deleteShiftsBulk } from '@/utils/bulkDeleteShifts';
 import FreeTextCell from './FreeTextCell';
 import { isWishOnDate } from '@/utils/wishRange';
 import { isAutoFreiSource, findAutoFreiToCleanup, planAutoFreiPlacement } from '@/utils/autoFrei';
@@ -68,6 +73,9 @@ import { useHolidays } from '@/components/useHolidays';
 import { getAvailabilityBlockingDoctorIdsByDate, getDoctorEffectiveFte, isDoctorAvailable } from './staffingUtils';
 import { sortDoctorsForDisplay } from '@/utils/doctorSorting';
 import { useDoctorSortMode } from '@/hooks/useDoctorSortMode';
+import { useViewStateBridge } from '@/hooks/useViewState';
+import { readScheduleAnchor, writeScheduleAnchor } from '@/utils/scheduleAnchor';
+import { DoctorSortSubmenu, useDoctorOrderDialog } from './DoctorSortMenu';
 import {
     SCHEDULE_TIME_DISPLAY_OPTIONS,
     readScheduleTimeDisplayMode,
@@ -104,7 +112,6 @@ import {
   getExpandedTimeslotRowLabel,
   getRowLabelPresentation,
   NAME_MODE_OPTIONS,
-  DOCTOR_SORT_MODE_OPTIONS,
   buildTimeslotSelectionOption,
   normalizeTimeslotSelection,
   applyTimeslotSelectionToUpdateData,
@@ -401,7 +408,13 @@ export default function ScheduleBoard() {
     }, [searchParams]);
   // const { isReadOnly } = useAuth(); // Removed duplicate destructuring
   const isMobile = useIsMobile();
-    const [currentDate, setCurrentDate] = useState(initialState.currentDate);
+    const [currentDate, setCurrentDate] = useState(() => (
+        // A deep link wins; otherwise the period is session-scoped, so a new
+        // session starts on today instead of a week left over from last time.
+        searchParams.has('date')
+            ? initialState.currentDate
+            : (readScheduleAnchor() ?? initialState.currentDate)
+    ));
     const [viewMode, setViewMode] = useState<ScheduleViewMode>(initialState.viewMode);
     const isMonthView = viewMode === 'month';
   const [isGenerating, setIsGenerating] = useState(false);
@@ -459,7 +472,8 @@ export default function ScheduleBoard() {
               } else if (action.type === 'BULK_CREATE') {
                   await db.ShiftEntry.bulkCreate(action.data as Record<string, unknown>[]);
               } else if (action.type === 'BULK_DELETE') {
-                  await Promise.all(action.ids!.map((id) => db.ShiftEntry.delete(id)));
+                  // One queued, 429-resilient request for the whole batch.
+                  await deleteShiftsBulk(action.ids!);
               }
           }
           queryClient.invalidateQueries({ queryKey: ['shifts'] });
@@ -547,14 +561,15 @@ export default function ScheduleBoard() {
   );
 
   // Staff list ordering. Migrates from the legacy boolean "alphabetisch" flag.
-  const { doctorSortMode, setDoctorSortMode } = useDoctorSortMode(user, updateMe);
+  const { doctorSortMode, setDoctorSortMode, customOrder, setCustomOrder } = useDoctorSortMode(user, updateMe);
 
     // "Zeitkonten-Information": keine Zeit, genaue Zeit oder Zeitfenster.
     // Migriert vom früheren Boolean (schedule_show_time_account).
+    const profileTimeDisplayMode = user?.schedule_time_display_mode;
     const [timeDisplayMode, setTimeDisplayMode] = useState<ScheduleTimeDisplayMode>(() =>
         readScheduleTimeDisplayMode(
             TIME_DISPLAY_STORAGE_KEY,
-            user?.schedule_time_display_mode,
+            profileTimeDisplayMode,
             user?.schedule_show_time_account === true,
         )
     );
@@ -593,9 +608,6 @@ export default function ScheduleBoard() {
       if (user?.schedule_name_mode_day !== undefined) {
           setNameModeDay(user.schedule_name_mode_day as ScheduleNameMode);
       }
-      if (isScheduleTimeDisplayMode(user?.schedule_time_display_mode)) {
-          setTimeDisplayMode(user.schedule_time_display_mode);
-      }
   }, [user]);
 
   useEffect(() => {
@@ -618,12 +630,24 @@ export default function ScheduleBoard() {
       }
   }, [nameModeWeek, nameModeDay, updateMe, user]);
 
+  // Adopt the stored Zeitkonten-Information once the profile is loaded — keyed on
+  // the value, so an unrelated profile update does not reset a fresh choice.
+  //
+  // Deliberately no effect that writes the state back into the profile: on the
+  // first render the state is the pre-load default ("none"), and such an effect
+  // would PATCH that default over the stored value before the profile arrived.
+  // The choice is persisted in the handler instead.
   useEffect(() => {
-      writeScheduleTimeDisplayMode(TIME_DISPLAY_STORAGE_KEY, timeDisplayMode);
-      if (user && user.schedule_time_display_mode !== timeDisplayMode) {
-          updateMe({ schedule_time_display_mode: timeDisplayMode }).catch((e) => { console.error("Pref save failed", e); });
-      }
-  }, [timeDisplayMode, updateMe, user]);
+      if (!isScheduleTimeDisplayMode(profileTimeDisplayMode)) return;
+      setTimeDisplayMode(profileTimeDisplayMode);
+      writeScheduleTimeDisplayMode(TIME_DISPLAY_STORAGE_KEY, profileTimeDisplayMode);
+  }, [profileTimeDisplayMode]);
+
+  const handleTimeDisplayModeChange = useCallback((mode: ScheduleTimeDisplayMode) => {
+      setTimeDisplayMode(mode);
+      writeScheduleTimeDisplayMode(TIME_DISPLAY_STORAGE_KEY, mode);
+      updateMe({ schedule_time_display_mode: mode }).catch((e) => { console.error("Pref save failed", e); });
+  }, [updateMe]);
 
   const [gridFontSize, setGridFontSize] = useState(() => {
       try {
@@ -700,6 +724,30 @@ export default function ScheduleBoard() {
     const [activeSectionTabId, setActiveSectionTabId] = useState(initialState.activeSectionTabId);
     const [isSplitViewEnabled, setIsSplitViewEnabled] = useState(false);
     const [splitSectionTabId, setSplitSectionTabId] = useState('');
+
+    // Remember view mode and section tab for this user. The visible day/week is
+    // session-scoped instead (see `readScheduleAnchor` / `writeScheduleAnchor`),
+    // so a new session always opens on today. The URL wins on explicit deep links.
+    const hasUrlViewState = searchParams.has('view')
+        || searchParams.has('date')
+        || searchParams.has('sectionTab');
+    const seedScheduleView = useCallback((stored: ScheduleViewState) => {
+        if (stored.viewMode === 'day' || stored.viewMode === 'week' || stored.viewMode === 'month') {
+            setViewMode(stored.viewMode);
+        }
+        if (stored.sectionTab) setActiveSectionTabId(stored.sectionTab);
+    }, []);
+    useViewStateBridge<ScheduleViewState>(
+        'schedule',
+        { viewMode: 'week', sectionTab: 'main' },
+        { viewMode, sectionTab: activeSectionTabId },
+        seedScheduleView,
+        { adoptStored: !hasUrlViewState },
+    );
+
+    useEffect(() => {
+        writeScheduleAnchor(currentDate);
+    }, [currentDate]);
 
   const queryClient = useQueryClient();
 
@@ -2023,14 +2071,23 @@ export default function ScheduleBoard() {
         const checkDate = viewMode === 'month' ? currentDate : weekDays[0];
         return sortDoctorsForDisplay(
             doctors.filter((doc) => isDoctorAvailable(doc, checkDate, staffingPlanEntries)),
-            doctorSortMode
+            doctorSortMode,
+            customOrder
         );
-        }, [currentDate, doctors, doctorSortMode, staffingPlanEntries, viewMode, weekDays]);
+        }, [currentDate, customOrder, doctors, doctorSortMode, staffingPlanEntries, viewMode, weekDays]);
 
     const sidebarDoctors = useMemo(() => {
         if (selectedQualificationIds.length === 0 && !rowQualFilter) return sidebarDoctorsAll;
         return sidebarDoctorsAll.filter(matchesAllQualificationFilters);
     }, [sidebarDoctorsAll, matchesAllQualificationFilters, selectedQualificationIds, rowQualFilter]);
+
+    const doctorOrder = useDoctorOrderDialog({
+        doctors: sidebarDoctors,
+        customOrder,
+        onCustomOrderChange: setCustomOrder,
+        onModeChange: setDoctorSortMode,
+        testIdPrefix: 'schedule',
+    });
 
     const getDoctorWithEffectiveFte = (doctor: Doctor, referenceDate: Date): Doctor => {
         if (!doctor || !referenceDate) {
@@ -2355,12 +2412,13 @@ export default function ScheduleBoard() {
                     // which would otherwise make the employee reappear.
                     !jokerFulfilledCentralIdsByDate.get(dateStr)?.has(String(doctor.central_employee_id || ''))
                 ),
-                doctorSortMode
+                doctorSortMode,
+                customOrder
             ));
         });
 
         return map;
-    }, [availabilityBlockingDoctorIdsByDate, doctors, matchesAllQualificationFilters, doctorSortMode, weekDays, hiddenJokerDoctorIds, jokerFulfilledCentralIdsByDate]);
+    }, [availabilityBlockingDoctorIdsByDate, customOrder, doctors, matchesAllQualificationFilters, doctorSortMode, weekDays, hiddenJokerDoctorIds, jokerFulfilledCentralIdsByDate]);
 
     // Springer placeholder chips for ward tenants in rotation networks.
     // Produces doctor-like objects that flow through the SAME rendering
@@ -3108,6 +3166,9 @@ export default function ScheduleBoard() {
         const statusLabel = w.status === 'approved' ? '✓' : w.status === 'pending' ? '?' : '✗';
         const posLabel = w.position ? ` (${w.position})` : '';
         wishTexts.push(`Wunsch: Dienst${posLabel} ${statusLabel}`);
+            } else if (w.type === 'avoid_service') {
+                const statusLabel = w.status === 'approved' ? '✓' : w.status === 'pending' ? '?' : '✗';
+                wishTexts.push(`Wunsch: ${w.position || 'Dienst'} vermeiden ${statusLabel}`);
       } else if (w.type === 'no_service') {
         const statusLabel = w.status === 'approved' ? '✓' : w.status === 'pending' ? '?' : '✗';
         wishTexts.push(`Wunsch: kein Dienst ${statusLabel}`);
@@ -3126,46 +3187,32 @@ export default function ScheduleBoard() {
         );
     }, [wishes]);
 
-    const buildWishTooltip = useMemo(() => (doctor: Doctor, doctorWishes: WishRequest[] = []): string => {
-        const lines = [doctor.name];
-
-        for (const wish of doctorWishes) {
-            if (wish.type === 'service') {
-                lines.push(`Dienstwunsch: ${wish.position || 'Beliebiger Dienst'}`);
-            } else if (wish.type === 'no_service') {
-                lines.push(`Kein-Dienst-Wunsch: ${wish.position || 'Alle Dienste'}`);
-            }
-
-            if (wish.priority) lines.push(`Prio: ${wish.priority}`);
-            if (wish.reason) lines.push(`Grund: ${wish.reason}`);
-        }
-
-        return lines.join('\n');
-    }, []);
+    // Colour per service, identical to the Wunschkiste: the colour configured in
+    // "Farben anpassen", else the palette by position.
+    const wishServiceColor = useMemo(() => {
+        const serviceIndex = new Map<string, number>();
+        workplaces
+            .filter((workplace: any) => workplace.category === 'Dienste')
+            .sort((a: any, b: any) => (a.order ?? 0) - (b.order ?? 0))
+            .forEach((workplace: any, index: number) => { serviceIndex.set(workplace.name, index); });
+        return (position: string | null | undefined) => {
+            const name = String(position ?? '');
+            return resolveWishServiceColor(name, colorSettings, serviceIndex.get(name) ?? 0);
+        };
+    }, [colorSettings, workplaces]);
 
     const getAvailableDoctorWishPresentation = useMemo(() => (doctor: Doctor, dateStr: string): any => {
         const doctorWishes = getDoctorDayWishes(doctor.id, dateStr);
-        const wish = doctorWishes[0];
-        let style = getRoleColor(doctor.role);
-        let wishClass = '';
-
-        if (wish) {
-            if (wish.type === 'service') {
-                style = { backgroundColor: '#dcfce7', color: '#166534' };
-                wishClass = 'ring-1 ring-green-500';
-            } else if (wish.type === 'no_service') {
-                style = { backgroundColor: '#fee2e2', color: '#991b1b' };
-                wishClass = 'ring-1 ring-red-500';
-            }
-        }
+        const presentation = resolveWishChipPresentation(doctor.name, doctorWishes, wishServiceColor);
 
         return {
             doctorWishes,
-            style,
-            wishClass,
-            tooltipText: buildWishTooltip(doctor, doctorWishes),
+            showStrike: presentation.showStrike,
+            style: presentation.style ?? getRoleColor(doctor.role),
+            wishClass: presentation.ringClass,
+            tooltipText: presentation.title,
         };
-    }, [buildWishTooltip, getDoctorDayWishes, getRoleColor]);
+    }, [getDoctorDayWishes, getRoleColor, wishServiceColor]);
 
     const getShiftWishMarker = useMemo(() => (shift: ShiftEntry): any => {
         if (!shift) return null;
@@ -3176,16 +3223,6 @@ export default function ScheduleBoard() {
         const doctorWishes = getDoctorDayWishes(shift.doctor_id!, shift.date);
         if (!doctorWishes.length) return null;
 
-        const matchingServiceWish = doctorWishes.find((w: any) =>
-            w.type === 'service' && (!w.position || w.position === shift.position)
-        );
-        if (matchingServiceWish) {
-            return {
-                color: 'green',
-                title: `Dienstwunsch erfüllt: ${matchingServiceWish.position || shift.position}`
-            };
-        }
-
         const conflictingNoServiceWish = doctorWishes.find((w: any) =>
             w.type === 'no_service' && (!w.position || w.position === shift.position)
         );
@@ -3193,6 +3230,26 @@ export default function ScheduleBoard() {
             return {
                 color: 'red',
                 title: `Kein-Dienst-Wunsch verletzt: ${conflictingNoServiceWish.position || shift.position}`
+            };
+        }
+
+        const conflictingAvoidWish = doctorWishes.find((w: any) =>
+            w.type === 'avoid_service' && w.position === shift.position
+        );
+        if (conflictingAvoidWish) {
+            return {
+                color: 'red',
+                title: `Vermeidungswunsch verletzt: ${conflictingAvoidWish.position}`
+            };
+        }
+
+        const matchingServiceWish = doctorWishes.find((w: any) =>
+            w.type === 'service' && (!w.position || w.position === shift.position)
+        );
+        if (matchingServiceWish) {
+            return {
+                color: 'green',
+                title: `Dienstwunsch erfüllt: ${matchingServiceWish.position || shift.position}`
             };
         }
 
@@ -3596,7 +3653,7 @@ export default function ScheduleBoard() {
                                                                                               </div>
                                                                                           );
                                                                                       }
-                                                                                      const { style, wishClass, tooltipText } = getAvailableDoctorWishPresentation(doc, dateStr);
+                                                                                      const { style, wishClass, tooltipText, showStrike } = getAvailableDoctorWishPresentation(doc, dateStr);
                                                                                       const splitQualIds = rowQualFilter ? getDoctorQualIds(doc.id) : [];
                                                                                       const splitHint = rowQualFilter ? getDoctorRowQualHint(rowQualFilter, splitQualIds) : null;
                                                                                       const splitHintRing = getDoctorRowQualRingClass(splitHint);
@@ -3615,6 +3672,9 @@ export default function ScheduleBoard() {
                                                                                               title={splitHintTitle ? `${splitHintTitle} — ${tooltipText}` : tooltipText}
                                                                                           >
                                                                                               {getDoctorChipLabel(doc)}
+                                                                                              {showStrike && (
+                                                                                                  <div className="pointer-events-none absolute inset-0 rounded" style={AVOID_STRIKE_STYLE} aria-hidden="true" />
+                                                                                              )}
                                                                                               {lateRotationIndicatorByDoctorDay.get(`${doc.id}__${dateStr}`) && (
                                                                                                   <LateAvailabilityBadge tooltip={lateRotationIndicatorByDoctorDay.get(`${doc.id}__${dateStr}`)} compact />
                                                                                               )}
@@ -3686,12 +3746,14 @@ export default function ScheduleBoard() {
           <MobileScheduleView
               currentDate={currentDate}
               setCurrentDate={setCurrentDate}
-              shifts={currentWeekShifts}
+              // Woche/Monat auf dem Handy brauchen mehr als die sichtbare Woche.
+              shifts={allShifts}
               doctors={doctors}
               workplaces={workplaces}
               systemSettings={systemSettings}
               isPublicHoliday={isPublicHoliday}
               isSchoolHoliday={isSchoolHoliday}
+              currentUserDoctorId={(user as { doctor_id?: string | null } | null)?.doctor_id ?? null}
           />
       );
   }
@@ -3962,23 +4024,13 @@ export default function ScheduleBoard() {
                            </DropdownMenuSubContent>
                        </DropdownMenuSub>
                        <DropdownMenuSeparator />
-                       <DropdownMenuSub>
-                           <DropdownMenuSubTrigger>
-                               <span>Mitarbeiter sortieren</span>
-                           </DropdownMenuSubTrigger>
-                           <DropdownMenuSubContent>
-                               <DropdownMenuRadioGroup
-                                   value={doctorSortMode}
-                                   onValueChange={(value) => { setDoctorSortMode(value as DoctorSortMode); }}
-                               >
-                                   {DOCTOR_SORT_MODE_OPTIONS.map((option) => (
-                                       <DropdownMenuRadioItem key={option.value} value={option.value}>
-                                           {option.label}
-                                       </DropdownMenuRadioItem>
-                                   ))}
-                               </DropdownMenuRadioGroup>
-                           </DropdownMenuSubContent>
-                       </DropdownMenuSub>
+                       <DoctorSortSubmenu
+                           mode={doctorSortMode}
+                           onModeChange={setDoctorSortMode}
+                           hasCustomOrder={customOrder.length > 0}
+                           onEditOrder={doctorOrder.openDialog}
+                           testIdPrefix="schedule"
+                       />
                        <DropdownMenuSub>
                            <DropdownMenuSubTrigger>
                                <span>Zeitkonten-Information</span>
@@ -3986,7 +4038,7 @@ export default function ScheduleBoard() {
                            <DropdownMenuSubContent>
                                <DropdownMenuRadioGroup
                                    value={timeDisplayMode}
-                                   onValueChange={(value) => { setTimeDisplayMode(value as ScheduleTimeDisplayMode); }}
+                                   onValueChange={(value) => { handleTimeDisplayModeChange(value as ScheduleTimeDisplayMode); }}
                                    data-testid="schedule-time-display-mode"
                                >
                                    {SCHEDULE_TIME_DISPLAY_OPTIONS.map((option) => (
@@ -4764,7 +4816,7 @@ export default function ScheduleBoard() {
                                                                             );
                                                                         }
                                                                         // Regular doctor rendering (unchanged)
-                                                                        const { style, wishClass: baseWishClass, tooltipText } = getAvailableDoctorWishPresentation(doc, dateStr);
+                                                                        const { style, wishClass: baseWishClass, tooltipText, showStrike } = getAvailableDoctorWishPresentation(doc, dateStr);
                                                                         let wishClass = "";
                                                                         const isCurrentUser = user?.doctor_id && doc.id === user.doctor_id;
                                                                         const isSelectedDoctor = selectedDoctorId != null && doc.id === selectedDoctorId;
@@ -4798,6 +4850,9 @@ export default function ScheduleBoard() {
                                                                                 title={hintTitle ? `${hintTitle} — ${tooltipText}` : tooltipText}
                                                                             >
                                                                                 {getDoctorChipLabel(doc)}
+                                                                                {showStrike && (
+                                                                                    <div className="pointer-events-none absolute inset-0 rounded" style={AVOID_STRIKE_STYLE} aria-hidden="true" />
+                                                                                )}
                                                                                 {lateRotationIndicatorByDoctorDay.get(`${doc.id}__${dateStr}`) && (
                                                                                     <LateAvailabilityBadge tooltip={lateRotationIndicatorByDoctorDay.get(`${doc.id}__${dateStr}`)} compact />
                                                                                 )}
@@ -4885,6 +4940,10 @@ export default function ScheduleBoard() {
           onConfirm={confirmOverride}
           onCancel={cancelOverride}
       />
+
+      {/* Personal staff order ("Individuell") — rendered here, not in the
+          view menu, so closing the menu does not unmount it. */}
+      {doctorOrder.dialog}
 
       {/* Conflict Panel Sheet */}
       <ConflictPanelSheet

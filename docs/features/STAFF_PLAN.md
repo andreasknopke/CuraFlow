@@ -21,12 +21,30 @@ Route: `/staffplan`, Sidebar-Eintrag „Mitarbeiterplan“ direkt unter „Woche
   | Teamsortierung | `Doctor.order` des Teams |
   | Name (A-Z) | gespeicherter Name |
   | Nachname (A-Z) | abgeleiteter Nachname (siehe `splitDoctorName`) |
+  | Individuell | eigene Reihenfolge, per Drag & Drop festgelegt |
 
   Umgestellt wird über das Symbol „Ansicht anpassen“ (Auge) rechts in der
   Kopfzeile. Der Wert wird über `useDoctorSortMode` auf dem Profil
   (`app_users.schedule_doctor_sort_mode`) gespeichert und lokal gespiegelt;
-  Wochen- und Mitarbeiterplan teilen sich also eine Einstellung. Das Menü
-  nimmt weitere Ansichtsoptionen auf.
+  Wochenplan, Dienstbesetzung, Team und Mitarbeiterplan teilen sich also eine
+  Einstellung.
+
+  Das Menü erscheint in zwei Formen (`DoctorSortSubmenu` / `DoctorSortSection`),
+  passend zur jeweiligen Kopfzeile: im Wochenplan als Untermenü mit Pfeil, weil
+  dort alle Optionen („Namensdarstellung“, „Zeitkonten-Information“) so
+  aussehen; in den übrigen Ansichten direkt im Menü, weil es dort die einzige
+  bzw. eine von wenigen Sektionen ist.
+
+  Bei **Individuell** öffnet die Auswahl den Dialog „Reihenfolge der
+  Mitarbeiter“ (`useDoctorOrderDialog`) — aber nur, wenn noch keine eigene
+  Reihenfolge existiert. Wer die Reihenfolge nur kurz verlässt und den Modus
+  zurückwählt, bekommt keinen Dialog; dafür gibt es den eigenen Eintrag
+  „Reihenfolge festlegen…“, der immer verfügbar ist. Die gezogene Reihenfolge
+  liegt als Liste von Mitarbeiter-IDs unter `schedule_custom_doctor_order` am
+  Benutzer — sie überschreibt bewusst **nicht** `Doctor.order`, damit ein
+  Planer die gemeinsame Teamreihenfolge nicht verändert. Nicht in der Liste
+  enthaltene Mitarbeiter (neu angelegt) bleiben sichtbar und rutschen hinter
+  die einsortierten.
 
   Deaktivierte Mitarbeiter bleiben sichtbar, solange sie im angezeigten
   Zeitraum noch Einträge haben — sonst würden Planzeilen stillschweigend
@@ -36,15 +54,46 @@ Route: `/staffplan`, Sidebar-Eintrag „Mitarbeiterplan“ direkt unter „Woche
   - Tag: eine Spalte (der gewählte Tag)
   - Woche: Montag–Sonntag
   - Monat: der ganze Monat (28–31 Spalten)
+
+  Der Sprung-Button neben der Navigation setzt den Anker auf heute und zeigt
+  damit je nach Ansicht einen Tag, eine Woche oder einen Monat. Er ist
+  deshalb passend beschriftet: **Heute**, **Diese Woche**, **Dieser Monat** —
+  in Woche und Monat ist der Schnellsprung zurück am wertvollsten, wenn man
+  weit weg navigiert hat.
 - Wochenenden sind orange, Feiertage blau hinterlegt; der heutige Tag ist
   hervorgehoben.
 
 ## Zellen
 
-Jede Zelle enthält die Einträge des Mitarbeiters an diesem Tag als Chips:
+Jede Zelle enthält die Einträge des Mitarbeiters an diesem Tag als Chips.
+Was ein Chip zeigt, legt **Ansicht anpassen → Zeitdarstellung** fest:
 
-- **Dienste** zeigen ihr Kürzel (z. B. `RF` für „Röntgen Früh“), im Tooltip
-  steht der vollständige Name und – falls gesetzt – das Zeitfenster.
+| Option | Chip-Inhalt | Beispiel |
+|--------|-------------|----------|
+| **Dienstkürzel** (Standard) | Kürzel des Dienstes | `RFr` |
+| **Zeitfenster** | Name des gewählten Zeitfensters | `Früh` |
+| **Genaue Zeit** | Von-bis des Eintrags | `07:00-14:00` |
+
+Anders als die Namensdarstellung im Wochenplan ergänzt diese Einstellung
+keine Zusatzzeile, sondern ersetzt die Beschriftung: eine Tagesspalte ist zu
+schmal für zwei Informationen. Aufgelöst wird über
+`resolveStaffPlanChipLabel` (`src/utils/staffPlanChipLabel.ts`), das für die
+Rückfallregel dieselbe Funktion nutzt wie Wochenplan und Dienstbesetzung
+(`resolveScheduleTimeLabel`).
+
+Fehlt die gewünschte Angabe, greift das Kürzel — ein Dienst ohne Zeitfenster
+bleibt so erkennbar, statt als leerer Chip zu erscheinen. **Abwesenheiten**
+zeigen in jedem Modus ihren Code (`U`, `K`, …), weil sie weder Zeitfenster
+noch Zeit haben. Die Einstellung gehört dem Benutzer und liegt am Profil
+(`app_users.staff_plan_chip_label_mode`, wie die Zeitangabe des Wochenplans);
+zusätzlich wird sie lokal gespiegelt (`radioplan_staffPlanChipLabelMode`).
+Sie gilt damit auf jedem Gerät und für alle Rollen — auch im
+schreibgeschützten Modus, weil sie die Ansicht betrifft und nicht das
+Planen.
+
+- **Dienste** zeigen ihr Kürzel (z. B. `RF` für „Röntgen Früh“) im Standard;
+  im Tooltip steht immer der vollständige Name und – falls gesetzt – das
+  Zeitfenster.
 - **Abwesenheiten** zeigen ihren festen Code:
 
   | Position | Code |

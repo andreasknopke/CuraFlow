@@ -9,7 +9,7 @@ import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
 import { Input } from "@/components/ui/input";
 import { format, addMonths, isBefore, startOfDay, startOfMonth } from "date-fns";
 import { de } from "date-fns/locale";
-import { CheckCircle2, XCircle, Trash2, AlertCircle, AlertTriangle, ChevronDown, CalendarRange, Clock } from "lucide-react";
+import { Ban, CheckCircle2, Trash2, AlertCircle, AlertTriangle, ChevronDown, CalendarRange, Clock } from "lucide-react";
 import { useQuery } from "@tanstack/react-query";
 import { db } from "@/api/client";
 import { clampRangeToContract, isDateWithinContract } from '@/components/training/trainingContractUtils';
@@ -69,6 +69,12 @@ interface WishRequestDialogProps {
     initialDraft?: Partial<WishFormData>;
     rangeWishes?: WishEntry[];
 }
+
+const supportsServicePositions = (type: string | undefined): boolean =>
+    type === 'service' || type === 'avoid_service';
+
+/** Pseudo-position for "Kein Dienst"; saved as a no_service wish. */
+const NO_SERVICE_OPTION = '__no_service__';
 
 export default function WishRequestDialog({ 
     isOpen, 
@@ -136,7 +142,7 @@ export default function WishRequestDialog({
     useEffect(() => {
         if (!isOpen) return;
 
-        const wishPositions = wish?.type === 'service'
+        const wishPositions = wish && supportsServicePositions(wish.type)
             ? (initialDraft?.positions?.length ? initialDraft.positions : (wish.position ? [wish.position] : (activePosition ? [activePosition] : [])))
             : [];
         const draftPositions = initialDraft?.positions?.length ? initialDraft.positions : (activePosition ? [activePosition] : []);
@@ -147,9 +153,10 @@ export default function WishRequestDialog({
         setTimeWindowOpen(!!(normalizeTimeValue(wish?.requested_time_window_start) && normalizeTimeValue(wish?.requested_time_window_end)));
 
         if (wish) {
+            const isNoServiceWish = wish.type === 'no_service';
             setFormData({
-                type: wish.type || 'service',
-                positions: wishPositions,
+                type: isNoServiceWish ? 'avoid_service' : (wish.type || 'service'),
+                positions: isNoServiceWish ? [NO_SERVICE_OPTION] : wishPositions,
                 priority: wish.priority || 'medium',
                 reason: wish.reason || '',
                 status: wish.status || 'pending',
@@ -249,13 +256,17 @@ export default function WishRequestDialog({
             }
         }
 
-        if (formData.type === 'service' && formData.positions.length === 0) {
+        if (supportsServicePositions(formData.type) && formData.positions.length === 0) {
             alert('Bitte mindestens einen Dienst auswählen.');
             return;
         }
 
         const dataToSave: WishFormData = { ...formData };
 
+        if (formData.type === 'avoid_service' && formData.positions.includes(NO_SERVICE_OPTION)) {
+            dataToSave.type = 'no_service';
+            dataToSave.positions = [];
+        }
         if (!formData.range_enabled) {
             dataToSave.range_start = '';
             dataToSave.range_end = '';
@@ -327,7 +338,13 @@ export default function WishRequestDialog({
                         <Label>Art des Wunsches</Label>
                         <RadioGroup 
                             value={formData.type} 
-                            onValueChange={(val) => { setFormData({...formData, type: val}); }}
+                            onValueChange={(val) => {
+                                setFormData({
+                                    ...formData,
+                                    type: val,
+                                    positions: formData.positions.filter(p => p !== NO_SERVICE_OPTION),
+                                });
+                            }}
                             className="flex flex-col gap-2 sm:flex-row sm:flex-wrap sm:gap-x-4 sm:gap-y-2"
                             disabled={(isReadOnly && !isAdmin) || isBlockedByDeadline || isBlockedByContract}
                         >
@@ -339,42 +356,64 @@ export default function WishRequestDialog({
                                 </Label>
                             </div>
                             <div className="flex items-center space-x-2">
-                                <RadioGroupItem value="no_service" id="r-no_service" />
-                                <Label htmlFor="r-no_service" className="flex items-center cursor-pointer text-red-700 font-medium">
-                                    <XCircle className="w-4 h-4 mr-2" />
-                                    Kein Dienst
+                                <RadioGroupItem value="avoid_service" id="r-avoid_service" />
+                                <Label htmlFor="r-avoid_service" className="flex items-center cursor-pointer text-rose-700 font-medium">
+                                    <Ban className="w-4 h-4 mr-2" />
+                                    Dienst vermeiden
                                 </Label>
                             </div>
                         </RadioGroup>
                     </div>
 
-                    {formData.type === 'service' && positions.length > 0 && (
+                    {supportsServicePositions(formData.type) && (positions.length > 0 || formData.type === 'avoid_service') && (
                         <div className="space-y-2 min-w-0">
                             <Label className="text-xs uppercase tracking-wider font-semibold text-slate-500">
-                                Dienste (Mehrfachauswahl möglich)
+                                {formData.type === 'avoid_service' ? 'Zu vermeidende Dienste' : 'Dienste (Mehrfachauswahl möglich)'}
                             </Label>
                             <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                                {formData.type === 'avoid_service' && (
+                                    <label className="flex items-center gap-2 cursor-pointer rounded-md border border-red-200 bg-red-50 px-2 py-1.5 text-sm font-medium text-red-700 select-none">
+                                        <Checkbox
+                                            className="shrink-0"
+                                            checked={formData.positions.includes(NO_SERVICE_OPTION)}
+                                            onCheckedChange={(checked) => {
+                                                setFormData({ ...formData, positions: checked === true ? [NO_SERVICE_OPTION] : [] });
+                                            }}
+                                            disabled={(isReadOnly && !isAdmin) || isBlockedByDeadline || isBlockedByContract}
+                                        />
+                                        Kein Dienst
+                                    </label>
+                                )}
                                 {positions.map(option => {
                                     const windowLabel = formatServiceWindows(option.windows);
                                     return (
                                     <label
                                         key={option.value}
-                                        className="flex items-center gap-2 cursor-pointer rounded-md border border-slate-200 bg-white px-2 py-1.5 text-sm text-slate-700 hover:bg-slate-50 select-none"
+                                        className="flex items-start gap-2 cursor-pointer rounded-md border border-slate-200 bg-white px-2 py-1.5 text-sm text-slate-700 hover:bg-slate-50 select-none"
                                     >
                                         <Checkbox
+                                            className="mt-0.5 shrink-0"
                                             checked={formData.positions.includes(option.value)}
                                             onCheckedChange={(checked) => {
                                                 const next = checked === true
-                                                    ? [...formData.positions, option.value]
+                                                    ? [...formData.positions.filter(p => p !== NO_SERVICE_OPTION), option.value]
                                                     : formData.positions.filter(p => p !== option.value);
                                                 setFormData({ ...formData, positions: next });
                                             }}
                                             disabled={(isReadOnly && !isAdmin) || isBlockedByDeadline || isBlockedByContract}
                                         />
-                                        <span className="truncate">{option.label}</span>
-                                        {windowLabel && (
-                                            <span className="ml-auto shrink-0 text-[10px] text-slate-400">{windowLabel}</span>
-                                        )}
+                                        {/* Der Name bleibt die Hauptzeile; die
+                                            Zeitfenster stehen darunter, damit ein
+                                            Dienst mit vielen Fenstern den Namen
+                                            nicht aus der Zeile drängt. */}
+                                        <span className="min-w-0 flex-1">
+                                            <span className="block truncate">{option.label}</span>
+                                            {windowLabel && (
+                                                <span className="block truncate text-[11px] leading-tight text-slate-400">
+                                                    {windowLabel}
+                                                </span>
+                                            )}
+                                        </span>
                                     </label>
                                     );
                                 })}
@@ -535,6 +574,7 @@ export default function WishRequestDialog({
                                     </SelectTrigger>
                                     <SelectContent>
                                         <SelectItem value="pending">Ausstehend</SelectItem>
+                                        <SelectItem value="noted">Vermerkt</SelectItem>
                                         <SelectItem value="approved">Genehmigt</SelectItem>
                                         <SelectItem value="rejected">Abgelehnt</SelectItem>
                                         <SelectItem value="cancellation_requested">Stornierung angefragt</SelectItem>

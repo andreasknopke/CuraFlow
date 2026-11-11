@@ -604,6 +604,16 @@ export function generateSuggestions(params: GenerateSuggestionsParams): Suggesti
         );
     };
 
+    const hasApprovedAvoidService = (doctorId: string, dateStr: string, positionName: string) => {
+        return wishes.some(w =>
+            w.doctor_id === doctorId &&
+            w.date === dateStr &&
+            w.type === 'avoid_service' &&
+            w.position === positionName &&
+            w.status === 'approved'
+        );
+    };
+
     /** Does this doctor have a pending (unapproved) "kein Dienst" wish? (soft NOT) */
     const _hasPendingNoService = (doctorId: string, dateStr: string) => {
         return wishes.some(w =>
@@ -918,6 +928,7 @@ export function generateSuggestions(params: GenerateSuggestionsParams): Suggesti
                             (!strictRotationMode || !hasActiveRotation(d.id, dateStr) || hasWishForThis) &&
                             !isExcluded(d.id, svc.id) &&
                             !hasApprovedNoService(d.id, dateStr) &&
+                            !hasApprovedAvoidService(d.id, dateStr, svc.name) &&
                             isQualified(d.id, svc.id) &&
                             !wouldExceedLimit(d.id, svc.name, dateStr) &&
                             !wouldViolateConsecutive(d.id, svc.name, dateStr)
@@ -964,6 +975,7 @@ export function generateSuggestions(params: GenerateSuggestionsParams): Suggesti
                                 (!strictRotationMode || !hasActiveRotation(d.id, dateStr) || hasWishForThis) &&
                                 !isExcluded(d.id, svc.id) &&
                                 !hasApprovedNoService(d.id, dateStr) &&
+                                !hasApprovedAvoidService(d.id, dateStr, svc.name) &&
                                 isQualified(d.id, svc.id) &&
                                 !wouldViolateConsecutive(d.id, svc.name, dateStr)
                             );

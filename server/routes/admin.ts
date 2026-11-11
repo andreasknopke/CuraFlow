@@ -1,13 +1,12 @@
 import express from 'express';
 import bcrypt from 'bcryptjs';
-import jwt from 'jsonwebtoken';
 import crypto from 'crypto';
 import type { Pool, RowDataPacket, ResultSetHeader } from 'mysql2/promise';
 import type { Request, Response, NextFunction } from 'express';
 import { db, removeTenantPool } from '../index.js';
 import { runMasterMigrations } from '../utils/masterMigrations.js';
 import { authMiddleware } from './auth.js';
-import { requirePermission, requireSuperAdmin } from '../utils/permissions.js';
+import { requirePermission, requireSuperAdmin, isSuperAdmin } from '../utils/permissions.js';
 import { writeAuditLog } from '../utils/auditLog.js';
 import { logAdminAction } from '../utils/auditEvents.js';
 import { isValidIdentifier, clearColumnsCache } from '../utils/schema.js';
@@ -58,36 +57,53 @@ router.get('/test', (req: Request, res: Response) => {
   res.json({ message: 'Admin routes working', timestamp: new Date().toISOString() });
 });
 
-// ===== ADMIN TOOLS - Simplified with inline auth check =====
-router.post('/tools', async (req: Request, res: Response, next: NextFunction) => {
-  try {
-    // Quick inline auth check
-    const authHeader = req.headers.authorization;
-    if (!authHeader || !authHeader.startsWith('Bearer ')) {
-      return res.status(401).json({ error: 'Nicht autorisiert' });
-    }
-    
-    const token = authHeader.split(' ')[1];
-    let user;
-    try {
-      user = jwt.verify(token, process.env.JWT_SECRET!) as Record<string, unknown>;
-    } catch (err) {
-      return res.status(401).json({ error: 'Token ungültig' });
-    }
+/**
+ * Actions in `/tools` that can destroy data or mint database credentials. The
+ * same policy as the master-DB dump: `can_manage_system` is too broad for them,
+ * so they are reserved for the named super-admins.
+ */
+const SUPER_ADMIN_ONLY_TOOL_ACTIONS = new Set([
+  'generate_db_token',
+  'encrypt_db_token',
+  'export_mysql_as_json',
+  'wipe_database',
+  'repair',
+]);
 
-    // A pending 2FA token is not a session and must not reach admin tools.
-    if (user.twofactor_pending === true) {
-      return res.status(401).json({ error: 'Zwei-Faktor-Authentifizierung ausstehend' });
-    }
-    
-    if (user.role !== 'admin') {
-      return res.status(403).json({ error: 'Admin-Berechtigung erforderlich' });
-    }
-    
+/**
+ * Authoritative super-admin check: the e-mail comes from the master DB row,
+ * never from the JWT (a stale token must not carry the privilege).
+ */
+async function actorIsSuperAdmin(userId: string | undefined): Promise<boolean> {
+  if (!userId) return false;
+  const [rows] = await db.execute(
+    'SELECT email, is_active FROM app_users WHERE id = ? LIMIT 1',
+    [userId],
+  ) as [RowDataPacket[], unknown];
+  const row = rows[0] as { email?: string; is_active?: number | boolean } | undefined;
+  if (!row || !row.is_active) return false;
+  return isSuperAdmin(row.email);
+}
+
+// ===== ADMIN TOOLS =====
+// Authorized by the shared middleware chain rather than an inline JWT check:
+// `authMiddleware` rejects pending-2FA tokens and revoked sessions, and
+// `requirePermission` reads role/is_active/permissions from the master DB row,
+// so a deactivated or demoted admin cannot reach these destructive actions on
+// a still-valid 24 h token.
+router.post('/tools', authMiddleware, requirePermission('can_manage_system'), async (req: Request, res: Response, next: NextFunction) => {
+  try {
+    const curaReq = req as unknown as CuraRequest;
+    const user = (curaReq.user ?? {}) as Record<string, unknown>;
+
     // Akteur nur als interne ID protokollieren, nicht als E-Mail-Adresse.
     console.log('Admin tools request:', { action: req.body.action, user: user.sub });
-    
+
     const { action, data } = req.body;
+
+    if (SUPER_ADMIN_ONLY_TOOL_ACTIONS.has(String(action)) && !(await actorIsSuperAdmin(user.sub as string | undefined))) {
+      return res.status(403).json({ error: 'Nur Super-Administratoren haben Zugriff auf diese Funktion' });
+    }
 
     switch (action) {
       case 'generate_db_token': {
@@ -630,6 +646,8 @@ router.post('/logs/resolve-names', requireSuperAdmin(), async (req: Request, res
     const wishKind = (type: unknown, position: unknown): string | null =>
       type === 'service'
         ? (position ? `Dienst: ${String(position)}` : 'Dienstwunsch')
+        : type === 'avoid_service'
+          ? `Dienst vermeiden: ${String(position || 'Dienst')}`
         : type === 'no_service'
           ? 'Kein Dienst'
           : null;
@@ -849,28 +867,23 @@ router.post('/migrate-users', async (req: Request, res: Response, next: NextFunc
       )
     `);
 
-    // Base44 Benutzer
-    const users = [
-      { name: 'Dreamspell Publishing', email: 'andreasknopke@gmail.com', role: 'admin', theme: 'coffee', collapsed_sections: '[]', settings: '{"sections":[{"id":"misc","defaultName":"Sonstiges","order":0,"customName":"Wichtiges"},{"id":"services","defaultName":"Dienste","order":1},{"id":"rotations","defaultName":"Rotationen","order":2},{"id":"available","defaultName":"Anwesenheiten","order":3},{"id":"demos","defaultName":"Demonstrationen & Konsile","order":4},{"id":"absences","defaultName":"Abwesenheiten","order":5}]}' },
-      { name: 'a.bebersdorf', email: 'a.bebersdorf@gmx.de', role: 'user', theme: 'teal', collapsed_sections: '["Anwesenheiten"]' },
-      { name: 'andreas.knopke', email: 'andreas.knopke@kliniksued-rostock.de', role: 'admin', theme: 'default', collapsed_sections: '[]', settings: '{"sections":[{"id":"misc","defaultName":"Sonstiges","order":0,"customName":"Wichtiges"},{"id":"services","defaultName":"Dienste","order":1},{"id":"rotations","defaultName":"Rotationen","order":2},{"id":"available","defaultName":"Anwesenheiten","order":3},{"id":"demos","defaultName":"Demonstrationen & Konsile","order":4},{"id":"absences","defaultName":"Abwesenheiten","order":5}]}' },
-      { name: 'andreas', email: 'andreas@k-pacs.de', role: 'user', theme: 'default', collapsed_sections: '["Abwesenheiten"]' },
-      { name: 'anna.keipke', email: 'anna.keipke@gmx.de', role: 'user', theme: 'default', collapsed_sections: '[]' },
-      { name: 'annipanski', email: 'annipanski@googlemail.com', role: 'user', theme: 'default', collapsed_sections: '[]' },
-      { name: 'armang21', email: 'armang21@icloud.com', role: 'user', theme: 'default', collapsed_sections: '[]' },
-      { name: 'demo.radiologie', email: 'demo.radiologie@kliniksued-rostock.de', role: 'user', theme: 'default', collapsed_sections: '[]', settings: '{"sections":[{"id":"misc","defaultName":"Sonstiges","order":0},{"id":"services","defaultName":"Dienste","order":1},{"id":"rotations","defaultName":"Rotationen","order":2},{"id":"demos","defaultName":"Demonstrationen & Konsile","order":3},{"id":"absences","defaultName":"Abwesenheiten","order":4},{"id":"available","defaultName":"Anwesenheiten","order":5}]}' },
-      { name: 'gescheschultek', email: 'gescheschultek@icloud.com', role: 'user', theme: 'default', collapsed_sections: '[]' },
-      { name: 'hansen174', email: 'hansen174@gmx.de', role: 'user', theme: 'default', collapsed_sections: '[]' },
-      { name: 'hasanarishe', email: 'hasanarishe@gmail.com', role: 'user', theme: 'default', collapsed_sections: '[]' },
-      { name: 'idrisdahmani5', email: 'idrisdahmani5@gmail.com', role: 'user', theme: 'default', collapsed_sections: '["Demonstrationen & Konsile"]' },
-      { name: 'julia', email: 'julia@schirrwagen.info', role: 'user', theme: 'forest', collapsed_sections: '[]' },
-      { name: 'lenard.strecke', email: 'lenard.strecke@web.de', role: 'user', theme: 'default', collapsed_sections: '[]' },
-      { name: 'parviz.rikhtehgar', email: 'parviz.rikhtehgar@web.de', role: 'user', theme: 'default', collapsed_sections: '[]' },
-      { name: 'radiologie', email: 'radiologie@kliniksued-rostock.de', role: 'admin', theme: 'default', collapsed_sections: '[]' },
-      { name: 'sebastianrocher', email: 'sebastianrocher@hotmail.com', role: 'user', theme: 'default', collapsed_sections: '[]' },
-      { name: 't-loe', email: 't-loe@gmx.de', role: 'user', theme: 'default', collapsed_sections: '["Abwesenheiten","Anwesenheiten"]' },
-      { name: 'teresa.loebsin', email: 'teresa.loebsin@kliniksued-rostock.de', role: 'admin', theme: 'default', collapsed_sections: '["Sonstiges"]', settings: '{"sections":[{"id":"misc","defaultName":"Sonstiges","order":0},{"id":"absences","defaultName":"Abwesenheiten","order":1},{"id":"services","defaultName":"Dienste","order":2},{"id":"rotations","defaultName":"Rotationen","order":3},{"id":"available","defaultName":"Anwesenheiten","order":4},{"id":"demos","defaultName":"Demonstrationen & Konsile","order":5}]}' }
-    ];
+    // The legacy Base44 roster is operator-supplied. It used to be a hardcoded
+    // array of real staff names and private e-mail addresses in the source
+    // tree — personal data that also made every deployment share the same
+    // accounts. Expected shape: [{ name, email, role?, theme?, ... }].
+    let users: Array<Record<string, unknown>>;
+    try {
+      const parsed = JSON.parse(process.env.CURAFLOW_MIGRATE_USERS_JSON || '[]');
+      if (!Array.isArray(parsed)) throw new Error('kein Array');
+      users = parsed as Array<Record<string, unknown>>;
+    } catch {
+      res.status(400).json({ error: 'Umgebungsvariable CURAFLOW_MIGRATE_USERS_JSON muss ein JSON-Array sein' });
+      return;
+    }
+    if (users.length === 0) {
+      res.status(400).json({ error: 'CURAFLOW_MIGRATE_USERS_JSON enthält keine Benutzer' });
+      return;
+    }
 
     const defaultPassword = process.env.CURAFLOW_MIGRATE_DEFAULT_PASSWORD;
     if (!defaultPassword) {
@@ -930,11 +943,13 @@ router.post('/migrate-users', async (req: Request, res: Response, next: NextFunc
       details: { inserted, skipped, total: users.length },
     });
 
+    // The shared initial password is deliberately NOT echoed: it is an
+    // operator-supplied secret, and response bodies end up in proxy and APM
+    // logs. Operators already hold the value they configured.
     res.json({
       success: true,
       summary: { inserted, skipped, total: users.length },
-      defaultPassword: defaultPassword,
-      warning: 'Users should change their password after first login!',
+      warning: 'Users must change their password after first login.',
       results
     });
   } catch (error) {
@@ -1943,30 +1958,12 @@ router.post('/db-tokens/create-database', async (req: Request, res: Response, ne
 });
 
 // ===== WISH REMINDER - Manual trigger or cron check =====
-router.post('/wish-reminder/check', async (req: Request, res: Response, next: NextFunction) => {
+// Manual trigger for the wish-reminder job. Authorized by the same DB-backed
+// middleware chain as the rest of this router — an inline JWT role check would
+// let a deactivated or demoted admin keep triggering outbound mail.
+router.post('/wish-reminder/check', authMiddleware, requirePermission('can_manage_system'), async (req: Request, res: Response, next: NextFunction) => {
   try {
-    // Inline auth check (same pattern as /tools)
-    const authHeader = req.headers.authorization;
-    if (!authHeader || !authHeader.startsWith('Bearer ')) {
-      return res.status(401).json({ error: 'Nicht autorisiert' });
-    }
-
-    const token = authHeader.split(' ')[1];
-    let user;
-    try {
-      user = jwt.verify(token, process.env.JWT_SECRET!) as Record<string, unknown>;
-    } catch (err) {
-      return res.status(401).json({ error: 'Token ungültig' });
-    }
-
-    // A pending 2FA token is not a session and must not reach admin tools.
-    if (user.twofactor_pending === true) {
-      return res.status(401).json({ error: 'Zwei-Faktor-Authentifizierung ausstehend' });
-    }
-
-    if (user.role !== 'admin') {
-      return res.status(403).json({ error: 'Admin-Berechtigung erforderlich' });
-    }
+    const user = ((req as unknown as CuraRequest).user ?? {}) as Record<string, unknown>;
 
     const dbPool = (req as unknown as CuraRequest).db || db;
     const tenantId = await resolveTenantIdFromToken(db, req.headers['x-db-token'] as string | undefined);

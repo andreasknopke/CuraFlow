@@ -46,6 +46,9 @@ let colorSettings: Array<{ id: string; name: string; category: string; bg_color:
 /** Whether the mocked session is read-only; set per test. */
 let isReadOnly = false;
 
+/** Additional profile fields the mocked session exposes (e.g. the custom order). */
+let profileExtras: Record<string, unknown> = {};
+
 const doctors = [
   { id: 'd1', name: 'Anna Meyer', initials: 'AM', order: 1, is_active: true },
   { id: 'd2', name: 'Bruno Kern', initials: 'BK', order: 2, is_active: true },
@@ -111,7 +114,7 @@ vi.mock('@/api/client', () => ({
   db: {
     Doctor: { list: () => Promise.resolve(doctors) },
     Workplace: { list: () => Promise.resolve(workplaces) },
-    WorkplaceTimeslot: { list: () => Promise.resolve([]) },
+    WorkplaceTimeslot: { list: () => Promise.resolve(workplaceTimeslots) },
     ShiftEntry: { filter: () => Promise.resolve(shiftsFixture()) },
     WishRequest: { filter: () => Promise.resolve([]) },
     SystemSetting: {
@@ -135,7 +138,7 @@ vi.mock('@/utils/excelDownload', () => ({ downloadExcelFile }));
 vi.mock('@/components/AuthProvider', () => ({
   useAuth: () => ({
     isReadOnly,
-    user: { id: 'u1', role: 'admin' },
+    user: { id: 'u1', role: 'admin', ...profileExtras },
     can: () => true,
     updateMe,
   }),
@@ -184,6 +187,18 @@ vi.mock('@/components/schedule/useShiftAssignment', () => ({
 
 const today = format(new Date(), 'yyyy-MM-dd');
 
+/** One Zeitfenster for "Röntgen Früh", so the chip label modes have data. */
+const workplaceTimeslots = [
+  {
+    id: 'ts1',
+    workplace_id: 'w1',
+    label: 'Früh',
+    start_time: '07:00:00',
+    end_time: '14:00:00',
+    order: 1,
+  },
+];
+
 function shiftsFixture() {
   return [
     {
@@ -191,6 +206,7 @@ function shiftsFixture() {
       doctor_id: 'd1',
       date: today,
       position: 'Röntgen Früh',
+      timeslot_id: 'ts1',
     },
     {
       id: 's2',
@@ -229,6 +245,7 @@ describe('StaffPlanPage', () => {
     systemSettings = [];
     colorSettings = [];
     isReadOnly = false;
+    profileExtras = {};
     localStorage.clear();
   });
 
@@ -383,6 +400,33 @@ describe('StaffPlanPage', () => {
     expect(rowNames()).toEqual(['Anna Meyer', 'Bruno Kern']);
   });
 
+  it('names the period the jump button actually shows', async () => {
+    const user = userEvent.setup();
+    await renderPage();
+
+    // Week is the default view.
+    expect(screen.getByTestId('staff-plan-today')).toHaveTextContent('Diese Woche');
+
+    await user.click(screen.getByTestId('staff-plan-granularity-day'));
+    expect(screen.getByTestId('staff-plan-today')).toHaveTextContent('Heute');
+
+    await user.click(screen.getByTestId('staff-plan-granularity-month'));
+    expect(screen.getByTestId('staff-plan-today')).toHaveTextContent('Dieser Monat');
+  });
+
+  it('jumps back to the current period after navigating away', async () => {
+    const user = userEvent.setup();
+    await renderPage();
+
+    const currentPeriod = screen.getByTestId('staff-plan-period').textContent;
+
+    await user.click(screen.getByTestId('staff-plan-nav-next'));
+    expect(screen.getByTestId('staff-plan-period').textContent).not.toBe(currentPeriod);
+
+    await user.click(screen.getByTestId('staff-plan-today'));
+    expect(screen.getByTestId('staff-plan-period').textContent).toBe(currentPeriod);
+  });
+
   it('re-sorts the employee axis by last name from the view menu', async () => {
     const user = userEvent.setup();
     const { container } = await renderPage();
@@ -406,8 +450,189 @@ describe('StaffPlanPage', () => {
     expect(rowNames()).toEqual(['Bruno Kern', 'Anna Meyer']);
   });
 
-  it('offers the export menu with Excel, PDF and print', async () => {
+  it('applies the planner\'s own order on first render', async () => {
+    profileExtras = {
+      schedule_doctor_sort_mode: 'custom',
+      schedule_custom_doctor_order: ['d2', 'd1'],
+    };
+
+    await renderPage();
+    await screen.findByText('Anna Meyer');
+
+    expect(rowNames()).toEqual(['Bruno Kern', 'Anna Meyer']);
+  });
+
+  it('arranges the order from the view menu and stores it per planner', async () => {
     const user = userEvent.setup();
+    await renderPage();
+    await screen.findByText('Anna Meyer');
+
+    await user.click(screen.getByTestId('staff-plan-view-settings'));
+    await user.click(await screen.findByRole('menuitemradio', { name: /Individuell/ }));
+
+    // Choosing the mode opens the arrangement dialog right away.
+    expect(await screen.findByText('Reihenfolge der Mitarbeiter')).toBeInTheDocument();
+    expect(screen.getByTestId('staff-plan-doctor-order-list')).toBeInTheDocument();
+
+    await user.click(screen.getByTestId('staff-plan-doctor-order-save'));
+
+    // Saving writes the order and the mode to the profile, not to the team order.
+    await vi.waitFor(() => {
+      expect(updateMe).toHaveBeenCalledWith({ schedule_custom_doctor_order: ['d1', 'd2'] });
+      expect(updateMe).toHaveBeenCalledWith({ schedule_doctor_sort_mode: 'custom' });
+    });
+  });
+
+  it('only offers the arrangement entry while the mode is custom', async () => {
+    const user = userEvent.setup();
+    await renderPage();
+    await screen.findByText('Anna Meyer');
+
+    await user.click(screen.getByTestId('staff-plan-view-settings'));
+    expect(screen.queryByTestId('staff-plan-doctor-order-edit')).not.toBeInTheDocument();
+
+    await user.click(await screen.findByRole('menuitemradio', { name: /Individuell/ }));
+    await user.click(screen.getByRole('button', { name: 'Abbrechen' }));
+
+    await user.click(screen.getByTestId('staff-plan-view-settings'));
+    expect(await screen.findByTestId('staff-plan-doctor-order-edit')).toBeInTheDocument();
+  });
+
+  it('does not re-open the dialog when the planner already has an order', async () => {
+    profileExtras = {
+      schedule_doctor_sort_mode: 'order',
+      schedule_custom_doctor_order: ['d2', 'd1'],
+    };
+
+    const user = userEvent.setup();
+    await renderPage();
+    await screen.findByText('Anna Meyer');
+
+    await user.click(screen.getByTestId('staff-plan-view-settings'));
+    await user.click(await screen.findByRole('menuitemradio', { name: /Individuell/ }));
+
+    // Switching back to the mode must not nag: only the explicit entry opens it.
+    expect(screen.queryByText('Reihenfolge der Mitarbeiter')).not.toBeInTheDocument();
+
+    await user.click(screen.getByTestId('staff-plan-view-settings'));
+    await user.click(await screen.findByTestId('staff-plan-doctor-order-edit'));
+    expect(await screen.findByText('Reihenfolge der Mitarbeiter')).toBeInTheDocument();
+  });
+
+  it('shows the service abbreviation by default', async () => {
+    await renderPage();
+
+    const cell = await screen.findByTestId(`staff-plan-cell-d1-${today}`);
+    expect(within(cell).getByTestId(`staff-plan-entry-d1-${today}-s1`)).toHaveTextContent('RFr');
+  });
+
+  it('shows the Zeitfenster name after choosing "Zeitfenster"', async () => {
+    const user = userEvent.setup();
+    await renderPage();
+    await screen.findByText('Anna Meyer');
+
+    await user.click(screen.getByTestId('staff-plan-view-settings'));
+    await user.click(await screen.findByRole('menuitemradio', { name: 'Zeitfenster' }));
+
+    const cell = screen.getByTestId(`staff-plan-cell-d1-${today}`);
+    expect(within(cell).getByTestId(`staff-plan-entry-d1-${today}-s1`)).toHaveTextContent('Früh');
+  });
+
+  it('shows the exact time after choosing "Genaue Zeit"', async () => {
+    const user = userEvent.setup();
+    await renderPage();
+    await screen.findByText('Anna Meyer');
+
+    await user.click(screen.getByTestId('staff-plan-view-settings'));
+    await user.click(await screen.findByRole('menuitemradio', { name: 'Genaue Zeit' }));
+
+    const cell = screen.getByTestId(`staff-plan-cell-d1-${today}`);
+    expect(within(cell).getByTestId(`staff-plan-entry-d1-${today}-s1`))
+      .toHaveTextContent('7-14');
+  });
+
+  it('shows the chosen time in a read-only session', async () => {
+    // The chip label is a view preference, not a write permission: a regular
+    // account must get the same information as an admin.
+    isReadOnly = true;
+    profileExtras = { role: 'user' };
+    const user = userEvent.setup();
+    await renderPage();
+    await screen.findByText('Anna Meyer');
+
+    await user.click(screen.getByTestId('staff-plan-view-settings'));
+    await user.click(await screen.findByRole('menuitemradio', { name: 'Genaue Zeit' }));
+
+    const cell = screen.getByTestId(`staff-plan-cell-d1-${today}`);
+    // Read-only chips are plain labels without an entry test id.
+    expect(within(cell).getByText('7-14')).toBeInTheDocument();
+  });
+
+  it('keeps absence codes whatever the time display is', async () => {
+    const user = userEvent.setup();
+    await renderPage();
+    await screen.findByText('Bruno Kern');
+
+    await user.click(screen.getByTestId('staff-plan-view-settings'));
+    await user.click(await screen.findByRole('menuitemradio', { name: 'Genaue Zeit' }));
+
+    // "Urlaub" has neither a Zeitfenster nor a time, so only its code remains.
+    const cell = screen.getByTestId(`staff-plan-cell-d2-${today}`);
+    expect(within(cell).getByText('U')).toBeInTheDocument();
+  });
+
+  it('remembers the time display across a reload', async () => {
+    localStorage.setItem('radioplan_staffPlanChipLabelMode', JSON.stringify('timeslot'));
+
+    await renderPage();
+
+    const cell = await screen.findByTestId(`staff-plan-cell-d1-${today}`);
+    expect(within(cell).getByTestId(`staff-plan-entry-d1-${today}-s1`)).toHaveTextContent('Früh');
+  });
+
+  it('takes the time display from the profile, so it follows the user to another device', async () => {
+    // No localStorage value: only the profile carries the choice.
+    profileExtras = { staff_plan_chip_label_mode: 'time' };
+
+    await renderPage();
+
+    const cell = await screen.findByTestId(`staff-plan-cell-d1-${today}`);
+    expect(within(cell).getByTestId(`staff-plan-entry-d1-${today}-s1`))
+      .toHaveTextContent('7-14');
+  });
+
+  it('saves the time display to the profile when it changes', async () => {
+    const user = userEvent.setup();
+    await renderPage();
+    await screen.findByText('Anna Meyer');
+
+    updateMe.mockClear();
+    await user.click(screen.getByTestId('staff-plan-view-settings'));
+    await user.click(await screen.findByRole('menuitemradio', { name: 'Zeitfenster' }));
+
+    expect(updateMe).toHaveBeenCalledWith({ staff_plan_chip_label_mode: 'timeslot' });
+    // The local mirror keeps the choice available before /me answers.
+    expect(JSON.parse(localStorage.getItem('radioplan_staffPlanChipLabelMode') ?? 'null'))
+      .toBe('timeslot');
+  });
+
+  it('stops explaining service codes when the chips show times', async () => {
+    const user = userEvent.setup();
+    await renderPage();
+    await screen.findByText('Anna Meyer');
+
+    // The legend maps codes to names; it only applies while codes are shown.
+    expect(screen.getByText(/= Röntgen Früh/)).toBeInTheDocument();
+
+    await user.click(screen.getByTestId('staff-plan-view-settings'));
+    await user.click(await screen.findByRole('menuitemradio', { name: 'Zeitfenster' }));
+
+    expect(screen.queryByText(/= Röntgen Früh/)).not.toBeInTheDocument();
+    // Absence codes keep their explanation — they are shown in every mode.
+    expect(screen.getByText(/= Urlaub/)).toBeInTheDocument();
+  });
+
+  it('offers the export menu with Excel, PDF and print', async () => {    const user = userEvent.setup();
     await renderPage();
 
     await user.click(screen.getByTestId('staff-plan-export'));

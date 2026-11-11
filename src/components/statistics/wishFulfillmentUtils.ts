@@ -65,7 +65,11 @@ export function buildWishFulfillmentStats({ doctors = [], wishes = [], shifts = 
                     : [];
 
                 const hasServiceShift = shiftsInRange.some(isServiceShift);
-                const isFulfilled = typedWish.type === 'service' ? hasServiceShift : !hasServiceShift;
+                const isFulfilled = typedWish.type === 'service'
+                    ? shiftsInRange.some((shift) => isServiceShift(shift) && (!typedWish.position || shift.position === typedWish.position))
+                    : typedWish.type === 'avoid_service'
+                        ? !shiftsInRange.some((shift) => shift.position === typedWish.position)
+                        : !hasServiceShift;
 
                 if (isFulfilled) {
                     fulfilled += 1;

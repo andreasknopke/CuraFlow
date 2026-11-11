@@ -133,4 +133,50 @@ describe('resolveShiftEntryPositionsForGuard — ShiftEntry permission guard (F5
     });
     expect(positions).toEqual([]);
   });
+
+  it('bulkDelete: resolves every affected position from the DB (guard cannot be bypassed)', async () => {
+    let capturedSql = '';
+    let capturedParams = [];
+    const pool = {
+      execute: async (sql, params) => {
+        capturedSql = String(sql);
+        capturedParams = params;
+        return [[{ position: 'CT-Dienst' }, { position: 'Normal' }], []];
+      },
+    };
+    const positions = await resolveShiftEntryPositionsForGuard(pool, {
+      action: 'bulkDelete',
+      entity: 'ShiftEntry',
+      ids: ['shift-1', 'shift-2'],
+    });
+    expect(positions).toEqual(['CT-Dienst', 'Normal']);
+    expect(capturedSql).toContain('IN (?,?)');
+    expect(capturedParams).toEqual(['shift-1', 'shift-2']);
+  });
+
+  it('bulkDelete with empty ids: no lookup, empty result', async () => {
+    let lookupCalled = false;
+    const pool = {
+      execute: async () => {
+        lookupCalled = true;
+        return [[], []];
+      },
+    };
+    const positions = await resolveShiftEntryPositionsForGuard(pool, {
+      action: 'bulkDelete',
+      entity: 'ShiftEntry',
+      ids: [],
+    });
+    expect(positions).toEqual([]);
+    expect(lookupCalled).toBe(false);
+  });
+
+  it('bulkDelete lookup failure: returns empty and does not throw', async () => {
+    const positions = await resolveShiftEntryPositionsForGuard(mockPoolThatThrows(), {
+      action: 'bulkDelete',
+      entity: 'ShiftEntry',
+      ids: ['shift-1'],
+    });
+    expect(positions).toEqual([]);
+  });
 });

@@ -2,6 +2,7 @@ import { useEffect, useMemo, useState } from 'react';
 import type { MouseEvent } from 'react';
 import { format, startOfYear, endOfYear, eachMonthOfInterval, startOfMonth, endOfMonth, startOfWeek, isWeekend, parseISO, isAfter, addDays } from 'date-fns';
 import { de } from 'date-fns/locale';
+import { AVOID_STRIKE_STYLE, buildServiceColorStripes, collectDayServiceWishes } from '@/components/wishlist/wishCellResolution';
 import { cn } from "@/lib/utils";
 import { isWishOnDate, hasWishRange, getWishStartDate, getWishEndDate } from '@/utils/wishRange';
 import { isDateWithinContract } from '@/components/training/trainingContractUtils';
@@ -33,6 +34,8 @@ interface DayStatus {
   type: 'absence' | 'wish';
   label: string;
   data?: WishRequest;
+  /** Alle Dienstwünsche des Tages — Grundlage für die Farbsegmente. */
+  serviceWishes?: WishRequest[];
 }
 
 interface WishYearViewProps {
@@ -50,6 +53,12 @@ interface WishYearViewProps {
   isPublicHoliday?: (date: Date) => boolean;
   workplaces?: Workplace[];
   workplaceTimeslots?: WorkplaceTimeslot[];
+  /**
+   * Farbe je Dienstname. Die Farbe trägt hier die Information, *welcher* Dienst
+   * gewünscht ist — deshalb gilt sie unabhängig von den Häkchen in der Liste.
+   * Rot bleibt für „Kein Dienst" reserviert.
+   */
+  serviceColors?: Record<string, { bg: string; text: string }>;
 }
 
 interface MonthCalendarProps {
@@ -68,11 +77,17 @@ interface MonthCalendarProps {
   showOccupiedDates: boolean;
   /** Segments for the month, or null when the summary is off. */
   hoursLabel?: HoursSegment[] | null;
-  /** Per calendar week of this month, in display order. */
-  weekHoursLabels?: Array<{ key: string; label: string; segments: HoursSegment[] }>;
+  /**
+   * Per calendar week of this month, in display order. Just the hours — the
+   * gutter sitzt neben den Tageszellen, und die Kalenderwoche ("KW 09") sagt
+   * im Muster nicht mehr als die Position der Zeile.
+   */
+  weekHoursLabels?: Array<{ key: string; segments: HoursSegment[] }>;
+  /** Farbe je Dienstname; siehe {@link WishYearViewProps.serviceColors}. */
+  serviceColors?: Record<string, { bg: string; text: string }>;
 }
 
-export default function WishYearView({ doctor, year, wishes, shifts, contractInfo, occupiedWishDates, onToggle, onRangeSelect, minSelectableDate, activeType, isSchoolHoliday, isPublicHoliday, workplaces = [], workplaceTimeslots = [] }: WishYearViewProps) {
+export default function WishYearView({ doctor, year, wishes, shifts, contractInfo, occupiedWishDates, onToggle, onRangeSelect, minSelectableDate, activeType, isSchoolHoliday, isPublicHoliday, workplaces = [], workplaceTimeslots = [], serviceColors = {} }: WishYearViewProps) {
   // Wunschmarkierung ist immer ausgeschaltet
   const showOccupiedDates = false;
 
@@ -133,7 +148,7 @@ export default function WishYearView({ doctor, year, wishes, shifts, contractInf
   const hoursByMonth = useMemo(() => {
     const map = new Map<string, {
       monthSegments: HoursSegment[] | null;
-      weeks: Array<{ key: string; label: string; segments: HoursSegment[] }>;
+      weeks: Array<{ key: string; segments: HoursSegment[] }>;
     }>();
     if (!hoursSettings.enabled || enabledHourMetrics.length === 0) return map;
 
@@ -145,7 +160,6 @@ export default function WishYearView({ doctor, year, wishes, shifts, contractInf
       const weeks = showWeeks
         ? weekRangesInMonth(month.getFullYear(), month.getMonth()).map((week) => ({
           key: week.key,
-          label: week.label,
           segments: rangeSegments(week.from, week.to),
         }))
         : [];
@@ -243,8 +257,18 @@ export default function WishYearView({ doctor, year, wishes, shifts, contractInf
     if (shift) return { type: 'absence', label: shift.position };
 
     // 2. Check Wishes
-    const wish = wishes.find(w => isWishOnDate(w, dateStr));
-    if (wish) return { type: 'wish', label: wish.type, data: wish };
+    const dateWishes = wishes.filter(w => isWishOnDate(w, dateStr));
+    const wish = dateWishes.find(w => w.type === 'no_service')
+      || dateWishes.find(w => w.type === 'avoid_service')
+      || dateWishes[0];
+    if (wish) {
+      return {
+        type: 'wish',
+        label: wish.type,
+        data: wish,
+        serviceWishes: collectDayServiceWishes(wishes, dateStr),
+      };
+    }
 
     return null;
   };
@@ -320,6 +344,7 @@ export default function WishYearView({ doctor, year, wishes, shifts, contractInf
             isSchoolHoliday={isSchoolHoliday}
             isPublicHoliday={isPublicHoliday}
             showOccupiedDates={showOccupiedDates}
+            serviceColors={serviceColors}
             hoursLabel={hoursByMonth.get(format(month, 'yyyy-MM'))?.monthSegments ?? null}
             weekHoursLabels={hoursByMonth.get(format(month, 'yyyy-MM'))?.weeks ?? []}
           />
@@ -329,7 +354,7 @@ export default function WishYearView({ doctor, year, wishes, shifts, contractInf
   );
 }
 
-function MonthCalendar({ month, getDayStatus, occupiedWishDates, onDateClick, onDayMouseDown, onDayMouseEnter, onDayMouseUp, dragSelectedDateKeys, minSelectableDate, contractInfo, isSchoolHoliday: checkSchoolHoliday, isPublicHoliday: checkPublicHoliday, showOccupiedDates, hoursLabel, weekHoursLabels = [] }: MonthCalendarProps) {
+function MonthCalendar({ month, getDayStatus, occupiedWishDates, onDateClick, onDayMouseDown, onDayMouseEnter, onDayMouseUp, dragSelectedDateKeys, minSelectableDate, contractInfo, isSchoolHoliday: checkSchoolHoliday, isPublicHoliday: checkPublicHoliday, showOccupiedDates, hoursLabel, weekHoursLabels = [], serviceColors = {} }: MonthCalendarProps) {
   const weeks = useMemo(() => {
     const firstOfMonth = startOfMonth(month);
     const lastOfMonth = endOfMonth(month);
@@ -347,9 +372,9 @@ function MonthCalendar({ month, getDayStatus, occupiedWishDates, onDateClick, on
     return result;
   }, [month]);
 
-  // The KW gutter is only reserved while week labels are shown.
+  // The hours gutter is only reserved while week labels are shown.
   const hasWeekLabels = weekHoursLabels.length > 0;
-  const weekColumn = hasWeekLabels ? '3.6rem repeat(7, minmax(0, 1fr))' : 'repeat(7, minmax(0, 1fr))';
+  const weekColumn = hasWeekLabels ? '2.9rem repeat(7, minmax(0, 1fr))' : 'repeat(7, minmax(0, 1fr))';
   const weekHoursByKey = new Map(weekHoursLabels.map((week) => [week.key, week]));
 
   const renderDayCell = (date: Date) => {
@@ -362,6 +387,7 @@ function MonthCalendar({ month, getDayStatus, occupiedWishDates, onDateClick, on
     const content = format(date, 'd');
     let title = isHoliday ? 'Feiertag' : isSchoolHoliday ? 'Ferien' : '';
     let style: React.CSSProperties = {};
+    let isNegativeWish = false;
 
     // Green border if ANYONE has a wish here (only if enabled)
     const dateStr = format(date, 'yyyy-MM-dd');
@@ -406,11 +432,49 @@ function MonthCalendar({ month, getDayStatus, occupiedWishDates, onDateClick, on
 
             let baseColor = "";
             let ringColor = "";
+            // Ein Dienstwunsch trägt die Farbe seines Dienstes; Rot bleibt dem
+            // „Kein Dienst"-Wunsch. Ohne konfigurierte Farbe bleibt das grüne
+            // Standardfeld, damit ein unbekannter Dienst lesbar bleibt.
+            const isPositionWish = status.label === 'service' || status.label === 'avoid_service';
+            const serviceColor = isPositionWish && wish?.position
+                ? serviceColors[wish.position]
+                : undefined;
 
-            if (status.label === 'service') {
-                baseColor = isRejected ? "bg-green-50 text-green-300" : "bg-green-100 text-green-700";
-                ringColor = "ring-green-600";
-                title = `Dienstwunsch (${wish?.priority || 'mittel'})`;
+            if (isPositionWish) {
+              isNegativeWish = status.label === 'avoid_service';
+                if (serviceColor) {
+                    baseColor = "";
+                    // Abgelehnt wird nur abgeschwächt statt umgefärbt — die
+                    // Dienstfarbe bleibt erkennbar. `opacity` statt eines
+                    // Alpha-Suffixes, weil die Farbe aus den Einstellungen
+                    // jedes gültige CSS-Format haben darf.
+                    style = {
+                        backgroundColor: serviceColor.bg,
+                        color: serviceColor.text,
+                        ...(isRejected ? { opacity: 0.45 } : {}),
+                    };
+                } else {
+                    baseColor = isRejected ? "bg-green-50 text-green-300" : "bg-green-100 text-green-700";
+                }
+                ringColor = isNegativeWish ? 'ring-red-600' : "ring-slate-700";
+                title = isNegativeWish
+                  ? `Dienst vermeiden: ${wish?.position ?? 'Dienst'} (${wish?.priority || 'mittel'})`
+                  : `Dienstwunsch: ${wish?.position ?? 'Dienst'} (${wish?.priority || 'mittel'})`;
+
+                // Mehrere Dienstwünsche am selben Tag: die Zelle wird in
+                // Farbsegmente geteilt — dieselbe Darstellung wie der Chip im
+                // Wochenplan. Ein einzelner Wunsch bleibt einfarbig.
+                const dayServiceWishes = status.serviceWishes ?? [];
+                const stripes = buildServiceColorStripes(
+                  dayServiceWishes.map((entry) => (entry.position ? serviceColors[entry.position]?.bg : undefined) ?? ''),
+                );
+                if (stripes) {
+                  style = { ...style, backgroundImage: stripes };
+                  const parts = dayServiceWishes.map((entry) => (
+                    `${entry.type === 'avoid_service' ? 'vermeiden' : 'wünscht'}: ${entry.position}`
+                  ));
+                  title = `${dayServiceWishes.length} Dienstwünsche — ${parts.join(' · ')}`;
+                }
             } else {
                 baseColor = isRejected ? "bg-red-50 text-red-300" : "bg-red-100 text-red-700";
                 ringColor = "ring-red-600";
@@ -425,9 +489,10 @@ function MonthCalendar({ month, getDayStatus, occupiedWishDates, onDateClick, on
                 colorClass = `${baseColor} ring-2 ${ringColor} font-extrabold hover:brightness-95`;
                 title += " - Genehmigt";
             } else {
-                // Pending
+                // Ausstehend oder nur vermerkt: beides ist noch offen, der
+                // Tooltip nennt den Unterschied.
                 colorClass = `${baseColor} ring-1 ${ringColor} border-dashed border-2 border-white hover:brightness-95`;
-                title += " - Ausstehend";
+                title += wish?.status === 'noted' ? " - Vermerkt" : " - Ausstehend";
             }
 
             if (wish?.reason) title += `\nGrund: ${wish.reason}`;
@@ -486,6 +551,7 @@ function MonthCalendar({ month, getDayStatus, occupiedWishDates, onDateClick, on
         }
       >
         {content}
+        {isNegativeWish && <span className="pointer-events-none absolute inset-0 rounded-sm ring-2 ring-inset ring-red-600" style={AVOID_STRIKE_STYLE} aria-hidden="true" />}
         {isContractEnd && (
             <span className="pointer-events-none absolute inset-y-0 right-0 w-[2px] bg-rose-500" aria-hidden="true" />
         )}
@@ -522,7 +588,6 @@ function MonthCalendar({ month, getDayStatus, occupiedWishDates, onDateClick, on
                   className="flex flex-col items-end justify-center pr-1 text-[9px] leading-tight text-slate-400"
                   data-testid={`wishlist-year-week-hours-${week.key}`}
                 >
-                  <span className="font-medium text-slate-500">{`${weekHours?.label ?? ''} `}</span>
                   {weekHours && (
                     <HoursSegments segments={weekHours.segments} className="text-[9px]" parentheses />
                   )}

@@ -44,6 +44,7 @@ import { writeAuditLog } from '../utils/auditLog.js';
 import { logPlanChange } from '../utils/auditEvents.js';
 import { getValidColumns, COLUMNS_CACHE, ensureColumns } from '../utils/schema.js';
 import { approvalWriteRequiresPermission } from '../utils/approvalPermission.js';
+import { syncWishesForPlannedShift } from '../utils/wishPlanSync.js';
 import { createKysely } from '../utils/db.js';
 import type { PermissionKey } from '../utils/permissions.js';
 
@@ -176,6 +177,8 @@ interface GuardRequest {
   action: string;
   data?: unknown;
   id?: string;
+  /** Ids for bulkDelete (the positions are then resolved from the DB). */
+  ids?: string[];
   dbPool: Pool;
   masterDb: Pool;
   actorId?: string;
@@ -186,6 +189,7 @@ const guardFromContext = (ctx: EntityContext): GuardRequest => ({
   action: ctx.action,
   data: ctx.action === 'bulkCreate' ? ctx.bulkData : ctx.data,
   id: ctx.id,
+  ids: ctx.bulkIds,
   dbPool: ctx.dbPool,
   masterDb: ctx.masterDb,
   actorId: ctx.actor.id,
@@ -194,7 +198,7 @@ const guardFromContext = (ctx: EntityContext): GuardRequest => ({
 // The guards gate writes only. dispatchEntityAction runs `guard` for every
 // action, so each guard returns early for reads (matching the old block, which
 // only ran for create/update/delete/bulkCreate).
-const WRITE_ACTIONS = new Set(['create', 'update', 'delete', 'bulkCreate']);
+const WRITE_ACTIONS = new Set(['create', 'update', 'delete', 'bulkCreate', 'bulkDelete']);
 
 const assertHasPermission = async (req: GuardRequest, perm: string): Promise<void> => {
   let hasPerm = false;
@@ -256,7 +260,7 @@ function extractPositionNamesFromShiftData(requestBody: any) {
  * Exported for unit testing.
  */
 export async function resolveShiftEntryPositionsForGuard(dbPool: any, requestBody: any): Promise<string[]> {
-  const { action, operation, id } = requestBody;
+  const { action, operation, id, ids } = requestBody;
   const effAction = action || operation;
   const positions = extractPositionNamesFromShiftData(requestBody);
   if ((effAction === 'update' || effAction === 'delete') && id && positions.length === 0) {
@@ -269,6 +273,20 @@ export async function resolveShiftEntryPositionsForGuard(dbPool: any, requestBod
         positions.push(shiftRows[0].position);
       }
     } catch { /* continue */ }
+  }
+  // bulkDelete: one IN query resolves every affected position, so the guard
+  // can never be bypassed by omitting the position field.
+  if (effAction === 'bulkDelete' && Array.isArray(ids) && ids.length > 0) {
+    try {
+      const placeholders = ids.map(() => '?').join(',');
+      const [shiftRows] = await dbPool.execute(
+        `SELECT DISTINCT position FROM ShiftEntry WHERE id IN (${placeholders})`,
+        ids,
+      ) as unknown as [RowDataPacket[], RowDataPacket[]];
+      for (const row of shiftRows) {
+        if (row.position) positions.push(row.position);
+      }
+    } catch { /* fail-closed below */ }
   }
   return positions;
 }
@@ -520,6 +538,27 @@ export function registerAllEntityDescriptors(): void {
   // bulkCreate (PR 4) is served by the adapter's `bulkCreate` (central-absence
   // split for tenant pools, sentinel + auto-time for the master pool), both in
   // shiftEntryRepo.ts.
+  // Shared by the single `delete` and the `bulkDelete` adapter so both paths
+  // keep the exact same semantics: central absences are not audited here (the
+  // central store owns them), tenant deletes get the plain id-only audit.
+  const deleteOneShiftEntry = async (ctx: EntityContext, id: string): Promise<DbRow | null> => {
+    const { central, deletedRecord } = await deleteShiftEntry({
+      dbPool: ctx.dbPool, masterDb: ctx.masterDb, req: shiftEntryRepoRequest(ctx), id,
+    });
+    if (!central) {
+      // Actor by internal user id, not e-mail (Abschnitt 3.3 Nr. 3).
+      const actorId = ctx.actor.id;
+      const actorLabel = actorId ? `Benutzer ${actorId}` : 'system';
+      await writeAuditLog(ctx.dbPool, {
+        level: 'audit', source: 'Löschung',
+        message: `${ctx.tableName} gelöscht von ${actorLabel} (ID: ${id})`,
+        details: { table: ctx.tableName, record_id: id, deleted_data: deletedRecord, timestamp: new Date().toISOString() },
+        actorId,
+      });
+    }
+    return (deletedRecord ?? null) as DbRow | null;
+  };
+
   registerEntity('ShiftEntry', {
     audit: 'none',
     guard: (ctx) => guardShiftEntry(guardFromContext(ctx)),
@@ -554,11 +593,24 @@ export function registerAllEntityDescriptors(): void {
       bulkCreate: async (ctx) => {
         const rows = ctx.bulkData ?? [];
         if (rows.length === 0) return [];
-        return bulkCreateShiftEntry({
+        const created = await bulkCreateShiftEntry({
           dbPool: ctx.dbPool, masterDb: ctx.masterDb, req: shiftEntryRepoRequest(ctx),
           rows, cacheKey: ctx.cacheKey, getValidColumns,
           WORKPLACE_CACHE, WORKPLACE_CACHE_TTL,
         });
+        // A created shift answers the wishes of that day — close them and tell
+        // the employee (see utils/wishPlanSync). Best effort: never fail a write.
+        if (ctx.isTenantDb && Array.isArray(created)) {
+          for (const entry of created as Record<string, unknown>[]) {
+            await syncWishesForPlannedShift(ctx.dbPool, {
+              id: entry.id as string | null,
+              doctor_id: entry.doctor_id as string | null,
+              date: entry.date as string | null,
+              position: entry.position as string | null,
+            });
+          }
+        }
+        return created;
       },
       create: async (ctx) => {
         if (!ctx.data) throw new ProxyError(400, 'Data required for create');
@@ -568,6 +620,10 @@ export function registerAllEntityDescriptors(): void {
             data: ctx.data, cacheKey: ctx.cacheKey, getValidColumns,
             WORKPLACE_CACHE, WORKPLACE_CACHE_TTL, ensureScheduleBlockTable,
           });
+          // See wishPlanSync: a planned shift decides the day's open wishes.
+          if (ctx.isTenantDb && result) {
+            await syncWishesForPlannedShift(ctx.dbPool, result as Record<string, unknown>);
+          }
           return result;
         } catch (err) {
           throw toSentinelProxyError(err);
@@ -588,23 +644,21 @@ export function registerAllEntityDescriptors(): void {
       },
       delete: async (ctx) => {
         if (!ctx.id) throw new ProxyError(400, 'ID required for delete');
-        const { central, deletedRecord } = await deleteShiftEntry({
-          dbPool: ctx.dbPool, masterDb: ctx.masterDb, req: shiftEntryRepoRequest(ctx), id: ctx.id,
-        });
-        // Central deletes are not audited here (the central store owns them);
-        // tenant deletes get the plain id-only audit, matching the old if-block.
-        if (!central) {
-          // Actor by internal user id, not e-mail (Abschnitt 3.3 Nr. 3).
-          const actorId = ctx.actor.id;
-          const actorLabel = actorId ? `Benutzer ${actorId}` : 'system';
-          await writeAuditLog(ctx.dbPool, {
-            level: 'audit', source: 'Löschung',
-            message: `${ctx.tableName} gelöscht von ${actorLabel} (ID: ${ctx.id})`,
-            details: { table: ctx.tableName, record_id: ctx.id, deleted_data: deletedRecord, timestamp: new Date().toISOString() },
-            actorId,
-          });
+        return deleteOneShiftEntry(ctx, ctx.id);
+      },
+      bulkDelete: async (ctx) => {
+        const ids = ctx.bulkIds ?? [];
+        if (ids.length === 0) return [];
+        // One request for the whole "clear week/month" batch. The loop stays
+        // server-side so the per-record guards (central-absence routing, pool
+        // release, audit) are unchanged, while the client makes a single call
+        // instead of hundreds — which is what tripped the 429 / pool limits.
+        const deleted: DbRow[] = [];
+        for (const id of ids) {
+          const deletedRecord = await deleteOneShiftEntry(ctx, id);
+          if (deletedRecord) deleted.push(deletedRecord);
         }
-        return deletedRecord;
+        return deleted;
       },
     },
   });

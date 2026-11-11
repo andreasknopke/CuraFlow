@@ -547,35 +547,38 @@ const allowedOrigins = Array.from(new Set([
 console.log('CORS allowed origins:', allowedOrigins);
 console.log('NODE_ENV:', process.env.NODE_ENV);
 
-// Handle preflight requests explicitly
-app.options('*', cors({
-  origin: true, // Allow all origins for preflight
-  credentials: true,
-  methods: ['GET', 'POST', 'PUT', 'PATCH', 'DELETE', 'OPTIONS'],
-  allowedHeaders: ['Content-Type', 'Authorization', 'X-Requested-With', 'X-DB-Token']
-}));
+/**
+ * Single CORS origin policy, shared by the preflight handler and the actual
+ * request middleware. They used to differ (`origin: true` for OPTIONS), so a
+ * foreign origin received a permissive preflight answer while the real request
+ * was rejected — a policy the browser and the server disagreed about.
+ */
+function isAllowedCorsOrigin(origin: string | undefined): boolean {
+  // Allow requests with no origin (mobile apps, curl, etc.)
+  if (!origin) return true;
+  // Allow all railway.app subdomains
+  if (origin.endsWith('.railway.app')) return true;
+  return allowedOrigins.includes(origin);
+}
 
-app.use(cors({
+const corsOptions = {
   origin: (origin: string | undefined, callback: (err: Error | null, allow?: boolean) => void): void => {
-    // Allow requests with no origin (mobile apps, curl, etc.)
-    if (!origin) return callback(null, true);
-    
-    // Allow all railway.app subdomains
-    if (origin.endsWith('.railway.app')) {
-      return callback(null, true);
-    }
-    
-    if (allowedOrigins.includes(origin)) {
+    if (isAllowedCorsOrigin(origin)) {
       callback(null, true);
-    } else {
-      console.warn('CORS blocked origin:', origin);
-      callback(null, false); // Reject unknown origins - production policy (S5)
+      return;
     }
+    console.warn('CORS blocked origin:', origin);
+    callback(null, false); // Reject unknown origins - production policy (S5)
   },
   credentials: true,
   methods: ['GET', 'POST', 'PUT', 'PATCH', 'DELETE', 'OPTIONS'],
-  allowedHeaders: ['Content-Type', 'Authorization', 'X-Requested-With', 'X-DB-Token']
-}));
+  allowedHeaders: ['Content-Type', 'Authorization', 'X-Requested-With', 'X-DB-Token'],
+};
+
+// Handle preflight requests explicitly (same policy as the middleware below).
+app.options('*', cors(corsOptions));
+
+app.use(cors(corsOptions));
 
 // Multi-Tenant DB Middleware - attach tenant DB to each request
 app.use(tenantDbMiddleware);// Security & Compression - AFTER CORS
@@ -634,6 +637,19 @@ const authLimiter = rateLimit({
   skipSuccessfulRequests: true, // Don't count successful requests
 });
 
+// Second-factor endpoints are a guessing surface: a 6-digit TOTP has 3 valid
+// codes in the acceptance window, so unlimited attempts are a brute force. The
+// per-account lockout lives in utils/twoFactor.ts; this caps the request rate.
+const twoFactorLimiter = rateLimit({
+  windowMs: 15 * 60 * 1000,
+  // Generous enough for a ward behind one NAT address (each login is one
+  // request); the per-account lockout at 5 failures is the real control.
+  max: 60,
+  message: { error: 'Zu viele Zwei-Faktor-Versuche. Bitte später erneut versuchen.' },
+  standardHeaders: true,
+  legacyHeaders: false,
+});
+
 // A test push calls an external push service, so keep the allowed burst small.
 const pushTestLimiter = rateLimit({
   windowMs: 15 * 60 * 1000,
@@ -657,6 +673,8 @@ app.use('/api/', generalLimiter);
 app.use('/api/auth/me', internalAuthLimiter);
 app.use('/api/auth/presence', internalAuthLimiter);
 app.use('/api/push/test', pushTestLimiter);
+app.use('/api/auth/2fa/verify-login', twoFactorLimiter);
+app.use('/api/auth/2fa/send-email-code', twoFactorLimiter);
 // @deprecated CoWork is retired — both routes answer HTTP 410 Gone.
 app.use('/api/auth/jitsi-token', internalAuthLimiter);
 app.use('/api/auth/cowork', internalAuthLimiter);

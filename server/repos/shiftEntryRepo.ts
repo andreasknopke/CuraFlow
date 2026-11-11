@@ -209,6 +209,43 @@ const checkShiftConflict = async (
 
 // ─── CRUD ───────────────────────────────────────────────────────────────────
 
+/**
+ * Hard invariant: the same doctor must never be booked twice for the same day
+ * and workplace. Unlike `checkShiftConflict` (which only guards single-
+ * assignment positions and ignores `doctor_id`), this checks the exact
+ * (date, position, doctor_id) tuple and applies to every position, including
+ * multi-staff workplaces — `allows_multiple` permits different doctors to share
+ * a workplace, never the same doctor twice.
+ */
+const findDuplicateDoctorShift = async (
+  dbPool: Pool,
+  shiftData: SqlRow
+): Promise<DbRow | null> => {
+  const date = shiftData.date;
+  const position = shiftData.position;
+  const doctorId = shiftData.doctor_id;
+  if (!date || !position || !doctorId) return null;
+
+  let sql: string;
+  let params: unknown[];
+  if (shiftData.timeslot_id) {
+    sql = 'SELECT id FROM ShiftEntry WHERE date = ? AND position = ? AND doctor_id = ? AND timeslot_id = ? LIMIT 1';
+    params = [date, String(position), String(doctorId), shiftData.timeslot_id];
+  } else {
+    sql = 'SELECT id FROM ShiftEntry WHERE date = ? AND position = ? AND doctor_id = ? LIMIT 1';
+    params = [date, String(position), String(doctorId)];
+  }
+
+  try {
+    const [rows] = await dbPool.execute<DbRow[]>(sql, params);
+    return rows.length > 0 ? rows[0] : null;
+  } catch (e) {
+    const message = e instanceof Error ? e.message : String(e);
+    console.warn('[DuplicateDoctor] Conflict check failed:', message);
+    return null;
+  }
+};
+
 interface ListShiftEntriesOptions {
   tenantDb: Pool;
   masterDb: Pool;
@@ -572,6 +609,9 @@ export async function bulkCreateShiftEntry({
     const tenantId = req.dbToken ? await resolveTenantIdFromToken(masterDb, req.dbToken) : null;
     const createdRows: SqlRow[] = [];
     const localRows: SqlRow[] = [];
+    // In-batch dedup: the same doctor must not appear twice for the same day +
+    // workplace within a single bulk transfer (see findDuplicateDoctorShift).
+    const batchKeys = new Set<string>();
 
     for (const item of rows) {
       const doctorLink = await loadDoctorLink(dbPool, item.doctor_id as string);
@@ -593,6 +633,21 @@ export async function bulkCreateShiftEntry({
         });
         createdRows.push((created as SqlRow) || prepared);
       } else {
+        // Hard invariant: never book the same doctor twice for the same day +
+        // workplace — neither against existing rows nor within this batch.
+        if (item.date && item.position && item.doctor_id) {
+          const batchKey = `${item.date}|${item.position}|${item.doctor_id}|${item.timeslot_id ?? ''}`;
+          if (batchKeys.has(batchKey)) {
+            console.warn(`[DuplicateDoctor] Dropped in-batch duplicate: ${item.position} on ${item.date} (doctor ${item.doctor_id})`);
+            continue;
+          }
+          const duplicate = await findDuplicateDoctorShift(dbPool, item);
+          if (duplicate) {
+            console.warn(`[DuplicateDoctor] Blocked duplicate in bulkCreate: ${item.position} on ${item.date} (doctor ${item.doctor_id}, existing ${duplicate.id})`);
+            continue;
+          }
+          batchKeys.add(batchKey);
+        }
         localRows.push(item);
       }
     }
@@ -628,6 +683,7 @@ export async function bulkCreateShiftEntry({
 
   // Sentinel: drop duplicates on single-assignment positions.
   const filtered: SqlRow[] = [];
+  const batchKeys = new Set<string>();
   for (const item of processed) {
     if (item.date && item.position) {
       const conflict = await checkShiftConflict(dbPool, item, cacheKey, getValidColumns, WORKPLACE_CACHE, WORKPLACE_CACHE_TTL);
@@ -635,6 +691,21 @@ export async function bulkCreateShiftEntry({
         console.warn(`[Sentinel] Blocked duplicate in bulkCreate: ${item.position} on ${item.date}`);
         continue; // Skip this item silently
       }
+    }
+    // Hard invariant: never book the same doctor twice for the same day +
+    // workplace — neither against existing rows nor within this batch.
+    if (item.date && item.position && item.doctor_id) {
+      const batchKey = `${item.date}|${item.position}|${item.doctor_id}|${item.timeslot_id ?? ''}`;
+      if (batchKeys.has(batchKey)) {
+        console.warn(`[DuplicateDoctor] Dropped in-batch duplicate: ${item.position} on ${item.date} (doctor ${item.doctor_id})`);
+        continue;
+      }
+      const duplicate = await findDuplicateDoctorShift(dbPool, item);
+      if (duplicate) {
+        console.warn(`[DuplicateDoctor] Blocked duplicate in bulkCreate: ${item.position} on ${item.date} (doctor ${item.doctor_id}, existing ${duplicate.id})`);
+        continue;
+      }
+      batchKeys.add(batchKey);
     }
     filtered.push(item);
   }

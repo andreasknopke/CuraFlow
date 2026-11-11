@@ -249,6 +249,49 @@ describe('CostFunction — wish cost', () => {
     const baseline = makeCf().assignmentCost('doc1', workplace, date, makeContext());
     expect(withWish).toBeLessThanOrEqual(baseline + WEIGHTS.WISH_APPROVED);
   });
+
+  it('blocks only the avoided service when the negative wish is approved', () => {
+    const makeAvoidance = (position: string) => makeCf({
+      wishes: [{
+        id: 'w-avoid',
+        doctor_id: 'doc1',
+        date,
+        type: 'avoid_service',
+        position,
+        priority: 'medium',
+        status: 'approved',
+        user_viewed: false,
+        created_date: '2024-01-01T00:00:00',
+        updated_date: '2024-01-01T00:00:00',
+      }],
+    });
+
+    expect(makeAvoidance('CT').assignmentCost('doc1', workplace, date, makeContext())).toBe(Infinity);
+    const otherServiceCost = makeAvoidance('MRT').assignmentCost('doc1', workplace, date, makeContext());
+    const baseline = makeCf().assignmentCost('doc1', workplace, date, makeContext());
+    expect(otherServiceCost).toBe(baseline);
+  });
+
+  it('applies a soft penalty for a pending negative service wish', () => {
+    const cf = makeCf({
+      wishes: [{
+        id: 'w-avoid',
+        doctor_id: 'doc1',
+        date,
+        type: 'avoid_service',
+        position: 'CT',
+        priority: 'medium',
+        status: 'pending',
+        user_viewed: false,
+        created_date: '2024-01-01T00:00:00',
+        updated_date: '2024-01-01T00:00:00',
+      }],
+    });
+    const cost = cf.assignmentCost('doc1', workplace, date, makeContext());
+    const baseline = makeCf().assignmentCost('doc1', workplace, date, makeContext());
+
+    expect(cost - baseline).toBe(WEIGHTS.WISH_AVOID_SERVICE_PENDING);
+  });
 });
 
 // ---------------------------------------------------------------------------

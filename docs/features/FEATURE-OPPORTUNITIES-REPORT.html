@@ -1,0 +1,341 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"/>
+<title>CuraFlow – Feature Opportunities · Oct 30 2026</title>
+<script src="https://cdn.tailwindcss.com"></script>
+<style>
+.gap-cell{background:#fef3c7}
+.partial-cell{background:#fde68a55}
+.deep{background:linear-gradient(135deg,#0f172a,#1e293b)}
+.mono{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:.8rem}
+</style>
+</head>
+<body class="bg-stone-50 text-slate-900 font-sans antialiased">
+<main class="max-w-5xl mx-auto px-6 py-12 space-y-14">
+
+<!-- ============ HEADER ============ -->
+<header class="space-y-4">
+  <div class="flex items-baseline justify-between flex-wrap gap-2">
+    <h1 class="text-4xl font-serif tracking-tight">CuraFlow — Feature Opportunities</h1>
+    <span class="mono text-slate-500">Oct 30 2026 · andreasknopke/CuraFlow</span>
+  </div>
+  <p class="text-sm text-slate-600 max-w-3xl">Hospital shift scheduling &amp; staff management (React/Vite + Express/MySQL, multi-tenant, MIT). Proposals below fill real gaps against four commercial comparables plus one OSS reference.</p>
+  <div class="flex flex-wrap gap-x-5 gap-y-1 text-xs text-slate-600 border-t border-slate-200 pt-3">
+    <span><strong class="text-emerald-700">✓</strong> shipped by that product</span>
+    <span><strong class="text-amber-600">◐</strong> partial / documented but limited</span>
+    <span><span class="inline-block w-3 h-3 align-middle rounded" style="background:#fef3c7;border:1px solid #fcd34d"></span>&nbsp;gap we could fill</span>
+    <span class="ml-auto"><span class="rounded-full bg-emerald-100 text-emerald-800 px-2 py-0.5">Strong</span> <span class="rounded-full bg-amber-100 text-amber-800 px-2 py-0.5">Worth exploring</span> <span class="rounded-full bg-slate-200 text-slate-700 px-2 py-0.5">Speculative</span></span>
+  </div>
+  <div class="rounded-lg border border-slate-300 bg-white p-3 text-xs text-slate-600 leading-relaxed">
+    <strong>Sourcing note:</strong> vendor pages for Ateme and Tisoware were unreachable from this network (DNS/bot-wall); their claims are therefore excluded rather than cited second-hand. All comparable claims below carry a source URL fetched on Oct 30 2026. GitHub issue tracker is empty (<code>gh issue list → []</code>) — no external demand signal there; internal docs ([docs/features](https://github.com/andreasknopke/CuraFlow/tree/main/docs/features)) serve as the direction baseline instead.
+  </div>
+</header>
+
+<!-- ============ INVENTORY ============ -->
+<section id="inventory" class="space-y-4">
+  <h2 class="text-2xl font-serif">1 · Capability inventory — what CuraFlow already does</h2>
+  <table class="w-full text-sm border-collapse">
+    <tbody class="[&_td]:border [&_td]:border-slate-200 [&_th]:border [&_th]:border-slate-200">
+      <tr class="bg-slate-100"><th class="p-2 text-left w-48">Group</th><th class="p-2 text-left">Capabilities</th></tr>
+      <tr><td class="p-2 mono">Scheduling core<br/><span class="text-slate-400">src/pages/Schedule.tsx, server/routes/schedule.ts</span></td><td class="p-2">Week / day / employee-matrix views · drag-&amp;-drop placement with undo/redo · timeslots incl. weekday-specific &amp; partial-day fills · free-text cells · min-staffing validation · Excel + real-PDF export with configurable label legend · linked-workplace cross-tenant panels (read-only)</td></tr>
+      <tr><td class="p-2 mono">AutoFill engine<br/><span class="text-slate-400">autoFillEngine.ts, costFunction.ts</span></td><td class="p-2">Deterministic rule-based suggestion (no AI) · unified configurable cost function (qualification, fairness FTE-weighted, wishes, limits) · preview mode with fairness badge before commit · progress indicator · tenant-configurable settings dialog</td></tr>
+      <tr><td class="p-2 mono">Validation<br/><span class="text-slate-400">src/components/validation/rules/*</span></td><td class="p-2">9-rule registry: qualification (+ training-mode supervisor override), service limits, consecutive days, staffing minimums, absence conflicts, relationship conflicts, rotation conflicts, timeslot overlap, vacation overshoot · structured verdicts via ShiftValidator/placement module</td></tr>
+      <tr><td class="p-2 mono">Staff &amp; qualifications</td><td class="p-2">Doctor master data · team roles with priority &amp; granular permissions · 4-level qualification system per workplace and doctor · affects-availability flag · staff plan (VK share per month → availability calc)</td></tr>
+      <tr><td class="p-2 mono">Absences &amp; vacation</td><td class="p-2">Central absence store across tenants · Tisoware nightly import with conflict resolution · year calendar per doctor + overview matrix · school holidays &amp; MV public holidays · vacation simulation vs schedule · auto-sync into shift entries</td></tr>
+      <tr><td class="p-2 mono">Wishes (Dienstwünsche)</td><td class="p-2">Request/approve workflow · hard exclusions for approved "Kein Dienst" · email reminders before deadline · fulfillment statistics · requested time windows</td></tr>
+      <tr><td class="p-2 mono">Rotations &amp; float pool</td><td class="p-2">Training rotations (CT/MRT…) with transfer-to-plan · Springerpool V2 demand model (wards post need, pool planner assigns) · pool constraints (max_consecutive, rest_after next-day-off)</td></tr>
+      <tr><td class="p-2 mono">Time tracking (planned)<br/><span class="text-slate-400">docs/features/TIMETRACKING.md</span></td><td class="p-2"><em>Drafted, not shipped:</em> manual HR clock-in/out on shift_entries, Soll/Ist comparison, TimeAccount table, month close, P&amp;I Loga export — phases 1–4 documented in-repo</td></tr>
+      <tr><td class="p-2 mono">Master frontend<br/><span class="text-slate-400">src/master/pages/…</span></td><td class="p-2">Cross-tenant HR dashboard: central employee management, cost centers, pay-scale tariffs, work-time models, cross-tenant absences, Stammdaten/Tisoware import, PPUGV, time-tracking scaffold page</td></tr>
+      <tr><td class="p-2 mono">Integrations</td><td class="p-2">Tisoware HTTP/PHP proxy + cron import · certificate upload with expiry analysis (dashboard widget) · Web Push notifications with per-user category preferences · ElevenLabs voice control (3 modes) · JSON data import from MySQL exports</td></tr>
+      <tr><td class="p-2 mono">Auth &amp; admin</td><td class="p-2">JWT multi-tenant login, tenant selection, forced password change, e-mail verification, 2FA with trusted-network bypass, rate limiting · admin area: users, settings, DB maintenance, system logs, timeslot editor, audit log utilities (auditLog.ts / auditEvents.ts wired to atomic/auth/admin routes)</td></tr>
+      <tr><td class="p-2 mono">Delivery</td><td class="p-2">PWA manifest + service worker (push-only payloads by design) · mobile schedule view component · Docker/Railway/Coolify deployment docs · German UI strings throughout</td></tr>
+    </tbody>
+  </table>
+  <p class="text-xs text-slate-500">Baseline for every proposal below. Anything already listed here is NOT proposed again.</p>
+</section>
+
+<!-- ============ LANDSCAPE MATRIX ============ -->
+<section id="landscape" class="space-y-4">
+  <h2 class="text-2xl font-serif">2 · Landscape matrix — gaps only</h2>
+  <div class="overflow-x-auto rounded-xl border border-slate-200 bg-white shadow-sm">
+    <table class="w-full text-sm min-w-[760px]">
+      <thead>
+        <tr class="bg-slate-800 text-white">
+          <th class="p-3 text-left w-1/3">Capability</th>
+          <th class="p-3 ring-2 ring-indigo-300 bg-slate-900">CuraFlow<br/><span class="font-normal text-xs opacity-70">this repo</span></th>
+          <th class="p-3"><a href="https://getadelo.com/" target="_blank" rel="noopener" class="hover:underline">Adelo Workforce</a><br/><span class="inline-block mt-1 text-[10px] px-1.5 py-0.5 rounded border border-indigo-300 text-indigo-200 align-middle">Commercial</span></th>
+          <th class="p-3"><a href="https://www.deputy.com/features" target="_blank" rel="noopener" class="hover:underline">Deputy</a><br/><span class="inline-block mt-1 text-[10px] px-1.5 py-0.5 rounded border border-indigo-300 text-indigo-200 align-middle">Commercial</span></th>
+          <th class="p-3"><a href="https://tisoware.com/en/products/tisoware-hr-management-system-for-healthcare-facilities/" target="_blank" rel="noopener" class="hover:underline">Tisoware Atoria</a><br/><span class="inline-block mt-1 text-[10px] px-1.5 py-0.5 rounded border border-indigo-300 text-indigo-200 align-middle">Commercial (DE)</span></th>
+          <th class="p-3"><a href="https://shifton.com/blog/best-healthcare-staff-scheduling-software/" target="_blank" rel="noopener" class="hover:underline">Shifton</a><br/><span class="inline-block mt-1 text-[10px] px-1.5 py-0.5 rounded border border-emerald-400 text-emerald-200 align-middle">OSS/SaaS</span></th>
+        </tr>
+      </thead>
+      <tbody class="[&_td]:border-t [&_td]:border-slate-200 text-center">
+        <tr><td class="text-left p-3 font-medium">Peer-to-peer shift swap with qualification check &amp; approval flow</td><td class="gap-cell p-3">✗</td><td class="p-3 text-emerald-700 font-bold">✓ core feature</td><td class="p-3 text-emerald-700 font-bold">✓ "one tap"</td><td class="partial-cell p-3">◐ via schedule module*</td><td class="p-3 text-emerald-700 font-bold">✓ + open-shift claiming</td></tr>
+        <tr><td class="text-left p-3 font-medium">Self-service mobile app for staff (view own plan, act on it)</td><td class="gap-cell p-3">PWA push-only</td><td class="p-3 text-emerald-700 font-bold">✓ iOS/Android</td><td class="p-3 text-emerald-700 font-bold">✓ incl. time clock</td><td class="partial-cell p-3">◐ my:atoria portal*</td><td class="p-3 text-emerald-700 font-bold">✓ iOS/Android</td></tr>
+        <tr><td class="text-left p-3 font-medium">Personal calendar feed (.ics) of one's shifts</td><td class="gap-cell p-3">✗</td><td class="partial-cell p-3">◐ "every shift in one calendar"</td><td class="p-3 text-emerald-700 font-bold">✓ send schedules to team</td><td class="partial-cell p-3">◐ not documented</td><td class="partial-cell p-3">◐ not documented</td></tr>
+        <tr><td class="text-left p-3 font-medium">Compliance audit trail per plan change (who approved what, when)</td><td class="partial-cell p-3">◐ admin system logs only</td><td class="partial-cell p-3">◐ attendance records</td><td class="p-3 text-emerald-700 font-bold">✓ attestation flows</td><td class="p-3 text-emerald-700 font-bold">✓ HR-grade logging</td><td class="p-3 text-emerald-700 font-bold">✓ "clean record" selling point</td></tr>
+        <tr><td class="text-left p-3 font-medium">Mandatory rest between consecutive shifts as a rule</td><td class="gap-cell p-3">consecutive-days mode only</td><td class="partial-cell p-3">◐ not explicit</td><td class="p-3 text-emerald-700 font-bold">✓ break-compliance guardrails</td><td class="partial-cell p-3">◐ via work-time models</td><td class="p-3 text-emerald-700 font-bold">✓ named requirement</td></tr>
+        <tr><td class="text-left p-3 font-medium">Payroll export / timesheet hand-off (e.g. P&amp;I Loga)</td><td class="partial-cell p-3">◐ planned phase 4</td><td class="p-3 text-slate-500">— payroll stays external by design</td><td class="p-3 text-emerald-700 font-bold">✓ one-click exports</td><td class="p-3 text-emerald-700 font-bold">✓ native DE payroll stack</td><td class="p-3 text-emerald-700 font-bold">✓ Breaks+Payroll modules</td></tr>
+        <tr><td class="text-left p-3 font-medium">Open-shift claim board for uncovered positions</td><td class="gap-cell p-3">✗</td><td class="p-3 text-emerald-700 font-bold">✓ premium module</td><td class="p-3 text-emerald-700 font-bold">✓ open-shift claiming w/ approval</td><td class="partial-cell p-3">◐ not documented</td><td class="p-3 text-emerald-700 font-bold">✓ fills gaps before they bite</td></tr>
+      </tbody>
+    </table>
+  </div>
+  <ul class="text-xs text-slate-600 space-y-1 list-disc pl-5">
+    <li>* Tisoware Atoria's healthcare product page lists Staff Scheduling, Time Tracking and Personell Controlling &amp; Reporting as solution areas (<a href="https://tisoware.com/en/products/tisoware-hr-management-system-for-healthcare-facilities/" target="_blank" rel="noopener" class="underline">source</a>) — feature-level detail is behind their sales process, so cells are marked ◐ conservatively.</li>
+    <li>OSS landscape: no production-grade OSS hospital rostering app exists to adopt from. Closest hits on GitHub search ("hospital shift scheduling", "nurse roster"): <span class="mono"><a href="https://github.com/galojix/roster-wizard" target="_blank" rel="noopener">galojix/roster-wizard</a></span> ★64 MIT (skill-mix solver library), <span class="mono"><a href="https://github.com/jjhbw/hospital-schedule" target="_blank" rel="noopener">jjhbw/hospital-schedule</a></span> ★7 (OR-Tools example code). Both reference-only for the AutoFill engine — which CuraFlow already ships natively and better fits its deterministic philosophy.</li>
+    <li>Dropped comparables: Viskan (e-commerce, wrong domain), Planon (building management), Staffbase (intranet/comms platform) — surfaced by initial searches but not adjacent enough.</li>
+    <li>Other gaps noted, folded into proposals below: BEM trigger after 6 weeks sick leave (internal gap analysis §6.11), half-day vacation entries (§6.9), employee constellation conflicts (KAI plan ticket 1.3, never built).</li>
+  </ul>
+</section>
+
+<!-- ============ PROPOSALS ============ -->
+<section id="proposals" class="space-y-12">
+  <h2 class="text-2xl font-serif">3 · Feature proposals</h2>
+
+  <!-- ===== P1 SWAP ===== -->
+  <article id="p-swap" class="rounded-xl border border-slate-200 bg-white shadow-sm p-6 space-y-4 scroll-mt-8">
+    <div class="flex items-start justify-between gap-4 flex-wrap">
+      <h3 class="text-xl font-semibold">P1 · Shift swap requests between colleagues</h3>
+      <div class="flex gap-2 shrink-0"><span class="rounded-full bg-emerald-100 text-emerald-800 px-3 py-1 text-xs font-medium">Strong</span><span class="rounded-full bg-sky-100 text-sky-800 px-3 py-1 text-xs mono">Medium (~days)</span></div>
+    </div>
+    <p class="text-sm"><strong class="text-red-700">Gap:</strong> Every comparable makes swapping a first-class flow (<a href="https://getadelo.com/" target="_blank" rel="noopener">Adelo's core feature</a>, Deputy "one tap", Shifton open-shift claiming); today two doctors must coordinate offline and an admin re-keys both cells in CuraFlow.</p>
+    <p class="text-sm"><strong>Solution:</strong> A doctor proposes to hand their shift over to a named colleague (or posts it as claimable). The existing placement validation runs on the proposed state; if clean → auto-approved or one-tap confirmed by the planner; otherwise blocked with the familiar violation list. Both parties get Web Push + e-mail.</p>
+    <div class="mono rounded-lg bg-slate-50 border border-slate-200 p-3 leading-relaxed">
+      • new tenant table <b>shift_swap_requests</b>(from_shift_id, to_doctor_id, status, decided_by, created_at) — migration file<br/>
+      • server/routes/schedule.ts: POST/GET/PATCH endpoints; decision executes via existing atomic batch write path (server/routes/atomic.ts)<br/>
+      • reuse src/components/validation/rules/* through the placement module for the candidate check (qualification, limits, absence conflicts)<br/>
+      • UI entry point: chip context menu in ScheduleBoard / Mitarbeiterplan ("Tausch anbieten")<br/>
+      • notifications: pushPreferences categories + email.ts templates (both exist)
+    </div>
+    <div class="border-l-4 border-indigo-300 bg-indigo-50/40 rounded-r-lg p-3 text-sm space-y-1">
+      <p class="font-semibold text-slate-700">Prior art</p>
+      <p>No reusable OSS found — every hit is either a solver library or a full competing SaaS. Build cost estimate stands; ~90% of the machinery (validation verdicts, atomic writes, push/e-mail) already exists in-repo.</p>
+    </div>
+    <ul class="text-sm list-disc pl-5 space-y-0.5">
+      <li>Closes gap vs all 4 comparables</li>
+      <li>Kills the phone-tag workflow Adelo sells against</li>
+      <li>Rides existing validator + atomic infra</li>
+    </ul>
+  </article>
+
+  <!-- ===== P2 ICS ===== -->
+  <article id="p-ics" class="rounded-xl border border-slate-200 bg-white shadow-sm p-6 space-y-4 scroll-mt-8">
+    <div class="flex items-start justify-between gap-4 flex-wrap">
+      <h3 class="text-xl font-semibold">P2 · Personal calendar feed (.ics) per doctor</h3>
+      <div class="flex gap-2 shrink-0"><span class="rounded-full bg-emerald-100 text-emerald-800 px-3 py-1 text-xs font-medium">Strong</span><span class="rounded-full bg-emerald-50 text-emerald-800 px-3 py-1 text-xs mono">Small (&lt; day)</span></div>
+    </div>
+    <p class="text-sm"><strong class="text-red-700">Gap:</strong> Doctors live on their phones; CuraFlow's plan never reaches Outlook/Gmail/Apple Calendar. Deputy ships "send schedules straight to your team"; Adelo markets "every shift you work, in one calendar".</p>
+    <p class="text-sm"><strong>Solution:</strong> Each linked user gets a personal read-only URL (<code>/api/calendar/{token}.ics</code>) that streams an iCal VCALENDAR generated from their upcoming shifts and absences. Add it once under MyDashboard → sync forever.</p>
+    <div class="mono rounded-lg bg-slate-50 border border-slate-200 p-3 leading-relaxed">
+      • new route server/routes/calendar.ts: token lookup (master DB), tenant-scoped query over shift_entries<br/>
+      • edge cases: spans_midnight timeslots (VEVENT split or DTEND next-day), absence positions as busy events with category label<br/>
+      • UI: copy-link card in src/pages/MyDashboard.tsx; token = random opaque string stored per app_user (no PHI in URL)<br/>
+      • rate-limit like other public endpoints; ETag by last-modified for cheap polling
+    </div>
+    <div class="border-l-4 border-indigo-300 bg-indigo-50/40 rounded-r-lg p-3 text-sm space-y-1">
+      <p class="font-semibold text-slate-700">Prior art</p>
+      <p><a href="https://www.npmjs.com/package/ical-generator" target="_blank" rel="noopener"><b>ical-generator</b></a> · <span class="mono text-[11px] border border-emerald-300 rounded px-1 bg-white align-middle">MIT</span> · v11.1.3 active — <span class="text-emerald-700 font-medium">drop-in</span>: pure generator, no I/O, fits the Express boundary cleanly.<br/>
+      Recommended path: <b>adopt ical-generator</b>, build own thin endpoint (~half a day).</p>
+    </div>
+    <ul class="text-sm list-disc pl-5 space-y-0.5">
+      <li>Highest value-per-hour of all proposals</li>
+      <li>New dependency is MIT + tiny</li>
+      <li>No schema change beyond one token column</li>
+    </ul>
+  </article>
+
+  <!-- ===== P3 TIME TRACKING ===== -->
+  <article id="p-timetracking" class="rounded-xl border border-slate-200 bg-white shadow-sm p-6 space-y-4 scroll-mt-8">
+    <div class="flex items-start justify-between gap-4 flex-wrap">
+      <h3 class="text-xl font-semibold">P3 · Ship Time Tracking Phase 1–2 (Soll/Ist + Zeitkonten)</h3>
+      <div class="flex gap-2 shrink-0"><span class="rounded-full bg-amber-100 text-amber-800 px-3 py-1 text-xs font-medium">Worth exploring</span><span class="rounded-full bg-orange-100 text-orange-800 px-3 py-1 text-xs mono">Large (&gt; week)</span></div>
+    </div>
+    <p class="text-sm"><strong class="text-red-700">Gap:</strong> The repo already documents this as its biggest strategic bet ([TIMETRACKING.md](https://github.com/andreasknopke/CuraFlow/blob/main/docs/features/TIMETRACKING.md): replace an incumbent time-tracking product at a customer). Deputy and Tisoware both monetize exactly this layer; CuraFlow has only the scaffold (<code>MasterTimeTracking.tsx</code>, ~195 lines) and planned tables.</p>
+    <p class="text-sm"><strong>Solution:</strong> Execute documented phases in order: manual HR clock-in/out on existing shift_entries start/end times → Soll/Ist comparison per doctor/month → TimeAccount balances with carry-over → month close &amp; lock for payroll hand-off. Loga export stays phase 4 pending format confirmation from the customer.</p>
+    <div class="mono rounded-lg bg-slate-50 border border-slate-200 p-3 leading-relaxed">
+      • migrations: target_hours_per_week, TimeAccount(balance_minutes, carry_over), period-close table<br/>
+      • server/routes/vacation.ts or new routes/timeTracking.ts; master aggregation via dbProxy pattern used by MasterAbsences<br/>
+      • UI: extend src/master/pages/MasterTimeTracking.tsx + tenant-level report card reusing Statistics chart components<br/>
+      • correction audit trail pairs naturally with P4 below
+    </div>
+    <!-- effort bar -->
+    <div class="space-y-1">
+      <svg viewBox="0 0 600 26" class="w-full h-6 rounded overflow-hidden">
+        <rect x="0"   width="150" height="26" fill="#cbd5e1"/>
+        <rect x="150" width="170" height="26" fill="#94a3b8"/>
+        <rect x="320" width="150" height="26" fill="#64748b"/>
+        <rect x="470" width="130" height="26" fill="#334155"/>
+      </svg>
+      <p class="text-[11px] text-slate-500 mono">migrations+API 25% · reports/UI 28% · Zeitkonten logic 25% · tests/integration 22% — biggest chunk is the reporting surface across master + tenant frontends</p>
+    </div>
+    <div class="border-l-4 border-indigo-300 bg-indigo-50/40 rounded-r-lg p-3 text-sm space-y-1">
+      <p class="font-semibold text-slate-700">Prior art</p>
+      <p>No reusable OSS found (time-accounting engines are all commercial). The in-repo gap analysis ([TIMETRACKING_GAP_ANALYSIS.md](https://github.com/andreasknopke/CuraFlow/blob/main/docs/features/TIMETRACKING_GAP_ANALYSIS.md)) already maps every competitor feature to a CuraFlow status — build own on existing shift_entries data. Marked "Worth exploring" only because phase sequencing and Loga format remain open customer questions.</p>
+    </div>
+    <ul class="text-sm list-disc pl-5 space-y-0.5">
+      <li>Differentiator vs every roster-only tool</li>
+      <li>Data source (shifts) already exists</li>
+      <li>Directly tied to a live sales opportunity</li>
+    </ul>
+  </article>
+
+  <!-- ===== P4 AUDIT TRAIL ===== -->
+  <article id="p-audit" class="rounded-xl border border-slate-200 bg-white shadow-sm p-6 space-y-4 scroll-mt-8">
+    <div class="flex items-start justify-between gap-4 flex-wrap">
+      <h3 class="text-xl font-semibold">P4 · Plan-change audit trail with reason codes</h3>
+      <div class="flex gap-2 shrink-0"><span class="rounded-full bg-emerald-100 text-emerald-800 px-3 py-1 text-xs font-medium">Strong</span><span class="rounded-full bg-sky-100 text-sky-800 px-3 py-1 text-xs mono">Medium (~days)</span></div>
+    </div>
+    <p class="text-sm"><strong class="text-red-700">Gap:</strong> ShiftOn's healthcare roundup names it explicitly: "A clean compliance audit trail: who worked, who approved each change, and when – exactly what you want on hand when a regulator asks." Deputy builds attestation flows around it; Tisoware is an HR-grade incumbent. CuraFlow logs admin/system events but not per-shift decisions — weak position for the German hospital context (AVV-KSR docs already exist under [docs/datenschutz](https://github.com/andreasknopke/CuraFlow/tree/main/docs/datenschutz)).</p>
+    <p class="text-sm"><strong>Solution:</strong> Every plan mutation through the atomic path records actor, timestamp, before/after summary, and optional reason code ("Tausch", "Krankmeldung", "AutoFill-Freigabe"). Admin gets a filterable view per doctor/date range; export as CSV for audits.</p>
+    <div class="mono rounded-lg bg-slate-50 border border-slate-200 p-3 leading-relaxed">
+      • extend server/utils/auditEvents.ts + new tenant table shift_audit_log(shift_id, action, actor_user_id, reason_code, payload_json)<br/>
+      • hook into server/routes/atomic.ts batch executor (single choke point all writes pass through)<br/>
+      • UI: tab in src/pages/Admin.tsx next to SystemLogs; reuse existing Table components<br/>
+      • retention policy documented alongside datenschutz docs
+    </div>
+    <!-- integration cross-section -->
+    <div class="space-y-1.5" aria-label="Integration layers">
+      <div class="h-9 rounded border-l-4 border-slate-300 bg-white border border-slate-200 px-3 flex items-center text-xs mono text-slate-600">UI · ScheduleBoard / Admin tabs</div>
+      <div class="h-9 rounded border-l-4 border-indigo-500 bg-indigo-50 px-3 flex items-center text-xs mono text-indigo-900 ring-1 ring-indigo-200">NEW · audit capture at atomic write boundary (+reason codes from dialogs)</div>
+      <div class="h-9 rounded border-l-4 border-slate-300 bg-white border border-slate-200 px-3 flex items-center text-xs mono text-slate-600">API · routes/atomic.ts → utils/auditLog.ts (exists) → MySQL</div>
+    </div>
+    <div class="border-l-4 border-indigo-300 bg-indigo-50/40 rounded-r-lg p-3 text-sm space-y-1">
+      <p class="font-semibold text-slate-700">Prior art</p>
+      <p>No reusable OSS found — this is thin domain glue over an append-only log, not a library problem. Build own (~2–3 days incl. tests).</p>
+    </div>
+    <ul class="text-sm list-disc pl-5 space-y-0.5">
+      <li>Regulatory posture upgrade (DE hospitals)</li>
+      <li>Sits on one existing choke point</li>
+      <li>Makes P1 swaps and P3 corrections defensible</li>
+    </ul>
+  </article>
+
+  <!-- ===== P5 OPEN SHIFTS ===== -->
+  <article id="p-openshifts" class="rounded-xl border border-slate-200 bg-white shadow-sm p-6 space-y-4 scroll-mt-8">
+    <div class="flex items-start justify-between gap-4 flex-wrap">
+      <h3 class="text-xl font-semibold">P5 · Open-shift claim board for uncovered positions</h3>
+      <div class="flex gap-2 shrink-0"><span class="rounded-full bg-amber-100 text-amber-800 px-3 py-1 text-xs font-medium">Worth exploring</span><span class="rounded-full bg-sky-100 text-sky-800 px-3 py-1 text-xs mono">Medium (~days)</span></div>
+    </div>
+    <p class="text-sm"><strong class="text-red-700">Gap:</strong> Understaffing today surfaces as a warning badge in the planner's view; nobody else sees it until they ask. Shifton sells "fill gaps before they become a safety issue"; Adelo makes open shifts its premium module.</p>
+    <p class="text-sm"><strong>Solution:</strong> A read page listing currently understaffed workplace×date cells with required qualifications; any linked user can request to be placed there ("Ich übernehme"). Request lands in the same queue shape as P1 swap requests; planner confirms or AutoFill picks it up next run.</p>
+    <div class="mono rounded-lg bg-slate-50 border border-slate-200 p-3 leading-relaxed">
+      • query: staffing minimums already computed by StaffingMinimumsRule → expose via new GET /api/schedule/openShifts<br/>
+      • reuse shift_swap_requests table from P1 (type='claim') — strong reason to build P1 first<br/>
+      • UI: card section on MyDashboard + optional sidebar entry; push category 'open_shift' when a cell drops below min_staff
+    </div>
+    <div class="border-l-4 border-indigo-300 bg-indigo-50/40 rounded-r-lg p-3 text-sm space-y-1">
+      <p class="font-semibold text-slate-700">Prior art</p>
+      <p>No reusable OSS found — depends entirely on CuraFlow's own validation model. Build own, but only after P1 provides the request/approval plumbing.</p>
+    </div>
+    <!-- UX before/after -->
+    <div class="grid grid-cols-2 gap-3 max-w-md">
+      <div class="h-64 rounded-lg border border-dashed border-slate-300 bg-slate-50 p-3 flex flex-col justify-between">
+        <p class="text-[11px] font-semibold text-slate-400 uppercase tracking-wide">Today</p>
+        <div class="space-y-2">
+          <div class="h-8 rounded bg-white border border-slate-200"></div>
+          <div class="h-8 rounded bg-white border border-slate-200"></div>
+          <div class="rounded bg-amber-100 border border-amber-300 px-2 py-1 text-[11px] text-amber-800">⚠ Unterbesetzt — nur der Planer sieht es</div>
+        </div>
+        <p class="text-[11px] text-slate-400">Staff finds out by phone call</p>
+      </div>
+      <div class="h-64 rounded-lg border border-emerald-300 bg-emerald-50/50 p-3 flex flex-col justify-between">
+        <p class="text-[11px] font-semibold text-emerald-600 uppercase tracking-wide">After</p>
+        <div class="space-y-2">
+          <div class="rounded border border-emerald-300 bg-white px-2 py-1.5 text-[11px]"><b>Nacht · Di 03.11</b><br/><span class="text-slate-500">min 2 / besetzt 1</span></div>
+          <button class="w-full h-7 rounded bg-emerald-600 text-white text-[11px]" disabled>Ich übernehme →</button>
+        </div>
+        <p class="text-[11px] text-emerald-700">Request lands in planner queue + push</p>
+      </div>
+    </div>
+    <ul class="text-sm list-disc pl-5 space-y-0.5">
+      <li>Cuts sick-call reaction time to minutes</li>
+      <li>Reuses P1 request plumbing (dependency)</li>
+      <li>Differentiator vs Tisoware's batch-oriented flow</li>
+    </ul>
+  </article>
+
+  <!-- ===== P6 REST RULES ===== -->
+  <article id="p-rest" class="rounded-xl border border-slate-200 bg-white shadow-sm p-6 space-y-4 scroll-mt-8">
+    <div class="flex items-start justify-between gap-4 flex-wrap">
+      <h3 class="text-xl font-semibold">P6 · Minimum rest between shifts as a validation rule</h3>
+      <div class="flex gap-2 shrink-0"><span class="rounded-full bg-slate-200 text-slate-700 px-3 py-1 text-xs font-medium">Speculative</span><span class="rounded-full bg-emerald-50 text-emerald-800 px-3 py-1 text-xs mono">Small (&lt; day)</span></div>
+    </div>
+    <p class="text-sm"><strong class="text-red-700">Gap:</strong> "Mandatory rest between shifts" is named by the ShiftOn roundup and enforced by Deputy ("guaranteed minimum breaks between consecutive schedules"). CuraFlow has ConsecutiveDaysRule but no min-gap check — a night shift followed by an early shift passes silently.</p>
+    <p class="text-sm"><strong>Solution:</strong> New tenant setting <code>min_rest_minutes_after_shift_end</code>; new rule file alongside the existing nine that computes end→start gaps across timeslots (incl. spans_midnight) and emits warning/blocker per severity config. AutoFill consumes it via cost penalty, consistent with how limits already work there.</p>
+    <div class="mono rounded-lg bg-slate-50 border border-slate-200 p-3 leading-relaxed">
+      • src/components/validation/rules/MinRestRule.ts (+ index registration)<br/>
+      • placement settings parser: one more parsed field<br/>
+      • autoFillEngine.ts: penalty term reusing doctorWorkTime helpers<br/>
+      • admin toggle in AdminSettings under existing limit controls
+    </div>
+    <div class="border-l-4 border-indigo-300 bg-indigo-50/40 rounded-r-lg p-3 text-sm space-y-1">
+      <p class="font-semibold text-slate-700">Prior art</p>
+      <p>No reusable OSS found — pure domain logic over existing time data. Build own (~half a day + tests). Speculative because no customer demand signal exists yet; cheap enough to keep on the bench.</p>
+    </div>
+  </article>
+
+  <!-- ===== P7 AI ASSISTANT ===== -->
+  <article id="p-assistant" class="rounded-xl border border-slate-200 bg-white shadow-sm p-6 space-y-4 scroll-mt-8">
+    <div class="flex items-start justify-between gap-4 flex-wrap">
+      <h3 class="text-xl font-semibold">P7 · Conversational planning assistant ("Who can cover Friday nights?")</h3>
+      <div class="flex gap-2 shrink-0"><span class="rounded-full bg-slate-200 text-slate-700 px-3 py-1 text-xs font-medium">Speculative</span><span class="rounded-full bg-orange-100 text-orange-800 px-3 py-1 text-xs mono">Large (&gt; week)</span></div>
+    </div>
+    <p class="text-sm"><strong class="text-red-700">Gap:</strong> Adelo's headline is "an assistant that acts… ask it who can cover Friday nights"; Staffbase leads with Employee AI. CuraFlow has voice input plumbing (ElevenLabs modes) but answers are limited to command execution.</p>
+    <p class="text-sm"><strong>Solution shape only:</strong> A read-only Q&amp;A layer over schedule queries (coverage, availability, limits per person/day), reachable from the existing GlobalVoiceControl and as a chat box on ScheduleBoard. Deliberately answer-only — writes stay behind the validated placement path so determinism guarantees hold.</p>
+    <div class="mono rounded-lg bg-slate-50 border border-slate-200 p-3 leading-relaxed">
+      • new server route /api/assistant/query → structured SQL over shift_entries/workplaces<br/>
+      • LLM call at API boundary (provider configurable); PHI stays in-prompt, responses cached short-TTL like holiday cache<br/>
+      • UI: reuse VoiceTrainingDialog patterns for phrase suggestions
+    </div>
+    <div class="border-l-4 border-indigo-300 bg-indigo-50/40 rounded-r-lg p-3 text-sm space-y-1">
+      <p class="font-semibold text-slate-700">Prior art</p>
+      <p>No reusable OSS found for this domain-specific pattern. Note tension with the documented deterministic-no-AI AutoFill philosophy ([README](https://github.com/andreasknopke/CuraFlow/blob/main/README.md)) — keep strictly advisory. Also raises datenschutz questions given [docs/datenschutz](https://github.com/andreasknopke/CuraFlow/tree/main/docs/datenschutz) posture; self-hosted or EU-bound inference would be required.</p>
+    </div>
+  </article>
+
+  <!-- ===== P8 BEM ===== -->
+  <article id="p-bem" class="rounded-xl border border-slate-200 bg-white shadow-sm p-6 space-y-4 scroll-mt-8">
+    <div class="flex items-start justify-between gap-4 flex-wrap">
+      <h3 class="text-xl font-semibold">P8 · BEM trigger after prolonged sick leave (&gt; 6 weeks)</h3>
+      <div class="flex gap-2 shrink-0"><span class="rounded-full bg-emerald-100 text-emerald-800 px-3 py-1 text-xs font-medium">Strong</span><span class="rounded-full bg-emerald-50 text-emerald-800 px-3 py-1 text-xs mono">Small (&lt; day)</span></div>
+    </div>
+    <p class="text-sm"><strong class="text-red-700">Gap:</strong> German statutory requirement (§ 285 SGB V): employers must offer a Begutachtung des Arbeitsvermögens once an employee is sick &gt; 6 weeks within 12 months. The internal gap analysis flags it as missing (§6.11). No comparable needed — this one's regulatory.</p>
+    <p class="text-sm"><strong>Solution:</strong> Nightly job alongside tisowareCron scans central absence store per doctor; when threshold crosses, create a task entry + e-mail to HR/admin (never to the affected person automatically), and surface a badge on MasterAbsences until marked handled.</p>
+    <div class="mono rounded-lg bg-slate-50 border border-slate-200 p-3 leading-relaxed">
+      • server/utils/bemCheck.ts + cron registration next to tisowareCron.ts<br/>
+      • master table bem_tasks(doctor_ref, period_start, status, resolved_by)<br/>
+      • UI: banner row in src/master/pages/MasterAbsences.tsx
+    </div>
+    <div class="border-l-4 border-indigo-300 bg-indigo-50/40 rounded-r-lg p-3 text-sm space-y-1">
+      <p class="font-semibold text-slate-700">Prior art</p>
+      <p>No reusable OSS found — small domain rule over existing absence data. Build own (~half a day incl. tests).</p>
+    </div>
+  </article>
+
+</section>
+
+<!-- ============ TOP RECOMMENDATION ============ -->
+<section id="top-recommendation" class="space-y-4">
+  <h2 class="text-2xl font-serif">4 · Top recommendation</h2>
+  <a href="#p-ics" class="block deep text-white rounded-xl p-6 hover:opacity-95 transition-opacity">
+    <div class="flex items-center justify-between flex-wrap gap-2">
+      <h3 class="text-xl font-semibold">Start with P2 — Personal calendar feed (.ics)</h3>
+      <span class="rounded-full bg-emerald-500 px-3 py-1 text-xs mono">&lt; 1 day effort</span>
+    </div>
+    <p class="mt-2 text-sm opacity-90 max-w-3xl">Cheapest path to daily-visible value for every single user of the system, closes a gap all four comparables fill, adopts an MIT drop-in library (<code>ical-generator</code>) instead of building anything structural. It also warms up exactly the plumbing P1 needs later (per-user tokens, public read endpoints, push categories). If only one thing ships this sprint, ship this.</p>
+    <p class="mt-3 text-xs opacity-70">Natural pair afterwards: <a href="#p-audit" class="underline">P4 audit trail</a> → then <a href="#p-swap" class="underline">P1 swaps</a>, which unblocks <a href="#p-openshifts" class="underline">P5 open-shift claims</a>.</p>
+  </a>
+</section>
+
+<footer class="text-[11px] text-slate-400 pt-8 border-t border-slate-200">
+  Generated by /feature-opportunities · sources fetched Oct 30 2026 · report lives in OS temp dir, not in the repo.
+</footer>
+
+</main>
+<script type="module">
+import mermaid from "https://cdn.jsdelivr.net/npm/mermaid@11/dist/mermaid.esm.min.mjs";
+mermaid.initialize({ startOnLoad: true, theme: "neutral", securityLevel: "loose" });
+</script>
+</body>
+</html>

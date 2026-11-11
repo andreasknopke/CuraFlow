@@ -7,7 +7,7 @@
  */
 import crypto from 'crypto';
 import type { Pool } from 'mysql2/promise';
-import { sendEmail, getEmailProviderInfo } from './email.js';
+import { sendEmail, getEmailProviderInfo, escapeEmailHtml } from './email.js';
 
 const CODE_LENGTH = 6;
 const CODE_TTL_MINUTES = 10;
@@ -73,7 +73,7 @@ export async function issueEmailLoginCode({
       'Falls Sie sich nicht angemeldet haben, ignorieren Sie diese E-Mail.',
     ].join('\n'),
     html: `
-      <p>Hallo ${displayName},</p>
+      <p>Hallo ${escapeEmailHtml(displayName)},</p>
       <p>Ihr CuraFlow-Anmeldecode lautet:</p>
       <p style="font-size:28px;font-weight:700;letter-spacing:4px;">${code}</p>
       <p>Der Code ist ${CODE_TTL_MINUTES} Minuten gueltig und kann nur einmal verwendet werden.</p>

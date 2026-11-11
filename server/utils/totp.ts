@@ -95,6 +95,43 @@ export function totp(secretBase32: string, nowMs: number = Date.now(), digits = 
 }
 
 /**
+ * Match a TOTP code and return the accepted time-step, or `null` when no step
+ * in the window matches. Uses a constant-time comparison to avoid timing side
+ * channels.
+ *
+ * `afterStep` implements single use: pass the step accepted for this account
+ * last time and a replayed code (which matches an older step) is rejected.
+ */
+export function matchTotpStep(
+  secretBase32: string,
+  token: string,
+  nowMs: number = Date.now(),
+  windowSteps = TOTP_WINDOW_STEPS,
+  afterStep?: number | null,
+): number | null {
+  if (!secretBase32 || !token) return null;
+  const normalized = token.replace(/\s/g, '');
+  if (!/^\d{6}$/.test(normalized)) return null;
+
+  const counter = Math.floor(nowMs / 1000 / TOTP_PERIOD_SECONDS);
+  const tokenBuffer = Buffer.from(normalized);
+
+  for (let step = -windowSteps; step <= windowSteps; step += 1) {
+    const candidateStep = counter + step;
+    if (typeof afterStep === 'number' && candidateStep <= afterStep) continue;
+    const candidate = hotp(secretBase32, candidateStep);
+    const candidateBuffer = Buffer.from(candidate);
+    if (
+      candidateBuffer.length === tokenBuffer.length &&
+      crypto.timingSafeEqual(candidateBuffer, tokenBuffer)
+    ) {
+      return candidateStep;
+    }
+  }
+  return null;
+}
+
+/**
  * Verify a TOTP code, accepting codes within +/- TOTP_WINDOW_STEPS steps.
  * Uses a constant-time comparison to avoid timing side channels.
  */
@@ -104,24 +141,7 @@ export function verifyTotp(
   nowMs: number = Date.now(),
   windowSteps = TOTP_WINDOW_STEPS,
 ): boolean {
-  if (!secretBase32 || !token) return false;
-  const normalized = token.replace(/\s/g, '');
-  if (!/^\d{6}$/.test(normalized)) return false;
-
-  const counter = Math.floor(nowMs / 1000 / TOTP_PERIOD_SECONDS);
-  const tokenBuffer = Buffer.from(normalized);
-
-  for (let step = -windowSteps; step <= windowSteps; step += 1) {
-    const candidate = hotp(secretBase32, counter + step);
-    const candidateBuffer = Buffer.from(candidate);
-    if (
-      candidateBuffer.length === tokenBuffer.length &&
-      crypto.timingSafeEqual(candidateBuffer, tokenBuffer)
-    ) {
-      return true;
-    }
-  }
-  return false;
+  return matchTotpStep(secretBase32, token, nowMs, windowSteps) !== null;
 }
 
 /**

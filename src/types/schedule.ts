@@ -42,17 +42,22 @@ export const isScheduleNameMode = (value: unknown): value is ScheduleNameMode =>
  * - `fullName` — alphabetically by the stored `name` string.
  * - `lastName` — alphabetically by the last name derived from the stored
  *                `name` string (see `splitDoctorName`).
+ * - `custom`   — the planner's own order, dragged together per user; it never
+ *                touches `Doctor.order`, so it applies only to that planner
+ *                and can differ from the shared team order.
  */
 export type DoctorSortMode =
   | 'order'
   | 'fullName'
-  | 'lastName';
+  | 'lastName'
+  | 'custom';
 
 /** All valid values — used for validation on the server and in tests. */
 export const DOCTOR_SORT_MODES: readonly DoctorSortMode[] = [
   'order',
   'fullName',
   'lastName',
+  'custom',
 ];
 
 export const isDoctorSortMode = (value: unknown): value is DoctorSortMode =>
@@ -81,6 +86,36 @@ export const STAFF_PLAN_EXPORT_LABEL_MODES: readonly StaffPlanExportLabelMode[] 
 
 export const isStaffPlanExportLabelMode = (value: unknown): value is StaffPlanExportLabelMode =>
   typeof value === 'string' && (STAFF_PLAN_EXPORT_LABEL_MODES as readonly string[]).includes(value);
+
+// ---------------------------------------------------------------------------
+// Mitarbeiterplan chip labels.
+// ---------------------------------------------------------------------------
+
+/**
+ * What an entry chip in the Mitarbeiterplan matrix shows.
+ *
+ * Unlike `ScheduleTimeDisplayMode` (which adds a detail *next to* a name), this
+ * replaces the label itself: the matrix has one narrow column per day, so the
+ * chip carries exactly one piece of information.
+ *
+ * - `abbreviation` — the service short label ("RFr"), the absence code ("U").
+ * - `timeslot`     — the name of the chosen Zeitfenster ("Früh").
+ * - `time`         — the concrete window ("07:00-14:00").
+ */
+export type StaffPlanChipLabelMode =
+  | 'abbreviation'
+  | 'timeslot'
+  | 'time';
+
+/** All valid values — used for validation in tests and the view menu. */
+export const STAFF_PLAN_CHIP_LABEL_MODES: readonly StaffPlanChipLabelMode[] = [
+  'abbreviation',
+  'timeslot',
+  'time',
+];
+
+export const isStaffPlanChipLabelMode = (value: unknown): value is StaffPlanChipLabelMode =>
+  typeof value === 'string' && (STAFF_PLAN_CHIP_LABEL_MODES as readonly string[]).includes(value);
 
 // ---------------------------------------------------------------------------
 // Time display in schedule cells.

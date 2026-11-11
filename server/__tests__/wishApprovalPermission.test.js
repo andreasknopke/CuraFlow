@@ -56,6 +56,15 @@ vi.mock('../utils/schema.js', () => ({
 
 vi.mock('./auth.js', () => ({
   authMiddleware: vi.fn((req, res, next) => next()),
+  // dbProxy uses the shared session check instead of a bare JWT verify.
+  authenticateSession: vi.fn(async () => ({ ok: true, payload: { sub: 'test-user', role: 'user' } })),
+}));
+
+// `dbProxy.ts` imports `./auth.js` relative to `server/routes/`, so the mock
+// above (relative to this test file) does not cover it.
+vi.mock('../routes/auth.js', () => ({
+  authMiddleware: vi.fn((req, res, next) => next()),
+  authenticateSession: vi.fn(async () => ({ ok: true, payload: { sub: 'test-user', role: 'user' } })),
 }));
 
 const { approvalWriteRequiresPermission } = await import('../routes/dbProxy.js');

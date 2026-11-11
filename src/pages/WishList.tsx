@@ -4,9 +4,10 @@ import { useQuery, useMutation, useQueryClient, useQueries } from '@tanstack/rea
 import { api, db } from "@/api/client";
 import { useAuth } from '@/components/AuthProvider';
 import { addDays, format, parseISO } from 'date-fns';
-import { ChevronLeft, ChevronRight } from 'lucide-react';
+import { ChevronDown, ChevronLeft, ChevronRight } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Checkbox } from '@/components/ui/checkbox';
+import { DropdownMenu, DropdownMenuCheckboxItem, DropdownMenuContent, DropdownMenuSeparator, DropdownMenuTrigger } from '@/components/ui/dropdown-menu';
 import EmployeeSelect from '@/components/staff/EmployeeSelect';
 import WishYearView from '@/components/wishlist/WishYearView';
 import WishRequestDialog from '@/components/wishlist/WishRequestDialog';
@@ -20,11 +21,16 @@ import { readDoctorSortMode, sortDoctorsForDisplay } from '@/utils/doctorSorting
 import { isWishOnDate } from '@/utils/wishRange';
 import { clampRangeToContract, getTrainingContractInfo, isDateWithinContract } from '@/components/training/trainingContractUtils';
 import { resolveWishDefaultPosition } from '@/components/wishlist/wishPreferences';
+import { filterWishesByService } from '@/components/wishlist/wishCellResolution';
 import { useAllDoctorQualifications, useAllWorkplaceQualifications } from '@/hooks/useQualifications';
+import { useIsMobile } from '@/hooks/use-mobile';
+import { useViewStateBridge } from '@/hooks/useViewState';
 import { filterQualifiedWishServiceTypes } from '@/components/wishlist/wishQualificationFilter';
 import { buildSubmissionDiff, describeServiceWindows, formatServiceWindows, getNoServiceWishStatus, getServiceWishStatus, parseApprovalRules, resolveDefaultTimeWindow, resolveRequestedTimeWindow } from '@/components/wishlist/wishSubmission';
 import type { WorkplaceTimeslot } from '@/types';
+import type { WishListViewState } from '@/types/viewPreferences';
 import { selectTimeslotsForDate } from '@/utils/timeslotDays';
+import { resolveWishServiceColor } from '@/utils/scheduleColors';
 
 const getDateRangeDays = (startDate, endDate) => {
     if (!startDate || !endDate) return [];
@@ -82,9 +88,46 @@ export default function WishListPage() {
   const { isSchoolHoliday, isPublicHoliday } = useHolidays(selectedYear);
   const [selectedDoctorId, setSelectedDoctorId] = useState(null);
   const [dialogDoctorId, setDialogDoctorId] = useState(null);
-  // Mehrfachauswahl der Dienste (Checkboxen über dem Kalender). Es bleibt
-  // immer mindestens ein Dienst aktiv.
+  // Ansichtsfilter über dem Kalender. Leer = „Alle anzeigen"; sonst werden
+  // nur die Dienstwünsche der gewählten Dienste (samt „Dienst vermeiden")
+  // angezeigt.
   const [activeTabs, setActiveTabs] = useState([]);
+  const isMobile = useIsMobile();
+
+  // Remember how the user left the Wunschkiste: year/month view, visible
+  // period, selected person and the Ansichtsfilter.
+  const seedWishlistView = React.useCallback((stored: WishListViewState) => {
+      const now = new Date();
+      const year = Number.isInteger(stored.year) ? stored.year : now.getFullYear();
+      const month = Number.isInteger(stored.month) && stored.month >= 0 && stored.month <= 11
+          ? stored.month
+          : now.getMonth();
+      setViewDate(new Date(year, month, 1));
+      if (stored.viewMode === 'year' || stored.viewMode === 'month') {
+          setViewMode(stored.viewMode);
+      }
+      // The month overview is designed as an "all people" grid.
+      setSelectedDoctorId(stored.viewMode === 'month' ? '' : (stored.doctorId || null));
+      setActiveTabs(Array.isArray(stored.serviceFilters) ? stored.serviceFilters : []);
+  }, []);
+  const { restored: viewRestored } = useViewStateBridge<WishListViewState>(
+      'wishList',
+      {
+          viewMode: 'year',
+          year: new Date().getFullYear(),
+          month: new Date().getMonth(),
+          doctorId: '',
+          serviceFilters: [],
+      },
+      {
+          viewMode,
+          year: viewDate.getFullYear(),
+          month: viewDate.getMonth(),
+          doctorId: selectedDoctorId ?? '',
+          serviceFilters: activeTabs,
+      },
+      seedWishlistView,
+  );
   
   const [dialogState, setDialogState] = useState({
     isOpen: false,
@@ -211,6 +254,32 @@ export default function WishListPage() {
       return [...local, ...crossTenantServiceTypes];
   }, [workplaces, crossTenantServiceTypes]);
 
+  // Farbe je Dienst: die unter „Farben anpassen" gesetzte Arbeitsplatzfarbe,
+  // sonst die Palette nach Position. Rot bleibt dem „Kein Dienst"-Wunsch
+  // vorbehalten. Dieselben Einträge gelten in allen Planansichten.
+  const { data: colorSettings = [] } = useQuery({
+      queryKey: ['colorSettings'],
+      queryFn: () => db.ColorSetting.list(),
+  });
+
+  const serviceColors = React.useMemo(() => {
+      const map: Record<string, { bg: string; text: string }> = {};
+      workplaces
+          .filter((workplace) => workplace.category === 'Dienste')
+          .sort((a, b) => (a.order || 0) - (b.order || 0))
+          .forEach((workplace, index) => {
+              map[workplace.name] = resolveWishServiceColor(workplace.name, colorSettings, index);
+          });
+      crossTenantServiceWorkplaces.forEach((workplace, index) => {
+          map[`ct:${workplace.id}`] = resolveWishServiceColor(
+              workplace.name,
+              colorSettings,
+              workplaces.filter((item) => item.category === 'Dienste').length + index,
+          );
+      });
+      return map;
+  }, [workplaces, crossTenantServiceWorkplaces, colorSettings]);
+
   // NOTE: serviceTypes (qualification-filtered) is computed further down,
   // after selectedDoctorCentralEmployeeId is known, because cross-tenant
   // workplaces are also filtered by shared_workplace_qualification rules.
@@ -250,21 +319,9 @@ export default function WishListPage() {
   };
 
   const handleToggleActiveTab = (position) => {
-      const isActive = activeTabs.includes(position);
-      let next;
-      if (isActive) {
-          next = activeTabs.filter(p => p !== position);
-          // Mindestens ein Dienst bleibt aktiv: bei Abwahl des letzten wird
-          // der bevorzugte Dienst (Default) wiederhergestellt.
-          if (next.length === 0) {
-              const types = viewMode === 'month' ? allServiceTypes : serviceTypes;
-              const fallback = resolveWishDefaultPosition(types, user?.wish_default_position);
-              if (!fallback) return;
-              next = [fallback];
-          }
-      } else {
-          next = [...activeTabs, position];
-      }
+      const next = activeTabs.includes(position)
+          ? activeTabs.filter(p => p !== position)
+          : [...activeTabs, position];
 
       setActiveTabs(next);
       // Beim einzelnen aktiven Dienst als neuen Default merken.
@@ -329,8 +386,11 @@ export default function WishListPage() {
         refetchOnWindowFocus: false,
     });
 
-  // Select first doctor by default or user's assigned doctor
+  // Select first doctor by default or user's assigned doctor. Waits for the
+  // stored view state, otherwise this effect would overwrite the remembered
+  // person with the default on every visit.
   React.useEffect(() => {
+    if (!viewRestored) return;
     if (doctorsForSelection.length > 0 && selectedDoctorId === null) {
         if (user && user.role !== 'admin') {
             // Non-admins can ONLY see their assigned doctor
@@ -350,7 +410,15 @@ export default function WishListPage() {
             setSelectedDoctorId(doctorsForSelection[0].id);
         }
     }
-  }, [doctorsForSelection, selectedDoctorId, user]);
+  }, [doctorsForSelection, selectedDoctorId, user, viewRestored]);
+
+  // A remembered person may have left the team — fall back to the auto-select.
+  React.useEffect(() => {
+      if (!selectedDoctorId || selectedDoctorId === '' || doctorsForSelection.length === 0) return;
+      if (!doctorsForSelection.some((doctor) => doctor.id === selectedDoctorId)) {
+          setSelectedDoctorId(null);
+      }
+  }, [doctorsForSelection, selectedDoctorId]);
 
   const selectedDoctor = doctors.find(d => d.id === selectedDoctorId);
   // Doctor the currently open dialog operates on. In the month overview the
@@ -487,33 +555,30 @@ export default function WishListPage() {
       crossTenantEligibility,
   ]);
 
-  // Auto-select / keep in sync active service tabs. Moved below serviceTypes
-  // to avoid a temporal-dead-zone reference in its dependency array.
+  // Ungültig gewordene Filterwerte (z.B. nach Arztwechsel/Qualifikation)
+  // entfernen. Die Vorauswahl bleibt leer, damit „Alle anzeigen" der
+  // Standard ist.
   React.useEffect(() => {
       const types = viewMode === 'month' ? allServiceTypes : serviceTypes;
-
-      if (types.length === 0) {
-          if (activeTabs.length > 0) {
-              setActiveTabs([]);
-          }
-          return;
-      }
-
       const validTabs = activeTabs.filter(t => types.includes(t));
-      if (validTabs.length === activeTabs.length && activeTabs.length > 0) {
-          return;
-      }
-
-      // Nicht mehr verfügbare Dienste (z.B. nach Arztwechsel/Qualifikation)
-      // entfernen; sonst bevorzugten Dienst als Startauswahl setzen.
-      if (validTabs.length > 0) {
+      if (validTabs.length !== activeTabs.length) {
           setActiveTabs(validTabs);
-          return;
       }
+  }, [allServiceTypes, serviceTypes, activeTabs, viewMode]);
 
-      const preferredPosition = resolveWishDefaultPosition(types, user?.wish_default_position);
-      setActiveTabs(preferredPosition ? [preferredPosition] : [types[0]]);
-  }, [allServiceTypes, serviceTypes, activeTabs, viewMode, user?.wish_default_position]);
+  // Dienst-Kontext für Wunschdialog und Verbund-Routing. Beim Filter
+  // „Alle anzeigen" ist kein Dienst aktiv; dann gilt wie bisher der
+  // bevorzugte Dienst des Users.
+  const filterTypes = isAdmin && viewMode === 'month' ? allServiceTypes : serviceTypes;
+  const defaultWishPosition = resolveWishDefaultPosition(filterTypes, user?.wish_default_position);
+  const dialogDefaultPosition = activeTabs[0] || defaultWishPosition;
+  const scopedTabs = activeTabs.length > 0
+      ? activeTabs
+      : (dialogDefaultPosition ? [dialogDefaultPosition] : []);
+
+  const serviceTypeLabel = (type) => (isCrossTenantTab(type)
+      ? crossTenantTabLabel(type)
+      : String(type).replace(/^Dienst /, ''));
 
   const mappedDoctorCentralWishes = React.useMemo(() => {
       if (!selectedDoctorCentralEmployeeId) return [];
@@ -668,30 +733,24 @@ export default function WishListPage() {
       };
   }, [allWishes, isAdmin, queryClient, user?.doctor_id]);
 
-  const filteredDoctorWishes = React.useMemo(() => {
-      if (activeTabs.length === 0) return [];
-      return mergedDoctorWishes.filter(w => {
-          if (w.type === 'no_service') {
-              // Lokale no_service-Wünsche immer zeigen; zentrale nur, wenn sie
-              // zu einem aktiven Verbunddienst (ct:) gehören.
-              if (w._isCentral) {
-                  return activeTabs.some(tab => {
-                      if (!isCrossTenantTab(tab)) return false;
-                      const wpId = tab.slice(3);
-                      return !w.shared_workplace_id || w.shared_workplace_id === wpId;
-                  });
-              }
-              return true;
-          }
-          return activeTabs.includes(w.position); // Match any selected position
-      });
-  }, [mergedDoctorWishes, activeTabs]);
+  const filteredDoctorWishes = React.useMemo(
+      () => filterWishesByService(mergedDoctorWishes, activeTabs),
+      [mergedDoctorWishes, activeTabs],
+  );
 
-  // Identify days where ANY doctor has a 'service' wish (for any selected tab)
+  // Monatsübersicht: derselbe Ansichtsfilter wie in der Jahresansicht.
+  const monthWishes = React.useMemo(
+      () => filterWishesByService(
+          selectedDoctorId ? mergedDoctorWishes : mergedAllWishes,
+          activeTabs,
+      ),
+      [selectedDoctorId, mergedDoctorWishes, mergedAllWishes, activeTabs],
+  );
+
+  // Identify days where ANY doctor has a 'service' wish
   const occupiedWishDates = new Set(
       allWishes
-        .filter(w => w.type === 'service')
-        .filter(w => activeTabs.includes(w.position))
+        .filter(w => w.type === 'service' || w.type === 'avoid_service')
         .map(w => w.date)
   );
 
@@ -792,7 +851,7 @@ export default function WishListPage() {
         const relevantDoctorWishes = (viewMode === 'month' ? mergedAllWishes : mergedDoctorWishes)
             .filter(w => w.doctor_id === targetDoctorId);
         const hasExistingWish = relevantDoctorWishes.some(w => isWishOnDate(w, dateStr));
-        if (activeTabs.length === 0 && !hasExistingWish) {
+        if (filterTypes.length === 0 && !hasExistingWish) {
             alert('Für diese Person sind keine qualifizierten Dienste hinterlegt. Es können keine Wünsche eingetragen werden.');
             return;
         }
@@ -821,13 +880,13 @@ export default function WishListPage() {
         const targetDateKeys = dragDateKeys && dragDateKeys.length > 1 ? dragDateKeys : [dateStr];
         const dateWishes = relevantDoctorWishes.filter(w => targetDateKeys.some(key => isWishOnDate(w, key)));
 
-        // Vorbefüllung der Dienst-Auswahl: alle aktiven Dienste + bestehende
-        // service-Wünsche (nur beim Einzeltag; bei Drag-Range wäre die Auswahl
-        // mehrdeutig).
-        const precheckedPositions = new Set(activeTabs);
+        // Vorbefüllung der Dienst-Auswahl: die gefilterten Dienste (bzw. der
+        // bevorzugte Dienst bei „Alle anzeigen") + bestehende service-Wünsche
+        // (nur beim Einzeltag; bei Drag-Range wäre die Auswahl mehrdeutig).
+        const precheckedPositions = new Set(scopedTabs);
         if (targetDateKeys.length === 1) {
             for (const w of dateWishes) {
-                if (w.type === 'service' && w.position) {
+                if (['service', 'avoid_service'].includes(w.type) && w.position) {
                     precheckedPositions.add(w.position);
                 }
             }
@@ -877,7 +936,7 @@ export default function WishListPage() {
   // Gespeichert im Master-DB über /api/groups/central-wishes. Kein lokaler
   // Shift wird automatisch erzeugt — Verbund-Dienste werden über den Pool
   // verwaltet.
-  const saveCentralServiceWishes = async (dates, positions, formData) => {
+    const saveCentralServiceWishes = async (dates, positions, formData, wishType = 'service') => {
       const employeeId = dialogDoctor?.central_employee_id;
       if (!employeeId) {
           alert('Dieser Arzt ist noch keiner zentralen Mitarbeiterkennung zugeordnet. Bitte wende dich an die Verwaltung.');
@@ -903,7 +962,7 @@ export default function WishListPage() {
                   employee_id: employeeId,
                   shared_workplace_id: sharedWorkplaceId,
                   position: posKey,
-                  type: 'service',
+                  type: wishType,
                   priority: formData.priority || 'medium',
                   reason: formData.reason || '',
                   status: formData.status || 'pending',
@@ -919,7 +978,7 @@ export default function WishListPage() {
       // Nicht mehr gewünschte zentrale service-Wünsche der Tage entfernen
       // (Satz-Ersetzung pro Tag über alle gewählten Positionen).
       for (const w of allCentralWishes) {
-          if (String(w.employee_id) !== String(employeeId) || w.type !== 'service' || !dates.includes(w.date)) continue;
+          if (String(w.employee_id) !== String(employeeId) || !['service', 'avoid_service'].includes(w.type) || !dates.includes(w.date)) continue;
           const key = `${w.date}|ct:${w.shared_workplace_id}`;
           if (!wantedKeys.has(key)) {
               await api.deleteGroupCentralWish(w.centralId || w.id);
@@ -945,7 +1004,7 @@ export default function WishListPage() {
           const payload = {
               employee_id: employeeId,
               shared_workplace_id: null,
-              position: activeTabs.find(isCrossTenantTab) || null, // ct:key — wie bisher
+              position: scopedTabs.find(isCrossTenantTab) || null, // ct:key — wie bisher
               type: 'no_service',
               priority: formData.priority || 'medium',
               reason: formData.reason || '',
@@ -960,7 +1019,7 @@ export default function WishListPage() {
 
       // Bestehende zentrale service-Wünsche der Tage entfernen (Satz-Ersetzung).
       for (const w of allCentralWishes) {
-          if (String(w.employee_id) !== String(employeeId) || w.type !== 'service' || !dates.includes(w.date)) continue;
+          if (String(w.employee_id) !== String(employeeId) || !['service', 'avoid_service'].includes(w.type) || !dates.includes(w.date)) continue;
           await api.deleteGroupCentralWish(w.centralId || w.id);
       }
   };
@@ -1003,9 +1062,9 @@ export default function WishListPage() {
 
       if (dataToSave.type === 'no_service') {
           // "Kein Dienst" ist global pro Tag. Nur wenn ausschließlich
-          // Verbunddienste aktiv sind, wird der Wunsch zentral gespeichert;
-          // sonst lokal.
-          const allActiveCrossTenant = activeTabs.length > 0 && activeTabs.every(isCrossTenantTab);
+          // Verbunddienste im Dienst-Kontext liegen, wird der Wunsch zentral
+          // gespeichert; sonst lokal.
+          const allActiveCrossTenant = scopedTabs.length > 0 && scopedTabs.every(isCrossTenantTab);
           if (allActiveCrossTenant) {
               await saveCentralNoServiceWishes(dates, dataToSave);
           } else {
@@ -1013,7 +1072,7 @@ export default function WishListPage() {
               await applyLocalDiff(buildLocalDiff(dates, targets), dataToSave);
           }
       } else {
-          // Dienstwunsch: pro gewählter Position — lokal oder Verbund (ct:).
+          // Dienstbezogener Wunsch: pro gewählter Position — lokal oder Verbund (ct:).
           const localPositions = positions.filter(p => !isCrossTenantTab(p));
           const centralPositions = positions.filter(p => isCrossTenantTab(p));
 
@@ -1021,14 +1080,14 @@ export default function WishListPage() {
               const targets = [];
               for (const date of dates) {
                   for (const position of localPositions) {
-                      targets.push({ date, position, type: 'service' });
+                      targets.push({ date, position, type: dataToSave.type });
                   }
               }
               await applyLocalDiff(buildLocalDiff(dates, targets), dataToSave);
           }
 
           if (centralPositions.length > 0) {
-              await saveCentralServiceWishes(dates, centralPositions, dataToSave);
+              await saveCentralServiceWishes(dates, centralPositions, dataToSave, dataToSave.type);
           }
       }
 
@@ -1070,7 +1129,7 @@ export default function WishListPage() {
               doctor_id: dialogDoctorId,
               date: t.date,
               type: t.type,
-              position: t.type === 'service' ? t.position : null,
+              position: t.type === 'service' || t.type === 'avoid_service' ? t.position : null,
               status,
               priority: dataToSave.priority || 'medium',
               reason: dataToSave.reason || '',
@@ -1098,7 +1157,7 @@ export default function WishListPage() {
               doctor_id: dialogDoctorId,
               date: u.date,
               type: u.type,
-              position: u.type === 'service' ? u.position : null,
+              position: u.type === 'service' || u.type === 'avoid_service' ? u.position : null,
               status: nextStatus,
               priority: dataToSave.priority || 'medium',
               reason: dataToSave.reason || '',
@@ -1144,6 +1203,20 @@ export default function WishListPage() {
       queryClient.invalidateQueries({ queryKey: ['shifts'] });
       queryClient.invalidateQueries({ queryKey: ['pool', 'central-wishes'] });
   };
+
+  // Ab vier Diensten (oder auf dem Handy) wird der Filter zum Dropdown, weil
+  // die Chips sonst zu viel Platz über dem Kalender belegen.
+  const filterInDropdown = isMobile || filterTypes.length > 3;
+  const filterSummaryLabel = activeTabs.length === 0
+      ? 'Alle anzeigen'
+      : activeTabs.length === 1
+          ? serviceTypeLabel(activeTabs[0])
+          : `${activeTabs.length} Dienste`;
+  const filterChipClass = (isActive) => `flex items-center gap-2 rounded-md border px-2.5 py-1.5 cursor-pointer select-none text-sm whitespace-nowrap transition-colors ${
+      isActive
+          ? 'border-indigo-300 bg-indigo-50 text-indigo-700'
+          : 'border-slate-200 bg-white text-slate-600 hover:bg-slate-50'
+  }`;
 
   return (
     <div className="container mx-auto max-w-7xl" data-testid="wishlist-page">
@@ -1191,7 +1264,7 @@ export default function WishListPage() {
           <span className="font-medium text-slate-700 mr-2">Legende:</span>
           <div className="flex items-center gap-2">
               <div className="w-3 h-3 bg-green-100 border border-green-500 rounded shrink-0"></div>
-              <span>Dienstwunsch</span>
+              <span>Dienstwunsch (Farbe = Dienst)</span>
           </div>
           <div className="flex items-center gap-2">
               <div className="w-3 h-3 bg-red-100 border border-red-500 rounded shrink-0"></div>
@@ -1219,41 +1292,103 @@ export default function WishListPage() {
           </div>
       </div>
 
-      {/* Service-Auswahl (Mehrfachauswahl über Checkboxen) */}
-      <div className="mb-6 overflow-x-auto pb-2">
-          <div className="flex flex-wrap gap-2">
-              {(isAdmin && viewMode === 'month' ? allServiceTypes : serviceTypes).map(type => {
-                  const isActive = activeTabs.includes(type);
-                  const windows = serviceWindowsByName.get(type);
-                  const windowLabel = formatServiceWindows(windows);
-                  return (
-                      <label
-                          key={type}
-                          data-testid={`wishlist-service-chip-${type.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '')}`}
-                          title={describeServiceWindows(windows) || undefined}
-                          className={`flex items-center gap-2 rounded-md border px-2.5 py-1.5 cursor-pointer select-none text-sm whitespace-nowrap transition-colors ${
-                              isActive
-                                  ? 'border-indigo-300 bg-indigo-50 text-indigo-700'
-                                  : 'border-slate-200 bg-white text-slate-600 hover:bg-slate-50'
-                          }`}
+      {/* Ansichtsfilter. Standard ist „Alle anzeigen": jeder Wunsch ist
+          sichtbar und trägt die Farbe seines Dienstes. Ein ausgewählter Dienst
+          blendet die übrigen Dienstwünsche aus — der zugehörige
+          „Dienst vermeiden"-Wunsch bleibt sichtbar. */}
+      <div className="mb-6 flex flex-wrap items-center gap-2" data-testid="wishlist-service-filter">
+          <span className="mr-1 text-sm font-medium text-slate-700">Ansichtsfilter:</span>
+
+          {filterInDropdown ? (
+              <DropdownMenu>
+                  <DropdownMenuTrigger asChild>
+                      <Button
+                          variant="outline"
+                          size="sm"
+                          className="h-8 gap-2"
+                          data-testid="wishlist-service-filter-trigger"
                       >
-                          <Checkbox
-                              checked={isActive}
-                              onCheckedChange={() => handleToggleActiveTab(type)}
-                              className="h-4 w-4"
-                          />
-                          {isCrossTenantTab(type)
-                              ? crossTenantTabLabel(type)
-                              : type.replace('Dienst ', '')}
-                          {windowLabel && (
-                              <span className={`text-[11px] font-normal ${isActive ? 'text-indigo-400' : 'text-slate-400'}`}>
-                                  {windowLabel}
-                              </span>
-                          )}
-                      </label>
-                  );
-              })}
-          </div>
+                          {filterSummaryLabel}
+                          <ChevronDown className="w-4 h-4 opacity-60" />
+                      </Button>
+                  </DropdownMenuTrigger>
+                  <DropdownMenuContent align="start" className="w-60">
+                      <DropdownMenuCheckboxItem
+                          checked={activeTabs.length === 0}
+                          onCheckedChange={() => setActiveTabs([])}
+                      >
+                          Alle anzeigen
+                      </DropdownMenuCheckboxItem>
+                      <DropdownMenuSeparator />
+                      {filterTypes.map((type) => {
+                          const serviceColor = serviceColors[type];
+                          return (
+                              <DropdownMenuCheckboxItem
+                                  key={type}
+                                  checked={activeTabs.includes(type)}
+                                  onCheckedChange={() => handleToggleActiveTab(type)}
+                              >
+                                  <span className="flex items-center gap-2">
+                                      {serviceColor && (
+                                          <span
+                                              className="h-2.5 w-2.5 shrink-0 rounded-sm"
+                                              style={{ backgroundColor: serviceColor.bg }}
+                                              aria-hidden="true"
+                                          />
+                                      )}
+                                      {serviceTypeLabel(type)}
+                                  </span>
+                              </DropdownMenuCheckboxItem>
+                          );
+                      })}
+                  </DropdownMenuContent>
+              </DropdownMenu>
+          ) : (
+              <>
+                  <label className={filterChipClass(activeTabs.length === 0)}>
+                      <Checkbox
+                          checked={activeTabs.length === 0}
+                          onCheckedChange={() => setActiveTabs([])}
+                          className="h-4 w-4"
+                      />
+                      Alle anzeigen
+                  </label>
+                  {filterTypes.map((type) => {
+                      const isActive = activeTabs.includes(type);
+                      const windows = serviceWindowsByName.get(type);
+                      const windowLabel = formatServiceWindows(windows);
+                      const serviceColor = serviceColors[type];
+                      return (
+                          <label
+                              key={type}
+                              data-testid={`wishlist-service-chip-${type.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '')}`}
+                              title={describeServiceWindows(windows) || undefined}
+                              className={filterChipClass(isActive)}
+                          >
+                              <Checkbox
+                                  checked={isActive}
+                                  onCheckedChange={() => handleToggleActiveTab(type)}
+                                  className="h-4 w-4"
+                              />
+                              {serviceColor && (
+                                  <span
+                                      className="h-2.5 w-2.5 shrink-0 rounded-sm"
+                                      style={{ backgroundColor: serviceColor.bg }}
+                                      aria-hidden="true"
+                                      data-testid={`wishlist-service-swatch-${type.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '')}`}
+                                  />
+                              )}
+                              {serviceTypeLabel(type)}
+                              {windowLabel && (
+                                  <span className={`text-[11px] font-normal ${isActive ? 'text-indigo-400' : 'text-slate-400'}`}>
+                                      {windowLabel}
+                                  </span>
+                              )}
+                          </label>
+                      );
+                  })}
+              </>
+          )}
       </div>
 
       {isAdmin ? (
@@ -1284,6 +1419,7 @@ export default function WishListPage() {
                          activeType={activeTabs[0]}
                          workplaces={workplaces}
                          workplaceTimeslots={workplaceTimeslots}
+                         serviceColors={serviceColors}
                      />
                   ) : (
                     <div className="text-center py-12 text-slate-500">
@@ -1298,7 +1434,7 @@ export default function WishListPage() {
                       month={viewDate.getMonth()}
                       doctors={selectedDoctorId ? doctors.filter(d => d.id === selectedDoctorId) : doctors}
                       contractInfoByDoctorId={contractInfoByDoctorId}
-                      wishes={selectedDoctorId ? mergedDoctorWishes : mergedAllWishes}
+                      wishes={monthWishes}
                       shifts={selectedDoctorId ? allShifts.filter(s => s.doctor_id === selectedDoctorId) : allShifts}
                       onDateChange={setViewDate}
                       activeTypes={activeTabs}
@@ -1309,6 +1445,7 @@ export default function WishListPage() {
                       isPublicHoliday={isPublicHoliday}
                       workplaces={workplaces}
                       workplaceTimeslots={workplaceTimeslots}
+                      serviceColors={serviceColors}
                   />
               </TabsContent>
           </Tabs>
@@ -1328,6 +1465,7 @@ export default function WishListPage() {
                  activeType={activeTabs[0]}
                  workplaces={workplaces}
                  workplaceTimeslots={workplaceTimeslots}
+                 serviceColors={serviceColors}
              />
         ) : (
             <div className="text-center py-12 text-slate-500">
@@ -1345,7 +1483,7 @@ export default function WishListPage() {
           rangeWishes={dialogState.rangeWishes}
           doctorName={dialogDoctor?.name}
           contractInfo={dialogDoctorContractInfo}
-          activePosition={activeTabs[0]}
+          activePosition={dialogDefaultPosition ?? undefined}
           positions={dialogPositionOptions}
           isReadOnly={!canEdit}
           isAdmin={isAdmin}

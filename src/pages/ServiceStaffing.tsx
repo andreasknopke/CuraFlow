@@ -1,10 +1,10 @@
 // @ts-nocheck — deferred typing; depends on unconverted components and TanStack Query v5 migration
-import { useState, useMemo, useEffect } from 'react';
+import { useState, useMemo, useEffect, useCallback } from 'react';
 import { useQuery, useMutation, useQueryClient, keepPreviousData } from '@tanstack/react-query';
 import { toast } from 'sonner';
 import { api, db } from "@/api/client";
 import { useAuth } from '@/components/AuthProvider';
-import { format, startOfMonth, endOfMonth, eachDayOfInterval, addMonths, subMonths, isWeekend } from 'date-fns';
+import { format, startOfMonth, endOfMonth, eachDayOfInterval, addMonths, subMonths, isWeekend, parseISO } from 'date-fns';
 import { de } from 'date-fns/locale';
 import { ChevronLeft, ChevronRight, Send, Globe2, Plus, Eye } from 'lucide-react';
 import { Button } from '@/components/ui/button';
@@ -33,7 +33,10 @@ import { getActiveTokenId } from '@/components/dbTokenStorage';
 import { isWishOnDate } from '@/utils/wishRange';
 import { isAutoFreiSource, planAutoFreiPlacement } from '@/utils/autoFrei';
 import { workplaceAllowsMultiple, getWorkplaceCategoriesFromSettings } from '@/utils/workplaceCategoryUtils';
-import { readDoctorSortMode, sortDoctorsForDisplay } from '@/utils/doctorSorting';
+import { sortDoctorsForDisplay } from '@/utils/doctorSorting';
+import { useDoctorSortMode } from '@/hooks/useDoctorSortMode';
+import { useViewStateBridge } from '@/hooks/useViewState';
+import { DoctorSortSection, useDoctorOrderDialog } from '@/components/schedule/DoctorSortMenu';
 import { decideTimeslotPrompt } from '@/utils/serviceStaffingTimeslot';
 import { selectTimeslotsForDate } from '@/utils/timeslotDays';
 import { UNASSIGNED_SELECTION, resolveSingleSelectAction } from '@/utils/serviceStaffingSelection';
@@ -46,8 +49,11 @@ import {
     writeServiceStaffingNameMode,
 } from '@/utils/serviceStaffingView';
 import { SCHEDULE_TIME_DISPLAY_OPTIONS } from '@/utils/scheduleTimeDisplay';
+import { resolveShiftTimeDeviation } from '@/utils/shiftTimeDeviation';
+import { resolveStaffingWishRanking, sortByStaffingWishRank } from '@/components/schedule/staffingWishRanking';
 import { NAME_MODE_OPTIONS } from '@/components/schedule/scheduleBoardHelpers';
 import type { ScheduleNameMode, ScheduleTimeDisplayMode } from '@/types/schedule';
+import type { ServiceStaffingViewState } from '@/types/viewPreferences';
 import PoolShiftEditDialog from '@/components/schedule/PoolShiftEditDialog';
 import TimeslotSelectionDialog from '@/components/schedule/TimeslotSelectionDialog';
 import { buildPoolTimeslotOptions } from '@/components/schedule/poolTimeslotOptions';
@@ -65,7 +71,7 @@ import { useScheduleColors } from '@/hooks/useScheduleColors';
 const STATIC_SERVICE_TYPES = [];
 
 export default function ServiceStaffingPage() {
-    const { isReadOnly, user, can } = useAuth();
+    const { isReadOnly, user, can, updateMe } = useAuth();
     const canEditSchedule = can('can_edit_schedule');
     const { getSectionName } = useSectionConfig();
     const { isPublicHoliday } = useHolidays();
@@ -75,13 +81,36 @@ export default function ServiceStaffingPage() {
     const servicesPageTitle = servicesCaption === 'Dienste' ? 'Dienstbesetzung' : servicesCaption;
     // Person chips carry the role colour, exactly like in the Wochenplan.
     const { roleColor } = useScheduleColors();
-    const doctorSortMode = useMemo(() => readDoctorSortMode(user), [user]);
+    // Staff ordering incl. "Individuell", shared with the other views.
+    const { doctorSortMode, setDoctorSortMode, customOrder, setCustomOrder } = useDoctorSortMode(user, updateMe);
     // Anzeige-Einstellungen (wie "Ansicht anpassen" im Wochenplan), lokal
     // gespeichert — sie gelten pro Browser, nicht pro Mandant.
     const [nameMode, setNameMode] = useState<ScheduleNameMode>(() => readServiceStaffingNameMode());
     const [detailMode, setDetailMode] = useState<ScheduleTimeDisplayMode>(() => readServiceStaffingDetailMode());
     useEffect(() => { writeServiceStaffingNameMode(nameMode); }, [nameMode]);
     useEffect(() => { writeServiceStaffingDetailMode(detailMode); }, [detailMode]);
+
+    // Remember reference day and display columns for this user.
+    const seedServiceStaffingView = useCallback((stored: ServiceStaffingViewState) => {
+        const restored = parseISO(stored.anchor);
+        if (!Number.isNaN(restored.getTime())) setCurrentDate(restored);
+        if (NAME_MODE_OPTIONS.some((option) => option.value === stored.nameMode)) {
+            setNameMode(stored.nameMode as ScheduleNameMode);
+        }
+        if (SCHEDULE_TIME_DISPLAY_OPTIONS.some((option) => option.value === stored.detailMode)) {
+            setDetailMode(stored.detailMode as ScheduleTimeDisplayMode);
+        }
+    }, []);
+    useViewStateBridge<ServiceStaffingViewState>(
+        'serviceStaffing',
+        {
+            anchor: format(new Date(), 'yyyy-MM-dd'),
+            nameMode: readServiceStaffingNameMode(),
+            detailMode: readServiceStaffingDetailMode(),
+        },
+        { anchor: format(currentDate, 'yyyy-MM-dd'), nameMode, detailMode },
+        seedServiceStaffingView,
+    );
     // Zeitfenster-Dialog für Dienste mit mehreren Arbeitszeitfenstern.
     const [timeslotDialog, setTimeslotDialog] = useState({
         open: false,
@@ -95,6 +124,20 @@ export default function ServiceStaffingPage() {
         queryKey: ['doctors'],
         queryFn: () => db.Doctor.list(),
         select: (data) => data.sort((a, b) => (a.order || 0) - (b.order || 0)),
+    });
+
+    /** Display order for the arrangement dialog's starting point. */
+    const sortedDoctors = useMemo(
+        () => sortDoctorsForDisplay(doctors, doctorSortMode, customOrder),
+        [customOrder, doctorSortMode, doctors],
+    );
+
+    const doctorOrder = useDoctorOrderDialog({
+        doctors: sortedDoctors,
+        customOrder,
+        onCustomOrderChange: setCustomOrder,
+        onModeChange: setDoctorSortMode,
+        testIdPrefix: 'service-staffing',
     });
 
     const fetchRange = useMemo(() => {
@@ -511,30 +554,13 @@ export default function ServiceStaffingPage() {
     });
 
     // ============================================================
-    //  Helpers — keep side-effects (wish approval, notifications)
+    //  Helpers — keep side-effects (wish refresh, notifications)
     //  outside the primary write so a transient failure on a side-
     //  effect does NOT roll back the user-visible main change.
     // ============================================================
-    const approveMatchingWishSafe = (shiftLike) => {
-        if (!shiftLike?.doctor_id || !shiftLike?.date) return;
-        const matchingWish = wishes.find(w =>
-            w.doctor_id === shiftLike.doctor_id &&
-            isWishOnDate(w, shiftLike.date) &&
-            w.type === 'service' &&
-            w.status === 'pending' &&
-            (!w.position || w.position === shiftLike.position)
-        );
-        if (!matchingWish) return;
-        db.WishRequest.update(matchingWish.id, {
-            status: 'approved',
-            user_viewed: false,
-            admin_comment: 'Automatisch genehmigt durch Diensteinteilung',
-        })
-            .then(() => queryClient.invalidateQueries(['wishes']))
-            .catch((err) => {
-                console.error('[ServiceStaffing] Wunsch-Auto-Genehmigung fehlgeschlagen:', err);
-                toast.warning('Dienst wurde gespeichert, aber der zugehörige Wunsch konnte nicht automatisch genehmigt werden. Bitte manuell prüfen.');
-            });
+    /** Die Server-Logik (utils/wishPlanSync) entscheidet den Wunsch des Tages. */
+    const refreshWishesAfterWrite = () => {
+        queryClient.invalidateQueries(['wishes']);
     };
 
     const reportMutationError = (action, error) => {
@@ -571,7 +597,7 @@ export default function ServiceStaffingPage() {
                 return { ...s, ...merged };
             }));
             const fullShift = { ...allShifts.find(s => s.id === id), ...data };
-            approveMatchingWishSafe(fullShift);
+            refreshWishesAfterWrite();
         },
         onError: (error) => reportMutationError('Dienst aktualisieren', error),
     });
@@ -581,7 +607,7 @@ export default function ServiceStaffingPage() {
         onSuccess: (createdShift, data) => {
             trackDbChange();
             applyShiftListUpdate((list) => [...list, createdShift]);
-            approveMatchingWishSafe(data);
+            refreshWishesAfterWrite();
         },
         onError: (error) => reportMutationError('Dienst eintragen', error),
     });
@@ -619,6 +645,18 @@ export default function ServiceStaffingPage() {
         if (!shift) return '';
         const timeslot = shift.timeslot_id ? timeslotById.get(shift.timeslot_id) : null;
         return resolveServiceStaffingDetail(detailMode, shift, timeslot);
+    };
+
+    /**
+     * Weicht die eingetragene Arbeitszeit vom Zeitfenster ab? Wird rot
+     * dargestellt, damit eine individuell geänderte Zeit auffällt.
+     */
+    const shiftTimeDeviation = (shift) => {
+        if (!shift) return { isDeviation: false, standardLabel: null };
+        const timeslot = shift.timeslot_id ? timeslotById.get(shift.timeslot_id) : null;
+        return resolveShiftTimeDeviation(shift, timeslot
+            ? { start_time: timeslot.start_time, end_time: timeslot.end_time }
+            : null);
     };
 
     /**
@@ -991,6 +1029,13 @@ export default function ServiceStaffingPage() {
                             </DropdownMenuTrigger>
                             <DropdownMenuContent align="end" className="w-64">
                                 <DropdownMenuLabel>Ansicht</DropdownMenuLabel>
+                                <DoctorSortSection
+                                    mode={doctorSortMode}
+                                    onModeChange={setDoctorSortMode}
+                                    hasCustomOrder={customOrder.length > 0}
+                                    onEditOrder={doctorOrder.openDialog}
+                                    testIdPrefix="service-staffing"
+                                />
                                 <DropdownMenuSub>
                                     <DropdownMenuSubTrigger>
                                         <span>Arbeitszeiten anzeigen</span>
@@ -1202,7 +1247,7 @@ export default function ServiceStaffingPage() {
 
                                         // Sort: preferred ("Sollte") doctors first, discouraged ("Sollte nicht") doctors last
                                         availableDoctors = doctorSortMode !== 'order'
-                                            ? sortDoctorsForDisplay(availableDoctors, doctorSortMode)
+                                            ? sortDoctorsForDisplay(availableDoctors, doctorSortMode, customOrder)
                                             : availableDoctors.sort((a, b) => {
                                                 const aQuals = getDoctorQualIds(a.id);
                                                 const bQuals = getDoctorQualIds(b.id);
@@ -1223,6 +1268,20 @@ export default function ServiceStaffingPage() {
                                                 if (!aHasPreferred && bHasPreferred) return 1;
                                                 return 0;
                                             });
+
+                                        // Wünsche schlagen die Personalreihenfolge: wer genau
+                                        // diesen Dienst wünscht, steht oben, wer ihn vermeidet
+                                        // oder an dem Tag gar nicht arbeiten will, unten.
+                                        // Innerhalb einer Stufe bleibt die Sortierung oben erhalten.
+                                        const wishesForDoctorOnDay = (doctorId) => wishes.filter(entry =>
+                                            entry.doctor_id === doctorId
+                                            && isWishOnDate(entry, dateStr)
+                                            && entry.status !== 'rejected'
+                                        );
+                                        availableDoctors = sortByStaffingWishRank(
+                                            availableDoctors,
+                                            (doc) => resolveStaffingWishRanking(wishesForDoctorOnDay(doc.id), type.id),
+                                        );
 
                                         // Check if active (for Demos/Konsile with restricted days)
                                         // Default active_days: Mo-Fr [1,2,3,4,5]
@@ -1260,6 +1319,7 @@ export default function ServiceStaffingPage() {
                                                     {isMulti && cellShifts.map((shift) => {
                                                         const doc = doctors.find(d => d.id === shift.doctor_id);
                                                         const detailLabel = shiftDetailLabel(shift);
+                                                        const deviation = shiftTimeDeviation(shift);
                                                         const color = roleColor(doc?.role);
                                                         return (
                                                             <span
@@ -1274,7 +1334,12 @@ export default function ServiceStaffingPage() {
                                                                 <span className="flex min-w-0 flex-col leading-tight">
                                                                     <span className="truncate">{doc ? doctorDisplayName(doc) : shift.doctor_id}</span>
                                                                     {detailLabel && (
-                                                                        <span className="text-[10px] opacity-80">{detailLabel}</span>
+                                                                        <span
+                                                                            className={`text-[10px] ${deviation.isDeviation ? 'font-semibold text-red-600 opacity-100' : 'opacity-80'}`}
+                                                                            title={deviation.isDeviation ? `Abweichend von ${deviation.standardLabel}` : undefined}
+                                                                        >
+                                                                            {detailLabel}
+                                                                        </span>
                                                                     )}
                                                                 </span>
                                                                 {!isReadOnly && (
@@ -1335,6 +1400,10 @@ export default function ServiceStaffingPage() {
                                                                 return { backgroundColor: color.bg, color: color.text, borderColor: color.bg };
                                                             })() : undefined}
                                                             contentClassName="w-[380px]"
+                                                            // Nutze den Platz, den das Fenster bietet (Radix
+                                                            // liefert die verfügbare Höhe als CSS-Variable),
+                                                            // begrenzt auf 70 % der Fensterhöhe.
+                                                            listClassName="max-h-[min(70vh,var(--radix-popover-content-available-height,560px))]"
                                                             options={[
                                                                 ...(isMulti || !assignedDoctorId ? [] : [{
                                                                     value: UNASSIGNED_SELECTION,
@@ -1346,12 +1415,12 @@ export default function ServiceStaffingPage() {
                                                                 }]),
                                                                 ...availableDoctors.map((doc) => {
                                                                     const dateStr = format(day, 'yyyy-MM-dd');
-                                                                    const wish = wishes.find((entry) => entry.doctor_id === doc.id && isWishOnDate(entry, dateStr) && entry.status !== 'rejected');
-                                                                    let itemClassName = '';
-                                                                    if (wish) {
-                                                                        if (wish.type === 'service') itemClassName = 'text-green-600 font-medium bg-green-50';
-                                                                        else if (wish.type === 'no_service') itemClassName = 'text-red-600 font-medium bg-red-50';
-                                                                    }
+                                                                    // Einordnung nach Wunsch: Treffer oben, Widerspruch unten;
+                                                                    // Wünsche zu anderen Diensten anders eingefärbt.
+                                                                    const ranking = resolveStaffingWishRanking(
+                                                                        wishesForDoctorOnDay(doc.id),
+                                                                        type.id,
+                                                                    );
 
                                                                     const docQualIds = getDoctorQualIds(doc.id);
                                                                     const missingPreferred = preferredQualIds.filter((qualificationId) => !docQualIds.includes(qualificationId));
@@ -1366,7 +1435,7 @@ export default function ServiceStaffingPage() {
                                                                         .join(', ');
 
                                                                     const warningText = [
-                                                                        wish ? (wish.type === 'service' ? 'Dienstwunsch' : 'Kein-Dienst-Wunsch') : '',
+                                                                        ranking.label || '',
                                                                         hasPreferredWarning ? `Fehlt: ${missingPreferredNames}` : '',
                                                                         hasDiscouragedWarning ? `Warnung: ${discouragedNames}` : '',
                                                                     ].filter(Boolean).join(' · ');
@@ -1380,7 +1449,7 @@ export default function ServiceStaffingPage() {
                                                                         description: warningText || undefined,
                                                                         searchText: [doc.initials, doc.role, warningText].filter(Boolean).join(' '),
                                                                         sortLabel: doc.name,
-                                                                        itemClassName: `${itemClassName} ${(hasPreferredWarning || hasDiscouragedWarning) ? 'text-amber-700' : ''}`.trim(),
+                                                                        itemClassName: `${ranking.itemClassName} ${ranking.tone === 'none' && (hasPreferredWarning || hasDiscouragedWarning) ? 'text-amber-700' : ''}`.trim(),
                                                                     };
                                                                 }),
                                                             ]}
@@ -1447,6 +1516,10 @@ export default function ServiceStaffingPage() {
                 allowCustomEditing={false}
                 onApply={handleTimeslotDialogApply}
             />
+
+            {/* Personal staff order ("Individuell") — page level, so the dialog
+                survives the view menu closing. */}
+            {doctorOrder.dialog}
 
             {/* Cross-tenant (group/pool) shift editor */}
             <PoolShiftEditDialog

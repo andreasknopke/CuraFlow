@@ -28,6 +28,10 @@ import {
   setCachedAutoLogoutChoice,
 } from '@/utils/autoLogout';
 import { validatePasswordPolicy } from '@/utils/passwordPolicy';
+import { getActiveTokenId } from '@/components/dbTokenStorage';
+import { resolveDoctorTargetWeeklyHours } from '@/components/schedule/doctorWorkTime';
+import { getMonthlyEffectiveFte } from '@/components/schedule/staffingUtils';
+import type { StaffingPlanEntry } from '@/types';
 import TwoFactorSetupDialog from '@/components/auth/TwoFactorSetupDialog';
 import TrustedDevicesDialog from '@/components/auth/TrustedDevicesDialog';
 import PushNotificationSettingsDialog from '@/components/push/PushNotificationSettingsDialog';
@@ -51,6 +55,7 @@ const TECHNICAL_CONTACT = {
 interface PersonalData {
   account: { email?: string | null; full_name?: string | null; role?: string | null } | null;
   doctor: {
+    id?: string | null;
     name?: string | null;
     initials?: string | null;
     email?: string | null;
@@ -58,9 +63,16 @@ interface PersonalData {
     role?: string | null;
     fte?: number | null;
     target_weekly_hours?: number | null;
+    central_employee_id?: string | null;
     part_time_model?: string | null;
   } | null;
   employee: Record<string, unknown> | null;
+  /**
+   * Stellenplan-Einträge des laufenden Jahres. Rohdaten aus dem Mandanten-DB —
+   * `value` ist entweder ein Anteil als String ("0.5") oder ein Statuscode
+   * (EZ, MS, KO, BV, OU).
+   */
+  staffing_plan?: StaffingPlanEntry[] | null;
 }
 
 /** Human-readable German label for a contract_type enum value. */
@@ -85,6 +97,106 @@ function formatFte(value: unknown): string {
   const num = Number(value);
   if (!Number.isFinite(num)) return '—';
   return num.toLocaleString('de-DE', { minimumFractionDigits: 1, maximumFractionDigits: 2 });
+}
+
+/**
+ * Positive Zahl oder `null` — dieselbe Schwelle, die `parsePositiveNumber` in
+ * der Dienstplanung ansetzt, damit "0" oder ein leerer Wert nicht als
+ * Vertragsstunden durchgeht.
+ */
+function toPositiveNumber(value: unknown): number | null {
+  if (value === null || value === undefined || value === '') return null;
+  const parsed = Number(value);
+  return Number.isFinite(parsed) && parsed > 0 ? parsed : null;
+}
+
+/**
+ * Wochenstunden bei einem Stellenanteil, z. B. (0,5, 40) → "20".
+ *
+ * `Doctor.target_weekly_hours` ist nur bei zentral verknüpften Mitarbeitern der
+ * Vollzeit-Vertragswert; ohne Verknüpfung ist er bereits die absolute
+ * Verpflichtung und darf nicht noch einmal gekürzt werden. Deshalb rechnet die
+ * Anzeige mit derselben Regel wie die Dienstplanung
+ * (`resolveDoctorTargetWeeklyHours`) statt selbst zu multiplizieren.
+ *
+ * Liefert `null`, wenn keine belastbare Quelle existiert — die Planung würde
+ * sonst auf einen Default (38,5 h) zurückfallen, der hier wie ein Vertragswert
+ * aussähe.
+ */
+function resolveWeeklyHours(
+  doctor: NonNullable<PersonalData['doctor']>,
+  employee: PersonalData['employee'],
+  fteOverride: number | null,
+): number | null {
+  // Anteil 0 (z. B. Elternzeit im Stellenplan) heißt: keine Soll-Stunden. Ohne
+  // diese Zeile würde die Planungsregel den Anteil als "nicht gesetzt" lesen
+  // und die vollen Stunden anzeigen.
+  if (fteOverride === 0) return 0;
+
+  const hoursSource = employee ? {
+    target_hours_per_week: toPositiveNumber(employee.target_hours_per_week),
+    model_hours_per_week: toPositiveNumber(employee.model_hours_per_week),
+  } : null;
+
+  const isCentralLinked = Boolean(doctor.central_employee_id);
+  const hasSource = isCentralLinked
+    ? (toPositiveNumber(hoursSource?.target_hours_per_week) !== null
+      || toPositiveNumber(hoursSource?.model_hours_per_week) !== null
+      || toPositiveNumber(doctor.target_weekly_hours) !== null)
+    : toPositiveNumber(doctor.target_weekly_hours) !== null;
+
+  if (!hasSource) return null;
+
+  const hours = resolveDoctorTargetWeeklyHours(
+    {
+      fte: fteOverride ?? toPositiveNumber(doctor.fte) ?? undefined,
+      central_employee_id: doctor.central_employee_id ?? null,
+      target_weekly_hours: toPositiveNumber(doctor.target_weekly_hours),
+    },
+    null,
+    hoursSource,
+  );
+  return Math.round(hours * 10) / 10;
+}
+
+/**
+ * Aktueller Stellenanteil ("1.0 = Vollzeit") aus dem Stellenplan.
+ *
+ * Team → Stellenplan führt den Anteil pro Monat; `Doctor.fte` ist häufig nur
+ * der Ausgangswert. Aufgelöst wird mit derselben Regel wie der Plan selbst
+ * (`getMonthlyEffectiveFte`), damit Statuscodes (EZ/MS/KO/BV/OU), ein
+ * gesetzter Zeitraum und ein fehlender Monatseintrag identisch behandelt werden.
+ */
+function resolveStaffingShare(
+  doctor: NonNullable<PersonalData['doctor']>,
+  entries: NonNullable<PersonalData['staffing_plan']>,
+): number | null {
+  if (!doctor.id) return null;
+
+  const now = new Date();
+  const hasMonthEntry = entries.some((entry) => (
+    entry.doctor_id === doctor.id
+    && Number(entry.year) === now.getFullYear()
+    && Number(entry.month) === now.getMonth() + 1
+  ));
+
+  // Weder Stellenplan noch `Doctor.fte`: nichts Belastbares. Ohne diese Zeile
+  // würde die Planungsregel auf 1,0 zurückfallen und einen Anteil erfinden.
+  if (!hasMonthEntry && toPositiveNumber(doctor.fte) === null) return null;
+
+  const monthly = getMonthlyEffectiveFte(
+    { id: doctor.id, fte: doctor.fte ?? undefined },
+    now.getFullYear(),
+    now.getMonth() + 1,
+    entries,
+  );
+  return Number.isFinite(monthly) ? monthly : null;
+}
+
+/** Stundenangabe in deutscher Schreibweise, z. B. 20 → "20", 38.5 → "38,5". */
+function formatWeeklyHours(value: number | null): string {
+  if (value === null) return '—';
+  return value.toLocaleString('de-DE', { maximumFractionDigits: 1 });
 }
 
 /** Human-readable German label for a user role. */
@@ -172,6 +284,11 @@ export default function AccountMenu() {
       })
       .finally(() => { setIsLoadingPersonalData(false); });
   };
+
+  // Aktueller Anteil aus dem Stellenplan; ohne Eintrag gilt `Doctor.fte`.
+  const staffingShare = personalData?.doctor
+    ? resolveStaffingShare(personalData.doctor, personalData.staffing_plan ?? [])
+    : null;
 
   /** Close the hub dialog, then open the target dialog after the modal closes. */
   const openFromSettings = (openFn: () => void) => {
@@ -308,7 +425,13 @@ export default function AccountMenu() {
 
     setIsSendingDataIssue(true);
     try {
-      await api.reportDataIssue(dataIssueForm.description.trim(), dataIssueForm.correction.trim() || undefined);
+      // The report must reach the admins of the tenant the user is working in,
+      // so the active tenant goes with it.
+      await api.reportDataIssue(
+        dataIssueForm.description.trim(),
+        dataIssueForm.correction.trim() || undefined,
+        getActiveTokenId(),
+      );
 
       toast({
         title: "Erfolg",
@@ -484,8 +607,20 @@ export default function AccountMenu() {
                     <Row label="Name" value={personalData.doctor.name || '—'} />
                     <Row label="Kürzel" value={personalData.doctor.initials || '—'} />
                     <Row label="Funktion" value={personalData.doctor.role || '—'} />
-                    <Row label="Stellenanteil (1.0 = Vollzeit)" value={formatFte(personalData.doctor.fte)} />
-                    <Row label="Wochen-h (Soll)" value={personalData.doctor.target_weekly_hours != null ? String(personalData.doctor.target_weekly_hours) : '—'} />
+                    <Row
+                      label="Aktueller Stellenanteil (1.0 = Vollzeit)"
+                      value={formatFte(staffingShare ?? personalData.doctor.fte)}
+                    />
+                    {/* Die Zeile nennt bewusst die Bezugsgröße: ohne den zweiten
+                        Wert wirkt "40 h" wie die eigene Verpflichtung. */}
+                    <Row
+                      label="Wochen-h (bei Vollzeit)"
+                      value={formatWeeklyHours(resolveWeeklyHours(personalData.doctor, personalData.employee, 1))}
+                    />
+                    <Row
+                      label={`Wochen-h (bei ${formatFte(staffingShare ?? personalData.doctor.fte)})`}
+                      value={formatWeeklyHours(resolveWeeklyHours(personalData.doctor, personalData.employee, staffingShare))}
+                    />
                     <Row
                       label="Arbeitszeitmodell"
                       value={personalData.doctor.part_time_model

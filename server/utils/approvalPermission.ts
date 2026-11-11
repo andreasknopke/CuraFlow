@@ -9,11 +9,15 @@
  * @module utils/approvalPermission
  */
 
-// Only a decided record — approved or rejected — require the approval
-// permission. Creating, editing, or deleting your own *pending* request is a
-// normal user action and must stay open, otherwise no non-admin can submit
-// wishes or absence requests at all.
-export const APPROVAL_DECISION_STATUSES = ['approved', 'rejected'];
+// Only a decided record — approved, rejected or merely noted for planning —
+// requires the approval permission. Creating, editing, or deleting your own
+// *pending* request is a normal user action and must stay open, otherwise no
+// non-admin can submit wishes or absence requests at all.
+//
+// `noted` is a planner decision too: it removes the wish from the approval
+// queue and tells the employee it was seen, so a plain user must not be able to
+// set it on their own request.
+export const APPROVAL_DECISION_STATUSES = ['approved', 'rejected', 'noted'];
 
 // Fields that are UI bookkeeping rather than a change to the request itself.
 // The dashboard flips `user_viewed` to true for the user's own requests on

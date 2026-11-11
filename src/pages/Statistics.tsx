@@ -1,4 +1,4 @@
-import { useState, useMemo } from 'react';
+import { useState, useMemo, useCallback } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { db } from "@/api/client";
 import { useAuth } from '@/components/AuthProvider';
@@ -17,6 +17,8 @@ import WorkingTimeReport from "@/components/statistics/WorkingTimeReport";
 import AbsenceReport from "@/components/statistics/AbsenceReport";
 import { useToast } from '@/components/ui/use-toast';
 import { exportStatisticsCsv, exportStatisticsExcel, exportStatisticsPdf } from '@/components/statistics/exportUtils';
+import { useViewStateBridge } from '@/hooks/useViewState';
+import type { StatisticsViewState } from '@/types/viewPreferences';
 
 const COLORS: Record<string, string> = {
     // Default colors - used as fallback. Actual colors come from workplace data.
@@ -64,6 +66,19 @@ export default function StatisticsPage() {
     const [year, setYear] = useState(new Date().getFullYear().toString());
     const [month, setMonth] = useState("all");
     const [activeTab, setActiveTab] = useState("overview");
+
+    // Remember year, month filter and tab for this user.
+    const seedStatisticsView = useCallback((stored: StatisticsViewState) => {
+        if (stored.year) setYear(stored.year);
+        if (stored.month) setMonth(stored.month);
+        if (stored.tab) setActiveTab(stored.tab);
+    }, []);
+    useViewStateBridge<StatisticsViewState>(
+        'statistics',
+        { year: new Date().getFullYear().toString(), month: 'all', tab: 'overview' },
+        { year, month, tab: activeTab },
+        seedStatisticsView,
+    );
 
     // 1. Fetch Data
     const { data: doctors = [], isLoading: isLoadingDocs } = useQuery({
@@ -242,7 +257,7 @@ export default function StatisticsPage() {
                             <SelectValue placeholder="Jahr" />
                         </SelectTrigger>
                         <SelectContent>
-                            {[2023, 2024, 2025, 2026].map(y => (
+                            {Array.from({ length: 5 }, (_, i) => new Date().getFullYear() - 3 + i).map(y => (
                                 <SelectItem key={y} value={y.toString()}>{y}</SelectItem>
                             ))}
                         </SelectContent>

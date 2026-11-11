@@ -140,14 +140,23 @@ export const readDoctorSortMode = (user: UserPreference | null | undefined): Doc
   return isAlphabeticalDoctorSortingEnabled(user) ? 'fullName' : 'order';
 };
 
+/** localStorage mirror of the planner's own order (doctor ids). */
+export const CUSTOM_DOCTOR_ORDER_STORAGE_KEY = 'radioplan_customDoctorOrder';
+
 /**
  * Sorts a doctor list for display according to the chosen sort mode.
  * `order` returns the input unchanged. The mode is injected rather than read
  * from state, so callers keep full control and the function stays pure.
+ *
+ * `customOrder` holds the planner's own order as doctor ids. Ids that are not
+ * in the list (colleague left, another tenant) and doctors that are not in the
+ * order (newly added) keep their incoming position, so a stale stored order
+ * degrades into the team order instead of hiding anyone.
  */
-export const sortDoctorsForDisplay = <T extends DoctorSortable>(
+export const sortDoctorsForDisplay = <T extends DoctorSortable & { id?: string }>(
   doctorList: T[] = [],
   mode: DoctorSortMode,
+  customOrder: readonly string[] = [],
 ): T[] => {
   if (mode === 'lastName') {
     return sortDoctorsByLastName(doctorList);
@@ -155,5 +164,57 @@ export const sortDoctorsForDisplay = <T extends DoctorSortable>(
   if (mode === 'fullName') {
     return sortDoctorsAlphabetically(doctorList);
   }
+  if (mode === 'custom') {
+    if (customOrder.length === 0) return doctorList;
+    const rank = new Map<string, number>();
+    customOrder.forEach((id, index) => { rank.set(id, index); });
+
+    // Unknown doctors sort after the known ones, keeping their own order.
+    const known = doctorList.filter((doctor) => rank.has(String(doctor.id ?? '')));
+    const unknown = doctorList.filter((doctor) => !rank.has(String(doctor.id ?? '')));
+    known.sort((left, right) => (
+      (rank.get(String(left.id ?? '')) ?? 0) - (rank.get(String(right.id ?? '')) ?? 0)
+    ));
+    return [...known, ...unknown];
+  }
   return doctorList;
+};
+
+/**
+ * Moves one entry inside a list and returns a new array.
+ *
+ * Used by the drag & drop ordering: an out-of-range index (dropped outside the
+ * list, or onto itself) returns the input unchanged instead of corrupting the
+ * order.
+ */
+export const moveItem = <T>(list: readonly T[], fromIndex: number, toIndex: number): T[] => {
+  if (fromIndex === toIndex) return [...list];
+  if (fromIndex < 0 || fromIndex >= list.length) return [...list];
+  if (toIndex < 0 || toIndex >= list.length) return [...list];
+
+  const next = [...list];
+  const [moved] = next.splice(fromIndex, 1);
+  next.splice(toIndex, 0, moved);
+  return next;
+};
+
+/**
+ * Reads the planner's own order. Accepts the profile field (already parsed) or
+ * the localStorage mirror, and drops anything that is not a plain id string.
+ */
+export const readCustomDoctorOrder = (
+  user: { schedule_custom_doctor_order?: unknown } | null | undefined,
+): string[] => {
+  if (Array.isArray(user?.schedule_custom_doctor_order)) {
+    return user.schedule_custom_doctor_order.filter((id): id is string => typeof id === 'string' && id.length > 0);
+  }
+
+  try {
+    const saved = localStorage.getItem(CUSTOM_DOCTOR_ORDER_STORAGE_KEY);
+    if (!saved) return [];
+    const parsed: unknown = JSON.parse(saved);
+    return Array.isArray(parsed) ? parsed.filter((id): id is string => typeof id === 'string' && id.length > 0) : [];
+  } catch {
+    return [];
+  }
 };

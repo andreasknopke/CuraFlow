@@ -24,11 +24,24 @@ export interface ShiftPickerOption {
   itemClassName?: string;
   /** Warning line under the label, e.g. the missing qualification. */
   note?: string;
+  /** Farbe der Hinweiszeile; ohne Angabe rot (Warnung). */
+  itemNoteClassName?: string;
 }
 
 export interface ShiftPickerGroup {
   label: string;
   options: ShiftPickerOption[];
+}
+
+/**
+ * Kurzhinweis über der Liste, z. B. der Wunsch des Tages. Die Liste selbst
+ * bleibt unverändert durchsuchbar; der Hinweis erklärt nur, warum Einträge
+ * farbig sind.
+ */
+export interface ShiftPickerNotice {
+  text: string;
+  /** `wish` = gewünscht (grün), `avoid` = zu vermeiden (rot), `neutral` = Info. */
+  tone: 'wish' | 'avoid' | 'neutral';
 }
 
 /** Actions offered when the trigger is an existing entry instead of a `+`. */
@@ -55,7 +68,25 @@ interface ShiftPickerProps {
   emptyText?: string;
   triggerClassName?: string;
   testId?: string;
+  /** Hinweise über der Liste (Wünsche des Tages). */
+  notice?: ShiftPickerNotice[];
+  /**
+   * Tönung des "+"-Knopfes, wenn für diesen Tag ein Wunsch vorliegt: grün für
+   * einen Dienstwunsch, rot für Vermeidung/"kein Dienst".
+   */
+  triggerTone?: 'wish' | 'avoid' | null;
 }
+
+/** Tönung des "+"-Knopfes; die späteren Klassen überschreiben via twMerge. */
+const TRIGGER_TONE_CLASSES: Record<'wish' | 'avoid', string> = {
+  wish: 'border-emerald-400 bg-emerald-50 text-emerald-600 hover:border-emerald-500 hover:text-emerald-700',
+  avoid: 'border-rose-400 bg-rose-50 text-rose-600 hover:border-rose-500 hover:text-rose-700',
+};
+
+const TRIGGER_TONE_TITLE: Record<'wish' | 'avoid', string> = {
+  wish: 'Dienstwunsch vorhanden',
+  avoid: 'Vermeidungswunsch bzw. kein Dienst gewünscht',
+};
 
 /**
  * Searchable list of positions for one Mitarbeiterplan cell.
@@ -77,6 +108,8 @@ export default function ShiftPicker({
   emptyText = 'Kein Eintrag gefunden.',
   triggerClassName,
   testId,
+  notice = [],
+  triggerTone = null,
 }: ShiftPickerProps) {
   const [open, setOpen] = useState(false);
   const [mode, setMode] = useState<'change' | 'add'>('change');
@@ -106,13 +139,14 @@ export default function ShiftPicker({
             variant="ghost"
             size="icon"
             disabled={disabled}
-            title={title}
-            aria-label={title}
+            title={triggerTone ? `${title} — ${TRIGGER_TONE_TITLE[triggerTone]}` : title}
+            aria-label={triggerTone ? `${title} — ${TRIGGER_TONE_TITLE[triggerTone]}` : title}
             data-testid={testId}
             className={cn(
               'h-6 w-6 shrink-0 rounded border border-dashed border-slate-300 text-slate-400',
               'hover:border-indigo-400 hover:text-indigo-600 disabled:opacity-40',
               triggerClassName,
+              triggerTone ? TRIGGER_TONE_CLASSES[triggerTone] : null,
             )}
           >
             <Plus className="h-3.5 w-3.5" />
@@ -157,6 +191,27 @@ export default function ShiftPicker({
         )}
         <Command>
           <CommandInput placeholder={searchPlaceholder} />
+          {notice.length > 0 && (
+            <div
+              className="space-y-0.5 border-b border-slate-200 bg-slate-50 px-2 py-1.5"
+              data-testid={testId ? `${testId}-notice` : undefined}
+            >
+              {notice.map((entry) => (
+                <div
+                  key={`${entry.tone}:${entry.text}`}
+                  className={`truncate text-[11px] font-medium ${
+                    entry.tone === 'wish'
+                      ? 'text-emerald-700'
+                      : entry.tone === 'avoid'
+                        ? 'text-rose-700'
+                        : 'text-slate-600'
+                  }`}
+                >
+                  {entry.text}
+                </div>
+              ))}
+            </div>
+          )}
           <CommandList>
             <CommandEmpty>{emptyText}</CommandEmpty>
             {groups.map((group) => (
@@ -174,7 +229,9 @@ export default function ShiftPicker({
                         <span className="truncate text-xs text-slate-500">{option.description}</span>
                       )}
                       {option.note && (
-                        <span className="truncate text-xs text-red-600">{option.note}</span>
+                        <span className={`truncate text-xs ${option.itemNoteClassName ?? 'text-red-600'}`}>
+                          {option.note}
+                        </span>
                       )}
                     </span>
                   </CommandItem>

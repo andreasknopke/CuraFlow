@@ -79,8 +79,8 @@ describe('WishRequestDialog requested time window', () => {
     renderDialog();
 
     // The service option list is rendered above the collapsible sections.
-    // CT carries a window, MRT does not.
-    expect(await screen.findByText('07:00–15:00')).toBeInTheDocument();
+    // CT carries a window, MRT does not. Times are printed compactly.
+    expect(await screen.findByText('7-15')).toBeInTheDocument();
   });
 
   it('starts expanded with a stored custom window when editing an existing wish', async () => {
@@ -122,12 +122,31 @@ describe('WishRequestDialog requested time window', () => {
     const user = userEvent.setup();
     const { onSave } = renderDialog();
 
+    await user.click(screen.getByLabelText('Dienst vermeiden'));
     await user.click(screen.getByLabelText('Kein Dienst'));
     await user.click(screen.getByTestId('wish-save-button'));
 
     const payload = onSave.mock.calls[0][0];
     expect(payload.type).toBe('no_service');
+    expect(payload.positions).toEqual([]);
     expect(payload.requested_time_window_start).toBe('');
     expect(payload.requested_time_window_end).toBe('');
+  });
+
+  it('saves a selected service as a negative wish', async () => {
+    const user = userEvent.setup();
+    const { onSave } = renderDialog();
+
+    await user.click(await screen.findByLabelText('Dienst vermeiden'));
+    expect(screen.getByText('Zu vermeidende Dienste')).toBeInTheDocument();
+    expect(screen.getByRole('checkbox', { name: /CT/ })).toBeChecked();
+    await user.click(screen.getByTestId('wish-save-button'));
+
+    expect(onSave).toHaveBeenCalledWith(expect.objectContaining({
+      type: 'avoid_service',
+      positions: ['CT'],
+      requested_time_window_start: '',
+      requested_time_window_end: '',
+    }));
   });
 });

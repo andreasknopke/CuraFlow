@@ -18,7 +18,7 @@
  * @module pages/StaffPlan
  */
 
-import { useMemo, useState } from 'react';
+import { useMemo, useState, useEffect, useCallback } from 'react';
 import { keepPreviousData, useQuery } from '@tanstack/react-query';
 import { toast } from 'sonner';
 import {
@@ -31,6 +31,7 @@ import {
   format,
   isSameDay,
   isWeekend,
+  parseISO,
   startOfMonth,
   startOfWeek,
   subDays,
@@ -60,10 +61,14 @@ import TimeslotSelectionDialog from '@/components/schedule/TimeslotSelectionDial
 import { useShiftAssignment } from '@/components/schedule/useShiftAssignment';
 import ExportPrintMenu from '@/components/schedule/ExportPrintMenu';
 import { savePlanPdf } from '@/components/schedule/planPdf';
-import { splitServiceOptionsForEmployee } from '@/components/schedule/staffPlanServiceOptions';
-import { DOCTOR_SORT_MODE_OPTIONS } from '@/components/schedule/scheduleBoardHelpers';
+import { splitServiceOptionsForEmployee, applyWishesToPickerGroups, type StaffPlanWishLike } from '@/components/schedule/staffPlanServiceOptions';
+import { DoctorSortSection, useDoctorOrderDialog } from '@/components/schedule/DoctorSortMenu';
+import { formatCompactTimeRange } from '@/utils/timeRange';
+import { isWishOnDate } from '@/utils/wishRange';
+import { resolveShiftTimeDeviation, type ReferenceWindowLike } from '@/utils/shiftTimeDeviation';
 import { useDoctorSortMode } from '@/hooks/useDoctorSortMode';
 import { useScheduleColors } from '@/hooks/useScheduleColors';
+import { useViewStateBridge } from '@/hooks/useViewState';
 import {
   useAllDoctorQualifications,
   useAllWorkplaceQualifications,
@@ -71,7 +76,13 @@ import {
 } from '@/hooks/useQualifications';
 import { sortDoctorsForDisplay } from '@/utils/doctorSorting';
 import { downloadExcelFile } from '@/utils/excelDownload';
-import { isDoctorSortMode } from '@/types/schedule';
+import {
+  STAFF_PLAN_CHIP_LABEL_OPTIONS,
+  readStaffPlanChipLabelMode,
+  resolveStaffPlanChipLabel,
+  writeStaffPlanChipLabelMode,
+} from '@/utils/staffPlanChipLabel';
+import { isStaffPlanChipLabelMode, type StaffPlanChipLabelMode } from '@/types/schedule';
 import { getScheduleExportSettingsFromSettings } from '@/components/schedule/exportSettings';
 import {
   ABSENCE_ABBREVIATIONS,
@@ -80,6 +91,7 @@ import {
   isAbsencePosition,
 } from '@/utils/shiftAbbreviation';
 import type { Doctor, ShiftEntry, Workplace, WorkplaceTimeslot } from '@/types';
+import type { StaffPlanViewState } from '@/types/viewPreferences';
 
 /** Which span of dates the columns cover. */
 type Granularity = 'day' | 'week' | 'month';
@@ -97,6 +109,17 @@ const COLUMN_WIDTH: Record<Granularity, number> = {
   month: 44,
 };
 
+/**
+ * The jump-to-now button always resets the anchor to today, which shows today,
+ * the current week or the current month — so its label names that period
+ * instead of always saying "Heute".
+ */
+const TODAY_LABEL: Record<Granularity, string> = {
+  day: 'Heute',
+  week: 'Diese Woche',
+  month: 'Dieser Monat',
+};
+
 /** Workplace fields the view reads beyond the core model. */
 interface WorkplaceWithPlanFlag extends Workplace {
   show_in_service_plan?: boolean;
@@ -107,6 +130,16 @@ const isServiceWorkplace = (workplace: WorkplaceWithPlanFlag): boolean =>
   || (workplace.category === 'Demonstrationen & Konsile' && workplace.show_in_service_plan === true);
 
 const cellKey = (doctorId: string, dateStr: string): string => `${doctorId}|${dateStr}`;
+
+/** Stable empty value: a new `[]` on every render would defeat the cell memo. */
+const NO_WISHES: StaffPlanWishLike[] = [];
+
+/** Zeitfenster eines Eintrags als Vergleichsfenster für die Abweichungsprüfung. */
+const toReferenceWindow = (
+  timeslot: Pick<WorkplaceTimeslot, 'start_time' | 'end_time'> | null | undefined,
+): ReferenceWindowLike | null => (
+  timeslot ? { start_time: timeslot.start_time, end_time: timeslot.end_time } : null
+);
 
 const shiftTooltip = (shift: ShiftEntry, timeslotById: Map<string, WorkplaceTimeslot>): string => {
   const timeslot = shift.timeslot_id ? timeslotById.get(shift.timeslot_id) : null;
@@ -124,10 +157,12 @@ interface EntryChipProps {
   /** Colour configured in "Farben anpassen"; omitted keeps the class-based look. */
   customColor?: { bg: string; text: string } | null;
   compact: boolean;
+  /** Eigene, vom Zeitfenster abweichende Arbeitszeit — rot angehängt. */
+  deviationTime?: string | null;
 }
 
 /** Day entry for viewers without write permission — not clickable. */
-function EntryChip({ label, title, colorClassName, customColor, compact }: EntryChipProps) {
+function EntryChip({ label, title, colorClassName, customColor, compact, deviationTime = null }: EntryChipProps) {
   return (
     <span
       title={title}
@@ -137,6 +172,9 @@ function EntryChip({ label, title, colorClassName, customColor, compact }: Entry
         : undefined}
     >
       <span className="truncate font-medium">{label}</span>
+      {deviationTime && (
+        <span className="flex-shrink-0 font-semibold text-red-600">{deviationTime}</span>
+      )}
     </span>
   );
 }
@@ -147,7 +185,7 @@ export default function StaffPlanPage() {
 
   const canEdit = !isReadOnly && (user?.role !== 'admin' || can('can_edit_schedule'));
   // Row order is the same user preference the Wochenplan writes.
-  const { doctorSortMode, setDoctorSortMode } = useDoctorSortMode(user, updateMe);
+  const { doctorSortMode, setDoctorSortMode, customOrder, setCustomOrder } = useDoctorSortMode(user, updateMe);
   // Colours configured under "Farben anpassen" — shared with the other views.
   const { workplaceColor, absenceColor } = useScheduleColors();
 
@@ -157,7 +195,44 @@ export default function StaffPlanPage() {
 
   const [granularity, setGranularity] = useState<Granularity>('week');
   const [anchor, setAnchor] = useState<Date>(() => new Date());
+
+  // Remember the chosen granularity and period for this user. The bridge seeds
+  // these two states once from the account value, then persists every change.
+  const seedViewState = useCallback((stored: StaffPlanViewState) => {
+    setGranularity(stored.granularity);
+    const restored = parseISO(stored.anchor);
+    setAnchor(Number.isNaN(restored.getTime()) ? new Date() : restored);
+  }, []);
+  useViewStateBridge<StaffPlanViewState>(
+    'staffPlan',
+    { granularity: 'week', anchor: format(new Date(), 'yyyy-MM-dd') },
+    { granularity, anchor: format(anchor, 'yyyy-MM-dd') },
+    seedViewState,
+  );
+
   const [isExporting, setIsExporting] = useState(false);
+  // What a matrix chip shows: the service label, the Zeitfenster or the time.
+  const profileChipLabelMode = user?.staff_plan_chip_label_mode;
+  const [chipLabelMode, setChipLabelMode] = useState<StaffPlanChipLabelMode>(() =>
+    readStaffPlanChipLabelMode(profileChipLabelMode),
+  );
+
+  // Adopt the stored value once the profile is loaded. No effect writes the
+  // state back: on the first render it still holds the pre-load default
+  // ("abbreviation"), which would overwrite the stored choice before the
+  // profile arrives. The choice is persisted in the handler instead.
+  useEffect(() => {
+    if (!isStaffPlanChipLabelMode(profileChipLabelMode)) return;
+    setChipLabelMode(profileChipLabelMode);
+    writeStaffPlanChipLabelMode(profileChipLabelMode);
+  }, [profileChipLabelMode]);
+
+  const handleChipLabelModeChange = (mode: StaffPlanChipLabelMode) => {
+    setChipLabelMode(mode);
+    writeStaffPlanChipLabelMode(mode);
+    updateMe({ staff_plan_chip_label_mode: mode })
+      .catch((e) => { console.error('Pref save failed', e); });
+  };
 
   // ── Range ────────────────────────────────────────────────────────────────
 
@@ -234,12 +309,16 @@ export default function StaffPlanPage() {
     placeholderData: keepPreviousData,
   });
 
-  const { data: wishes = [] } = useQuery({
+  // Wünsche des sichtbaren Bereichs. Sie entscheiden nicht über die Einteilung
+  // (das macht der Server), sondern markieren in der Auswahl einer Zelle, was
+  // die Person an dem Tag möchte oder vermeiden will.
+  const { data: planWishes = [] } = useQuery({
     queryKey: ['wishes', fetchRange.start, fetchRange.end],
     queryFn: () => db.WishRequest.filter({
       date: { $gte: fetchRange.start, $lte: fetchRange.end },
     }),
     placeholderData: keepPreviousData,
+    staleTime: 60 * 1000,
   });
 
   const {
@@ -259,7 +338,6 @@ export default function StaffPlanPage() {
     shiftsQueryKey,
     workplaces,
     timeslots: workplaceTimeslots,
-    wishes,
     isPublicHoliday,
     canEdit,
     user,
@@ -325,8 +403,16 @@ export default function StaffPlanPage() {
     const relevant = doctors.filter(
       (doctor) => doctor.is_active !== false || doctorIdsWithShifts.has(doctor.id),
     );
-    return sortDoctorsForDisplay(relevant, doctorSortMode);
-  }, [doctorIdsWithShifts, doctorSortMode, doctors]);
+    return sortDoctorsForDisplay(relevant, doctorSortMode, customOrder);
+  }, [customOrder, doctorIdsWithShifts, doctorSortMode, doctors]);
+
+  const doctorOrder = useDoctorOrderDialog({
+    doctors: rows,
+    customOrder,
+    onCustomOrderChange: setCustomOrder,
+    onModeChange: setDoctorSortMode,
+    testIdPrefix: 'staff-plan',
+  });
 
   const qualificationsReady = !doctorQualsLoading && !workplaceQualsLoading && !qualificationsLoading;
 
@@ -375,6 +461,29 @@ export default function StaffPlanPage() {
     })),
     [abbreviationFor, serviceWorkplaces],
   );
+
+  /**
+   * Wünsche je Mitarbeiter und Tag. Ein Wunsch mit Zeitraum gilt für jeden Tag
+   * des Zeitraums, deshalb wird nicht nur `wish.date` verglichen. Die Arrays
+   * sind stabil, damit eine Zelle nicht bei jedem Render neu rechnet.
+   */
+  const wishesByCell = useMemo(() => {
+    const map = new Map<string, StaffPlanWishLike[]>();
+    if (planWishes.length === 0) return map;
+
+    for (const day of days) {
+      const dateStr = format(day, 'yyyy-MM-dd');
+      for (const doctor of rows) {
+        const forDay = planWishes.filter((wish) => (
+          wish.doctor_id === doctor.id
+          && wish.status !== 'rejected'
+          && isWishOnDate(wish, dateStr)
+        ));
+        if (forDay.length > 0) map.set(cellKey(doctor.id, dateStr), forDay);
+      }
+    }
+    return map;
+  }, [days, planWishes, rows]);
 
   const today = new Date();
   const columnWidth = COLUMN_WIDTH[granularity];
@@ -574,10 +683,11 @@ export default function StaffPlanPage() {
               size="sm"
               onClick={() => { setAnchor(new Date()); }}
               className="gap-2"
+              title={TODAY_LABEL[granularity]}
               data-testid="staff-plan-today"
             >
               <CalendarDays className="h-4 w-4" />
-              Heute
+              {TODAY_LABEL[granularity]}
             </Button>
 
             <ExportPrintMenu
@@ -619,15 +729,26 @@ export default function StaffPlanPage() {
               <DropdownMenuContent align="end" className="w-56">
                 <DropdownMenuLabel>Ansicht</DropdownMenuLabel>
                 <DropdownMenuSeparator />
+                <DoctorSortSection
+                  mode={doctorSortMode}
+                  onModeChange={setDoctorSortMode}
+                  hasCustomOrder={customOrder.length > 0}
+                  onEditOrder={doctorOrder.openDialog}
+                  testIdPrefix="staff-plan"
+                />
+
+                <DropdownMenuSeparator />
                 <DropdownMenuLabel className="text-xs font-normal text-slate-500">
-                  Mitarbeiter sortieren
+                  Zeitdarstellung
                 </DropdownMenuLabel>
                 <DropdownMenuRadioGroup
-                  value={doctorSortMode}
-                  onValueChange={(value) => { if (isDoctorSortMode(value)) setDoctorSortMode(value); }}
-                  data-testid="staff-plan-doctor-sort-mode"
+                  value={chipLabelMode}
+                  onValueChange={(value) => {
+                    if (isStaffPlanChipLabelMode(value)) handleChipLabelModeChange(value);
+                  }}
+                  data-testid="staff-plan-chip-label-mode"
                 >
-                  {DOCTOR_SORT_MODE_OPTIONS.map((option) => (
+                  {STAFF_PLAN_CHIP_LABEL_OPTIONS.map((option) => (
                     <DropdownMenuRadioItem key={option.value} value={option.value}>
                       {option.label}
                     </DropdownMenuRadioItem>
@@ -635,12 +756,16 @@ export default function StaffPlanPage() {
                 </DropdownMenuRadioGroup>
               </DropdownMenuContent>
             </DropdownMenu>
+
+            {doctorOrder.dialog}
           </div>
         </div>
 
-        {legend.length > 0 && (
+        {(legend.length > 0 || Object.keys(ABSENCE_ABBREVIATIONS).length > 0) && (
           <p className="flex flex-wrap gap-x-3 gap-y-1 text-[11px] text-slate-500">
-            {legend.map((entry) => (
+            {/* Service codes are only explained while the chips actually show
+                them; absence codes appear in every display mode. */}
+            {chipLabelMode === 'abbreviation' && legend.map((entry) => (
               <span key={entry.name}>
                 <span className="font-semibold text-slate-700">{entry.code}</span> = {entry.name}
               </span>
@@ -744,6 +869,8 @@ export default function StaffPlanPage() {
                       }}
                       onRemove={removeShift}
                       colorFor={entryColorFor}
+                      chipLabelMode={chipLabelMode}
+                      wishes={wishesByCell.get(cellKey(doctor.id, format(day, 'yyyy-MM-dd'))) ?? NO_WISHES}
                     />
                   </td>
                 ))}
@@ -803,6 +930,10 @@ interface EmployeeDayCellProps {
   onRemove: (shiftId: string) => void;
   /** Colour configured for this entry's workplace/absence, if any. */
   colorFor: (position: string) => { bg: string; text: string } | null;
+  /** What the chip shows: service label, Zeitfenster name or the exact time. */
+  chipLabelMode: StaffPlanChipLabelMode;
+  /** Wünsche dieser Person an diesem Tag — markieren die Auswahl. */
+  wishes: StaffPlanWishLike[];
 }
 
 /** One employee × one day: the entries of that day plus the way to add one. */
@@ -820,7 +951,15 @@ function EmployeeDayCell({
   onReplace,
   onRemove,
   colorFor,
+  chipLabelMode,
+  wishes,
 }: EmployeeDayCellProps) {
+  // Wünsche färben die Auswahl und stehen als Hinweis über der Liste.
+  const picker = useMemo(
+    () => applyWishesToPickerGroups(pickerGroups, wishes),
+    [pickerGroups, wishes],
+  );
+
   return (
     <div className="flex min-h-[26px] flex-wrap items-center gap-0.5">
       {entries.map((entry) => {
@@ -829,18 +968,43 @@ function EmployeeDayCell({
         const colorClassName = absence
           ? (ABSENCE_STYLES[entry.position] ?? 'bg-slate-100 border-slate-200 text-slate-700')
           : 'border-indigo-200 bg-indigo-50 text-indigo-900';
-        const label = !absence && useFullName ? entry.position : abbreviationFor(entry.position);
+        // The day view has room for the full name, so that doubles as the
+        // fallback when the wanted time information is missing.
+        const shortLabel = !absence && useFullName ? entry.position : abbreviationFor(entry.position);
+        const timeslot = entry.timeslot_id ? timeslotById.get(entry.timeslot_id) : null;
+        const label = resolveStaffPlanChipLabel({
+          mode: chipLabelMode,
+          abbreviation: shortLabel,
+          timeslotLabel: timeslot?.label,
+          // Kompakt ("7-14"): ein Tagesspalten-Chip ist sehr schmal.
+          timeRange: formatCompactTimeRange(
+            entry.start_time || timeslot?.start_time,
+            entry.end_time || timeslot?.end_time,
+          ),
+        });
         const customColor = colorFor(entry.position);
+        // Eigene Zeiten (7-14 → 8-15) müssen auffallen: als rote Zeitangabe
+        // neben dem Kürzel, unabhängig davon, was der Chip sonst zeigt.
+        const timeDeviation = absence
+          ? { isDeviation: false, standardLabel: null }
+          : resolveShiftTimeDeviation(entry, toReferenceWindow(timeslot));
+        const deviationTime = timeDeviation.isDeviation
+          ? formatCompactTimeRange(entry.start_time, entry.end_time) || null
+          : null;
+        const chipTitle = timeDeviation.isDeviation
+          ? `${title} · Abweichend von ${timeDeviation.standardLabel}`
+          : title;
 
         if (!canEdit) {
           return (
             <EntryChip
               key={entry.id}
               label={label}
-              title={title}
+              title={chipTitle}
               colorClassName={colorClassName}
               customColor={customColor}
               compact={compact}
+              deviationTime={deviationTime}
             />
           );
         }
@@ -850,12 +1014,13 @@ function EmployeeDayCell({
         return (
           <ShiftPicker
             key={entry.id}
-            groups={pickerGroups}
+            groups={picker.groups}
+            notice={picker.notice}
             testId={`staff-plan-entry-${doctor.id}-${dateStr}-${entry.id}`}
             trigger={(
               <button
                 type="button"
-                title={title}
+                title={chipTitle}
                 data-testid={`staff-plan-entry-${doctor.id}-${dateStr}-${entry.id}`}
                 className={`${entryChipClassName(customColor ? '' : colorClassName, compact)} hover:border-indigo-400 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-400`}
                 style={customColor
@@ -863,6 +1028,9 @@ function EmployeeDayCell({
                   : undefined}
               >
                 <span className="truncate font-medium">{label}</span>
+                {deviationTime && (
+                  <span className="flex-shrink-0 font-semibold text-red-600">{deviationTime}</span>
+                )}
               </button>
             )}
             entry={{
@@ -875,7 +1043,10 @@ function EmployeeDayCell({
       })}
       {canEdit && entries.length === 0 && (
         <ShiftPicker
-          groups={pickerGroups}
+          groups={picker.groups}
+          notice={picker.notice}
+          // Leere Zelle: ein Wunsch färbt das "+" schon vor dem Öffnen.
+          triggerTone={picker.cellTone}
           onSelect={onAssign}
           testId={`staff-plan-add-${doctor.id}-${dateStr}`}
         />

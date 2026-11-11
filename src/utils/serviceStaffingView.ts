@@ -10,6 +10,7 @@
 
 import { splitDoctorName } from '@/utils/doctorSorting';
 import { resolveScheduleTimeLabel, type PreferenceStorage } from '@/utils/scheduleTimeDisplay';
+import { formatCompactTimeRange } from '@/utils/timeRange';
 import type { Doctor, ShiftEntry, WorkplaceTimeslot } from '@/types';
 import { isScheduleTimeDisplayMode, type ScheduleNameMode, type ScheduleTimeDisplayMode } from '@/types/schedule';
 
@@ -53,7 +54,7 @@ export const formatServiceStaffingName = (
 };
 
 /**
- * Arbeitszeit eines Eintrags als "07:00-15:00".
+ * Arbeitszeit eines Eintrags, kompakt: "7-15".
  *
  * Ein individuell gesetztes Start-/Ende des Eintrags gewinnt gegen die Zeiten
  * des Zeitfensters. Ohne beides (z. B. Frei/Urlaub) gibt es nichts anzuzeigen.
@@ -65,7 +66,7 @@ export const formatServiceStaffingTimeRange = (
     const startTime = shift?.start_time || timeslot?.start_time;
     const endTime = shift?.end_time || timeslot?.end_time;
     if (!startTime || !endTime) return null;
-    return `${String(startTime).substring(0, 5)}-${String(endTime).substring(0, 5)}`;
+    return formatCompactTimeRange(startTime, endTime);
 };
 
 /**

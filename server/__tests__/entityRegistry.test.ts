@@ -26,6 +26,10 @@ vi.mock('../utils/queryHelpers.js', () => ({
 vi.mock('../utils/sqlMarshal.js', () => ({
   fromSqlRow: (row: Record<string, unknown>) => row,
 }));
+vi.mock('../utils/webPush.js', () => ({
+  notifyDashboardChange: vi.fn(async () => {}),
+  notifyApprovers: vi.fn(async () => {}),
+}));
 
 import {
   registerEntity,
@@ -205,6 +209,51 @@ describe('dispatchEntityAction — descriptor hooks', () => {
     registerEntity('Silent', { audit: 'none' });
     await dispatchEntityAction(makeCtx({ tableName: 'Silent', action: 'delete', id: 'x' }));
     expect(writeAuditLog).not.toHaveBeenCalled();
+  });
+});
+
+describe('dispatchEntityAction — bulkDelete', () => {
+  it('rejects bulkDelete when no descriptor implements it (other tables stay safe)', async () => {
+    await expect(
+      dispatchEntityAction(makeCtx({ tableName: 'Widget', action: 'bulkDelete', bulkIds: ['a'] })),
+    ).rejects.toMatchObject({ status: 400, message: 'Unknown action' });
+  });
+
+  it('passes the id batch to the descriptor adapter once', async () => {
+    const bulkDelete = vi.fn(async () => [{ id: 'a' }, { id: 'b' }]);
+    registerEntity('ShiftEntry', { adapter: { bulkDelete } });
+
+    const result = await dispatchEntityAction(
+      makeCtx({ tableName: 'ShiftEntry', action: 'bulkDelete', bulkIds: ['a', 'b'] }),
+    );
+
+    expect(bulkDelete).toHaveBeenCalledTimes(1);
+    expect(bulkDelete.mock.calls[0][0].bulkIds).toEqual(['a', 'b']);
+    expect(result).toEqual([{ id: 'a' }, { id: 'b' }]);
+  });
+
+  it('broadcasts once for the whole batch, not per record', async () => {
+    registerEntity('ShiftEntry', { adapter: { bulkDelete: async () => [{ id: 'a' }, { id: 'b' }, { id: 'c' }] } });
+
+    await dispatchEntityAction(
+      makeCtx({ tableName: 'ShiftEntry', action: 'bulkDelete', bulkIds: ['a', 'b', 'c'] }),
+    );
+
+    expect(vi.mocked(broadcastPlanUpdate).mock.calls).toHaveLength(1);
+    expect(broadcastPlanUpdate).toHaveBeenCalledWith(
+      expect.objectContaining({ action: 'delete', recordCount: 3, entity: 'ShiftEntry' }),
+    );
+  });
+
+  it('skips the broadcast when the adapter deleted nothing', async () => {
+    registerEntity('ShiftEntry', { adapter: { bulkDelete: async () => [] } });
+
+    const result = await dispatchEntityAction(
+      makeCtx({ tableName: 'ShiftEntry', action: 'bulkDelete', bulkIds: ['missing'] }),
+    );
+
+    expect(result).toEqual([]);
+    expect(broadcastPlanUpdate).not.toHaveBeenCalled();
   });
 });
 

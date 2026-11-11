@@ -8,8 +8,9 @@ import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/comp
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from "@/components/ui/dialog";
 import { api } from "@/api/client";
 import { isWishOnDate } from '@/utils/wishRange';
-import { resolveWishForCell } from '@/components/wishlist/wishCellResolution';
+import { AVOID_STRIKE_STYLE, buildServiceColorStripes, collectDayServiceWishes, resolveWishForCell } from '@/components/wishlist/wishCellResolution';
 import { normalizeTimeValue } from '@/components/wishlist/wishSubmission';
+import { resolveWishStatusLabel } from '@/utils/wishStatus';
 import { isDateWithinContract } from '@/components/training/trainingContractUtils';
 import type { ContractInfo } from '@/components/training/trainingContractUtils';
 import {
@@ -39,6 +40,8 @@ interface WishMonthOverviewProps {
     activeTypes?: string[];
     workplaces?: Workplace[];
     workplaceTimeslots?: WorkplaceTimeslot[];
+    /** Farbe je Dienstname; siehe Kommentar am Zell-Renderer. */
+    serviceColors?: Record<string, { bg: string; text: string }>;
 }
 
 export default function WishMonthOverview({
@@ -55,6 +58,7 @@ export default function WishMonthOverview({
     activeTypes,
     workplaces = [],
     workplaceTimeslots = [],
+    serviceColors = {},
 }: WishMonthOverviewProps) {
     const [hiddenDoctorIds, setHiddenDoctorIds] = useState<string[]>([]);
     const [isConfigOpen, setIsConfigOpen] = useState(false);
@@ -187,15 +191,18 @@ export default function WishMonthOverview({
 
     const metricTooltip = (metric: HoursMetric): string => HOURS_METRIC_TOOLTIPS[metric];
 
-    const getWish = (doctor: Doctor, date: Date) => resolveWishForCell(wishes, doctor.id, date, activeTypes);
+    // Alle Wünsche werden angezeigt, nicht nur die der angehakten Dienste: die
+    // Farbe sagt, um welchen Dienst es geht. Eine Zelle zeigt weiterhin genau
+    // einen Wunsch („Kein Dienst" hat Vorrang), deshalb wird hier ohne
+    // Dienst-Filter aufgelöst.
+    const getWish = (doctor: Doctor, date: Date) => resolveWishForCell(wishes, doctor.id, date, null);
 
     const hasAnyWish = (date: Date) => {
         const dateStr = format(date, 'yyyy-MM-dd');
         return wishes.some((w: WishRequest) => 
             isWishOnDate(w, dateStr) &&
             w.type === 'service' &&
-            !!w.position &&
-            activeTypes?.includes(w.position) === true
+            !!w.position
         );
     };
 
@@ -337,12 +344,46 @@ export default function WishMonthOverview({
             let icon: React.ReactNode = null;
         let borderColor = 'border-transparent';
         let textColor = 'text-slate-700';
+        let cellStyle: React.CSSProperties | undefined;
 
-        if (wish.type === 'service') {
-            bgColor = wish.status === 'approved' ? 'bg-green-200' : 'bg-green-100';
-            borderColor = wish.status === 'approved' ? 'border-green-600' : 'border-green-400';
-            textColor = 'text-green-900';
-            icon = <div className="font-bold text-[10px] leading-tight">D</div>;
+        // Alle Dienstwünsche dieser Person an diesem Tag — Grundlage für die
+        // Farbsegmente und den Hover-Text.
+        const dayServiceWishes = collectDayServiceWishes(
+            wishes.filter((entry: WishRequest) => entry.doctor_id === doctor.id),
+            date,
+        );
+
+        if (wish.type === 'service' || wish.type === 'avoid_service') {
+            // Die Farbe trägt die Information, welcher Dienst gewünscht ist —
+            // sie gilt unabhängig von den Häkchen in der Liste. Rot bleibt dem
+            // „Kein Dienst"-Wunsch vorbehalten.
+            const serviceColor = wish.position ? serviceColors[wish.position] : undefined;
+            if (serviceColor) {
+                bgColor = '';
+                textColor = '';
+                cellStyle = {
+                    backgroundColor: serviceColor.bg,
+                    color: serviceColor.text,
+                    ...(wish.status === 'approved' ? {} : { opacity: 0.85 }),
+                };
+            } else {
+                bgColor = wish.status === 'approved' ? 'bg-green-200' : 'bg-green-100';
+                textColor = 'text-green-900';
+            }
+
+            // Mehrere Dienstwünsche am selben Tag: die Zelle wird in
+            // Farbsegmente geteilt — wie im Wochenplan. So sieht der Planer
+            // alle gewünschten Dienste statt nur des ersten.
+            const stripes = buildServiceColorStripes(
+                dayServiceWishes.map((entry: WishRequest) => (entry.position ? serviceColors[entry.position]?.bg : undefined) ?? ''),
+            );
+            if (stripes) {
+                cellStyle = { ...cellStyle, backgroundImage: stripes };
+            }
+            borderColor = wish.status === 'approved' ? 'border-slate-700' : 'border-slate-400';
+            icon = wish.type === 'avoid_service'
+                ? null
+                : <div className="font-bold text-[10px] leading-tight">D</div>;
         } else if (wish.type === 'no_service') {
             bgColor = wish.status === 'approved' ? 'bg-red-200' : 'bg-red-100';
             borderColor = wish.status === 'approved' ? 'border-red-600' : 'border-red-400';
@@ -352,6 +393,16 @@ export default function WishMonthOverview({
 
         if (wish.status === 'pending') {
             borderColor = 'border-amber-400 border-dashed border-2';
+        }
+
+        // "Vermerkt" ist noch keine Entscheidung: gleiche gestrichelte Kante
+        // wie "Ausstehend", aber ohne den pulsierenden Punkt.
+        if (wish.status === 'noted') {
+            borderColor = 'border-amber-400 border-dashed border-2';
+        }
+
+        if (wish.type === 'avoid_service') {
+            borderColor = 'border-red-600 border-2';
         }
 
         const customWindow = wish.type === 'service'
@@ -366,9 +417,13 @@ export default function WishMonthOverview({
                     <TooltipTrigger asChild>
                         <div 
                             className={`relative w-full h-full min-h-[40px] flex items-center justify-center border rounded-sm ${bgColor} ${borderColor} ${textColor} transition-all hover:opacity-80 cursor-pointer p-0.5`}
+                            style={cellStyle}
                             onClick={() => onToggle && onToggle(date, doctor.id)}
                         >
                             {icon}
+                            {wish.type === 'avoid_service' && (
+                                <div className="pointer-events-none absolute inset-0" style={AVOID_STRIKE_STYLE} aria-hidden="true" />
+                            )}
                             {wish.status === 'pending' && (
                                 <div className="absolute top-0.5 right-0.5 w-1.5 h-1.5 bg-amber-500 rounded-full animate-pulse" />
                             )}
@@ -382,15 +437,23 @@ export default function WishMonthOverview({
                             <div className="font-bold">{doctor.name}</div>
                             <div>{format(date, 'dd.MM.yyyy')}</div>
                             <div className="my-1 border-t border-white/20 pt-1">
-                                {wish.type === 'service' ? <span className="text-green-300 font-bold">Dienstwunsch: {wish.position || 'Allgemein'}</span> : <span className="text-red-300 font-bold">Kein Dienst</span>}
+                                {wish.type === 'service'
+                                    ? <span className="text-green-300 font-bold">Dienstwunsch: {wish.position || 'Allgemein'}</span>
+                                    : wish.type === 'avoid_service'
+                                        ? <span className="text-rose-300 font-bold">Dienst vermeiden: {wish.position || 'Dienst'}</span>
+                                        : <span className="text-red-300 font-bold">Kein Dienst</span>}
                             </div>
+                            {dayServiceWishes.length > 1 && (
+                                <div className="mb-1 text-slate-200">
+                                    alle: {dayServiceWishes.map((entry: WishRequest) => (
+                                        `${entry.type === 'avoid_service' ? 'vermeiden' : ''}${entry.position}`
+                                    )).join(' · ')}
+                                </div>
+                            )}
                             {customWindow && (
                                 <div className="text-cyan-300">Zeitfenster: {customWindow}</div>
                             )}
-                            <div className="italic opacity-90">Status: {
-                                wish.status === 'pending' ? 'Ausstehend' : 
-                                wish.status === 'approved' ? 'Genehmigt' : 'Abgelehnt'
-                            }</div>
+                            <div className="italic opacity-90">Status: {resolveWishStatusLabel(wish.status)}</div>
                             {wish.reason && <div className="mt-1 text-slate-300 italic">"{wish.reason}"</div>}
                             {wish.admin_comment && <div className="mt-1 text-amber-300 border-t border-white/10 pt-1">Admin: {wish.admin_comment}</div>}
                         </div>

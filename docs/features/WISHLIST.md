@@ -196,6 +196,44 @@ Erwartet:
   - Farbe/Icon in Kalender ändert sich
 ```
 
+### Statuswerte
+
+| Status | Bedeutung | Wirkung |
+|---|---|---|
+| `pending` | eingereicht, noch nicht entschieden | steht in der Aufgabenliste des Dashboards |
+| `noted` | für die Planung vorgemerkt | verschwindet aus dem Dashboard, bleibt im Kalender und im Wochenplan sichtbar; der Mitarbeiter erhält eine entsprechende Meldung |
+| `approved` | genehmigt | bei Dienstwünschen wird der Dienst am Tag eingetragen |
+| `rejected` | abgelehnt | wird im Kalender nicht mehr angezeigt |
+| `cancellation_requested` | Storno eines genehmigten Wunsches angefragt | steht erneut in der Aufgabenliste |
+
+Negative Wünsche (`avoid_service`, `no_service`) kennen kein „eintragen“ — sie
+können nur vorgemerkt oder abgelehnt werden, weil sich daraus kein Dienst
+erzeugen lässt.
+
+### Wunsch und tatsächliche Einteilung
+
+Wird eine Person für einen Tag eingeplant, entscheidet der Plan den Wunsch:
+
+| Wunsch | Eingeteilt für | Ergebnis |
+|---|---|---|
+| Dienstwunsch Frühschicht | Frühschicht | erfüllt → `approved` |
+| Dienstwunsch Frühschicht | Spätschicht | nicht erfüllt → `rejected` |
+| Dienstwunsch ohne Dienstangabe | irgendein Dienst | erfüllt → `approved` |
+| Dienst vermeiden: Frühschicht | Frühschicht | nicht erfüllt → `rejected` |
+| Dienst vermeiden: Frühschicht | Spätschicht | erfüllt → `approved` |
+| Kein Dienst | irgendein Dienst | nicht erfüllt → `rejected` |
+
+Damit verschwindet der Wunsch aus der Aufgabenliste des Dashboards — er ist ja
+beantwortet — und die betroffene Person erhält eine Benachrichtigung, z. B.
+„Eingeteilt am 12.11.2026: Frühschicht – Dienstwunsch: Frühschicht ist damit
+erfüllt.“
+
+Die Regel liegt in `server/utils/wishPlanSync.ts` und läuft nach jedem Anlegen
+eines `ShiftEntry` (einzeln und Bulk), damit Wochenplan, Dienstbesetzung und
+Mitarbeiterplan identisch reagieren. Abwesenheiten (`Urlaub`, `Frei`, …) sind
+keine Einteilung und lösen die Regel nicht aus. Fehler in diesem Nachlauf machen
+den Dienst-Eintrag nie ungültig.
+
 ### T-WISH-03: Nicht-Admin sieht nur eigene Wünsche
 
 ```

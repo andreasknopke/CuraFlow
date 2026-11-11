@@ -16,6 +16,8 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import React from 'react';
+import { addDays, format, startOfWeek } from 'date-fns';
+import { de } from 'date-fns/locale';
 
 import { renderWithProviders } from '@/test-utils/renderWithProviders';
 import {
@@ -69,6 +71,19 @@ const ADMIN_USER = {
   must_change_password: false,
 };
 
+/**
+ * A regular (non-admin) account that has chosen the exact time as its
+ * Zeitkonten-Information. It is not linked to an employee, so only one rule
+ * can be in play: the display setting itself.
+ */
+const VIEWER_USER = {
+  id: 'user-viewer',
+  email: 'viewer@test.local',
+  role: 'user',
+  must_change_password: false,
+  schedule_time_display_mode: 'time',
+};
+
 /** Catch-all handlers for unhandled API endpoints. */
 const catchAllGet = createRouteHandler('get', '*/api/*', () =>
   Response.json([])
@@ -79,6 +94,12 @@ const catchAllPatch = createRouteHandler('patch', '*/api/*', () =>
 
 function seedAdminToken() {
   localStorage.setItem('radioplan_jwt_token', 'stored-test-token');
+}
+
+/** The period label the board renders for a week view anchored on `anchor`. */
+function expectedWeekLabel(anchor: Date): string {
+  const start = startOfWeek(anchor, { weekStartsOn: 1 });
+  return `${format(start, 'd. MMM', { locale: de })} - ${format(addDays(start, 6), 'd. MMM', { locale: de })}`;
 }
 
 /**
@@ -169,6 +190,27 @@ function createSeedEntities() {
 }
 
 /**
+ * Seed with one workplace that has a single Zeitfenster, so the shift carries a
+ * `timeslot_id` and the "Zeitfenster" display mode has a name to show.
+ */
+function createSeedWithTimeslot() {
+  const entities = createSeedEntities();
+
+  return {
+    ...entities,
+    Workplace: [
+      { id: 'wp-ct', name: 'CT', category: 'Dienste', order: 1, canWrite: true, active_days: [1, 2, 3, 4, 5], timeslots_enabled: true },
+    ],
+    WorkplaceTimeslot: [
+      { id: 'ts-frueh', workplace_id: 'wp-ct', label: 'Früh', start_time: '07:00:00', end_time: '15:00:00', order: 1 },
+    ],
+    ShiftEntry: [
+      { id: 'shift-ts', date: FOCUS_DATE, position: 'CT', doctor_id: 'doc-1', timeslot_id: 'ts-frueh' },
+    ],
+  };
+}
+
+/**
  * Render ScheduleBoard with standard seed data and MSW handlers.
  * Returns the renderWithProviders result.
  */
@@ -176,10 +218,12 @@ function renderBoard(overrides = {}) {
   const entities = (overrides as any).entities ?? createSeedEntities();
   const route = (overrides as any).route ?? `/schedule?view=week&date=${FOCUS_DATE}`;
   const extraGetHandlers: any[] = (overrides as any).extraGetHandlers ?? [];
+  const extraPatchHandlers: any[] = (overrides as any).extraPatchHandlers ?? [];
+  const user = (overrides as any).user ?? ADMIN_USER;
 
   server.use(
     ...createDbHandlers({ entities }),
-    ...createAuthHandlers({ user: ADMIN_USER }),
+    ...createAuthHandlers({ user }),
     createRouteHandler('get', '*/api/auth/my-groups', () =>
       Response.json({ groups: [] })
     ),
@@ -188,6 +232,7 @@ function renderBoard(overrides = {}) {
     ),
     ...extraGetHandlers,
     catchAllGet,
+    ...extraPatchHandlers,
     catchAllPatch
   );
 
@@ -298,6 +343,8 @@ describe('ScheduleBoard rendering (Pre-PR 3.0B)', () => {
   beforeEach(() => {
     seedAdminToken();
     autoFillMocks.generateSuggestions.mockReturnValue([]);
+    // The visible period is session-scoped: start every test from a fresh session.
+    sessionStorage.clear();
     server.resetHandlers();
   });
 
@@ -306,6 +353,72 @@ describe('ScheduleBoard rendering (Pre-PR 3.0B)', () => {
   });
 
   // ---- 1. Seeded data rendering: shift chips visible ----
+
+  // ---- Session-scoped period (new session → today) ----
+
+  it('opens on the current week in a fresh session', async () => {
+    renderBoard({ route: '/schedule' });
+
+    expect(await screen.findByTestId('schedule-toolbar')).toBeInTheDocument();
+    expect(screen.getByTestId('schedule-current-period')).toHaveTextContent(
+      expectedWeekLabel(new Date()),
+    );
+  });
+
+  it('keeps the chosen period within the session (reload/navigation)', async () => {
+    sessionStorage.setItem('curaflow_schedule_anchor', '2026-07-06');
+
+    renderBoard({ route: '/schedule' });
+
+    expect(await screen.findByTestId('schedule-toolbar')).toBeInTheDocument();
+    expect(screen.getByTestId('schedule-current-period')).toHaveTextContent(
+      expectedWeekLabel(new Date(2026, 6, 6)),
+    );
+  });
+
+  it('ignores a period stored on the account by an earlier session', async () => {
+    // Accounts that used the board before this change still carry an `anchor`.
+    // The view mode is still adopted (it is a real preference); the period must
+    // fall back to today instead of jumping to the stored week.
+    renderBoard({
+      route: '/schedule',
+      user: {
+        ...ADMIN_USER,
+        view_preferences: { schedule: { viewMode: 'month', anchor: '2026-07-06', sectionTab: 'main' } },
+      },
+    });
+
+    await screen.findByTestId('schedule-toolbar');
+
+    // Waiting for the adopted view mode proves hydration has completed, so the
+    // period assertion below is not simply reading the pre-hydration default.
+    await waitFor(() => {
+      expect(screen.getByTestId('schedule-view-month')).toHaveAttribute('data-state', 'active');
+    });
+    expect(screen.getByTestId('schedule-current-period')).toHaveTextContent(
+      format(new Date(), 'MMMM yyyy', { locale: de }),
+    );
+  });
+
+  it('lets an explicit deep link win over the session period', async () => {
+    sessionStorage.setItem('curaflow_schedule_anchor', '2026-07-06');
+
+    renderBoard({ route: `/schedule?view=week&date=${FOCUS_DATE}` });
+
+    expect(await screen.findByTestId('schedule-toolbar')).toBeInTheDocument();
+    expect(screen.getByTestId('schedule-current-period')).toHaveTextContent(
+      expectedWeekLabel(new Date(2026, 6, 6)),
+    );
+  });
+
+  it('remembers the period it lands on for the rest of the session', async () => {
+    renderBoard({ route: '/schedule' });
+
+    await screen.findByTestId('schedule-toolbar');
+    expect(sessionStorage.getItem('curaflow_schedule_anchor')).toBe(
+      format(startOfWeek(new Date(), { weekStartsOn: 1 }), 'yyyy-MM-dd'),
+    );
+  });
 
   it('renders shift chips matching seeded shift data', async () => {
     renderBoard();
@@ -317,6 +430,61 @@ describe('ScheduleBoard rendering (Pre-PR 3.0B)', () => {
     expect(await screen.findByTestId('schedule-shift-shift-ct')).toBeInTheDocument();
     expect(await screen.findByTestId('schedule-shift-shift-mrt')).toBeInTheDocument();
     expect(await screen.findByTestId('schedule-shift-shift-sonne')).toBeInTheDocument();
+  });
+
+  it('shows the chosen time for every employee in a read-only session', async () => {
+    // The Zeitkonten-Information is a view preference, not a write permission:
+    // a regular account must see the same detail as an admin.
+    renderBoard({ user: VIEWER_USER });
+
+    const chip = await screen.findByTestId('schedule-shift-shift-fg');
+    // The chip first renders with the pre-load default (name); the chosen
+    // time appears once the profile arrives, so wait for the re-render.
+    await waitFor(() => { expect(chip).toHaveTextContent('7-15'); });
+  });
+
+  it('shows the Zeitfenster name when that information is chosen', async () => {
+    const profile = { ...ADMIN_USER, schedule_time_display_mode: 'timeslot' };
+
+    renderBoard({
+      entities: createSeedWithTimeslot(),
+      user: profile,
+      // `/api/auth/me` answers with the full updated profile, like the real
+      // route. A stray write-back would therefore land in the visible state.
+      extraPatchHandlers: [
+        createRouteHandler('patch', '*/api/auth/me', async ({ request }: { request: Request }) => {
+          const body = (await request.json()) as { data?: Record<string, unknown> };
+          return Response.json({ ...profile, ...body.data });
+        }),
+      ],
+    });
+
+    const chip = await screen.findByTestId('schedule-shift-shift-ts');
+    await waitFor(() => { expect(chip).toHaveTextContent('Früh'); });
+  });
+
+  it('does not overwrite the stored time display when the board loads', async () => {
+    // The board starts on the pre-load default ("Aus") before the profile
+    // arrives; a write-back effect used to PATCH that default over the stored
+    // value, so the setting appeared to reset itself on every reload.
+    const patched: Array<Record<string, unknown>> = [];
+
+    renderBoard({
+      user: { ...ADMIN_USER, schedule_time_display_mode: 'timeslot' },
+      extraPatchHandlers: [
+        createRouteHandler('patch', '*/api/auth/me', async ({ request }: { request: Request }) => {
+          const body = (await request.json()) as { data?: Record<string, unknown> };
+          if (body.data) patched.push(body.data);
+          return Response.json({});
+
+          }),
+      ],
+    });
+
+    await screen.findByTestId('schedule-toolbar');
+    await waitFor(() => {
+      expect(patched.some((entry) => 'schedule_time_display_mode' in entry)).toBe(false);
+    });
   });
 
   // ---- 2. Qualification warning icon ----

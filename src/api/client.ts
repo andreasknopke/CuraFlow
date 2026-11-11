@@ -562,17 +562,34 @@ class APIClient {
   }
 
   async changePassword(currentPassword: string, newPassword: string): Promise<unknown> {
-    return this.request('/api/auth/change-password', {
+    const result = await this.request('/api/auth/change-password', {
       method: 'POST',
       body: JSON.stringify({ currentPassword, newPassword }),
     });
+    this.adoptReissuedToken(result);
+    return result;
   }
 
   async forceChangePassword(newPassword: string): Promise<unknown> {
-    return this.request('/api/auth/force-change-password', {
+    const result = await this.request('/api/auth/force-change-password', {
       method: 'POST',
       body: JSON.stringify({ newPassword }),
     });
+    this.adoptReissuedToken(result);
+    return result;
+  }
+
+  /**
+   * A password change revokes every session of the account server-side and
+   * returns a fresh token for the session that performed it. Adopt it so the
+   * user is not logged out by their own password change.
+   */
+  private adoptReissuedToken(result: unknown): void {
+    if (typeof result !== 'object' || result === null || !('token' in result)) return;
+    const { token } = result;
+    if (typeof token === 'string' && token) {
+      this.setToken(token);
+    }
   }
 
   async changeEmail(newEmail: string, password: string): Promise<unknown> {
@@ -582,10 +599,16 @@ class APIClient {
     });
   }
 
-  async reportDataIssue(description: string, correction?: string): Promise<unknown> {
+  /**
+   * Meldet fehlerhafte personenbezogene Daten (Art. 16 DSGVO).
+   *
+   * `tenantId` ist der Mandant, in dem der Nutzer gerade arbeitet — der Server
+   * adressiert die Meldung damit nur an die dort zuständigen Administratoren.
+   */
+  async reportDataIssue(description: string, correction?: string, tenantId?: string | null): Promise<unknown> {
     return this.request('/api/auth/report-data-issue', {
       method: 'POST',
-      body: JSON.stringify({ description, correction }),
+      body: JSON.stringify({ description, correction, tenantId: tenantId ?? undefined }),
     });
   }
 
@@ -1831,6 +1854,16 @@ export class EntityClient<T = unknown> {
 
   async bulkCreate(dataArray: Record<string, unknown>[]): Promise<T[]> {
     return api.bulkCreate(this.entityName, dataArray) as Promise<T[]>;
+  }
+
+  /**
+   * Delete many records in a single request. Use this instead of a per-id loop
+   * for bulk clears: N individual deletes trip the API rate limit ("Too many
+   * requests") and exhaust the DB pool once a month's table is large.
+   */
+  async bulkDelete(ids: string[]): Promise<T[]> {
+    if (ids.length === 0) return [] as T[];
+    return api.dbAction('bulkDelete', this.entityName, { ids }) as Promise<T[]>;
   }
 }
 

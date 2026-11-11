@@ -1,5 +1,11 @@
+// @vitest-environment happy-dom
+// The order helpers read the localStorage mirror, so this file needs a DOM-like
+// environment even though the sorting itself is pure.
 import { describe, it, expect } from 'vitest';
 import {
+  CUSTOM_DOCTOR_ORDER_STORAGE_KEY,
+  moveItem,
+  readCustomDoctorOrder,
   readDoctorSortMode,
   sortDoctorsAlphabetically,
   sortDoctorsByLastName,
@@ -83,6 +89,94 @@ describe('sortDoctorsForDisplay', () => {
   it('handles undefined input (default parameter)', () => {
     expect(sortDoctorsForDisplay(undefined, 'lastName')).toEqual([]);
     expect(sortDoctorsForDisplay(undefined, 'order')).toEqual([]);
+  });
+});
+
+describe('sortDoctorsForDisplay in custom mode', () => {
+  const doctors = [
+    { id: 'd1', name: 'Bernd Albrecht' },
+    { id: 'd2', name: 'Anna Zimmermann' },
+    { id: 'd3', name: 'Cem Yilmaz' },
+  ];
+
+  it('follows the planner order', () => {
+    expect(sortDoctorsForDisplay(doctors, 'custom', ['d2', 'd3', 'd1']).map((d) => d.id))
+      .toEqual(['d2', 'd3', 'd1']);
+  });
+
+  it('falls back to the incoming order without a stored order', () => {
+    expect(sortDoctorsForDisplay(doctors, 'custom').map((d) => d.id)).toEqual(['d1', 'd2', 'd3']);
+    expect(sortDoctorsForDisplay(doctors, 'custom', []).map((d) => d.id)).toEqual(['d1', 'd2', 'd3']);
+  });
+
+  it('keeps doctors missing from the stored order, after the known ones', () => {
+    // d3 was added after the order was saved: it must not disappear.
+    expect(sortDoctorsForDisplay(doctors, 'custom', ['d2', 'd1']).map((d) => d.id))
+      .toEqual(['d2', 'd1', 'd3']);
+  });
+
+  it('ignores stored ids that no longer exist', () => {
+    expect(sortDoctorsForDisplay(doctors, 'custom', ['gone', 'd3', 'd1', 'd2']).map((d) => d.id))
+      .toEqual(['d3', 'd1', 'd2']);
+  });
+
+  it('does not mutate the input list', () => {
+    const input = [...doctors];
+    sortDoctorsForDisplay(input, 'custom', ['d3', 'd2', 'd1']);
+    expect(input.map((d) => d.id)).toEqual(['d1', 'd2', 'd3']);
+  });
+});
+
+describe('moveItem', () => {
+  it('moves an entry downwards', () => {
+    expect(moveItem(['a', 'b', 'c'], 0, 2)).toEqual(['b', 'c', 'a']);
+  });
+
+  it('moves an entry upwards', () => {
+    expect(moveItem(['a', 'b', 'c'], 2, 0)).toEqual(['c', 'a', 'b']);
+  });
+
+  it('returns the same order when nothing moved', () => {
+    expect(moveItem(['a', 'b', 'c'], 1, 1)).toEqual(['a', 'b', 'c']);
+  });
+
+  it('ignores out-of-range indices', () => {
+    expect(moveItem(['a', 'b'], 0, 5)).toEqual(['a', 'b']);
+    expect(moveItem(['a', 'b'], -1, 1)).toEqual(['a', 'b']);
+    expect(moveItem([], 0, 0)).toEqual([]);
+  });
+
+  it('does not mutate the input', () => {
+    const input = ['a', 'b', 'c'];
+    moveItem(input, 0, 1);
+    expect(input).toEqual(['a', 'b', 'c']);
+  });
+});
+
+describe('readCustomDoctorOrder', () => {
+  it('reads the profile field', () => {
+    expect(readCustomDoctorOrder({ schedule_custom_doctor_order: ['d2', 'd1'] })).toEqual(['d2', 'd1']);
+  });
+
+  it('drops non-string entries', () => {
+    expect(readCustomDoctorOrder({ schedule_custom_doctor_order: ['d1', 42, '', null] })).toEqual(['d1']);
+  });
+
+  it('falls back to the localStorage mirror', () => {
+    localStorage.setItem(CUSTOM_DOCTOR_ORDER_STORAGE_KEY, JSON.stringify(['d3']));
+    expect(readCustomDoctorOrder(null)).toEqual(['d3']);
+    localStorage.removeItem(CUSTOM_DOCTOR_ORDER_STORAGE_KEY);
+  });
+
+  it('returns an empty list for missing or broken data', () => {
+    localStorage.removeItem(CUSTOM_DOCTOR_ORDER_STORAGE_KEY);
+    expect(readCustomDoctorOrder(null)).toEqual([]);
+    expect(readCustomDoctorOrder(undefined)).toEqual([]);
+    expect(readCustomDoctorOrder({})).toEqual([]);
+
+    localStorage.setItem(CUSTOM_DOCTOR_ORDER_STORAGE_KEY, 'not json');
+    expect(readCustomDoctorOrder(undefined)).toEqual([]);
+    localStorage.removeItem(CUSTOM_DOCTOR_ORDER_STORAGE_KEY);
   });
 });
 

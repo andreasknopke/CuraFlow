@@ -10,7 +10,7 @@ import { Badge } from "@/components/ui/badge";
 import { Table, TableBody, TableCell, TableRow } from "@/components/ui/table";
 import { Button } from "@/components/ui/button";
 import EmployeeSelect from '@/components/staff/EmployeeSelect';
-import { LayoutDashboard, CalendarDays, User, Clock, AlertCircle, CheckCircle2, XCircle, Loader2, Check, X, ClipboardList, Mail, Trash2, ChevronDown } from "lucide-react";
+import { LayoutDashboard, CalendarDays, User, Clock, AlertCircle, CheckCircle2, XCircle, Loader2, Check, X, ClipboardList, Mail, Trash2, ChevronDown, BookmarkPlus } from "lucide-react";
 import CertificateExpiryWidget from '@/components/dashboard/CertificateExpiryWidget';
 import NewsFeed from '@/components/news/NewsFeed';
 import { useNewsFeed } from '@/hooks/useNewsFeed';
@@ -47,6 +47,12 @@ const safeFormatDate = (dateStr, formatStr, options = {}) => {
         return '-';
     }
 };
+
+/**
+ * A negative wish can only be noted or rejected: approving it would not put
+ * anything into the plan, so "eintragen" has no meaning.
+ */
+const isNegativeWish = (wish) => wish?.type === 'avoid_service' || wish?.type === 'no_service';
 
 const getWishDateRange = (wish) => {
     const start = getWishStartDate(wish) || wish?.date;
@@ -104,10 +110,15 @@ function AdminTasksSection({ allPendingWishes, isLoadingPending, doctors, handle
 
     // Gruppen-Aktion: alle entscheidbaren Wünsche (ohne Storno-Anfragen) mit
     // demselben Status versehen. Storno-Anfragen behalten ihre eigenen Buttons.
+    // "Eintragen" gilt nur für positive Wünsche — ein Vermeidungswunsch kann
+    // nichts in den Plan schreiben.
     const handleGroupDecision = (group, action) => {
         const decidableWishes = group.wishes.filter(w => w.status !== 'cancellation_requested');
-        if (decidableWishes.length === 0) return;
-        handleBulkDecision(decidableWishes, action);
+        const targets = action === 'approved'
+            ? decidableWishes.filter(w => !isNegativeWish(w))
+            : decidableWishes;
+        if (targets.length === 0) return;
+        handleBulkDecision(targets, action);
     };
 
     return (
@@ -137,6 +148,7 @@ function AdminTasksSection({ allPendingWishes, isLoadingPending, doctors, handle
                         <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 gap-3 sm:gap-4">
                             {visibleGroups.map(group => {
                                 const groupHasDecidable = group.wishes.some(w => w.status !== 'cancellation_requested');
+                                const groupHasEnterable = group.wishes.some(w => w.status !== 'cancellation_requested' && !isNegativeWish(w));
                                 const doctorKey = group.doctor?.id || 'unknown';
                                 const isGroupExpanded = !!expandedGroups[doctorKey];
                                 // Viele Wünsche eines Mitarbeiters kürzen: nur die
@@ -169,17 +181,19 @@ function AdminTasksSection({ allPendingWishes, isLoadingPending, doctors, handle
                                             </Badge>
                                         </div>
                                         {groupHasDecidable && (
-                                            <div className="flex gap-1.5 pb-2">
-                                                <Button 
-                                                    size="sm" 
-                                                    className="bg-green-600 hover:bg-green-700 text-white h-7 text-xs px-2"
-                                                    onClick={() => handleGroupDecision(group, 'approved')}
-                                                    disabled={isUpdating}
-                                                    title="Alle genehmigen"
-                                                    data-testid={`admin-task-group-approve-${group.doctor?.id || 'unknown'}`}
-                                                >
-                                                    <Check className="w-3 h-3 mr-0.5" /> Alle
-                                                </Button>
+                                            <div className="flex flex-wrap justify-end gap-1.5 pb-2">
+                                                {groupHasEnterable && (
+                                                    <Button 
+                                                        size="sm" 
+                                                        className="bg-green-600 hover:bg-green-700 text-white h-7 text-xs px-2"
+                                                        onClick={() => handleGroupDecision(group, 'approved')}
+                                                        disabled={isUpdating}
+                                                        title="Alle positiven Wünsche eintragen"
+                                                        data-testid={`admin-task-group-approve-${group.doctor?.id || 'unknown'}`}
+                                                    >
+                                                        <Check className="w-3 h-3 mr-0.5" /> Alle eintragen
+                                                    </Button>
+                                                )}
                                                 <Button 
                                                     size="sm" 
                                                     variant="destructive" 
@@ -189,21 +203,24 @@ function AdminTasksSection({ allPendingWishes, isLoadingPending, doctors, handle
                                                     title="Alle ablehnen"
                                                     data-testid={`admin-task-group-reject-${group.doctor?.id || 'unknown'}`}
                                                 >
-                                                    <X className="w-3 h-3 mr-0.5" /> Alle
+                                                    <X className="w-3 h-3 mr-0.5" /> Alle ablehnen
                                                 </Button>
                                             </div>
                                         )}
 
                                         {dateGroups.map(dateGroup => (
                                             <React.Fragment key={dateGroup.key}>
-                                                <div data-testid={`admin-task-datebox-${dateGroup.key}`} className="col-span-2 rounded-md border border-indigo-100 bg-indigo-50/50 p-2">
+                                                <div data-testid={`admin-task-datebox-${dateGroup.key}`} className="col-span-2 min-w-0 rounded-md border border-indigo-100 bg-indigo-50/50 p-2">
                                                     <div className="text-xs font-semibold text-indigo-700 mb-1.5">
                                                         {safeFormatDate(dateGroup.key, 'EEEE, dd.MM.yyyy', { locale: de })}
                                                     </div>
-                                                    <div className="grid grid-cols-[minmax(0,1fr)_auto] items-start gap-x-2">
+                                                    {/* Flex statt Grid: bei drei Aktionen (eintragen /
+                                                        merken / ablehnen) passt die Button-Gruppe sonst
+                                                        nicht mehr neben den Text und läuft aus der Karte. */}
+                                                    <div className="flex flex-wrap items-start gap-x-2 gap-y-1">
                                                         {dateGroup.wishes.map(wish => (
                                                             <React.Fragment key={wish.id}>
-                                                                <div data-testid={`admin-task-row-${wish.id}`} className="min-w-0 py-1.5 flex flex-col gap-1.5">
+                                                                <div data-testid={`admin-task-row-${wish.id}`} className="min-w-0 flex-1 basis-[10rem] py-1.5 flex flex-col gap-1.5">
                                                                     {wish.status === 'cancellation_requested' && (
                                                                         <div className="bg-red-50 border border-red-100 text-red-700 text-xs p-1.5 rounded font-medium">
                                                                             ⚠️ Möchte stornieren
@@ -216,8 +233,12 @@ function AdminTasksSection({ allPendingWishes, isLoadingPending, doctors, handle
                                                                                 : (safeFormatDate(wish.date, 'dd.MM.yyyy') || 'Datum ungültig')}
                                                                         </span>
                                                                         <span className="mx-1">•</span>
-                                                                        <span className={wish.type === 'service' ? "text-green-600" : "text-red-600"}>
-                                                                            {wish.type === 'service' ? (wish.position ? `Dienst: ${wish.position}` : 'Dienstwunsch') : 'Kein Dienst'}
+                                                                        <span className={wish.type === 'service' ? "text-green-600" : wish.type === 'avoid_service' ? "text-rose-700" : "text-red-600"}>
+                                                                            {wish.type === 'service'
+                                                                                ? (wish.position ? `Dienst: ${wish.position}` : 'Dienstwunsch')
+                                                                                : wish.type === 'avoid_service'
+                                                                                    ? `${wish.position || 'Dienst'} vermeiden`
+                                                                                    : 'Kein Dienst'}
                                                                         </span>
                                                                         {(() => {
                                                                             const windowDisplay = wish.type === 'service'
@@ -250,7 +271,7 @@ function AdminTasksSection({ allPendingWishes, isLoadingPending, doctors, handle
                                                                         </p>
                                                                     )}
                                                                 </div>
-                                                                <div className="flex gap-1.5 py-1.5 items-start">
+                                                                <div className="flex flex-wrap gap-1.5 py-1.5 items-start">
                                                                     {wish.status === 'cancellation_requested' ? (
                                                                         <>
                                                                             <Button 
@@ -271,15 +292,19 @@ function AdminTasksSection({ allPendingWishes, isLoadingPending, doctors, handle
                                                                                 <X className="w-3 h-3 mr-0.5" /> Behalten
                                                                             </Button>
                                                                         </>
-                                                                    ) : (
+                                                                    ) : isNegativeWish(wish) ? (
                                                                         <>
+                                                                            {/* Ein negativer Wunsch kann nicht automatisch in den
+                                                                                Plan — deshalb nur „vermerken“ oder „ablehnen“. */}
                                                                             <Button 
                                                                                 size="sm" 
-                                                                                className="bg-green-600 hover:bg-green-700 text-white h-7 text-xs px-2"
-                                                                                onClick={() => handleQuickDecision(wish, 'approved')}
+                                                                                className="bg-amber-500 hover:bg-amber-600 text-white h-7 text-xs px-2"
+                                                                                onClick={() => handleQuickDecision(wish, 'noted')}
                                                                                 disabled={isUpdating}
+                                                                                title="Für die Planung vormerken — bleibt im Plan sichtbar"
+                                                                                data-testid={`admin-task-noted-${wish.id}`}
                                                                             >
-                                                                                <Check className="w-3 h-3 mr-0.5" /> OK
+                                                                                <BookmarkPlus className="w-3 h-3 mr-0.5" /> Merken
                                                                             </Button>
                                                                             <Button 
                                                                                 size="sm" 
@@ -287,8 +312,9 @@ function AdminTasksSection({ allPendingWishes, isLoadingPending, doctors, handle
                                                                                 className="h-7 text-xs px-2"
                                                                                 onClick={() => handleQuickDecision(wish, 'rejected')}
                                                                                 disabled={isUpdating}
+                                                                                data-testid={`admin-task-reject-${wish.id}`}
                                                                             >
-                                                                                <X className="w-3 h-3 mr-0.5" /> Nein
+                                                                                <X className="w-3 h-3 mr-0.5" /> Ablehnen
                                                                             </Button>
                                                                             <Button 
                                                                                 size="sm" 
@@ -300,7 +326,55 @@ function AdminTasksSection({ allPendingWishes, isLoadingPending, doctors, handle
                                                                                     }
                                                                                 }}
                                                                                 disabled={isUpdating}
-                                                                                title="Ohne Genehmigung löschen"
+                                                                                title="Ohne Benachrichtigung löschen"
+                                                                            >
+                                                                                <Trash2 className="w-3.5 h-3.5" />
+                                                                            </Button>
+                                                                        </>
+                                                                    ) : (
+                                                                        <>
+                                                                            <Button 
+                                                                                size="sm" 
+                                                                                className="bg-green-600 hover:bg-green-700 text-white h-7 text-xs px-2"
+                                                                                onClick={() => handleQuickDecision(wish, 'approved')}
+                                                                                disabled={isUpdating}
+                                                                                title="Dienst am gewünschten Tag eintragen"
+                                                                                data-testid={`admin-task-approve-${wish.id}`}
+                                                                            >
+                                                                                <Check className="w-3 h-3 mr-0.5" /> Eintragen
+                                                                            </Button>
+                                                                            <Button 
+                                                                                size="sm" 
+                                                                                variant="outline"
+                                                                                className="h-7 text-xs px-2 border-amber-300 text-amber-700 hover:bg-amber-50"
+                                                                                onClick={() => handleQuickDecision(wish, 'noted')}
+                                                                                disabled={isUpdating}
+                                                                                title="Für die Planung vormerken — bleibt im Plan sichtbar"
+                                                                                data-testid={`admin-task-noted-${wish.id}`}
+                                                                            >
+                                                                                <BookmarkPlus className="w-3 h-3 mr-0.5" /> Merken
+                                                                            </Button>
+                                                                            <Button 
+                                                                                size="sm" 
+                                                                                variant="destructive" 
+                                                                                className="h-7 text-xs px-2"
+                                                                                onClick={() => handleQuickDecision(wish, 'rejected')}
+                                                                                disabled={isUpdating}
+                                                                                data-testid={`admin-task-reject-${wish.id}`}
+                                                                            >
+                                                                                <X className="w-3 h-3 mr-0.5" /> Ablehnen
+                                                                            </Button>
+                                                                            <Button 
+                                                                                size="sm" 
+                                                                                variant="ghost" 
+                                                                                className="h-7 w-7 p-0 text-slate-400 hover:text-red-600 hover:bg-red-50 flex-shrink-0"
+                                                                                onClick={() => {
+                                                                                    if (confirm(`Wunsch löschen ohne Benachrichtigung?`)) {
+                                                                                        silentDeleteWishMutation.mutate(wish.id);
+                                                                                    }
+                                                                                }}
+                                                                                disabled={isUpdating}
+                                                                                title="Ohne Benachrichtigung löschen"
                                                                             >
                                                                                 <Trash2 className="w-3.5 h-3.5" />
                                                                             </Button>
@@ -1170,7 +1244,7 @@ export default function MyDashboardPage() {
                                                             : safeFormatDate(w.date, 'dd.MM.yyyy')}
                                                     </span>
                                                     <span className="text-xs text-slate-500">
-                                                        {w.type === 'service' ? 'Dienstwunsch' : 'Kein Dienst'}
+                                                        {w.type === 'service' ? 'Dienstwunsch' : w.type === 'avoid_service' ? `${w.position || 'Dienst'} vermeiden` : 'Kein Dienst'}
                                                     </span>
                                                 </div>
                                                 <Badge variant="outline" className="border-amber-200 text-amber-700 bg-amber-50">
@@ -1201,6 +1275,10 @@ export default function MyDashboardPage() {
                                                     {w.status === 'approved' ? (
                                                         <Badge className="bg-green-100 text-green-700 hover:bg-green-100 border-0">
                                                             <CheckCircle2 className="w-3 h-3 mr-1" /> Genehmigt
+                                                        </Badge>
+                                                    ) : w.status === 'noted' ? (
+                                                        <Badge className="bg-amber-100 text-amber-700 hover:bg-amber-100 border-0">
+                                                            <BookmarkPlus className="w-3 h-3 mr-1" /> Vermerkt
                                                         </Badge>
                                                     ) : (
                                                         <Badge className="bg-red-100 text-red-700 hover:bg-red-100 border-0">

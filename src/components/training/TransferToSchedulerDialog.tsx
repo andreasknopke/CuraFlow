@@ -105,6 +105,11 @@ export default function TransferToSchedulerDialog({
         const { start, end } = dateRange;
         const entries: TransferEntry[] = [];
         const skipped: SkippedEntry[] = [];
+        // Guard against double-booking: the same doctor must never be entered
+        // twice for the same day + workplace. Overlapping TrainingRotation rows
+        // (same doctor, same modality, overlapping dates) would otherwise each
+        // emit an entry for the same (date, doctor, position) tuple.
+        const scheduledKeys = new Set<string>();
         
         const startStr = format(start, 'yyyy-MM-dd');
         const endStr = format(end, 'yyyy-MM-dd');
@@ -202,7 +207,21 @@ export default function TransferToSchedulerDialog({
                     });
                     return;
                 }
-                
+
+                // Never book the same doctor twice for the same day + workplace.
+                const scheduleKey = `${dateStr}_${rot.doctor_id}_${rot.modality || ''}`;
+                if (scheduledKeys.has(scheduleKey)) {
+                    skipped.push({
+                        date: dateStr,
+                        doctor_id: rot.doctor_id,
+                        doctorName: doctor.name,
+                        modality: rot.modality || '',
+                        reason: 'Bereits in dieser Übertragung enthalten'
+                    });
+                    return;
+                }
+                scheduledKeys.add(scheduleKey);
+
                 entries.push({
                     date: dateStr,
                     doctor_id: rot.doctor_id,

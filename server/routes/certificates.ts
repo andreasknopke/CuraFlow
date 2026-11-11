@@ -24,7 +24,7 @@ import { authMiddleware } from './auth.js';
 import { parseDbToken } from '../utils/crypto.js';
 import { resolveTenantIdFromToken } from '../utils/tenantGroups.js';
 import { analyzeCertificate, isAnalyzerConfigured } from '../utils/certificateAnalyzer.js';
-import { getEmailProviderInfo, sendEmail } from '../utils/email.js';
+import { getEmailProviderInfo, sendEmail, escapeEmailHtml } from '../utils/email.js';
 import type { Certificate, Qualification } from '../utils/qualificationEvidence.js';
 import {
   computeQualificationEvidenceSummary,
@@ -110,8 +110,27 @@ function sha256Buffer(buffer: Buffer): string {
   return crypto.createHash('sha256').update(buffer).digest('hex');
 }
 
+/**
+ * Secret for the certificate approval / reminder tokens.
+ *
+ * There is deliberately no fallback literal: a hardcoded default made every
+ * token forgeable by anyone reading the source, and a misconfigured deployment
+ * would fail silently instead of loudly.
+ */
 function getAnalysisSigningSecret(): string {
-  return process.env.JWT_SECRET || process.env.AUTH_SECRET || 'curaflow-certificate-analysis-dev';
+  const secret = process.env.CERTIFICATE_TOKEN_SECRET || process.env.JWT_SECRET || process.env.AUTH_SECRET;
+  if (!secret) {
+    throw new Error('CERTIFICATE_TOKEN_SECRET (oder JWT_SECRET) muss gesetzt sein — Zertifikats-Token können nicht signiert werden');
+  }
+  return secret;
+}
+
+/** Constant-time string comparison for HMAC signatures. */
+function signaturesMatch(given: string, expected: string): boolean {
+  const givenBuffer = Buffer.from(given);
+  const expectedBuffer = Buffer.from(expected);
+  if (givenBuffer.length !== expectedBuffer.length) return false;
+  return crypto.timingSafeEqual(givenBuffer, expectedBuffer);
 }
 
 function encodeBase64Url(value: string): string {
@@ -140,7 +159,7 @@ function verifyAnalysisApprovalToken(token: string): Record<string, unknown> | n
     .createHmac('sha256', getAnalysisSigningSecret())
     .update(encodedPayload)
     .digest('base64url');
-  if (signature !== expected) {
+  if (!signaturesMatch(signature, expected)) {
     return null;
   }
   try {
@@ -191,7 +210,7 @@ export function verifyReminderToken(token: string): {
     .createHmac('sha256', getAnalysisSigningSecret())
     .update(encodedPayload)
     .digest('base64url');
-  if (signature !== expected) {
+  if (!signaturesMatch(signature, expected)) {
     return null;
   }
   try {
@@ -1138,7 +1157,7 @@ router.post('/reminders/send', express.json(), async (req: Request, res: Respons
             'Der Link fuehrt in Ihren persoenlichen Upload-Bereich in CuraFlow.',
           ].join('\n'),
           html: `
-            <p>Hallo ${linkedUser.full_name || doctor.name},</p>
+            <p>Hallo ${escapeEmailHtml(linkedUser.full_name || doctor.name)},</p>
             <p>fuer folgende Qualifikationen fehlt ein gueltiger Nachweis oder er ist ungueltig:</p>
             <ul>${qualificationLines}</ul>
             <p>

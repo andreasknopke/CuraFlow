@@ -14,7 +14,7 @@ import {
 
 describe('approvalWriteRequiresPermission (pure module)', () => {
   it('exposes the decision statuses', () => {
-    expect(APPROVAL_DECISION_STATUSES).toEqual(['approved', 'rejected']);
+    expect(APPROVAL_DECISION_STATUSES).toEqual(['approved', 'rejected', 'noted']);
   });
 
   it('exposes the bookkeeping update fields', () => {
@@ -64,6 +64,22 @@ describe('approvalWriteRequiresPermission (pure module)', () => {
         data: { status: 'rejected' },
         existingStatus: 'pending',
       })).toBe(true);
+    });
+
+    it('requires permission when a planner only notes the wish for planning', () => {
+      expect(approvalWriteRequiresPermission({
+        action: 'update',
+        data: { status: 'noted' },
+        existingStatus: 'pending',
+      })).toBe(true);
+    });
+
+    it('does not treat a pending edit as a decision', () => {
+      expect(approvalWriteRequiresPermission({
+        action: 'update',
+        data: { status: 'pending', reason: 'geändert' },
+        existingStatus: 'pending',
+      })).toBe(false);
     });
 
     it('requires permission when editing an already-decided record', () => {

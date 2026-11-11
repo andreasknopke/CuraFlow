@@ -9,7 +9,14 @@ import { Card, CardContent } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Command, CommandEmpty, CommandInput, CommandItem, CommandList } from "@/components/ui/command";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
-import { Plus, Pencil, Trash2, User, GripVertical, Check, ChevronsUpDown, Loader2, X } from "lucide-react";
+import { Plus, Pencil, Trash2, User, GripVertical, Check, ChevronsUpDown, Loader2, X, Eye } from "lucide-react";
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuLabel,
+  DropdownMenuSeparator,
+  DropdownMenuTrigger,
+} from '@/components/ui/dropdown-menu';
 import DoctorForm, { type DoctorFormData } from "@/components/staff/DoctorForm";
 import { Skeleton } from "@/components/ui/skeleton";
 import {
@@ -30,6 +37,9 @@ import TeamRoleSettings, { useTeamRoles } from '@/components/settings/TeamRoleSe
 import QualificationManagement from '@/components/settings/QualificationManagement';
 import { DoctorQualificationBadges } from '@/components/staff/DoctorQualificationEditor';
 import { useQualifications, useAllDoctorQualifications } from '@/hooks/useQualifications';
+import { useDoctorSortMode } from '@/hooks/useDoctorSortMode';
+import { DoctorSortSection, useDoctorOrderDialog } from '@/components/schedule/DoctorSortMenu';
+import { sortDoctorsForDisplay } from '@/utils/doctorSorting';
 import QualificationOverview from '@/components/staff/QualificationOverview';
 import { toast } from 'sonner';
 import { getActiveTokenId } from '@/components/dbTokenStorage';
@@ -37,8 +47,11 @@ import { syncTenantDoctorCentralLink } from '@/components/staff/centralLinkSync'
 import BulkLoginDialog from '@/components/staff/BulkLoginDialog';
 
 export default function StaffPage() {
-  const { isReadOnly, user, can } = useAuth();
+  const { isReadOnly, user, can, updateMe } = useAuth();
   const isAdmin = user?.role === 'admin';
+
+  // Same ordering preference as the plan views (incl. "Individuell").
+  const { doctorSortMode, setDoctorSortMode, customOrder, setCustomOrder } = useDoctorSortMode(user, updateMe);
 
   const [isFormOpen, setIsFormOpen] = useState(false);
   const [editingDoctor, setEditingDoctor] = useState<Doctor | null>(null);
@@ -88,6 +101,28 @@ export default function StaffPage() {
       return selectedQualificationIds.some((qualificationId) => doctorQualIds.includes(qualificationId));
     });
   }, [doctors, doctorQualsByDoctor, selectedQualificationIds]);
+
+  /** The list as displayed — the sort mode applies here, not to `doctors`. */
+  const sortedDoctors = useMemo(
+    () => sortDoctorsForDisplay(filteredDoctors, doctorSortMode, customOrder),
+    [customOrder, doctorSortMode, filteredDoctors],
+  );
+
+  /**
+   * Dragging a card rewrites the *team* order (`Doctor.order`), so it is only
+   * offered while the list really shows that order. With a personal or
+   * alphabetical order the visible position says nothing about the team order,
+   * and writing it would silently reshuffle the list for everyone.
+   */
+  const canReorderOnPage = doctorSortMode === 'order' && selectedQualificationIds.length === 0;
+
+  const doctorOrder = useDoctorOrderDialog({
+    doctors: sortedDoctors,
+    customOrder,
+    onCustomOrderChange: setCustomOrder,
+    onModeChange: setDoctorSortMode,
+    testIdPrefix: 'staff',
+  });
 
   const getRoleColor = (role: string | null | undefined) => {
       const setting = colorSettings.find(s => s.name === role && s.category === 'role');
@@ -218,10 +253,10 @@ export default function StaffPage() {
   };
 
   const handleDragEnd = (result: DropResult) => {
-    if (selectedQualificationIds.length > 0) return;
+    if (!canReorderOnPage) return;
     if (!result.destination) return;
     
-    const items = Array.from(doctors);
+    const items = Array.from(sortedDoctors);
     const [reorderedItem] = items.splice(result.source.index, 1);
     items.splice(result.destination.index, 0, reorderedItem);
 
@@ -266,6 +301,33 @@ export default function StaffPage() {
               Teammitglied hinzufügen
             </Button>
           )}
+          {/* Same affordance as the plan views: ordering lives behind one icon. */}
+          <DropdownMenu>
+            <DropdownMenuTrigger asChild>
+              <Button
+                variant="outline"
+                size="icon"
+                title="Ansicht anpassen"
+                aria-label="Ansicht anpassen"
+                data-testid="staff-view-settings"
+              >
+                <Eye className="h-4 w-4" />
+              </Button>
+            </DropdownMenuTrigger>
+            <DropdownMenuContent align="end" className="w-64">
+              <DropdownMenuLabel>Ansicht</DropdownMenuLabel>
+              <DropdownMenuSeparator />
+              <DoctorSortSection
+                mode={doctorSortMode}
+                onModeChange={setDoctorSortMode}
+                hasCustomOrder={customOrder.length > 0}
+                onEditOrder={doctorOrder.openDialog}
+                testIdPrefix="staff"
+              />
+            </DropdownMenuContent>
+          </DropdownMenu>
+
+          {doctorOrder.dialog}
         </div>
       </div>
 
@@ -403,15 +465,15 @@ export default function StaffPage() {
                                    data-testid="staff-doctor-list"
                                    className="grid grid-cols-1 gap-4"
                                >
-                                  {filteredDoctors.length === 0 && (
+                                  {sortedDoctors.length === 0 && (
                                     <Card>
                                       <CardContent className="py-10 text-center text-sm text-slate-500">
                                         Keine Teammitglieder mit den ausgewählten Qualifikationen gefunden.
                                       </CardContent>
                                     </Card>
                                   )}
-                                  {filteredDoctors.map((doctor, index) => (
-                                      <Draggable key={doctor.id} draggableId={doctor.id} index={index} isDragDisabled={isReadOnly || selectedQualificationIds.length > 0}>
+                                  {sortedDoctors.map((doctor, index) => (
+                                      <Draggable key={doctor.id} draggableId={doctor.id} index={index} isDragDisabled={isReadOnly || !canReorderOnPage}>
                                           {/* eslint-disable-next-line @typescript-eslint/no-explicit-any -- react-beautiful-dnd children type mismatch */}
                                           {(provided: any, snapshot: any) => (
                                                <div
