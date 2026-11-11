@@ -657,6 +657,365 @@
         "Trage den Urlaubsanspruch ein und speichere."
       ],
       "note": null
+    },
+    {
+      "id": "auth.login",
+      "label": "Anmelden",
+      "aliases": [
+        "Anmelden",
+        "Einloggen",
+        "Login",
+        "Anmeldung"
+      ],
+      "module": "auth",
+      "ui": "AuthLogin",
+      "status": "draft",
+      "steps": [
+        "Öffne die **Anmeldung**.",
+        "Gib E-Mail-Adresse und Passwort ein.",
+        "Klicke auf „Anmelden“."
+      ],
+      "note": "Bei aktiver Zwei-Faktor-Authentifizierung folgt ein zweiter Schritt mit E-Mail-Code."
+    },
+    {
+      "id": "auth.logout",
+      "label": "Abmelden",
+      "aliases": [
+        "Abmelden",
+        "Ausloggen",
+        "Logout"
+      ],
+      "module": "auth",
+      "ui": "Home",
+      "status": "draft",
+      "steps": [
+        "Klicke unten in der Seitenleiste auf „Abmelden“."
+      ],
+      "note": null
+    },
+    {
+      "id": "auth.change_password",
+      "label": "Passwort ändern",
+      "aliases": [
+        "Passwort ändern",
+        "Passwort wechseln",
+        "Passwort erneuern"
+      ],
+      "module": "auth",
+      "ui": "Home",
+      "status": "draft",
+      "steps": [
+        "Klicke oben rechts auf deinen Namen.",
+        "Wähle „Passwort ändern“.",
+        "Gib das aktuelle und das neue Passwort ein und speichere."
+      ],
+      "note": null
+    },
+    {
+      "id": "auth.setup_2fa",
+      "label": "Zwei-Faktor einrichten",
+      "aliases": [
+        "Zwei-Faktor einrichten",
+        "2FA aktivieren",
+        "Zwei-Faktor-Authentifizierung"
+      ],
+      "module": "auth",
+      "ui": "Home",
+      "status": "draft",
+      "steps": [
+        "Klicke oben rechts auf deinen Namen.",
+        "Wähle „Zwei-Faktor einrichten“.",
+        "Folge der Einrichtung und bestätige den E-Mail-Code."
+      ],
+      "note": "Nach der Einrichtung verlangt jede Anmeldung einen zusätzlichen Code."
+    },
+    {
+      "id": "data.issue_report",
+      "label": "Datenfehler melden",
+      "aliases": [
+        "Datenfehler melden",
+        "Datenproblem melden",
+        "Fehlerhafte Daten melden"
+      ],
+      "module": "privacy",
+      "ui": "Home",
+      "status": "draft",
+      "steps": [
+        "Klicke oben rechts auf deinen Namen.",
+        "Öffne „Persönliche Daten“.",
+        "Beschreibe, welche Daten fehlerhaft sind, und sende die Meldung ab."
+      ],
+      "note": "Die Meldung geht an die Administratoren des Mandanten, nicht an den zentralen Support."
+    },
+    {
+      "id": "admin.list_users",
+      "label": "Benutzer verwalten",
+      "aliases": [
+        "Benutzer verwalten",
+        "Benutzer anzeigen",
+        "Benutzer & Rollen"
+      ],
+      "module": "admin",
+      "ui": "Admin",
+      "status": "draft",
+      "steps": [
+        "Öffne **Adminbereich**.",
+        "Wähle den Tab „Benutzer & Rollen“."
+      ],
+      "note": null
+    },
+    {
+      "id": "admin.reset_password",
+      "label": "Passwort zurücksetzen",
+      "aliases": [
+        "Passwort zurücksetzen",
+        "Benutzerpasswort zurücksetzen",
+        "Passwort neu setzen"
+      ],
+      "module": "admin",
+      "ui": "Admin",
+      "status": "draft",
+      "steps": [
+        "Öffne **Adminbereich**.",
+        "Wähle den Tab „Benutzer & Rollen“.",
+        "Wähle den Benutzer und setze das Passwort zurück."
+      ],
+      "note": null
+    },
+    {
+      "id": "admin.db_backup",
+      "label": "Backup erstellen",
+      "aliases": [
+        "Backup erstellen",
+        "Datenbank sichern",
+        "Datenbank-Backup"
+      ],
+      "module": "admin",
+      "ui": "Admin",
+      "status": "draft",
+      "steps": [
+        "Öffne **Adminbereich**.",
+        "Wähle den Tab „Datenbank“.",
+        "Starte das Backup."
+      ],
+      "note": null
+    },
+    {
+      "id": "admin.run_migrations",
+      "label": "Migrationen ausführen",
+      "aliases": [
+        "Migrationen ausführen",
+        "Datenbank aktualisieren",
+        "Schema aktualisieren"
+      ],
+      "module": "admin",
+      "ui": "Admin",
+      "status": "draft",
+      "steps": [
+        "Öffne **Adminbereich**.",
+        "Wähle den Tab „Datenbank“.",
+        "Führe die ausstehenden Migrationen aus."
+      ],
+      "note": "Migrationen ändern das Datenbankschema; ein Backup vorher ist empfehlenswert."
+    },
+    {
+      "id": "admin.db_token",
+      "label": "DB-Token erstellen",
+      "aliases": [
+        "DB-Token erstellen",
+        "Datenbank-Zugang anlegen",
+        "Datenbank-Token"
+      ],
+      "module": "admin",
+      "ui": "Admin",
+      "status": "draft",
+      "steps": [
+        "Öffne **Adminbereich**.",
+        "Wähle den Tab „Datenbank“.",
+        "Lege ein neues DB-Token für den Mandanten an."
+      ],
+      "note": null
+    },
+    {
+      "id": "admin.settings",
+      "label": "Einstellungen ändern",
+      "aliases": [
+        "Einstellungen ändern",
+        "Systemeinstellungen",
+        "Einstellungen speichern"
+      ],
+      "module": "admin",
+      "ui": "Admin",
+      "status": "draft",
+      "steps": [
+        "Öffne **Adminbereich**.",
+        "Wähle den Tab „Einstellungen“.",
+        "Ändere die gewünschten Werte und speichere."
+      ],
+      "note": null
+    },
+    {
+      "id": "certificate.analyze",
+      "label": "Zertifikat analysieren",
+      "aliases": [
+        "Zertifikat analysieren",
+        "Laufzeit erkennen",
+        "Zertifikat auswerten"
+      ],
+      "module": "staff",
+      "ui": "Staff",
+      "status": "draft",
+      "steps": [
+        "Öffne **Team**.",
+        "Öffne den Mitarbeiter und scrolle zu **Zertifikate**.",
+        "Lade das Zertifikat hoch; die Laufzeit wird automatisch erkannt."
+      ],
+      "note": null
+    },
+    {
+      "id": "certificate.remind",
+      "label": "Zertifikats-Erinnerung senden",
+      "aliases": [
+        "Zertifikats-Erinnerung senden",
+        "Ablauf erinnern",
+        "Erinnerungen versenden"
+      ],
+      "module": "staff",
+      "ui": "Staff",
+      "status": "draft",
+      "steps": [
+        "Öffne **Team**.",
+        "Öffne den Bereich **Zertifikate**.",
+        "Sende die Erinnerungen für bald ablaufende Zertifikate."
+      ],
+      "note": "Ohne konfigurierten Mailversand antwortet der Server mit einem Fehler."
+    },
+    {
+      "id": "vacation.carry_over",
+      "label": "Urlaub übertragen",
+      "aliases": [
+        "Urlaub übertragen",
+        "Resturlaub übertragen",
+        "Urlaubstage übernehmen"
+      ],
+      "module": "vacation",
+      "ui": "Vacation",
+      "status": "draft",
+      "steps": [
+        "Öffne **Abwesenheiten**.",
+        "Wähle den Mitarbeiter und das Jahr.",
+        "Übertrage den Resturlaub in das Folgejahr."
+      ],
+      "note": "Übertragener Schichturlaub verfällt am 31.03. des Folgejahres."
+    },
+    {
+      "id": "vacation.record_shift_days",
+      "label": "Schichturlaub eintragen",
+      "aliases": [
+        "Schichturlaub eintragen",
+        "Schichttag markieren",
+        "Schichturlaub erfassen"
+      ],
+      "module": "vacation",
+      "ui": "Vacation",
+      "status": "draft",
+      "steps": [
+        "Öffne **Abwesenheiten**.",
+        "Wähle den Mitarbeiter und klicke den Tag an.",
+        "Markiere ihn als „Schichturlaub“."
+      ],
+      "note": "Schichturlaub verbraucht den Schichturlaubs-Anspruch statt der normalen Urlaubstage."
+    },
+    {
+      "id": "group.create",
+      "label": "Verbund anlegen",
+      "aliases": [
+        "Verbund anlegen",
+        "Verbund erstellen",
+        "Gruppe anlegen",
+        "Pool erstellen"
+      ],
+      "module": "groups",
+      "ui": "Admin",
+      "status": "draft",
+      "steps": [
+        "Öffne **Adminbereich**.",
+        "Wähle den Tab „Verbünde“.",
+        "Lege einen neuen Verbund mit Name, Arbeitsplätzen und Mitgliedern an."
+      ],
+      "note": null
+    },
+    {
+      "id": "group.assign_pool_shift",
+      "label": "Pool-Dienst eintragen",
+      "aliases": [
+        "Pool-Dienst eintragen",
+        "Verbund-Dienst zuweisen",
+        "Gruppendienst zuweisen"
+      ],
+      "module": "groups",
+      "ui": "ServiceStaffing",
+      "status": "draft",
+      "steps": [
+        "Öffne **Dienstbesetzung**.",
+        "Klicke eine Zelle in einer Gruppen-Spalte an.",
+        "Wähle den Mitarbeiter im Dialog und speichere."
+      ],
+      "note": "Der Dienst gilt verbundweit; es wird geprüft, ob die Person abwesend ist oder Konflikte entstehen."
+    },
+    {
+      "id": "workplace.link",
+      "label": "Arbeitsplatz verknüpfen",
+      "aliases": [
+        "Arbeitsplatz verknüpfen",
+        "Arbeitsplatz-Link erstellen",
+        "Arbeitsplätze verknüpfen"
+      ],
+      "module": "workplace",
+      "ui": "Admin",
+      "status": "draft",
+      "steps": [
+        "Öffne **Adminbereich**.",
+        "Wähle den Tab „Arbeitsplatz-Links“.",
+        "Verknüpfe Arbeitsplätze zweier Mandanten miteinander."
+      ],
+      "note": null
+    },
+    {
+      "id": "staff.unlink_central",
+      "label": "Verknüpfung aufheben",
+      "aliases": [
+        "Verknüpfung aufheben",
+        "Mitarbeiter-Verknüpfung lösen",
+        "Zentrale Verknüpfung trennen"
+      ],
+      "module": "staff",
+      "ui": "Staff",
+      "status": "draft",
+      "steps": [
+        "Öffne **Team**.",
+        "Öffne den Mitarbeiter.",
+        "Hebe die zentrale Verknüpfung auf."
+      ],
+      "note": null
+    },
+    {
+      "id": "schedule.export_staff_plan",
+      "label": "Mitarbeiterplan exportieren",
+      "aliases": [
+        "Mitarbeiterplan exportieren",
+        "Personalplan herunterladen",
+        "Mitarbeiterplan als Datei"
+      ],
+      "module": "schedule",
+      "ui": "StaffPlan",
+      "status": "draft",
+      "steps": [
+        "Öffne **Mitarbeiterplan**.",
+        "Öffne das Menü „Exportieren/Drucken“.",
+        "Wähle Zeitraum und Format und starte den Export."
+      ],
+      "note": null
     }
   ]
 }

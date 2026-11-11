@@ -10,6 +10,30 @@ import { storageStatePaths } from '../../support/config';
 
 test.use({ storageState: storageStatePaths.admin });
 
+test.describe('Admin' + ' — Seite rendert', () => {
+  test('/admin', async ({ page }) => {
+    await page.goto('/admin');
+    await expect(page.getByTestId('app-shell')).toBeVisible();
+    await expect(page).not.toHaveURL(/\/authlogin/);
+  });
+});
+
+test.describe('AuthLogin' + ' — Seite rendert', () => {
+  test('/authlogin', async ({ page }) => {
+    await page.goto('/authlogin');
+    await expect(page.getByTestId('app-shell')).toBeVisible();
+    await expect(page).not.toHaveURL(/\/authlogin/);
+  });
+});
+
+test.describe('Home' + ' — Seite rendert', () => {
+  test('/home', async ({ page }) => {
+    await page.goto('/home');
+    await expect(page.getByTestId('app-shell')).toBeVisible();
+    await expect(page).not.toHaveURL(/\/authlogin/);
+  });
+});
+
 test.describe('Schedule' + ' — Seite rendert', () => {
   test('/schedule', async ({ page }) => {
     await page.goto('/schedule');
@@ -29,6 +53,14 @@ test.describe('ServiceStaffing' + ' — Seite rendert', () => {
 test.describe('Staff' + ' — Seite rendert', () => {
   test('/staff', async ({ page }) => {
     await page.goto('/staff');
+    await expect(page.getByTestId('app-shell')).toBeVisible();
+    await expect(page).not.toHaveURL(/\/authlogin/);
+  });
+});
+
+test.describe('StaffPlan' + ' — Seite rendert', () => {
+  test('/staffplan', async ({ page }) => {
+    await page.goto('/staffplan');
     await expect(page.getByTestId('app-shell')).toBeVisible();
     await expect(page).not.toHaveURL(/\/authlogin/);
   });

@@ -302,4 +302,164 @@ export const guide: Record<string, GuideEntry> = {
         ],
         note: 'Ein umbenannter Bereich heißt danach überall so — auch in der Seitenleiste und in den Antworten des Assistenten.',
     },
+
+    /* ── Auth & account ───────────────────────────────────────────────────── */
+
+    'auth.login': {
+        steps: [
+            'Öffne die **Anmeldung**.',
+            'Gib E-Mail-Adresse und Passwort ein.',
+            'Klicke auf „Anmelden“.',
+        ],
+        note: 'Bei aktiver Zwei-Faktor-Authentifizierung folgt ein zweiter Schritt mit E-Mail-Code.',
+    },
+    'auth.logout': {
+        steps: [
+            'Klicke unten in der Seitenleiste auf „Abmelden“.',
+        ],
+    },
+    'auth.change_password': {
+        steps: [
+            'Klicke oben rechts auf deinen Namen.',
+            'Wähle „Passwort ändern“.',
+            'Gib das aktuelle und das neue Passwort ein und speichere.',
+        ],
+    },
+    'auth.setup_2fa': {
+        steps: [
+            'Klicke oben rechts auf deinen Namen.',
+            'Wähle „Zwei-Faktor einrichten“.',
+            'Folge der Einrichtung und bestätige den E-Mail-Code.',
+        ],
+        note: 'Nach der Einrichtung verlangt jede Anmeldung einen zusätzlichen Code.',
+    },
+    'data.issue_report': {
+        steps: [
+            'Klicke oben rechts auf deinen Namen.',
+            'Öffne „Persönliche Daten“.',
+            'Beschreibe, welche Daten fehlerhaft sind, und sende die Meldung ab.',
+        ],
+        note: 'Die Meldung geht an die Administratoren des Mandanten, nicht an den zentralen Support.',
+    },
+
+    /* ── Admin ────────────────────────────────────────────────────────────── */
+
+    'admin.list_users': {
+        steps: [
+            'Öffne **Adminbereich**.',
+            'Wähle den Tab „Benutzer & Rollen“.',
+        ],
+    },
+    'admin.reset_password': {
+        steps: [
+            'Öffne **Adminbereich**.',
+            'Wähle den Tab „Benutzer & Rollen“.',
+            'Wähle den Benutzer und setze das Passwort zurück.',
+        ],
+    },
+    'admin.db_backup': {
+        steps: [
+            'Öffne **Adminbereich**.',
+            'Wähle den Tab „Datenbank“.',
+            'Starte das Backup.',
+        ],
+    },
+    'admin.run_migrations': {
+        steps: [
+            'Öffne **Adminbereich**.',
+            'Wähle den Tab „Datenbank“.',
+            'Führe die ausstehenden Migrationen aus.',
+        ],
+        note: 'Migrationen ändern das Datenbankschema; ein Backup vorher ist empfehlenswert.',
+    },
+    'admin.db_token': {
+        steps: [
+            'Öffne **Adminbereich**.',
+            'Wähle den Tab „Datenbank“.',
+            'Lege ein neues DB-Token für den Mandanten an.',
+        ],
+    },
+    'admin.settings': {
+        steps: [
+            'Öffne **Adminbereich**.',
+            'Wähle den Tab „Einstellungen“.',
+            'Ändere die gewünschten Werte und speichere.',
+        ],
+    },
+
+    /* ── Certificates ─────────────────────────────────────────────────────── */
+
+    'certificate.analyze': {
+        steps: [
+            'Öffne **Team**.',
+            'Öffne den Mitarbeiter und scrolle zu **Zertifikate**.',
+            'Lade das Zertifikat hoch; die Laufzeit wird automatisch erkannt.',
+        ],
+    },
+    'certificate.remind': {
+        steps: [
+            'Öffne **Team**.',
+            'Öffne den Bereich **Zertifikate**.',
+            'Sende die Erinnerungen für bald ablaufende Zertifikate.',
+        ],
+        note: 'Ohne konfigurierten Mailversand antwortet der Server mit einem Fehler.',
+    },
+
+    /* ── Vacation ─────────────────────────────────────────────────────────── */
+
+    'vacation.carry_over': {
+        steps: [
+            'Öffne **Abwesenheiten**.',
+            'Wähle den Mitarbeiter und das Jahr.',
+            'Übertrage den Resturlaub in das Folgejahr.',
+        ],
+        note: 'Übertragener Schichturlaub verfällt am 31.03. des Folgejahres.',
+    },
+    'vacation.record_shift_days': {
+        steps: [
+            'Öffne **Abwesenheiten**.',
+            'Wähle den Mitarbeiter und klicke den Tag an.',
+            'Markiere ihn als „Schichturlaub“.',
+        ],
+        note: 'Schichturlaub verbraucht den Schichturlaubs-Anspruch statt der normalen Urlaubstage.',
+    },
+
+    /* ── Verbünde & Arbeitsplatz-Links ────────────────────────────────────── */
+
+    'group.create': {
+        steps: [
+            'Öffne **Adminbereich**.',
+            'Wähle den Tab „Verbünde“.',
+            'Lege einen neuen Verbund mit Name, Arbeitsplätzen und Mitgliedern an.',
+        ],
+    },
+    'group.assign_pool_shift': {
+        steps: [
+            'Öffne **Dienstbesetzung**.',
+            'Klicke eine Zelle in einer Gruppen-Spalte an.',
+            'Wähle den Mitarbeiter im Dialog und speichere.',
+        ],
+        note: 'Der Dienst gilt verbundweit; es wird geprüft, ob die Person abwesend ist oder Konflikte entstehen.',
+    },
+    'workplace.link': {
+        steps: [
+            'Öffne **Adminbereich**.',
+            'Wähle den Tab „Arbeitsplatz-Links“.',
+            'Verknüpfe Arbeitsplätze zweier Mandanten miteinander.',
+        ],
+    },
+    'staff.unlink_central': {
+        steps: [
+            'Öffne **Team**.',
+            'Öffne den Mitarbeiter.',
+            'Hebe die zentrale Verknüpfung auf.',
+        ],
+    },
+    'schedule.export_staff_plan': {
+        steps: [
+            'Öffne **Mitarbeiterplan**.',
+            'Öffne das Menü „Exportieren/Drucken“.',
+            'Wähle Zeitraum und Format und starte den Export.',
+        ],
+    },
 };

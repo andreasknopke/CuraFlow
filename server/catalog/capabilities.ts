@@ -1041,4 +1041,372 @@ export const capabilities: Capability[] = [
         ],
         endpoints: ['PUT /api/vacation/shift-entitlement'],
     },
+
+    /* ── Auth & account ──────────────────────────────────────────────────── *
+     * These rest on `authMiddleware` alone, not a permission key: they act on
+     * the caller's own session or data. `tenantScope: 'global'` because a
+     * session precedes tenant context (login) or spans every tenant (logout,
+     * password, 2FA).
+     */
+
+    {
+        id: 'auth.login',
+        ui: 'AuthLogin',
+        summary: 'Sign in with email address and password.',
+        aliases: ['Anmelden', 'Einloggen', 'Login', 'Anmeldung'],
+        module: 'auth',
+        status: 'draft',
+        tenantScope: 'global',
+        params: ['email', 'password'],
+        preconditions: [],
+        effects: [],
+        endpoints: ['POST /api/auth/login'],
+    },
+    {
+        id: 'auth.logout',
+        ui: 'Home',
+        summary: 'End the current session and return to the login screen.',
+        aliases: ['Abmelden', 'Ausloggen', 'Logout'],
+        module: 'auth',
+        status: 'draft',
+        tenantScope: 'global',
+        params: [],
+        preconditions: [],
+        effects: [],
+        endpoints: ['POST /api/auth/logout'],
+    },
+    {
+        id: 'auth.change_password',
+        ui: 'Home',
+        summary: 'Change your own account password.',
+        aliases: ['Passwort ändern', 'Passwort wechseln', 'Passwort erneuern'],
+        module: 'auth',
+        status: 'draft',
+        tenantScope: 'global',
+        params: ['currentPassword', 'newPassword'],
+        preconditions: [],
+        effects: [],
+        endpoints: ['POST /api/auth/change-password'],
+    },
+    {
+        id: 'auth.setup_2fa',
+        ui: 'Home',
+        summary: 'Enable two-factor authentication for your account.',
+        aliases: ['Zwei-Faktor einrichten', '2FA aktivieren', 'Zwei-Faktor-Authentifizierung'],
+        module: 'auth',
+        status: 'draft',
+        tenantScope: 'global',
+        params: [],
+        preconditions: [],
+        effects: [],
+        endpoints: ['POST /api/auth/2fa/setup'],
+    },
+    {
+        id: 'data.issue_report',
+        ui: 'Home',
+        summary: "Report incorrect personal data to the current tenant's administrators.",
+        aliases: ['Datenfehler melden', 'Datenproblem melden', 'Fehlerhafte Daten melden'],
+        module: 'privacy',
+        status: 'draft',
+        tenantScope: 'tenant',
+        params: ['description'],
+        preconditions: [],
+        effects: [],
+        // No permission key: any authenticated user may report their own data.
+        endpoints: ['POST /api/auth/report-data-issue'],
+    },
+
+    /* ── Admin ───────────────────────────────────────────────────────────── *
+     * The whole admin router sits behind `requirePermission('can_manage_system')`
+     * (except the two entries below that read `can_manage_users` from the auth
+     * router). Both are master-DB operations, so `tenantScope: 'global'`.
+     */
+
+    {
+        id: 'admin.list_users',
+        ui: 'Admin',
+        summary: 'List the application users and their roles.',
+        aliases: ['Benutzer verwalten', 'Benutzer anzeigen', 'Benutzer & Rollen'],
+        module: 'admin',
+        status: 'draft',
+        tenantScope: 'global',
+        requiredPermission: 'can_manage_system',
+        params: [],
+        preconditions: [],
+        effects: [],
+        endpoints: ['GET /api/admin/users'],
+    },
+    {
+        id: 'admin.reset_password',
+        ui: 'Admin',
+        summary: "Reset another user's password.",
+        aliases: ['Passwort zurücksetzen', 'Benutzerpasswort zurücksetzen', 'Passwort neu setzen'],
+        module: 'admin',
+        status: 'draft',
+        tenantScope: 'global',
+        requiredPermission: 'can_manage_users',
+        params: ['userId'],
+        preconditions: [],
+        effects: [],
+        endpoints: ['POST /api/auth/users/:userId/reset-password'],
+    },
+    {
+        id: 'admin.db_backup',
+        ui: 'Admin',
+        summary: 'Create a backup of the database.',
+        aliases: ['Backup erstellen', 'Datenbank sichern', 'Datenbank-Backup'],
+        module: 'admin',
+        status: 'draft',
+        tenantScope: 'global',
+        requiredPermission: 'can_manage_system',
+        params: [],
+        preconditions: [],
+        effects: [],
+        endpoints: ['POST /api/admin/database/backup'],
+    },
+    {
+        id: 'admin.run_migrations',
+        ui: 'Admin',
+        summary: 'Apply pending database migrations.',
+        aliases: ['Migrationen ausführen', 'Datenbank aktualisieren', 'Schema aktualisieren'],
+        module: 'admin',
+        status: 'draft',
+        tenantScope: 'global',
+        requiredPermission: 'can_manage_system',
+        params: [],
+        preconditions: [],
+        effects: [],
+        endpoints: ['POST /api/admin/run-migrations'],
+    },
+    {
+        id: 'admin.db_token',
+        ui: 'Admin',
+        summary: 'Create an access token for a tenant database.',
+        aliases: ['DB-Token erstellen', 'Datenbank-Zugang anlegen', 'Datenbank-Token'],
+        module: 'admin',
+        status: 'draft',
+        tenantScope: 'global',
+        requiredPermission: 'can_manage_system',
+        params: ['tenant'],
+        preconditions: [],
+        effects: [],
+        endpoints: ['POST /api/admin/db-tokens'],
+    },
+    {
+        id: 'admin.settings',
+        ui: 'Admin',
+        summary: 'Change central system settings.',
+        aliases: ['Einstellungen ändern', 'Systemeinstellungen', 'Einstellungen speichern'],
+        module: 'admin',
+        status: 'draft',
+        tenantScope: 'global',
+        requiredPermission: 'can_manage_system',
+        params: ['key', 'value'],
+        preconditions: [],
+        effects: [],
+        endpoints: ['POST /api/admin/settings'],
+    },
+
+    /* ── Certificates (continued) ────────────────────────────────────────── *
+     * The certificate router checks `authMiddleware` only; the upload/analysis/
+     * reminder actions are gated by the fact they operate on the tenant's own
+     * certificates, not by a permission key.
+     */
+
+    {
+        id: 'certificate.analyze',
+        ui: 'Staff',
+        summary: 'Extract the validity period and metadata from an uploaded certificate.',
+        aliases: ['Zertifikat analysieren', 'Laufzeit erkennen', 'Zertifikat auswerten'],
+        module: 'staff',
+        status: 'draft',
+        tenantScope: 'tenant',
+        params: ['certificate'],
+        preconditions: [
+            {
+                kind: 'structural',
+                op: 'requires',
+                fact: 'certificate',
+                args: { certificate: 'certificate' },
+                gloss: 'The certificate has been uploaded.',
+            },
+        ],
+        effects: [],
+        endpoints: ['POST /api/certificates/:id/analyze'],
+    },
+    {
+        id: 'certificate.remind',
+        ui: 'Staff',
+        summary: 'Send expiry reminders for certificates that run out soon.',
+        aliases: ['Zertifikats-Erinnerung senden', 'Ablauf erinnern', 'Erinnerungen versenden'],
+        module: 'staff',
+        status: 'draft',
+        tenantScope: 'tenant',
+        params: [],
+        preconditions: [],
+        effects: [],
+        endpoints: ['POST /api/certificates/reminders/send'],
+    },
+
+    /* ── Vacation (continued) ────────────────────────────────────────────── */
+
+    {
+        id: 'vacation.carry_over',
+        ui: 'Vacation',
+        summary: 'Carry leftover vacation days over into the next year.',
+        aliases: ['Urlaub übertragen', 'Resturlaub übertragen', 'Urlaubstage übernehmen'],
+        module: 'vacation',
+        status: 'draft',
+        tenantScope: 'tenant',
+        requiredPermission: 'can_manage_shift_vacation',
+        params: ['doctor', 'year'],
+        preconditions: [
+            {
+                kind: 'structural',
+                op: 'requires',
+                fact: 'vacationEntitlement',
+                args: { doctor: 'doctor', year: 'year' },
+                gloss: 'The employee has vacation entitlement for the year.',
+            },
+        ],
+        effects: [
+            {
+                op: 'add',
+                fact: 'vacationEntitlement',
+                args: { doctor: 'doctor', year: 'nextYear' },
+            },
+        ],
+        endpoints: ['POST /api/vacation/shift-entitlement/carry-over'],
+    },
+    {
+        id: 'vacation.record_shift_days',
+        ui: 'Vacation',
+        summary: 'Mark a day as shift vacation, consuming shift-vacation entitlement.',
+        aliases: ['Schichturlaub eintragen', 'Schichttag markieren', 'Schichturlaub erfassen'],
+        module: 'vacation',
+        status: 'draft',
+        tenantScope: 'tenant',
+        requiredPermission: 'can_manage_shift_vacation',
+        params: ['doctor', 'date'],
+        preconditions: [],
+        effects: [],
+        endpoints: ['POST /api/vacation/shift-days'],
+    },
+
+    /* ── Verbünde (cross-department pools) ───────────────────────────────── */
+
+    {
+        id: 'group.create',
+        ui: 'Admin',
+        summary: 'Create a cross-department pool (Verbund) of tenants.',
+        aliases: ['Verbund anlegen', 'Verbund erstellen', 'Gruppe anlegen', 'Pool erstellen'],
+        module: 'groups',
+        status: 'draft',
+        tenantScope: 'cross-tenant',
+        requiredPermission: 'can_manage_groups',
+        params: ['group'],
+        preconditions: [],
+        effects: [],
+        endpoints: ['POST /api/groups'],
+    },
+    {
+        id: 'group.assign_pool_shift',
+        ui: 'ServiceStaffing',
+        summary: 'Assign a pool shift to an employee across tenants.',
+        aliases: ['Pool-Dienst eintragen', 'Verbund-Dienst zuweisen', 'Gruppendienst zuweisen'],
+        module: 'groups',
+        status: 'draft',
+        tenantScope: 'cross-tenant',
+        requiredPermission: 'can_assign_pool_shifts',
+        params: ['doctor', 'date', 'position'],
+        preconditions: [],
+        effects: [
+            { op: 'add', fact: 'shift', args: { doctor: 'doctor', date: 'date', position: 'position' } },
+        ],
+        endpoints: ['POST /api/groups/:groupId/shifts'],
+    },
+
+    /* ── Workplace links ─────────────────────────────────────────────────── */
+
+    {
+        id: 'workplace.link',
+        ui: 'Admin',
+        summary: 'Link a workplace between two tenants so they share one position.',
+        aliases: ['Arbeitsplatz verknüpfen', 'Arbeitsplatz-Link erstellen', 'Arbeitsplätze verknüpfen'],
+        module: 'workplace',
+        status: 'draft',
+        tenantScope: 'cross-tenant',
+        requiredPermission: 'can_manage_workplace_links',
+        params: ['workplace', 'tenant'],
+        preconditions: [
+            {
+                kind: 'structural',
+                op: 'forbids',
+                fact: 'workplace',
+                args: { workplace: 'workplace' },
+                gloss: 'The workplace is not linked already.',
+            },
+        ],
+        effects: [
+            { op: 'add', fact: 'workplace', args: { workplace: 'workplace', tenant: 'tenant' } },
+        ],
+        endpoints: ['POST /api/workplace-links'],
+    },
+
+    /* ── Staff (continued) ───────────────────────────────────────────────── */
+
+    {
+        id: 'staff.unlink_central',
+        ui: 'Staff',
+        summary: 'Unlink a local employee from their central employee record.',
+        aliases: ['Verknüpfung aufheben', 'Mitarbeiter-Verknüpfung lösen', 'Zentrale Verknüpfung trennen'],
+        module: 'staff',
+        status: 'draft',
+        tenantScope: 'cross-tenant',
+        requiredPermission: 'can_link_employees',
+        params: ['doctor'],
+        preconditions: [
+            {
+                kind: 'structural',
+                op: 'requires',
+                fact: 'doctor',
+                args: { doctor: 'doctor' },
+                gloss: 'The local employee is linked to a central record.',
+            },
+        ],
+        effects: [
+            {
+                op: 'remove',
+                fact: 'doctor',
+                args: { doctor: 'doctor', centralEmployee: 'centralEmployee' },
+            },
+        ],
+        endpoints: ['POST /api/staff/central-unlink'],
+    },
+
+    /* ── Schedule (continued) ────────────────────────────────────────────── */
+
+    {
+        id: 'schedule.export_staff_plan',
+        ui: 'StaffPlan',
+        summary: 'Export the staff plan (Mitarbeiterplan) as a file.',
+        aliases: ['Mitarbeiterplan exportieren', 'Personalplan herunterladen', 'Mitarbeiterplan als Datei'],
+        module: 'schedule',
+        status: 'draft',
+        tenantScope: 'tenant',
+        // The export route checks `authMiddleware` only, like its sibling
+        // `schedule.export`. No permission key is enforced on the route.
+        params: ['fromDate', 'toDate'],
+        preconditions: [
+            {
+                kind: 'structural',
+                op: 'requires',
+                fact: 'shift',
+                args: { date: 'fromDate' },
+                gloss: 'The exported period contains at least one entry.',
+            },
+        ],
+        effects: [],
+        endpoints: ['POST /api/schedule/export-staff-plan'],
+    },
 ];

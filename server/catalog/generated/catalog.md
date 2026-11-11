@@ -557,3 +557,270 @@ Generated from `server/catalog/capabilities.ts`. Do not edit.
 - The employee exists.
 
 **Effects:** add vacationEntitlement(doctor, year)
+
+## `auth.login` — Sign in with email address and password.
+
+- **Status:** draft
+- **Module:** auth
+- **UI:** `/AuthLogin`
+- **Tenant scope:** global
+- **Also called:** Anmelden, Einloggen, Login, Anmeldung
+- **Params:** `email`, `password`
+- **Endpoints:** `POST /api/auth/login`
+
+**Effects:** 
+
+## `auth.logout` — End the current session and return to the login screen.
+
+- **Status:** draft
+- **Module:** auth
+- **UI:** `/Home`
+- **Tenant scope:** global
+- **Also called:** Abmelden, Ausloggen, Logout
+- **Params:** 
+- **Endpoints:** `POST /api/auth/logout`
+
+**Effects:** 
+
+## `auth.change_password` — Change your own account password.
+
+- **Status:** draft
+- **Module:** auth
+- **UI:** `/Home`
+- **Tenant scope:** global
+- **Also called:** Passwort ändern, Passwort wechseln, Passwort erneuern
+- **Params:** `currentPassword`, `newPassword`
+- **Endpoints:** `POST /api/auth/change-password`
+
+**Effects:** 
+
+## `auth.setup_2fa` — Enable two-factor authentication for your account.
+
+- **Status:** draft
+- **Module:** auth
+- **UI:** `/Home`
+- **Tenant scope:** global
+- **Also called:** Zwei-Faktor einrichten, 2FA aktivieren, Zwei-Faktor-Authentifizierung
+- **Params:** 
+- **Endpoints:** `POST /api/auth/2fa/setup`
+
+**Effects:** 
+
+## `data.issue_report` — Report incorrect personal data to the current tenant's administrators.
+
+- **Status:** draft
+- **Module:** privacy
+- **UI:** `/Home`
+- **Tenant scope:** tenant
+- **Also called:** Datenfehler melden, Datenproblem melden, Fehlerhafte Daten melden
+- **Params:** `description`
+- **Endpoints:** `POST /api/auth/report-data-issue`
+
+**Effects:** 
+
+## `admin.list_users` — List the application users and their roles.
+
+- **Status:** draft
+- **Module:** admin
+- **UI:** `/Admin`
+- **Tenant scope:** global
+- **Permission:** `can_manage_system`
+- **Also called:** Benutzer verwalten, Benutzer anzeigen, Benutzer & Rollen
+- **Params:** 
+- **Endpoints:** `GET /api/admin/users`
+
+**Effects:** 
+
+## `admin.reset_password` — Reset another user's password.
+
+- **Status:** draft
+- **Module:** admin
+- **UI:** `/Admin`
+- **Tenant scope:** global
+- **Permission:** `can_manage_users`
+- **Also called:** Passwort zurücksetzen, Benutzerpasswort zurücksetzen, Passwort neu setzen
+- **Params:** `userId`
+- **Endpoints:** `POST /api/auth/users/:userId/reset-password`
+
+**Effects:** 
+
+## `admin.db_backup` — Create a backup of the database.
+
+- **Status:** draft
+- **Module:** admin
+- **UI:** `/Admin`
+- **Tenant scope:** global
+- **Permission:** `can_manage_system`
+- **Also called:** Backup erstellen, Datenbank sichern, Datenbank-Backup
+- **Params:** 
+- **Endpoints:** `POST /api/admin/database/backup`
+
+**Effects:** 
+
+## `admin.run_migrations` — Apply pending database migrations.
+
+- **Status:** draft
+- **Module:** admin
+- **UI:** `/Admin`
+- **Tenant scope:** global
+- **Permission:** `can_manage_system`
+- **Also called:** Migrationen ausführen, Datenbank aktualisieren, Schema aktualisieren
+- **Params:** 
+- **Endpoints:** `POST /api/admin/run-migrations`
+
+**Effects:** 
+
+## `admin.db_token` — Create an access token for a tenant database.
+
+- **Status:** draft
+- **Module:** admin
+- **UI:** `/Admin`
+- **Tenant scope:** global
+- **Permission:** `can_manage_system`
+- **Also called:** DB-Token erstellen, Datenbank-Zugang anlegen, Datenbank-Token
+- **Params:** `tenant`
+- **Endpoints:** `POST /api/admin/db-tokens`
+
+**Effects:** 
+
+## `admin.settings` — Change central system settings.
+
+- **Status:** draft
+- **Module:** admin
+- **UI:** `/Admin`
+- **Tenant scope:** global
+- **Permission:** `can_manage_system`
+- **Also called:** Einstellungen ändern, Systemeinstellungen, Einstellungen speichern
+- **Params:** `key`, `value`
+- **Endpoints:** `POST /api/admin/settings`
+
+**Effects:** 
+
+## `certificate.analyze` — Extract the validity period and metadata from an uploaded certificate.
+
+- **Status:** draft
+- **Module:** staff
+- **UI:** `/Staff`
+- **Tenant scope:** tenant
+- **Also called:** Zertifikat analysieren, Laufzeit erkennen, Zertifikat auswerten
+- **Params:** `certificate`
+- **Endpoints:** `POST /api/certificates/:id/analyze`
+
+**Requires (structural):**
+- The certificate has been uploaded.
+
+**Effects:** 
+
+## `certificate.remind` — Send expiry reminders for certificates that run out soon.
+
+- **Status:** draft
+- **Module:** staff
+- **UI:** `/Staff`
+- **Tenant scope:** tenant
+- **Also called:** Zertifikats-Erinnerung senden, Ablauf erinnern, Erinnerungen versenden
+- **Params:** 
+- **Endpoints:** `POST /api/certificates/reminders/send`
+
+**Effects:** 
+
+## `vacation.carry_over` — Carry leftover vacation days over into the next year.
+
+- **Status:** draft
+- **Module:** vacation
+- **UI:** `/Vacation`
+- **Tenant scope:** tenant
+- **Permission:** `can_manage_shift_vacation`
+- **Also called:** Urlaub übertragen, Resturlaub übertragen, Urlaubstage übernehmen
+- **Params:** `doctor`, `year`
+- **Endpoints:** `POST /api/vacation/shift-entitlement/carry-over`
+
+**Requires (structural):**
+- The employee has vacation entitlement for the year.
+
+**Effects:** add vacationEntitlement(doctor, nextYear)
+
+## `vacation.record_shift_days` — Mark a day as shift vacation, consuming shift-vacation entitlement.
+
+- **Status:** draft
+- **Module:** vacation
+- **UI:** `/Vacation`
+- **Tenant scope:** tenant
+- **Permission:** `can_manage_shift_vacation`
+- **Also called:** Schichturlaub eintragen, Schichttag markieren, Schichturlaub erfassen
+- **Params:** `doctor`, `date`
+- **Endpoints:** `POST /api/vacation/shift-days`
+
+**Effects:** 
+
+## `group.create` — Create a cross-department pool (Verbund) of tenants.
+
+- **Status:** draft
+- **Module:** groups
+- **UI:** `/Admin`
+- **Tenant scope:** cross-tenant
+- **Permission:** `can_manage_groups`
+- **Also called:** Verbund anlegen, Verbund erstellen, Gruppe anlegen, Pool erstellen
+- **Params:** `group`
+- **Endpoints:** `POST /api/groups`
+
+**Effects:** 
+
+## `group.assign_pool_shift` — Assign a pool shift to an employee across tenants.
+
+- **Status:** draft
+- **Module:** groups
+- **UI:** `/ServiceStaffing`
+- **Tenant scope:** cross-tenant
+- **Permission:** `can_assign_pool_shifts`
+- **Also called:** Pool-Dienst eintragen, Verbund-Dienst zuweisen, Gruppendienst zuweisen
+- **Params:** `doctor`, `date`, `position`
+- **Endpoints:** `POST /api/groups/:groupId/shifts`
+
+**Effects:** add shift(doctor, date, position)
+
+## `workplace.link` — Link a workplace between two tenants so they share one position.
+
+- **Status:** draft
+- **Module:** workplace
+- **UI:** `/Admin`
+- **Tenant scope:** cross-tenant
+- **Permission:** `can_manage_workplace_links`
+- **Also called:** Arbeitsplatz verknüpfen, Arbeitsplatz-Link erstellen, Arbeitsplätze verknüpfen
+- **Params:** `workplace`, `tenant`
+- **Endpoints:** `POST /api/workplace-links`
+
+**Requires (structural):**
+- The workplace is not linked already.
+
+**Effects:** add workplace(workplace, tenant)
+
+## `staff.unlink_central` — Unlink a local employee from their central employee record.
+
+- **Status:** draft
+- **Module:** staff
+- **UI:** `/Staff`
+- **Tenant scope:** cross-tenant
+- **Permission:** `can_link_employees`
+- **Also called:** Verknüpfung aufheben, Mitarbeiter-Verknüpfung lösen, Zentrale Verknüpfung trennen
+- **Params:** `doctor`
+- **Endpoints:** `POST /api/staff/central-unlink`
+
+**Requires (structural):**
+- The local employee is linked to a central record.
+
+**Effects:** remove doctor(doctor, centralEmployee)
+
+## `schedule.export_staff_plan` — Export the staff plan (Mitarbeiterplan) as a file.
+
+- **Status:** draft
+- **Module:** schedule
+- **UI:** `/StaffPlan`
+- **Tenant scope:** tenant
+- **Also called:** Mitarbeiterplan exportieren, Personalplan herunterladen, Mitarbeiterplan als Datei
+- **Params:** `fromDate`, `toDate`
+- **Endpoints:** `POST /api/schedule/export-staff-plan`
+
+**Requires (structural):**
+- The exported period contains at least one entry.
+
+**Effects:** 

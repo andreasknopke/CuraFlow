@@ -493,6 +493,268 @@
       "status": "draft",
       "tenantScope": "tenant",
       "summary": "Set the vacation entitlement of an employee for a year."
+    },
+    {
+      "id": "auth.login",
+      "label": "Anmelden",
+      "aliases": [
+        "Anmelden",
+        "Einloggen",
+        "Login",
+        "Anmeldung"
+      ],
+      "module": "auth",
+      "status": "draft",
+      "tenantScope": "global",
+      "summary": "Sign in with email address and password."
+    },
+    {
+      "id": "auth.logout",
+      "label": "Abmelden",
+      "aliases": [
+        "Abmelden",
+        "Ausloggen",
+        "Logout"
+      ],
+      "module": "auth",
+      "status": "draft",
+      "tenantScope": "global",
+      "summary": "End the current session and return to the login screen."
+    },
+    {
+      "id": "auth.change_password",
+      "label": "Passwort ändern",
+      "aliases": [
+        "Passwort ändern",
+        "Passwort wechseln",
+        "Passwort erneuern"
+      ],
+      "module": "auth",
+      "status": "draft",
+      "tenantScope": "global",
+      "summary": "Change your own account password."
+    },
+    {
+      "id": "auth.setup_2fa",
+      "label": "Zwei-Faktor einrichten",
+      "aliases": [
+        "Zwei-Faktor einrichten",
+        "2FA aktivieren",
+        "Zwei-Faktor-Authentifizierung"
+      ],
+      "module": "auth",
+      "status": "draft",
+      "tenantScope": "global",
+      "summary": "Enable two-factor authentication for your account."
+    },
+    {
+      "id": "data.issue_report",
+      "label": "Datenfehler melden",
+      "aliases": [
+        "Datenfehler melden",
+        "Datenproblem melden",
+        "Fehlerhafte Daten melden"
+      ],
+      "module": "privacy",
+      "status": "draft",
+      "tenantScope": "tenant",
+      "summary": "Report incorrect personal data to the current tenant's administrators."
+    },
+    {
+      "id": "admin.list_users",
+      "label": "Benutzer verwalten",
+      "aliases": [
+        "Benutzer verwalten",
+        "Benutzer anzeigen",
+        "Benutzer & Rollen"
+      ],
+      "module": "admin",
+      "status": "draft",
+      "tenantScope": "global",
+      "summary": "List the application users and their roles."
+    },
+    {
+      "id": "admin.reset_password",
+      "label": "Passwort zurücksetzen",
+      "aliases": [
+        "Passwort zurücksetzen",
+        "Benutzerpasswort zurücksetzen",
+        "Passwort neu setzen"
+      ],
+      "module": "admin",
+      "status": "draft",
+      "tenantScope": "global",
+      "summary": "Reset another user's password."
+    },
+    {
+      "id": "admin.db_backup",
+      "label": "Backup erstellen",
+      "aliases": [
+        "Backup erstellen",
+        "Datenbank sichern",
+        "Datenbank-Backup"
+      ],
+      "module": "admin",
+      "status": "draft",
+      "tenantScope": "global",
+      "summary": "Create a backup of the database."
+    },
+    {
+      "id": "admin.run_migrations",
+      "label": "Migrationen ausführen",
+      "aliases": [
+        "Migrationen ausführen",
+        "Datenbank aktualisieren",
+        "Schema aktualisieren"
+      ],
+      "module": "admin",
+      "status": "draft",
+      "tenantScope": "global",
+      "summary": "Apply pending database migrations."
+    },
+    {
+      "id": "admin.db_token",
+      "label": "DB-Token erstellen",
+      "aliases": [
+        "DB-Token erstellen",
+        "Datenbank-Zugang anlegen",
+        "Datenbank-Token"
+      ],
+      "module": "admin",
+      "status": "draft",
+      "tenantScope": "global",
+      "summary": "Create an access token for a tenant database."
+    },
+    {
+      "id": "admin.settings",
+      "label": "Einstellungen ändern",
+      "aliases": [
+        "Einstellungen ändern",
+        "Systemeinstellungen",
+        "Einstellungen speichern"
+      ],
+      "module": "admin",
+      "status": "draft",
+      "tenantScope": "global",
+      "summary": "Change central system settings."
+    },
+    {
+      "id": "certificate.analyze",
+      "label": "Zertifikat analysieren",
+      "aliases": [
+        "Zertifikat analysieren",
+        "Laufzeit erkennen",
+        "Zertifikat auswerten"
+      ],
+      "module": "staff",
+      "status": "draft",
+      "tenantScope": "tenant",
+      "summary": "Extract the validity period and metadata from an uploaded certificate."
+    },
+    {
+      "id": "certificate.remind",
+      "label": "Zertifikats-Erinnerung senden",
+      "aliases": [
+        "Zertifikats-Erinnerung senden",
+        "Ablauf erinnern",
+        "Erinnerungen versenden"
+      ],
+      "module": "staff",
+      "status": "draft",
+      "tenantScope": "tenant",
+      "summary": "Send expiry reminders for certificates that run out soon."
+    },
+    {
+      "id": "vacation.carry_over",
+      "label": "Urlaub übertragen",
+      "aliases": [
+        "Urlaub übertragen",
+        "Resturlaub übertragen",
+        "Urlaubstage übernehmen"
+      ],
+      "module": "vacation",
+      "status": "draft",
+      "tenantScope": "tenant",
+      "summary": "Carry leftover vacation days over into the next year."
+    },
+    {
+      "id": "vacation.record_shift_days",
+      "label": "Schichturlaub eintragen",
+      "aliases": [
+        "Schichturlaub eintragen",
+        "Schichttag markieren",
+        "Schichturlaub erfassen"
+      ],
+      "module": "vacation",
+      "status": "draft",
+      "tenantScope": "tenant",
+      "summary": "Mark a day as shift vacation, consuming shift-vacation entitlement."
+    },
+    {
+      "id": "group.create",
+      "label": "Verbund anlegen",
+      "aliases": [
+        "Verbund anlegen",
+        "Verbund erstellen",
+        "Gruppe anlegen",
+        "Pool erstellen"
+      ],
+      "module": "groups",
+      "status": "draft",
+      "tenantScope": "cross-tenant",
+      "summary": "Create a cross-department pool (Verbund) of tenants."
+    },
+    {
+      "id": "group.assign_pool_shift",
+      "label": "Pool-Dienst eintragen",
+      "aliases": [
+        "Pool-Dienst eintragen",
+        "Verbund-Dienst zuweisen",
+        "Gruppendienst zuweisen"
+      ],
+      "module": "groups",
+      "status": "draft",
+      "tenantScope": "cross-tenant",
+      "summary": "Assign a pool shift to an employee across tenants."
+    },
+    {
+      "id": "workplace.link",
+      "label": "Arbeitsplatz verknüpfen",
+      "aliases": [
+        "Arbeitsplatz verknüpfen",
+        "Arbeitsplatz-Link erstellen",
+        "Arbeitsplätze verknüpfen"
+      ],
+      "module": "workplace",
+      "status": "draft",
+      "tenantScope": "cross-tenant",
+      "summary": "Link a workplace between two tenants so they share one position."
+    },
+    {
+      "id": "staff.unlink_central",
+      "label": "Verknüpfung aufheben",
+      "aliases": [
+        "Verknüpfung aufheben",
+        "Mitarbeiter-Verknüpfung lösen",
+        "Zentrale Verknüpfung trennen"
+      ],
+      "module": "staff",
+      "status": "draft",
+      "tenantScope": "cross-tenant",
+      "summary": "Unlink a local employee from their central employee record."
+    },
+    {
+      "id": "schedule.export_staff_plan",
+      "label": "Mitarbeiterplan exportieren",
+      "aliases": [
+        "Mitarbeiterplan exportieren",
+        "Personalplan herunterladen",
+        "Mitarbeiterplan als Datei"
+      ],
+      "module": "schedule",
+      "status": "draft",
+      "tenantScope": "tenant",
+      "summary": "Export the staff plan (Mitarbeiterplan) as a file."
     }
   ]
 }

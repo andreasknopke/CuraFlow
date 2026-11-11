@@ -565,6 +565,308 @@
         "PUT /api/vacation/shift-entitlement"
       ],
       "requiredPermission": "can_manage_shift_vacation"
+    },
+    {
+      "id": "auth.login",
+      "summary": "Sign in with email address and password.",
+      "aliases": [
+        "Anmelden",
+        "Einloggen",
+        "Login",
+        "Anmeldung"
+      ],
+      "module": "auth",
+      "status": "draft",
+      "endpoints": [
+        "POST /api/auth/login"
+      ],
+      "requiredPermission": null
+    },
+    {
+      "id": "auth.logout",
+      "summary": "End the current session and return to the login screen.",
+      "aliases": [
+        "Abmelden",
+        "Ausloggen",
+        "Logout"
+      ],
+      "module": "auth",
+      "status": "draft",
+      "endpoints": [
+        "POST /api/auth/logout"
+      ],
+      "requiredPermission": null
+    },
+    {
+      "id": "auth.change_password",
+      "summary": "Change your own account password.",
+      "aliases": [
+        "Passwort ändern",
+        "Passwort wechseln",
+        "Passwort erneuern"
+      ],
+      "module": "auth",
+      "status": "draft",
+      "endpoints": [
+        "POST /api/auth/change-password"
+      ],
+      "requiredPermission": null
+    },
+    {
+      "id": "auth.setup_2fa",
+      "summary": "Enable two-factor authentication for your account.",
+      "aliases": [
+        "Zwei-Faktor einrichten",
+        "2FA aktivieren",
+        "Zwei-Faktor-Authentifizierung"
+      ],
+      "module": "auth",
+      "status": "draft",
+      "endpoints": [
+        "POST /api/auth/2fa/setup"
+      ],
+      "requiredPermission": null
+    },
+    {
+      "id": "data.issue_report",
+      "summary": "Report incorrect personal data to the current tenant's administrators.",
+      "aliases": [
+        "Datenfehler melden",
+        "Datenproblem melden",
+        "Fehlerhafte Daten melden"
+      ],
+      "module": "privacy",
+      "status": "draft",
+      "endpoints": [
+        "POST /api/auth/report-data-issue"
+      ],
+      "requiredPermission": null
+    },
+    {
+      "id": "admin.list_users",
+      "summary": "List the application users and their roles.",
+      "aliases": [
+        "Benutzer verwalten",
+        "Benutzer anzeigen",
+        "Benutzer & Rollen"
+      ],
+      "module": "admin",
+      "status": "draft",
+      "endpoints": [
+        "GET /api/admin/users"
+      ],
+      "requiredPermission": "can_manage_system"
+    },
+    {
+      "id": "admin.reset_password",
+      "summary": "Reset another user's password.",
+      "aliases": [
+        "Passwort zurücksetzen",
+        "Benutzerpasswort zurücksetzen",
+        "Passwort neu setzen"
+      ],
+      "module": "admin",
+      "status": "draft",
+      "endpoints": [
+        "POST /api/auth/users/:userId/reset-password"
+      ],
+      "requiredPermission": "can_manage_users"
+    },
+    {
+      "id": "admin.db_backup",
+      "summary": "Create a backup of the database.",
+      "aliases": [
+        "Backup erstellen",
+        "Datenbank sichern",
+        "Datenbank-Backup"
+      ],
+      "module": "admin",
+      "status": "draft",
+      "endpoints": [
+        "POST /api/admin/database/backup"
+      ],
+      "requiredPermission": "can_manage_system"
+    },
+    {
+      "id": "admin.run_migrations",
+      "summary": "Apply pending database migrations.",
+      "aliases": [
+        "Migrationen ausführen",
+        "Datenbank aktualisieren",
+        "Schema aktualisieren"
+      ],
+      "module": "admin",
+      "status": "draft",
+      "endpoints": [
+        "POST /api/admin/run-migrations"
+      ],
+      "requiredPermission": "can_manage_system"
+    },
+    {
+      "id": "admin.db_token",
+      "summary": "Create an access token for a tenant database.",
+      "aliases": [
+        "DB-Token erstellen",
+        "Datenbank-Zugang anlegen",
+        "Datenbank-Token"
+      ],
+      "module": "admin",
+      "status": "draft",
+      "endpoints": [
+        "POST /api/admin/db-tokens"
+      ],
+      "requiredPermission": "can_manage_system"
+    },
+    {
+      "id": "admin.settings",
+      "summary": "Change central system settings.",
+      "aliases": [
+        "Einstellungen ändern",
+        "Systemeinstellungen",
+        "Einstellungen speichern"
+      ],
+      "module": "admin",
+      "status": "draft",
+      "endpoints": [
+        "POST /api/admin/settings"
+      ],
+      "requiredPermission": "can_manage_system"
+    },
+    {
+      "id": "certificate.analyze",
+      "summary": "Extract the validity period and metadata from an uploaded certificate.",
+      "aliases": [
+        "Zertifikat analysieren",
+        "Laufzeit erkennen",
+        "Zertifikat auswerten"
+      ],
+      "module": "staff",
+      "status": "draft",
+      "endpoints": [
+        "POST /api/certificates/:id/analyze"
+      ],
+      "requiredPermission": null
+    },
+    {
+      "id": "certificate.remind",
+      "summary": "Send expiry reminders for certificates that run out soon.",
+      "aliases": [
+        "Zertifikats-Erinnerung senden",
+        "Ablauf erinnern",
+        "Erinnerungen versenden"
+      ],
+      "module": "staff",
+      "status": "draft",
+      "endpoints": [
+        "POST /api/certificates/reminders/send"
+      ],
+      "requiredPermission": null
+    },
+    {
+      "id": "vacation.carry_over",
+      "summary": "Carry leftover vacation days over into the next year.",
+      "aliases": [
+        "Urlaub übertragen",
+        "Resturlaub übertragen",
+        "Urlaubstage übernehmen"
+      ],
+      "module": "vacation",
+      "status": "draft",
+      "endpoints": [
+        "POST /api/vacation/shift-entitlement/carry-over"
+      ],
+      "requiredPermission": "can_manage_shift_vacation"
+    },
+    {
+      "id": "vacation.record_shift_days",
+      "summary": "Mark a day as shift vacation, consuming shift-vacation entitlement.",
+      "aliases": [
+        "Schichturlaub eintragen",
+        "Schichttag markieren",
+        "Schichturlaub erfassen"
+      ],
+      "module": "vacation",
+      "status": "draft",
+      "endpoints": [
+        "POST /api/vacation/shift-days"
+      ],
+      "requiredPermission": "can_manage_shift_vacation"
+    },
+    {
+      "id": "group.create",
+      "summary": "Create a cross-department pool (Verbund) of tenants.",
+      "aliases": [
+        "Verbund anlegen",
+        "Verbund erstellen",
+        "Gruppe anlegen",
+        "Pool erstellen"
+      ],
+      "module": "groups",
+      "status": "draft",
+      "endpoints": [
+        "POST /api/groups"
+      ],
+      "requiredPermission": "can_manage_groups"
+    },
+    {
+      "id": "group.assign_pool_shift",
+      "summary": "Assign a pool shift to an employee across tenants.",
+      "aliases": [
+        "Pool-Dienst eintragen",
+        "Verbund-Dienst zuweisen",
+        "Gruppendienst zuweisen"
+      ],
+      "module": "groups",
+      "status": "draft",
+      "endpoints": [
+        "POST /api/groups/:groupId/shifts"
+      ],
+      "requiredPermission": "can_assign_pool_shifts"
+    },
+    {
+      "id": "workplace.link",
+      "summary": "Link a workplace between two tenants so they share one position.",
+      "aliases": [
+        "Arbeitsplatz verknüpfen",
+        "Arbeitsplatz-Link erstellen",
+        "Arbeitsplätze verknüpfen"
+      ],
+      "module": "workplace",
+      "status": "draft",
+      "endpoints": [
+        "POST /api/workplace-links"
+      ],
+      "requiredPermission": "can_manage_workplace_links"
+    },
+    {
+      "id": "staff.unlink_central",
+      "summary": "Unlink a local employee from their central employee record.",
+      "aliases": [
+        "Verknüpfung aufheben",
+        "Mitarbeiter-Verknüpfung lösen",
+        "Zentrale Verknüpfung trennen"
+      ],
+      "module": "staff",
+      "status": "draft",
+      "endpoints": [
+        "POST /api/staff/central-unlink"
+      ],
+      "requiredPermission": "can_link_employees"
+    },
+    {
+      "id": "schedule.export_staff_plan",
+      "summary": "Export the staff plan (Mitarbeiterplan) as a file.",
+      "aliases": [
+        "Mitarbeiterplan exportieren",
+        "Personalplan herunterladen",
+        "Mitarbeiterplan als Datei"
+      ],
+      "module": "schedule",
+      "status": "draft",
+      "endpoints": [
+        "POST /api/schedule/export-staff-plan"
+      ],
+      "requiredPermission": null
     }
   ]
 }

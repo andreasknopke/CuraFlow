@@ -1565,6 +1565,613 @@
       ],
       "dispatch": null,
       "unmodelledRules": []
+    },
+    {
+      "id": "auth.login",
+      "summary": "Sign in with email address and password.",
+      "aliases": [
+        "Anmelden",
+        "Einloggen",
+        "Login",
+        "Anmeldung"
+      ],
+      "module": "auth",
+      "status": "draft",
+      "verifiedAt": null,
+      "verifiedRules": [],
+      "tenantScope": "global",
+      "requiredPermission": null,
+      "ui": "AuthLogin",
+      "params": [
+        "email",
+        "password"
+      ],
+      "preconditions": [],
+      "effects": [],
+      "endpoints": [
+        "POST /api/auth/login"
+      ],
+      "dispatch": null,
+      "unmodelledRules": []
+    },
+    {
+      "id": "auth.logout",
+      "summary": "End the current session and return to the login screen.",
+      "aliases": [
+        "Abmelden",
+        "Ausloggen",
+        "Logout"
+      ],
+      "module": "auth",
+      "status": "draft",
+      "verifiedAt": null,
+      "verifiedRules": [],
+      "tenantScope": "global",
+      "requiredPermission": null,
+      "ui": "Home",
+      "params": [],
+      "preconditions": [],
+      "effects": [],
+      "endpoints": [
+        "POST /api/auth/logout"
+      ],
+      "dispatch": null,
+      "unmodelledRules": []
+    },
+    {
+      "id": "auth.change_password",
+      "summary": "Change your own account password.",
+      "aliases": [
+        "Passwort ändern",
+        "Passwort wechseln",
+        "Passwort erneuern"
+      ],
+      "module": "auth",
+      "status": "draft",
+      "verifiedAt": null,
+      "verifiedRules": [],
+      "tenantScope": "global",
+      "requiredPermission": null,
+      "ui": "Home",
+      "params": [
+        "currentPassword",
+        "newPassword"
+      ],
+      "preconditions": [],
+      "effects": [],
+      "endpoints": [
+        "POST /api/auth/change-password"
+      ],
+      "dispatch": null,
+      "unmodelledRules": []
+    },
+    {
+      "id": "auth.setup_2fa",
+      "summary": "Enable two-factor authentication for your account.",
+      "aliases": [
+        "Zwei-Faktor einrichten",
+        "2FA aktivieren",
+        "Zwei-Faktor-Authentifizierung"
+      ],
+      "module": "auth",
+      "status": "draft",
+      "verifiedAt": null,
+      "verifiedRules": [],
+      "tenantScope": "global",
+      "requiredPermission": null,
+      "ui": "Home",
+      "params": [],
+      "preconditions": [],
+      "effects": [],
+      "endpoints": [
+        "POST /api/auth/2fa/setup"
+      ],
+      "dispatch": null,
+      "unmodelledRules": []
+    },
+    {
+      "id": "data.issue_report",
+      "summary": "Report incorrect personal data to the current tenant's administrators.",
+      "aliases": [
+        "Datenfehler melden",
+        "Datenproblem melden",
+        "Fehlerhafte Daten melden"
+      ],
+      "module": "privacy",
+      "status": "draft",
+      "verifiedAt": null,
+      "verifiedRules": [],
+      "tenantScope": "tenant",
+      "requiredPermission": null,
+      "ui": "Home",
+      "params": [
+        "description"
+      ],
+      "preconditions": [],
+      "effects": [],
+      "endpoints": [
+        "POST /api/auth/report-data-issue"
+      ],
+      "dispatch": null,
+      "unmodelledRules": []
+    },
+    {
+      "id": "admin.list_users",
+      "summary": "List the application users and their roles.",
+      "aliases": [
+        "Benutzer verwalten",
+        "Benutzer anzeigen",
+        "Benutzer & Rollen"
+      ],
+      "module": "admin",
+      "status": "draft",
+      "verifiedAt": null,
+      "verifiedRules": [],
+      "tenantScope": "global",
+      "requiredPermission": "can_manage_system",
+      "ui": "Admin",
+      "params": [],
+      "preconditions": [],
+      "effects": [],
+      "endpoints": [
+        "GET /api/admin/users"
+      ],
+      "dispatch": null,
+      "unmodelledRules": []
+    },
+    {
+      "id": "admin.reset_password",
+      "summary": "Reset another user's password.",
+      "aliases": [
+        "Passwort zurücksetzen",
+        "Benutzerpasswort zurücksetzen",
+        "Passwort neu setzen"
+      ],
+      "module": "admin",
+      "status": "draft",
+      "verifiedAt": null,
+      "verifiedRules": [],
+      "tenantScope": "global",
+      "requiredPermission": "can_manage_users",
+      "ui": "Admin",
+      "params": [
+        "userId"
+      ],
+      "preconditions": [],
+      "effects": [],
+      "endpoints": [
+        "POST /api/auth/users/:userId/reset-password"
+      ],
+      "dispatch": null,
+      "unmodelledRules": []
+    },
+    {
+      "id": "admin.db_backup",
+      "summary": "Create a backup of the database.",
+      "aliases": [
+        "Backup erstellen",
+        "Datenbank sichern",
+        "Datenbank-Backup"
+      ],
+      "module": "admin",
+      "status": "draft",
+      "verifiedAt": null,
+      "verifiedRules": [],
+      "tenantScope": "global",
+      "requiredPermission": "can_manage_system",
+      "ui": "Admin",
+      "params": [],
+      "preconditions": [],
+      "effects": [],
+      "endpoints": [
+        "POST /api/admin/database/backup"
+      ],
+      "dispatch": null,
+      "unmodelledRules": []
+    },
+    {
+      "id": "admin.run_migrations",
+      "summary": "Apply pending database migrations.",
+      "aliases": [
+        "Migrationen ausführen",
+        "Datenbank aktualisieren",
+        "Schema aktualisieren"
+      ],
+      "module": "admin",
+      "status": "draft",
+      "verifiedAt": null,
+      "verifiedRules": [],
+      "tenantScope": "global",
+      "requiredPermission": "can_manage_system",
+      "ui": "Admin",
+      "params": [],
+      "preconditions": [],
+      "effects": [],
+      "endpoints": [
+        "POST /api/admin/run-migrations"
+      ],
+      "dispatch": null,
+      "unmodelledRules": []
+    },
+    {
+      "id": "admin.db_token",
+      "summary": "Create an access token for a tenant database.",
+      "aliases": [
+        "DB-Token erstellen",
+        "Datenbank-Zugang anlegen",
+        "Datenbank-Token"
+      ],
+      "module": "admin",
+      "status": "draft",
+      "verifiedAt": null,
+      "verifiedRules": [],
+      "tenantScope": "global",
+      "requiredPermission": "can_manage_system",
+      "ui": "Admin",
+      "params": [
+        "tenant"
+      ],
+      "preconditions": [],
+      "effects": [],
+      "endpoints": [
+        "POST /api/admin/db-tokens"
+      ],
+      "dispatch": null,
+      "unmodelledRules": []
+    },
+    {
+      "id": "admin.settings",
+      "summary": "Change central system settings.",
+      "aliases": [
+        "Einstellungen ändern",
+        "Systemeinstellungen",
+        "Einstellungen speichern"
+      ],
+      "module": "admin",
+      "status": "draft",
+      "verifiedAt": null,
+      "verifiedRules": [],
+      "tenantScope": "global",
+      "requiredPermission": "can_manage_system",
+      "ui": "Admin",
+      "params": [
+        "key",
+        "value"
+      ],
+      "preconditions": [],
+      "effects": [],
+      "endpoints": [
+        "POST /api/admin/settings"
+      ],
+      "dispatch": null,
+      "unmodelledRules": []
+    },
+    {
+      "id": "certificate.analyze",
+      "summary": "Extract the validity period and metadata from an uploaded certificate.",
+      "aliases": [
+        "Zertifikat analysieren",
+        "Laufzeit erkennen",
+        "Zertifikat auswerten"
+      ],
+      "module": "staff",
+      "status": "draft",
+      "verifiedAt": null,
+      "verifiedRules": [],
+      "tenantScope": "tenant",
+      "requiredPermission": null,
+      "ui": "Staff",
+      "params": [
+        "certificate"
+      ],
+      "preconditions": [
+        {
+          "kind": "structural",
+          "op": "requires",
+          "fact": "certificate",
+          "args": {
+            "certificate": "certificate"
+          },
+          "gloss": "The certificate has been uploaded."
+        }
+      ],
+      "effects": [],
+      "endpoints": [
+        "POST /api/certificates/:id/analyze"
+      ],
+      "dispatch": null,
+      "unmodelledRules": []
+    },
+    {
+      "id": "certificate.remind",
+      "summary": "Send expiry reminders for certificates that run out soon.",
+      "aliases": [
+        "Zertifikats-Erinnerung senden",
+        "Ablauf erinnern",
+        "Erinnerungen versenden"
+      ],
+      "module": "staff",
+      "status": "draft",
+      "verifiedAt": null,
+      "verifiedRules": [],
+      "tenantScope": "tenant",
+      "requiredPermission": null,
+      "ui": "Staff",
+      "params": [],
+      "preconditions": [],
+      "effects": [],
+      "endpoints": [
+        "POST /api/certificates/reminders/send"
+      ],
+      "dispatch": null,
+      "unmodelledRules": []
+    },
+    {
+      "id": "vacation.carry_over",
+      "summary": "Carry leftover vacation days over into the next year.",
+      "aliases": [
+        "Urlaub übertragen",
+        "Resturlaub übertragen",
+        "Urlaubstage übernehmen"
+      ],
+      "module": "vacation",
+      "status": "draft",
+      "verifiedAt": null,
+      "verifiedRules": [],
+      "tenantScope": "tenant",
+      "requiredPermission": "can_manage_shift_vacation",
+      "ui": "Vacation",
+      "params": [
+        "doctor",
+        "year"
+      ],
+      "preconditions": [
+        {
+          "kind": "structural",
+          "op": "requires",
+          "fact": "vacationEntitlement",
+          "args": {
+            "doctor": "doctor",
+            "year": "year"
+          },
+          "gloss": "The employee has vacation entitlement for the year."
+        }
+      ],
+      "effects": [
+        {
+          "op": "add",
+          "fact": "vacationEntitlement",
+          "args": {
+            "doctor": "doctor",
+            "year": "nextYear"
+          }
+        }
+      ],
+      "endpoints": [
+        "POST /api/vacation/shift-entitlement/carry-over"
+      ],
+      "dispatch": null,
+      "unmodelledRules": []
+    },
+    {
+      "id": "vacation.record_shift_days",
+      "summary": "Mark a day as shift vacation, consuming shift-vacation entitlement.",
+      "aliases": [
+        "Schichturlaub eintragen",
+        "Schichttag markieren",
+        "Schichturlaub erfassen"
+      ],
+      "module": "vacation",
+      "status": "draft",
+      "verifiedAt": null,
+      "verifiedRules": [],
+      "tenantScope": "tenant",
+      "requiredPermission": "can_manage_shift_vacation",
+      "ui": "Vacation",
+      "params": [
+        "doctor",
+        "date"
+      ],
+      "preconditions": [],
+      "effects": [],
+      "endpoints": [
+        "POST /api/vacation/shift-days"
+      ],
+      "dispatch": null,
+      "unmodelledRules": []
+    },
+    {
+      "id": "group.create",
+      "summary": "Create a cross-department pool (Verbund) of tenants.",
+      "aliases": [
+        "Verbund anlegen",
+        "Verbund erstellen",
+        "Gruppe anlegen",
+        "Pool erstellen"
+      ],
+      "module": "groups",
+      "status": "draft",
+      "verifiedAt": null,
+      "verifiedRules": [],
+      "tenantScope": "cross-tenant",
+      "requiredPermission": "can_manage_groups",
+      "ui": "Admin",
+      "params": [
+        "group"
+      ],
+      "preconditions": [],
+      "effects": [],
+      "endpoints": [
+        "POST /api/groups"
+      ],
+      "dispatch": null,
+      "unmodelledRules": []
+    },
+    {
+      "id": "group.assign_pool_shift",
+      "summary": "Assign a pool shift to an employee across tenants.",
+      "aliases": [
+        "Pool-Dienst eintragen",
+        "Verbund-Dienst zuweisen",
+        "Gruppendienst zuweisen"
+      ],
+      "module": "groups",
+      "status": "draft",
+      "verifiedAt": null,
+      "verifiedRules": [],
+      "tenantScope": "cross-tenant",
+      "requiredPermission": "can_assign_pool_shifts",
+      "ui": "ServiceStaffing",
+      "params": [
+        "doctor",
+        "date",
+        "position"
+      ],
+      "preconditions": [],
+      "effects": [
+        {
+          "op": "add",
+          "fact": "shift",
+          "args": {
+            "doctor": "doctor",
+            "date": "date",
+            "position": "position"
+          }
+        }
+      ],
+      "endpoints": [
+        "POST /api/groups/:groupId/shifts"
+      ],
+      "dispatch": null,
+      "unmodelledRules": []
+    },
+    {
+      "id": "workplace.link",
+      "summary": "Link a workplace between two tenants so they share one position.",
+      "aliases": [
+        "Arbeitsplatz verknüpfen",
+        "Arbeitsplatz-Link erstellen",
+        "Arbeitsplätze verknüpfen"
+      ],
+      "module": "workplace",
+      "status": "draft",
+      "verifiedAt": null,
+      "verifiedRules": [],
+      "tenantScope": "cross-tenant",
+      "requiredPermission": "can_manage_workplace_links",
+      "ui": "Admin",
+      "params": [
+        "workplace",
+        "tenant"
+      ],
+      "preconditions": [
+        {
+          "kind": "structural",
+          "op": "forbids",
+          "fact": "workplace",
+          "args": {
+            "workplace": "workplace"
+          },
+          "gloss": "The workplace is not linked already."
+        }
+      ],
+      "effects": [
+        {
+          "op": "add",
+          "fact": "workplace",
+          "args": {
+            "workplace": "workplace",
+            "tenant": "tenant"
+          }
+        }
+      ],
+      "endpoints": [
+        "POST /api/workplace-links"
+      ],
+      "dispatch": null,
+      "unmodelledRules": []
+    },
+    {
+      "id": "staff.unlink_central",
+      "summary": "Unlink a local employee from their central employee record.",
+      "aliases": [
+        "Verknüpfung aufheben",
+        "Mitarbeiter-Verknüpfung lösen",
+        "Zentrale Verknüpfung trennen"
+      ],
+      "module": "staff",
+      "status": "draft",
+      "verifiedAt": null,
+      "verifiedRules": [],
+      "tenantScope": "cross-tenant",
+      "requiredPermission": "can_link_employees",
+      "ui": "Staff",
+      "params": [
+        "doctor"
+      ],
+      "preconditions": [
+        {
+          "kind": "structural",
+          "op": "requires",
+          "fact": "doctor",
+          "args": {
+            "doctor": "doctor"
+          },
+          "gloss": "The local employee is linked to a central record."
+        }
+      ],
+      "effects": [
+        {
+          "op": "remove",
+          "fact": "doctor",
+          "args": {
+            "doctor": "doctor",
+            "centralEmployee": "centralEmployee"
+          }
+        }
+      ],
+      "endpoints": [
+        "POST /api/staff/central-unlink"
+      ],
+      "dispatch": null,
+      "unmodelledRules": []
+    },
+    {
+      "id": "schedule.export_staff_plan",
+      "summary": "Export the staff plan (Mitarbeiterplan) as a file.",
+      "aliases": [
+        "Mitarbeiterplan exportieren",
+        "Personalplan herunterladen",
+        "Mitarbeiterplan als Datei"
+      ],
+      "module": "schedule",
+      "status": "draft",
+      "verifiedAt": null,
+      "verifiedRules": [],
+      "tenantScope": "tenant",
+      "requiredPermission": null,
+      "ui": "StaffPlan",
+      "params": [
+        "fromDate",
+        "toDate"
+      ],
+      "preconditions": [
+        {
+          "kind": "structural",
+          "op": "requires",
+          "fact": "shift",
+          "args": {
+            "date": "fromDate"
+          },
+          "gloss": "The exported period contains at least one entry."
+        }
+      ],
+      "effects": [],
+      "endpoints": [
+        "POST /api/schedule/export-staff-plan"
+      ],
+      "dispatch": null,
+      "unmodelledRules": []
     }
   ]
 }
