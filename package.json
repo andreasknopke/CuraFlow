@@ -33,6 +33,7 @@
     "docker:demo:smoke": "node ./scripts/run-demo-smoke.js",
     "catalog:generate": "node ./scripts/catalog-generate.mjs",
     "catalog:check": "node ./scripts/catalog-check.mjs",
+    "catalog:diagnose": "node ./scripts/catalog-diagnose.mjs",
     "catalog:baseline": "node ./scripts/catalog-baseline.mjs",
     "catalog:baseline:prune": "node ./scripts/catalog-baseline.mjs --prune",
     "catalog:review": "node ./scripts/catalog-review.mjs",

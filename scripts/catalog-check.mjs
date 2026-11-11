@@ -534,12 +534,21 @@ check('route: the baseline only ratchets down', () => {
 
 /* ── Report ──────────────────────────────────────────────────────────────── */
 
-for (const c of checks) {
-    console.log(`${c.ok ? 'ok  ' : 'FAIL'}  ${c.name}\n        ${c.detail}`);
+// `--json` emits the same checks as machine-readable output for
+// `catalog:diagnose` and CI. Nothing else changes: identical facts, identical
+// detail strings, only the rendering differs, so the two views can never drift.
+if (process.argv.includes('--json')) {
+    console.log(JSON.stringify({ ok: failures.length === 0, checks }, null, 2));
+} else {
+    for (const c of checks) {
+        console.log(`${c.ok ? 'ok  ' : 'FAIL'}  ${c.name}\n        ${c.detail}`);
+    }
+
+    if (failures.length) {
+        console.error(`\n${failures.length} check(s) failed.`);
+    } else {
+        console.log('\nAll catalog checks passed.');
+    }
 }
 
-if (failures.length) {
-    console.error(`\n${failures.length} check(s) failed.`);
-    process.exit(1);
-}
-console.log('\nAll catalog checks passed.');
+process.exit(failures.length ? 1 : 0);

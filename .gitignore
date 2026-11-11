@@ -22,6 +22,9 @@ playwright-report/
 test-results/
 e2e/.auth/
 
+# Catalog diagnostics (transient CI output from `catalog:diagnose`)
+catalog-violations.json
+
 # Editor directories and files
 .vscode/*
 !.vscode/extensions.json
