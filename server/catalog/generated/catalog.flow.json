@@ -1015,6 +1015,318 @@
       "status": "draft",
       "tenantScope": "global",
       "summary": "Turn off two-factor authentication for your account."
+    },
+    {
+      "id": "auth.view_profile",
+      "label": "Eigenes Profil anzeigen",
+      "aliases": [
+        "Eigenes Profil anzeigen",
+        "Mein Profil",
+        "Kontodaten anzeigen"
+      ],
+      "module": "auth",
+      "status": "draft",
+      "tenantScope": "global",
+      "summary": "Read your own account profile."
+    },
+    {
+      "id": "auth.update_profile",
+      "label": "Eigenes Profil bearbeiten",
+      "aliases": [
+        "Eigenes Profil bearbeiten",
+        "Profil ändern",
+        "Kontodaten ändern"
+      ],
+      "module": "auth",
+      "status": "draft",
+      "tenantScope": "global",
+      "summary": "Change your own account profile."
+    },
+    {
+      "id": "auth.read_personal_data",
+      "label": "Eigene Daten einsehen",
+      "aliases": [
+        "Eigene Daten einsehen",
+        "Persönliche Daten anzeigen",
+        "Datenauskunft"
+      ],
+      "module": "privacy",
+      "status": "draft",
+      "tenantScope": "global",
+      "summary": "Export the personal data stored about you."
+    },
+    {
+      "id": "auth.remove_trusted_device",
+      "label": "Gerät entfernen",
+      "aliases": [
+        "Gerät entfernen",
+        "Vertrauenswürdiges Gerät löschen",
+        "Gerät abmelden"
+      ],
+      "module": "auth",
+      "status": "draft",
+      "tenantScope": "global",
+      "summary": "Remove a device trusted for your account."
+    },
+    {
+      "id": "auth.update_user",
+      "label": "Benutzer bearbeiten",
+      "aliases": [
+        "Benutzer bearbeiten",
+        "Benutzerdaten ändern",
+        "Rolle zuweisen"
+      ],
+      "module": "admin",
+      "status": "draft",
+      "tenantScope": "global",
+      "summary": "Change another user's details or role."
+    },
+    {
+      "id": "auth.delete_user",
+      "label": "Benutzer löschen",
+      "aliases": [
+        "Benutzer löschen",
+        "Benutzerkonto entfernen",
+        "Benutzer deaktivieren"
+      ],
+      "module": "admin",
+      "status": "draft",
+      "tenantScope": "global",
+      "summary": "Delete an application user."
+    },
+    {
+      "id": "admin.read_settings",
+      "label": "Einstellungen anzeigen",
+      "aliases": [
+        "Einstellungen anzeigen",
+        "Systemeinstellungen lesen",
+        "Konfiguration anzeigen"
+      ],
+      "module": "admin",
+      "status": "draft",
+      "tenantScope": "global",
+      "summary": "Read the central system settings."
+    },
+    {
+      "id": "admin.database_stats",
+      "label": "Datenbank-Statistik",
+      "aliases": [
+        "Datenbank-Statistik",
+        "Datenbankgröße anzeigen",
+        "Datenbank-Auslastung"
+      ],
+      "module": "admin",
+      "status": "draft",
+      "tenantScope": "global",
+      "summary": "Read the size and usage statistics of the database."
+    },
+    {
+      "id": "admin.view_logs",
+      "label": "Protokolle anzeigen",
+      "aliases": [
+        "Protokolle anzeigen",
+        "Logs einsehen",
+        "Aktivitäten prüfen"
+      ],
+      "module": "admin",
+      "status": "draft",
+      "tenantScope": "global",
+      "summary": "Read the master-database audit log."
+    },
+    {
+      "id": "vacation.read_entitlement",
+      "label": "Schichturlaubsanspruch anzeigen",
+      "aliases": [
+        "Schichturlaubsanspruch anzeigen",
+        "Urlaubskonto einsehen",
+        "Anspruch abfragen"
+      ],
+      "module": "vacation",
+      "status": "draft",
+      "tenantScope": "tenant",
+      "summary": "Read the shift-vacation entitlement of an employee for a year."
+    },
+    {
+      "id": "vacation.remove_shift_day",
+      "label": "Schichturlaubstag entfernen",
+      "aliases": [
+        "Schichturlaubstag entfernen",
+        "Schichttag austragen",
+        "Schichturlaub zurücknehmen"
+      ],
+      "module": "vacation",
+      "status": "draft",
+      "tenantScope": "tenant",
+      "summary": "Clear a marked shift-vacation day."
+    },
+    {
+      "id": "vacation.tisoware_refresh",
+      "label": "Tisoware-Abgleich anstoßen",
+      "aliases": [
+        "Tisoware-Abgleich anstoßen",
+        "Abwesenheiten aktualisieren",
+        "Import erneut ausführen"
+      ],
+      "module": "vacation",
+      "status": "draft",
+      "tenantScope": "tenant",
+      "summary": "Trigger an on-demand refresh of central absences from Tisoware."
+    },
+    {
+      "id": "staff.notify",
+      "label": "Mitarbeiter benachrichtigen",
+      "aliases": [
+        "Mitarbeiter benachrichtigen",
+        "Mitteilung senden",
+        "Nachricht an Mitarbeiter"
+      ],
+      "module": "staff",
+      "status": "draft",
+      "tenantScope": "tenant",
+      "summary": "Send a notification to selected employees."
+    },
+    {
+      "id": "staff.send_email",
+      "label": "E-Mail senden",
+      "aliases": [
+        "E-Mail senden",
+        "Nachricht versenden",
+        "E-Mail verfassen"
+      ],
+      "module": "staff",
+      "status": "draft",
+      "tenantScope": "tenant",
+      "summary": "Send a free-form email to a recipient."
+    },
+    {
+      "id": "certificate.download",
+      "label": "Zertifikat herunterladen",
+      "aliases": [
+        "Zertifikat herunterladen",
+        "Nachweis öffnen",
+        "Zertifikat anzeigen"
+      ],
+      "module": "staff",
+      "status": "draft",
+      "tenantScope": "tenant",
+      "summary": "Download an uploaded qualification certificate."
+    },
+    {
+      "id": "certificate.delete",
+      "label": "Zertifikat löschen",
+      "aliases": [
+        "Zertifikat löschen",
+        "Nachweis entfernen",
+        "Zertifikat entfernen"
+      ],
+      "module": "staff",
+      "status": "draft",
+      "tenantScope": "tenant",
+      "summary": "Delete an uploaded qualification certificate."
+    },
+    {
+      "id": "group.list",
+      "label": "Verbünde anzeigen",
+      "aliases": [
+        "Verbünde anzeigen",
+        "Gruppen auflisten",
+        "Pools anzeigen"
+      ],
+      "module": "groups",
+      "status": "draft",
+      "tenantScope": "cross-tenant",
+      "summary": "List the cross-department pools (Verbünde) you can access."
+    },
+    {
+      "id": "group.central_absences",
+      "label": "Zentrale Abwesenheiten anzeigen",
+      "aliases": [
+        "Zentrale Abwesenheiten anzeigen",
+        "Verbund-Abwesenheiten",
+        "Pool-Abwesenheiten"
+      ],
+      "module": "groups",
+      "status": "draft",
+      "tenantScope": "cross-tenant",
+      "summary": "List central absences across all tenants of your pools."
+    },
+    {
+      "id": "group.central_wishes_list",
+      "label": "Verbund-Wünsche anzeigen",
+      "aliases": [
+        "Verbund-Wünsche anzeigen",
+        "Pool-Wünsche anzeigen",
+        "Zentrale Wünsche anzeigen"
+      ],
+      "module": "groups",
+      "status": "draft",
+      "tenantScope": "cross-tenant",
+      "summary": "List the cross-tenant pool wishes."
+    },
+    {
+      "id": "rotation.list",
+      "label": "Rotationen anzeigen",
+      "aliases": [
+        "Rotationen anzeigen",
+        "Turnusse anzeigen",
+        "Rotationsgruppen auflisten"
+      ],
+      "module": "rotation",
+      "status": "draft",
+      "tenantScope": "cross-tenant",
+      "summary": "List the rotation groups you can access."
+    },
+    {
+      "id": "rotation.delete",
+      "label": "Rotation löschen",
+      "aliases": [
+        "Rotation löschen",
+        "Turnus entfernen",
+        "Rotationsgruppe löschen"
+      ],
+      "module": "rotation",
+      "status": "draft",
+      "tenantScope": "cross-tenant",
+      "summary": "Delete a rotation group."
+    },
+    {
+      "id": "workplace.links_list",
+      "label": "Arbeitsplatz-Links anzeigen",
+      "aliases": [
+        "Arbeitsplatz-Links anzeigen",
+        "Verknüpfungen anzeigen",
+        "Arbeitsplatz-Verknüpfungen auflisten"
+      ],
+      "module": "workplace",
+      "status": "draft",
+      "tenantScope": "cross-tenant",
+      "summary": "List the workplace links between tenants."
+    },
+    {
+      "id": "absence_request.list",
+      "label": "Abwesenheitsanträge anzeigen",
+      "aliases": [
+        "Abwesenheitsanträge anzeigen",
+        "Anträge anzeigen",
+        "Urlaubsanträge einsehen"
+      ],
+      "module": "absence",
+      "status": "draft",
+      "tenantScope": "tenant",
+      "summary": "List absence requests for the current tenant."
+    },
+    {
+      "id": "absence_request.mark_viewed",
+      "label": "Antrag als gesehen markieren",
+      "aliases": [
+        "Antrag als gesehen markieren",
+        "Antrag gelesen",
+        "Antrag als erledigt markieren"
+      ],
+      "module": "absence",
+      "status": "draft",
+      "tenantScope": "tenant",
+      "summary": "Mark an absence request as viewed."
     }
   ]
 }

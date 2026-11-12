@@ -2702,6 +2702,664 @@
       ],
       "dispatch": null,
       "unmodelledRules": []
+    },
+    {
+      "id": "auth.view_profile",
+      "summary": "Read your own account profile.",
+      "aliases": [
+        "Eigenes Profil anzeigen",
+        "Mein Profil",
+        "Kontodaten anzeigen"
+      ],
+      "module": "auth",
+      "status": "draft",
+      "verifiedAt": null,
+      "verifiedRules": [],
+      "tenantScope": "global",
+      "requiredPermission": null,
+      "ui": "Home",
+      "params": [],
+      "preconditions": [],
+      "effects": [],
+      "endpoints": [
+        "GET /api/auth/me"
+      ],
+      "dispatch": null,
+      "unmodelledRules": []
+    },
+    {
+      "id": "auth.update_profile",
+      "summary": "Change your own account profile.",
+      "aliases": [
+        "Eigenes Profil bearbeiten",
+        "Profil ändern",
+        "Kontodaten ändern"
+      ],
+      "module": "auth",
+      "status": "draft",
+      "verifiedAt": null,
+      "verifiedRules": [],
+      "tenantScope": "global",
+      "requiredPermission": null,
+      "ui": "Home",
+      "params": [
+        "fields"
+      ],
+      "preconditions": [],
+      "effects": [],
+      "endpoints": [
+        "PATCH /api/auth/me"
+      ],
+      "dispatch": null,
+      "unmodelledRules": []
+    },
+    {
+      "id": "auth.read_personal_data",
+      "summary": "Export the personal data stored about you.",
+      "aliases": [
+        "Eigene Daten einsehen",
+        "Persönliche Daten anzeigen",
+        "Datenauskunft"
+      ],
+      "module": "privacy",
+      "status": "draft",
+      "verifiedAt": null,
+      "verifiedRules": [],
+      "tenantScope": "global",
+      "requiredPermission": null,
+      "ui": "Home",
+      "params": [],
+      "preconditions": [],
+      "effects": [],
+      "endpoints": [
+        "GET /api/auth/my-personal-data"
+      ],
+      "dispatch": null,
+      "unmodelledRules": []
+    },
+    {
+      "id": "auth.remove_trusted_device",
+      "summary": "Remove a device trusted for your account.",
+      "aliases": [
+        "Gerät entfernen",
+        "Vertrauenswürdiges Gerät löschen",
+        "Gerät abmelden"
+      ],
+      "module": "auth",
+      "status": "draft",
+      "verifiedAt": null,
+      "verifiedRules": [],
+      "tenantScope": "global",
+      "requiredPermission": null,
+      "ui": "Home",
+      "params": [
+        "device"
+      ],
+      "preconditions": [],
+      "effects": [],
+      "endpoints": [
+        "DELETE /api/auth/trusted-devices/:deviceId"
+      ],
+      "dispatch": null,
+      "unmodelledRules": []
+    },
+    {
+      "id": "auth.update_user",
+      "summary": "Change another user's details or role.",
+      "aliases": [
+        "Benutzer bearbeiten",
+        "Benutzerdaten ändern",
+        "Rolle zuweisen"
+      ],
+      "module": "admin",
+      "status": "draft",
+      "verifiedAt": null,
+      "verifiedRules": [],
+      "tenantScope": "global",
+      "requiredPermission": "can_manage_users",
+      "ui": "Admin",
+      "params": [
+        "userId"
+      ],
+      "preconditions": [],
+      "effects": [],
+      "endpoints": [
+        "PATCH /api/auth/users/:userId"
+      ],
+      "dispatch": null,
+      "unmodelledRules": []
+    },
+    {
+      "id": "auth.delete_user",
+      "summary": "Delete an application user.",
+      "aliases": [
+        "Benutzer löschen",
+        "Benutzerkonto entfernen",
+        "Benutzer deaktivieren"
+      ],
+      "module": "admin",
+      "status": "draft",
+      "verifiedAt": null,
+      "verifiedRules": [],
+      "tenantScope": "global",
+      "requiredPermission": "can_manage_users",
+      "ui": "Admin",
+      "params": [
+        "userId"
+      ],
+      "preconditions": [],
+      "effects": [],
+      "endpoints": [
+        "DELETE /api/auth/users/:userId"
+      ],
+      "dispatch": null,
+      "unmodelledRules": []
+    },
+    {
+      "id": "admin.read_settings",
+      "summary": "Read the central system settings.",
+      "aliases": [
+        "Einstellungen anzeigen",
+        "Systemeinstellungen lesen",
+        "Konfiguration anzeigen"
+      ],
+      "module": "admin",
+      "status": "draft",
+      "verifiedAt": null,
+      "verifiedRules": [],
+      "tenantScope": "global",
+      "requiredPermission": "can_manage_system",
+      "ui": "Admin",
+      "params": [],
+      "preconditions": [],
+      "effects": [],
+      "endpoints": [
+        "GET /api/admin/settings"
+      ],
+      "dispatch": null,
+      "unmodelledRules": []
+    },
+    {
+      "id": "admin.database_stats",
+      "summary": "Read the size and usage statistics of the database.",
+      "aliases": [
+        "Datenbank-Statistik",
+        "Datenbankgröße anzeigen",
+        "Datenbank-Auslastung"
+      ],
+      "module": "admin",
+      "status": "draft",
+      "verifiedAt": null,
+      "verifiedRules": [],
+      "tenantScope": "global",
+      "requiredPermission": "can_manage_system",
+      "ui": "Admin",
+      "params": [],
+      "preconditions": [],
+      "effects": [],
+      "endpoints": [
+        "GET /api/admin/database/stats"
+      ],
+      "dispatch": null,
+      "unmodelledRules": []
+    },
+    {
+      "id": "admin.view_logs",
+      "summary": "Read the master-database audit log.",
+      "aliases": [
+        "Protokolle anzeigen",
+        "Logs einsehen",
+        "Aktivitäten prüfen"
+      ],
+      "module": "admin",
+      "status": "draft",
+      "verifiedAt": null,
+      "verifiedRules": [],
+      "tenantScope": "global",
+      "requiredPermission": "can_manage_system",
+      "ui": "Admin",
+      "params": [],
+      "preconditions": [],
+      "effects": [],
+      "endpoints": [
+        "GET /api/admin/logs"
+      ],
+      "dispatch": null,
+      "unmodelledRules": []
+    },
+    {
+      "id": "vacation.read_entitlement",
+      "summary": "Read the shift-vacation entitlement of an employee for a year.",
+      "aliases": [
+        "Schichturlaubsanspruch anzeigen",
+        "Urlaubskonto einsehen",
+        "Anspruch abfragen"
+      ],
+      "module": "vacation",
+      "status": "draft",
+      "verifiedAt": null,
+      "verifiedRules": [],
+      "tenantScope": "tenant",
+      "requiredPermission": null,
+      "ui": "Vacation",
+      "params": [
+        "doctor",
+        "year"
+      ],
+      "preconditions": [],
+      "effects": [],
+      "endpoints": [
+        "GET /api/vacation/shift-entitlement"
+      ],
+      "dispatch": null,
+      "unmodelledRules": []
+    },
+    {
+      "id": "vacation.remove_shift_day",
+      "summary": "Clear a marked shift-vacation day.",
+      "aliases": [
+        "Schichturlaubstag entfernen",
+        "Schichttag austragen",
+        "Schichturlaub zurücknehmen"
+      ],
+      "module": "vacation",
+      "status": "draft",
+      "verifiedAt": null,
+      "verifiedRules": [],
+      "tenantScope": "tenant",
+      "requiredPermission": "can_manage_shift_vacation",
+      "ui": "Vacation",
+      "params": [
+        "doctor",
+        "date"
+      ],
+      "preconditions": [],
+      "effects": [],
+      "endpoints": [
+        "DELETE /api/vacation/shift-days"
+      ],
+      "dispatch": null,
+      "unmodelledRules": []
+    },
+    {
+      "id": "vacation.tisoware_refresh",
+      "summary": "Trigger an on-demand refresh of central absences from Tisoware.",
+      "aliases": [
+        "Tisoware-Abgleich anstoßen",
+        "Abwesenheiten aktualisieren",
+        "Import erneut ausführen"
+      ],
+      "module": "vacation",
+      "status": "draft",
+      "verifiedAt": null,
+      "verifiedRules": [],
+      "tenantScope": "tenant",
+      "requiredPermission": null,
+      "ui": "Vacation",
+      "params": [],
+      "preconditions": [],
+      "effects": [],
+      "endpoints": [
+        "POST /api/vacation/tisoware-refresh"
+      ],
+      "dispatch": null,
+      "unmodelledRules": []
+    },
+    {
+      "id": "staff.notify",
+      "summary": "Send a notification to selected employees.",
+      "aliases": [
+        "Mitarbeiter benachrichtigen",
+        "Mitteilung senden",
+        "Nachricht an Mitarbeiter"
+      ],
+      "module": "staff",
+      "status": "draft",
+      "verifiedAt": null,
+      "verifiedRules": [],
+      "tenantScope": "tenant",
+      "requiredPermission": "can_send_schedule_emails",
+      "ui": "ServiceStaffing",
+      "params": [
+        "staffIds",
+        "message"
+      ],
+      "preconditions": [],
+      "effects": [],
+      "endpoints": [
+        "POST /api/staff/notify"
+      ],
+      "dispatch": null,
+      "unmodelledRules": []
+    },
+    {
+      "id": "staff.send_email",
+      "summary": "Send a free-form email to a recipient.",
+      "aliases": [
+        "E-Mail senden",
+        "Nachricht versenden",
+        "E-Mail verfassen"
+      ],
+      "module": "staff",
+      "status": "draft",
+      "verifiedAt": null,
+      "verifiedRules": [],
+      "tenantScope": "tenant",
+      "requiredPermission": "can_send_schedule_emails",
+      "ui": "ServiceStaffing",
+      "params": [
+        "to",
+        "subject"
+      ],
+      "preconditions": [],
+      "effects": [],
+      "endpoints": [
+        "POST /api/staff/send-email"
+      ],
+      "dispatch": null,
+      "unmodelledRules": []
+    },
+    {
+      "id": "certificate.download",
+      "summary": "Download an uploaded qualification certificate.",
+      "aliases": [
+        "Zertifikat herunterladen",
+        "Nachweis öffnen",
+        "Zertifikat anzeigen"
+      ],
+      "module": "staff",
+      "status": "draft",
+      "verifiedAt": null,
+      "verifiedRules": [],
+      "tenantScope": "tenant",
+      "requiredPermission": null,
+      "ui": "Staff",
+      "params": [
+        "certificate"
+      ],
+      "preconditions": [
+        {
+          "kind": "structural",
+          "op": "requires",
+          "fact": "certificate",
+          "args": {
+            "certificate": "certificate"
+          },
+          "gloss": "The certificate has been uploaded."
+        }
+      ],
+      "effects": [],
+      "endpoints": [
+        "GET /api/certificates/:id/download"
+      ],
+      "dispatch": null,
+      "unmodelledRules": []
+    },
+    {
+      "id": "certificate.delete",
+      "summary": "Delete an uploaded qualification certificate.",
+      "aliases": [
+        "Zertifikat löschen",
+        "Nachweis entfernen",
+        "Zertifikat entfernen"
+      ],
+      "module": "staff",
+      "status": "draft",
+      "verifiedAt": null,
+      "verifiedRules": [],
+      "tenantScope": "tenant",
+      "requiredPermission": null,
+      "ui": "Staff",
+      "params": [
+        "certificate"
+      ],
+      "preconditions": [
+        {
+          "kind": "structural",
+          "op": "requires",
+          "fact": "certificate",
+          "args": {
+            "certificate": "certificate"
+          },
+          "gloss": "The certificate has been uploaded."
+        }
+      ],
+      "effects": [
+        {
+          "op": "remove",
+          "fact": "certificate",
+          "args": {
+            "certificate": "certificate"
+          }
+        }
+      ],
+      "endpoints": [
+        "DELETE /api/certificates/:id"
+      ],
+      "dispatch": null,
+      "unmodelledRules": []
+    },
+    {
+      "id": "group.list",
+      "summary": "List the cross-department pools (Verbünde) you can access.",
+      "aliases": [
+        "Verbünde anzeigen",
+        "Gruppen auflisten",
+        "Pools anzeigen"
+      ],
+      "module": "groups",
+      "status": "draft",
+      "verifiedAt": null,
+      "verifiedRules": [],
+      "tenantScope": "cross-tenant",
+      "requiredPermission": null,
+      "ui": "Admin",
+      "params": [],
+      "preconditions": [],
+      "effects": [],
+      "endpoints": [
+        "GET /api/groups"
+      ],
+      "dispatch": null,
+      "unmodelledRules": []
+    },
+    {
+      "id": "group.central_absences",
+      "summary": "List central absences across all tenants of your pools.",
+      "aliases": [
+        "Zentrale Abwesenheiten anzeigen",
+        "Verbund-Abwesenheiten",
+        "Pool-Abwesenheiten"
+      ],
+      "module": "groups",
+      "status": "draft",
+      "verifiedAt": null,
+      "verifiedRules": [],
+      "tenantScope": "cross-tenant",
+      "requiredPermission": null,
+      "ui": "ServiceStaffing",
+      "params": [
+        "from",
+        "to"
+      ],
+      "preconditions": [],
+      "effects": [],
+      "endpoints": [
+        "GET /api/groups/central-absences"
+      ],
+      "dispatch": null,
+      "unmodelledRules": []
+    },
+    {
+      "id": "group.central_wishes_list",
+      "summary": "List the cross-tenant pool wishes.",
+      "aliases": [
+        "Verbund-Wünsche anzeigen",
+        "Pool-Wünsche anzeigen",
+        "Zentrale Wünsche anzeigen"
+      ],
+      "module": "groups",
+      "status": "draft",
+      "verifiedAt": null,
+      "verifiedRules": [],
+      "tenantScope": "cross-tenant",
+      "requiredPermission": null,
+      "ui": "WishList",
+      "params": [
+        "from",
+        "to"
+      ],
+      "preconditions": [],
+      "effects": [],
+      "endpoints": [
+        "GET /api/groups/central-wishes"
+      ],
+      "dispatch": null,
+      "unmodelledRules": []
+    },
+    {
+      "id": "rotation.list",
+      "summary": "List the rotation groups you can access.",
+      "aliases": [
+        "Rotationen anzeigen",
+        "Turnusse anzeigen",
+        "Rotationsgruppen auflisten"
+      ],
+      "module": "rotation",
+      "status": "draft",
+      "verifiedAt": null,
+      "verifiedRules": [],
+      "tenantScope": "cross-tenant",
+      "requiredPermission": null,
+      "ui": "Training",
+      "params": [],
+      "preconditions": [],
+      "effects": [],
+      "endpoints": [
+        "GET /api/rotations"
+      ],
+      "dispatch": null,
+      "unmodelledRules": []
+    },
+    {
+      "id": "rotation.delete",
+      "summary": "Delete a rotation group.",
+      "aliases": [
+        "Rotation löschen",
+        "Turnus entfernen",
+        "Rotationsgruppe löschen"
+      ],
+      "module": "rotation",
+      "status": "draft",
+      "verifiedAt": null,
+      "verifiedRules": [],
+      "tenantScope": "cross-tenant",
+      "requiredPermission": "can_manage_groups",
+      "ui": "Training",
+      "params": [
+        "rotation"
+      ],
+      "preconditions": [
+        {
+          "kind": "structural",
+          "op": "requires",
+          "fact": "rotation",
+          "args": {
+            "rotation": "rotation"
+          },
+          "gloss": "The rotation group exists."
+        }
+      ],
+      "effects": [
+        {
+          "op": "remove",
+          "fact": "rotation",
+          "args": {
+            "rotation": "rotation"
+          }
+        }
+      ],
+      "endpoints": [
+        "DELETE /api/rotations/:groupId"
+      ],
+      "dispatch": null,
+      "unmodelledRules": []
+    },
+    {
+      "id": "workplace.links_list",
+      "summary": "List the workplace links between tenants.",
+      "aliases": [
+        "Arbeitsplatz-Links anzeigen",
+        "Verknüpfungen anzeigen",
+        "Arbeitsplatz-Verknüpfungen auflisten"
+      ],
+      "module": "workplace",
+      "status": "draft",
+      "verifiedAt": null,
+      "verifiedRules": [],
+      "tenantScope": "cross-tenant",
+      "requiredPermission": "can_manage_workplace_links",
+      "ui": "Admin",
+      "params": [],
+      "preconditions": [],
+      "effects": [],
+      "endpoints": [
+        "GET /api/workplace-links"
+      ],
+      "dispatch": null,
+      "unmodelledRules": []
+    },
+    {
+      "id": "absence_request.list",
+      "summary": "List absence requests for the current tenant.",
+      "aliases": [
+        "Abwesenheitsanträge anzeigen",
+        "Anträge anzeigen",
+        "Urlaubsanträge einsehen"
+      ],
+      "module": "absence",
+      "status": "draft",
+      "verifiedAt": null,
+      "verifiedRules": [],
+      "tenantScope": "tenant",
+      "requiredPermission": null,
+      "ui": "MyDashboard",
+      "params": [
+        "year"
+      ],
+      "preconditions": [],
+      "effects": [],
+      "endpoints": [
+        "GET /api/absence-requests"
+      ],
+      "dispatch": null,
+      "unmodelledRules": []
+    },
+    {
+      "id": "absence_request.mark_viewed",
+      "summary": "Mark an absence request as viewed.",
+      "aliases": [
+        "Antrag als gesehen markieren",
+        "Antrag gelesen",
+        "Antrag als erledigt markieren"
+      ],
+      "module": "absence",
+      "status": "draft",
+      "verifiedAt": null,
+      "verifiedRules": [],
+      "tenantScope": "tenant",
+      "requiredPermission": null,
+      "ui": "MyDashboard",
+      "params": [
+        "request"
+      ],
+      "preconditions": [],
+      "effects": [],
+      "endpoints": [
+        "PATCH /api/absence-requests/:id/viewed"
+      ],
+      "dispatch": null,
+      "unmodelledRules": []
     }
   ]
 }

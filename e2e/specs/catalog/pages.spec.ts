@@ -34,6 +34,14 @@ test.describe('Home' + ' — Seite rendert', () => {
   });
 });
 
+test.describe('MyDashboard' + ' — Seite rendert', () => {
+  test('/mydashboard', async ({ page }) => {
+    await page.goto('/mydashboard');
+    await expect(page.getByTestId('app-shell')).toBeVisible();
+    await expect(page).not.toHaveURL(/\/authlogin/);
+  });
+});
+
 test.describe('Schedule' + ' — Seite rendert', () => {
   test('/schedule', async ({ page }) => {
     await page.goto('/schedule');

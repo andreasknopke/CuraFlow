@@ -1167,6 +1167,366 @@
         "POST /api/auth/2fa/disable"
       ],
       "requiredPermission": null
+    },
+    {
+      "id": "auth.view_profile",
+      "summary": "Read your own account profile.",
+      "aliases": [
+        "Eigenes Profil anzeigen",
+        "Mein Profil",
+        "Kontodaten anzeigen"
+      ],
+      "module": "auth",
+      "status": "draft",
+      "endpoints": [
+        "GET /api/auth/me"
+      ],
+      "requiredPermission": null
+    },
+    {
+      "id": "auth.update_profile",
+      "summary": "Change your own account profile.",
+      "aliases": [
+        "Eigenes Profil bearbeiten",
+        "Profil ändern",
+        "Kontodaten ändern"
+      ],
+      "module": "auth",
+      "status": "draft",
+      "endpoints": [
+        "PATCH /api/auth/me"
+      ],
+      "requiredPermission": null
+    },
+    {
+      "id": "auth.read_personal_data",
+      "summary": "Export the personal data stored about you.",
+      "aliases": [
+        "Eigene Daten einsehen",
+        "Persönliche Daten anzeigen",
+        "Datenauskunft"
+      ],
+      "module": "privacy",
+      "status": "draft",
+      "endpoints": [
+        "GET /api/auth/my-personal-data"
+      ],
+      "requiredPermission": null
+    },
+    {
+      "id": "auth.remove_trusted_device",
+      "summary": "Remove a device trusted for your account.",
+      "aliases": [
+        "Gerät entfernen",
+        "Vertrauenswürdiges Gerät löschen",
+        "Gerät abmelden"
+      ],
+      "module": "auth",
+      "status": "draft",
+      "endpoints": [
+        "DELETE /api/auth/trusted-devices/:deviceId"
+      ],
+      "requiredPermission": null
+    },
+    {
+      "id": "auth.update_user",
+      "summary": "Change another user's details or role.",
+      "aliases": [
+        "Benutzer bearbeiten",
+        "Benutzerdaten ändern",
+        "Rolle zuweisen"
+      ],
+      "module": "admin",
+      "status": "draft",
+      "endpoints": [
+        "PATCH /api/auth/users/:userId"
+      ],
+      "requiredPermission": "can_manage_users"
+    },
+    {
+      "id": "auth.delete_user",
+      "summary": "Delete an application user.",
+      "aliases": [
+        "Benutzer löschen",
+        "Benutzerkonto entfernen",
+        "Benutzer deaktivieren"
+      ],
+      "module": "admin",
+      "status": "draft",
+      "endpoints": [
+        "DELETE /api/auth/users/:userId"
+      ],
+      "requiredPermission": "can_manage_users"
+    },
+    {
+      "id": "admin.read_settings",
+      "summary": "Read the central system settings.",
+      "aliases": [
+        "Einstellungen anzeigen",
+        "Systemeinstellungen lesen",
+        "Konfiguration anzeigen"
+      ],
+      "module": "admin",
+      "status": "draft",
+      "endpoints": [
+        "GET /api/admin/settings"
+      ],
+      "requiredPermission": "can_manage_system"
+    },
+    {
+      "id": "admin.database_stats",
+      "summary": "Read the size and usage statistics of the database.",
+      "aliases": [
+        "Datenbank-Statistik",
+        "Datenbankgröße anzeigen",
+        "Datenbank-Auslastung"
+      ],
+      "module": "admin",
+      "status": "draft",
+      "endpoints": [
+        "GET /api/admin/database/stats"
+      ],
+      "requiredPermission": "can_manage_system"
+    },
+    {
+      "id": "admin.view_logs",
+      "summary": "Read the master-database audit log.",
+      "aliases": [
+        "Protokolle anzeigen",
+        "Logs einsehen",
+        "Aktivitäten prüfen"
+      ],
+      "module": "admin",
+      "status": "draft",
+      "endpoints": [
+        "GET /api/admin/logs"
+      ],
+      "requiredPermission": "can_manage_system"
+    },
+    {
+      "id": "vacation.read_entitlement",
+      "summary": "Read the shift-vacation entitlement of an employee for a year.",
+      "aliases": [
+        "Schichturlaubsanspruch anzeigen",
+        "Urlaubskonto einsehen",
+        "Anspruch abfragen"
+      ],
+      "module": "vacation",
+      "status": "draft",
+      "endpoints": [
+        "GET /api/vacation/shift-entitlement"
+      ],
+      "requiredPermission": null
+    },
+    {
+      "id": "vacation.remove_shift_day",
+      "summary": "Clear a marked shift-vacation day.",
+      "aliases": [
+        "Schichturlaubstag entfernen",
+        "Schichttag austragen",
+        "Schichturlaub zurücknehmen"
+      ],
+      "module": "vacation",
+      "status": "draft",
+      "endpoints": [
+        "DELETE /api/vacation/shift-days"
+      ],
+      "requiredPermission": "can_manage_shift_vacation"
+    },
+    {
+      "id": "vacation.tisoware_refresh",
+      "summary": "Trigger an on-demand refresh of central absences from Tisoware.",
+      "aliases": [
+        "Tisoware-Abgleich anstoßen",
+        "Abwesenheiten aktualisieren",
+        "Import erneut ausführen"
+      ],
+      "module": "vacation",
+      "status": "draft",
+      "endpoints": [
+        "POST /api/vacation/tisoware-refresh"
+      ],
+      "requiredPermission": null
+    },
+    {
+      "id": "staff.notify",
+      "summary": "Send a notification to selected employees.",
+      "aliases": [
+        "Mitarbeiter benachrichtigen",
+        "Mitteilung senden",
+        "Nachricht an Mitarbeiter"
+      ],
+      "module": "staff",
+      "status": "draft",
+      "endpoints": [
+        "POST /api/staff/notify"
+      ],
+      "requiredPermission": "can_send_schedule_emails"
+    },
+    {
+      "id": "staff.send_email",
+      "summary": "Send a free-form email to a recipient.",
+      "aliases": [
+        "E-Mail senden",
+        "Nachricht versenden",
+        "E-Mail verfassen"
+      ],
+      "module": "staff",
+      "status": "draft",
+      "endpoints": [
+        "POST /api/staff/send-email"
+      ],
+      "requiredPermission": "can_send_schedule_emails"
+    },
+    {
+      "id": "certificate.download",
+      "summary": "Download an uploaded qualification certificate.",
+      "aliases": [
+        "Zertifikat herunterladen",
+        "Nachweis öffnen",
+        "Zertifikat anzeigen"
+      ],
+      "module": "staff",
+      "status": "draft",
+      "endpoints": [
+        "GET /api/certificates/:id/download"
+      ],
+      "requiredPermission": null
+    },
+    {
+      "id": "certificate.delete",
+      "summary": "Delete an uploaded qualification certificate.",
+      "aliases": [
+        "Zertifikat löschen",
+        "Nachweis entfernen",
+        "Zertifikat entfernen"
+      ],
+      "module": "staff",
+      "status": "draft",
+      "endpoints": [
+        "DELETE /api/certificates/:id"
+      ],
+      "requiredPermission": null
+    },
+    {
+      "id": "group.list",
+      "summary": "List the cross-department pools (Verbünde) you can access.",
+      "aliases": [
+        "Verbünde anzeigen",
+        "Gruppen auflisten",
+        "Pools anzeigen"
+      ],
+      "module": "groups",
+      "status": "draft",
+      "endpoints": [
+        "GET /api/groups"
+      ],
+      "requiredPermission": null
+    },
+    {
+      "id": "group.central_absences",
+      "summary": "List central absences across all tenants of your pools.",
+      "aliases": [
+        "Zentrale Abwesenheiten anzeigen",
+        "Verbund-Abwesenheiten",
+        "Pool-Abwesenheiten"
+      ],
+      "module": "groups",
+      "status": "draft",
+      "endpoints": [
+        "GET /api/groups/central-absences"
+      ],
+      "requiredPermission": null
+    },
+    {
+      "id": "group.central_wishes_list",
+      "summary": "List the cross-tenant pool wishes.",
+      "aliases": [
+        "Verbund-Wünsche anzeigen",
+        "Pool-Wünsche anzeigen",
+        "Zentrale Wünsche anzeigen"
+      ],
+      "module": "groups",
+      "status": "draft",
+      "endpoints": [
+        "GET /api/groups/central-wishes"
+      ],
+      "requiredPermission": null
+    },
+    {
+      "id": "rotation.list",
+      "summary": "List the rotation groups you can access.",
+      "aliases": [
+        "Rotationen anzeigen",
+        "Turnusse anzeigen",
+        "Rotationsgruppen auflisten"
+      ],
+      "module": "rotation",
+      "status": "draft",
+      "endpoints": [
+        "GET /api/rotations"
+      ],
+      "requiredPermission": null
+    },
+    {
+      "id": "rotation.delete",
+      "summary": "Delete a rotation group.",
+      "aliases": [
+        "Rotation löschen",
+        "Turnus entfernen",
+        "Rotationsgruppe löschen"
+      ],
+      "module": "rotation",
+      "status": "draft",
+      "endpoints": [
+        "DELETE /api/rotations/:groupId"
+      ],
+      "requiredPermission": "can_manage_groups"
+    },
+    {
+      "id": "workplace.links_list",
+      "summary": "List the workplace links between tenants.",
+      "aliases": [
+        "Arbeitsplatz-Links anzeigen",
+        "Verknüpfungen anzeigen",
+        "Arbeitsplatz-Verknüpfungen auflisten"
+      ],
+      "module": "workplace",
+      "status": "draft",
+      "endpoints": [
+        "GET /api/workplace-links"
+      ],
+      "requiredPermission": "can_manage_workplace_links"
+    },
+    {
+      "id": "absence_request.list",
+      "summary": "List absence requests for the current tenant.",
+      "aliases": [
+        "Abwesenheitsanträge anzeigen",
+        "Anträge anzeigen",
+        "Urlaubsanträge einsehen"
+      ],
+      "module": "absence",
+      "status": "draft",
+      "endpoints": [
+        "GET /api/absence-requests"
+      ],
+      "requiredPermission": null
+    },
+    {
+      "id": "absence_request.mark_viewed",
+      "summary": "Mark an absence request as viewed.",
+      "aliases": [
+        "Antrag als gesehen markieren",
+        "Antrag gelesen",
+        "Antrag als erledigt markieren"
+      ],
+      "module": "absence",
+      "status": "draft",
+      "endpoints": [
+        "PATCH /api/absence-requests/:id/viewed"
+      ],
+      "requiredPermission": null
     }
   ]
 }

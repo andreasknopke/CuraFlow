@@ -1296,6 +1296,342 @@
       "status": "draft",
       "steps": [],
       "note": null
+    },
+    {
+      "id": "auth.view_profile",
+      "label": "Eigenes Profil anzeigen",
+      "aliases": [
+        "Eigenes Profil anzeigen",
+        "Mein Profil",
+        "Kontodaten anzeigen"
+      ],
+      "module": "auth",
+      "ui": "Home",
+      "status": "draft",
+      "steps": [],
+      "note": null
+    },
+    {
+      "id": "auth.update_profile",
+      "label": "Eigenes Profil bearbeiten",
+      "aliases": [
+        "Eigenes Profil bearbeiten",
+        "Profil ändern",
+        "Kontodaten ändern"
+      ],
+      "module": "auth",
+      "ui": "Home",
+      "status": "draft",
+      "steps": [],
+      "note": null
+    },
+    {
+      "id": "auth.read_personal_data",
+      "label": "Eigene Daten einsehen",
+      "aliases": [
+        "Eigene Daten einsehen",
+        "Persönliche Daten anzeigen",
+        "Datenauskunft"
+      ],
+      "module": "privacy",
+      "ui": "Home",
+      "status": "draft",
+      "steps": [],
+      "note": null
+    },
+    {
+      "id": "auth.remove_trusted_device",
+      "label": "Gerät entfernen",
+      "aliases": [
+        "Gerät entfernen",
+        "Vertrauenswürdiges Gerät löschen",
+        "Gerät abmelden"
+      ],
+      "module": "auth",
+      "ui": "Home",
+      "status": "draft",
+      "steps": [],
+      "note": null
+    },
+    {
+      "id": "auth.update_user",
+      "label": "Benutzer bearbeiten",
+      "aliases": [
+        "Benutzer bearbeiten",
+        "Benutzerdaten ändern",
+        "Rolle zuweisen"
+      ],
+      "module": "admin",
+      "ui": "Admin",
+      "status": "draft",
+      "steps": [],
+      "note": null
+    },
+    {
+      "id": "auth.delete_user",
+      "label": "Benutzer löschen",
+      "aliases": [
+        "Benutzer löschen",
+        "Benutzerkonto entfernen",
+        "Benutzer deaktivieren"
+      ],
+      "module": "admin",
+      "ui": "Admin",
+      "status": "draft",
+      "steps": [],
+      "note": null
+    },
+    {
+      "id": "admin.read_settings",
+      "label": "Einstellungen anzeigen",
+      "aliases": [
+        "Einstellungen anzeigen",
+        "Systemeinstellungen lesen",
+        "Konfiguration anzeigen"
+      ],
+      "module": "admin",
+      "ui": "Admin",
+      "status": "draft",
+      "steps": [],
+      "note": null
+    },
+    {
+      "id": "admin.database_stats",
+      "label": "Datenbank-Statistik",
+      "aliases": [
+        "Datenbank-Statistik",
+        "Datenbankgröße anzeigen",
+        "Datenbank-Auslastung"
+      ],
+      "module": "admin",
+      "ui": "Admin",
+      "status": "draft",
+      "steps": [],
+      "note": null
+    },
+    {
+      "id": "admin.view_logs",
+      "label": "Protokolle anzeigen",
+      "aliases": [
+        "Protokolle anzeigen",
+        "Logs einsehen",
+        "Aktivitäten prüfen"
+      ],
+      "module": "admin",
+      "ui": "Admin",
+      "status": "draft",
+      "steps": [],
+      "note": null
+    },
+    {
+      "id": "vacation.read_entitlement",
+      "label": "Schichturlaubsanspruch anzeigen",
+      "aliases": [
+        "Schichturlaubsanspruch anzeigen",
+        "Urlaubskonto einsehen",
+        "Anspruch abfragen"
+      ],
+      "module": "vacation",
+      "ui": "Vacation",
+      "status": "draft",
+      "steps": [],
+      "note": null
+    },
+    {
+      "id": "vacation.remove_shift_day",
+      "label": "Schichturlaubstag entfernen",
+      "aliases": [
+        "Schichturlaubstag entfernen",
+        "Schichttag austragen",
+        "Schichturlaub zurücknehmen"
+      ],
+      "module": "vacation",
+      "ui": "Vacation",
+      "status": "draft",
+      "steps": [],
+      "note": null
+    },
+    {
+      "id": "vacation.tisoware_refresh",
+      "label": "Tisoware-Abgleich anstoßen",
+      "aliases": [
+        "Tisoware-Abgleich anstoßen",
+        "Abwesenheiten aktualisieren",
+        "Import erneut ausführen"
+      ],
+      "module": "vacation",
+      "ui": "Vacation",
+      "status": "draft",
+      "steps": [],
+      "note": null
+    },
+    {
+      "id": "staff.notify",
+      "label": "Mitarbeiter benachrichtigen",
+      "aliases": [
+        "Mitarbeiter benachrichtigen",
+        "Mitteilung senden",
+        "Nachricht an Mitarbeiter"
+      ],
+      "module": "staff",
+      "ui": "ServiceStaffing",
+      "status": "draft",
+      "steps": [],
+      "note": null
+    },
+    {
+      "id": "staff.send_email",
+      "label": "E-Mail senden",
+      "aliases": [
+        "E-Mail senden",
+        "Nachricht versenden",
+        "E-Mail verfassen"
+      ],
+      "module": "staff",
+      "ui": "ServiceStaffing",
+      "status": "draft",
+      "steps": [],
+      "note": null
+    },
+    {
+      "id": "certificate.download",
+      "label": "Zertifikat herunterladen",
+      "aliases": [
+        "Zertifikat herunterladen",
+        "Nachweis öffnen",
+        "Zertifikat anzeigen"
+      ],
+      "module": "staff",
+      "ui": "Staff",
+      "status": "draft",
+      "steps": [],
+      "note": null
+    },
+    {
+      "id": "certificate.delete",
+      "label": "Zertifikat löschen",
+      "aliases": [
+        "Zertifikat löschen",
+        "Nachweis entfernen",
+        "Zertifikat entfernen"
+      ],
+      "module": "staff",
+      "ui": "Staff",
+      "status": "draft",
+      "steps": [],
+      "note": null
+    },
+    {
+      "id": "group.list",
+      "label": "Verbünde anzeigen",
+      "aliases": [
+        "Verbünde anzeigen",
+        "Gruppen auflisten",
+        "Pools anzeigen"
+      ],
+      "module": "groups",
+      "ui": "Admin",
+      "status": "draft",
+      "steps": [],
+      "note": null
+    },
+    {
+      "id": "group.central_absences",
+      "label": "Zentrale Abwesenheiten anzeigen",
+      "aliases": [
+        "Zentrale Abwesenheiten anzeigen",
+        "Verbund-Abwesenheiten",
+        "Pool-Abwesenheiten"
+      ],
+      "module": "groups",
+      "ui": "ServiceStaffing",
+      "status": "draft",
+      "steps": [],
+      "note": null
+    },
+    {
+      "id": "group.central_wishes_list",
+      "label": "Verbund-Wünsche anzeigen",
+      "aliases": [
+        "Verbund-Wünsche anzeigen",
+        "Pool-Wünsche anzeigen",
+        "Zentrale Wünsche anzeigen"
+      ],
+      "module": "groups",
+      "ui": "WishList",
+      "status": "draft",
+      "steps": [],
+      "note": null
+    },
+    {
+      "id": "rotation.list",
+      "label": "Rotationen anzeigen",
+      "aliases": [
+        "Rotationen anzeigen",
+        "Turnusse anzeigen",
+        "Rotationsgruppen auflisten"
+      ],
+      "module": "rotation",
+      "ui": "Training",
+      "status": "draft",
+      "steps": [],
+      "note": null
+    },
+    {
+      "id": "rotation.delete",
+      "label": "Rotation löschen",
+      "aliases": [
+        "Rotation löschen",
+        "Turnus entfernen",
+        "Rotationsgruppe löschen"
+      ],
+      "module": "rotation",
+      "ui": "Training",
+      "status": "draft",
+      "steps": [],
+      "note": null
+    },
+    {
+      "id": "workplace.links_list",
+      "label": "Arbeitsplatz-Links anzeigen",
+      "aliases": [
+        "Arbeitsplatz-Links anzeigen",
+        "Verknüpfungen anzeigen",
+        "Arbeitsplatz-Verknüpfungen auflisten"
+      ],
+      "module": "workplace",
+      "ui": "Admin",
+      "status": "draft",
+      "steps": [],
+      "note": null
+    },
+    {
+      "id": "absence_request.list",
+      "label": "Abwesenheitsanträge anzeigen",
+      "aliases": [
+        "Abwesenheitsanträge anzeigen",
+        "Anträge anzeigen",
+        "Urlaubsanträge einsehen"
+      ],
+      "module": "absence",
+      "ui": "MyDashboard",
+      "status": "draft",
+      "steps": [],
+      "note": null
+    },
+    {
+      "id": "absence_request.mark_viewed",
+      "label": "Antrag als gesehen markieren",
+      "aliases": [
+        "Antrag als gesehen markieren",
+        "Antrag gelesen",
+        "Antrag als erledigt markieren"
+      ],
+      "module": "absence",
+      "ui": "MyDashboard",
+      "status": "draft",
+      "steps": [],
+      "note": null
     }
   ]
 }

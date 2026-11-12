@@ -1073,3 +1073,310 @@ Generated from `server/catalog/capabilities.ts`. Do not edit.
 - **Endpoints:** `POST /api/auth/2fa/disable`
 
 **Effects:** 
+
+## `auth.view_profile` — Read your own account profile.
+
+- **Status:** draft
+- **Module:** auth
+- **UI:** `/Home`
+- **Tenant scope:** global
+- **Also called:** Eigenes Profil anzeigen, Mein Profil, Kontodaten anzeigen
+- **Params:** 
+- **Endpoints:** `GET /api/auth/me`
+
+**Effects:** 
+
+## `auth.update_profile` — Change your own account profile.
+
+- **Status:** draft
+- **Module:** auth
+- **UI:** `/Home`
+- **Tenant scope:** global
+- **Also called:** Eigenes Profil bearbeiten, Profil ändern, Kontodaten ändern
+- **Params:** `fields`
+- **Endpoints:** `PATCH /api/auth/me`
+
+**Effects:** 
+
+## `auth.read_personal_data` — Export the personal data stored about you.
+
+- **Status:** draft
+- **Module:** privacy
+- **UI:** `/Home`
+- **Tenant scope:** global
+- **Also called:** Eigene Daten einsehen, Persönliche Daten anzeigen, Datenauskunft
+- **Params:** 
+- **Endpoints:** `GET /api/auth/my-personal-data`
+
+**Effects:** 
+
+## `auth.remove_trusted_device` — Remove a device trusted for your account.
+
+- **Status:** draft
+- **Module:** auth
+- **UI:** `/Home`
+- **Tenant scope:** global
+- **Also called:** Gerät entfernen, Vertrauenswürdiges Gerät löschen, Gerät abmelden
+- **Params:** `device`
+- **Endpoints:** `DELETE /api/auth/trusted-devices/:deviceId`
+
+**Effects:** 
+
+## `auth.update_user` — Change another user's details or role.
+
+- **Status:** draft
+- **Module:** admin
+- **UI:** `/Admin`
+- **Tenant scope:** global
+- **Permission:** `can_manage_users`
+- **Also called:** Benutzer bearbeiten, Benutzerdaten ändern, Rolle zuweisen
+- **Params:** `userId`
+- **Endpoints:** `PATCH /api/auth/users/:userId`
+
+**Effects:** 
+
+## `auth.delete_user` — Delete an application user.
+
+- **Status:** draft
+- **Module:** admin
+- **UI:** `/Admin`
+- **Tenant scope:** global
+- **Permission:** `can_manage_users`
+- **Also called:** Benutzer löschen, Benutzerkonto entfernen, Benutzer deaktivieren
+- **Params:** `userId`
+- **Endpoints:** `DELETE /api/auth/users/:userId`
+
+**Effects:** 
+
+## `admin.read_settings` — Read the central system settings.
+
+- **Status:** draft
+- **Module:** admin
+- **UI:** `/Admin`
+- **Tenant scope:** global
+- **Permission:** `can_manage_system`
+- **Also called:** Einstellungen anzeigen, Systemeinstellungen lesen, Konfiguration anzeigen
+- **Params:** 
+- **Endpoints:** `GET /api/admin/settings`
+
+**Effects:** 
+
+## `admin.database_stats` — Read the size and usage statistics of the database.
+
+- **Status:** draft
+- **Module:** admin
+- **UI:** `/Admin`
+- **Tenant scope:** global
+- **Permission:** `can_manage_system`
+- **Also called:** Datenbank-Statistik, Datenbankgröße anzeigen, Datenbank-Auslastung
+- **Params:** 
+- **Endpoints:** `GET /api/admin/database/stats`
+
+**Effects:** 
+
+## `admin.view_logs` — Read the master-database audit log.
+
+- **Status:** draft
+- **Module:** admin
+- **UI:** `/Admin`
+- **Tenant scope:** global
+- **Permission:** `can_manage_system`
+- **Also called:** Protokolle anzeigen, Logs einsehen, Aktivitäten prüfen
+- **Params:** 
+- **Endpoints:** `GET /api/admin/logs`
+
+**Effects:** 
+
+## `vacation.read_entitlement` — Read the shift-vacation entitlement of an employee for a year.
+
+- **Status:** draft
+- **Module:** vacation
+- **UI:** `/Vacation`
+- **Tenant scope:** tenant
+- **Also called:** Schichturlaubsanspruch anzeigen, Urlaubskonto einsehen, Anspruch abfragen
+- **Params:** `doctor`, `year`
+- **Endpoints:** `GET /api/vacation/shift-entitlement`
+
+**Effects:** 
+
+## `vacation.remove_shift_day` — Clear a marked shift-vacation day.
+
+- **Status:** draft
+- **Module:** vacation
+- **UI:** `/Vacation`
+- **Tenant scope:** tenant
+- **Permission:** `can_manage_shift_vacation`
+- **Also called:** Schichturlaubstag entfernen, Schichttag austragen, Schichturlaub zurücknehmen
+- **Params:** `doctor`, `date`
+- **Endpoints:** `DELETE /api/vacation/shift-days`
+
+**Effects:** 
+
+## `vacation.tisoware_refresh` — Trigger an on-demand refresh of central absences from Tisoware.
+
+- **Status:** draft
+- **Module:** vacation
+- **UI:** `/Vacation`
+- **Tenant scope:** tenant
+- **Also called:** Tisoware-Abgleich anstoßen, Abwesenheiten aktualisieren, Import erneut ausführen
+- **Params:** 
+- **Endpoints:** `POST /api/vacation/tisoware-refresh`
+
+**Effects:** 
+
+## `staff.notify` — Send a notification to selected employees.
+
+- **Status:** draft
+- **Module:** staff
+- **UI:** `/ServiceStaffing`
+- **Tenant scope:** tenant
+- **Permission:** `can_send_schedule_emails`
+- **Also called:** Mitarbeiter benachrichtigen, Mitteilung senden, Nachricht an Mitarbeiter
+- **Params:** `staffIds`, `message`
+- **Endpoints:** `POST /api/staff/notify`
+
+**Effects:** 
+
+## `staff.send_email` — Send a free-form email to a recipient.
+
+- **Status:** draft
+- **Module:** staff
+- **UI:** `/ServiceStaffing`
+- **Tenant scope:** tenant
+- **Permission:** `can_send_schedule_emails`
+- **Also called:** E-Mail senden, Nachricht versenden, E-Mail verfassen
+- **Params:** `to`, `subject`
+- **Endpoints:** `POST /api/staff/send-email`
+
+**Effects:** 
+
+## `certificate.download` — Download an uploaded qualification certificate.
+
+- **Status:** draft
+- **Module:** staff
+- **UI:** `/Staff`
+- **Tenant scope:** tenant
+- **Also called:** Zertifikat herunterladen, Nachweis öffnen, Zertifikat anzeigen
+- **Params:** `certificate`
+- **Endpoints:** `GET /api/certificates/:id/download`
+
+**Requires (structural):**
+- The certificate has been uploaded.
+
+**Effects:** 
+
+## `certificate.delete` — Delete an uploaded qualification certificate.
+
+- **Status:** draft
+- **Module:** staff
+- **UI:** `/Staff`
+- **Tenant scope:** tenant
+- **Also called:** Zertifikat löschen, Nachweis entfernen, Zertifikat entfernen
+- **Params:** `certificate`
+- **Endpoints:** `DELETE /api/certificates/:id`
+
+**Requires (structural):**
+- The certificate has been uploaded.
+
+**Effects:** remove certificate(certificate)
+
+## `group.list` — List the cross-department pools (Verbünde) you can access.
+
+- **Status:** draft
+- **Module:** groups
+- **UI:** `/Admin`
+- **Tenant scope:** cross-tenant
+- **Also called:** Verbünde anzeigen, Gruppen auflisten, Pools anzeigen
+- **Params:** 
+- **Endpoints:** `GET /api/groups`
+
+**Effects:** 
+
+## `group.central_absences` — List central absences across all tenants of your pools.
+
+- **Status:** draft
+- **Module:** groups
+- **UI:** `/ServiceStaffing`
+- **Tenant scope:** cross-tenant
+- **Also called:** Zentrale Abwesenheiten anzeigen, Verbund-Abwesenheiten, Pool-Abwesenheiten
+- **Params:** `from`, `to`
+- **Endpoints:** `GET /api/groups/central-absences`
+
+**Effects:** 
+
+## `group.central_wishes_list` — List the cross-tenant pool wishes.
+
+- **Status:** draft
+- **Module:** groups
+- **UI:** `/WishList`
+- **Tenant scope:** cross-tenant
+- **Also called:** Verbund-Wünsche anzeigen, Pool-Wünsche anzeigen, Zentrale Wünsche anzeigen
+- **Params:** `from`, `to`
+- **Endpoints:** `GET /api/groups/central-wishes`
+
+**Effects:** 
+
+## `rotation.list` — List the rotation groups you can access.
+
+- **Status:** draft
+- **Module:** rotation
+- **UI:** `/Training`
+- **Tenant scope:** cross-tenant
+- **Also called:** Rotationen anzeigen, Turnusse anzeigen, Rotationsgruppen auflisten
+- **Params:** 
+- **Endpoints:** `GET /api/rotations`
+
+**Effects:** 
+
+## `rotation.delete` — Delete a rotation group.
+
+- **Status:** draft
+- **Module:** rotation
+- **UI:** `/Training`
+- **Tenant scope:** cross-tenant
+- **Permission:** `can_manage_groups`
+- **Also called:** Rotation löschen, Turnus entfernen, Rotationsgruppe löschen
+- **Params:** `rotation`
+- **Endpoints:** `DELETE /api/rotations/:groupId`
+
+**Requires (structural):**
+- The rotation group exists.
+
+**Effects:** remove rotation(rotation)
+
+## `workplace.links_list` — List the workplace links between tenants.
+
+- **Status:** draft
+- **Module:** workplace
+- **UI:** `/Admin`
+- **Tenant scope:** cross-tenant
+- **Permission:** `can_manage_workplace_links`
+- **Also called:** Arbeitsplatz-Links anzeigen, Verknüpfungen anzeigen, Arbeitsplatz-Verknüpfungen auflisten
+- **Params:** 
+- **Endpoints:** `GET /api/workplace-links`
+
+**Effects:** 
+
+## `absence_request.list` — List absence requests for the current tenant.
+
+- **Status:** draft
+- **Module:** absence
+- **UI:** `/MyDashboard`
+- **Tenant scope:** tenant
+- **Also called:** Abwesenheitsanträge anzeigen, Anträge anzeigen, Urlaubsanträge einsehen
+- **Params:** `year`
+- **Endpoints:** `GET /api/absence-requests`
+
+**Effects:** 
+
+## `absence_request.mark_viewed` — Mark an absence request as viewed.
+
+- **Status:** draft
+- **Module:** absence
+- **UI:** `/MyDashboard`
+- **Tenant scope:** tenant
+- **Also called:** Antrag als gesehen markieren, Antrag gelesen, Antrag als erledigt markieren
+- **Params:** `request`
+- **Endpoints:** `PATCH /api/absence-requests/:id/viewed`
+
+**Effects:** 
