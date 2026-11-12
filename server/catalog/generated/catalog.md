@@ -824,3 +824,252 @@ Generated from `server/catalog/capabilities.ts`. Do not edit.
 - The exported period contains at least one entry.
 
 **Effects:** 
+
+## `holiday.list` — List the public and school holidays of a year.
+
+- **Status:** draft
+- **Module:** schedule
+- **UI:** `/Schedule`
+- **Tenant scope:** global
+- **Also called:** Feiertage anzeigen, Ferien anzeigen, Feiertagskalender
+- **Params:** `year`
+- **Endpoints:** `GET /api/holidays`
+
+**Effects:** 
+
+## `absence.conflict_scan` — List hard conflicts between a central absence and an existing assignment.
+
+- **Status:** draft
+- **Module:** absence
+- **Tenant scope:** tenant
+- **Permission:** `can_edit_schedule`
+- **Also called:** Abwesenheitskonflikte anzeigen, Konflikte prüfen, Krank trotz Dienst
+- **Params:** 
+- **Endpoints:** `GET /api/absence-conflicts`
+
+**Effects:** 
+
+## `absence.conflict_acknowledge` — Keep an assignment despite the conflicting central absence.
+
+- **Status:** draft
+- **Module:** absence
+- **Tenant scope:** tenant
+- **Permission:** `can_edit_schedule`
+- **Also called:** Konflikt beibehalten, Dienst trotz Krankheit behalten, Konflikt bestätigen
+- **Params:** `doctor`, `date`, `position`, `workplace`
+- **Endpoints:** `POST /api/absence-conflicts/acknowledge`
+
+**Requires (structural):**
+- The doctor is assigned that day, conflicting with a central absence.
+
+**Effects:** 
+
+## `push.config` — Read whether web push is configured and whether the account is staff-linked.
+
+- **Status:** draft
+- **Module:** notifications
+- **UI:** `/Home`
+- **Tenant scope:** tenant
+- **Also called:** Benachrichtigungskonfiguration, Push-Einstellungen prüfen, Benachrichtigungen einrichten
+- **Params:** 
+- **Endpoints:** `GET /api/push/config`
+
+**Effects:** 
+
+## `push.subscribe` — Register this device to receive web push notifications.
+
+- **Status:** draft
+- **Module:** notifications
+- **UI:** `/Home`
+- **Tenant scope:** tenant
+- **Also called:** Push aktivieren, Benachrichtigungen aktivieren, Gerät anmelden
+- **Params:** `subscription`
+- **Endpoints:** `POST /api/push/subscriptions`
+
+**Effects:** 
+
+## `push.unsubscribe` — Remove this device from web push notifications.
+
+- **Status:** draft
+- **Module:** notifications
+- **UI:** `/Home`
+- **Tenant scope:** tenant
+- **Also called:** Push deaktivieren, Benachrichtigungen deaktivieren, Gerät abmelden
+- **Params:** `endpoint`
+- **Endpoints:** `DELETE /api/push/subscriptions`
+
+**Effects:** 
+
+## `group.edit` — Rename or reconfigure a cross-department pool (Verbund).
+
+- **Status:** draft
+- **Module:** groups
+- **UI:** `/Admin`
+- **Tenant scope:** cross-tenant
+- **Permission:** `can_manage_groups`
+- **Also called:** Verbund bearbeiten, Verbund umbenennen, Gruppe bearbeiten
+- **Params:** `group`
+- **Endpoints:** `PATCH /api/groups/:groupId`
+
+**Effects:** 
+
+## `group.delete` — Delete a cross-department pool (Verbund).
+
+- **Status:** draft
+- **Module:** groups
+- **UI:** `/Admin`
+- **Tenant scope:** cross-tenant
+- **Permission:** `can_manage_groups`
+- **Also called:** Verbund löschen, Verbund entfernen, Gruppe löschen
+- **Params:** `group`
+- **Endpoints:** `DELETE /api/groups/:groupId`
+
+**Effects:** 
+
+## `group.central_wishes_create` — Record a wish for a cross-tenant pool service.
+
+- **Status:** draft
+- **Module:** groups
+- **UI:** `/WishList`
+- **Tenant scope:** cross-tenant
+- **Also called:** Verbund-Wunsch eintragen, Pool-Wunsch erfassen, Zentralen Wunsch erstellen
+- **Params:** `employee`, `date`, `type`
+- **Endpoints:** `POST /api/groups/central-wishes`
+
+**Effects:** 
+
+## `group.central_wishes_approve` — Approve or reject a cross-tenant pool wish.
+
+- **Status:** draft
+- **Module:** groups
+- **UI:** `/WishList`
+- **Tenant scope:** cross-tenant
+- **Permission:** `can_approve_wishes`
+- **Also called:** Verbund-Wunsch genehmigen, Pool-Wunsch entscheiden, Zentralen Wunsch bearbeiten
+- **Params:** `wish`
+- **Endpoints:** `PATCH /api/groups/central-wishes/:id`
+
+**Effects:** 
+
+## `rotation.add_member` — Add a tenant to a rotation group.
+
+- **Status:** draft
+- **Module:** rotation
+- **UI:** `/Training`
+- **Tenant scope:** cross-tenant
+- **Permission:** `can_manage_groups`
+- **Also called:** Rotationsteilnehmer hinzufügen, Mandanten zur Rotation hinzufügen, Turnus erweitern
+- **Params:** `rotation`, `tenant`
+- **Endpoints:** `POST /api/rotations/:groupId/members`
+
+**Effects:** 
+
+## `rotation.remove_member` — Remove a tenant from a rotation group.
+
+- **Status:** draft
+- **Module:** rotation
+- **UI:** `/Training`
+- **Tenant scope:** cross-tenant
+- **Permission:** `can_manage_groups`
+- **Also called:** Rotationsteilnehmer entfernen, Mandanten aus Rotation entfernen, Turnus verkleinern
+- **Params:** `rotation`, `tenant`
+- **Endpoints:** `DELETE /api/rotations/:groupId/members/:tenantId`
+
+**Effects:** 
+
+## `vacation.central_absences` — Read the central absence rows of an employee for a year.
+
+- **Status:** draft
+- **Module:** vacation
+- **UI:** `/Vacation`
+- **Tenant scope:** tenant
+- **Also called:** Zentrale Abwesenheiten anzeigen, Abwesenheiten einsehen, Zentralen Urlaub anzeigen
+- **Params:** `doctor`, `year`
+- **Endpoints:** `GET /api/vacation/central-absences`
+
+**Effects:** 
+
+## `staff.list` — List every employee of the current tenant.
+
+- **Status:** draft
+- **Module:** staff
+- **UI:** `/Staff`
+- **Tenant scope:** tenant
+- **Also called:** Mitarbeiterliste, Mitarbeiter anzeigen, Personalübersicht
+- **Params:** 
+- **Endpoints:** `GET /api/staff`
+
+**Effects:** 
+
+## `staff.central_employees` — Browse the central employee directory to link a local employee.
+
+- **Status:** draft
+- **Module:** staff
+- **UI:** `/Staff`
+- **Tenant scope:** cross-tenant
+- **Also called:** Zentrale Mitarbeiter durchsuchen, Mitarbeiter verknüpfen, Zentrale Stammdaten anzeigen
+- **Params:** `costCenter`
+- **Endpoints:** `GET /api/staff/central-employees`
+
+**Effects:** 
+
+## `certificate.check` — Validate a certificate file before it is uploaded.
+
+- **Status:** draft
+- **Module:** staff
+- **UI:** `/Staff`
+- **Tenant scope:** tenant
+- **Also called:** Zertifikat prüfen, Nachweis validieren, Zertifikatsprüfung
+- **Params:** `certificate`
+- **Endpoints:** `POST /api/certificates/check`
+
+**Effects:** 
+
+## `certificate.list` — List the qualification certificates of the current tenant.
+
+- **Status:** draft
+- **Module:** staff
+- **UI:** `/Staff`
+- **Tenant scope:** tenant
+- **Also called:** Zertifikate anzeigen, Nachweise auflisten, Zertifikatsübersicht
+- **Params:** `doctor`
+- **Endpoints:** `GET /api/certificates`
+
+**Effects:** 
+
+## `auth.register_user` — Create a new application user.
+
+- **Status:** draft
+- **Module:** admin
+- **UI:** `/Admin`
+- **Tenant scope:** global
+- **Permission:** `can_manage_users`
+- **Also called:** Benutzer anlegen, Benutzerkonto erstellen, Neuen Benutzer erfassen
+- **Params:** `email`, `role`
+- **Endpoints:** `POST /api/auth/register`
+
+**Effects:** 
+
+## `auth.trusted_devices` — List the devices trusted for the current account.
+
+- **Status:** draft
+- **Module:** auth
+- **UI:** `/Home`
+- **Tenant scope:** global
+- **Also called:** Vertrauenswürdige Geräte, Geräte anzeigen, Angemeldete Geräte
+- **Params:** 
+- **Endpoints:** `GET /api/auth/trusted-devices`
+
+**Effects:** 
+
+## `auth.disable_2fa` — Turn off two-factor authentication for your account.
+
+- **Status:** draft
+- **Module:** auth
+- **UI:** `/Home`
+- **Tenant scope:** global
+- **Also called:** Zwei-Faktor deaktivieren, 2FA deaktivieren, Zwei-Faktor-Authentifizierung ausschalten
+- **Params:** 
+- **Endpoints:** `POST /api/auth/2fa/disable`
+
+**Effects:** 

@@ -867,6 +867,306 @@
         "POST /api/schedule/export-staff-plan"
       ],
       "requiredPermission": null
+    },
+    {
+      "id": "holiday.list",
+      "summary": "List the public and school holidays of a year.",
+      "aliases": [
+        "Feiertage anzeigen",
+        "Ferien anzeigen",
+        "Feiertagskalender"
+      ],
+      "module": "schedule",
+      "status": "draft",
+      "endpoints": [
+        "GET /api/holidays"
+      ],
+      "requiredPermission": null
+    },
+    {
+      "id": "absence.conflict_scan",
+      "summary": "List hard conflicts between a central absence and an existing assignment.",
+      "aliases": [
+        "Abwesenheitskonflikte anzeigen",
+        "Konflikte prüfen",
+        "Krank trotz Dienst"
+      ],
+      "module": "absence",
+      "status": "draft",
+      "endpoints": [
+        "GET /api/absence-conflicts"
+      ],
+      "requiredPermission": "can_edit_schedule"
+    },
+    {
+      "id": "absence.conflict_acknowledge",
+      "summary": "Keep an assignment despite the conflicting central absence.",
+      "aliases": [
+        "Konflikt beibehalten",
+        "Dienst trotz Krankheit behalten",
+        "Konflikt bestätigen"
+      ],
+      "module": "absence",
+      "status": "draft",
+      "endpoints": [
+        "POST /api/absence-conflicts/acknowledge"
+      ],
+      "requiredPermission": "can_edit_schedule"
+    },
+    {
+      "id": "push.config",
+      "summary": "Read whether web push is configured and whether the account is staff-linked.",
+      "aliases": [
+        "Benachrichtigungskonfiguration",
+        "Push-Einstellungen prüfen",
+        "Benachrichtigungen einrichten"
+      ],
+      "module": "notifications",
+      "status": "draft",
+      "endpoints": [
+        "GET /api/push/config"
+      ],
+      "requiredPermission": null
+    },
+    {
+      "id": "push.subscribe",
+      "summary": "Register this device to receive web push notifications.",
+      "aliases": [
+        "Push aktivieren",
+        "Benachrichtigungen aktivieren",
+        "Gerät anmelden"
+      ],
+      "module": "notifications",
+      "status": "draft",
+      "endpoints": [
+        "POST /api/push/subscriptions"
+      ],
+      "requiredPermission": null
+    },
+    {
+      "id": "push.unsubscribe",
+      "summary": "Remove this device from web push notifications.",
+      "aliases": [
+        "Push deaktivieren",
+        "Benachrichtigungen deaktivieren",
+        "Gerät abmelden"
+      ],
+      "module": "notifications",
+      "status": "draft",
+      "endpoints": [
+        "DELETE /api/push/subscriptions"
+      ],
+      "requiredPermission": null
+    },
+    {
+      "id": "group.edit",
+      "summary": "Rename or reconfigure a cross-department pool (Verbund).",
+      "aliases": [
+        "Verbund bearbeiten",
+        "Verbund umbenennen",
+        "Gruppe bearbeiten"
+      ],
+      "module": "groups",
+      "status": "draft",
+      "endpoints": [
+        "PATCH /api/groups/:groupId"
+      ],
+      "requiredPermission": "can_manage_groups"
+    },
+    {
+      "id": "group.delete",
+      "summary": "Delete a cross-department pool (Verbund).",
+      "aliases": [
+        "Verbund löschen",
+        "Verbund entfernen",
+        "Gruppe löschen"
+      ],
+      "module": "groups",
+      "status": "draft",
+      "endpoints": [
+        "DELETE /api/groups/:groupId"
+      ],
+      "requiredPermission": "can_manage_groups"
+    },
+    {
+      "id": "group.central_wishes_create",
+      "summary": "Record a wish for a cross-tenant pool service.",
+      "aliases": [
+        "Verbund-Wunsch eintragen",
+        "Pool-Wunsch erfassen",
+        "Zentralen Wunsch erstellen"
+      ],
+      "module": "groups",
+      "status": "draft",
+      "endpoints": [
+        "POST /api/groups/central-wishes"
+      ],
+      "requiredPermission": null
+    },
+    {
+      "id": "group.central_wishes_approve",
+      "summary": "Approve or reject a cross-tenant pool wish.",
+      "aliases": [
+        "Verbund-Wunsch genehmigen",
+        "Pool-Wunsch entscheiden",
+        "Zentralen Wunsch bearbeiten"
+      ],
+      "module": "groups",
+      "status": "draft",
+      "endpoints": [
+        "PATCH /api/groups/central-wishes/:id"
+      ],
+      "requiredPermission": "can_approve_wishes"
+    },
+    {
+      "id": "rotation.add_member",
+      "summary": "Add a tenant to a rotation group.",
+      "aliases": [
+        "Rotationsteilnehmer hinzufügen",
+        "Mandanten zur Rotation hinzufügen",
+        "Turnus erweitern"
+      ],
+      "module": "rotation",
+      "status": "draft",
+      "endpoints": [
+        "POST /api/rotations/:groupId/members"
+      ],
+      "requiredPermission": "can_manage_groups"
+    },
+    {
+      "id": "rotation.remove_member",
+      "summary": "Remove a tenant from a rotation group.",
+      "aliases": [
+        "Rotationsteilnehmer entfernen",
+        "Mandanten aus Rotation entfernen",
+        "Turnus verkleinern"
+      ],
+      "module": "rotation",
+      "status": "draft",
+      "endpoints": [
+        "DELETE /api/rotations/:groupId/members/:tenantId"
+      ],
+      "requiredPermission": "can_manage_groups"
+    },
+    {
+      "id": "vacation.central_absences",
+      "summary": "Read the central absence rows of an employee for a year.",
+      "aliases": [
+        "Zentrale Abwesenheiten anzeigen",
+        "Abwesenheiten einsehen",
+        "Zentralen Urlaub anzeigen"
+      ],
+      "module": "vacation",
+      "status": "draft",
+      "endpoints": [
+        "GET /api/vacation/central-absences"
+      ],
+      "requiredPermission": null
+    },
+    {
+      "id": "staff.list",
+      "summary": "List every employee of the current tenant.",
+      "aliases": [
+        "Mitarbeiterliste",
+        "Mitarbeiter anzeigen",
+        "Personalübersicht"
+      ],
+      "module": "staff",
+      "status": "draft",
+      "endpoints": [
+        "GET /api/staff"
+      ],
+      "requiredPermission": null
+    },
+    {
+      "id": "staff.central_employees",
+      "summary": "Browse the central employee directory to link a local employee.",
+      "aliases": [
+        "Zentrale Mitarbeiter durchsuchen",
+        "Mitarbeiter verknüpfen",
+        "Zentrale Stammdaten anzeigen"
+      ],
+      "module": "staff",
+      "status": "draft",
+      "endpoints": [
+        "GET /api/staff/central-employees"
+      ],
+      "requiredPermission": null
+    },
+    {
+      "id": "certificate.check",
+      "summary": "Validate a certificate file before it is uploaded.",
+      "aliases": [
+        "Zertifikat prüfen",
+        "Nachweis validieren",
+        "Zertifikatsprüfung"
+      ],
+      "module": "staff",
+      "status": "draft",
+      "endpoints": [
+        "POST /api/certificates/check"
+      ],
+      "requiredPermission": null
+    },
+    {
+      "id": "certificate.list",
+      "summary": "List the qualification certificates of the current tenant.",
+      "aliases": [
+        "Zertifikate anzeigen",
+        "Nachweise auflisten",
+        "Zertifikatsübersicht"
+      ],
+      "module": "staff",
+      "status": "draft",
+      "endpoints": [
+        "GET /api/certificates"
+      ],
+      "requiredPermission": null
+    },
+    {
+      "id": "auth.register_user",
+      "summary": "Create a new application user.",
+      "aliases": [
+        "Benutzer anlegen",
+        "Benutzerkonto erstellen",
+        "Neuen Benutzer erfassen"
+      ],
+      "module": "admin",
+      "status": "draft",
+      "endpoints": [
+        "POST /api/auth/register"
+      ],
+      "requiredPermission": "can_manage_users"
+    },
+    {
+      "id": "auth.trusted_devices",
+      "summary": "List the devices trusted for the current account.",
+      "aliases": [
+        "Vertrauenswürdige Geräte",
+        "Geräte anzeigen",
+        "Angemeldete Geräte"
+      ],
+      "module": "auth",
+      "status": "draft",
+      "endpoints": [
+        "GET /api/auth/trusted-devices"
+      ],
+      "requiredPermission": null
+    },
+    {
+      "id": "auth.disable_2fa",
+      "summary": "Turn off two-factor authentication for your account.",
+      "aliases": [
+        "Zwei-Faktor deaktivieren",
+        "2FA deaktivieren",
+        "Zwei-Faktor-Authentifizierung ausschalten"
+      ],
+      "module": "auth",
+      "status": "draft",
+      "endpoints": [
+        "POST /api/auth/2fa/disable"
+      ],
+      "requiredPermission": null
     }
   ]
 }

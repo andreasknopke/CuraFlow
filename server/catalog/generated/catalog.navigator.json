@@ -1016,6 +1016,286 @@
         "Wähle Zeitraum und Format und starte den Export."
       ],
       "note": null
+    },
+    {
+      "id": "holiday.list",
+      "label": "Feiertage anzeigen",
+      "aliases": [
+        "Feiertage anzeigen",
+        "Ferien anzeigen",
+        "Feiertagskalender"
+      ],
+      "module": "schedule",
+      "ui": "Schedule",
+      "status": "draft",
+      "steps": [],
+      "note": null
+    },
+    {
+      "id": "absence.conflict_scan",
+      "label": "Abwesenheitskonflikte anzeigen",
+      "aliases": [
+        "Abwesenheitskonflikte anzeigen",
+        "Konflikte prüfen",
+        "Krank trotz Dienst"
+      ],
+      "module": "absence",
+      "ui": null,
+      "status": "draft",
+      "steps": [],
+      "note": null
+    },
+    {
+      "id": "absence.conflict_acknowledge",
+      "label": "Konflikt beibehalten",
+      "aliases": [
+        "Konflikt beibehalten",
+        "Dienst trotz Krankheit behalten",
+        "Konflikt bestätigen"
+      ],
+      "module": "absence",
+      "ui": null,
+      "status": "draft",
+      "steps": [],
+      "note": null
+    },
+    {
+      "id": "push.config",
+      "label": "Benachrichtigungskonfiguration",
+      "aliases": [
+        "Benachrichtigungskonfiguration",
+        "Push-Einstellungen prüfen",
+        "Benachrichtigungen einrichten"
+      ],
+      "module": "notifications",
+      "ui": "Home",
+      "status": "draft",
+      "steps": [],
+      "note": null
+    },
+    {
+      "id": "push.subscribe",
+      "label": "Push aktivieren",
+      "aliases": [
+        "Push aktivieren",
+        "Benachrichtigungen aktivieren",
+        "Gerät anmelden"
+      ],
+      "module": "notifications",
+      "ui": "Home",
+      "status": "draft",
+      "steps": [],
+      "note": null
+    },
+    {
+      "id": "push.unsubscribe",
+      "label": "Push deaktivieren",
+      "aliases": [
+        "Push deaktivieren",
+        "Benachrichtigungen deaktivieren",
+        "Gerät abmelden"
+      ],
+      "module": "notifications",
+      "ui": "Home",
+      "status": "draft",
+      "steps": [],
+      "note": null
+    },
+    {
+      "id": "group.edit",
+      "label": "Verbund bearbeiten",
+      "aliases": [
+        "Verbund bearbeiten",
+        "Verbund umbenennen",
+        "Gruppe bearbeiten"
+      ],
+      "module": "groups",
+      "ui": "Admin",
+      "status": "draft",
+      "steps": [],
+      "note": null
+    },
+    {
+      "id": "group.delete",
+      "label": "Verbund löschen",
+      "aliases": [
+        "Verbund löschen",
+        "Verbund entfernen",
+        "Gruppe löschen"
+      ],
+      "module": "groups",
+      "ui": "Admin",
+      "status": "draft",
+      "steps": [],
+      "note": null
+    },
+    {
+      "id": "group.central_wishes_create",
+      "label": "Verbund-Wunsch eintragen",
+      "aliases": [
+        "Verbund-Wunsch eintragen",
+        "Pool-Wunsch erfassen",
+        "Zentralen Wunsch erstellen"
+      ],
+      "module": "groups",
+      "ui": "WishList",
+      "status": "draft",
+      "steps": [],
+      "note": null
+    },
+    {
+      "id": "group.central_wishes_approve",
+      "label": "Verbund-Wunsch genehmigen",
+      "aliases": [
+        "Verbund-Wunsch genehmigen",
+        "Pool-Wunsch entscheiden",
+        "Zentralen Wunsch bearbeiten"
+      ],
+      "module": "groups",
+      "ui": "WishList",
+      "status": "draft",
+      "steps": [],
+      "note": null
+    },
+    {
+      "id": "rotation.add_member",
+      "label": "Rotationsteilnehmer hinzufügen",
+      "aliases": [
+        "Rotationsteilnehmer hinzufügen",
+        "Mandanten zur Rotation hinzufügen",
+        "Turnus erweitern"
+      ],
+      "module": "rotation",
+      "ui": "Training",
+      "status": "draft",
+      "steps": [],
+      "note": null
+    },
+    {
+      "id": "rotation.remove_member",
+      "label": "Rotationsteilnehmer entfernen",
+      "aliases": [
+        "Rotationsteilnehmer entfernen",
+        "Mandanten aus Rotation entfernen",
+        "Turnus verkleinern"
+      ],
+      "module": "rotation",
+      "ui": "Training",
+      "status": "draft",
+      "steps": [],
+      "note": null
+    },
+    {
+      "id": "vacation.central_absences",
+      "label": "Zentrale Abwesenheiten anzeigen",
+      "aliases": [
+        "Zentrale Abwesenheiten anzeigen",
+        "Abwesenheiten einsehen",
+        "Zentralen Urlaub anzeigen"
+      ],
+      "module": "vacation",
+      "ui": "Vacation",
+      "status": "draft",
+      "steps": [],
+      "note": null
+    },
+    {
+      "id": "staff.list",
+      "label": "Mitarbeiterliste",
+      "aliases": [
+        "Mitarbeiterliste",
+        "Mitarbeiter anzeigen",
+        "Personalübersicht"
+      ],
+      "module": "staff",
+      "ui": "Staff",
+      "status": "draft",
+      "steps": [],
+      "note": null
+    },
+    {
+      "id": "staff.central_employees",
+      "label": "Zentrale Mitarbeiter durchsuchen",
+      "aliases": [
+        "Zentrale Mitarbeiter durchsuchen",
+        "Mitarbeiter verknüpfen",
+        "Zentrale Stammdaten anzeigen"
+      ],
+      "module": "staff",
+      "ui": "Staff",
+      "status": "draft",
+      "steps": [],
+      "note": null
+    },
+    {
+      "id": "certificate.check",
+      "label": "Zertifikat prüfen",
+      "aliases": [
+        "Zertifikat prüfen",
+        "Nachweis validieren",
+        "Zertifikatsprüfung"
+      ],
+      "module": "staff",
+      "ui": "Staff",
+      "status": "draft",
+      "steps": [],
+      "note": null
+    },
+    {
+      "id": "certificate.list",
+      "label": "Zertifikate anzeigen",
+      "aliases": [
+        "Zertifikate anzeigen",
+        "Nachweise auflisten",
+        "Zertifikatsübersicht"
+      ],
+      "module": "staff",
+      "ui": "Staff",
+      "status": "draft",
+      "steps": [],
+      "note": null
+    },
+    {
+      "id": "auth.register_user",
+      "label": "Benutzer anlegen",
+      "aliases": [
+        "Benutzer anlegen",
+        "Benutzerkonto erstellen",
+        "Neuen Benutzer erfassen"
+      ],
+      "module": "admin",
+      "ui": "Admin",
+      "status": "draft",
+      "steps": [],
+      "note": null
+    },
+    {
+      "id": "auth.trusted_devices",
+      "label": "Vertrauenswürdige Geräte",
+      "aliases": [
+        "Vertrauenswürdige Geräte",
+        "Geräte anzeigen",
+        "Angemeldete Geräte"
+      ],
+      "module": "auth",
+      "ui": "Home",
+      "status": "draft",
+      "steps": [],
+      "note": null
+    },
+    {
+      "id": "auth.disable_2fa",
+      "label": "Zwei-Faktor deaktivieren",
+      "aliases": [
+        "Zwei-Faktor deaktivieren",
+        "2FA deaktivieren",
+        "Zwei-Faktor-Authentifizierung ausschalten"
+      ],
+      "module": "auth",
+      "ui": "Home",
+      "status": "draft",
+      "steps": [],
+      "note": null
     }
   ]
 }

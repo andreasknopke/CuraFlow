@@ -2172,6 +2172,536 @@
       ],
       "dispatch": null,
       "unmodelledRules": []
+    },
+    {
+      "id": "holiday.list",
+      "summary": "List the public and school holidays of a year.",
+      "aliases": [
+        "Feiertage anzeigen",
+        "Ferien anzeigen",
+        "Feiertagskalender"
+      ],
+      "module": "schedule",
+      "status": "draft",
+      "verifiedAt": null,
+      "verifiedRules": [],
+      "tenantScope": "global",
+      "requiredPermission": null,
+      "ui": "Schedule",
+      "params": [
+        "year"
+      ],
+      "preconditions": [],
+      "effects": [],
+      "endpoints": [
+        "GET /api/holidays"
+      ],
+      "dispatch": null,
+      "unmodelledRules": []
+    },
+    {
+      "id": "absence.conflict_scan",
+      "summary": "List hard conflicts between a central absence and an existing assignment.",
+      "aliases": [
+        "Abwesenheitskonflikte anzeigen",
+        "Konflikte prüfen",
+        "Krank trotz Dienst"
+      ],
+      "module": "absence",
+      "status": "draft",
+      "verifiedAt": null,
+      "verifiedRules": [],
+      "tenantScope": "tenant",
+      "requiredPermission": "can_edit_schedule",
+      "ui": null,
+      "params": [],
+      "preconditions": [],
+      "effects": [],
+      "endpoints": [
+        "GET /api/absence-conflicts"
+      ],
+      "dispatch": null,
+      "unmodelledRules": []
+    },
+    {
+      "id": "absence.conflict_acknowledge",
+      "summary": "Keep an assignment despite the conflicting central absence.",
+      "aliases": [
+        "Konflikt beibehalten",
+        "Dienst trotz Krankheit behalten",
+        "Konflikt bestätigen"
+      ],
+      "module": "absence",
+      "status": "draft",
+      "verifiedAt": null,
+      "verifiedRules": [],
+      "tenantScope": "tenant",
+      "requiredPermission": "can_edit_schedule",
+      "ui": null,
+      "params": [
+        "doctor",
+        "date",
+        "position",
+        "workplace"
+      ],
+      "preconditions": [
+        {
+          "kind": "structural",
+          "op": "requires",
+          "fact": "shift",
+          "args": {
+            "doctor": "doctor",
+            "date": "date"
+          },
+          "gloss": "The doctor is assigned that day, conflicting with a central absence."
+        }
+      ],
+      "effects": [],
+      "endpoints": [
+        "POST /api/absence-conflicts/acknowledge"
+      ],
+      "dispatch": null,
+      "unmodelledRules": []
+    },
+    {
+      "id": "push.config",
+      "summary": "Read whether web push is configured and whether the account is staff-linked.",
+      "aliases": [
+        "Benachrichtigungskonfiguration",
+        "Push-Einstellungen prüfen",
+        "Benachrichtigungen einrichten"
+      ],
+      "module": "notifications",
+      "status": "draft",
+      "verifiedAt": null,
+      "verifiedRules": [],
+      "tenantScope": "tenant",
+      "requiredPermission": null,
+      "ui": "Home",
+      "params": [],
+      "preconditions": [],
+      "effects": [],
+      "endpoints": [
+        "GET /api/push/config"
+      ],
+      "dispatch": null,
+      "unmodelledRules": []
+    },
+    {
+      "id": "push.subscribe",
+      "summary": "Register this device to receive web push notifications.",
+      "aliases": [
+        "Push aktivieren",
+        "Benachrichtigungen aktivieren",
+        "Gerät anmelden"
+      ],
+      "module": "notifications",
+      "status": "draft",
+      "verifiedAt": null,
+      "verifiedRules": [],
+      "tenantScope": "tenant",
+      "requiredPermission": null,
+      "ui": "Home",
+      "params": [
+        "subscription"
+      ],
+      "preconditions": [],
+      "effects": [],
+      "endpoints": [
+        "POST /api/push/subscriptions"
+      ],
+      "dispatch": null,
+      "unmodelledRules": []
+    },
+    {
+      "id": "push.unsubscribe",
+      "summary": "Remove this device from web push notifications.",
+      "aliases": [
+        "Push deaktivieren",
+        "Benachrichtigungen deaktivieren",
+        "Gerät abmelden"
+      ],
+      "module": "notifications",
+      "status": "draft",
+      "verifiedAt": null,
+      "verifiedRules": [],
+      "tenantScope": "tenant",
+      "requiredPermission": null,
+      "ui": "Home",
+      "params": [
+        "endpoint"
+      ],
+      "preconditions": [],
+      "effects": [],
+      "endpoints": [
+        "DELETE /api/push/subscriptions"
+      ],
+      "dispatch": null,
+      "unmodelledRules": []
+    },
+    {
+      "id": "group.edit",
+      "summary": "Rename or reconfigure a cross-department pool (Verbund).",
+      "aliases": [
+        "Verbund bearbeiten",
+        "Verbund umbenennen",
+        "Gruppe bearbeiten"
+      ],
+      "module": "groups",
+      "status": "draft",
+      "verifiedAt": null,
+      "verifiedRules": [],
+      "tenantScope": "cross-tenant",
+      "requiredPermission": "can_manage_groups",
+      "ui": "Admin",
+      "params": [
+        "group"
+      ],
+      "preconditions": [],
+      "effects": [],
+      "endpoints": [
+        "PATCH /api/groups/:groupId"
+      ],
+      "dispatch": null,
+      "unmodelledRules": []
+    },
+    {
+      "id": "group.delete",
+      "summary": "Delete a cross-department pool (Verbund).",
+      "aliases": [
+        "Verbund löschen",
+        "Verbund entfernen",
+        "Gruppe löschen"
+      ],
+      "module": "groups",
+      "status": "draft",
+      "verifiedAt": null,
+      "verifiedRules": [],
+      "tenantScope": "cross-tenant",
+      "requiredPermission": "can_manage_groups",
+      "ui": "Admin",
+      "params": [
+        "group"
+      ],
+      "preconditions": [],
+      "effects": [],
+      "endpoints": [
+        "DELETE /api/groups/:groupId"
+      ],
+      "dispatch": null,
+      "unmodelledRules": []
+    },
+    {
+      "id": "group.central_wishes_create",
+      "summary": "Record a wish for a cross-tenant pool service.",
+      "aliases": [
+        "Verbund-Wunsch eintragen",
+        "Pool-Wunsch erfassen",
+        "Zentralen Wunsch erstellen"
+      ],
+      "module": "groups",
+      "status": "draft",
+      "verifiedAt": null,
+      "verifiedRules": [],
+      "tenantScope": "cross-tenant",
+      "requiredPermission": null,
+      "ui": "WishList",
+      "params": [
+        "employee",
+        "date",
+        "type"
+      ],
+      "preconditions": [],
+      "effects": [],
+      "endpoints": [
+        "POST /api/groups/central-wishes"
+      ],
+      "dispatch": null,
+      "unmodelledRules": []
+    },
+    {
+      "id": "group.central_wishes_approve",
+      "summary": "Approve or reject a cross-tenant pool wish.",
+      "aliases": [
+        "Verbund-Wunsch genehmigen",
+        "Pool-Wunsch entscheiden",
+        "Zentralen Wunsch bearbeiten"
+      ],
+      "module": "groups",
+      "status": "draft",
+      "verifiedAt": null,
+      "verifiedRules": [],
+      "tenantScope": "cross-tenant",
+      "requiredPermission": "can_approve_wishes",
+      "ui": "WishList",
+      "params": [
+        "wish"
+      ],
+      "preconditions": [],
+      "effects": [],
+      "endpoints": [
+        "PATCH /api/groups/central-wishes/:id"
+      ],
+      "dispatch": null,
+      "unmodelledRules": []
+    },
+    {
+      "id": "rotation.add_member",
+      "summary": "Add a tenant to a rotation group.",
+      "aliases": [
+        "Rotationsteilnehmer hinzufügen",
+        "Mandanten zur Rotation hinzufügen",
+        "Turnus erweitern"
+      ],
+      "module": "rotation",
+      "status": "draft",
+      "verifiedAt": null,
+      "verifiedRules": [],
+      "tenantScope": "cross-tenant",
+      "requiredPermission": "can_manage_groups",
+      "ui": "Training",
+      "params": [
+        "rotation",
+        "tenant"
+      ],
+      "preconditions": [],
+      "effects": [],
+      "endpoints": [
+        "POST /api/rotations/:groupId/members"
+      ],
+      "dispatch": null,
+      "unmodelledRules": []
+    },
+    {
+      "id": "rotation.remove_member",
+      "summary": "Remove a tenant from a rotation group.",
+      "aliases": [
+        "Rotationsteilnehmer entfernen",
+        "Mandanten aus Rotation entfernen",
+        "Turnus verkleinern"
+      ],
+      "module": "rotation",
+      "status": "draft",
+      "verifiedAt": null,
+      "verifiedRules": [],
+      "tenantScope": "cross-tenant",
+      "requiredPermission": "can_manage_groups",
+      "ui": "Training",
+      "params": [
+        "rotation",
+        "tenant"
+      ],
+      "preconditions": [],
+      "effects": [],
+      "endpoints": [
+        "DELETE /api/rotations/:groupId/members/:tenantId"
+      ],
+      "dispatch": null,
+      "unmodelledRules": []
+    },
+    {
+      "id": "vacation.central_absences",
+      "summary": "Read the central absence rows of an employee for a year.",
+      "aliases": [
+        "Zentrale Abwesenheiten anzeigen",
+        "Abwesenheiten einsehen",
+        "Zentralen Urlaub anzeigen"
+      ],
+      "module": "vacation",
+      "status": "draft",
+      "verifiedAt": null,
+      "verifiedRules": [],
+      "tenantScope": "tenant",
+      "requiredPermission": null,
+      "ui": "Vacation",
+      "params": [
+        "doctor",
+        "year"
+      ],
+      "preconditions": [],
+      "effects": [],
+      "endpoints": [
+        "GET /api/vacation/central-absences"
+      ],
+      "dispatch": null,
+      "unmodelledRules": []
+    },
+    {
+      "id": "staff.list",
+      "summary": "List every employee of the current tenant.",
+      "aliases": [
+        "Mitarbeiterliste",
+        "Mitarbeiter anzeigen",
+        "Personalübersicht"
+      ],
+      "module": "staff",
+      "status": "draft",
+      "verifiedAt": null,
+      "verifiedRules": [],
+      "tenantScope": "tenant",
+      "requiredPermission": null,
+      "ui": "Staff",
+      "params": [],
+      "preconditions": [],
+      "effects": [],
+      "endpoints": [
+        "GET /api/staff"
+      ],
+      "dispatch": null,
+      "unmodelledRules": []
+    },
+    {
+      "id": "staff.central_employees",
+      "summary": "Browse the central employee directory to link a local employee.",
+      "aliases": [
+        "Zentrale Mitarbeiter durchsuchen",
+        "Mitarbeiter verknüpfen",
+        "Zentrale Stammdaten anzeigen"
+      ],
+      "module": "staff",
+      "status": "draft",
+      "verifiedAt": null,
+      "verifiedRules": [],
+      "tenantScope": "cross-tenant",
+      "requiredPermission": null,
+      "ui": "Staff",
+      "params": [
+        "costCenter"
+      ],
+      "preconditions": [],
+      "effects": [],
+      "endpoints": [
+        "GET /api/staff/central-employees"
+      ],
+      "dispatch": null,
+      "unmodelledRules": []
+    },
+    {
+      "id": "certificate.check",
+      "summary": "Validate a certificate file before it is uploaded.",
+      "aliases": [
+        "Zertifikat prüfen",
+        "Nachweis validieren",
+        "Zertifikatsprüfung"
+      ],
+      "module": "staff",
+      "status": "draft",
+      "verifiedAt": null,
+      "verifiedRules": [],
+      "tenantScope": "tenant",
+      "requiredPermission": null,
+      "ui": "Staff",
+      "params": [
+        "certificate"
+      ],
+      "preconditions": [],
+      "effects": [],
+      "endpoints": [
+        "POST /api/certificates/check"
+      ],
+      "dispatch": null,
+      "unmodelledRules": []
+    },
+    {
+      "id": "certificate.list",
+      "summary": "List the qualification certificates of the current tenant.",
+      "aliases": [
+        "Zertifikate anzeigen",
+        "Nachweise auflisten",
+        "Zertifikatsübersicht"
+      ],
+      "module": "staff",
+      "status": "draft",
+      "verifiedAt": null,
+      "verifiedRules": [],
+      "tenantScope": "tenant",
+      "requiredPermission": null,
+      "ui": "Staff",
+      "params": [
+        "doctor"
+      ],
+      "preconditions": [],
+      "effects": [],
+      "endpoints": [
+        "GET /api/certificates"
+      ],
+      "dispatch": null,
+      "unmodelledRules": []
+    },
+    {
+      "id": "auth.register_user",
+      "summary": "Create a new application user.",
+      "aliases": [
+        "Benutzer anlegen",
+        "Benutzerkonto erstellen",
+        "Neuen Benutzer erfassen"
+      ],
+      "module": "admin",
+      "status": "draft",
+      "verifiedAt": null,
+      "verifiedRules": [],
+      "tenantScope": "global",
+      "requiredPermission": "can_manage_users",
+      "ui": "Admin",
+      "params": [
+        "email",
+        "role"
+      ],
+      "preconditions": [],
+      "effects": [],
+      "endpoints": [
+        "POST /api/auth/register"
+      ],
+      "dispatch": null,
+      "unmodelledRules": []
+    },
+    {
+      "id": "auth.trusted_devices",
+      "summary": "List the devices trusted for the current account.",
+      "aliases": [
+        "Vertrauenswürdige Geräte",
+        "Geräte anzeigen",
+        "Angemeldete Geräte"
+      ],
+      "module": "auth",
+      "status": "draft",
+      "verifiedAt": null,
+      "verifiedRules": [],
+      "tenantScope": "global",
+      "requiredPermission": null,
+      "ui": "Home",
+      "params": [],
+      "preconditions": [],
+      "effects": [],
+      "endpoints": [
+        "GET /api/auth/trusted-devices"
+      ],
+      "dispatch": null,
+      "unmodelledRules": []
+    },
+    {
+      "id": "auth.disable_2fa",
+      "summary": "Turn off two-factor authentication for your account.",
+      "aliases": [
+        "Zwei-Faktor deaktivieren",
+        "2FA deaktivieren",
+        "Zwei-Faktor-Authentifizierung ausschalten"
+      ],
+      "module": "auth",
+      "status": "draft",
+      "verifiedAt": null,
+      "verifiedRules": [],
+      "tenantScope": "global",
+      "requiredPermission": null,
+      "ui": "Home",
+      "params": [],
+      "preconditions": [],
+      "effects": [],
+      "endpoints": [
+        "POST /api/auth/2fa/disable"
+      ],
+      "dispatch": null,
+      "unmodelledRules": []
     }
   ]
 }

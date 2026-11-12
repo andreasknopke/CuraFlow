@@ -755,6 +755,266 @@
       "status": "draft",
       "tenantScope": "tenant",
       "summary": "Export the staff plan (Mitarbeiterplan) as a file."
+    },
+    {
+      "id": "holiday.list",
+      "label": "Feiertage anzeigen",
+      "aliases": [
+        "Feiertage anzeigen",
+        "Ferien anzeigen",
+        "Feiertagskalender"
+      ],
+      "module": "schedule",
+      "status": "draft",
+      "tenantScope": "global",
+      "summary": "List the public and school holidays of a year."
+    },
+    {
+      "id": "absence.conflict_scan",
+      "label": "Abwesenheitskonflikte anzeigen",
+      "aliases": [
+        "Abwesenheitskonflikte anzeigen",
+        "Konflikte prüfen",
+        "Krank trotz Dienst"
+      ],
+      "module": "absence",
+      "status": "draft",
+      "tenantScope": "tenant",
+      "summary": "List hard conflicts between a central absence and an existing assignment."
+    },
+    {
+      "id": "absence.conflict_acknowledge",
+      "label": "Konflikt beibehalten",
+      "aliases": [
+        "Konflikt beibehalten",
+        "Dienst trotz Krankheit behalten",
+        "Konflikt bestätigen"
+      ],
+      "module": "absence",
+      "status": "draft",
+      "tenantScope": "tenant",
+      "summary": "Keep an assignment despite the conflicting central absence."
+    },
+    {
+      "id": "push.config",
+      "label": "Benachrichtigungskonfiguration",
+      "aliases": [
+        "Benachrichtigungskonfiguration",
+        "Push-Einstellungen prüfen",
+        "Benachrichtigungen einrichten"
+      ],
+      "module": "notifications",
+      "status": "draft",
+      "tenantScope": "tenant",
+      "summary": "Read whether web push is configured and whether the account is staff-linked."
+    },
+    {
+      "id": "push.subscribe",
+      "label": "Push aktivieren",
+      "aliases": [
+        "Push aktivieren",
+        "Benachrichtigungen aktivieren",
+        "Gerät anmelden"
+      ],
+      "module": "notifications",
+      "status": "draft",
+      "tenantScope": "tenant",
+      "summary": "Register this device to receive web push notifications."
+    },
+    {
+      "id": "push.unsubscribe",
+      "label": "Push deaktivieren",
+      "aliases": [
+        "Push deaktivieren",
+        "Benachrichtigungen deaktivieren",
+        "Gerät abmelden"
+      ],
+      "module": "notifications",
+      "status": "draft",
+      "tenantScope": "tenant",
+      "summary": "Remove this device from web push notifications."
+    },
+    {
+      "id": "group.edit",
+      "label": "Verbund bearbeiten",
+      "aliases": [
+        "Verbund bearbeiten",
+        "Verbund umbenennen",
+        "Gruppe bearbeiten"
+      ],
+      "module": "groups",
+      "status": "draft",
+      "tenantScope": "cross-tenant",
+      "summary": "Rename or reconfigure a cross-department pool (Verbund)."
+    },
+    {
+      "id": "group.delete",
+      "label": "Verbund löschen",
+      "aliases": [
+        "Verbund löschen",
+        "Verbund entfernen",
+        "Gruppe löschen"
+      ],
+      "module": "groups",
+      "status": "draft",
+      "tenantScope": "cross-tenant",
+      "summary": "Delete a cross-department pool (Verbund)."
+    },
+    {
+      "id": "group.central_wishes_create",
+      "label": "Verbund-Wunsch eintragen",
+      "aliases": [
+        "Verbund-Wunsch eintragen",
+        "Pool-Wunsch erfassen",
+        "Zentralen Wunsch erstellen"
+      ],
+      "module": "groups",
+      "status": "draft",
+      "tenantScope": "cross-tenant",
+      "summary": "Record a wish for a cross-tenant pool service."
+    },
+    {
+      "id": "group.central_wishes_approve",
+      "label": "Verbund-Wunsch genehmigen",
+      "aliases": [
+        "Verbund-Wunsch genehmigen",
+        "Pool-Wunsch entscheiden",
+        "Zentralen Wunsch bearbeiten"
+      ],
+      "module": "groups",
+      "status": "draft",
+      "tenantScope": "cross-tenant",
+      "summary": "Approve or reject a cross-tenant pool wish."
+    },
+    {
+      "id": "rotation.add_member",
+      "label": "Rotationsteilnehmer hinzufügen",
+      "aliases": [
+        "Rotationsteilnehmer hinzufügen",
+        "Mandanten zur Rotation hinzufügen",
+        "Turnus erweitern"
+      ],
+      "module": "rotation",
+      "status": "draft",
+      "tenantScope": "cross-tenant",
+      "summary": "Add a tenant to a rotation group."
+    },
+    {
+      "id": "rotation.remove_member",
+      "label": "Rotationsteilnehmer entfernen",
+      "aliases": [
+        "Rotationsteilnehmer entfernen",
+        "Mandanten aus Rotation entfernen",
+        "Turnus verkleinern"
+      ],
+      "module": "rotation",
+      "status": "draft",
+      "tenantScope": "cross-tenant",
+      "summary": "Remove a tenant from a rotation group."
+    },
+    {
+      "id": "vacation.central_absences",
+      "label": "Zentrale Abwesenheiten anzeigen",
+      "aliases": [
+        "Zentrale Abwesenheiten anzeigen",
+        "Abwesenheiten einsehen",
+        "Zentralen Urlaub anzeigen"
+      ],
+      "module": "vacation",
+      "status": "draft",
+      "tenantScope": "tenant",
+      "summary": "Read the central absence rows of an employee for a year."
+    },
+    {
+      "id": "staff.list",
+      "label": "Mitarbeiterliste",
+      "aliases": [
+        "Mitarbeiterliste",
+        "Mitarbeiter anzeigen",
+        "Personalübersicht"
+      ],
+      "module": "staff",
+      "status": "draft",
+      "tenantScope": "tenant",
+      "summary": "List every employee of the current tenant."
+    },
+    {
+      "id": "staff.central_employees",
+      "label": "Zentrale Mitarbeiter durchsuchen",
+      "aliases": [
+        "Zentrale Mitarbeiter durchsuchen",
+        "Mitarbeiter verknüpfen",
+        "Zentrale Stammdaten anzeigen"
+      ],
+      "module": "staff",
+      "status": "draft",
+      "tenantScope": "cross-tenant",
+      "summary": "Browse the central employee directory to link a local employee."
+    },
+    {
+      "id": "certificate.check",
+      "label": "Zertifikat prüfen",
+      "aliases": [
+        "Zertifikat prüfen",
+        "Nachweis validieren",
+        "Zertifikatsprüfung"
+      ],
+      "module": "staff",
+      "status": "draft",
+      "tenantScope": "tenant",
+      "summary": "Validate a certificate file before it is uploaded."
+    },
+    {
+      "id": "certificate.list",
+      "label": "Zertifikate anzeigen",
+      "aliases": [
+        "Zertifikate anzeigen",
+        "Nachweise auflisten",
+        "Zertifikatsübersicht"
+      ],
+      "module": "staff",
+      "status": "draft",
+      "tenantScope": "tenant",
+      "summary": "List the qualification certificates of the current tenant."
+    },
+    {
+      "id": "auth.register_user",
+      "label": "Benutzer anlegen",
+      "aliases": [
+        "Benutzer anlegen",
+        "Benutzerkonto erstellen",
+        "Neuen Benutzer erfassen"
+      ],
+      "module": "admin",
+      "status": "draft",
+      "tenantScope": "global",
+      "summary": "Create a new application user."
+    },
+    {
+      "id": "auth.trusted_devices",
+      "label": "Vertrauenswürdige Geräte",
+      "aliases": [
+        "Vertrauenswürdige Geräte",
+        "Geräte anzeigen",
+        "Angemeldete Geräte"
+      ],
+      "module": "auth",
+      "status": "draft",
+      "tenantScope": "global",
+      "summary": "List the devices trusted for the current account."
+    },
+    {
+      "id": "auth.disable_2fa",
+      "label": "Zwei-Faktor deaktivieren",
+      "aliases": [
+        "Zwei-Faktor deaktivieren",
+        "2FA deaktivieren",
+        "Zwei-Faktor-Authentifizierung ausschalten"
+      ],
+      "module": "auth",
+      "status": "draft",
+      "tenantScope": "global",
+      "summary": "Turn off two-factor authentication for your account."
     }
   ]
 }
