@@ -6,6 +6,13 @@ export interface Employee {
   model_hours_per_week?: string | number | null;
   work_time_model_id?: string | null;
   vacation_days_annual?: string | number | null;
+  /**
+   * Contract dates from the central master data (TISOWARE / stammdat import).
+   * `undefined` means "not loaded by the caller" and is left untouched in the
+   * tenant; `null` means "no contract date centrally" and clears the tenant value.
+   */
+  contract_start?: string | Date | null;
+  contract_end?: string | Date | null;
 }
 
 interface TenantAssignment {
@@ -74,6 +81,22 @@ interface SyncResult {
   failedAssignments: FailedAssignment[];
 }
 
+/**
+ * Normalise a central DATE value for a tenant DATE column.
+ * `undefined` (field not loaded by the caller) stays `undefined` so the sync
+ * leaves the tenant value alone; empty strings count as "not set" → `null`.
+ */
+function normalizeContractDate(value: string | Date | null | undefined): string | null | undefined {
+  if (value === undefined) return undefined;
+  if (value === null) return null;
+  if (value instanceof Date) {
+    if (Number.isNaN(value.getTime())) return null;
+    return value.toISOString().slice(0, 10);
+  }
+  const trimmed = String(value).trim();
+  return trimmed === '' ? null : trimmed;
+}
+
 export function resolveEmployeeTargetWeeklyHours(employee: Employee | null | undefined): number | null {
   const explicitWeeklyHours = Number(employee?.target_hours_per_week);
   if (Number.isFinite(explicitWeeklyHours) && explicitWeeklyHours > 0) {
@@ -137,7 +160,7 @@ export async function syncEmployeeWorkSettingsToTenantDoctors({
              FROM INFORMATION_SCHEMA.COLUMNS
              WHERE TABLE_NAME = 'Doctor'
                AND TABLE_SCHEMA = DATABASE()
-               AND COLUMN_NAME IN ('target_weekly_hours', 'work_time_model_id', 'vacation_days')`
+               AND COLUMN_NAME IN ('target_weekly_hours', 'work_time_model_id', 'vacation_days', 'contract_start_date', 'contract_end_date')`
           );
 
           doctorColumns = new Set(columnRows.map((row) => row.COLUMN_NAME));
@@ -160,6 +183,21 @@ export async function syncEmployeeWorkSettingsToTenantDoctors({
         if (doctorColumns.has('vacation_days') && employee.vacation_days_annual != null) {
           updates.push('vacation_days = ?');
           params.push(Number(employee.vacation_days_annual));
+        }
+
+        // Contract dates: the central master data (TISOWARE / stammdat import) is
+        // authoritative. `undefined` = not loaded by the caller → leave the tenant
+        // value alone; `null` = centrally unset → clear the tenant value.
+        const contractStart = normalizeContractDate(employee.contract_start);
+        if (contractStart !== undefined && doctorColumns.has('contract_start_date')) {
+          updates.push('contract_start_date = ?');
+          params.push(contractStart);
+        }
+
+        const contractEnd = normalizeContractDate(employee.contract_end);
+        if (contractEnd !== undefined && doctorColumns.has('contract_end_date')) {
+          updates.push('contract_end_date = ?');
+          params.push(contractEnd);
         }
 
         if (updates.length === 0) {

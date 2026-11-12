@@ -342,6 +342,8 @@ CREATE TABLE IF NOT EXISTS Doctor (
   central_employee_id VARCHAR(36) DEFAULT NULL,
   work_time_model_id VARCHAR(36) DEFAULT NULL,
   target_weekly_hours DECIMAL(4,1) DEFAULT NULL,
+  contract_start_date DATE DEFAULT NULL,
+  contract_end_date DATE DEFAULT NULL,
   created_date DATETIME(3) DEFAULT CURRENT_TIMESTAMP(3),
   updated_date DATETIME(3) DEFAULT CURRENT_TIMESTAMP(3) ON UPDATE CURRENT_TIMESTAMP(3),
   created_by VARCHAR(255) DEFAULT 'seed',

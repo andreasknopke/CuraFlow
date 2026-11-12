@@ -24,6 +24,7 @@ export interface Doctor extends Auditable {
   google_email?: string | null;
   fte: number;
   target_weekly_hours?: number | null;
+  contract_start_date?: string | null;
   contract_end_date?: string | null;
   exclude_from_staffing_plan: boolean;
   receive_email_notifications?: boolean;

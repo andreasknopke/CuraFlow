@@ -253,6 +253,62 @@ async function syncEmployeeWorkSettingsForAssignments(adminUserId: any, employee
   });
 }
 
+/**
+ * Re-propagate master data (contract dates, weekly hours, …) from the central
+ * Employee rows to every linked tenant Doctor.
+ *
+ * Used after the stammdat/TISOWARE import: that pipeline writes contract
+ * start/end into the central Employee table only, so without this step the
+ * tenant keeps a stale `Doctor.contract_end_date`.
+ */
+async function syncMasterDataForEmployees(adminUserId: any, employeeIds: string[], actor: { id?: string | null; email?: string | null } | null = null) {
+  const uniqueIds = [...new Set(employeeIds.filter(Boolean))];
+  if (uniqueIds.length === 0) {
+    return { synced: 0, failed: 0 };
+  }
+
+  const placeholders = uniqueIds.map(() => '?').join(', ');
+  const [employees] = await db.execute(
+    `SELECT e.id, e.target_hours_per_week, e.vacation_days_annual, e.work_time_model_id,
+            e.contract_start, e.contract_end,
+            wtm.hours_per_week as model_hours_per_week
+     FROM Employee e
+     LEFT JOIN WorkTimeModel wtm ON e.work_time_model_id = wtm.id
+     WHERE e.id IN (${placeholders})`,
+    uniqueIds
+  ) as [any[], any];
+
+  const [allAssignments] = await db.execute(
+    `SELECT employee_id, tenant_id, tenant_doctor_id
+     FROM EmployeeTenantAssignment
+     WHERE employee_id IN (${placeholders})
+       AND tenant_doctor_id IS NOT NULL
+       AND tenant_doctor_id != ''`,
+    uniqueIds
+  ) as [any[], any];
+
+  let synced = 0;
+  let failed = 0;
+  for (const employee of employees) {
+    const assignments = allAssignments.filter((a: any) => a.employee_id === employee.id);
+    if (assignments.length === 0) continue;
+    try {
+      const result = await syncEmployeeWorkSettingsForAssignments(adminUserId, employee, assignments, actor);
+      if (result.failedAssignments.length > 0) {
+        failed++;
+        console.warn(`[Master employees] Master-data tenant sync partially failed for ${employee.id}`, result.failedAssignments);
+      } else {
+        synced++;
+      }
+    } catch (syncError: any) {
+      failed++;
+      console.warn(`[Master employees] Master-data tenant sync failed for ${employee.id}: ${syncError.message}`);
+    }
+  }
+
+  return { synced, failed };
+}
+
 async function syncTimeAccountsForEmployee(adminUserId: any, employee: any, assignments: any) {
   const linkedAssignments = (assignments || []).filter((a: any) => a.tenant_id && a.tenant_doctor_id);
   if (linkedAssignments.length === 0) {
@@ -2246,7 +2302,9 @@ router.put('/employees/:id', async (req: Request, res: Response, next: NextFunct
     await db.execute(`UPDATE Employee SET ${updates.join(', ')} WHERE id = ?`, values);
 
     const [employeeRows] = await db.execute(
-      `SELECT e.id, e.target_hours_per_week, e.vacation_days_annual, e.work_time_model_id, wtm.hours_per_week as model_hours_per_week
+      `SELECT e.id, e.target_hours_per_week, e.vacation_days_annual, e.work_time_model_id,
+              e.contract_start, e.contract_end,
+              wtm.hours_per_week as model_hours_per_week
        FROM Employee e
        LEFT JOIN WorkTimeModel wtm ON e.work_time_model_id = wtm.id
        WHERE e.id = ?`,
@@ -2572,6 +2630,13 @@ router.post('/employees/:id/link-tenant', async (req: Request, res: Response, ne
         [crypto.randomUUID(), id, tenant_id, doctor_id]
       );
     }
+
+    // Propagate central master data (contract dates, weekly hours) to the newly
+    // linked tenant doctor.
+    await syncMasterDataForEmployees(cuSub(req), [String(id)], {
+      id: cuSub(req),
+      email: cuEmail(req),
+    });
 
     console.log(`[Master employees] Linked employee ${id} to tenant ${tenant_id} doctor ${doctor_id} by user ${cuSub(req)}`);
     await withTenantDb(token, async (pool: any) => {
@@ -5250,6 +5315,24 @@ router.post('/employees/stammdat/import', async (req: Request, res: Response, ne
         `${result.skipped} skipped, ${result.errors.length} errors (by user ${cuSub(req)})`
       );
 
+      // The import rewrites central contract dates (Vertragsbeginn/-ende). Push
+      // them to the linked tenant Doctors so the tenant view does not keep a
+      // stale contract_end_date.
+      const touchedEmployeeIds = (result.details || [])
+        .map((detail: any) => detail?.employee_id)
+        .filter(Boolean)
+        .map(String);
+      const tenantSync = await syncMasterDataForEmployees(cuSub(req), touchedEmployeeIds, {
+        id: cuSub(req),
+        email: cuEmail(req),
+      });
+      if (tenantSync.failed > 0) {
+        console.warn(`[Master stammdat] Tenant contract sync failed for ${tenantSync.failed} employees`);
+      }
+      console.log(
+        `[Master stammdat] Tenant contract sync: ${tenantSync.synced} employees propagated, ${tenantSync.failed} with errors`
+      );
+
       // P6: the import rewrites employee master data. A dry run changes nothing
       // and is therefore not protocoled.
       await logAdminAction(db, {
@@ -5292,6 +5375,12 @@ router.post('/employees/stammdat/link', async (req: Request, res: Response, next
     const result = await linkStammdatToEmployee(
       db, employee_id, stammdat_id, cuSub(req), getStammdatConfig()
     );
+
+    // The link writes central contract dates → propagate to linked tenant doctors.
+    await syncMasterDataForEmployees(cuSub(req), [String(employee_id)], {
+      id: cuSub(req),
+      email: cuEmail(req),
+    });
 
     res.json(result);
   } catch (error: any) {

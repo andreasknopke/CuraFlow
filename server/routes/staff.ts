@@ -9,6 +9,7 @@ import { requirePermission } from '../utils/permissions.js';
 import type { EmailAttachment } from '../utils/email.js';
 import { sendEmail, getTransporter, getEmailProviderInfo } from '../utils/email.js';
 import { resolveTenantIdFromToken } from '../utils/tenantGroups.js';
+import { hasColumn } from '../utils/schema.js';
 import type { Employee } from '../utils/masterEmployeeWorkSettings.js';
 import { resolveEmployeeTargetWeeklyHours } from '../utils/masterEmployeeWorkSettings.js';
 import {
@@ -71,6 +72,7 @@ router.get('/central-employees', async (req: Request, res: Response, next: NextF
 
     let sql = `
       SELECT e.id, e.first_name, e.last_name, e.target_hours_per_week, e.work_time_model_id,
+             e.contract_start, e.contract_end,
              e.email, e.position,
              e.cost_center, e.cost_center_name,
              wtm.name AS work_time_model_name,
@@ -125,7 +127,8 @@ router.post('/central-link', requirePermission('can_link_employees'), async (req
     }
 
     const [employeeRows] = await db.execute(
-      `SELECT e.id, e.target_hours_per_week, e.work_time_model_id, wtm.hours_per_week AS model_hours_per_week
+      `SELECT e.id, e.target_hours_per_week, e.work_time_model_id, e.contract_start, e.contract_end,
+              wtm.hours_per_week AS model_hours_per_week
          FROM Employee e
          LEFT JOIN WorkTimeModel wtm ON e.work_time_model_id = wtm.id
         WHERE e.id = ? AND e.is_active = 1`,
@@ -145,9 +148,30 @@ router.post('/central-link', requirePermission('can_link_employees'), async (req
       return;
     }
 
+    // Contract columns may not exist yet on tenants that have not run the
+    // latest migrations — only write the ones that are present.
+    const contractUpdates: string[] = [];
+    const contractParams: (string | null)[] = [];
+    if (await hasColumn(dbPool, 'Doctor', 'contract_start_date')) {
+      contractUpdates.push('contract_start_date = ?');
+      contractParams.push(employee.contract_start || null);
+    }
+    if (await hasColumn(dbPool, 'Doctor', 'contract_end_date')) {
+      contractUpdates.push('contract_end_date = ?');
+      contractParams.push(employee.contract_end || null);
+    }
+
     await dbPool.execute(
-      'UPDATE Doctor SET central_employee_id = ?, target_weekly_hours = ?, work_time_model_id = ? WHERE id = ?',
-      [employee_id, resolvedWeeklyHours, employee.work_time_model_id || null, doctor_id]
+      `UPDATE Doctor SET central_employee_id = ?, target_weekly_hours = ?, work_time_model_id = ?${
+        contractUpdates.length > 0 ? `, ${contractUpdates.join(', ')}` : ''
+      } WHERE id = ?`,
+      [
+        employee_id,
+        resolvedWeeklyHours,
+        employee.work_time_model_id || null,
+        ...contractParams,
+        doctor_id,
+      ]
     );
 
     await db.execute(
