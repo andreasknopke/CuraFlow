@@ -9,6 +9,7 @@
 | Dokument | Beschreibung |
 |---|---|
 | [../CONTRIBUTING.md](../CONTRIBUTING.md) | Contribution workflow, required checks, and testing expectations |
+| [agents/codemap.md](./agents/codemap.md) | „Wo liegt X?“ — Feature→Datei/Symbol-Karte für KI-Assistenten und neue Entwickler |
 | [ARCHITECTURE.md](./ARCHITECTURE.md) | Systemarchitektur, Tech-Stack, Datenfluss |
 | [SETUP.md](./SETUP.md) | Lokale Entwicklungsumgebung einrichten |
 | [DATABASE.md](./DATABASE.md) | Datenbankschema aller Tabellen |

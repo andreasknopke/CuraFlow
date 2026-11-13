@@ -2,6 +2,8 @@
 
 Developer and AI-assistant glossary. These terms name the domain concepts and the seams of the codebase; use them in code, comments, and discussion. Started 2026-09-01 during the architecture review that deepened shift validation.
 
+For "where does X live?" start with [docs/agents/codemap.md](docs/agents/codemap.md) — it maps features to files, symbols, and traps before you grep.
+
 ## Core domain
 
 - **Shift plan (Dienstplan)**: per-tenant grid of shifts, indexed by doctor × date × workplace position.
