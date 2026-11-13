@@ -36,7 +36,20 @@ export class LoginPage {
     await this.passwordInput.fill(password);
     await this.submitButton.click();
 
-    await this.autoTenantActivation.waitFor({ state: 'visible', timeout: 5_000 }).catch(() => null);
+    const sawAutoActivation = await this.autoTenantActivation
+      .waitFor({ state: 'visible', timeout: 5_000 })
+      .then(() => true)
+      .catch(() => false);
+
+    if (sawAutoActivation) {
+      // TenantSelectionDialog schedules window.location.reload() ~500ms after
+      // tenant auto-activation. Wait for that reload to complete before
+      // returning; otherwise callers can submit actions (e.g. the force
+      // password dialog) that get aborted mid-flight when the reload tears
+      // the page down, which leaves the session in an inconsistent state.
+      await this.page.waitForEvent('load', { timeout: 15_000 }).catch(() => null);
+    }
+
     await expect(this.page).not.toHaveURL(/\/authlogin(?:\?|$)/, { timeout: 20_000 });
     await expect(this.appShell).toBeVisible({ timeout: 20_000 });
   }
