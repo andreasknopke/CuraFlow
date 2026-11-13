@@ -6,7 +6,7 @@
  * against the MasterDB Employee table, and provides a migration
  * workflow with three categories:
  *   - EXACT_MATCH:  unambiguous match → automatic update
- *   - AMBIGUOUS:    same last name, multiple candidates → manual review
+ *   - AMBIGUOUS:    same first and last name, multiple candidates → manual review
  *   - NO_MATCH:     no existing employee found → create new
  *
  * Employees with multiple cost-center rows (ma_arbeits_kst > 1) are
@@ -312,6 +312,14 @@ function normalizeName(name: unknown): string {
     .toLowerCase();
 }
 
+/**
+ * Primary given name: the first whitespace-separated token of a given name.
+ * Middle names ("ulrike marie") must not block a match against "ulrike".
+ */
+function primaryGivenName(name: unknown): string {
+  return normalizeName(name).split(/\s+/)[0] ?? '';
+}
+
 // ============ MATCHING LOGIC ============
 
 /**
@@ -323,7 +331,7 @@ function normalizeName(name: unknown): string {
  */
 function matchEmployee(sourceEmployee: EmployeeData, existingEmployees: ExistingEmployeeRow[]): MatchResult {
   const srcLast = normalizeName(sourceEmployee.last_name);
-  const srcFirst = normalizeName(sourceEmployee.first_name);
+  const srcFirst = primaryGivenName(sourceEmployee.first_name);
 
   // Find all employees with matching last name
   const lastNameMatches = existingEmployees.filter(
@@ -334,9 +342,11 @@ function matchEmployee(sourceEmployee: EmployeeData, existingEmployees: Existing
     return { category: 'NO_MATCH', matches: [], employee: sourceEmployee };
   }
 
-  // Among last-name matches, find first-name matches
+  // Ambiguity requires first AND last name to agree. Middle names in the
+  // given-name field are ignored, and a different first name is a different
+  // person — not an ambiguous match.
   const fullNameMatches = lastNameMatches.filter(
-    emp => normalizeName(emp.first_name) === srcFirst
+    emp => primaryGivenName(emp.first_name) === srcFirst
   );
 
   if (fullNameMatches.length === 1) {
@@ -347,8 +357,7 @@ function matchEmployee(sourceEmployee: EmployeeData, existingEmployees: Existing
     return { category: 'AMBIGUOUS', matches: fullNameMatches, employee: sourceEmployee };
   }
 
-  // Same last name, different first name → ambiguous
-  return { category: 'AMBIGUOUS', matches: lastNameMatches, employee: sourceEmployee };
+  return { category: 'NO_MATCH', matches: [], employee: sourceEmployee };
 }
 
 /**
