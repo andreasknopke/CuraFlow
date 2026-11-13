@@ -53,6 +53,7 @@ test.describe('statistics workflows', () => {
     const runtimeErrors = capturePageErrors(page);
 
     await statisticsPage.goto();
+    await statisticsPage.openOverviewTab();
     await statisticsPage.selectYear('2026');
     await statisticsPage.selectMonth('Ganzes Jahr');
 

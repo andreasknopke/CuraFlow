@@ -8,6 +8,19 @@ CuraFlow is a production web application for hospital shift scheduling and staff
 
 ---
 
+## Agent Orientation (read before exploring)
+
+Use this order in a fresh session:
+
+1. `CONTEXT.md` — domain glossary (*Dienstplan*, *Wunsch*, *placement verdict*, *auto-Frei*, …). Use its vocabulary instead of inventing synonyms.
+2. `docs/agents/codemap.md` — **"where does X live?"** Feature → file/symbol map, the drop-path call chain, and the traps. Read it before grepping.
+3. `docs/ARCHITECTURE.md` — system overview. It predates the TypeScript conversion and still shows `.js` server files; the server is TypeScript.
+4. `docs/features/<topic>.md` — deep dive for the feature you touch.
+
+Update `docs/agents/codemap.md` in the same PR whenever a symbol it names is renamed or moved.
+
+---
+
 ## Project Structure
 
 ```
