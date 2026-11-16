@@ -17,6 +17,8 @@ import VacationOverview from '@/components/vacation/VacationOverview';
 import AppSettingsDialog from '@/components/settings/AppSettingsDialog';
 import ConflictDialog, { categorizeConflict } from '@/components/vacation/ConflictDialog';
 import AbsenceRequestActionDialog from '@/components/vacation/AbsenceRequestActionDialog';
+import AbsenceEntryChoiceDialog from '@/components/vacation/AbsenceEntryChoiceDialog';
+import type { AbsenceEntryChoice } from '@/components/vacation/AbsenceEntryChoiceDialog';
 import WeekdayRecurrenceDialog from '@/components/vacation/WeekdayRecurrenceDialog';
 import { parseAnnualVacationDays, computeVacationBalance, decidePositionsForUrlaubsDays } from '@/components/vacation/vacationBalance';
 import { findWithdrawableRequests, READ_ONLY_ABSENCE_POSITIONS } from '@/components/vacation/absenceRequestUtils';
@@ -658,6 +660,18 @@ export default function VacationPage() {
       position: '',
   });
 
+  // Admins dürfen eine Abwesenheit sowohl als Wunsch einreichen (jemand
+  // anderes entscheidet) als auch direkt eintragen. Der Dialog merkt sich den
+  // angeklickten Tag bzw. den gezogenen Bereich und führt danach die
+  // gewählte Variante aus.
+  const [entryChoiceDialog, setEntryChoiceDialog] = useState({
+      open: false,
+      position: '',
+      start: null,
+      end: null,
+      doctorId: null,
+  });
+
   const bulkCreateShiftMutation = useMutation({
     mutationFn: (data) => db.ShiftEntry.bulkCreate(data),
     onSuccess: () => {
@@ -714,13 +728,14 @@ export default function VacationPage() {
   // ─── Absence Request (Read-Only → Admin-Approval) ─────────────────────────
 
   const createAbsenceRequestMutation = useMutation({
-    mutationFn: async ({ date, position, reason }) => {
-      const selectedDoc = doctors.find(d => d.id === selectedDoctorId);
+    mutationFn: async ({ date, position, reason, doctorId = null }) => {
+      const targetDoctorId = doctorId || selectedDoctorId;
+      const selectedDoc = doctors.find(d => d.id === targetDoctorId);
       if (!selectedDoc) throw new Error('Kein Mitarbeiter ausgewählt');
       const res = await api.request('/api/absence-requests', {
         method: 'POST',
         body: JSON.stringify({
-          doctorId: selectedDoctorId,
+          doctorId: targetDoctorId,
           date,
           position,
           reason: reason || '',
@@ -1054,6 +1069,36 @@ export default function VacationPage() {
       }
   };
   
+  // Punkte, die ein Admin sowohl als Wunsch einreichen als auch direkt
+  // eintragen darf (dieselbe Liste, die Read-Only-User beantragen dürfen).
+  const isWishableAbsence = (position) => (READ_ONLY_ABSENCE_POSITIONS as readonly string[]).includes(position);
+
+  const openEntryChoice = (position, start, end, doctorId) => {
+      setEntryChoiceDialog({ open: true, position, start, end, doctorId });
+  };
+
+  const handleEntryChoice = (choice: AbsenceEntryChoice) => {
+      const { position, start, end, doctorId } = entryChoiceDialog;
+      setEntryChoiceDialog({ open: false, position: '', start: null, end: null, doctorId: null });
+      if (!start || !doctorId) return;
+
+      if (choice === 'wish') {
+          const dates = eachDayOfInterval({ start, end: end || start })
+              .map(d => format(d, 'yyyy-MM-dd'));
+          dates.forEach(date => {
+              createAbsenceRequestMutation.mutate({ date, position, reason: '', doctorId });
+          });
+          return;
+      }
+
+      // Direkt eintragen: dieselben Wege wie ein normaler Klick bzw. Drag.
+      if (end && format(start, 'yyyy-MM-dd') !== format(end, 'yyyy-MM-dd')) {
+          handleRangeSelection(start, end, doctorId);
+      } else {
+          handleToggleShift(start, null, doctorId);
+      }
+  };
+
   // Einzelansicht: ein Klick auf einen Tag mit offenem Antrag entscheidet den
   // Antrag, statt eine Abwesenheit anzulegen. Greift auch außerhalb der
   // Vertragslaufzeit — dort ist nur das Neueintragen gesperrt.
@@ -1073,9 +1118,30 @@ export default function VacationPage() {
               });
               return;
           }
+
+          // Neue Abwesenheit: Wunsch oder Direkteintrag? Nicht beim Abwählen
+          // eines bestehenden Eintrags und nicht im Löschen-Modus.
+          const isTogglingOff = Boolean(currentStatus) && currentStatus === activeType;
+          if (isWishableAbsence(activeType) && !isTogglingOff) {
+              openEntryChoice(activeType, date, date, targetDoctorId);
+              return;
+          }
       }
 
       handleToggleShift(date, currentStatus, targetDoctorId, event);
+  };
+
+  // Dieselbe Wahl für einen gezogenen Bereich.
+  const handleYearRangeSelect = (start, end, doctorId = null) => {
+      const targetDoctorId = doctorId || selectedDoctorId;
+      if (!targetDoctorId) return;
+
+      if (!isReadOnly && isAdmin && isWishableAbsence(activeType)) {
+          openEntryChoice(activeType, start, end, targetDoctorId);
+          return;
+      }
+
+      handleRangeSelection(start, end, targetDoctorId);
   };
 
   // Handle conflict dialog confirmation
@@ -1464,20 +1530,20 @@ export default function VacationPage() {
                 <button 
                     data-testid="vacation-view-single"
                     onClick={() => setViewMode('single')}
-                    className={`px-3 py-1 text-sm font-medium rounded-md transition-all ${viewMode === 'single' ? 'bg-white shadow text-indigo-600' : 'text-slate-500 hover:text-slate-700'}`}
+                    className={`px-3 py-1 text-sm font-medium rounded-md transition-all ${viewMode === 'single' ? 'bg-surface shadow text-indigo-600' : 'text-slate-500 hover:text-slate-700'}`}
                 >
                     Einzelansicht
                 </button>
                 <button 
                     data-testid="vacation-view-overview"
                     onClick={() => setViewMode('overview')}
-                    className={`px-3 py-1 text-sm font-medium rounded-md transition-all ${viewMode === 'overview' ? 'bg-white shadow text-indigo-600' : 'text-slate-500 hover:text-slate-700'}`}
+                    className={`px-3 py-1 text-sm font-medium rounded-md transition-all ${viewMode === 'overview' ? 'bg-surface shadow text-indigo-600' : 'text-slate-500 hover:text-slate-700'}`}
                 >
                     Jahresübersicht
                 </button>
             </div>
 
-            <div className="flex items-center gap-4 bg-white p-2 rounded-lg shadow-sm border border-slate-200">
+            <div className="flex items-center gap-4 bg-surface p-2 rounded-lg shadow-sm border border-slate-200">
                <div className="flex items-center">
                  <Button data-testid="vacation-year-prev" variant="ghost" size="icon" onClick={() => setSelectedYear(y => y - 1)}>
                      <ChevronLeft className="w-4 h-4" />
@@ -1555,7 +1621,7 @@ export default function VacationPage() {
                 year={selectedYear} 
                 shifts={yearShifts}
                 onToggle={(d, s, e) => handleYearDayClick(d, s, e)}
-                onRangeSelect={(s, e) => handleRangeSelection(s, e, selectedDoctorId)}
+                onRangeSelect={(s, e) => handleYearRangeSelect(s, e, selectedDoctorId)}
                 activeType={activeType}
                 rangeStart={rangeStart}
               contractInfo={selectedDoctorContractInfo}
@@ -1638,6 +1704,16 @@ export default function VacationPage() {
           onOpenChange={(open) => setRequestActionDialog(prev => ({ ...prev, open }))}
           onApprove={(requestId) => approveRequestMutation.mutate(requestId)}
           onReject={(requestId) => rejectRequestMutation.mutate(requestId)}
+      />
+
+      {/* Admin: als Wunsch einreichen oder direkt eintragen */}
+      <AbsenceEntryChoiceDialog
+          open={entryChoiceDialog.open}
+          position={entryChoiceDialog.position}
+          start={entryChoiceDialog.start}
+          end={entryChoiceDialog.end}
+          onOpenChange={(open) => setEntryChoiceDialog(prev => ({ ...prev, open }))}
+          onChoose={handleEntryChoice}
       />
 
       {/* Stellenplan-Sync Simulation Dialog */}
@@ -1753,7 +1829,7 @@ export default function VacationPage() {
                         return acc;
                       }, {})
                     ).sort((a, b) => b[1] - a[1]).map(([name, count]) => (
-                      <span key={name} className="px-2 py-1 bg-white rounded text-sm border border-blue-200">
+                      <span key={name} className="px-2 py-1 bg-surface rounded text-sm border border-blue-200">
                         {name}: <strong>{count}</strong> Tage
                       </span>
                     ))}

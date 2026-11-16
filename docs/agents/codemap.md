@@ -60,6 +60,23 @@ so you jump straight to a file instead of scanning `src/` and 5k-line pages.
   others hold most of the feature (`Vacation.tsx`, `ServiceStaffing.tsx`).
   Check the page before assuming `src/components/` owns the logic.
 
+### Theming (Hell / Dunkel / Tageshelligkeit)
+
+| Concern | Where |
+|---|---|
+| Pure logic, storage format, DOM application | `src/theme/themeMode.ts` — `resolveThemeMode`, `normalizeBrightness`, `applyThemeToDocument` |
+| React context | `src/components/ThemeModeProvider.tsx` — `useThemeMode` |
+| Header control (sun/moon + dropdown) | `src/components/ThemeToggle.tsx` |
+| Palette tokens | `src/index.css` — `--cf-*` in `:root` and `.dark` |
+| Palette → utilities | `tailwind.config.js` — `colors.surface`, `colors.slate` |
+
+- Neutral colours resolve through CSS variables; semantic colours (red,
+  amber, emerald, the configured Dienstfarben) stay literal on purpose.
+- Use `bg-surface` for backgrounds, **never** `bg-white` — `text-white` stays
+  literal because it sits on coloured chips.
+- Day brightness scales the light palette only; `.dark` uses absolute values.
+- Details: `docs/features/THEMING.md`.
+
 ### Backend auth and authorization
 
 | Concern | Where | Key symbols |
@@ -83,6 +100,8 @@ never read it whole.
 | Board shell, queries, view modes, export menu | `src/components/schedule/ScheduleBoard.tsx` | `ScheduleBoard`, `useQuery` keys `['shifts', from, to]`, `['doctors']`, `['systemSettings']` |
 | Shared board context | `src/components/schedule/ScheduleBoardContext.ts` | `ScheduleBoardContextValue`, `ScheduleBoardContext` |
 | Cell renderers | `src/components/schedule/useCellRenderers.tsx` | — |
+| Chip time label size/contrast | `src/components/schedule/DraggableShift.tsx` — `data-testid="shift-time-label"` |
+| Cell context menu (right click) | `ScheduleBoard.tsx` (`handleCellContextMenu`) + `src/hooks/useClampedMenuPosition.ts` — the menu is clamped to the viewport |
 | Drag start/end, drop decoding | `src/components/schedule/useDragHandlers.ts` | `useDragHandlers`, injected `place(request)`; decodes `sidebar-doc-*`, `shift-*`, `available__*`, `rotation-assignment-*` |
 | Drag primitives | `DraggableDoctor.tsx`, `DraggableShift.tsx`, `DroppableCell.tsx` | `@hello-pangea/dnd` ids |
 | Mutations (optimistic + undo) | `src/components/schedule/useScheduleMutations.ts` | `useScheduleMutations`, auto-Frei mutations |
