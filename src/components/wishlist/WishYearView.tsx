@@ -258,9 +258,14 @@ export default function WishYearView({ doctor, year, wishes, shifts, contractInf
 
     // 2. Check Wishes
     const dateWishes = wishes.filter(w => isWishOnDate(w, dateStr));
-    const wish = dateWishes.find(w => w.type === 'no_service')
-      || dateWishes.find(w => w.type === 'avoid_service')
-      || dateWishes[0];
+    // Ein abgelehnter Wunsch bleibt sichtbar (der Planer soll sehen, dass er
+    // abgelehnt hat), darf aber einen noch offenen oder genehmigten Wunsch
+    // desselben Tages nicht verdrängen.
+    const activeWishes = dateWishes.filter(w => w.status !== 'rejected');
+    const visibleWishes = activeWishes.length > 0 ? activeWishes : dateWishes;
+    const wish = visibleWishes.find(w => w.type === 'no_service')
+      || visibleWishes.find(w => w.type === 'avoid_service')
+      || visibleWishes[0];
     if (wish) {
       return {
         type: 'wish',
@@ -482,8 +487,10 @@ function MonthCalendar({ month, getDayStatus, occupiedWishDates, onDateClick, on
             }
 
             if (isRejected) {
-                colorClass = `${baseColor} ring-1 ring-slate-200 relative overflow-hidden`;
-                // Strikethrough effect via CSS or class
+                // Abgelehnt bleibt sichtbar, aber unübersehbar markiert: die
+                // Tageszahl ist durchgestrichen und ein rotes Kreuz sitzt in
+                // der Ecke. Abblenden allein war nicht als Ablehnung lesbar.
+                colorClass = `${baseColor} ring-1 ring-slate-200 relative overflow-hidden line-through decoration-2`;
                 title += " - Abgelehnt";
             } else if (isApproved) {
                 colorClass = `${baseColor} ring-2 ${ringColor} font-extrabold hover:brightness-95`;
@@ -529,6 +536,7 @@ function MonthCalendar({ month, getDayStatus, occupiedWishDates, onDateClick, on
       <button
         key={date.toString()}
         data-testid={`wishlist-day-${dateStr}`}
+        data-wish-status={status?.type === 'wish' ? (status.data?.status ?? 'pending') : undefined}
         onMouseDown={(e) => !isBeforeDeadline && !isContractDisabled && onDayMouseDown?.(date, e)}
         onMouseEnter={() => !isBeforeDeadline && !isContractDisabled && onDayMouseEnter?.(date)}
         onMouseUp={() => onDayMouseUp?.()}
@@ -551,6 +559,15 @@ function MonthCalendar({ month, getDayStatus, occupiedWishDates, onDateClick, on
         }
       >
         {content}
+        {status?.type === 'wish' && status.data?.status === 'rejected' && (
+          <span
+            data-testid="wishlist-day-rejected-marker"
+            aria-label="Wunsch abgelehnt"
+            className="pointer-events-none absolute bottom-0 right-0 flex items-center justify-center rounded-tl-sm bg-white/70 px-[1px] text-[9px] font-bold leading-none text-red-600"
+          >
+            ✕
+          </span>
+        )}
         {isNegativeWish && <span className="pointer-events-none absolute inset-0 rounded-sm ring-2 ring-inset ring-red-600" style={AVOID_STRIKE_STYLE} aria-hidden="true" />}
         {isContractEnd && (
             <span className="pointer-events-none absolute inset-y-0 right-0 w-[2px] bg-rose-500" aria-hidden="true" />
