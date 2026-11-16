@@ -5,6 +5,7 @@ import {
   getWorkplaceCategoryNames,
   categoryAllowsMultiple,
   workplaceAllowsMultiple,
+  isWorkplaceNeutral,
   DEFAULT_CATEGORY_ALLOWS_MULTIPLE,
 } from '../workplaceCategoryUtils';
 
@@ -110,5 +111,28 @@ describe('workplaceAllowsMultiple', () => {
   it('falls back to category when allows_multiple is null', () => {
     const wp = { category: 'Rotationen', allows_multiple: null };
     expect(workplaceAllowsMultiple(wp)).toBe(true);
+  });
+});
+
+describe('isWorkplaceNeutral', () => {
+  it('treats Demos and Konsile as neutral regardless of affects_availability', () => {
+    const demo = { category: 'Demonstrationen & Konsile' };
+    const availabilityDemo = { category: 'Demonstrationen & Konsile', affects_availability: true };
+
+    expect(isWorkplaceNeutral(demo)).toBe(true);
+    expect(isWorkplaceNeutral(availabilityDemo)).toBe(true);
+  });
+
+  it('treats real workplaces as workplace-bound', () => {
+    const service = { category: 'Dienste', affects_availability: false };
+    const rotation = { category: 'Rotationen' };
+
+    expect(isWorkplaceNeutral(service)).toBe(false);
+    expect(isWorkplaceNeutral(rotation)).toBe(false);
+  });
+
+  it('returns false for an unknown or missing workplace', () => {
+    expect(isWorkplaceNeutral(undefined)).toBe(false);
+    expect(isWorkplaceNeutral(null)).toBe(false);
   });
 });
