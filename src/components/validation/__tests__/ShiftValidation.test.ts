@@ -155,7 +155,7 @@ describe('ShiftValidator absence overlap setting', () => {
         },
       ],
       workplaces: [
-        { id: 'workplace-1', name: 'CT Spezialbereich', category: 'Demonstrationen & Konsile', affects_availability: true },
+        { id: 'workplace-1', name: 'CT Spezialbereich', category: 'Spezialbereiche', affects_availability: true },
       ] as any,
       wishes: [],
       systemSettings: [],
@@ -170,6 +170,37 @@ describe('ShiftValidator absence overlap setting', () => {
 
     expect(result.canProceed).toBe(false);
     expect(result.blockers).toContain('Konflikt: "Pool Hintergrund" blockiert diesen Bereich.');
+  });
+
+  it('does not block a Demo/Konsil area against an exclusive cross-tenant service', () => {
+    const validator = createShiftValidator({
+      doctors: [{ id: 'doctor-1', role: 'Facharzt', fte: 1, central_employee_id: 'employee-1' }] as any,
+      shifts: [],
+      sharedShifts: [
+        {
+          employee_id: 'employee-1',
+          date: '2026-05-19',
+          workplace_name: 'Pool Hintergrund',
+          workplace_category: 'Dienste',
+          allows_rotation_concurrently: false,
+          affects_availability: true,
+        },
+      ],
+      workplaces: [
+        { id: 'workplace-1', name: 'Kardio-Demo', category: 'Demonstrationen & Konsile', affects_availability: true },
+      ] as any,
+      wishes: [],
+      systemSettings: [],
+      staffingEntries: [],
+      timeslots: [],
+      qualificationMap: {},
+      getDoctorQualIds: () => [],
+      wpQualsByWorkplace: {},
+    });
+
+    const result = validator.validate('doctor-1', '2026-05-19', 'Kardio-Demo');
+
+    expect(result.blockers).toEqual([]);
   });
 });
 
@@ -801,5 +832,145 @@ describe('ShiftValidator day-set specific timeslots', () => {
       .warnings.join(' ')).not.toContain('gilt nur');
     expect(validator.validate('doctor-1', '2026-05-20', 'Anaesthesie', { timeslotId: 'ts-feiertag' })
       .warnings.join(' ')).toContain('gilt nur: Feiertage');
+  });
+});
+
+/**
+ * Demo and Konsil rows are workplace-neutral: a doctor attends them *in
+ * addition to* a real assignment, so they must not trigger the workplace
+ * rules — otherwise every Dienst + Demo day shows up in the Regelprüfung as
+ * a blocker, which is what made the panel unusable.
+ */
+describe('ShiftValidator workplace-neutral areas (Demonstrationen & Konsile)', () => {
+  const workplaces = [
+    {
+      id: 'wp-dienst',
+      name: 'Vordergrund',
+      category: 'Dienste',
+      timeslots_enabled: true,
+      allows_rotation_concurrently: false,
+      affects_availability: true,
+      allows_multiple: false,
+    },
+    {
+      id: 'wp-demo',
+      name: 'Kardio-Demo',
+      category: 'Demonstrationen & Konsile',
+      timeslots_enabled: false,
+      affects_availability: true,
+      allows_multiple: false,
+    },
+    {
+      id: 'wp-hintergrund',
+      name: 'Hintergrund',
+      category: 'Dienste',
+      timeslots_enabled: true,
+      allows_rotation_concurrently: true,
+      affects_availability: true,
+      allows_multiple: false,
+    },
+  ];
+
+  function build(shifts: any[]) {
+    return createShiftValidator({
+      doctors: [{ id: 'doctor-1', role: 'Facharzt', fte: 1 }] as any,
+      shifts,
+      workplaces: workplaces as any,
+      wishes: [],
+      systemSettings: [],
+      staffingEntries: [],
+      timeslots: [
+        {
+          id: 'ts-frueh',
+          workplace_id: 'wp-dienst',
+          label: 'Frueh',
+          days: '0,1,2,3,4,5,6',
+          start_time: '07:00:00',
+          end_time: '15:30:00',
+          overlap_tolerance_minutes: 0,
+        },
+        {
+          id: 'ts-spaet',
+          workplace_id: 'wp-hintergrund',
+          label: 'Spaet',
+          days: '0,1,2,3,4,5,6',
+          start_time: '10:00:00',
+          end_time: '18:00:00',
+          overlap_tolerance_minutes: 0,
+        },
+      ] as any,
+      qualificationMap: {},
+      getDoctorQualIds: () => [],
+      wpQualsByWorkplace: {},
+    });
+  }
+
+  const demoShift = {
+    id: 'demo-shift',
+    doctor_id: 'doctor-1',
+    date: '2026-05-19',
+    position: 'Kardio-Demo',
+  };
+
+  it('does not report a timeslot conflict for an existing demo on a service day', () => {
+    const result = build([demoShift])
+      .validate('doctor-1', '2026-05-19', 'Vordergrund', { timeslotId: 'ts-frueh' });
+
+    expect(result.blockers).toEqual([]);
+    expect(result.canProceed).toBe(true);
+  });
+
+  it('does not report a service conflict when placing a demo next to an exclusive service', () => {
+    const result = build([
+      { id: 'dienst-shift', doctor_id: 'doctor-1', date: '2026-05-19', position: 'Vordergrund', timeslot_id: 'ts-frueh' },
+    ]).validate('doctor-1', '2026-05-19', 'Kardio-Demo');
+
+    expect(result.blockers).toEqual([]);
+  });
+
+  it('still reports the overlap between two real workplaces on the same day', () => {
+    const result = build([
+      { id: 'dienst-shift', doctor_id: 'doctor-1', date: '2026-05-19', position: 'Hintergrund', timeslot_id: 'ts-spaet' },
+    ]).validate('doctor-1', '2026-05-19', 'Vordergrund', { timeslotId: 'ts-frueh' });
+
+    expect(result.canProceed).toBe(false);
+    expect(result.blockers.join(' ')).toContain('Zeitkonflikt');
+  });
+
+  it('keeps the day-set warning for a demo with a weekday-only window', () => {
+    const validator = createShiftValidator({
+      doctors: [{ id: 'doctor-1', role: 'Facharzt', fte: 1 }] as any,
+      shifts: [],
+      workplaces: [
+        {
+          id: 'wp-demo',
+          name: 'Kardio-Demo',
+          category: 'Demonstrationen & Konsile',
+          timeslots_enabled: true,
+          affects_availability: true,
+        },
+      ] as any,
+      wishes: [],
+      systemSettings: [],
+      staffingEntries: [],
+      timeslots: [
+        {
+          id: 'ts-mo',
+          workplace_id: 'wp-demo',
+          label: 'Demo-Fenster',
+          days: '0',
+          start_time: '08:00:00',
+          end_time: '09:00:00',
+          overlap_tolerance_minutes: 0,
+        },
+      ] as any,
+      qualificationMap: {},
+      getDoctorQualIds: () => [],
+      wpQualsByWorkplace: {},
+    });
+
+    const result = validator.validate('doctor-1', '2026-05-19', 'Kardio-Demo', { timeslotId: 'ts-mo' });
+
+    expect(result.warnings.join(' ')).toContain('gilt nur: Mo');
   });
 });

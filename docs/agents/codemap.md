@@ -154,6 +154,9 @@ Semantics worth knowing:
 
 - Add a rule by extending `ValidationRule`, then append it to `RULES`. Both
   `validate()` and `scanForConflicts()` pick it up automatically.
+- Demo/Konsil workplaces are **workplace-neutral** (`isWorkplaceNeutral()` in
+  `src/utils/workplaceCategoryUtils.ts`): workplace-bound rules must skip them,
+  or every Dienst + Demo day shows up as a blocker in the Regelprüfung.
 - Auto-fill is a **deliberately reduced** eligibility model: it does not run
   `ShiftValidator`; service limits act as cost penalties. Do not "fix" it to
   call the validator without a product decision.

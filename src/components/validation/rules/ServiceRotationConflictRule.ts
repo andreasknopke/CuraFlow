@@ -1,4 +1,5 @@
 import { ValidationRule, type RuleContext, type RuleViolation } from './ValidationRule';
+import { isWorkplaceNeutral } from '@/utils/workplaceCategoryUtils';
 import type { Workplace } from '@/types';
 
 /**
@@ -26,8 +27,9 @@ export class ServiceRotationConflictRule extends ValidationRule {
 
         const newWorkplace = v.workplaces.find(w => w.name === position);
 
-        // If the NEW position doesn't affect availability, skip
-        if (newWorkplace?.affects_availability === false) {
+        // If the NEW position doesn't affect availability, skip. Demo/Konsil
+        // workplaces are workplace-neutral and never compete for a slot.
+        if (newWorkplace?.affects_availability === false || isWorkplaceNeutral(newWorkplace)) {
             return null;
         }
 
@@ -35,6 +37,7 @@ export class ServiceRotationConflictRule extends ValidationRule {
             !!workplace
             && workplace.category !== 'Dienste'
             && workplace.affects_availability !== false
+            && !isWorkplaceNeutral(workplace)
         );
 
         const rotationPositions = v.workplaces.filter(w => w.category === 'Rotationen').map(w => w.name);

@@ -118,3 +118,19 @@ export function workplaceAllowsMultiple(
 
   return categoryAllowsMultiple(workplace.category ?? '', customCategories);
 }
+
+/** Category of workplaces performed off the ward: demonstrations and consiles. */
+export const WORKPLACE_NEUTRAL_CATEGORY = 'Demonstrationen & Konsile';
+
+/**
+ * Demo and Konsil workplaces are workplace-neutral: they are attended in
+ * addition to a real assignment, so they neither occupy a workplace nor
+ * compete for one. Workplace-dependent checks must ignore them.
+ *
+ * This is a property of the category, not of `affects_availability` — that
+ * flag only drives the "Verfügbar" row. Time-based rules (absence on the
+ * same day, rest periods) still apply to these workplaces.
+ */
+export function isWorkplaceNeutral(workplace: { category?: string | null } | null | undefined): boolean {
+  return workplace?.category === WORKPLACE_NEUTRAL_CATEGORY;
+}

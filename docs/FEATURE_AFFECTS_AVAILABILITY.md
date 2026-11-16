@@ -153,6 +153,27 @@ Demo Chirurgie [Nicht verfügbarkeitsrelevant]
 - Exklusivität von Diensten
 - Aufeinanderfolgende Tage-Beschränkungen
 
+### 5.3 Arbeitsplatzneutrale Bereiche (Demonstrationen & Konsile)
+
+Demos und Konsile finden **zusätzlich** zu einer echten Einteilung statt. Sie
+belegen keinen Arbeitsplatz und konkurrieren um keinen, deshalb sind sie von
+allen arbeitsplatzbezogenen Regeln ausgenommen — unabhängig von
+`affects_availability`:
+
+| Regel | Verhalten für Demo/Konsil |
+|---|---|
+| `timeslot_overlap` | übersprungen (kein Zeitkonflikt mit einem Dienst) |
+| `service_rotation_conflict` | übersprungen (in beide Richtungen) |
+| `timeslot_weekday` (Warnung) | **weiterhin geprüft** — ein Wochentags-/Feiertagsfenster gilt nur an seinen Tagen |
+| `absence_conflict` | **weiterhin geprüft** — Urlaub/Krank schließt auch eine Demo aus |
+
+Die Entscheidung liegt in **einer** Funktion:
+`isWorkplaceNeutral()` in `src/utils/workplaceCategoryUtils.ts`. Neue
+arbeitsplatzneutrale Kategorien werden dort ergänzt, nicht in den Regeln.
+
+`affects_availability` steuert damit nur noch die „Verfügbar"-Zeile und den
+Auto-Fill, nicht mehr die Konfliktprüfung.
+
 ---
 
 ## 6. Beispiel-Workflow
