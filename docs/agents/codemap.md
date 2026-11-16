@@ -186,7 +186,11 @@ Semantics worth knowing:
   `decidePositionsForUrlaubsDays`, `parseAnnualVacationDays`,
   `hasTisowareConfirmation`.
 - `src/components/vacation/absenceRequestUtils.ts`, `DoctorYearView.tsx`,
-  `WeekdayRecurrenceDialog.tsx`, `VacationOverview.tsx`.
+  `WeekdayRecurrenceDialog.tsx`, `VacationOverview.tsx`,
+  `AbsenceRequestActionDialog.tsx` (shared Genehmigen/Ablehnen for a single
+  pending request; used by the overview grid and the single-person year plan).
+  A pending request stays decidable outside the contract window — only creating
+  new absences is blocked there.
 - Server routes: `server/routes/vacation.ts`, `absenceRequests.ts`,
   `absenceConflicts.ts`.
 - Domain utils: `server/utils/centralAbsences.ts` (master-store sync,
