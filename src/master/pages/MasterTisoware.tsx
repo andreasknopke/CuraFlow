@@ -328,7 +328,7 @@ export default function MasterTisoware() {
 
       {/* PHP / ODBC availability card */}
       {!statusLoading && status && (
-        <Card className="border-slate-200 bg-white">
+        <Card className="border-slate-200 bg-surface">
           <CardContent className="pt-4 pb-3">
             <div className="flex items-start gap-3">
               <div className="flex-shrink-0 mt-0.5">
@@ -563,7 +563,7 @@ export default function MasterTisoware() {
                   value={sqlQuery}
                   onChange={(e: React.ChangeEvent<HTMLTextAreaElement>) => { setSqlQuery(e.target.value); }}
                   onKeyDown={handleKeyDown}
-                  className="w-full h-32 p-3 font-mono text-sm border rounded-lg bg-slate-50 focus:bg-white focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 outline-none resize-y"
+                  className="w-full h-32 p-3 font-mono text-sm border rounded-lg bg-slate-50 focus:bg-surface focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 outline-none resize-y"
                   placeholder="SELECT TOP 100 * FROM dbo.PERSTAMM"
                   spellCheck={false}
                 />

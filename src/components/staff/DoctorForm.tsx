@@ -336,7 +336,7 @@ export default function DoctorForm({ open, onOpenChange, doctor, onSubmit }: Doc
                     className={`text-xs px-2 py-0.5 rounded-full border transition-colors ${
                       !costCenterFilterActive
                         ? 'bg-indigo-100 text-indigo-700 border-indigo-200 font-medium'
-                        : 'bg-white text-slate-500 border-slate-200 hover:bg-slate-50'
+                        : 'bg-surface text-slate-500 border-slate-200 hover:bg-slate-50'
                     }`}
                   >
                     Alle
@@ -349,7 +349,7 @@ export default function DoctorForm({ open, onOpenChange, doctor, onSubmit }: Doc
                       className={`text-xs px-2 py-0.5 rounded-full border transition-colors ${
                         selectedCostCenter === cc.code
                           ? 'bg-indigo-100 text-indigo-700 border-indigo-200 font-medium'
-                          : 'bg-white text-slate-500 border-slate-200 hover:bg-slate-50'
+                          : 'bg-surface text-slate-500 border-slate-200 hover:bg-slate-50'
                       }`}
                       title={`Nur Mitarbeiter der Kostenstelle ${cc.code} anzeigen`}
                     >
@@ -406,7 +406,7 @@ export default function DoctorForm({ open, onOpenChange, doctor, onSubmit }: Doc
                 options={centralEmployeeOptions}
                 placeholder="Zentralen Mitarbeiter suchen..."
                 searchPlaceholder="Name suchen..."
-                triggerClassName="bg-white"
+                triggerClassName="bg-surface"
               />
             </div>
           )}
@@ -556,7 +556,7 @@ export default function DoctorForm({ open, onOpenChange, doctor, onSubmit }: Doc
                 Wie sollen die reduzierten Stunden verteilt werden?
               </p>
               <div className="flex flex-col sm:flex-row gap-2">
-                <label className="flex items-start gap-2 border rounded p-2 cursor-pointer hover:bg-white flex-1"
+                <label className="flex items-start gap-2 border rounded p-2 cursor-pointer hover:bg-surface flex-1"
                   data-testid="staff-form-pt-model-reduced">
                   <input
                     type="radio"
@@ -571,7 +571,7 @@ export default function DoctorForm({ open, onOpenChange, doctor, onSubmit }: Doc
                     <div className="text-xs text-slate-500">Jeden Tag kürzer arbeiten (z.B. 0,8 → 6,4 h/Tag)</div>
                   </div>
                 </label>
-                <label className="flex items-start gap-2 border rounded p-2 cursor-pointer hover:bg-white flex-1"
+                <label className="flex items-start gap-2 border rounded p-2 cursor-pointer hover:bg-surface flex-1"
                   data-testid="staff-form-pt-model-full-days">
                   <input
                     type="radio"
@@ -670,7 +670,7 @@ export default function DoctorForm({ open, onOpenChange, doctor, onSubmit }: Doc
           options={centralEmployeeOptions}
           placeholder="Nicht verknüpft (lokaler Mitarbeiter)"
           searchPlaceholder="Zentralen Mitarbeiter suchen..."
-          triggerClassName="bg-white"
+          triggerClassName="bg-surface"
         />
         <p className="text-[11px] text-slate-400">
           Verknüpfte Mitarbeiter erben Vertragsdaten (Arbeitszeit, Urlaub) aus der Zentrale.
@@ -688,7 +688,7 @@ export default function DoctorForm({ open, onOpenChange, doctor, onSubmit }: Doc
           </div>
           </div>
 
-          <DialogFooter className="sticky bottom-0 bg-white border-t shrink-0 px-6 py-4">
+          <DialogFooter className="sticky bottom-0 bg-surface border-t shrink-0 px-6 py-4">
             <Button type="submit" data-testid="staff-form-submit">Speichern</Button>
           </DialogFooter>
         </form>

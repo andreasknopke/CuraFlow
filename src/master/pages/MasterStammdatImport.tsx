@@ -76,7 +76,7 @@ function StatCard({ icon: Icon, label, value, color, variant = 'default' }: {
   variant?: string;
 }) {
   const variants = {
-    default: 'bg-white border-slate-200',
+    default: 'bg-surface border-slate-200',
     success: 'bg-emerald-50 border-emerald-200',
     warning: 'bg-amber-50 border-amber-200',
     info: 'bg-indigo-50 border-indigo-200',
@@ -120,7 +120,7 @@ function EmployeeRow({ employee, category, isChecked, onDecision, selectedCandid
   };
 
   return (
-    <div className="border border-slate-200 rounded-lg bg-white">
+    <div className="border border-slate-200 rounded-lg bg-surface">
       {/* Header row */}
       <div className="flex items-center gap-4 p-3">
         <button
@@ -839,7 +839,7 @@ export default function MasterStammdatImport() {
                   const selectedStammdatId = linkSelections[emp.id];
 
                   return (
-                    <div key={emp.id} className="border border-rose-200 rounded-lg bg-white p-3">
+                    <div key={emp.id} className="border border-rose-200 rounded-lg bg-surface p-3">
                       <div className="flex items-center gap-4">
                         <div className="w-8 h-8 rounded-full bg-rose-100 flex items-center justify-center flex-shrink-0">
                           <Users className="w-4 h-4 text-rose-600" />
@@ -927,7 +927,7 @@ export default function MasterStammdatImport() {
               (<code className="bg-slate-200 px-1 rounded">stammdat</code>) einzulesen und mit
               den bereits in CuraFlow erfassten Mitarbeitern abzugleichen.
             </p>
-            <div className="mt-6 p-3 bg-white rounded-lg border border-slate-200 text-left text-sm text-slate-500 max-w-lg mx-auto">
+            <div className="mt-6 p-3 bg-surface rounded-lg border border-slate-200 text-left text-sm text-slate-500 max-w-lg mx-auto">
               <p className="font-medium text-slate-700 mb-2">So funktioniert's:</p>
               <ol className="list-decimal list-inside space-y-1">
                 <li><strong>Analyse:</strong> Alle Stammdaten-Mitarbeiter werden geladen</li>

@@ -664,7 +664,7 @@ export default function CertificateManager({
         const status = getExpiryStatus(displayExpiryDate);
         const isEditing = editId === String(cert.id);
         return (
-            <li key={String(cert.id)} className="bg-white border rounded p-2 text-sm">
+            <li key={String(cert.id)} className="bg-surface border rounded p-2 text-sm">
                 <div className="flex items-start gap-2">
                     <FileText className="w-4 h-4 text-slate-400 mt-0.5 shrink-0" />
                     <div className="flex-1 min-w-0">
@@ -833,7 +833,7 @@ export default function CertificateManager({
                 )}
             </div>
             {items.length === 0 ? (
-                <div className="text-xs text-slate-500 italic border rounded-md bg-white/70 px-3 py-2">
+                <div className="text-xs text-slate-500 italic border rounded-md bg-surface/70 px-3 py-2">
                     {emptyText}
                 </div>
             ) : (
@@ -851,7 +851,7 @@ export default function CertificateManager({
                     <FileCheck className="w-4 h-4" />
                     Zertifikat erforderlich – {qualificationName || 'Qualifikation'}
                 </div>
-                <div className="rounded-md border bg-white/70 px-3 py-2 space-y-1">
+                <div className="rounded-md border bg-surface/70 px-3 py-2 space-y-1">
                     <div className="flex flex-wrap items-center gap-2">
                         <Badge variant="outline" className={`text-[10px] ${summaryBadge.cls}`}>
                             {summaryBadge.icon}
@@ -938,7 +938,7 @@ export default function CertificateManager({
                     </div>
                     {pendingFile && (
                         <div className="grid gap-2 sm:grid-cols-2">
-                            <div className="sm:col-span-2 text-xs text-slate-600 rounded-md border bg-white/70 px-3 py-2">
+                            <div className="sm:col-span-2 text-xs text-slate-600 rounded-md border bg-surface/70 px-3 py-2">
                                 Ausgewählte Datei: <span className="font-medium text-slate-800">{pendingFile.name}</span>
                             </div>
                             <div className="sm:col-span-2">

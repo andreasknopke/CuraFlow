@@ -1229,7 +1229,7 @@ export default function WishListPage() {
   const filterChipClass = (isActive) => `flex items-center gap-2 rounded-md border px-2.5 py-1.5 cursor-pointer select-none text-sm whitespace-nowrap transition-colors ${
       isActive
           ? 'border-indigo-300 bg-indigo-50 text-indigo-700'
-          : 'border-slate-200 bg-white text-slate-600 hover:bg-slate-50'
+          : 'border-slate-200 bg-surface text-slate-600 hover:bg-slate-50'
   }`;
 
   return (
@@ -1241,7 +1241,7 @@ export default function WishListPage() {
         </div>
 
         <div className="flex items-center gap-4">
-            <div className="flex items-center gap-4 bg-white p-2 rounded-lg shadow-sm border border-slate-200">
+            <div className="flex items-center gap-4 bg-surface p-2 rounded-lg shadow-sm border border-slate-200">
                <div className="flex items-center">
                  <Button data-testid="wishlist-year-prev" variant="ghost" size="icon" onClick={() => setSelectedYear(y => y - 1)}>
                      <ChevronLeft className="w-4 h-4" />

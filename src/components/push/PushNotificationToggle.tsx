@@ -58,7 +58,7 @@ export default function PushNotificationToggle() {
 
   return (
     <div
-      className="flex items-center justify-between gap-3 bg-white p-2 rounded-lg border shadow-sm"
+      className="flex items-center justify-between gap-3 bg-surface p-2 rounded-lg border shadow-sm"
       title={HINTS[status] ?? 'Push-Benachrichtigung bei Änderungen im Dashboard auf diesem Gerät'}
       data-testid="push-notification-toggle"
     >

@@ -503,7 +503,7 @@ export default function TimeslotEditor({ workplaceId, defaultTolerance = 15 }: T
                                                 ref={provided.innerRef}
                                                 {...provided.draggableProps}
                                                 className={cn(
-                                                    "border rounded-lg bg-white p-3 shadow-sm group",
+                                                    "border rounded-lg bg-surface p-3 shadow-sm group",
                                                     editingId === slot.id ? "ring-2 ring-indigo-500" : "hover:border-indigo-200"
                                                 )}
                                             >

@@ -15,6 +15,7 @@ import { pagesConfig } from './pages.config';
 import { BrowserRouter as Router, Route, Routes } from 'react-router-dom';
 import PageNotFound from './lib/PageNotFound';
 import { AuthProvider, useAuth } from '@/components/AuthProvider';
+import { ThemeModeProvider } from '@/components/ThemeModeProvider';
 import PlanUpdateListener from '@/components/PlanUpdateListener';
 import ErrorBoundary from '@/components/ErrorBoundary';
 import CertificateUploadPage from '@/pages/CertificateUpload';
@@ -86,17 +87,19 @@ const AuthenticatedApp: React.FC = () => {
 
 const App: React.FC = () => {
   return (
-    <QueryClientProvider client={queryClientInstance}>
-      <Router>
-        <AuthProvider>
-          <PlanUpdateListener />
-          <ErrorBoundary>
-            <AuthenticatedApp />
-          </ErrorBoundary>
-          <Toaster />
-        </AuthProvider>
-      </Router>
-    </QueryClientProvider>
+    <ThemeModeProvider>
+      <QueryClientProvider client={queryClientInstance}>
+        <Router>
+          <AuthProvider>
+            <PlanUpdateListener />
+            <ErrorBoundary>
+              <AuthenticatedApp />
+            </ErrorBoundary>
+            <Toaster />
+          </AuthProvider>
+        </Router>
+      </QueryClientProvider>
+    </ThemeModeProvider>
   );
 };
 

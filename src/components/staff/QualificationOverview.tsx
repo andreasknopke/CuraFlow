@@ -299,11 +299,11 @@ export default function QualificationOverview({ doctors = [], isReadOnly = false
                     <table className="min-w-max text-sm">
                         <thead>
                             <tr className="border-b">
-                                <th className="sticky left-0 top-0 z-20 min-w-[180px] bg-white px-3 py-2 text-left font-medium text-slate-600">
+                                <th className="sticky left-0 top-0 z-20 min-w-[180px] bg-surface px-3 py-2 text-left font-medium text-slate-600">
                                     Mitarbeiter
                                 </th>
                                 {activeQuals.map(qual => (
-                                    <th key={qual.id} className="sticky top-0 z-10 min-w-[80px] bg-white px-2 py-2 text-center font-medium">
+                                    <th key={qual.id} className="sticky top-0 z-10 min-w-[80px] bg-surface px-2 py-2 text-center font-medium">
                                         <div className="flex flex-col items-center gap-1">
                                             <Badge
                                                 style={{ 
@@ -327,7 +327,7 @@ export default function QualificationOverview({ doctors = [], isReadOnly = false
                                 const doctorQualIds = (byDoctor[doctor.id] || []).map(dq => dq.qualification_id);
                                 return (
                                     <tr key={doctor.id} className="border-b hover:bg-slate-50">
-                                        <td className="sticky left-0 bg-white px-3 py-2">
+                                        <td className="sticky left-0 bg-surface px-3 py-2">
                                             <div className="flex items-center gap-2">
                                                 <div className="w-7 h-7 rounded-full bg-slate-100 flex items-center justify-center text-xs font-bold text-slate-600 flex-shrink-0">
                                                     {doctor.initials || <User className="w-3 h-3" />}

@@ -24,7 +24,7 @@ function StatCard({ icon: Icon, label, value, color, variant = 'default' }: {
   variant?: 'default' | 'info' | 'success' | 'warning';
 }) {
   const variants: Record<string, string> = {
-    default: 'bg-white border-slate-200',
+    default: 'bg-surface border-slate-200',
     info: 'bg-indigo-50 border-indigo-200',
     success: 'bg-emerald-50 border-emerald-200',
     warning: 'bg-amber-50 border-amber-200',

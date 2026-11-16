@@ -187,7 +187,7 @@ function StatCard({ label, value, color = 'slate' }: { label: string; value: str
     red: 'text-red-700',
   };
   return (
-    <div className="p-4 bg-white rounded-lg border">
+    <div className="p-4 bg-surface rounded-lg border">
       <p className="text-sm text-slate-500">{label}</p>
       <p className={`text-2xl font-bold mt-1 ${colorMap[color]}`}>{value}</p>
     </div>

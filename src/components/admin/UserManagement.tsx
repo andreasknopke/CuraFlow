@@ -299,7 +299,7 @@ export default function UserManagement() {
                 </Button>
             </div>
 
-            <div className="flex items-center justify-between gap-3 rounded-lg border bg-white p-4 shadow-sm">
+            <div className="flex items-center justify-between gap-3 rounded-lg border bg-surface p-4 shadow-sm">
                 <div className="flex items-center gap-2">
                     <Label htmlFor="tenantFilter" className="text-sm">Mandant filtern:</Label>
                     <Select
@@ -326,7 +326,7 @@ export default function UserManagement() {
                 </div>
             </div>
 
-            <div className="bg-white rounded-lg border shadow-sm">
+            <div className="bg-surface rounded-lg border shadow-sm">
                 <Table scroll="region" wrapperClassName="max-h-[calc(100dvh-420px)]">
                     <TableHeader>
                         <TableRow>
@@ -941,7 +941,7 @@ function TenantSelector({ user, tenants, adminHasFullAccess, onSave, onClose, is
                 </div>
             )}
 
-            <DialogFooter className="sticky bottom-0 bg-white border-t shrink-0 px-6 py-4">
+            <DialogFooter className="sticky bottom-0 bg-surface border-t shrink-0 px-6 py-4">
                 <Button variant="outline" onClick={onClose}>
                     Abbrechen
                 </Button>
@@ -1057,7 +1057,7 @@ function GroupAccessSelector({ user, groups, onSave, onClose, isLoading }: Group
                 </div>
             )}
 
-            <DialogFooter className="sticky bottom-0 bg-white border-t shrink-0 px-6 py-4">
+            <DialogFooter className="sticky bottom-0 bg-surface border-t shrink-0 px-6 py-4">
                 <Button variant="outline" onClick={onClose}>Abbrechen</Button>
                 <Button
                     onClick={handleSave}

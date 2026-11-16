@@ -81,7 +81,7 @@ export default function CertificateExpiryWidget({ doctors = [], isAdmin = false 
                             return (
                                 <li
                                     key={cert.id}
-                                    className="bg-white border rounded p-2 flex items-start gap-2"
+                                    className="bg-surface border rounded p-2 flex items-start gap-2"
                                 >
                                     <FileCheck className={`w-4 h-4 mt-0.5 shrink-0 ${expired ? 'text-red-500' : 'text-amber-600'}`} />
                                     <div className="flex-1 min-w-0">

@@ -279,7 +279,7 @@ export default function WishYearView({ doctor, year, wishes, shifts, contractInf
   };
 
   return (
-    <div className="bg-white rounded-lg shadow-sm border border-slate-200 p-6">
+    <div className="bg-surface rounded-lg shadow-sm border border-slate-200 p-6">
       <div className="flex items-center justify-between mb-6">
         <div className="flex items-center gap-4">
           <div className={`w-12 h-12 rounded-full flex items-center justify-center text-lg font-bold shadow-sm ${doctor.color || "bg-slate-100"}`}>
@@ -563,7 +563,7 @@ function MonthCalendar({ month, getDayStatus, occupiedWishDates, onDateClick, on
           <span
             data-testid="wishlist-day-rejected-marker"
             aria-label="Wunsch abgelehnt"
-            className="pointer-events-none absolute bottom-0 right-0 flex items-center justify-center rounded-tl-sm bg-white/70 px-[1px] text-[9px] font-bold leading-none text-red-600"
+            className="pointer-events-none absolute bottom-0 right-0 flex items-center justify-center rounded-tl-sm bg-surface/70 px-[1px] text-[9px] font-bold leading-none text-red-600"
           >
             ✕
           </span>

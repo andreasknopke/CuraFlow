@@ -182,7 +182,7 @@ export default function SharedTimeslotEditor({ groupId, workplaceId, defaultTole
                                                 ref={dragProvided.innerRef}
                                                 {...dragProvided.draggableProps}
                                                 className={cn(
-                                                    'rounded-lg border bg-white p-3 shadow-sm group',
+                                                    'rounded-lg border bg-surface p-3 shadow-sm group',
                                                     editingId === slot.id ? 'ring-2 ring-indigo-500' : 'hover:border-indigo-200'
                                                 )}
                                             >

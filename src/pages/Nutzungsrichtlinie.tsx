@@ -20,7 +20,7 @@ export default function NutzungsrichtliniePage() {
         </header>
 
         <div className="space-y-8">
-          <section className="rounded-lg border border-slate-200 bg-white p-6">
+          <section className="rounded-lg border border-slate-200 bg-surface p-6">
             <h2 className="mb-3 text-lg font-semibold">1. Geltungsbereich und Zweck</h2>
             <p className="leading-relaxed text-slate-700">
               CuraFlow ist ein webbasiertes Dienstplanungs- und
@@ -37,7 +37,7 @@ export default function NutzungsrichtliniePage() {
             </p>
           </section>
 
-          <section className="rounded-lg border border-slate-200 bg-white p-6">
+          <section className="rounded-lg border border-slate-200 bg-surface p-6">
             <h2 className="mb-3 text-lg font-semibold">2. Grundregeln im Umgang mit personenbezogenen Daten</h2>
             <ul className="list-disc space-y-1 pl-5 text-slate-700">
               <li>Vertraulichkeit: Daten ausschließlich für dienstliche Zwecke verarbeiten.</li>
@@ -48,7 +48,7 @@ export default function NutzungsrichtliniePage() {
             </ul>
           </section>
 
-          <section className="rounded-lg border border-slate-200 bg-white p-6">
+          <section className="rounded-lg border border-slate-200 bg-surface p-6">
             <h2 className="mb-3 text-lg font-semibold">3. Zugangsdaten und Authentifizierung</h2>
             <ul className="list-disc space-y-1 pl-5 text-slate-700">
               <li>Zugangsdaten sind personengebunden und dürfen nicht weitergegeben werden.</li>
@@ -67,7 +67,7 @@ export default function NutzungsrichtliniePage() {
             </p>
           </section>
 
-          <section className="rounded-lg border border-slate-200 bg-white p-6">
+          <section className="rounded-lg border border-slate-200 bg-surface p-6">
             <h2 className="mb-3 text-lg font-semibold">4. Besonders schützenswerte Daten (Gesundheitsdaten, Art. 9 DSGVO)</h2>
             <p className="leading-relaxed text-slate-700">
               Abwesenheitsdaten (z. B. Krankheit, Mutterschutz,
@@ -80,7 +80,7 @@ export default function NutzungsrichtliniePage() {
             </p>
           </section>
 
-          <section className="rounded-lg border border-slate-200 bg-white p-6">
+          <section className="rounded-lg border border-slate-200 bg-surface p-6">
             <h2 className="mb-3 text-lg font-semibold">5. Rollen und Berechtigungen</h2>
             <ul className="list-disc space-y-1 pl-5 text-slate-700">
               <li>Jeder Nutzer erhält nur die Rechte, die er für seine Aufgabe benötigt.</li>
@@ -90,7 +90,7 @@ export default function NutzungsrichtliniePage() {
             </ul>
           </section>
 
-          <section className="rounded-lg border border-slate-200 bg-white p-6">
+          <section className="rounded-lg border border-slate-200 bg-surface p-6">
             <h2 className="mb-3 text-lg font-semibold">6. Verhalten am Arbeitsplatz und mobile Nutzung</h2>
             <ul className="list-disc space-y-1 pl-5 text-slate-700">
               <li>Bildschirminhalte mit personenbezogenen Daten nur dienstlich erforderlich teilen.</li>
@@ -100,7 +100,7 @@ export default function NutzungsrichtliniePage() {
             </ul>
           </section>
 
-          <section className="rounded-lg border border-slate-200 bg-white p-6">
+          <section className="rounded-lg border border-slate-200 bg-surface p-6">
             <h2 className="mb-3 text-lg font-semibold">7. Meldepflichten</h2>
             <p className="leading-relaxed text-slate-700">
               Datenschutzvorfälle — insbesondere Verlust von Zugangsdaten,
@@ -111,7 +111,7 @@ export default function NutzungsrichtliniePage() {
             </p>
           </section>
 
-          <section className="rounded-lg border border-slate-200 bg-white p-6">
+          <section className="rounded-lg border border-slate-200 bg-surface p-6">
             <h2 className="mb-3 text-lg font-semibold">8. Unterweisung und Verpflichtung</h2>
             <p className="leading-relaxed text-slate-700">
               Diese Richtlinie wird vor bzw. bei erstmaliger Nutzung ausgehändigt
@@ -122,7 +122,7 @@ export default function NutzungsrichtliniePage() {
             </p>
           </section>
 
-          <div className="rounded-lg border border-slate-200 bg-white p-6 text-sm">
+          <div className="rounded-lg border border-slate-200 bg-surface p-6 text-sm">
             <Link to="/datenschutz" className="font-medium text-indigo-600 hover:underline">
               Zur Datenschutzerklärung →
             </Link>

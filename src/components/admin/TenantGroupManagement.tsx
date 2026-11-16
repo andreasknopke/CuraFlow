@@ -1378,7 +1378,7 @@ export default function TenantGroupManagement() {
                             <Switch checked={groupForm.is_active} onCheckedChange={(checked: boolean) => { setGroupForm((current: GroupForm) => ({ ...current, is_active: checked })); }} />
                         </div>
                     </div>
-                    <DialogFooter className="bg-white border-t shrink-0 px-6 py-4">
+                    <DialogFooter className="bg-surface border-t shrink-0 px-6 py-4">
                         <Button variant="outline" onClick={() => { setShowGroupDialog(false); }}>Abbrechen</Button>
                         <Button onClick={handleSaveGroup} disabled={createGroupMutation.isPending || updateGroupMutation.isPending || createRotationGroupMutation.isPending || updateRotationGroupMutation.isPending} data-testid="admin-group-save-button">
                             {(createGroupMutation.isPending || updateGroupMutation.isPending || createRotationGroupMutation.isPending || updateRotationGroupMutation.isPending) ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : null}
@@ -1413,7 +1413,7 @@ export default function TenantGroupManagement() {
                                 <div className="text-xs text-slate-500">Bestimmt die Limit-Prüfung und Autofill-Verteilung.</div>
                             </div>
                             <Select value={workplaceForm.service_type} onValueChange={(value: string) => { setWorkplaceForm((current: WorkplaceForm) => ({ ...current, service_type: value })); }}>
-                                <SelectTrigger className="bg-white" data-testid="admin-group-workplace-service-type">
+                                <SelectTrigger className="bg-surface" data-testid="admin-group-workplace-service-type">
                                     <SelectValue placeholder="Diensttyp wählen" />
                                 </SelectTrigger>
                                 <SelectContent>
@@ -1616,7 +1616,7 @@ export default function TenantGroupManagement() {
                             />
                         </div>
                     </div>
-                    <DialogFooter className="bg-white border-t shrink-0 px-6 py-4">
+                    <DialogFooter className="bg-surface border-t shrink-0 px-6 py-4">
                         <Button variant="outline" onClick={() => { setShowWorkplaceDialog(false); }}>Abbrechen</Button>
                         <Button onClick={handleSaveWorkplace} disabled={createWorkplaceMutation.isPending || updateWorkplaceMutation.isPending} data-testid="admin-group-workplace-save-button">
                             {(createWorkplaceMutation.isPending || updateWorkplaceMutation.isPending) ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : null}
@@ -1695,7 +1695,7 @@ export default function TenantGroupManagement() {
                             />
                         </div>
                     </div>
-                    <DialogFooter className="bg-white border-t shrink-0 px-6 py-4">
+                    <DialogFooter className="bg-surface border-t shrink-0 px-6 py-4">
                         <Button variant="outline" onClick={() => { setShowRotationWorkplaceDialog(false); }}>Abbrechen</Button>
                         <Button onClick={handleSaveRotationWorkplace} disabled={createRotationWorkplaceMutation.isPending || updateRotationWorkplaceMutation.isPending} data-testid="admin-rotation-workplace-save-button">
                             {(createRotationWorkplaceMutation.isPending || updateRotationWorkplaceMutation.isPending) ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : null}

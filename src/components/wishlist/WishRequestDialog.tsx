@@ -402,7 +402,7 @@ export default function WishRequestDialog({
                                     return (
                                     <label
                                         key={option.value}
-                                        className="flex items-start gap-2 cursor-pointer rounded-md border border-slate-200 bg-white px-2 py-1.5 text-sm text-slate-700 hover:bg-slate-50 select-none"
+                                        className="flex items-start gap-2 cursor-pointer rounded-md border border-slate-200 bg-surface px-2 py-1.5 text-sm text-slate-700 hover:bg-slate-50 select-none"
                                     >
                                         <Checkbox
                                             className="mt-0.5 shrink-0"
@@ -475,7 +475,7 @@ export default function WishRequestDialog({
                                             min={contractStartInput}
                                             max={contractEndInput}
                                             disabled={(isReadOnly && !isAdmin) || isBlockedByDeadline || isBlockedByContract}
-                                            className="bg-white"
+                                            className="bg-surface"
                                         />
                                     </div>
                                     <div className="space-y-1">
@@ -488,7 +488,7 @@ export default function WishRequestDialog({
                                             min={contractStartInput}
                                             max={contractEndInput}
                                             disabled={(isReadOnly && !isAdmin) || isBlockedByDeadline || isBlockedByContract}
-                                            className="bg-white"
+                                            className="bg-surface"
                                         />
                                     </div>
                                 </div>
@@ -527,7 +527,7 @@ export default function WishRequestDialog({
                                                 value={formData.requested_time_window_start || ''}
                                                 onChange={(e) => { setFormData({ ...formData, requested_time_window_start: e.target.value }); }}
                                                 disabled={(isReadOnly && !isAdmin) || isBlockedByDeadline || isBlockedByContract}
-                                                className="bg-white"
+                                                className="bg-surface"
                                             />
                                         </div>
                                         <div className="space-y-1">
@@ -539,7 +539,7 @@ export default function WishRequestDialog({
                                                 value={formData.requested_time_window_end || ''}
                                                 onChange={(e) => { setFormData({ ...formData, requested_time_window_end: e.target.value }); }}
                                                 disabled={(isReadOnly && !isAdmin) || isBlockedByDeadline || isBlockedByContract}
-                                                className="bg-white"
+                                                className="bg-surface"
                                             />
                                         </div>
                                     </div>
@@ -603,7 +603,7 @@ export default function WishRequestDialog({
                                     value={formData.admin_comment}
                                     onChange={(e) => { setFormData({...formData, admin_comment: e.target.value}); }}
                                     disabled={!isAdmin}
-                                    className="resize-none bg-white"
+                                    className="resize-none bg-surface"
                                     rows={2}
                                 />
                             </div>
@@ -611,7 +611,7 @@ export default function WishRequestDialog({
                     )}
                 </div>
 
-                <DialogFooter className="shrink-0 bg-white border-t px-4 sm:px-6 py-4 gap-4 sm:flex-row sm:items-end sm:justify-between">
+                <DialogFooter className="shrink-0 bg-surface border-t px-4 sm:px-6 py-4 gap-4 sm:flex-row sm:items-end sm:justify-between">
                     {wish || (rangeWishes && rangeWishes.length > 1) ? (
                         <Button 
                             data-testid="wish-delete-button"

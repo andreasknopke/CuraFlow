@@ -71,7 +71,7 @@ export default function AutoFillSettingsDialog({ trigger }: AutoFillSettingsDial
                                     max="30"
                                     value={limitFG}
                                     onChange={(e) => { updateSettingMutation.mutate({ key: 'limit_fore_services', value: e.target.value }); }}
-                                    className="h-8 bg-white"
+                                    className="h-8 bg-surface"
                                 />
                             </div>
                             <div className="space-y-1">
@@ -82,7 +82,7 @@ export default function AutoFillSettingsDialog({ trigger }: AutoFillSettingsDial
                                     max="30"
                                     value={limitBG}
                                     onChange={(e) => { updateSettingMutation.mutate({ key: 'limit_back_services', value: e.target.value }); }}
-                                    className="h-8 bg-white"
+                                    className="h-8 bg-surface"
                                 />
                             </div>
                             <div className="space-y-1">
@@ -93,7 +93,7 @@ export default function AutoFillSettingsDialog({ trigger }: AutoFillSettingsDial
                                     max="10"
                                     value={limitWeekend}
                                     onChange={(e) => { updateSettingMutation.mutate({ key: 'limit_weekend_services', value: e.target.value }); }}
-                                    className="h-8 bg-white"
+                                    className="h-8 bg-surface"
                                 />
                             </div>
                         </div>

@@ -696,7 +696,7 @@ function CoWorkWidgetImpl() {
   return (
     <>
       {!isScreenSharing && shouldShowIncomingPrompt && (
-        <div className="fixed inset-x-4 top-20 z-[10000] mx-auto max-w-md rounded-2xl border border-emerald-200 bg-white p-4 shadow-2xl">
+        <div className="fixed inset-x-4 top-20 z-[10000] mx-auto max-w-md rounded-2xl border border-emerald-200 bg-surface p-4 shadow-2xl">
           <div className="flex items-start gap-3">
             <div className="mt-0.5 rounded-full bg-emerald-100 p-2 text-emerald-700">
               <PhoneIncoming className="h-4 w-4" />
@@ -769,7 +769,7 @@ function CoWorkWidgetImpl() {
             pointerEvents: isScreenSharing ? 'none' : 'auto',
             transform: isScreenSharing ? 'translateY(24px)' : 'translateY(0)',
           }}
-          className="bg-white rounded-2xl shadow-2xl border border-slate-200 overflow-hidden flex flex-col transition-all duration-200"
+          className="bg-surface rounded-2xl shadow-2xl border border-slate-200 overflow-hidden flex flex-col transition-all duration-200"
         >
           <div
             className={`flex items-center justify-between px-4 py-3 bg-indigo-600 text-white select-none ${isExpanded ? 'cursor-default' : 'cursor-move'}`}
@@ -804,7 +804,7 @@ function CoWorkWidgetImpl() {
               <button
                 type="button"
                 onClick={() => { setIsDetailsOpen((currentValue) => !currentValue); }}
-                className="inline-flex shrink-0 items-center gap-2 rounded-lg border border-indigo-200 bg-white px-3 py-1.5 text-xs font-semibold text-indigo-700 shadow-sm transition-colors hover:bg-indigo-100 hover:text-indigo-900"
+                className="inline-flex shrink-0 items-center gap-2 rounded-lg border border-indigo-200 bg-surface px-3 py-1.5 text-xs font-semibold text-indigo-700 shadow-sm transition-colors hover:bg-indigo-100 hover:text-indigo-900"
                 title={isDetailsOpen ? 'Steuerung ausblenden' : 'Steuerung einblenden'}
               >
                 {isDetailsOpen ? <ChevronUp className="h-3.5 w-3.5" /> : <ChevronDown className="h-3.5 w-3.5" />}
@@ -814,7 +814,7 @@ function CoWorkWidgetImpl() {
             <button
               type="button"
               onClick={() => { void handleToggleFullscreen(); }}
-              className="inline-flex shrink-0 items-center gap-2 rounded-lg border border-indigo-200 bg-white px-3 py-1.5 text-xs font-semibold text-indigo-700 shadow-sm transition-colors hover:bg-indigo-100 hover:text-indigo-900"
+              className="inline-flex shrink-0 items-center gap-2 rounded-lg border border-indigo-200 bg-surface px-3 py-1.5 text-xs font-semibold text-indigo-700 shadow-sm transition-colors hover:bg-indigo-100 hover:text-indigo-900"
               title={isFullscreen ? 'Vollbild beenden' : 'Vollbild aktivieren'}
             >
               {isFullscreen ? <Minimize2 className="h-3.5 w-3.5" /> : <Maximize2 className="h-3.5 w-3.5" />}
@@ -850,7 +850,7 @@ function CoWorkWidgetImpl() {
                 <button
                   onClick={() => (isAcceptedIncomingInvite ? handleCancelInvite(currentIncomingInvite.id) : handleDeclineInvite(currentIncomingInvite.id))}
                   disabled={busyId === currentIncomingInvite.id}
-                  className="inline-flex items-center gap-2 rounded-lg border border-emerald-200 px-3 py-2 text-xs font-medium text-emerald-900 hover:bg-white disabled:cursor-not-allowed disabled:opacity-60"
+                  className="inline-flex items-center gap-2 rounded-lg border border-emerald-200 px-3 py-2 text-xs font-medium text-emerald-900 hover:bg-surface disabled:cursor-not-allowed disabled:opacity-60"
                 >
                   <PhoneOff className="h-3 w-3" />
                   {isAcceptedIncomingInvite ? 'Entfernen' : 'Ablehnen'}
@@ -871,7 +871,7 @@ function CoWorkWidgetImpl() {
                     <button
                       onClick={handleOpenDefaultRoom}
                       disabled={busyId === 'default-room' || isLoadingSession}
-                      className="inline-flex items-center gap-2 rounded-lg border border-slate-200 bg-white px-3 py-2 text-xs font-medium text-slate-700 hover:bg-slate-100 disabled:cursor-not-allowed disabled:opacity-60"
+                      className="inline-flex items-center gap-2 rounded-lg border border-slate-200 bg-surface px-3 py-2 text-xs font-medium text-slate-700 hover:bg-slate-100 disabled:cursor-not-allowed disabled:opacity-60"
                     >
                       {busyId === 'default-room' && isLoadingSession ? <Loader2 className="h-3 w-3 animate-spin" /> : <Video className="h-3 w-3" />}
                       Raum ohne Einladung
@@ -879,7 +879,7 @@ function CoWorkWidgetImpl() {
                     <button
                       type="button"
                       onClick={() => { setIsContactsCollapsed((currentValue) => !currentValue); }}
-                      className="inline-flex items-center gap-2 rounded-lg border border-slate-200 bg-white px-3 py-2 text-xs font-medium text-slate-700 hover:bg-slate-100"
+                      className="inline-flex items-center gap-2 rounded-lg border border-slate-200 bg-surface px-3 py-2 text-xs font-medium text-slate-700 hover:bg-slate-100"
                       title={isContactsCollapsed ? 'Nutzerliste anzeigen' : 'Nutzerliste einklappen'}
                     >
                       {isContactsCollapsed ? <ChevronDown className="h-3.5 w-3.5" /> : <ChevronUp className="h-3.5 w-3.5" />}
@@ -891,13 +891,13 @@ function CoWorkWidgetImpl() {
                 {!isContactsCollapsed && (
                   <div className="max-h-48 space-y-2 overflow-auto pr-1">
                     {contactsQuery.isLoading ? (
-                      <div className="flex items-center gap-2 rounded-xl border border-dashed border-slate-200 bg-white px-3 py-4 text-sm text-slate-500">
+                      <div className="flex items-center gap-2 rounded-xl border border-dashed border-slate-200 bg-surface px-3 py-4 text-sm text-slate-500">
                         <Loader2 className="h-4 w-4 animate-spin" />
                         Kontakte werden geladen...
                       </div>
                     ) : sortedContacts.length > 0 ? (
                       sortedContacts.map((contact: CoworkContact) => (
-                        <div key={contact.id} className="flex items-center gap-3 rounded-xl border border-slate-200 bg-white px-3 py-3">
+                        <div key={contact.id} className="flex items-center gap-3 rounded-xl border border-slate-200 bg-surface px-3 py-3">
                           <div className={`h-2.5 w-2.5 rounded-full ${contact.is_online ? 'bg-emerald-500' : 'bg-slate-300'}`} />
                           <div className="min-w-0 flex-1">
                             <div className="truncate text-sm font-medium text-slate-900">{contact.full_name || contact.email}</div>
@@ -914,7 +914,7 @@ function CoWorkWidgetImpl() {
                         </div>
                       ))
                     ) : (
-                      <div className="rounded-xl border border-dashed border-slate-200 bg-white px-3 py-4 text-sm text-slate-500">
+                      <div className="rounded-xl border border-dashed border-slate-200 bg-surface px-3 py-4 text-sm text-slate-500">
                         Keine erreichbaren Admins gefunden.
                       </div>
                     )}
@@ -922,7 +922,7 @@ function CoWorkWidgetImpl() {
                 )}
 
                 {isContactsCollapsed && (
-                  <div className="rounded-xl border border-dashed border-slate-200 bg-white px-3 py-4 text-sm text-slate-500">
+                  <div className="rounded-xl border border-dashed border-slate-200 bg-surface px-3 py-4 text-sm text-slate-500">
                     Nutzerliste eingeklappt, damit mehr Platz fuer die aktive Besprechung bleibt.
                   </div>
                 )}
@@ -933,7 +933,7 @@ function CoWorkWidgetImpl() {
                 <div className="max-h-40 space-y-2 overflow-auto pr-1">
                   {outgoingInvites.length > 0 ? (
                     outgoingInvites.map((invite: CoworkInvite) => (
-                      <div key={invite.id} className="flex items-center gap-3 rounded-xl border border-slate-200 bg-white px-3 py-3">
+                      <div key={invite.id} className="flex items-center gap-3 rounded-xl border border-slate-200 bg-surface px-3 py-3">
                         <div className={`rounded-full px-2 py-1 text-[11px] font-semibold ${invite.status === 'accepted' ? 'bg-emerald-100 text-emerald-800' : 'bg-amber-100 text-amber-800'}`}>
                           {invite.status === 'accepted' ? 'angenommen' : 'wartet'}
                         </div>
@@ -959,7 +959,7 @@ function CoWorkWidgetImpl() {
                       </div>
                     ))
                   ) : (
-                    <div className="rounded-xl border border-dashed border-slate-200 bg-white px-3 py-4 text-sm text-slate-500">
+                    <div className="rounded-xl border border-dashed border-slate-200 bg-surface px-3 py-4 text-sm text-slate-500">
                       Noch keine offenen CoWork-Einladungen.
                     </div>
                   )}

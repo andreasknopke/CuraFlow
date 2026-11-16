@@ -133,7 +133,7 @@ export default function TwoFactorSetupDialog({ open, onOpenChange }: TwoFactorSe
                 Scannen Sie den QR-Code in Ihrer App oder geben Sie den Schluessel manuell ein:
               </p>
               <div className="flex justify-center py-2">
-                <div className="rounded-lg border border-slate-200 bg-white p-3">
+                <div className="rounded-lg border border-slate-200 bg-surface p-3">
                   <QRCode value={otpauthUri} size={180} />
                 </div>
               </div>

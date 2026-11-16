@@ -236,7 +236,7 @@ export function useDoctorOrderDialog({
                         {...dragProvided.dragHandleProps}
                         ref={dragProvided.innerRef}
                         className={cn(
-                          'flex items-center gap-2 rounded border border-slate-200 bg-white px-2 py-1.5 text-sm',
+                          'flex items-center gap-2 rounded border border-slate-200 bg-surface px-2 py-1.5 text-sm',
                           snapshot.isDragging && 'border-indigo-400 shadow',
                         )}
                         data-testid={`${testIdPrefix}-doctor-order-item-${doctor.id}`}

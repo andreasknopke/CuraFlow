@@ -74,7 +74,7 @@ export default function ThemeSelector({ open, onOpenChange }: ThemeSelectorProps
                 </div>
                 </div>
 
-                <DialogFooter className="sticky bottom-0 bg-white border-t shrink-0 px-6 py-4">
+                <DialogFooter className="sticky bottom-0 bg-surface border-t shrink-0 px-6 py-4">
                     <Button variant="outline" onClick={() => { onOpenChange(false); }}>Abbrechen</Button>
                     <Button onClick={handleSave}>Speichern</Button>
                 </DialogFooter>

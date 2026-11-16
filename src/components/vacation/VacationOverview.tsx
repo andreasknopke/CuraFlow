@@ -471,7 +471,7 @@ export default function VacationOverview({ year, doctors, shifts, contractInfoBy
     return (
         <div className="space-y-8">
             {monthChunks.map((months, qIdx) => (
-                <StickyHorizontalScrollbar key={qIdx} className="border rounded-lg shadow-sm bg-white">
+                <StickyHorizontalScrollbar key={qIdx} className="border rounded-lg shadow-sm bg-surface">
                             <table className="w-full border-collapse text-xs table-fixed">
                                 <thead>
                                     {/* Month Headers */}
@@ -504,7 +504,7 @@ export default function VacationOverview({ year, doctors, shifts, contractInfoBy
                                                 const isWknd = isWeekend(d);
                                                 const isHol = isPublicHoliday(d);
                                                 const isSchool = isSchoolHoliday(d);
-                                                let headerClass = isHol ? 'bg-blue-100 text-blue-700' : isWknd ? 'bg-slate-100 text-slate-500' : 'bg-white';
+                                                let headerClass = isHol ? 'bg-blue-100 text-blue-700' : isWknd ? 'bg-slate-100 text-slate-500' : 'bg-surface';
                                                 if (isSchool && !isHol && !isWknd) headerClass = 'bg-green-50 text-green-700';
 
                                                 // Check Limits (qualifikationsbasiert)
@@ -537,7 +537,7 @@ export default function VacationOverview({ year, doctors, shifts, contractInfoBy
                                                             <Popover>
                                                                 <PopoverTrigger asChild>
                                                                     <div className="absolute top-0 right-0 transform translate-x-1/2 -translate-y-1/2 z-30 cursor-pointer">
-                                                                         <AlertTriangle className="w-3 h-3 text-red-600 bg-white rounded-full shadow-sm border border-red-200" fill="currentColor" fillOpacity={0.2} />
+                                                                         <AlertTriangle className="w-3 h-3 text-red-600 bg-surface rounded-full shadow-sm border border-red-200" fill="currentColor" fillOpacity={0.2} />
                                                                     </div>
                                                                 </PopoverTrigger>
                                                                 <PopoverContent className="w-72 p-3 z-50">
@@ -583,10 +583,10 @@ export default function VacationOverview({ year, doctors, shifts, contractInfoBy
                                 <tbody>
                                     {doctors.map(doc => (
                                         <tr key={doc.id} className="hover:bg-slate-50">
-                                            <td className="sticky left-0 z-10 bg-white border-b border-r p-1 px-2 text-slate-700">
+                                            <td className="sticky left-0 z-10 bg-surface border-b border-r p-1 px-2 text-slate-700">
                                                 <div className="truncate font-medium" title={getContractTooltipLabel(contractInfoByDoctorId[doc.id]) || undefined}>{doc.name}</div>
                                             </td>
-                                            <td className="sticky left-[190px] z-10 bg-white border-b border-r p-1 text-center text-xs font-bold text-slate-600 shadow-[1px_0_0_0_rgba(0,0,0,0.1)]" title={`${vacationCounts[doc.id]} verplante+genommene Tage von ${entitlementByDoctorId[doc.id] ?? parseAnnualVacationDays(doc.vacation_days)} Tagen Jahresanspruch`}>
+                                            <td className="sticky left-[190px] z-10 bg-surface border-b border-r p-1 text-center text-xs font-bold text-slate-600 shadow-[1px_0_0_0_rgba(0,0,0,0.1)]" title={`${vacationCounts[doc.id]} verplante+genommene Tage von ${entitlementByDoctorId[doc.id] ?? parseAnnualVacationDays(doc.vacation_days)} Tagen Jahresanspruch`}>
                                                 {entitlementByDoctorId[doc.id] ?? parseAnnualVacationDays(doc.vacation_days)}
                                                 <span className="text-slate-400 font-normal">/{vacationCounts[doc.id]}</span>
                                             </td>

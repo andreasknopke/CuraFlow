@@ -464,7 +464,7 @@ export default function WishMonthOverview({
     };
 
     return (
-        <div className="bg-white rounded-lg shadow border border-slate-200 flex flex-col h-[calc(100vh-240px)]">
+        <div className="bg-surface rounded-lg shadow border border-slate-200 flex flex-col h-[calc(100vh-240px)]">
             <div className="p-3 border-b border-slate-200 flex items-center justify-between bg-slate-50 rounded-t-lg shrink-0">
                 <div className="flex items-center gap-2">
                     <h2 className="font-semibold text-base text-slate-800 flex items-center gap-2">
@@ -496,7 +496,7 @@ export default function WishMonthOverview({
                     </Button>
                     <WishHoursSettingsPopover settings={hoursSettings} onChange={updateHoursSettings} />
                     <div className="w-px h-6 bg-slate-200 mx-1" />
-                    <div className="flex items-center bg-white rounded-md border border-slate-200 shadow-sm p-0.5">
+                    <div className="flex items-center bg-surface rounded-md border border-slate-200 shadow-sm p-0.5">
                         <Button variant="ghost" size="icon" className="h-7 w-7" onClick={handlePrevMonth}>
                             <ChevronLeft className="w-4 h-4" />
                         </Button>
@@ -512,7 +512,7 @@ export default function WishMonthOverview({
 
             <StickyHorizontalScrollbar className="flex-1 w-full">
                 <div className="min-w-fit">
-                    <div className="flex border-b border-slate-200 sticky top-0 z-20 bg-white shadow-sm">
+                    <div className="flex border-b border-slate-200 sticky top-0 z-20 bg-surface shadow-sm">
                         <div className="w-[80px] flex-shrink-0 p-2 font-bold text-slate-500 text-xs border-r border-slate-200 bg-slate-50 flex items-center justify-center sticky left-0 z-30 shadow-[1px_0_3px_-1px_rgba(0,0,0,0.1)]">
                             Datum
                         </div>
@@ -548,7 +548,7 @@ export default function WishMonthOverview({
                             const isHol = isPublicHoliday ? isPublicHoliday(day) : false;
                             const isSchoolHol = isSchoolHoliday ? isSchoolHoliday(day) : false;
                             
-                            let bgClass = 'bg-white';
+                            let bgClass = 'bg-surface';
                             let hatchStyle: React.CSSProperties = {};
 
                             if (isToday) {

@@ -861,15 +861,15 @@ export default function HelpPage() {
                 <CardContent>
                     <div className="grid gap-4 md:grid-cols-3">
                         <div className="flex items-center gap-3 p-3 bg-slate-50 rounded-lg">
-                            <kbd className="px-2 py-1 bg-white border rounded text-sm font-mono">STRG + Z</kbd>
+                            <kbd className="px-2 py-1 bg-surface border rounded text-sm font-mono">STRG + Z</kbd>
                             <span className="text-sm text-slate-600">Rückgängig</span>
                         </div>
                         <div className="flex items-center gap-3 p-3 bg-slate-50 rounded-lg">
-                            <kbd className="px-2 py-1 bg-white border rounded text-sm font-mono">STRG + Drag</kbd>
+                            <kbd className="px-2 py-1 bg-surface border rounded text-sm font-mono">STRG + Drag</kbd>
                             <span className="text-sm text-slate-600">Kopieren statt Verschieben</span>
                         </div>
                         <div className="flex items-center gap-3 p-3 bg-slate-50 rounded-lg">
-                            <kbd className="px-2 py-1 bg-white border rounded text-sm font-mono">STRG + Klick</kbd>
+                            <kbd className="px-2 py-1 bg-surface border rounded text-sm font-mono">STRG + Klick</kbd>
                             <span className="text-sm text-slate-600">Bereich auswählen</span>
                         </div>
                     </div>

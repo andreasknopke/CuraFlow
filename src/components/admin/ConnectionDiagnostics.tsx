@@ -66,7 +66,7 @@ export default function ConnectionDiagnostics() {
 
   return (
     <div className="space-y-6" data-testid="connection-diagnostics-panel">
-      <div className="bg-white p-6 rounded-lg shadow-sm border border-slate-200">
+      <div className="bg-surface p-6 rounded-lg shadow-sm border border-slate-200">
         <div className="flex items-start justify-between gap-4 mb-6">
           <div className="flex items-center gap-3">
             <div className="p-2 bg-slate-100 rounded-lg">

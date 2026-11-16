@@ -247,7 +247,7 @@ export function useCellRenderers(ctx: ScheduleBoardContextValue) {
                 <PopoverTrigger asChild>
                     <button
                         type="button"
-                        className="absolute top-0.5 right-0.5 z-10 p-0.5 rounded bg-white/80 text-teal-500 hover:text-teal-700 hover:bg-white shadow-sm opacity-0 group-hover/cell:opacity-100 transition-opacity"
+                        className="absolute top-0.5 right-0.5 z-10 p-0.5 rounded bg-surface/80 text-teal-500 hover:text-teal-700 hover:bg-surface shadow-sm opacity-0 group-hover/cell:opacity-100 transition-opacity"
                         title="Verknüpfte Arbeitsplätze anzeigen"
                     >
                         <Link2 className="w-3 h-3" />
@@ -522,7 +522,7 @@ export function useCellRenderers(ctx: ScheduleBoardContextValue) {
                                                     <>
                                                         <div
                                                             {...provided.dragHandleProps}
-                                                            className="flex-shrink-0 font-bold flex items-center justify-center cursor-grab active:cursor-grabbing rounded-l-md h-full bg-white/50 hover:bg-black/10 transition-colors"
+                                                            className="flex-shrink-0 font-bold flex items-center justify-center cursor-grab active:cursor-grabbing rounded-l-md h-full bg-surface/50 hover:bg-black/10 transition-colors"
                                                             style={{ width: `${boxSize}px`, fontSize: `${displayFontSize}px` }}
                                                             title="Ziehen zum Verschieben"
                                                         >
@@ -551,7 +551,7 @@ export function useCellRenderers(ctx: ScheduleBoardContextValue) {
                                                     </>
                                                 ) : (
                                                     <>
-                                                        <div className="absolute inset-0 rounded-md bg-white/50 hover:bg-black/10 transition-colors z-0" />
+                                                        <div className="absolute inset-0 rounded-md bg-surface/50 hover:bg-black/10 transition-colors z-0" />
                                                         <div className="flex flex-col items-center justify-center w-full relative z-10">
                                                             <span className="px-0.5 leading-none text-center whitespace-nowrap" style={{ fontSize: `${displayFontSize}px` }}>
                                                                 {chipLabel}

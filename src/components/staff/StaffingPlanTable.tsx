@@ -426,7 +426,7 @@ export default function StaffingPlanTable({ doctors, isReadOnly }: StaffingPlanT
             <div className="flex items-center justify-between bg-slate-50 p-4 rounded-lg border">
                 <div className="flex items-center gap-4">
                     <h2 className="text-lg font-semibold text-slate-800">Stellenplan {year}</h2>
-                    <div className="flex items-center gap-1 bg-white rounded-md border shadow-sm">
+                    <div className="flex items-center gap-1 bg-surface rounded-md border shadow-sm">
                         <Button variant="ghost" size="icon" onClick={() => { setYear(y => y - 1); }}>
                             <ChevronLeft className="w-4 h-4" />
                         </Button>
@@ -448,7 +448,7 @@ export default function StaffingPlanTable({ doctors, isReadOnly }: StaffingPlanT
                     <Loader2 className="w-8 h-8 animate-spin text-slate-400" />
                 </div>
             ) : (
-                <Table scroll="region" wrapperClassName="border rounded-lg bg-white shadow-sm max-h-[calc(100dvh-320px)] [--table-pin-bg:#f1f5f9]" className="text-xs">
+                <Table scroll="region" wrapperClassName="border rounded-lg bg-surface shadow-sm max-h-[calc(100dvh-320px)] [--table-pin-bg:#f1f5f9]" className="text-xs">
                         <TableHeader>
                             <TableRow className="bg-slate-100 hover:bg-slate-100">
                                 <TableHead pin="left" className="w-[200px] font-bold text-slate-700 bg-slate-100 border-r">Name</TableHead>
@@ -465,7 +465,7 @@ export default function StaffingPlanTable({ doctors, isReadOnly }: StaffingPlanT
                                 const doctorName = getDoctorDisplayName(doc);
                                 return (
                                     <TableRow key={doc.id} className="hover:bg-slate-50">
-                                        <TableCell pin="left" className="font-medium border-r bg-white">
+                                        <TableCell pin="left" className="font-medium border-r bg-surface">
                                             <div className="flex items-center justify-between">
                                                 <span className="truncate max-w-[150px]" title={doctorName}>{doctorName}</span>
                                                 <span className="text-[10px] text-slate-400 bg-slate-100 px-1 rounded">{getDoctorRoleBadge(doc)}</span>
@@ -521,7 +521,7 @@ export default function StaffingPlanTable({ doctors, isReadOnly }: StaffingPlanT
                                                 </TableCell>
                                             );
                                         })}
-                                        <TableCell className="border-l p-1 bg-white max-w-[220px] min-w-[220px]">
+                                        <TableCell className="border-l p-1 bg-surface max-w-[220px] min-w-[220px]">
                                             <StaffingPlanNoteInput
                                                 value={getNoteForDoctor(doc.id)}
                                                 onChange={(val) => { handleNoteSave(doc.id, val); }}

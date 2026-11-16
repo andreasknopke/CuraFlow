@@ -633,7 +633,7 @@ export default function StaffPlanPage() {
 
           <div className="flex flex-wrap items-center gap-2">
             <div
-              className="flex items-center rounded-lg border border-slate-200 bg-white p-1 shadow-sm"
+              className="flex items-center rounded-lg border border-slate-200 bg-surface p-1 shadow-sm"
               role="group"
               aria-label="Zeitraum"
             >
@@ -651,7 +651,7 @@ export default function StaffPlanPage() {
               ))}
             </div>
 
-            <div className="flex items-center rounded-lg border border-slate-200 bg-white p-1 shadow-sm">
+            <div className="flex items-center rounded-lg border border-slate-200 bg-surface p-1 shadow-sm">
               <Button
                 variant="ghost"
                 size="icon"
@@ -779,7 +779,7 @@ export default function StaffPlanPage() {
         )}
       </div>
 
-      <TableScrollRegion className="max-h-[calc(100vh-220px)] min-h-0 flex-1 rounded-lg border border-slate-200 bg-white shadow-sm print:max-h-none print:border-0 print:shadow-none [--table-pin-bg:#ffffff]">
+      <TableScrollRegion className="max-h-[calc(100vh-220px)] min-h-0 flex-1 rounded-lg border border-slate-200 bg-surface shadow-sm print:max-h-none print:border-0 print:shadow-none [--table-pin-bg:#ffffff]">
         <table className="w-full border-collapse text-xs sm:text-sm">
           <thead className="table-sticky-head border-b border-slate-200 bg-slate-50 shadow-sm">
             <tr>
@@ -825,7 +825,7 @@ export default function StaffPlanPage() {
               <tr key={doctor.id} className="group hover:bg-slate-50/60">
                 <th
                   scope="row"
-                  className="table-pin-left border-r border-slate-200 bg-white px-3 py-1.5 text-left font-medium text-slate-800 group-hover:bg-slate-50"
+                  className="table-pin-left border-r border-slate-200 bg-surface px-3 py-1.5 text-left font-medium text-slate-800 group-hover:bg-slate-50"
                 >
                   <span className="flex min-w-0 flex-col leading-tight">
                     <span className="truncate">{doctor.name}</span>

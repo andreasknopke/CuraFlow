@@ -434,7 +434,7 @@ export default function SystemLogs() {
                                                                 lines.push(`Mitarbeiter: ${resolvedNames.data.employees[d.employee_id] ?? d.employee_id}`);
                                                             }
                                                             return lines.length > 0 ? (
-                                                                <div className="mb-3 rounded-md border border-slate-200 p-3 bg-white">
+                                                                <div className="mb-3 rounded-md border border-slate-200 p-3 bg-surface">
                                                                     <p className="text-xs font-semibold text-slate-500 mb-1">Aufgelöst</p>
                                                                     {lines.map((line, index) => (
                                                                         <p key={index} className="text-xs text-slate-700">{line}</p>

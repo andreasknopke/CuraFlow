@@ -982,7 +982,7 @@ export default function ServiceStaffingPage() {
                 <h1 className="text-2xl sm:text-3xl font-bold text-slate-900">{servicesPageTitle}</h1>
                 
                 <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-2 sm:gap-4">
-                     <div className="flex items-center justify-center bg-white p-1 rounded-lg shadow-sm border border-slate-200">
+                     <div className="flex items-center justify-center bg-surface p-1 rounded-lg shadow-sm border border-slate-200">
                         <Button variant="ghost" size="icon" onClick={() => setCurrentDate(d => subMonths(d, 1))} data-testid="service-staffing-nav-prev">
                             <ChevronLeft className="w-4 h-4" />
                         </Button>
@@ -1084,7 +1084,7 @@ export default function ServiceStaffingPage() {
                 </h1>
             </div>
 
-            <TableScrollRegion className="min-h-0 flex-1 rounded-lg border border-slate-200 bg-white shadow-sm max-h-[calc(100vh-220px)] print:max-h-none print:border-0 print:shadow-none [--table-pin-bg:#f8fafc]">
+            <TableScrollRegion className="min-h-0 flex-1 rounded-lg border border-slate-200 bg-surface shadow-sm max-h-[calc(100vh-220px)] print:max-h-none print:border-0 print:shadow-none [--table-pin-bg:#f8fafc]">
                 <table className="w-full text-xs sm:text-sm text-left min-w-[600px]">
                     <thead className="table-sticky-head bg-slate-50 border-b border-slate-200 print:bg-slate-100 shadow-sm">
                         <tr>
