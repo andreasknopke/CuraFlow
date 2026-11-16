@@ -527,7 +527,7 @@ export default function DoctorYearView({
     const isDateDisabled = (date: Date): boolean => !isDateWithinContract(date, contractInfo?.contractStart ?? undefined, contractInfo?.contractEnd ?? undefined);
 
   return (
-    <div className="bg-white rounded-lg shadow-sm border border-slate-200 p-6">
+    <div className="bg-surface rounded-lg shadow-sm border border-slate-200 p-6">
       <div className="flex items-center justify-between mb-6">
         <div className="flex items-center gap-4">
           <div className={`w-12 h-12 rounded-full flex items-center justify-center text-lg font-bold shadow-sm ${doctor.color || "bg-slate-100"}`}>
@@ -905,7 +905,7 @@ function VacationBalanceBox({ balance }: VacationBalanceBoxProps) {
         {cards.map(({ icon: Icon, label, value, suffix, color }) => (
           <div
             key={label}
-            className="p-3 bg-white rounded-lg border border-slate-200"
+            className="p-3 bg-surface rounded-lg border border-slate-200"
           >
             <div className="flex items-center gap-2 mb-1">
               <Icon className={cn('w-4 h-4', balance.overshoot && label === 'Resturlaub' ? 'text-red-500' : 'text-slate-400')} />
@@ -1042,7 +1042,7 @@ function ShiftVacationBox({
         <CollapsibleContent className="px-3 pb-3">
           <div className="grid grid-cols-2 md:grid-cols-4 gap-3 mt-3">
             {cards.map(({ label, value, suffix }) => (
-              <div key={label} className="p-3 bg-white rounded-lg border border-slate-200">
+              <div key={label} className="p-3 bg-surface rounded-lg border border-slate-200">
                 <div className="text-xs text-slate-500 mb-1">{label}</div>
                 <p
                   className={cn(

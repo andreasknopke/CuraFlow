@@ -171,7 +171,7 @@ function AdminTasksSection({ allPendingWishes, isLoadingPending, doctors, handle
                                     group.wishes.push(wish);
                                 }
                                 return (
-                                    <div key={group.doctor?.id || 'unbekannt'} data-testid={`admin-task-group-${group.doctor?.id || 'unknown'}`} className="bg-white border border-slate-200 rounded-lg p-3 shadow-sm hover:shadow-md transition-shadow grid grid-cols-[minmax(0,1fr)_auto] items-start min-w-0">
+                                    <div key={group.doctor?.id || 'unbekannt'} data-testid={`admin-task-group-${group.doctor?.id || 'unknown'}`} className="bg-surface border border-slate-200 rounded-lg p-3 shadow-sm hover:shadow-md transition-shadow grid grid-cols-[minmax(0,1fr)_auto] items-start min-w-0">
                                         <div className="flex items-center gap-2 min-w-0 pb-2 pr-2">
                                             <span className="font-semibold text-slate-800 truncate">
                                                 {group.doctor?.name || 'Unbekannte Person'}
@@ -521,7 +521,7 @@ function AbsenceRequestSection({ doctors }) {
                     <>
                         <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 gap-3 sm:gap-4">
                             {visibleRequests.map(req => (
-                                <div key={req.id} className="bg-white border border-slate-200 rounded-lg p-3 shadow-sm hover:shadow-md transition-shadow flex flex-col justify-between gap-2 min-w-0">
+                                <div key={req.id} className="bg-surface border border-slate-200 rounded-lg p-3 shadow-sm hover:shadow-md transition-shadow flex flex-col justify-between gap-2 min-w-0">
                                     <div>
                                         <div className="flex justify-between items-start mb-1">
                                             <span className="font-semibold text-slate-800 truncate pr-2">
@@ -1014,7 +1014,7 @@ export default function MyDashboardPage() {
                 <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-2 sm:gap-3">
                     {/* Email Notification Switch in Header */}
                     {selectedDoctor && (
-                        <div className="flex items-center justify-between gap-3 bg-white p-2 rounded-lg border shadow-sm" title={!selectedDoctor.email ? "Keine Benachrichtigungs-E-Mail-Adresse in den Mitarbeiter-Stammdaten hinterlegt." : "E-Mail Benachrichtigungen aktivieren"}>
+                        <div className="flex items-center justify-between gap-3 bg-surface p-2 rounded-lg border shadow-sm" title={!selectedDoctor.email ? "Keine Benachrichtigungs-E-Mail-Adresse in den Mitarbeiter-Stammdaten hinterlegt." : "E-Mail Benachrichtigungen aktivieren"}>
                             <div className="flex items-center gap-2">
                                 <Mail className={`w-4 h-4 ${selectedDoctor.receive_email_notifications ? 'text-indigo-600' : 'text-slate-400'}`} />
                                 <span className="text-sm font-medium text-slate-700">E-Mail Alerts</span>
@@ -1030,7 +1030,7 @@ export default function MyDashboardPage() {
                     <PushNotificationToggle />
 
                     {isAdmin && (
-                        <div className="flex items-center gap-2 bg-white p-2 rounded-lg border shadow-sm">
+                        <div className="flex items-center gap-2 bg-surface p-2 rounded-lg border shadow-sm">
                             <User className="w-4 h-4 text-slate-400 hidden sm:block" />
                             <span className="text-sm font-medium text-slate-700 mr-2 hidden sm:inline">Ansicht für:</span>
                             <EmployeeSelect
@@ -1164,7 +1164,7 @@ export default function MyDashboardPage() {
                                         </Button>
                                     </div>
                                     {notifications.map(notif => (
-                                        <div key={notif.id} className="bg-white p-2 rounded border border-amber-200 shadow-sm text-sm flex justify-between items-start gap-2">
+                                        <div key={notif.id} className="bg-surface p-2 rounded border border-amber-200 shadow-sm text-sm flex justify-between items-start gap-2">
                                             <div>
                                                 <div className="font-medium text-slate-800">
                                                     {safeFormatDate(notif.date, 'dd.MM.yyyy')}
@@ -1265,7 +1265,7 @@ export default function MyDashboardPage() {
                                 ) : (
                                     <div className="space-y-2">
                                         {recentDecisions.map(w => (
-                                            <div key={w.id} className="flex flex-col p-2 bg-white rounded border border-slate-100 gap-2">
+                                            <div key={w.id} className="flex flex-col p-2 bg-surface rounded border border-slate-100 gap-2">
                                                 <div className="flex items-center justify-between">
                                                     <span className="text-sm font-medium">
                                                         {hasWishRange(w)
@@ -1302,7 +1302,7 @@ export default function MyDashboardPage() {
                                     <h4 className="text-sm font-semibold text-slate-900 mb-3">Rückmeldung zu Urlaubsanträgen</h4>
                                     <div className="space-y-2">
                                         {resolvedAbsenceRequests.map(req => (
-                                            <div key={req.id} className="flex items-center justify-between p-2 bg-white rounded border border-slate-100 gap-2">
+                                            <div key={req.id} className="flex items-center justify-between p-2 bg-surface rounded border border-slate-100 gap-2">
                                                 <div className="flex flex-col">
                                                     <span className="text-sm font-medium">
                                                         {safeFormatDate(req.date, 'dd.MM.yyyy')} – {req.position}

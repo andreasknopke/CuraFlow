@@ -47,7 +47,7 @@ export default function MasterAdminPermissions() {
         </div>
       </div>
 
-      <div className="bg-white rounded-lg shadow border border-slate-200 overflow-hidden">
+      <div className="bg-surface rounded-lg shadow border border-slate-200 overflow-hidden">
         <Table>
           <TableHeader>
             <TableRow>

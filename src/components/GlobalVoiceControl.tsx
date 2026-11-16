@@ -690,7 +690,7 @@ export default function GlobalVoiceControl() {
             </ContextMenu>
             
             {(isListening || isProcessing || transcript || error) && (
-                <div className={`absolute top-full left-0 mt-2 text-xs px-3 py-1 rounded-lg z-50 whitespace-nowrap shadow-lg border transition-colors bg-white text-slate-700 border-slate-200`}>
+                <div className={`absolute top-full left-0 mt-2 text-xs px-3 py-1 rounded-lg z-50 whitespace-nowrap shadow-lg border transition-colors bg-surface text-slate-700 border-slate-200`}>
                     {error ? <div className="flex items-center gap-1 text-red-600"><AlertCircle className="w-3 h-3" /> {error}</div> :
                      <div className="max-w-[300px] overflow-hidden text-ellipsis">
                         {isListening && !transcript && "Ich höre zu..."}

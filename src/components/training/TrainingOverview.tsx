@@ -257,7 +257,7 @@ export default function TrainingOverview({
     return (
         <div className="space-y-8">
             {monthChunks.map((months, qIdx) => (
-                <StickyHorizontalScrollbar key={qIdx} className="border rounded-lg shadow-sm bg-white">
+                <StickyHorizontalScrollbar key={qIdx} className="border rounded-lg shadow-sm bg-surface">
                     <table className="w-full border-collapse text-xs table-fixed">
                             <thead>
                                 <tr>
@@ -284,7 +284,7 @@ export default function TrainingOverview({
                                             const isWknd = isWeekend(d);
                                             const isHol = isPublicHoliday ? isPublicHoliday(d) : false;
                                             const isSchool = isSchoolHoliday ? isSchoolHoliday(d) : false;
-                                            let headerClass = isHol ? 'bg-blue-100 text-blue-700' : isWknd ? 'bg-slate-100 text-slate-500' : 'bg-white';
+                                            let headerClass = isHol ? 'bg-blue-100 text-blue-700' : isWknd ? 'bg-slate-100 text-slate-500' : 'bg-surface';
                                             if (isSchool && !isHol && !isWknd) headerClass = 'bg-green-50 text-green-700';
                                             
                                             return (
@@ -299,7 +299,7 @@ export default function TrainingOverview({
                             <tbody>
                                 {doctors.map((doc: Doctor) => (
                                     <tr key={doc.id} className="hover:bg-slate-50">
-                                        <td className="sticky left-0 z-10 bg-white border-b border-r p-1 px-2 text-slate-700">
+                                        <td className="sticky left-0 z-10 bg-surface border-b border-r p-1 px-2 text-slate-700">
                                             <div className="truncate font-medium" title={getContractTooltipLabel(contractInfoByDoctorId[doc.id]) || undefined}>{doc.name}</div>
                                         </td>
                                         {months.map(m => {

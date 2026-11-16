@@ -364,7 +364,7 @@ export default function MasterHolidays() {
                   </p>
                 )}
                 {customHolidays.map(h => (
-                  <div key={h.id} className="flex items-center justify-between text-sm border p-2 rounded bg-white">
+                  <div key={h.id} className="flex items-center justify-between text-sm border p-2 rounded bg-surface">
                     <div>
                       <div className="font-medium flex items-center gap-2">
                         {h.name}

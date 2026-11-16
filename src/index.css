@@ -75,25 +75,51 @@ button:focus-visible {
 
 
 @layer base {
+  /*
+   * Neutral palette tokens.
+   *
+   * Everything neutral in the UI resolves through these variables (see the
+   * `colors` block in tailwind.config.js), so the theme is defined once here:
+   *   - day mode: the surface lightness follows `--cf-bg-brightness`, which the
+   *     theme toggle adjusts (100 = pure white, lower = calmer, less glaring);
+   *   - dark mode: absolute values below.
+   * Semantic colours (red / amber / emerald / …) are deliberately *not* here —
+   * they carry meaning and must keep their hue in every theme.
+   */
   :root {
-    --background: 0 0% 100%;
+    --cf-bg-brightness: 100;
+
+    --cf-surface: 210 20% calc(var(--cf-bg-brightness) * 1%);
+    --cf-slate-50: 210 40% calc(var(--cf-bg-brightness) * 0.98%);
+    --cf-slate-100: 210 40% calc(var(--cf-bg-brightness) * 0.961%);
+    --cf-slate-200: 214 32% calc(var(--cf-bg-brightness) * 0.91%);
+    --cf-slate-300: 213 27% calc(var(--cf-bg-brightness) * 0.84%);
+    --cf-slate-400: 215 20% 65%;
+    --cf-slate-500: 215 16% 47%;
+    --cf-slate-600: 215 19% 35%;
+    --cf-slate-700: 215 25% 27%;
+    --cf-slate-800: 217 33% 17%;
+    --cf-slate-900: 222 47% 11%;
+    --cf-slate-950: 229 84% 5%;
+
+    --background: 210 20% calc(var(--cf-bg-brightness) * 1%);
     --foreground: 0 0% 3.9%;
-    --card: 0 0% 100%;
+    --card: 210 20% calc(var(--cf-bg-brightness) * 1%);
     --card-foreground: 0 0% 3.9%;
-    --popover: 0 0% 100%;
+    --popover: 210 20% calc(var(--cf-bg-brightness) * 1%);
     --popover-foreground: 0 0% 3.9%;
     --primary: 0 0% 9%;
     --primary-foreground: 0 0% 98%;
-    --secondary: 0 0% 96.1%;
+    --secondary: 210 40% calc(var(--cf-bg-brightness) * 0.961%);
     --secondary-foreground: 0 0% 9%;
-    --muted: 0 0% 96.1%;
+    --muted: 210 40% calc(var(--cf-bg-brightness) * 0.961%);
     --muted-foreground: 0 0% 45.1%;
-    --accent: 0 0% 96.1%;
+    --accent: 210 40% calc(var(--cf-bg-brightness) * 0.961%);
     --accent-foreground: 0 0% 9%;
     --destructive: 0 84.2% 60.2%;
     --destructive-foreground: 0 0% 98%;
-    --border: 0 0% 89.8%;
-    --input: 0 0% 89.8%;
+    --border: 214 32% calc(var(--cf-bg-brightness) * 0.91%);
+    --input: 214 32% calc(var(--cf-bg-brightness) * 0.91%);
     --ring: 0 0% 3.9%;
     --chart-1: 12 76% 61%;
     --chart-2: 173 58% 39%;
@@ -101,7 +127,7 @@ button:focus-visible {
     --chart-4: 43 74% 66%;
     --chart-5: 27 87% 67%;
     --radius: 0.5rem;
-    --sidebar-background: 0 0% 98%;
+    --sidebar-background: 210 40% calc(var(--cf-bg-brightness) * 0.98%);
     --sidebar-foreground: 240 5.3% 26.1%;
     --sidebar-primary: 240 5.9% 10%;
     --sidebar-primary-foreground: 0 0% 98%;
@@ -111,12 +137,27 @@ button:focus-visible {
     --sidebar-ring: 217.2 91.2% 59.8%;
   }
   .dark {
-    --background: 0 0% 3.9%;
-    --foreground: 0 0% 98%;
-    --card: 0 0% 3.9%;
-    --card-foreground: 0 0% 98%;
-    --popover: 0 0% 3.9%;
-    --popover-foreground: 0 0% 98%;
+    /* Dark theme: the neutral scale inverts, so text stays legible on the now
+       dark surfaces. The day-brightness control does not apply here. */
+    --cf-surface: 222 28% 13%;
+    --cf-slate-50: 222 24% 16%;
+    --cf-slate-100: 222 22% 20%;
+    --cf-slate-200: 220 20% 27%;
+    --cf-slate-300: 217 17% 37%;
+    --cf-slate-400: 215 16% 58%;
+    --cf-slate-500: 215 16% 70%;
+    --cf-slate-600: 214 18% 79%;
+    --cf-slate-700: 213 22% 86%;
+    --cf-slate-800: 214 25% 91%;
+    --cf-slate-900: 210 30% 96%;
+    --cf-slate-950: 210 40% 99%;
+
+    --background: 222 30% 8%;
+    --foreground: 210 30% 96%;
+    --card: 222 28% 13%;
+    --card-foreground: 210 30% 96%;
+    --popover: 222 28% 13%;
+    --popover-foreground: 210 30% 96%;
     --primary: 0 0% 98%;
     --primary-foreground: 0 0% 9%;
     --secondary: 0 0% 14.9%;
@@ -154,6 +195,13 @@ button:focus-visible {
   }
   body {
     @apply bg-background text-foreground;
+  }
+  /* Native form controls, scrollbars and caret follow the active theme. */
+  :root {
+    color-scheme: light;
+  }
+  .dark {
+    color-scheme: dark;
   }
 }
 

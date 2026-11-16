@@ -386,7 +386,7 @@ export default function VoiceControl({
                     error ? 'bg-red-50 text-red-600 border-red-200' :
                     isProcessing ? 'bg-indigo-600 text-white border-indigo-700' : 
                     isListening ? 'bg-slate-800 text-white border-slate-900' :
-                    'bg-white text-slate-700 border-slate-200'
+                    'bg-surface text-slate-700 border-slate-200'
                 }`}>
                     {error ? (
                         <div className="flex items-center gap-1"><AlertCircle className="w-3 h-3" /> {error}</div>

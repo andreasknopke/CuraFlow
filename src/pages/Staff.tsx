@@ -352,7 +352,7 @@ export default function StaffPage() {
 
           <TabsContent value="list" className="mt-0 min-h-0 flex-1 overflow-hidden">
               <div className="h-full overflow-y-auto pr-1">
-                <div className="mb-4 flex flex-col gap-3 rounded-lg border border-slate-200 bg-white p-4 shadow-sm sm:flex-row sm:items-start sm:justify-between">
+                <div className="mb-4 flex flex-col gap-3 rounded-lg border border-slate-200 bg-surface p-4 shadow-sm sm:flex-row sm:items-start sm:justify-between">
                   <div className="space-y-1">
                     <div className="text-sm font-medium text-slate-900">Qualifikationsfilter</div>
                     <p className="text-sm text-slate-500">

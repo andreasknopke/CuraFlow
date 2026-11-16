@@ -720,7 +720,7 @@ export default function RotationGroupManagement() {
                             <Switch checked={groupForm.is_active} onCheckedChange={(checked: boolean) => { setGroupForm((current: GroupForm) => ({ ...current, is_active: checked })); }} />
                         </div>
                     </div>
-                    <DialogFooter className="bg-white border-t shrink-0 px-6 py-4">
+                    <DialogFooter className="bg-surface border-t shrink-0 px-6 py-4">
                         <Button variant="outline" onClick={() => { setShowGroupDialog(false); }}>Abbrechen</Button>
                         <Button onClick={handleSaveGroup} disabled={createGroupMutation.isPending || updateGroupMutation.isPending} data-testid="admin-rotation-group-save-button">
                             {(createGroupMutation.isPending || updateGroupMutation.isPending) ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : null}
@@ -799,7 +799,7 @@ export default function RotationGroupManagement() {
                             />
                         </div>
                     </div>
-                    <DialogFooter className="bg-white border-t shrink-0 px-6 py-4">
+                    <DialogFooter className="bg-surface border-t shrink-0 px-6 py-4">
                         <Button variant="outline" onClick={() => { setShowWorkplaceDialog(false); }}>Abbrechen</Button>
                         <Button onClick={handleSaveWorkplace} disabled={createWorkplaceMutation.isPending || updateWorkplaceMutation.isPending} data-testid="admin-rotation-workplace-save-button">
                             {(createWorkplaceMutation.isPending || updateWorkplaceMutation.isPending) ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : null}

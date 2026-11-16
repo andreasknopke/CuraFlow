@@ -286,7 +286,7 @@ function QualificationEditDialog({ qualification, open, onOpenChange, onSave }: 
                                             className={`px-3 py-1 rounded-full text-xs font-medium transition-colors ${
                                                 formData.certificate_requirement_mode === option.value
                                                     ? 'bg-amber-600 text-white'
-                                                    : 'bg-white text-slate-600 border border-slate-200 hover:bg-slate-50'
+                                                    : 'bg-surface text-slate-600 border border-slate-200 hover:bg-slate-50'
                                             }`}
                                         >
                                             {option.label}
@@ -347,7 +347,7 @@ function QualificationEditDialog({ qualification, open, onOpenChange, onSave }: 
                         </div>
                     )}
 
-                    <DialogFooter className="sticky bottom-0 bg-white border-t shrink-0 px-6 py-4">
+                    <DialogFooter className="sticky bottom-0 bg-surface border-t shrink-0 px-6 py-4">
                         <Button type="button" variant="outline" onClick={() => { onOpenChange(false); }}>
                             Abbrechen
                         </Button>

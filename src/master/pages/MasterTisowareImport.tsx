@@ -36,7 +36,7 @@ function StatCard({ icon: Icon, label, value, variant = 'default' }: {
   variant?: 'default' | 'success' | 'warning' | 'info' | 'danger';
 }) {
   const variants = {
-    default: 'bg-white border-slate-200',
+    default: 'bg-surface border-slate-200',
     success: 'bg-emerald-50 border-emerald-200',
     warning: 'bg-amber-50 border-amber-200',
     info: 'bg-indigo-50 border-indigo-200',

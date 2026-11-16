@@ -311,7 +311,7 @@ export default function MobileScheduleView({
         return (
             <div key={shift.id} className={`flex items-center justify-between p-3 rounded-lg ${colorClass}`}>
                 <div className="flex items-center gap-3">
-                    <div className="w-10 h-10 rounded-full bg-white flex items-center justify-center font-bold text-sm shadow-sm">
+                    <div className="w-10 h-10 rounded-full bg-surface flex items-center justify-center font-bold text-sm shadow-sm">
                         {doctor.initials || doctor.name.substring(0, 2)}
                     </div>
                     <div>
@@ -347,7 +347,7 @@ export default function MobileScheduleView({
     return (
         <div className="flex flex-col h-full bg-slate-50">
             {/* Header with Date Navigation */}
-            <div className="bg-white border-b border-slate-200 p-4 sticky top-0 z-10">
+            <div className="bg-surface border-b border-slate-200 p-4 sticky top-0 z-10">
                 {/* Tag / Woche / Monat */}
                 <div className="mb-3 flex rounded-lg bg-slate-100 p-1" role="tablist" aria-label="Ansicht">
                     {VIEW_MODES.map((mode) => (
@@ -359,7 +359,7 @@ export default function MobileScheduleView({
                             onClick={() => { setViewMode(mode.value); }}
                             className={`flex-1 rounded-md py-1.5 text-sm font-medium transition-colors ${
                                 viewMode === mode.value
-                                    ? 'bg-white text-indigo-700 shadow-sm'
+                                    ? 'bg-surface text-indigo-700 shadow-sm'
                                     : 'text-slate-600'
                             }`}
                         >
@@ -435,7 +435,7 @@ export default function MobileScheduleView({
                                                 ? 'bg-blue-50 text-blue-700'
                                                 : isWeekendDay
                                                     ? 'bg-orange-50 text-orange-700'
-                                                    : 'bg-white text-slate-700 border border-slate-200'
+                                                    : 'bg-surface text-slate-700 border border-slate-200'
                                 }`}
                             >
                                 <div className="text-[10px] font-medium uppercase">
@@ -617,7 +617,7 @@ export default function MobileScheduleView({
                             <div className="text-center py-12 text-slate-400">Bitte eine Person auswählen.</div>
                         ) : (
                             <>
-                                <div className="rounded-lg border border-slate-200 bg-white p-2">
+                                <div className="rounded-lg border border-slate-200 bg-surface p-2">
                                     <div className="mb-1 grid grid-cols-7 gap-1">
                                         {WEEKDAY_LABELS.map((label) => (
                                             <div key={label} className="text-center text-[10px] font-semibold uppercase text-slate-400">
@@ -645,7 +645,7 @@ export default function MobileScheduleView({
                                                                         ? 'border-blue-200 bg-blue-50/60'
                                                                         : isWeekend(day)
                                                                             ? 'border-orange-100 bg-orange-50/40'
-                                                                            : 'border-slate-200 bg-white'
+                                                                            : 'border-slate-200 bg-surface'
                                                             } ${inMonth ? '' : 'opacity-40'}`}
                                                         >
                                                             <span className={`text-[11px] font-semibold leading-none ${isToday ? 'text-indigo-700' : 'text-slate-500'}`}>

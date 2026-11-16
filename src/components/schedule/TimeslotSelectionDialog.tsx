@@ -228,7 +228,7 @@ export default function TimeslotSelectionDialog({
                                     type="button"
                                     size="sm"
                                     variant="outline"
-                                    className="shrink-0 border-indigo-300 bg-white text-indigo-800 hover:bg-indigo-100"
+                                    className="shrink-0 border-indigo-300 bg-surface text-indigo-800 hover:bg-indigo-100"
                                     onClick={handleTransferSuggested}
                                     data-testid="schedule-timeslot-transfer-suggested"
                                 >
@@ -251,7 +251,7 @@ export default function TimeslotSelectionDialog({
                                     onClick={() => { handleRowClick(option); }}
                                     className={cn(
                                         'flex w-full items-center gap-3 px-3 py-2 text-left transition-colors',
-                                        isSelected ? 'bg-emerald-50/70' : 'bg-white hover:bg-slate-50',
+                                        isSelected ? 'bg-emerald-50/70' : 'bg-surface hover:bg-slate-50',
                                     )}
                                     data-testid={`schedule-timeslot-option-${option.id}`}
                                 >

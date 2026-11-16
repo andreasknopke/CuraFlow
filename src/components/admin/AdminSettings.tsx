@@ -70,7 +70,7 @@ export default function AdminSettings() {
 
     return (
         <div className="space-y-6" data-testid="admin-settings-panel">
-            <div className="bg-white p-6 rounded-lg shadow-sm border border-slate-200">
+            <div className="bg-surface p-6 rounded-lg shadow-sm border border-slate-200">
                 <div className="flex items-center gap-3 mb-6">
                     <div className="p-2 bg-slate-100 rounded-lg">
                         <Settings className="w-5 h-5 text-slate-600" />
@@ -96,7 +96,7 @@ export default function AdminSettings() {
                                 placeholder="Keine Frist"
                                 value={wishDeadlineMonths}
                                 onChange={(e: React.ChangeEvent<HTMLInputElement>) => { updateSettingMutation.mutate({ key: 'wish_deadline_months', value: e.target.value }); }}
-                                className="h-9 w-32 bg-white"
+                                className="h-9 w-32 bg-surface"
                             />
                             <span className="text-sm text-slate-600">Monate im Voraus</span>
                         </div>
@@ -183,7 +183,7 @@ export default function AdminSettings() {
             </div>
 
             {/* Approval Rules Section */}
-            <div className="bg-white p-6 rounded-lg shadow-sm border border-slate-200">
+            <div className="bg-surface p-6 rounded-lg shadow-sm border border-slate-200">
                 <div className="flex items-center gap-3 mb-6">
                     <div className="p-2 bg-amber-100 rounded-lg">
                         <ShieldCheck className="w-5 h-5 text-amber-600" />
@@ -268,7 +268,7 @@ export default function AdminSettings() {
                                         <div
                                             key={pos.id}
                                             className={`flex items-center justify-between py-2 px-3 rounded-md ${
-                                                isOverridden ? 'bg-amber-50 border border-amber-200' : 'bg-white border border-slate-200'
+                                                isOverridden ? 'bg-amber-50 border border-amber-200' : 'bg-surface border border-slate-200'
                                             }`}
                                         >
                                             <div className="flex items-center gap-2">
@@ -310,7 +310,7 @@ export default function AdminSettings() {
                 </div>
             </div>
 
-            <div className="bg-white p-6 rounded-lg shadow-sm border border-slate-200">
+            <div className="bg-surface p-6 rounded-lg shadow-sm border border-slate-200">
                 <div className="flex items-center gap-3 mb-3">
                     <div className="p-2 bg-indigo-100 rounded-lg">
                         <Settings className="w-5 h-5 text-indigo-600" />

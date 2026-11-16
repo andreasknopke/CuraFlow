@@ -90,7 +90,7 @@ export default function DroppableCell({
               !effectiveDisabled && !isTrainingHighlight ? (
                 isToday ? 'bg-yellow-50/30 border-x-2 border-x-yellow-400 border-y border-y-slate-100' : (
                     isWeekend ? 'bg-orange-50/50 border-slate-100' : (
-                        baseClassName ? `${baseClassName} border-slate-100` : (isAlternate ? 'bg-slate-50/80 border-slate-100' : 'bg-white border-slate-100')
+                        baseClassName ? `${baseClassName} border-slate-100` : (isAlternate ? 'bg-slate-50/80 border-slate-100' : 'bg-surface border-slate-100')
                     )
                 )
               ) : (effectiveDisabled ? '' : 'border-slate-100')
@@ -115,7 +115,7 @@ export default function DroppableCell({
                   <div className="absolute inset-0 opacity-10 bg-[radial-gradient(#cbd5e1_1px,transparent_1px)] [background-size:8px_8px]"></div>
                   {disabledText && (
                       <div className="absolute inset-0 flex items-center justify-center">
-                          <span className="bg-white/80 px-2 py-1 rounded-full shadow-sm text-xs text-slate-400">{disabledText}</span>
+                          <span className="bg-surface/80 px-2 py-1 rounded-full shadow-sm text-xs text-slate-400">{disabledText}</span>
                       </div>
                   )}
               </div>

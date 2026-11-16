@@ -98,7 +98,7 @@ export default function ExportSettingsDialog({ trigger, showStaffPlanLabels = fa
                             value={nameMode}
                             onValueChange={(value) => { updateSettingMutation.mutate({ key: EXPORT_NAME_MODE_SETTING_KEY, value }); }}
                         >
-                            <SelectTrigger className="w-full h-8 bg-white" data-testid="export-name-mode-select">
+                            <SelectTrigger className="w-full h-8 bg-surface" data-testid="export-name-mode-select">
                                 <SelectValue />
                             </SelectTrigger>
                             <SelectContent>
@@ -122,7 +122,7 @@ export default function ExportSettingsDialog({ trigger, showStaffPlanLabels = fa
                             value={nameLayout}
                             onValueChange={(value) => { updateSettingMutation.mutate({ key: EXPORT_NAME_LAYOUT_SETTING_KEY, value }); }}
                         >
-                            <SelectTrigger id="export-name-layout" className="w-full h-8 bg-white" data-testid="export-name-layout-select">
+                            <SelectTrigger id="export-name-layout" className="w-full h-8 bg-surface" data-testid="export-name-layout-select">
                                 <SelectValue />
                             </SelectTrigger>
                             <SelectContent>
@@ -181,7 +181,7 @@ export default function ExportSettingsDialog({ trigger, showStaffPlanLabels = fa
                                 value={staffPlanLabelMode}
                                 onValueChange={(value) => { updateSettingMutation.mutate({ key: EXPORT_STAFF_PLAN_LABEL_MODE_SETTING_KEY, value }); }}
                             >
-                                <SelectTrigger id="export-staff-plan-label-mode" className="w-full h-8 bg-white" data-testid="export-staff-plan-label-mode-select">
+                                <SelectTrigger id="export-staff-plan-label-mode" className="w-full h-8 bg-surface" data-testid="export-staff-plan-label-mode-select">
                                     <SelectValue />
                                 </SelectTrigger>
                                 <SelectContent>

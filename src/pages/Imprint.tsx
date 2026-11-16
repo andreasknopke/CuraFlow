@@ -20,7 +20,7 @@ export default function ImprintPage() {
         </header>
 
         <div className="space-y-8">
-          <section className="rounded-lg border border-slate-200 bg-white p-6">
+          <section className="rounded-lg border border-slate-200 bg-surface p-6">
             <h2 className="mb-3 text-lg font-semibold">Anbieter / Betreiber</h2>
             <p className="leading-relaxed">
               Klinikum Südstadt Rostock
@@ -38,7 +38,7 @@ export default function ImprintPage() {
             </p>
           </section>
 
-          <section className="rounded-lg border border-slate-200 bg-white p-6">
+          <section className="rounded-lg border border-slate-200 bg-surface p-6">
             <h2 className="mb-3 text-lg font-semibold">Technischer Ansprechpartner</h2>
             <p className="leading-relaxed">
               Christian Knopke
@@ -57,7 +57,7 @@ export default function ImprintPage() {
             </p>
           </section>
 
-          <section className="rounded-lg border border-slate-200 bg-white p-6">
+          <section className="rounded-lg border border-slate-200 bg-surface p-6">
             <h2 className="mb-3 text-lg font-semibold">Haftung für Inhalte</h2>
             <p className="text-sm leading-relaxed text-slate-600">
               Als Diensteanbieter sind wir für eigene Inhalte auf diesen Seiten
@@ -67,7 +67,7 @@ export default function ImprintPage() {
             </p>
           </section>
 
-          <div className="rounded-lg border border-slate-200 bg-white p-6 text-sm">
+          <div className="rounded-lg border border-slate-200 bg-surface p-6 text-sm">
             <Link to="/datenschutz" className="font-medium text-indigo-600 hover:underline">
               Zur Datenschutzerklärung →
             </Link>

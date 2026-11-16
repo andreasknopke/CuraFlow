@@ -194,7 +194,7 @@ export default function CertificateUploadPage() {
         <div className="space-y-4">
           {visibleQualifications.map(({ qualification, doctorQualification, summary }) => (
             <div key={qualification.id} className="space-y-2">
-              <div className="rounded-md border border-slate-200 bg-white px-4 py-3 shadow-sm">
+              <div className="rounded-md border border-slate-200 bg-surface px-4 py-3 shadow-sm">
                 <div className="font-medium text-slate-900">{qualification.name}</div>
                 <div className="text-xs text-slate-500">{summary.reason}</div>
               </div>

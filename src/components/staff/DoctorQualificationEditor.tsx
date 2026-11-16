@@ -203,8 +203,8 @@ export default function DoctorQualificationEditor({ doctorId, selectedQualIds = 
                                         title={qual.description || qual.name}
                                         className={`flex w-full items-center gap-2 rounded-md border px-2.5 py-1.5 text-left transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500 focus-visible:ring-offset-1 ${
                                             isAssigned
-                                                ? 'border-indigo-300 bg-white shadow-sm'
-                                                : 'border-slate-200 bg-slate-50/60 hover:border-slate-300 hover:bg-white opacity-80'
+                                                ? 'border-indigo-300 bg-surface shadow-sm'
+                                                : 'border-slate-200 bg-slate-50/60 hover:border-slate-300 hover:bg-surface opacity-80'
                                         }`}
                                     >
                                         <div

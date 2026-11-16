@@ -276,7 +276,7 @@ export default function VoiceTrainingDialog({
                                 </div>
 
                                 {detectedText && (
-                                    <div className="bg-white p-4 rounded-lg border shadow-sm space-y-3">
+                                    <div className="bg-surface p-4 rounded-lg border shadow-sm space-y-3">
                                         <div className="text-xs text-slate-500 uppercase font-bold">Erkannt</div>
                                         <div className="text-lg font-medium text-slate-900">"{detectedText}"</div>
                                         <div className="flex gap-2 pt-2">

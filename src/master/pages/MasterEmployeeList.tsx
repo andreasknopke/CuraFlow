@@ -499,7 +499,7 @@ export default function MasterEmployeeList() {
 
       {/* Ansichtswechsel + Filter & Suche */}
       <div className="flex flex-wrap items-center gap-3">
-        <div className="flex rounded-lg border bg-white overflow-hidden">
+        <div className="flex rounded-lg border bg-surface overflow-hidden">
           <button
             className={`px-3 py-1.5 text-sm font-medium transition-colors ${viewMode === 'central' ? 'bg-indigo-50 text-indigo-700' : 'text-slate-500 hover:text-slate-700'}`}
             onClick={() => { setViewMode('central'); }}
@@ -965,7 +965,7 @@ export default function MasterEmployeeList() {
 
 function StatCard({ icon: Icon, label, value, color = 'slate' }: { icon: React.ComponentType<{ className?: string }>; label: string; value: number | string; color?: string }) {
   const colorMap: Record<string, string> = {
-    slate: 'text-slate-900 bg-white',
+    slate: 'text-slate-900 bg-surface',
     emerald: 'text-emerald-700 bg-emerald-50',
     amber: 'text-amber-700 bg-amber-50',
     indigo: 'text-indigo-700 bg-indigo-50',

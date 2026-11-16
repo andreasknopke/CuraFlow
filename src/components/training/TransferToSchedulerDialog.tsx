@@ -433,7 +433,7 @@ export default function TransferToSchedulerDialog({
                         ) : (
                             <div className="h-[350px] overflow-y-auto border rounded-lg">
                                 <Table>
-                                    <TableHeader className="sticky top-0 bg-white z-10">
+                                    <TableHeader className="sticky top-0 bg-surface z-10">
                                         <TableRow>
                                             <TableHead className="w-[80px]">Status</TableHead>
                                             <TableHead>Mitarbeiter</TableHead>
@@ -485,7 +485,7 @@ export default function TransferToSchedulerDialog({
                                     <h4 className="text-sm font-medium text-slate-700 mb-2">Häufigste Gründe für übersprungene Einträge</h4>
                                     <div className="flex flex-wrap gap-2">
                                         {skippedReasonSummary.map(([reason, count]) => (
-                                            <span key={reason} className="px-2 py-1 rounded border bg-white text-xs text-slate-600">
+                                            <span key={reason} className="px-2 py-1 rounded border bg-surface text-xs text-slate-600">
                                                 {count}x {reason}
                                             </span>
                                         ))}
@@ -498,7 +498,7 @@ export default function TransferToSchedulerDialog({
                                 </summary>
                                 <div className="max-h-[200px] overflow-y-auto border-t">
                                     <Table>
-                                        <TableHeader className="sticky top-0 bg-white z-10">
+                                        <TableHeader className="sticky top-0 bg-surface z-10">
                                             <TableRow>
                                                 <TableHead>Mitarbeiter</TableHead>
                                                 <TableHead>Datum</TableHead>
@@ -529,7 +529,7 @@ export default function TransferToSchedulerDialog({
                                     {Object.entries(doctorSummary)
                                         .sort((a, b) => b[1].count - a[1].count)
                                         .map(([name, data]) => (
-                                            <span key={name} className="px-2 py-1 bg-white rounded text-xs border border-emerald-200">
+                                            <span key={name} className="px-2 py-1 bg-surface rounded text-xs border border-emerald-200">
                                                 {name}: <strong>{data.count}</strong> Tage ({[...data.modalities].join(', ')})
                                             </span>
                                         ))}

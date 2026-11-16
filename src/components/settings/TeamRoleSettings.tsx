@@ -298,7 +298,7 @@ function RoleEditDialog({ role, open, onOpenChange, onSave }: RoleEditDialogProp
                         </div>
                     </div>
                     
-                    <DialogFooter className="sticky bottom-0 bg-white border-t shrink-0 px-6 py-4">
+                    <DialogFooter className="sticky bottom-0 bg-surface border-t shrink-0 px-6 py-4">
                         <Button type="button" variant="outline" onClick={() => { onOpenChange(false); }}>
                             Abbrechen
                         </Button>

@@ -406,7 +406,7 @@ export default function PoolShiftEditDialog({
                     )}
                 </div>
 
-                <DialogFooter className="sticky bottom-0 bg-white border-t shrink-0 px-6 py-4 gap-2 sm:gap-0">
+                <DialogFooter className="sticky bottom-0 bg-surface border-t shrink-0 px-6 py-4 gap-2 sm:gap-0">
                     {isEdit && (
                         <Button
                             type="button"

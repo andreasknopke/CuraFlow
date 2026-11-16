@@ -116,7 +116,7 @@ export default function MasterAbsenceCharts({ stats, isLoading, year, month }: M
         ) : (
           <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
             {/* Monthly stacked bar chart */}
-            <div className="lg:col-span-2 rounded-lg border bg-white p-4">
+            <div className="lg:col-span-2 rounded-lg border bg-surface p-4">
               <h3 className="text-sm font-semibold text-slate-700 mb-3">
                 Abwesenheitstage pro Monat ({scopeLabel})
               </h3>
@@ -156,7 +156,7 @@ export default function MasterAbsenceCharts({ stats, isLoading, year, month }: M
             </div>
 
             {/* Distribution donut */}
-            <div className="rounded-lg border bg-white p-4 flex flex-col">
+            <div className="rounded-lg border bg-surface p-4 flex flex-col">
               <h3 className="text-sm font-semibold text-slate-700 mb-3">
                 Verteilung nach Typ ({scopeLabel})
               </h3>
