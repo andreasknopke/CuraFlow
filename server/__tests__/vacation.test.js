@@ -27,6 +27,7 @@ vi.mock('../utils/centralAbsences.js', () => ({
 
 import {
   fetchCentralAbsencesForDoctor,
+  fetchCentralEntitlementsForTenant,
   VACATION_ABSENCE_POSITIONS,
 } from '../utils/vacationCentralAbsences.js';
 
@@ -183,5 +184,71 @@ describe('fetchCentralAbsencesForDoctor', () => {
     expect(VACATION_ABSENCE_POSITIONS).toEqual(
       expect.arrayContaining(['Urlaub', 'Krank', 'Frei'])
     );
+  });
+});
+
+describe('fetchCentralEntitlementsForTenant', () => {
+  it('maps tenant doctor ids to the central annual entitlement', async () => {
+    const db = createMockDb([
+      [
+        'FROM EmployeeTenantAssignment',
+        async () => [[
+          { tenant_doctor_id: 'doc-1', vacation_days_annual: 31 },
+          { tenant_doctor_id: 'doc-2', vacation_days_annual: '26' },
+        ], []],
+      ],
+    ]);
+
+    const result = await fetchCentralEntitlementsForTenant({ db, tenantId: TENANT_ID });
+
+    expect(result).toEqual({ 'doc-1': 31, 'doc-2': 26 });
+    const call = db.calls.find((c) => c.sql.includes('FROM EmployeeTenantAssignment'));
+    expect(call.params).toEqual([TENANT_ID]);
+  });
+
+  it('returns an empty map immediately when tenantId is null', async () => {
+    const db = createMockDb([]);
+    const result = await fetchCentralEntitlementsForTenant({ db, tenantId: null });
+    expect(result).toEqual({});
+    expect(db.calls).toHaveLength(0);
+  });
+
+  it('keeps null entitlements as null (frontend decides the fallback)', async () => {
+    const db = createMockDb([
+      [
+        'FROM EmployeeTenantAssignment',
+        async () => [[{ tenant_doctor_id: 'doc-1', vacation_days_annual: null }], []],
+      ],
+    ]);
+
+    const result = await fetchCentralEntitlementsForTenant({ db, tenantId: TENANT_ID });
+    expect(result).toEqual({ 'doc-1': null });
+  });
+
+  it('prefers a numeric entitlement when a doctor has multiple assignments', async () => {
+    const db = createMockDb([
+      [
+        'FROM EmployeeTenantAssignment',
+        async () => [[
+          { tenant_doctor_id: 'doc-1', vacation_days_annual: null },
+          { tenant_doctor_id: 'doc-1', vacation_days_annual: 31 },
+        ], []],
+      ],
+    ]);
+
+    const result = await fetchCentralEntitlementsForTenant({ db, tenantId: TENANT_ID });
+    expect(result).toEqual({ 'doc-1': 31 });
+  });
+
+  it('skips assignments without a tenant doctor id', async () => {
+    const db = createMockDb([
+      [
+        'FROM EmployeeTenantAssignment',
+        async () => [[{ tenant_doctor_id: null, vacation_days_annual: 30 }], []],
+      ],
+    ]);
+
+    const result = await fetchCentralEntitlementsForTenant({ db, tenantId: TENANT_ID });
+    expect(result).toEqual({});
   });
 });

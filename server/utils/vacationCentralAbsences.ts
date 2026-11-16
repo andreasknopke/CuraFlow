@@ -28,6 +28,11 @@ interface EmployeeRow extends RowDataPacket {
   vacation_days_annual: number | string | null;
 }
 
+interface TenantEntitlementRow extends RowDataPacket {
+  tenant_doctor_id: string | null;
+  vacation_days_annual: number | string | null;
+}
+
 interface CentralAbsenceRow extends RowDataPacket {
   id: string;
   date: Date | string;
@@ -109,8 +114,11 @@ export async function fetchCentralAbsencesForDoctor({ db: masterDb, tenantId, do
       `SELECT vacation_days_annual FROM Employee WHERE id = ? LIMIT 1`,
       [employeeId]
     );
-    if (empRows.length > 0) {
-      vacationDaysAnnual = Number(empRows[0].vacation_days_annual);
+    if (empRows.length > 0 && empRows[0].vacation_days_annual != null) {
+      // Number(null) is 0 — keep null so the frontend can fall back to the
+      // tenant Doctor.vacation_days instead of showing a bogus 0.
+      const days = Number(empRows[0].vacation_days_annual);
+      vacationDaysAnnual = Number.isFinite(days) ? days : null;
     }
   } catch {
     // Graceful: if the Employee table or column doesn't exist yet,
@@ -205,4 +213,37 @@ export async function fetchCentralAbsencesForDoctor({ db: masterDb, tenantId, do
   shiftVacationDates = Array.from(marked).sort();
 
   return { employee_id: employeeId, absences, vacation_days_annual: vacationDaysAnnual, shift_vacation_dates: shiftVacationDates };
+}
+
+/**
+ * Returns the central annual vacation entitlement for every tenant doctor
+ * that is linked to a central Employee, as `{ [tenantDoctorId]: days|null }`.
+ *
+ * Used by the tenant vacation overview so the entitlement column does not
+ * depend on the master-data permission (`can_manage_master_data`) that
+ * gates `/api/master/employees`. Doctors with multiple assignments prefer
+ * a numeric value over null.
+ */
+export async function fetchCentralEntitlementsForTenant({ db: masterDb, tenantId }: { db: Pool; tenantId: string | null | undefined }): Promise<Record<string, number | null>> {
+  if (!tenantId) return {};
+
+  const [rows] = await masterDb.execute<TenantEntitlementRow[]>(
+    `SELECT eta.tenant_doctor_id, e.vacation_days_annual
+       FROM EmployeeTenantAssignment eta
+       JOIN Employee e ON e.id = eta.employee_id
+      WHERE eta.tenant_id = ?`,
+    [tenantId]
+  );
+
+  const entitlements: Record<string, number | null> = {};
+  for (const row of rows) {
+    if (row.tenant_doctor_id == null) continue;
+    const doctorId = String(row.tenant_doctor_id);
+    const days = row.vacation_days_annual == null ? null : Number(row.vacation_days_annual);
+    const value = days != null && Number.isFinite(days) ? days : null;
+    if (entitlements[doctorId] == null || value != null) {
+      entitlements[doctorId] = value;
+    }
+  }
+  return entitlements;
 }

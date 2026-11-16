@@ -198,6 +198,7 @@ Content-Type: application/json
 | Methode | Endpunkt | Beschreibung |
 |---|---|---|
 | GET | `/api/vacation/central-absences?year=&doctorId=` | Zentrale Abwesenheiten eines Mitarbeiters (Jahresansicht) |
+| GET | `/api/vacation/entitlements` | Zentrale Jahresurlaubsansprüche aller verknüpften Ärzte des Mandanten (`{ entitlements: { [doctorId]: number|null } }`) |
 | POST | `/api/vacation/tisoware-refresh` | Tisoware-Abwesenheiten on demand synchronisieren |
 
 ### POST `/api/vacation/tisoware-refresh`

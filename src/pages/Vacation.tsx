@@ -129,6 +129,25 @@ export default function VacationPage() {
     refetchOnWindowFocus: false,
   });
 
+  // Central annual vacation entitlement per tenant doctor, keyed by the
+  // tenant-local Doctor.id. Tenant-scoped endpoint that does NOT require
+  // master-data permission, so every login sees the same Tisoware-synced
+  // value (previously users without can_manage_master_data silently fell
+  // back to Doctor.vacation_days → 30 while admins saw the correct 31).
+  const { data: centralEntitlementsByDoctorId = {} } = useQuery({
+    queryKey: ['vacation-entitlements'],
+    queryFn: async () => {
+      try {
+        const result = await api.request('/api/vacation/entitlements');
+        return result?.entitlements || {};
+      } catch {
+        return {};
+      }
+    },
+    staleTime: 10 * 60 * 1000,
+    refetchOnWindowFocus: false,
+  });
+
   // Select doctor: prefer user's assigned doctor, otherwise first in list
   // Für Read-Only-User wird automatisch der zugeordnete Arzt gesetzt.
   // Wartet auf den gespeicherten Ansichtszustand, sonst würde dieser Effekt
@@ -245,13 +264,16 @@ export default function VacationPage() {
 
     doctorsForSelection.forEach((doctor) => {
       const employee = doctor.central_employee_id ? employeesById.get(doctor.central_employee_id) : null;
-      const centralValue = employee?.vacation_days_annual;
+      const tenantCentralValue = centralEntitlementsByDoctorId[doctor.id];
+      const centralValue = tenantCentralValue != null
+        ? tenantCentralValue
+        : employee?.vacation_days_annual;
       const raw = centralValue != null ? centralValue : doctor.vacation_days;
       map[doctor.id] = parseAnnualVacationDays(raw);
     });
 
     return map;
-  }, [doctorsForSelection, masterEmployees]);
+  }, [doctorsForSelection, masterEmployees, centralEntitlementsByDoctorId]);
 
   const selectedDoctorContractInfo = selectedDoctor ? contractInfoByDoctorId[selectedDoctor.id] : null;
 

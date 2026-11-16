@@ -30,6 +30,7 @@ import { db } from '../index.js';
 import { resolveTenantIdFromToken } from '../utils/tenantGroups.js';
 import {
   fetchCentralAbsencesForDoctor,
+  fetchCentralEntitlementsForTenant,
   VACATION_ABSENCE_POSITIONS,
   VACATION_ABSENCE_POSITIONS_SET,
 } from '../utils/vacationCentralAbsences.js';
@@ -119,6 +120,45 @@ router.get('/central-absences', async (req: Request, res: Response, next: NextFu
 // Re-export so consumers can introspect the supported positions without
 // pulling in the utils module directly.
 export { VACATION_ABSENCE_POSITIONS, VACATION_ABSENCE_POSITIONS_SET };
+
+/**
+ * GET /api/vacation/entitlements
+ *
+ * Returns the central annual vacation entitlement (`Employee.vacation_days_annual`,
+ * synced from Tisoware) for every doctor of the active tenant that is linked
+ * to a central Employee, keyed by tenant-local doctor id:
+ * `{ entitlements: { [doctorId]: number | null } }`.
+ *
+ * The vacation overview previously read the entitlement via
+ * `/api/master/employees`, which requires `can_manage_master_data`. Users
+ * without that permission silently got an empty list and the UI fell back
+ * to the tenant `Doctor.vacation_days` (often NULL → fallback 30), so they
+ * saw 30 while master-data users saw the correct central value (e.g. 31).
+ * This endpoint is tenant-scoped (only this tenant's assignments) and uses
+ * the same auth surface as `GET /central-absences`.
+ */
+router.get('/entitlements', async (req: Request, res: Response, next: NextFunction): Promise<void> => {
+  try {
+    const dbToken = (req.headers['x-db-token'] as string | undefined);
+    const tenantId = await resolveTenantIdFromToken(db, dbToken);
+    if (!tenantId) {
+      res.status(400).json({
+        error: 'Mandanten-Token fehlt. Bitte mit aktivem Mandanten verbinden.',
+      });
+      return;
+    }
+
+    const entitlements = await fetchCentralEntitlementsForTenant({ db, tenantId });
+    res.json({ entitlements });
+    return;
+  } catch (error) {
+    console.error('[vacation] entitlements failed', {
+      message: (error as Error).message,
+      code: (error as { code?: string }).code,
+    });
+    return next(error);
+  }
+});
 
 /**
  * Resolves the central `employee_id` for a tenant doctor. Returns `null`
