@@ -16,6 +16,7 @@ import DoctorYearView from '@/components/vacation/DoctorYearView';
 import VacationOverview from '@/components/vacation/VacationOverview';
 import AppSettingsDialog from '@/components/settings/AppSettingsDialog';
 import ConflictDialog, { categorizeConflict } from '@/components/vacation/ConflictDialog';
+import AbsenceRequestActionDialog from '@/components/vacation/AbsenceRequestActionDialog';
 import WeekdayRecurrenceDialog from '@/components/vacation/WeekdayRecurrenceDialog';
 import { parseAnnualVacationDays, computeVacationBalance, decidePositionsForUrlaubsDays } from '@/components/vacation/vacationBalance';
 import { findWithdrawableRequests, READ_ONLY_ABSENCE_POSITIONS } from '@/components/vacation/absenceRequestUtils';
@@ -646,6 +647,17 @@ export default function VacationPage() {
       pendingAction: null // { type: 'range' | 'single', data: {...} }
   });
 
+  // Entscheidung über einen einzelnen offenen Antrag (Einzelansicht). Die
+  // Mehrpersonen-Übersicht bietet sie beim Zellklick an; hier fehlte sie, so
+  // dass ein Antrag auf genau einem Tag nur über das Ziehen mehrerer Zellen
+  // erreichbar war.
+  const [requestActionDialog, setRequestActionDialog] = useState({
+      open: false,
+      requestId: null,
+      date: null,
+      position: '',
+  });
+
   const bulkCreateShiftMutation = useMutation({
     mutationFn: (data) => db.ShiftEntry.bulkCreate(data),
     onSuccess: () => {
@@ -1042,6 +1054,30 @@ export default function VacationPage() {
       }
   };
   
+  // Einzelansicht: ein Klick auf einen Tag mit offenem Antrag entscheidet den
+  // Antrag, statt eine Abwesenheit anzulegen. Greift auch außerhalb der
+  // Vertragslaufzeit — dort ist nur das Neueintragen gesperrt.
+  const handleYearDayClick = (date, currentStatus, event) => {
+      const targetDoctorId = selectedDoctorId;
+      if (!targetDoctorId) return;
+
+      if (!isReadOnly && isAdmin) {
+          const dateStr = format(date, 'yyyy-MM-dd');
+          const request = myAbsenceRequests.find(r => r.date === dateStr && r.status === 'pending');
+          if (request && !currentStatus) {
+              setRequestActionDialog({
+                  open: true,
+                  requestId: request.id,
+                  date,
+                  position: request.position,
+              });
+              return;
+          }
+      }
+
+      handleToggleShift(date, currentStatus, targetDoctorId, event);
+  };
+
   // Handle conflict dialog confirmation
   const handleConflictConfirm = ({ proceed, keepOptionalServices, deleteIds, overwriteIds }) => {
       if (!proceed || !conflictDialog.pendingAction) return;
@@ -1518,7 +1554,7 @@ export default function VacationPage() {
                 doctor={selectedDoctor} 
                 year={selectedYear} 
                 shifts={yearShifts}
-                onToggle={(d, s, e) => handleToggleShift(d, s, selectedDoctorId, e)}
+                onToggle={(d, s, e) => handleYearDayClick(d, s, e)}
                 onRangeSelect={(s, e) => handleRangeSelection(s, e, selectedDoctorId)}
                 activeType={activeType}
                 rangeStart={rangeStart}
@@ -1589,6 +1625,19 @@ export default function VacationPage() {
           doctorName={conflictDialog.doctorName}
           onConfirm={handleConflictConfirm}
           onCancel={() => setConflictDialog({ open: false, conflicts: [], doctorName: '', pendingAction: null })}
+      />
+
+      {/* Antrag genehmigen/ablehnen (Einzelansicht) */}
+      <AbsenceRequestActionDialog
+          open={requestActionDialog.open}
+          request={requestActionDialog.open ? {
+              requestId: requestActionDialog.requestId,
+              date: requestActionDialog.date,
+              position: requestActionDialog.position,
+          } : null}
+          onOpenChange={(open) => setRequestActionDialog(prev => ({ ...prev, open }))}
+          onApprove={(requestId) => approveRequestMutation.mutate(requestId)}
+          onReject={(requestId) => rejectRequestMutation.mutate(requestId)}
       />
 
       {/* Stellenplan-Sync Simulation Dialog */}

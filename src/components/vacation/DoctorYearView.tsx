@@ -676,8 +676,12 @@ export default function DoctorYearView({
             hasTisowareNote={hasTisowareNote}
             getTisowareDescription={getTisowareNoteDescription}
             onDateClick={(date, e) => {
+                // A pending request stays decidable even when its date falls
+                // outside the contract — contracts are often extended after the
+                // fact, and the planner still has to answer the request.
+                const hasPendingRequest = Boolean(pendingRequestsByDate?.[format(date, 'yyyy-MM-dd')]);
                 // If we were dragging a range, don't trigger click toggle
-                if (isDateDisabled(date) || (isDragging && dragStart && dragCurrent && !isSameDay(dragStart, dragCurrent))) {
+                if ((isDateDisabled(date) && !hasPendingRequest) || (isDragging && dragStart && dragCurrent && !isSameDay(dragStart, dragCurrent))) {
                     return;
                 }
                 onToggle(date, getShiftStatus(date), e);
@@ -736,6 +740,10 @@ function MonthCalendar({ month, getShiftStatus, hasTisowareNote, getTisowareDesc
                     const disabled = isDateDisabled ? isDateDisabled(date) : false;
                     const isContractEnd = Boolean(contractInfo?.contractEnd) && format(date, 'yyyy-MM-dd') === (contractInfo?.contractEnd ?? '');
           const isWeekendDay = isWeekend(date);
+          const dateStr = format(date, 'yyyy-MM-dd');
+          const request = pendingRequestsByDate?.[dateStr];
+          // A pending request is decidable regardless of the contract window.
+          const clickable = !disabled || Boolean(request);
           // Use passed functions or defaults if missing
           const isHoliday = checkPublicHoliday ? checkPublicHoliday(date) : false;
           const isSchoolHoliday = checkSchoolHoliday ? checkSchoolHoliday(date) : false;
@@ -814,22 +822,24 @@ function MonthCalendar({ month, getShiftStatus, hasTisowareNote, getTisowareDesc
                                 if (!disabled) onMouseEnter(date);
                             }}
                             onClick={(e) => {
-                                if (!disabled) onDateClick(date, e);
+                                if (clickable) onDateClick(date, e);
                             }}
               className={cn(
                                 "aspect-square flex items-center justify-center rounded-sm transition-colors text-xs sm:text-sm select-none relative",
                 colorClass
               )}
               style={style}
-                            title={disabled ? `Außerhalb der Vertragslaufzeit ${format(date, 'dd.MM.yyyy')}` : (tisoDescription || status || (isHoliday ? 'Feiertag' : isSchoolHoliday ? 'Ferien' : '') + ' ' + format(date, 'dd.MM.yyyy'))}
+                            title={disabled
+                                ? (request
+                                    ? `Antrag: ${request.position} (ausstehend) — außerhalb der Vertragslaufzeit, Entscheidung möglich`
+                                    : `Außerhalb der Vertragslaufzeit ${format(date, 'dd.MM.yyyy')}`)
+                                : (tisoDescription || status || (isHoliday ? 'Feiertag' : isSchoolHoliday ? 'Ferien' : '') + ' ' + format(date, 'dd.MM.yyyy'))}
             >
               {format(date, 'd')}
                             {isContractEnd && (
                                 <span className="pointer-events-none absolute inset-y-0 right-0 w-[2px] bg-rose-500" aria-hidden="true" />
                             )}
               {(() => {
-                const dateStr = format(date, 'yyyy-MM-dd');
-                const request = pendingRequestsByDate?.[dateStr];
                 if (request) {
                   const dotColor =
                     request.position === 'Urlaub' ? 'bg-green-400' :

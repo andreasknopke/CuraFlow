@@ -1,15 +1,14 @@
 import React, { useState, useEffect, memo } from 'react';
 import { format, getDaysInMonth, setDate, setMonth, setYear, isWeekend, isSameDay, isWithinInterval, startOfDay } from 'date-fns';
 import { de } from 'date-fns/locale';
-import { AlertTriangle, Check, X } from 'lucide-react';
+import { AlertTriangle } from 'lucide-react';
 import { StickyHorizontalScrollbar } from '@/components/ui/sticky-horizontal-scrollbar';
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { getContractTooltipLabel, isDateWithinContract, type ContractInfo } from '@/components/training/trainingContractUtils';
 import { hasTisowareConfirmation, parseAnnualVacationDays } from './vacationBalance';
 import { getTisowareDescription } from '@/utils/tisowareNote';
 import type { Doctor, ShiftEntry } from '@/types';
-import { Button } from "@/components/ui/button";
-import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription, DialogFooter } from "@/components/ui/dialog";
+import AbsenceRequestActionDialog from './AbsenceRequestActionDialog';
 
 interface AvailabilityThreshold {
   qualificationId: string;
@@ -111,6 +110,9 @@ const VacationOverviewCell = memo(function VacationOverviewCell({
 
     const hasShift = Boolean(status);
     const hasRequest = Boolean(requestStatus);
+    // A pending request stays decidable after the fact — a contract that was
+    // extended (or is about to be) must not block the planner's decision.
+    const canDecideRequest = hasRequest && requestStatus === 'pending';
 
     const content = "";
     let style: React.CSSProperties = {};
@@ -123,7 +125,7 @@ const VacationOverviewCell = memo(function VacationOverviewCell({
             backgroundColor: '#f8fafc',
             backgroundImage: 'repeating-linear-gradient(135deg, rgba(148, 163, 184, 0.22) 0, rgba(148, 163, 184, 0.22) 4px, transparent 4px, transparent 10px)'
         };
-        cellClass += " text-slate-300 cursor-not-allowed";
+        cellClass += canDecideRequest ? " text-slate-300 cursor-pointer" : " text-slate-300 cursor-not-allowed";
     } else if (isVisible) {
         if (customColors[status]) {
             style = customColors[status];
@@ -161,7 +163,9 @@ const VacationOverviewCell = memo(function VacationOverviewCell({
     // Tooltip-Titel: Tisoware-Description, falls vorhanden, sonst der Abwesenheitstyp
     let cellTitle = '';
     if (isDisabled) {
-        cellTitle = `Außerhalb der Vertragslaufzeit ${format(date, 'dd.MM.yyyy')}`;
+        cellTitle = canDecideRequest
+            ? `Antrag: ${requestPosition} (ausstehend) — außerhalb der Vertragslaufzeit, Entscheidung möglich`
+            : `Außerhalb der Vertragslaufzeit ${format(date, 'dd.MM.yyyy')}`;
     } else if (isVisible) {
         cellTitle = tisowareDescription || status;
     } else if (hasRequest && requestStatus === 'pending') {
@@ -179,6 +183,7 @@ const VacationOverviewCell = memo(function VacationOverviewCell({
             className={`border-b border-r p-0 text-center text-[10px] h-6 ${cellClass}`}
             style={style}
             title={cellTitle}
+            data-testid={`vacation-overview-cell-${doctor.id}-${format(date, 'yyyy-MM-dd')}`}
             onMouseDown={(e) => {
                 if (!isDisabled && e.button === 0) onMouseDown(date, doctor.id);
             }}
@@ -186,7 +191,7 @@ const VacationOverviewCell = memo(function VacationOverviewCell({
                 if (!isDisabled) onMouseEnter(date, doctor.id);
             }}
             onClick={(e) => {
-                if (!isDisabled) onToggle(date, status, doctor.id, e);
+                if (!isDisabled || canDecideRequest) onToggle(date, status, doctor.id, e);
             }}
         >
             {content}
@@ -630,50 +635,17 @@ export default function VacationOverview({ year, doctors, shifts, contractInfoBy
             ))}
 
             {/* Admin-Dialog für Antrag genehmigen/ablehnen */}
-            <Dialog open={requestActionDialog.open} onOpenChange={(open) => { setRequestActionDialog(prev => ({ ...prev, open })); }}>
-                <DialogContent className="max-w-sm">
-                    <DialogHeader>
-                        <DialogTitle>Antrag bearbeiten</DialogTitle>
-                        <DialogDescription>
-                            {requestActionDialog.requestPosition} für den {format(requestActionDialog.date, 'dd.MM.yyyy')}
-                        </DialogDescription>
-                    </DialogHeader>
-                    <div className="text-sm text-slate-600">
-                        Möchten Sie den Antrag genehmigen (Urlaub eintragen) oder ablehnen?
-                    </div>
-                    <DialogFooter className="flex flex-wrap gap-1.5 sm:gap-1.5">
-                        <Button
-                            variant="outline"
-                            size="sm"
-                            className="text-xs px-2"
-                            onClick={() => { setRequestActionDialog(prev => ({ ...prev, open: false })); }}
-                        >
-                            Abbrechen
-                        </Button>
-                        <Button
-                            variant="destructive"
-                            size="sm"
-                            className="text-xs px-2"
-                            onClick={() => {
-                                onRejectRequest?.(requestActionDialog.requestId);
-                                setRequestActionDialog(prev => ({ ...prev, open: false }));
-                            }}
-                        >
-                            <X className="w-3 h-3 mr-0.5" /> Ablehnen
-                        </Button>
-                        <Button
-                            size="sm"
-                            className="text-xs px-2 bg-green-600 hover:bg-green-700"
-                            onClick={() => {
-                                onApproveRequest?.(requestActionDialog.requestId);
-                                setRequestActionDialog(prev => ({ ...prev, open: false }));
-                            }}
-                        >
-                            <Check className="w-3 h-3 mr-0.5" /> Genehmigen
-                        </Button>
-                    </DialogFooter>
-                </DialogContent>
-            </Dialog>
+            <AbsenceRequestActionDialog
+                open={requestActionDialog.open}
+                request={requestActionDialog.open ? {
+                    requestId: requestActionDialog.requestId,
+                    date: requestActionDialog.date,
+                    position: requestActionDialog.requestPosition,
+                } : null}
+                onOpenChange={(open) => { setRequestActionDialog(prev => ({ ...prev, open })); }}
+                onApprove={(requestId) => { onApproveRequest?.(requestId); }}
+                onReject={(requestId) => { onRejectRequest?.(requestId); }}
+            />
         </div>
     );
 }

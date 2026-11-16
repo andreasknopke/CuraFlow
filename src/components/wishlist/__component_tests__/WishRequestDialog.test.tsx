@@ -150,3 +150,85 @@ describe('WishRequestDialog requested time window', () => {
     }));
   });
 });
+
+/**
+ * Outside the contract window nothing new may be entered — but a wish that
+ * already exists still has to be decidable. Contracts are frequently extended
+ * only after the vacation planning has been done, so a planner must be able to
+ * approve or reject the request that predates the extension.
+ */
+describe('WishRequestDialog outside the contract window', () => {
+  const CONTRACT = {
+    contractStart: '2026-01-01',
+    contractEnd: '2026-06-30',
+    contractRangeLabel: '01.01.2026 – 30.06.2026',
+  };
+
+  beforeEach(() => {
+    mocks.systemSettings.mockResolvedValue([]);
+  });
+
+  it('blocks a new wish for a date outside the contract', async () => {
+    renderDialog({ contractInfo: CONTRACT });
+
+    expect(await screen.findByText(/Für dieses Datum können keine Wünsche eingetragen werden/)).toBeInTheDocument();
+    expect(screen.getByTestId('wish-save-button')).toBeDisabled();
+  });
+
+  it('lets an approver decide an existing wish outside the contract', async () => {
+    renderDialog({
+      contractInfo: CONTRACT,
+      canApprove: true,
+      wish: {
+        id: 'w1',
+        date: '2026-08-05',
+        type: 'service',
+        position: 'CT',
+        status: 'pending',
+        priority: 'medium',
+      },
+    });
+
+    expect(screen.getByTestId('wish-save-button')).toBeEnabled();
+    expect(screen.getByTestId('wish-admin-status-trigger')).toBeEnabled();
+    expect(screen.getByText(/nur entschieden/)).toBeInTheDocument();
+  });
+
+  it('saves the rejection of an existing wish outside the contract', async () => {
+    const user = userEvent.setup();
+    const { onSave } = renderDialog({
+      contractInfo: CONTRACT,
+      canApprove: true,
+      wish: {
+        id: 'w1',
+        date: '2026-08-05',
+        type: 'service',
+        position: 'CT',
+        status: 'pending',
+        priority: 'medium',
+      },
+    });
+
+    await user.click(screen.getByTestId('wish-admin-status-trigger'));
+    await user.click(await screen.findByText('Abgelehnt'));
+    await user.click(screen.getByTestId('wish-save-button'));
+
+    expect(onSave).toHaveBeenCalledWith(expect.objectContaining({ status: 'rejected' }));
+  });
+
+  it('keeps a non-approver blocked outside the contract', async () => {
+    renderDialog({
+      contractInfo: CONTRACT,
+      wish: {
+        id: 'w1',
+        date: '2026-08-05',
+        type: 'service',
+        position: 'CT',
+        status: 'pending',
+        priority: 'medium',
+      },
+    });
+
+    expect(screen.getByTestId('wish-save-button')).toBeDisabled();
+  });
+});
