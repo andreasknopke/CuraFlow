@@ -141,25 +141,26 @@ aus einteilen möchte, schaltet sie im Kopfbereich frei:
 Der Schalter steuert nur die *Auswahl*, nicht die *Anzeige*: bestehende Einträge
 bleiben immer sichtbar.
 
-### Das automatische Zeitfenster „Standard"
+### Zeitfenster als Chip-Beschriftung
 
-Jeder Arbeitsplatz bekommt beim Anlegen automatisch ein Zeitfenster
-**`Standard`** (07:00–15:30) — siehe `ensureDefaultWorkplaceTimeslots`. Der Name
-ist keine Entscheidung, sondern heißt wörtlich „das ist das normale Fenster".
-Rotations-Arbeitsplätze wurden nie mit eigenen Fenstern gepflegt, deshalb zeigte
-ein Rotations-Chip im Modus **Zeitfenster** das Wort „Standard" statt seines
-Kürzels.
+Im Modus **Zeitfenster** zeigt der Chip den Namen des gewählten Zeitfensters
+statt des Kürzels. Jeder Arbeitsplatz bekommt beim Anlegen automatisch eines —
+`ensureDefaultWorkplaceTimeslots` legt es als **`F1`** (07:00–15:30) an. Der Name
+ist kurz genug für eine Tagesspalte; ausgeschrieben (früher: „Standard") war er
+dort unbrauchbar lang.
 
-Deshalb gilt der Name `Standard` in der Auflösung als **kein Name**
-(`isPlaceholderTimeslotLabel` in `src/utils/scheduleTimeDisplay.ts`). Er taucht in
-keiner Ansicht mehr als Beschriftung auf — im Wochenplan und in der
-Dienstbesetzung fällt die Zeile dann auf die Uhrzeit zurück, im Mitarbeiterplan
-auf das Kürzel (`S1`, `CT`). Der Unterschied ist Absicht: der Plan-Chip *ersetzt*
-das Kürzel durch die Zusatzinfo, der Wochenplan stellt sie *daneben* — fehlt die
-Zusatzinfo, ist im Plan das Kürzel die einzige nützliche Angabe.
+Weil der Name allein nichts erklärt, nennt die Legende unter dem Kopf in diesem
+Modus **jedes erreichbare Zeitfenster mit seinen Zeiten**:
 
-Eigene Zeitfenster-Namen („Früh", „Saal 1", auch „Standardfrüh") bleiben
-unberührt.
+```
+F1 = Zeitfenster 7-15:30      Früh = Zeitfenster 7-14
+```
+
+Berücksichtigt werden die Zeitfenster der wählbaren Arbeitsplätze **und** die der
+bereits eingetragenen Einträge — eine im Wochenplan gesetzte Rotation steht auch
+dann im Plan, wenn „Rotationen anbieten" aus ist.
+
+Eigene Zeitfenster-Namen („Früh", „Spät", „Saal 1") bleiben unberührt.
 
 ## Qualifikation in der Auswahlliste
 

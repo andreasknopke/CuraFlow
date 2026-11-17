@@ -45,6 +45,7 @@ import { logPlanChange } from '../utils/auditEvents.js';
 import { getValidColumns, COLUMNS_CACHE, ensureColumns } from '../utils/schema.js';
 import { approvalWriteRequiresPermission } from '../utils/approvalPermission.js';
 import { syncWishesForPlannedShift } from '../utils/wishPlanSync.js';
+import { DEFAULT_TIMESLOT_LABEL } from '../utils/ensureDefaultWorkplaceTimeslots.js';
 import { createKysely } from '../utils/db.js';
 import type { PermissionKey } from '../utils/permissions.js';
 
@@ -86,8 +87,8 @@ async function ensureDefaultTimeslotAfterWorkplaceCreate(dbPool: any, workplaceD
   const slotId = crypto.randomUUID();
   await dbPool.execute(
     `INSERT INTO WorkplaceTimeslot (id, workplace_id, label, start_time, end_time, \`order\`, overlap_tolerance_minutes, created_date, created_by)
-     VALUES (?, ?, 'Standard', '07:00:00', '15:30:00', 0, 30, NOW(), ?)`,
-    [slotId, workplaceData.id, workplaceData.created_by || 'system']
+     VALUES (?, ?, ?, '07:00:00', '15:30:00', 0, 30, NOW(), ?)`,
+    [slotId, workplaceData.id, DEFAULT_TIMESLOT_LABEL, workplaceData.created_by || 'system']
   );
 
   // timeslots_enabled = TRUE setzen (falls Spalte existiert)

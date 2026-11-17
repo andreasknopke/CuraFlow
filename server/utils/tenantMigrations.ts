@@ -6,8 +6,12 @@
  *  - tenantDbMiddleware (auto-trigger on first tenant access)
  */
 import { clearColumnsCache } from './schema.js';
-import type { Pool, RowDataPacket } from 'mysql2/promise';
-import { ensureDefaultWorkplaceTimeslots } from './ensureDefaultWorkplaceTimeslots.js';
+import type { Pool, ResultSetHeader, RowDataPacket } from 'mysql2/promise';
+import {
+  DEFAULT_TIMESLOT_LABEL,
+  LEGACY_DEFAULT_TIMESLOT_LABEL,
+  ensureDefaultWorkplaceTimeslots,
+} from './ensureDefaultWorkplaceTimeslots.js';
 
 interface MigrationError extends Error {
   code?: string;
@@ -462,6 +466,22 @@ export async function runTenantMigrations(dbPool: Pool, cacheKey = 'default'): P
         reason: `${stats.processed} geprüft, alle bereits mit Timeslot`,
       });
     }
+  });
+
+  // ── PHASE N+1: Default-Timeslot umbenennen „Standard" → „F1" ──
+  // Der Name erscheint als Beschriftung in schmalen Spalten; ausgeschrieben ist
+  // er dort unbrauchbar lang. Die Bedeutung (Standard-Dienstzeit, 07:00–15:30)
+  // erklärt die Legende der Ansichten.
+  await run('rename_default_workplace_timeslot_label', async () => {
+    const [result] = await dbPool.execute<ResultSetHeader>(
+      `UPDATE WorkplaceTimeslot SET label = ? WHERE label = ?`,
+      [DEFAULT_TIMESLOT_LABEL, LEGACY_DEFAULT_TIMESLOT_LABEL]
+    );
+    results.push({
+      migration: 'rename_default_workplace_timeslot_label',
+      status: 'success',
+      message: `${result.affectedRows ?? 0} Zeitfenster umbenannt`,
+    });
   });
 
   // ── PHASE N+1: Acknowledged absence/assignment conflicts ("beibehalten") ──

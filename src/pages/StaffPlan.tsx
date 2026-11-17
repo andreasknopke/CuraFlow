@@ -510,6 +510,49 @@ export default function StaffPlanPage() {
   );
 
   /**
+   * Die Zeitfenster-Namen, die als Chip-Beschriftung erscheinen.
+   *
+   * Im Modus „Zeitfenster" ersetzt der Name die Information im Chip — dann muss
+   * die Legende ihn erklären, sonst steht dort ein Kürzel wie „F1" ohne
+   * Bedeutung. Grundlage sind die tatsächlich erreichbaren Zeitfenster: die der
+   * wählbaren Arbeitsplätze *und* die der bereits eingetragenen Einträge. Der
+   * zweite Teil ist nötig, weil eine im Wochenplan gesetzte Rotation auch dann im
+   * Plan steht, wenn der Schalter „Rotationen anbieten" aus ist.
+   *
+   * Bewusst nicht die kontinuierliche Vorgabe: eine Instanz mit „Früh/Spät"
+   * bekommt genau diese beiden erklärt.
+   */
+  const timeslotLegend = useMemo(() => {
+    if (chipLabelMode !== 'timeslot') return [];
+
+    const relevantWorkplaceIds = new Set(
+      [...serviceWorkplaces, ...rotationWorkplaces].map((workplace) => workplace.id),
+    );
+    const workplaceIdByName = new Map(workplaces.map((workplace) => [workplace.name, workplace.id]));
+    for (const shift of allShifts) {
+      const workplaceId = workplaceIdByName.get(shift.position);
+      if (workplaceId) relevantWorkplaceIds.add(workplaceId);
+    }
+
+    const byLabel = new Map<string, string>();
+    for (const timeslot of workplaceTimeslots) {
+      if (!relevantWorkplaceIds.has(timeslot.workplace_id)) continue;
+      const label = String(timeslot.label ?? '').trim();
+      if (!label || byLabel.has(label)) continue;
+      byLabel.set(label, formatCompactTimeRange(timeslot.start_time, timeslot.end_time));
+    }
+
+    return [...byLabel].map(([label, range]) => ({ label, range }));
+  }, [
+    allShifts,
+    chipLabelMode,
+    rotationWorkplaces,
+    serviceWorkplaces,
+    workplaceTimeslots,
+    workplaces,
+  ]);
+
+  /**
    * Wünsche je Mitarbeiter und Tag. Ein Wunsch mit Zeitraum gilt für jeden Tag
    * des Zeitraums, deshalb wird nicht nur `wish.date` verglichen. Die Arrays
    * sind stabil, damit eine Zelle nicht bei jedem Render neu rechnet.
@@ -823,13 +866,21 @@ export default function StaffPlanPage() {
           </div>
         </div>
 
-        {(legend.length > 0 || Object.keys(ABSENCE_ABBREVIATIONS).length > 0) && (
-          <p className="flex flex-wrap gap-x-3 gap-y-1 text-[11px] text-slate-500">
+        {(legend.length > 0 || timeslotLegend.length > 0 || Object.keys(ABSENCE_ABBREVIATIONS).length > 0) && (
+          <p data-testid="staff-plan-legend" className="flex flex-wrap gap-x-3 gap-y-1 text-[11px] text-slate-500">
             {/* Service codes are only explained while the chips actually show
                 them; absence codes appear in every display mode. */}
             {chipLabelMode === 'abbreviation' && legend.map((entry) => (
               <span key={entry.name}>
                 <span className="font-semibold text-slate-700">{entry.code}</span> = {entry.name}
+              </span>
+            ))}
+            {/* Time windows replace the code in the chip, so the name alone is
+                not enough — the legend pairs it with its working hours. */}
+            {timeslotLegend.map((entry) => (
+              <span key={entry.label}>
+                <span className="font-semibold text-slate-700">{entry.label}</span>
+                {' = Zeitfenster'}{entry.range ? ` ${entry.range}` : ''}
               </span>
             ))}
             {Object.entries(ABSENCE_ABBREVIATIONS).map(([position, code]) => (

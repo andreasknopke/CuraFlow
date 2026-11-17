@@ -14,6 +14,22 @@
 import crypto from 'crypto';
 import type { Pool, RowDataPacket } from 'mysql2/promise';
 
+/**
+ * Name des automatisch angelegten Zeitfensters (07:00–15:30).
+ *
+ * "F1" statt ausgeschrieben, weil der Name in schmalen Spalten als Beschriftung
+ * erscheint (Mitarbeiterplan, Zeitfenster-Modus im Wochenplan). Die Bedeutung
+ * erklärt die Legende der Ansichten; ausgeschrieben lautet sie
+ * "Standard-Dienstzeit".
+ *
+ * Eine Stelle für Seed, Migration und Frontend-Legende — sonst driften die
+ * Namen auseinander.
+ */
+export const DEFAULT_TIMESLOT_LABEL = 'F1';
+
+/** Alte Bezeichnung desselben Fensters; wird von der Migration umbenannt. */
+export const LEGACY_DEFAULT_TIMESLOT_LABEL = 'Standard';
+
 interface ColumnInfo extends RowDataPacket {
   Field: string;
 }
@@ -142,8 +158,8 @@ export async function ensureDefaultWorkplaceTimeslots(dbPool: Pool, customCatego
       const slotId = crypto.randomUUID();
       await dbPool.execute(
         `INSERT INTO WorkplaceTimeslot (id, workplace_id, label, start_time, end_time, \`order\`, overlap_tolerance_minutes, created_date, created_by)
-         VALUES (?, ?, 'Standard', '07:00:00', '15:30:00', 0, 30, NOW(), 'migration')`,
-        [slotId, wp.id]
+         VALUES (?, ?, ?, '07:00:00', '15:30:00', 0, 30, NOW(), 'migration')`,
+        [slotId, wp.id, DEFAULT_TIMESLOT_LABEL]
       );
       stats.created++;
 
