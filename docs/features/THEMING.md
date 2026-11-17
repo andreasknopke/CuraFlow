@@ -61,13 +61,60 @@ niemals `bg-white`. `text-white` nur auf farbigen Flächen.
 
 ```css
 --cf-surface: 210 20% calc(var(--cf-bg-brightness) * 1%);
+--cf-slate-200: 214 32% calc(var(--cf-bg-brightness) * 1% - 9%);
 ```
+
+**Wichtig: feste Abstände, keine Faktoren.** Die Stufen liegen eine feste Zahl
+Prozentpunkte unter der Fläche, nicht einen Bruchteil davon. Mit
+`brightness * 0.91` bleibt das *Verhältnis* gleich, aber der *Unterschied*
+schrumpft mit — bei 85 % war jeder Abstand um 15 % kleiner, und die ganze
+neutrale Hierarchie (Kartenrahmen, Trennlinien, gedämpfte Zeilen) wurde matschig,
+genau wenn jemand zum Entlasten der Augen abdunkelt. Mit festen Abständen
+(2 / 4 / 9 / 16 Punkte) sind die Abstände bei 100 / 95 / 90 / 85 % identisch, und
+bei 100 % kommen exakt die alten Werte heraus.
 
 Alle neutralen Flächen nutzen denselben Farbton (210 20 % bzw. 210 40 %), damit
 das Dimmen die Farbe nicht verschiebt — sonst wirkt die Seite grau, während die
 Karten bläulich bleiben.
 
-### 2.3 Vom Planer konfigurierte Farben („Farben anpassen")
+### 2.3 Gitterlinien im Wochenplan
+
+`--cf-grid-line` ist ein **eigenes** Token (Tailwind: `border-grid`), nicht
+`border-slate-100`:
+
+```css
+/* hell */
+--cf-grid-line: 214 30% calc(var(--cf-bg-brightness) * 1% - 12%);
+/* dunkel */
+--cf-grid-line: 218 18% 25%;
+```
+
+Die Zellgrenzen lagen vorher bei `border-slate-100` — auf weißem Grund ein
+Kontrast von **1,05–1,10 : 1**, also praktisch die Hintergrundfarbe. Zusätzlich
+war die Linie *blauer* als die Fläche (40 % statt 20 % Sättigung) und wirkte
+dadurch wie ein Farbfehler statt wie eine Linie.
+
+-12 Punkte unter der Fläche ergeben gemessen **1,34–1,42 : 1** über alle
+Helligkeitsstufen. Im Dunkelmodus liegt die Linie *über* der Fläche (25 % gegen
+13 %), weil dort „heller" die sichtbare Richtung ist.
+
+Verwendet in: Zelle (`DroppableCell`), Tages-Spalte, Zeilenbeschriftung,
+Zeilen- und Kopfzeilentrenner. `--border` (Karten, Inputs) ist bewusst getrennt:
+ein Kartenrahmen darf schwächer sein als eine Gitterlinie.
+
+Gemessene Kontraste:
+
+| Element | Hell 100 % | Hell 85 % | Dunkel |
+|---|---|---|---|
+| Gitterlinie ↔ Zelle | 1,34 | 1,43 | 1,53 |
+| Gitterlinie ↔ Zelle (Zeilen-Tönung) | 1,31 | 1,56 | 1,51 |
+| Kartenrahmen ↔ Karte | 1,24 | 1,31 | 1,62 |
+
+Vorher: Gitterlinie 1,05–1,10 (hell), Kartenrahmen 1,11 (dunkel — die
+shadcn-Grautöne `0 0% 14.9%` lagen auf derselben Helligkeit wie die Kartenfläche
+und wurden deshalb ebenfalls auf die bläuliche Skala gezogen).
+
+### 2.4 Vom Planer konfigurierte Farben („Farben anpassen")
 
 Bereichs- und Arbeitsplatzfarben liegen in `ColorSetting` als **Pastellfläche
 plus dunkle Schrift** — richtig für das helle Design, im dunklen das hellste
@@ -105,7 +152,7 @@ Die **eingebaute** Palette (`STATIC_SECTIONS`, `SECTION_CONFIG`) nutzt stattdess
 Tailwind-Klassen mit `dark:`-Variante, z. B.
 `bg-blue-100 text-blue-900 dark:bg-blue-400/15 dark:text-blue-100`.
 
-### 2.4 Semantische Farben (Rot, Amber, Grün, …)
+### 2.5 Semantische Farben (Rot, Amber, Grün, …)
 
 Die neutrale Palette ist über CSS-Variablen themebar; die **semantischen** Farben
 sind es bewusst nicht — sie tragen Bedeutung (Urlaub, Krank, genehmigt,
@@ -147,10 +194,10 @@ Gemessen im Browser an den betroffenen Panels:
 \* `text-amber-600` auf `bg-amber-50` — schon vor dem Darkmode so, nicht
 Gegenstand dieser Änderung.
 
-### 2.5 Mitarbeiter-Chips (Rollenfarben)
+### 2.6 Mitarbeiter-Chips (Rollenfarben)
 
 Ein Chip steht für eine Person und trägt deren **Rollenfarbe** — wieder ein
-konfiguriertes Pastellpaar, also derselbe Fall wie 2.3. Der Chip bekommt deshalb
+konfiguriertes Pastellpaar, also derselbe Fall wie 2.4. Der Chip bekommt deshalb
 `cf-tint` und die Variablen; die rohen Farben bleiben nur für Verbraucher
 erhalten, die eine echte Farbe brauchen (Verlaufsstreifen, PDF).
 
@@ -163,7 +210,7 @@ Betroffene Stellen: `DraggableShift` (Zellen-Chip, Drag-Klon), `DraggableDoctor`
 (Seitenleiste), `useCellRenderers` (beide Drag-Klone), die Verfügbar-Chips und
 der Springer-Chip (`SPRINGER_CHIP_COLOR`).
 
-### 2.6 Uhrzeit auf dem Chip
+### 2.7 Uhrzeit auf dem Chip
 
 Die Uhrzeit erbt die **Vordergrundfarbe des Chips** (`opacity-80`) statt eines
 festen Slate-Tons. Ein fester Ton wäre in genau einem der beiden Themes falsch:

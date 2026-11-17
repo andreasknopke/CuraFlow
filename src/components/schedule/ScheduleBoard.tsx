@@ -3400,8 +3400,8 @@ export default function ScheduleBoard() {
       return (
           <div ref={splitMatrixRef} style={splitMatrixHeightStyle} className={`w-full lg:flex-1 bg-surface rounded-lg shadow-sm border border-slate-200 ${MATRIX_MAX_HEIGHT_CLASS} z-0 overflow-x-auto overflow-y-auto print:max-h-none print:overflow-visible`}>
               <div className="min-w-[800px]">
-                  <div className={`grid ${viewMode === 'day' ? 'grid-cols-[200px_1fr]' : 'grid-cols-[200px_repeat(7,1fr)]'} border-b border-slate-200 bg-slate-50 sticky top-0 z-30 shadow-sm`}>
-                      <div className="p-3 font-semibold text-slate-700 border-r border-slate-200 flex items-center bg-slate-50">
+                  <div className={`grid ${viewMode === 'day' ? 'grid-cols-[200px_1fr]' : 'grid-cols-[200px_repeat(7,1fr)]'} border-b border-grid bg-slate-50 sticky top-0 z-30 shadow-sm`}>
+                      <div className="p-3 font-semibold text-slate-700 border-r border-grid flex items-center bg-slate-50">
                           Bereich / Datum
                       </div>
                       {weekDays.map((day: any) => {
@@ -3417,7 +3417,7 @@ export default function ScheduleBoard() {
                           else if ([0, 6].includes(day.getDay())) bgClass = 'bg-orange-50/50 dark:bg-orange-400/5';
 
                           return (
-                              <div key={`split-${day.toISOString()}`} className={`group relative p-2 text-center border-r border-slate-200 last:border-r-0 ${bgClass || 'bg-surface'}`}>
+                              <div key={`split-${day.toISOString()}`} className={`group relative p-2 text-center border-r border-grid last:border-r-0 ${bgClass || 'bg-surface'}`}>
                                   <div className={`font-semibold ${isToday ? 'text-blue-700' : 'text-slate-800'}`}>
                                       {format(day, 'EEEE', { locale: de })}
                                   </div>
@@ -3506,14 +3506,14 @@ export default function ScheduleBoard() {
                                   const rowLabelPresentation = getRowLabelPresentation(rowDisplayName, isMonthView);
 
                                   return (
-                                      <div key={`split-${sIdx}-${rowDisplayName}-${rowTimeslotId || 'full'}`} className={`grid ${viewMode === 'day' ? 'grid-cols-[200px_1fr]' : 'grid-cols-[200px_repeat(7,1fr)]'} border-b border-slate-200 ${(draggingDoctorId || draggingShiftId) ? '' : 'hover:bg-slate-50/50'} transition-colors group ${isRowQualFilterSource ? 'ring-2 ring-amber-400 ring-inset bg-amber-50/40' : ''}`}>
+                                      <div key={`split-${sIdx}-${rowDisplayName}-${rowTimeslotId || 'full'}`} className={`grid ${viewMode === 'day' ? 'grid-cols-[200px_1fr]' : 'grid-cols-[200px_repeat(7,1fr)]'} border-b border-grid ${(draggingDoctorId || draggingShiftId) ? '' : 'hover:bg-slate-50/50'} transition-colors group ${isRowQualFilterSource ? 'ring-2 ring-amber-400 ring-inset bg-amber-50/40' : ''}`}>
                                           <Droppable droppableId={headerDroppableId} isDropDisabled={isReadOnly || rowObj.isCrossTenantRow || rowObj.isRotationRow}>
                                               {(provided, snapshot) => (
                                                   <div
                                                       ref={provided.innerRef}
                                                       {...provided.droppableProps}
                                                       data-testid={`schedule-row-header-${encodeScheduleTargetId(headerDroppableId)}`}
-                                                      className={`p-2 text-sm font-medium border-r border-slate-200 flex items-center justify-between transition-colors ${sectionTint ? sectionTint.className : section.headerColor} ${snapshot.isDraggingOver ? 'ring-2 ring-inset ring-indigo-400 bg-indigo-50' : ''} ${isGroupHeader ? 'cursor-pointer' : ''}`}
+                                                      className={`p-2 text-sm font-medium border-r border-grid flex items-center justify-between transition-colors ${sectionTint ? sectionTint.className : section.headerColor} ${snapshot.isDraggingOver ? 'ring-2 ring-inset ring-indigo-400 bg-indigo-50' : ''} ${isGroupHeader ? 'cursor-pointer' : ''}`}
                                                       style={sectionTint?.style}
                                                       onClick={undefined}
                                                   >
@@ -3631,7 +3631,7 @@ export default function ScheduleBoard() {
                                               );
 
                                               return (
-                                                  <div key={`split-cell-${dIdx}`} className="border-r border-slate-100 last:border-r-0">
+                                                  <div key={`split-cell-${dIdx}`} className="border-r border-grid last:border-r-0">
                                                       {rowObj.isCrossTenantRow ? (
                                                           renderCrossTenantCell(rowObj.crossTenantWorkplace, dateStr)
                                                       ) : rowObj.isRotationRow ? (
@@ -4391,7 +4391,7 @@ export default function ScheduleBoard() {
                             <div ref={mainMatrixRef} style={mainMatrixHeightStyle} className={`w-full lg:flex-1 bg-surface rounded-lg shadow-sm border border-slate-200 ${isEmbeddedSchedule ? EMBEDDED_MATRIX_MAX_HEIGHT_CLASS : MATRIX_MAX_HEIGHT_CLASS} z-0 overflow-x-auto overflow-y-auto print:max-h-none print:overflow-visible`}>
                                                         <div style={{ minWidth: `${matrixMinWidth}px` }}>
                                                             <div className="grid border-b border-slate-200 bg-slate-50 sticky top-0 z-30 shadow-sm" style={matrixGridStyle}>
-                <div className="p-3 font-semibold text-slate-700 border-r border-slate-200 flex items-center bg-slate-50">
+                <div className="p-3 font-semibold text-slate-700 border-r border-grid flex items-center bg-slate-50">
                     Bereich / Datum
                 </div>
                 {weekDays.map((day: any) => {
@@ -4432,7 +4432,7 @@ export default function ScheduleBoard() {
                     const showWarning = (allRotationsFilled && unassignedDocs.length > 0 || staffingWarnings.hasWarning) && !isHoliday && ![0,6].includes(day.getDay());
 
                     return (
-                        <div key={day.toISOString()} className={`group relative text-center border-r border-slate-200 last:border-r-0 ${isMonthView ? 'px-0.5 py-1' : 'p-2'} ${bgClass || 'bg-surface'}`}>
+                        <div key={day.toISOString()} className={`group relative text-center border-r border-grid last:border-r-0 ${isMonthView ? 'px-0.5 py-1' : 'p-2'} ${bgClass || 'bg-surface'}`}>
                             {isMonthView ? (
                                 <>
                                     <div className={`font-semibold leading-none ${isToday ? 'text-blue-700' : 'text-slate-800'}`}>
@@ -4631,7 +4631,7 @@ export default function ScheduleBoard() {
                                         ref={provided.innerRef}
                                         {...provided.droppableProps}
                                         data-testid={`schedule-row-header-${encodeScheduleTargetId(headerDroppableId)}`}
-                                        className={`p-2 text-sm font-medium border-r border-slate-200 flex items-center justify-between transition-colors ${sectionTint ? sectionTint.className : section.headerColor} ${snapshot.isDraggingOver ? 'ring-2 ring-inset ring-indigo-400 bg-indigo-50' : ''} ${isGroupHeader ? 'cursor-pointer' : ''}`}
+                                        className={`p-2 text-sm font-medium border-r border-grid flex items-center justify-between transition-colors ${sectionTint ? sectionTint.className : section.headerColor} ${snapshot.isDraggingOver ? 'ring-2 ring-inset ring-indigo-400 bg-indigo-50' : ''} ${isGroupHeader ? 'cursor-pointer' : ''}`}
                                         style={sectionTint?.style}
                                         onClick={undefined}
                                     >
@@ -4792,7 +4792,7 @@ export default function ScheduleBoard() {
                                 );
 
                                 return (
-                                    <div key={dIdx} className={`border-r border-slate-100 last:border-r-0`}>
+                                    <div key={dIdx} className={`border-r border-grid last:border-r-0`}>
                                         {rowObj.isCrossTenantRow ? (
                                             renderCrossTenantCell(rowObj.crossTenantWorkplace, dateStr)
                                         ) : rowObj.isRotationRow ? (

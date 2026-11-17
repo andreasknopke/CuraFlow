@@ -89,11 +89,35 @@ button:focus-visible {
   :root {
     --cf-bg-brightness: 100;
 
+    /*
+     * The steps are a fixed distance below the surface, not a fraction of it.
+     *
+     * Multiplying (`brightness * 0.91`) keeps the *ratio* but not the
+     * difference: at 85 % every gap had shrunk by 15 %, so the whole neutral
+     * hierarchy — card borders, dividers, muted rows — went muddy exactly when
+     * the user dimmed the screen for comfort. A constant drop keeps the same
+     * separation at every brightness (100 / 95 / 90 / 85 % render identical
+     * deltas), and at 100 % the values are the ones they always were.
+     */
     --cf-surface: 210 20% calc(var(--cf-bg-brightness) * 1%);
-    --cf-slate-50: 210 40% calc(var(--cf-bg-brightness) * 0.98%);
-    --cf-slate-100: 210 40% calc(var(--cf-bg-brightness) * 0.961%);
-    --cf-slate-200: 214 32% calc(var(--cf-bg-brightness) * 0.91%);
-    --cf-slate-300: 213 27% calc(var(--cf-bg-brightness) * 0.84%);
+    --cf-slate-50: 210 40% calc(var(--cf-bg-brightness) * 1% - 2%);
+    --cf-slate-100: 210 40% calc(var(--cf-bg-brightness) * 1% - 4%);
+    --cf-slate-200: 214 32% calc(var(--cf-bg-brightness) * 1% - 9%);
+    --cf-slate-300: 213 27% calc(var(--cf-bg-brightness) * 1% - 16%);
+
+    /*
+     * Grid lines in the schedule matrix.
+     *
+     * Deliberately *not* a multiple of the brightness: scaling it like the
+     * surface keeps the ratio but shrinks the difference, so the grid faded out
+     * as soon as the user dimmed the day mode — the reported "die Zellgrenze ist
+     * praktisch die Hintergrundfarbe".
+     *
+     * A fixed drop below the surface keeps the perceived contrast constant
+     * (measured 1.34–1.42 : 1 from 100 % down to 85 %) instead of tracking the
+     * surface down with it.
+     */
+    --cf-grid-line: 214 30% calc(var(--cf-bg-brightness) * 1% - 12%);
     --cf-slate-400: 215 20% 65%;
     --cf-slate-500: 215 16% 47%;
     --cf-slate-600: 215 19% 35%;
@@ -110,16 +134,16 @@ button:focus-visible {
     --popover-foreground: 0 0% 3.9%;
     --primary: 0 0% 9%;
     --primary-foreground: 0 0% 98%;
-    --secondary: 210 40% calc(var(--cf-bg-brightness) * 0.961%);
+    --secondary: 210 40% calc(var(--cf-bg-brightness) * 1% - 4%);
     --secondary-foreground: 0 0% 9%;
-    --muted: 210 40% calc(var(--cf-bg-brightness) * 0.961%);
+    --muted: 210 40% calc(var(--cf-bg-brightness) * 1% - 4%);
     --muted-foreground: 0 0% 45.1%;
-    --accent: 210 40% calc(var(--cf-bg-brightness) * 0.961%);
+    --accent: 210 40% calc(var(--cf-bg-brightness) * 1% - 4%);
     --accent-foreground: 0 0% 9%;
     --destructive: 0 84.2% 60.2%;
     --destructive-foreground: 0 0% 98%;
-    --border: 214 32% calc(var(--cf-bg-brightness) * 0.91%);
-    --input: 214 32% calc(var(--cf-bg-brightness) * 0.91%);
+    --border: 214 32% calc(var(--cf-bg-brightness) * 1% - 9%);
+    --input: 214 32% calc(var(--cf-bg-brightness) * 1% - 9%);
     --ring: 0 0% 3.9%;
     --chart-1: 12 76% 61%;
     --chart-2: 173 58% 39%;
@@ -127,7 +151,7 @@ button:focus-visible {
     --chart-4: 43 74% 66%;
     --chart-5: 27 87% 67%;
     --radius: 0.5rem;
-    --sidebar-background: 210 40% calc(var(--cf-bg-brightness) * 0.98%);
+    --sidebar-background: 210 40% calc(var(--cf-bg-brightness) * 1% - 2%);
     --sidebar-foreground: 240 5.3% 26.1%;
     --sidebar-primary: 240 5.9% 10%;
     --sidebar-primary-foreground: 0 0% 98%;
@@ -152,6 +176,9 @@ button:focus-visible {
     --cf-slate-900: 210 30% 96%;
     --cf-slate-950: 210 40% 99%;
 
+    /* A grid line has to sit *above* the dark surface here, not below it. */
+    --cf-grid-line: 218 18% 25%;
+
     --background: 222 30% 8%;
     --foreground: 210 30% 96%;
     --card: 222 28% 13%;
@@ -160,16 +187,19 @@ button:focus-visible {
     --popover-foreground: 210 30% 96%;
     --primary: 0 0% 98%;
     --primary-foreground: 0 0% 9%;
-    --secondary: 0 0% 14.9%;
-    --secondary-foreground: 0 0% 98%;
-    --muted: 0 0% 14.9%;
-    --muted-foreground: 0 0% 63.9%;
-    --accent: 0 0% 14.9%;
-    --accent-foreground: 0 0% 98%;
+    /* Aligned with the blue-tinted scale above. The stock shadcn greys
+       (0 0% 14.9%) sat at the same luminance as the card surface, so borders
+       and inputs were invisible (measured 1.11 : 1). */
+    --secondary: 222 22% 20%;
+    --secondary-foreground: 210 30% 96%;
+    --muted: 222 22% 20%;
+    --muted-foreground: 215 16% 70%;
+    --accent: 222 22% 20%;
+    --accent-foreground: 210 30% 96%;
     --destructive: 0 62.8% 30.6%;
     --destructive-foreground: 0 0% 98%;
-    --border: 0 0% 14.9%;
-    --input: 0 0% 14.9%;
+    --border: 220 20% 27%;
+    --input: 220 20% 27%;
     --ring: 0 0% 83.1%;
     --chart-1: 220 70% 50%;
     --chart-2: 160 60% 45%;
