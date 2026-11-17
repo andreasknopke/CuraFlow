@@ -275,6 +275,11 @@ Semantics worth knowing:
 - Server: `server/utils/staffPlanExport.ts`,
   `server/utils/scheduleExportSections.js`;
   `/api/schedule/export-staff-plan`.
+- `StaffPlan.tsx` cell picker: `serviceWorkplaces` drives the picker, the legend
+  and the export columns. `rotationWorkplaces` is a separate, usually empty list
+  gated by the header switch (`showRotations`, persisted in
+  `view_preferences.staffPlan`) — rotations are selectable only when it is on,
+  but always visible as chips once they exist.
 - Deep dive: `docs/features/STAFF_PLAN.md`.
 
 ## Feature: statistics

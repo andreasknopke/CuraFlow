@@ -45,6 +45,7 @@ import { useHolidays } from '@/components/useHolidays';
 import { Button } from '@/components/ui/button';
 import {
   DropdownMenu,
+  DropdownMenuCheckboxItem,
   DropdownMenuContent,
   DropdownMenuLabel,
   DropdownMenuRadioGroup,
@@ -195,18 +196,28 @@ export default function StaffPlanPage() {
 
   const [granularity, setGranularity] = useState<Granularity>('week');
   const [anchor, setAnchor] = useState<Date>(() => new Date());
+  /**
+   * Whether the cell picker offers rotations.
+   *
+   * Off by default: the plan is a service roster, and a rotation is normally
+   * assigned in the Wochenplan. Planners who schedule rotations from here can
+   * switch it on once and keep it (the choice is remembered like the period).
+   */
+  const [showRotations, setShowRotations] = useState(false);
 
-  // Remember the chosen granularity and period for this user. The bridge seeds
-  // these two states once from the account value, then persists every change.
+  // Remember the chosen granularity, period and rotation switch for this user.
+  // The bridge seeds these states once from the account value, then persists
+  // every change.
   const seedViewState = useCallback((stored: StaffPlanViewState) => {
     setGranularity(stored.granularity);
     const restored = parseISO(stored.anchor);
     setAnchor(Number.isNaN(restored.getTime()) ? new Date() : restored);
+    setShowRotations(stored.showRotations === true);
   }, []);
   useViewStateBridge<StaffPlanViewState>(
     'staffPlan',
-    { granularity: 'week', anchor: format(new Date(), 'yyyy-MM-dd') },
-    { granularity, anchor: format(anchor, 'yyyy-MM-dd') },
+    { granularity: 'week', anchor: format(new Date(), 'yyyy-MM-dd'), showRotations: false },
+    { granularity, anchor: format(anchor, 'yyyy-MM-dd'), showRotations },
     seedViewState,
   );
 
@@ -377,6 +388,23 @@ export default function StaffPlanPage() {
     [workplaces],
   );
 
+  /**
+   * Rotations the picker may offer — only while the header switch is on.
+   *
+   * Kept apart from `serviceWorkplaces` instead of widening it: the same list
+   * also drives the legend and the export columns, and a rotation is not a
+   * column there. Empty while the switch is off, so every consumer that just
+   * concatenates the two lists needs no further condition.
+   */
+  const rotationWorkplaces = useMemo(
+    () => (showRotations
+      ? workplaces
+        .filter((workplace) => workplace.category === 'Rotationen')
+        .sort((a, b) => (a.order ?? 0) - (b.order ?? 0))
+      : []),
+    [showRotations, workplaces],
+  );
+
   const absenceGroups = useMemo<ShiftPickerGroup[]>(() => [
     {
       label: 'Abwesenheiten',
@@ -427,17 +455,29 @@ export default function StaffPlanPage() {
 
     const map = new Map<string, ShiftPickerGroup[]>();
     for (const doctor of rows) {
-      const { allowed, conflicted } = splitServiceOptionsForEmployee({
-        workplaces: serviceWorkplaces,
-        doctorQualIds: getDoctorQualIds(doctor.id),
+      const doctorQualIds = getDoctorQualIds(doctor.id);
+      const splitFor = (candidates: WorkplaceWithPlanFlag[]) => splitServiceOptionsForEmployee({
+        workplaces: candidates,
+        doctorQualIds,
         qualsForWorkplace: (workplaceId) => workplaceQualsByWorkplace[workplaceId] ?? [],
         qualificationName,
         labelFor: abbreviationFor,
         qualificationsReady,
       });
 
+      const services = splitFor(serviceWorkplaces);
+      // Rotations run through the same qualification split, so a rotation the
+      // employee may not serve is listed under "Konflikt möglich" rather than
+      // silently at the top.
+      const rotations = splitFor(rotationWorkplaces);
+
+      const conflicted = [...services.conflicted, ...rotations.conflicted];
+
       map.set(doctor.id, [
-        { label: 'Dienste', options: allowed },
+        { label: 'Dienste', options: services.allowed },
+        ...(rotationWorkplaces.length > 0
+          ? [{ label: 'Rotationen', options: rotations.allowed }]
+          : []),
         ...absenceGroups,
         ...(conflicted.length > 0 ? [{ label: 'Konflikt möglich', options: conflicted }] : []),
       ]);
@@ -449,17 +489,24 @@ export default function StaffPlanPage() {
     getDoctorQualIds,
     qualificationMap,
     qualificationsReady,
+    rotationWorkplaces,
     rows,
     serviceWorkplaces,
     workplaceQualsByWorkplace,
   ]);
 
+  /**
+   * Codes shown under the header. Rotations are included only while the switch
+   * is on, because that is the only case in which their abbreviation can appear
+   * in a cell — otherwise the legend would explain something the cells never
+   * show.
+   */
   const legend = useMemo(
-    () => serviceWorkplaces.map((workplace) => ({
+    () => [...serviceWorkplaces, ...rotationWorkplaces].map((workplace) => ({
       code: abbreviationFor(workplace.name),
       name: workplace.name,
     })),
-    [abbreviationFor, serviceWorkplaces],
+    [abbreviationFor, rotationWorkplaces, serviceWorkplaces],
   );
 
   /**
@@ -736,6 +783,21 @@ export default function StaffPlanPage() {
                   onEditOrder={doctorOrder.openDialog}
                   testIdPrefix="staff-plan"
                 />
+
+                <DropdownMenuSeparator />
+                <DropdownMenuLabel className="text-xs font-normal text-slate-500">
+                  Auswahl in den Zellen
+                </DropdownMenuLabel>
+                {/* Rotations are a different roster than services: they only
+                    appear here when asked for. The switch is in the header
+                    because it decides what every cell offers. */}
+                <DropdownMenuCheckboxItem
+                  checked={showRotations}
+                  onCheckedChange={(checked) => { setShowRotations(checked === true); }}
+                  data-testid="staff-plan-allow-rotations"
+                >
+                  Rotationen anbieten
+                </DropdownMenuCheckboxItem>
 
                 <DropdownMenuSeparator />
                 <DropdownMenuLabel className="text-xs font-normal text-slate-500">
