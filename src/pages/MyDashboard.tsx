@@ -122,9 +122,9 @@ function AdminTasksSection({ allPendingWishes, isLoadingPending, doctors, handle
     };
 
     return (
-        <Card className="border-indigo-100 shadow-md">
-            <CardHeader className="pb-3 bg-indigo-50/50 rounded-t-lg">
-                <CardTitle className="flex items-center gap-2 text-indigo-900">
+        <Card className="border-indigo-100 dark:border-indigo-400/20 shadow-md">
+            <CardHeader className="pb-3 bg-indigo-50/50 dark:bg-indigo-400/10 rounded-t-lg">
+                <CardTitle className="flex items-center gap-2 text-indigo-900 dark:text-indigo-100">
                     <ClipboardList className="w-5 h-5 text-indigo-600" />
                     Meine Aufgaben
                     {futureWishes.length > 0 && (
@@ -210,8 +210,8 @@ function AdminTasksSection({ allPendingWishes, isLoadingPending, doctors, handle
 
                                         {dateGroups.map(dateGroup => (
                                             <React.Fragment key={dateGroup.key}>
-                                                <div data-testid={`admin-task-datebox-${dateGroup.key}`} className="col-span-2 min-w-0 rounded-md border border-indigo-100 bg-indigo-50/50 p-2">
-                                                    <div className="text-xs font-semibold text-indigo-700 mb-1.5">
+                                                <div data-testid={`admin-task-datebox-${dateGroup.key}`} className="col-span-2 min-w-0 rounded-md border border-indigo-100 bg-indigo-50/50 dark:border-indigo-400/20 dark:bg-indigo-400/10 p-2">
+                                                    <div className="text-xs font-semibold text-indigo-700 dark:text-indigo-200 mb-1.5">
                                                         {safeFormatDate(dateGroup.key, 'EEEE, dd.MM.yyyy', { locale: de })}
                                                     </div>
                                                     {/* Flex statt Grid: bei drei Aktionen (eintragen /
@@ -222,7 +222,7 @@ function AdminTasksSection({ allPendingWishes, isLoadingPending, doctors, handle
                                                             <React.Fragment key={wish.id}>
                                                                 <div data-testid={`admin-task-row-${wish.id}`} className="min-w-0 flex-1 basis-[10rem] py-1.5 flex flex-col gap-1.5">
                                                                     {wish.status === 'cancellation_requested' && (
-                                                                        <div className="bg-red-50 border border-red-100 text-red-700 text-xs p-1.5 rounded font-medium">
+                                                                        <div className="bg-red-50 border border-red-100 text-red-700 dark:bg-red-400/10 dark:border-red-400/20 dark:text-red-200 text-xs p-1.5 rounded font-medium">
                                                                             ⚠️ Möchte stornieren
                                                                         </div>
                                                                     )}
@@ -496,9 +496,9 @@ function AbsenceRequestSection({ doctors }) {
     };
 
     return (
-        <Card className="border-amber-100 shadow-md">
-            <CardHeader className="pb-3 bg-amber-50/50 rounded-t-lg">
-                <CardTitle className="flex items-center gap-2 text-amber-900">
+        <Card className="border-amber-100 dark:border-amber-400/20 shadow-md">
+            <CardHeader className="pb-3 bg-amber-50/50 dark:bg-amber-400/10 rounded-t-lg">
+                <CardTitle className="flex items-center gap-2 text-amber-900 dark:text-amber-100">
                     <CalendarDays className="w-5 h-5 text-amber-600" />
                     Urlaubsanträge
                     {futureRequests.length > 0 && (
@@ -1147,9 +1147,9 @@ export default function MyDashboardPage() {
 
                             {/* Alerts Section */}
                             {notifications.length > 0 && (
-                                <div className="bg-amber-50 border-b border-amber-100 p-3 space-y-2">
+                                <div className="bg-amber-50 border-b border-amber-100 dark:bg-amber-400/10 dark:border-amber-400/20 p-3 space-y-2">
                                     <div className="flex justify-between items-center mb-2">
-                                        <h4 className="text-xs font-bold text-amber-800 uppercase tracking-wider flex items-center">
+                                        <h4 className="text-xs font-bold text-amber-800 dark:text-amber-100 uppercase tracking-wider flex items-center">
                                             <AlertCircle className="w-3 h-3 mr-1" />
                                             Planänderungen
                                         </h4>

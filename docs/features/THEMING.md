@@ -105,7 +105,49 @@ Die **eingebaute** Palette (`STATIC_SECTIONS`, `SECTION_CONFIG`) nutzt stattdess
 Tailwind-Klassen mit `dark:`-Variante, z. B.
 `bg-blue-100 text-blue-900 dark:bg-blue-400/15 dark:text-blue-100`.
 
-### 2.4 Mitarbeiter-Chips (Rollenfarben)
+### 2.4 Semantische Farben (Rot, Amber, Grün, …)
+
+Die neutrale Palette ist über CSS-Variablen themebar; die **semantischen** Farben
+sind es bewusst nicht — sie tragen Bedeutung (Urlaub, Krank, genehmigt,
+abgelehnt, welcher Dienst) und müssen ihren Farbton behalten. Ihre Schattierungen
+gehen aber von einer **hellen** Fläche aus: `bg-amber-50` ist ein Fast-Weiß,
+`text-red-700` ein dunkles Rot. Im Dunkelmodus ergab das genau das, was in den
+Screenshots kaputt aussah: ein helles Panel mit unlesbarer dunkler Schrift.
+
+`src/index.css` (Block „Semantic colours in the dark theme") paart die beiden
+deshalb in einem Rutsch:
+
+| Was | Im Dunkelmodus |
+|---|---|
+| `bg-*-50` / `bg-*-100` (auch mit Alpha) | durchscheinende Tönung desselben Farbtons, 9 % bzw. 15 % |
+| `text-*-600 … -900` | derselbe Farbton, 35 % Richtung Weiß gehoben |
+| `border-*-100` / `-200` | Tönung desselben Farbtons, 18 % bzw. 26 % |
+
+Warum ein zentraler Block und nicht `dark:` an jeder Stelle: Es gibt **~1000**
+solcher Klassen im Code. Der Block steht bewusst **außerhalb** jedes `@layer` —
+Tailwind legt Utilities in `@layer utilities` ab, und eine ungelayerte Regel
+gewinnt gegen jede gelayerte, unabhängig von der Spezifität. So gilt die Regel
+für bestehenden und neuen Code gleichermaßen.
+
+**Nicht** angefasst: `bg-*-500/-600` (farbige Buttons behalten ihre satte Füllung
+und weiße Schrift), `text-white`, Inline-Farben (Wunsch-Streifen, konfigurierte
+Dienstfarben über `--cf-tint-*`) und die Druckausgabe (`@media screen`).
+
+Nebenwirkung, die man kennen sollte: an einzelnen Stellen gesetzte
+`dark:bg-*`-Varianten werden von diesem Block überschrieben (er gewinnt). Sie
+bleiben als Absichtserklärung im Code, sind aber nicht mehr wirksam.
+
+Gemessen im Browser an den betroffenen Panels:
+
+| | Hell | Dunkel |
+|---|---|---|
+| hellste Fläche | lum 255 | lum **47** |
+| schlechtester Textkontrast | 3,07 : 1\* | **6,53 : 1** |
+
+\* `text-amber-600` auf `bg-amber-50` — schon vor dem Darkmode so, nicht
+Gegenstand dieser Änderung.
+
+### 2.5 Mitarbeiter-Chips (Rollenfarben)
 
 Ein Chip steht für eine Person und trägt deren **Rollenfarbe** — wieder ein
 konfiguriertes Pastellpaar, also derselbe Fall wie 2.3. Der Chip bekommt deshalb
@@ -121,7 +163,7 @@ Betroffene Stellen: `DraggableShift` (Zellen-Chip, Drag-Klon), `DraggableDoctor`
 (Seitenleiste), `useCellRenderers` (beide Drag-Klone), die Verfügbar-Chips und
 der Springer-Chip (`SPRINGER_CHIP_COLOR`).
 
-### 2.5 Uhrzeit auf dem Chip
+### 2.6 Uhrzeit auf dem Chip
 
 Die Uhrzeit erbt die **Vordergrundfarbe des Chips** (`opacity-80`) statt eines
 festen Slate-Tons. Ein fester Ton wäre in genau einem der beiden Themes falsch:

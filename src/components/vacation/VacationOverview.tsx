@@ -139,20 +139,20 @@ const VacationOverviewCell = memo(function VacationOverviewCell({
         }
     } else {
         // Stronger background for weekends/holidays/school holidays
-        if (isHoliday) cellClass += " bg-blue-200/70";
+        if (isHoliday) cellClass += " bg-blue-200/70 dark:bg-blue-400/15";
         else if (isWeekend) cellClass += " bg-slate-200/70";
-        else if (isSchoolHoliday) cellClass += " bg-green-200/50";
+        else if (isSchoolHoliday) cellClass += " bg-green-200/50 dark:bg-emerald-400/10";
         else cellClass += " hover:bg-slate-100";
     }
 
     // Leichter Hintergrund bei Antrag (alle Status) – erleichtert Admin die Lokalisierung
     if (hasRequest && !hasShift) {
         if (requestStatus === 'pending') {
-            cellClass += " bg-amber-50";
+            cellClass += " bg-amber-50 dark:bg-amber-400/10";
         } else if (requestStatus === 'rejected') {
-            cellClass += " bg-red-50";
+            cellClass += " bg-red-50 dark:bg-red-400/10";
         } else if (requestStatus === 'approved') {
-            cellClass += " bg-green-50";
+            cellClass += " bg-green-50 dark:bg-emerald-400/10";
         }
     }
 
@@ -499,8 +499,8 @@ export default function VacationOverview({ year, doctors, shifts, contractInfoBy
                                                 const isWknd = isWeekend(d);
                                                 const isHol = isPublicHoliday(d);
                                                 const isSchool = isSchoolHoliday(d);
-                                                let headerClass = isHol ? 'bg-blue-100 text-blue-700' : isWknd ? 'bg-slate-100 text-slate-500' : 'bg-surface';
-                                                if (isSchool && !isHol && !isWknd) headerClass = 'bg-green-50 text-green-700';
+                                                let headerClass = isHol ? 'bg-blue-100 text-blue-700 dark:bg-blue-400/15 dark:text-blue-100' : isWknd ? 'bg-slate-100 text-slate-500' : 'bg-surface';
+                                                if (isSchool && !isHol && !isWknd) headerClass = 'bg-green-50 text-green-700 dark:bg-emerald-400/10 dark:text-emerald-100';
 
                                                 // Check Limits (qualifikationsbasiert)
                                                 const dStr = format(d, 'yyyy-MM-dd');

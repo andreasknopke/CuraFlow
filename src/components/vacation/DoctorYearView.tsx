@@ -637,9 +637,9 @@ export default function DoctorYearView({
                   )}
               </div>
               
-              <div className="bg-indigo-50 border border-indigo-100 rounded-md p-3 text-sm">
-                  <span className="font-medium text-indigo-800">Empfänger:</span>
-                  <span className="ml-2 text-indigo-600">{doctorEmail}</span>
+              <div className="bg-indigo-50 border border-indigo-100 dark:bg-indigo-400/10 dark:border-indigo-400/20 rounded-md p-3 text-sm">
+                  <span className="font-medium text-indigo-800 dark:text-indigo-100">Empfänger:</span>
+                  <span className="ml-2 text-indigo-600 dark:text-indigo-300">{doctorEmail}</span>
               </div>
               
               <DialogFooter className="gap-2 sm:gap-0">
@@ -897,7 +897,7 @@ function VacationBalanceBox({ balance }: VacationBalanceBoxProps) {
       className={cn(
         'mb-6 rounded-xl border p-3',
         balance.overshoot
-          ? 'border-red-200 bg-red-50'
+          ? 'border-red-200 bg-red-50 dark:border-red-400/20 dark:bg-red-400/10'
           : 'border-slate-200 bg-slate-50'
       )}
     >
@@ -978,8 +978,8 @@ function ShiftVacationBox({
       className={cn(
         'rounded-xl border mb-6',
         balance.overshoot
-          ? 'border-red-200 bg-red-50'
-          : 'border-cyan-200 bg-cyan-50'
+          ? 'border-red-200 bg-red-50 dark:border-red-400/20 dark:bg-red-400/10'
+          : 'border-cyan-200 bg-cyan-50 dark:border-cyan-400/20 dark:bg-cyan-400/10'
       )}
     >
       <Collapsible defaultOpen={false} className="group">
