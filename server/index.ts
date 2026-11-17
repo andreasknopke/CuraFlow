@@ -27,7 +27,7 @@ import staffRouter from './routes/staff.js';
 import voiceRouter from './routes/voice.js';
 import adminRouter from './routes/admin.js';
 import atomicRouter from './routes/atomic.js';
-import masterRouter from './routes/master.js';
+import masterRouter, { syncMasterDataForEmployees, getStammdatConfig } from './routes/master.js';
 import certificatesRouter from './routes/certificates.js';
 import groupsRouter from './routes/groups.js';
 import rotationsRouter from './routes/rotations.js';
@@ -40,6 +40,7 @@ import masterDbDumpRouter from './routes/masterDbDump.js';
 import pushNotificationsRouter from './routes/pushNotifications.js';
 import { checkAndSendWishReminders } from './utils/wishReminder.js';
 import { startTisowareCron } from './utils/tisowareCron.js';
+import { startStammdatCron } from './utils/stammdatCron.js';
 import { ensureTenantBaseTables } from './scripts/seed-runtime-shared.js';
 import { ensureDefaultWorkplaceTimeslots } from './utils/ensureDefaultWorkplaceTimeslots.js';
 
@@ -852,6 +853,13 @@ app.listen(PORT, async () => {
   // Nightly Tisoware import cron (01:30 local time, all active employees, auto-resolve conflicts)
   startTisowareCron(db);
   console.log('⏰ Tisoware nightly import cron enabled (01:30 daily, resolveConflicts=true)');
+
+  // Nightly stammdat import cron (02:00 local time, exact matches + new
+  // employees are migrated automatically; ambiguous entries stay manual)
+  startStammdatCron(db, getStammdatConfig(), (adminUserId, employeeIds, actor) =>
+    syncMasterDataForEmployees(adminUserId, employeeIds, actor)
+  );
+  console.log('⏰ Stammdaten nightly import cron enabled (02:00 daily, unambiguous only)');
 });
 
 // Auto-create essential tables if missing
