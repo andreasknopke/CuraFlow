@@ -128,7 +128,7 @@ describe('DraggableShift time label legibility', () => {
     expect(size).toBeGreaterThanOrEqual(9);
   });
 
-  it('does not fade the time out in compact mode', () => {
+  it('inherits the chip foreground instead of a fixed slate shade', () => {
     const { container } = renderShift({
       displayMode: 'compact',
       compactLabel: 'SM',
@@ -136,8 +136,12 @@ describe('DraggableShift time label legibility', () => {
     });
 
     const label = timeLabel(container);
+    // A fixed shade breaks one of the two themes: light text on a light chip in
+    // dark mode, or dark text on a dark chip. Inheriting the chip colour keeps
+    // the time readable in both.
     expect(label.className).not.toContain('opacity-60');
-    expect(label.className).toContain('text-slate-700');
+    expect(label.className).not.toMatch(/text-slate-[0-9]/);
+    expect(label.className).toContain('opacity-80');
   });
 
   it('renders the time at a legible size in full mode', () => {

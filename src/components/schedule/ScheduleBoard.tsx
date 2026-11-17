@@ -1,4 +1,4 @@
-import { useState, useMemo, useEffect, useRef, useCallback, type CSSProperties } from 'react';
+import { useState, useMemo, useEffect, useRef, useCallback } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { flushSync } from 'react-dom';
 import { DragDropContext, Droppable, Draggable } from '@hello-pangea/dnd';
@@ -75,6 +75,7 @@ import { sortDoctorsForDisplay } from '@/utils/doctorSorting';
 import { useDoctorSortMode } from '@/hooks/useDoctorSortMode';
 import { useViewStateBridge } from '@/hooks/useViewState';
 import { useClampedMenuPosition } from '@/hooks/useClampedMenuPosition';
+import { tintProps, chipColorStyle, resolveChipPaint, isTintedStyle, type ChipColorStyle } from '@/utils/colorTint';
 import { readScheduleAnchor, writeScheduleAnchor } from '@/utils/scheduleAnchor';
 import { DoctorSortSubmenu, useDoctorOrderDialog } from './DoctorSortMenu';
 import {
@@ -171,41 +172,11 @@ const SECTION_CONFIG: Record<string, SectionStyle> = {
 };
 
 /**
- * DOM props for a band tinted with a colour from "Farben anpassen".
- *
- * The colours travel as custom properties rather than as a resolved colour, so
- * `.cf-tint` / `.cf-tint-wash` (src/index.css) can keep the hue in dark mode
- * while dropping its luminance — applying the configured pastel verbatim made
- * the section bands the brightest element on a dark screen.
- */
-const tintProps = (
-    bg: string | null | undefined,
-    text: string | null | undefined,
-    strength?: number,
-): { className: string; style: CSSProperties } => {
-    const style: Record<string, string> = {};
-    if (bg) style['--cf-tint-bg'] = bg;
-    if (text) style['--cf-tint-text'] = text;
-    if (strength !== undefined) style['--cf-tint-strength'] = `${strength}%`;
-    return {
-        className: strength === undefined ? 'cf-tint' : 'cf-tint-wash',
-        style: style as CSSProperties,
-    };
-};
-
-/**
  * Springer chips in the "Verfügbar" row: a pool employee who can be pulled into
  * a rotation. Amber, because the chip is neither a local doctor (role colour)
- * nor a free slot — and routed through the tint classes so the pastel does not
- * stay bright in the dark theme.
+ * nor a free slot.
  */
-const SPRINGER_CHIP_PROPS = {
-    className: 'cf-tint',
-    style: {
-        '--cf-tint-bg': '#fef3c7',
-        '--cf-tint-text': '#92400e',
-    } as CSSProperties,
-};
+const SPRINGER_CHIP_COLOR = chipColorStyle('#fef3c7', '#92400e');
 
 const SECTION_TABS_KEY = 'schedule_section_tabs';
 const TIME_DISPLAY_STORAGE_KEY = 'radioplan_scheduleTimeDisplayMode';
@@ -1727,11 +1698,15 @@ export default function ScheduleBoard() {
       setOverrideDialogOpen
   } = useOverrideValidation({ user: user as any, doctors });
 
-  const getRoleColor = useMemo(() => (role: any): { backgroundColor: string; color: string } => {
+  // A role colour is a configured pastel pair. The chip paints it through
+  // `cf-tint` (see utils/colorTint), so the raw colours travel along only for
+  // consumers that need a real colour — otherwise every chip would stay bright
+  // in the dark theme.
+  const getRoleColor = useMemo(() => (role: any): ChipColorStyle => {
       const setting = colorSettings.find((s) => s.name === role && s.category === 'role');
-      if (setting) return { backgroundColor: setting.bg_color ?? '#ffffff', color: setting.text_color ?? '#000000' };
-      if (DEFAULT_COLORS.roles[role]) return { backgroundColor: DEFAULT_COLORS.roles[role].bg, color: DEFAULT_COLORS.roles[role].text };
-      return { backgroundColor: '#f3f4f6', color: '#1f2937' }; // Default gray
+      if (setting) return chipColorStyle(setting.bg_color ?? '#ffffff', setting.text_color ?? '#000000');
+      if (DEFAULT_COLORS.roles[role]) return chipColorStyle(DEFAULT_COLORS.roles[role].bg, DEFAULT_COLORS.roles[role].text);
+      return chipColorStyle('#f3f4f6', '#1f2937');
   }, [colorSettings]);
 
   // Helper to mix tailwind default and custom style
@@ -3682,14 +3657,14 @@ export default function ScheduleBoard() {
                                                                               <Draggable key={`split-available-${doc.id}-${dateStr}`} draggableId={`${SPLIT_DRAG_PREFIX}available-doc-${doc.id}-${dateStr}`} index={idx} isDragDisabled={isReadOnly}>
                                                                                   {(provided, snapshot) => {
                                                                                       if (isSpringer) {
-                                                                                          const springerStyle = SPRINGER_CHIP_PROPS.style;
+                                                                                          const springerPaint = resolveChipPaint(SPRINGER_CHIP_COLOR);
                                                                                           const tooltipText = `${doc._employeeName} — Aus Pool-Rotation zuweisbar`;
                                                                                           return (
                                                                                               <div
                                                                                                   ref={provided.innerRef}
                                                                                                   {...provided.draggableProps}
                                                                                                   {...provided.dragHandleProps}
-                                                                                                  style={{ ...provided.draggableProps.style, ...springerStyle }}
+                                                                                                  style={{ ...provided.draggableProps.style, ...springerPaint.style }}
                                                                                                   className={`relative ${isMonthView ? 'text-[9px] px-1 py-0.5 max-w-[44px] whitespace-nowrap' : 'text-[10px] px-1.5 py-0.5 max-w-[100px] truncate'} rounded border shadow-sm select-none ${snapshot.isDragging ? 'opacity-50 ring-2 ring-indigo-500 z-50' : ''}`}
                                                                                                   title={tooltipText}
                                                                                               >
@@ -3698,6 +3673,11 @@ export default function ScheduleBoard() {
                                                                                           );
                                                                                       }
                                                                                       const { style, wishClass, tooltipText, showStrike } = getAvailableDoctorWishPresentation(doc, dateStr);
+                                                      // A role colour is painted through `cf-tint`; a wish
+                                                      // colour keeps its literal value (it carries which service
+                                                      // is wished, stripes included).
+                                                      const chipPaint = resolveChipPaint(style);
+                                                      const chipStyle = isTintedStyle(style) ? chipPaint.style : style;
                                                                                       const splitQualIds = rowQualFilter ? getDoctorQualIds(doc.id) : [];
                                                                                       const splitHint = rowQualFilter ? getDoctorRowQualHint(rowQualFilter, splitQualIds) : null;
                                                                                       const splitHintRing = getDoctorRowQualRingClass(splitHint);
@@ -4843,7 +4823,7 @@ export default function ScheduleBoard() {
                                                                 >
                                                                     {(provided, snapshot) => {
                                                                         if (isSpringer) {
-                                                                            const springerStyle = SPRINGER_CHIP_PROPS.style;
+                                                                            const springerPaint = resolveChipPaint(SPRINGER_CHIP_COLOR);
                                                                             const tooltipText = `${doc._employeeName} — Aus Pool-Rotation zuweisbar`;
                                                                             return (
                                                                                 <div
@@ -4851,9 +4831,9 @@ export default function ScheduleBoard() {
                                                                                     {...provided.draggableProps}
                                                                                     {...provided.dragHandleProps}
                                                                                     data-testid={`schedule-springer-${doc._assignmentId}-${dateStr}`}
-                                                                                    style={{ ...provided.draggableProps.style, ...springerStyle }}
+                                                                                    style={{ ...provided.draggableProps.style, ...springerPaint.style }}
                                                                                     className={`
-                                                                                        relative ${isMonthView ? 'text-[9px] px-1 py-0.5 max-w-[44px] whitespace-nowrap' : 'text-[10px] px-1.5 py-0.5 max-w-[100px] truncate'} rounded border shadow-sm select-none ${SPRINGER_CHIP_PROPS.className}
+                                                                                        relative ${isMonthView ? 'text-[9px] px-1 py-0.5 max-w-[44px] whitespace-nowrap' : 'text-[10px] px-1.5 py-0.5 max-w-[100px] truncate'} rounded border shadow-sm select-none ${springerPaint.className}
                                                                                         ${snapshot.isDragging ? 'opacity-50 ring-2 ring-indigo-500 z-50' : ''}
                                                                                     `}
                                                                                     title={tooltipText}
@@ -4864,6 +4844,8 @@ export default function ScheduleBoard() {
                                                                         }
                                                                         // Regular doctor rendering (unchanged)
                                                                         const { style, wishClass: baseWishClass, tooltipText, showStrike } = getAvailableDoctorWishPresentation(doc, dateStr);
+                                                                        const chipPaint = resolveChipPaint(style);
+                                                                        const chipStyle = isTintedStyle(style) ? chipPaint.style : style;
                                                                         let wishClass = "";
                                                                         const isCurrentUser = user?.doctor_id && doc.id === user.doctor_id;
                                                                         const isSelectedDoctor = selectedDoctorId != null && doc.id === selectedDoctorId;
@@ -4887,9 +4869,9 @@ export default function ScheduleBoard() {
                                                                                 {...provided.draggableProps}
                                                                                 {...provided.dragHandleProps}
                                                                                 data-testid={`schedule-available-doctor-${doc.id}-${dateStr}`}
-                                                                                style={{ ...provided.draggableProps.style, ...style }}
+                                                                                style={{ ...provided.draggableProps.style, ...chipStyle }}
                                                                                 className={`
-                                                                                    relative ${isMonthView ? 'text-[9px] px-1 py-0.5 max-w-[44px] whitespace-nowrap' : 'text-[10px] px-1.5 py-0.5 max-w-[100px] truncate'} rounded border shadow-sm select-none
+                                                                                    relative ${isMonthView ? 'text-[9px] px-1 py-0.5 max-w-[44px] whitespace-nowrap' : 'text-[10px] px-1.5 py-0.5 max-w-[100px] truncate'} rounded border shadow-sm select-none ${chipPaint.className}
                                                                                     ${snapshot.isDragging ? 'opacity-50 ring-2 ring-indigo-500 z-50' : ''}
                                                                                     ${availableDocHintRing || ''}
                                                                                     ${wishClass}

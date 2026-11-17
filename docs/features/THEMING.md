@@ -105,6 +105,37 @@ Die **eingebaute** Palette (`STATIC_SECTIONS`, `SECTION_CONFIG`) nutzt stattdess
 Tailwind-Klassen mit `dark:`-Variante, z. B.
 `bg-blue-100 text-blue-900 dark:bg-blue-400/15 dark:text-blue-100`.
 
+### 2.4 Mitarbeiter-Chips (Rollenfarben)
+
+Ein Chip steht für eine Person und trägt deren **Rollenfarbe** — wieder ein
+konfiguriertes Pastellpaar, also derselbe Fall wie 2.3. Der Chip bekommt deshalb
+`cf-tint` und die Variablen; die rohen Farben bleiben nur für Verbraucher
+erhalten, die eine echte Farbe brauchen (Verlaufsstreifen, PDF).
+
+**Wichtig:** Ein Inline-`backgroundColor` schlägt die Klasse und würde den Chip
+im hellen Design festnageln. Deshalb entfernt `resolveChipPaint()`
+(`src/utils/colorTint.ts`) es, sobald Tint-Variablen vorhanden sind, und liefert
+nur diese. Genau dieser Fehler ließ die Chips im Dunkelmodus grell.
+
+Betroffene Stellen: `DraggableShift` (Zellen-Chip, Drag-Klon), `DraggableDoctor`
+(Seitenleiste), `useCellRenderers` (beide Drag-Klone), die Verfügbar-Chips und
+der Springer-Chip (`SPRINGER_CHIP_COLOR`).
+
+### 2.5 Uhrzeit auf dem Chip
+
+Die Uhrzeit erbt die **Vordergrundfarbe des Chips** (`opacity-80`) statt eines
+festen Slate-Tons. Ein fester Ton wäre in genau einem der beiden Themes falsch:
+heller Text auf hellem Chip (die Chips waren ja pastell) oder dunkler Text auf
+dunklem Chip. Da die Chipfarbe in beiden Themes passt, passt die geerbte
+Schrift mit.
+
+Gemessener Kontrast (WCAG-Verhältnis):
+
+| Chip | Hell | Dunkel |
+|---|---|---|
+| Rollenfarbe (getintet) | 7,15 : 1 | 5,70 : 1 |
+| Wunschfarbe (literal, Streifen) | 6,37 : 1 | 6,37 : 1 |
+
 ---
 
 ## 3. Dateien
@@ -116,6 +147,7 @@ Tailwind-Klassen mit `dark:`-Variante, z. B.
 | Sonne/Mond-Menü | `src/components/ThemeToggle.tsx` |
 | Palette-Token | `src/index.css` (`:root`, `.dark`) |
 | Palette → Tailwind | `tailwind.config.js` (`colors.surface`, `colors.slate`) |
+| Tint-Helfer (`tintProps`, `chipColorStyle`, `resolveChipPaint`) | `src/utils/colorTint.ts` |
 
 ---
 
@@ -126,6 +158,7 @@ Tailwind-Klassen mit `dark:`-Variante, z. B.
 | `src/theme/__tests__/themeMode.test.ts` | Auflösung von `system`, Clamping der Helligkeit, Parser für gespeicherte Werte |
 | `src/components/__component_tests__/ThemeToggle.test.tsx` | `dark`-Klasse wird gesetzt/entfernt, Auswahl wird gespeichert, Helligkeit wird beim ersten Render angewandt, defekter Speicher fällt auf Defaults zurück |
 | `src/components/schedule/__component_tests__/ScheduleBoardSectionTint.test.tsx` | Bereichs- und Arbeitsplatzfarben landen als `cf-tint`/`cf-tint-wash` samt Variablen am Element; eingebaute Palette nutzt die `dark:`-Variante |
+| `src/utils/__tests__/colorTint.test.ts` | `resolveChipPaint` entfernt die literale Fläche eines getinteten Chips; literale Farben bleiben unberührt |
 
 ---
 
