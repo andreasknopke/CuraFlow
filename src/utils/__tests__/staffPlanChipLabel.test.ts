@@ -45,6 +45,38 @@ describe('resolveStaffPlanChipLabel', () => {
     expect(resolveStaffPlanChipLabel({ ...base, mode: 'time' })).toBe('07:00-14:00');
   });
 
+  it('shows the abbreviation when the window is only the automatic placeholder', () => {
+    // Every workplace is seeded with a slot called "Standard" (07:00-15:30), so
+    // a rotation that was never given its own windows reported "Standard" as
+    // its label. The chip replaces the code with a detail, so with no real
+    // detail the code is the only useful label.
+    expect(resolveStaffPlanChipLabel({
+      mode: 'timeslot',
+      abbreviation: 'S1',
+      timeslotLabel: 'Standard',
+      timeRange: '07:00-15:30',
+    })).toBe('S1');
+  });
+
+  it('ignores the placeholder in every casing the data can carry', () => {
+    for (const label of ['Standard', 'standard', ' STANDARD ']) {
+      expect(resolveStaffPlanChipLabel({
+        mode: 'timeslot',
+        abbreviation: 'CT',
+        timeslotLabel: label,
+        timeRange: '07:00-15:30',
+      })).toBe('CT');
+    }
+  });
+
+  it('still shows a real window name in timeslot mode', () => {
+    expect(resolveStaffPlanChipLabel({
+      ...base,
+      mode: 'timeslot',
+      timeslotLabel: 'Saal 1',
+    })).toBe('Saal 1');
+  });
+
   it('falls back to the abbreviation when the wanted value is missing', () => {
     // A service without a Zeitfenster must stay identifiable, not go blank.
     expect(resolveStaffPlanChipLabel({
