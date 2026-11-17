@@ -7,7 +7,7 @@ import { renderWithProviders } from '@/test-utils/renderWithProviders';
 
 const assignShift = vi.fn();
 const removeShift = vi.fn();
-const updateMe = vi.fn(() => Promise.resolve(null));
+const updateMe = vi.fn((_patch?: Record<string, unknown>) => Promise.resolve(null));
 interface StaffPlanExportOptions {
   labelMode?: string;
   positionLabels?: Record<string, string>;
@@ -893,6 +893,124 @@ describe('StaffPlanPage', () => {
     expect(call[2]?.positionLabels?.['Röntgen Früh']).toBe('RFr');
     // Absences keep their fixed code, not a derived label of the name.
     expect(call[2]?.positionLabels?.Urlaub).toBe('U');
+  });
+});
+
+/**
+ * Rotations are a separate roster: they are not offered in the cell picker
+ * unless the planner asks for them in the header. The switch is remembered like
+ * the period, because "I schedule rotations from here" does not change hourly.
+ */
+describe('StaffPlanPage — rotations in the cell picker', () => {
+  beforeEach(() => {
+    assignShift.mockReset();
+    removeShift.mockReset();
+    updateMe.mockClear();
+    systemSettings = [];
+    colorSettings = [];
+    isReadOnly = false;
+    profileExtras = {};
+    localStorage.clear();
+  });
+
+  it('does not offer rotations by default', async () => {
+    const user = userEvent.setup();
+    await renderPage();
+
+    const cell = await screen.findByTestId(`staff-plan-cell-d1-${today}`);
+    await user.click(within(cell).getByRole('button', { name: 'RFr' }));
+
+    expect(screen.getByText('Dienste')).toBeInTheDocument();
+    expect(screen.queryByText('Rotationen')).not.toBeInTheDocument();
+    expect(screen.queryByRole('option', { name: /CT Rotation/ })).not.toBeInTheDocument();
+  });
+
+  it('offers the rotation group once the header switch is on', async () => {
+    const user = userEvent.setup();
+    await renderPage();
+    await screen.findByText('Anna Meyer');
+
+    await user.click(screen.getByTestId('staff-plan-view-settings'));
+    await user.click(await screen.findByTestId('staff-plan-allow-rotations'));
+
+    const cell = await screen.findByTestId(`staff-plan-cell-d1-${today}`);
+    await user.click(within(cell).getByRole('button', { name: 'RFr' }));
+
+    expect(screen.getByText('Rotationen')).toBeInTheDocument();
+    // The option label is the rotation's own abbreviation; the full name sits
+    // underneath it as the description.
+    expect(screen.getAllByText('CT').length).toBeGreaterThan(0);
+    expect(screen.getAllByText('CT Rotation').length).toBeGreaterThan(0);
+  });
+
+  it('assigns the rotation it offers', async () => {
+    const user = userEvent.setup();
+    await renderPage();
+    await screen.findByText('Anna Meyer');
+
+    await user.click(screen.getByTestId('staff-plan-view-settings'));
+    await user.click(await screen.findByTestId('staff-plan-allow-rotations'));
+
+    await user.click(screen.getByTestId('staff-plan-granularity-day'));
+    await user.click(screen.getByTestId('staff-plan-nav-next'));
+    const tomorrow = format(addDays(new Date(), 1), 'yyyy-MM-dd');
+    const cell = await screen.findByTestId(`staff-plan-cell-d2-${tomorrow}`);
+    await user.click(within(cell).getByRole('button', { name: /dienst eintragen/i }));
+
+    await user.click(screen.getByRole('option', { name: /ct rotation/i }));
+
+    expect(assignShift).toHaveBeenCalledWith({
+      date: tomorrow,
+      position: 'CT Rotation',
+      doctorId: 'd2',
+    });
+  });
+
+  it('remembers the switch as view state', async () => {
+    const user = userEvent.setup();
+    await renderPage();
+    await screen.findByText('Anna Meyer');
+
+    updateMe.mockClear();
+    await user.click(screen.getByTestId('staff-plan-view-settings'));
+    await user.click(await screen.findByTestId('staff-plan-allow-rotations'));
+
+    // The bridge writes the whole page state; showRotations travels with it.
+    await vi.waitFor(() => {
+      const stored = updateMe.mock.calls
+        .map(([patch]) => patch?.view_preferences as { staffPlan?: { showRotations?: boolean } } | undefined)
+        .find((preferences) => preferences?.staffPlan);
+      expect(stored?.staffPlan?.showRotations).toBe(true);
+    });
+  });
+
+  it('renders a rotation that the Wochenplan set with its own abbreviation', async () => {
+    await renderPage();
+    await screen.findByText('Anna Meyer');
+
+    // s3 (CT Rotation, today + 3) comes from the Wochenplan. Its chip carries
+    // the workplace's short_name, not the full name — that is what the planner
+    // reads in a narrow column.
+    const rotationDay = format(addDays(new Date(), 3), 'yyyy-MM-dd');
+    const cell = screen.getByTestId(`staff-plan-cell-d1-${rotationDay}`);
+    expect(within(cell).getByRole('button', { name: 'CT' })).toBeInTheDocument();
+    // Not the generic label mode fallback: the full name only appears in the
+    // tooltip.
+    expect(within(cell).queryByText('CT Rotation')).not.toBeInTheDocument();
+  });
+
+  it('explains the rotation abbreviation in the legend only while enabled', async () => {
+    const user = userEvent.setup();
+    await renderPage();
+    await screen.findByText('Anna Meyer');
+
+    // Off by default: the cells cannot show it, so the legend stays silent.
+    expect(screen.queryByText(/= CT Rotation/)).not.toBeInTheDocument();
+
+    await user.click(screen.getByTestId('staff-plan-view-settings'));
+    await user.click(await screen.findByTestId('staff-plan-allow-rotations'));
+
+    expect(await screen.findByText(/= CT Rotation/)).toBeInTheDocument();
   });
 });
 

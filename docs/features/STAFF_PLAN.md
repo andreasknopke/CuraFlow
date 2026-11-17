@@ -119,6 +119,28 @@ Die Auswahlliste bietet alle Dienste (Kategorie „Dienste“ sowie
 Abwesenheitsarten an. Sie sucht sowohl nach Kürzel als auch nach
 vollständigem Namen.
 
+### Rotationen in der Auswahlliste
+
+Rotationen (Kategorie „Rotationen“) sind ein eigener Dienstplan und werden im
+Mitarbeiterplan **standardmäßig nicht** angeboten. Wer auch Rotationen von hier
+aus einteilen möchte, schaltet sie im Kopfbereich frei:
+
+**Ansicht/Zeitraum-Menü → „Auswahl in den Zellen" → Rotationen anbieten**
+
+- Die Auswahl wird pro Benutzer gemerkt (`view_preferences.staffPlan.showRotations`)
+  wie der Zeitraum — „ich plane hier auch Rotationen" ändert sich nicht stündlich.
+- Bei aktivem Schalter erscheint in jeder Zelle eine zusätzliche Gruppe
+  **Rotationen**, mit demselben Qualifikations-Split wie die Dienste (nicht
+  zulässige Rotationen rutschen nach „Konflikt möglich").
+- Die Legende unter dem Kopf nennt die Kürzel der Rotationen **nur dann** — sonst
+  würde sie etwas erklären, was in den Zellen nie auftaucht.
+- Bereits im Wochenplan gesetzte Rotationen erscheinen unabhängig vom Schalter als
+  Chip mit ihrem Kürzel (`short_name` des Arbeitsplatzes, z. B. „CT Rotation" →
+  `CT`); der volle Name steht im Tooltip.
+
+Der Schalter steuert nur die *Auswahl*, nicht die *Anzeige*: bestehende Einträge
+bleiben immer sichtbar.
+
 ## Qualifikation in der Auswahlliste
 
 Die Dienste werden pro Mitarbeiter sortiert, damit nicht durchführbare
