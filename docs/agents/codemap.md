@@ -75,6 +75,10 @@ so you jump straight to a file instead of scanning `src/` and 5k-line pages.
 - Use `bg-surface` for backgrounds, **never** `bg-white` — `text-white` stays
   literal because it sits on coloured chips.
 - Day brightness scales the light palette only; `.dark` uses absolute values.
+- Colours from "Farben anpassen" (`ColorSetting`: sections, workplaces) go onto
+  the element as `--cf-tint-bg` / `--cf-tint-text` with `cf-tint` or
+  `cf-tint-wash`, never as a resolved colour — that is what lets the dark theme
+  keep the hue and drop the luminance. See `tintProps()` in `ScheduleBoard.tsx`.
 - Details: `docs/features/THEMING.md`.
 
 ### Backend auth and authorization

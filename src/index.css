@@ -217,6 +217,44 @@ button:focus-visible {
     --table-pin-bg: hsl(var(--background));
   }
 
+  /*
+   * Bands tinted with a colour configured under "Farben anpassen"
+   * (sections and workplaces).
+   *
+   * The stored pair is a pastel background plus dark text — correct for the
+   * light theme, and the brightest thing on screen in the dark one when applied
+   * verbatim. These classes therefore receive the configured colour as a custom
+   * property and derive the theme-appropriate result from it: light mode keeps
+   * the configured look exactly, dark mode keeps the hue but drops it onto the
+   * dark surface and lifts the text towards white.
+   *
+   *   --cf-tint-bg          the configured background colour
+   *   --cf-tint-text        the configured text colour (optional)
+   *   --cf-tint-strength    wash only: light-mode alpha, e.g. 20%
+   *
+   * No JS involved, so the same rule covers the board, the Mitarbeiterplan and
+   * any future view, and the PDF export (which reads the raw hex) is untouched.
+   */
+  .cf-tint {
+    background-color: var(--cf-tint-bg);
+    color: var(--cf-tint-text, inherit);
+  }
+
+  .cf-tint-wash {
+    background-color: color-mix(in srgb, var(--cf-tint-bg) var(--cf-tint-strength, 20%), transparent);
+    color: var(--cf-tint-text, inherit);
+  }
+
+  .dark .cf-tint {
+    background-color: color-mix(in srgb, var(--cf-tint-bg) 18%, transparent);
+    color: color-mix(in srgb, var(--cf-tint-text, currentColor) 32%, white);
+  }
+
+  .dark .cf-tint-wash {
+    background-color: color-mix(in srgb, var(--cf-tint-bg) 10%, transparent);
+    color: color-mix(in srgb, var(--cf-tint-text, currentColor) 32%, white);
+  }
+
   /* Content region below the 4rem (h-16) app header. Page-scroll tables
      inherit this so their pinned header clears the app chrome; any
      .table-scroll-region nested inside resets it back to 0. */
