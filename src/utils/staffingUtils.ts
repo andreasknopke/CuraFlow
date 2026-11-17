@@ -56,17 +56,15 @@ export function getAvailabilityWarnings({
         absentDocIds.add(newAbsentDoctorId);
     }
 
-    // Hilfsfunktion: Qualifikations-IDs eines Arztes
+    // Hilfsfunktion: Qualifikations-IDs eines Arztes.
+    // Es zählen ausschließlich explizit zugewiesene Qualifikationen aus der
+    // Join-Tabelle. Der frühere Rollen-Fallback (role → Qualifikationsname)
+    // hat Mitarbeiter fälschlich Qualifikationen zugerechnet, die sie nie
+    // erhalten haben (z. B. "Mamma-Schein"), und ist deshalb entfernt.
     const getDocQualIds = (doctorId: string): string[] => {
         const entries = doctorQualByDoctor[doctorId];
         if (entries && entries.length > 0) {
             return entries.map(e => String(e.qualification_id));
-        }
-        // Fallback: Rolle als Qualifikationsname
-        const doc = doctors.find(d => d.id === doctorId);
-        if (doc?.role) {
-            const qual = Object.values(qualificationMap).find(q => q.name === doc.role);
-            if (qual?.id) return [String(qual.id)];
         }
         return [];
     };
@@ -84,6 +82,10 @@ export function getAvailabilityWarnings({
         });
 
         const total = docsWithQual.length;
+        // Kein Grenzwert-Check für Qualifikationen, die im gesamten Pool
+        // niemand explizit hat — sonst würde jede Abwesenheit fälschlich
+        // "0 verfügbar (Min: X)" melden.
+        if (total === 0) return;
         const absent = docsWithQual.filter(d => absentDocIds.has(d.id)).length;
         const present = total - absent;
 
