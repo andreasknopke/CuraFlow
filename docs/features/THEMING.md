@@ -67,6 +67,44 @@ Alle neutralen Flächen nutzen denselben Farbton (210 20 % bzw. 210 40 %), damit
 das Dimmen die Farbe nicht verschiebt — sonst wirkt die Seite grau, während die
 Karten bläulich bleiben.
 
+### 2.3 Vom Planer konfigurierte Farben („Farben anpassen")
+
+Bereichs- und Arbeitsplatzfarben liegen in `ColorSetting` als **Pastellfläche
+plus dunkle Schrift** — richtig für das helle Design, im dunklen das hellste
+Element auf dem Bildschirm. Deshalb werden sie **nicht** als aufgelöste Farbe
+aufs Element geschrieben, sondern als CSS-Variablen:
+
+| Klasse | Verwendung | Hell | Dunkel |
+|---|---|---|---|
+| `cf-tint` | Bereichskopf, Zeilenbeschriftung, Springer-Chips | konfigurierte Farbe (100 %) | dieselbe Farbe mit 18 % Alpha auf dunklem Grund, Schrift Richtung Weiß |
+| `cf-tint-wash` | Zellen-/Zeilentönung | konfigurierte Farbe mit `--cf-tint-strength` (20 % bzw. 30 %) | 10 % Alpha, Schrift Richtung Weiß |
+
+```
+--cf-tint-bg        konfigurierte Hintergrundfarbe
+--cf-tint-text      konfigurierte Schriftfarbe (optional)
+--cf-tint-strength  nur Wash: Alpha im hellen Design, z. B. 20%
+```
+
+Die Regel steht in `src/index.css`; die Verdrahtung im Wochenplan macht
+`tintProps()` in `ScheduleBoard.tsx`. Weil die Rohwerte unverändert im Modell
+bleiben, exportiert die PDF-Ausgabe weiterhin die konfigurierte Farbe.
+
+Gemessen im Browser (berechnete Farben):
+
+| Element | Hell (Fläche / Schrift) | Dunkel (Fläche / Schrift) |
+|---|---|---|
+| Bereichskopf, eingebaute Palette | lum 231 / 53 | lum 37 / 231 |
+| Bereichskopf, konfiguriert | lum 232 / 58 | lum 56 / 192 |
+| Springer-Chip | lum 242 / 78 | lum 58 / 198 |
+| „Verfügbar"-Zone | lum 250 / 10 | lum 33 / 245 |
+
+Vor der Korrektur blieben die Flächen im dunklen Design bei lum 231–250 — bei
+einer Seite mit lum 18.
+
+Die **eingebaute** Palette (`STATIC_SECTIONS`, `SECTION_CONFIG`) nutzt stattdessen
+Tailwind-Klassen mit `dark:`-Variante, z. B.
+`bg-blue-100 text-blue-900 dark:bg-blue-400/15 dark:text-blue-100`.
+
 ---
 
 ## 3. Dateien
@@ -87,6 +125,7 @@ Karten bläulich bleiben.
 |---|---|
 | `src/theme/__tests__/themeMode.test.ts` | Auflösung von `system`, Clamping der Helligkeit, Parser für gespeicherte Werte |
 | `src/components/__component_tests__/ThemeToggle.test.tsx` | `dark`-Klasse wird gesetzt/entfernt, Auswahl wird gespeichert, Helligkeit wird beim ersten Render angewandt, defekter Speicher fällt auf Defaults zurück |
+| `src/components/schedule/__component_tests__/ScheduleBoardSectionTint.test.tsx` | Bereichs- und Arbeitsplatzfarben landen als `cf-tint`/`cf-tint-wash` samt Variablen am Element; eingebaute Palette nutzt die `dark:`-Variante |
 
 ---
 
