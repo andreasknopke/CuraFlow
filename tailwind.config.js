@@ -19,6 +19,12 @@ module.exports = {
   			 *
   			 * `surface` is the themed replacement for a literal `bg-white`.
   			 */
+  			/*
+  			 * Themed grid line for the schedule matrix and other table grids.
+  			 * Kept apart from `slate-100/200` because it must stay visible while the
+  			 * surface brightness changes (see `--cf-grid-line` in src/index.css).
+  			 */
+  			grid: 'hsl(var(--cf-grid-line) / <alpha-value>)',
   			surface: 'hsl(var(--cf-surface) / <alpha-value>)',
   			slate: {
   				'50': 'hsl(var(--cf-slate-50) / <alpha-value>)',

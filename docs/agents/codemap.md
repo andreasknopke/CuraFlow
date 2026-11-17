@@ -93,6 +93,11 @@ so you jump straight to a file instead of scanning `src/` and 5k-line pages.
 - Table pinned cells take their opaque background from `--table-pin-bg`. Never
   override it with a literal light colour (`[--table-pin-bg:#fff]`) — that is
   what left white header rows in the dark theme.
+- Grid lines use `border-grid` (`--cf-grid-line`), not `border-slate-100`. Its
+  value keeps a fixed 12-point drop below the surface so the grid stays visible
+  at every day-brightness level. Neutral palette steps are fixed deltas
+  (`- 2%`, `- 4%`, `- 9%`, `- 16%`) — never a fraction of `--cf-bg-brightness`,
+  or the whole hierarchy compresses when the user dims the screen.
 - Details: `docs/features/THEMING.md`.
 
 ### Backend auth and authorization
