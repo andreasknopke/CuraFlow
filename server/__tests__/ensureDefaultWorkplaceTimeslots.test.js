@@ -95,6 +95,9 @@ describe('ensureDefaultWorkplaceTimeslots', () => {
     expect(inserts.length).toBe(1);
     expect(inserts[0].params[1]).toBe('wp-1');  // workplace_id
     expect(inserts[0].sql).toContain('overlap_tolerance_minutes');  // Pause enthalten
+    // Das Fenster heißt „F1": der Name steht als Beschriftung in schmalen
+    // Spalten, ausgeschrieben („Standard") war er dort unbrauchbar lang.
+    expect(inserts[0].params[2]).toBe('F1');
   });
 
   it('überspringt Workplace mit bereits existierendem Timeslot', async () => {

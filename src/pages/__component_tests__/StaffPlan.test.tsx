@@ -198,11 +198,12 @@ const workplaceTimeslots = [
     order: 1,
   },
   {
-    // Every workplace is seeded with this placeholder window; a rotation that
-    // was never configured with its own windows runs on it.
+    // The seeded default window: every workplace gets one and a rotation that
+    // was never configured with its own windows runs on it. Named "F1" because
+    // the label has to fit a narrow column.
     id: 'ts2',
     workplace_id: 'w3',
-    label: 'Standard',
+    label: 'F1',
     start_time: '07:00:00',
     end_time: '15:30:00',
     order: 1,
@@ -1012,7 +1013,7 @@ describe('StaffPlanPage — rotations in the cell picker', () => {
     expect(within(cell).queryByText('CT Rotation')).not.toBeInTheDocument();
   });
 
-  it('shows the rotation code, not the automatic "Standard" window', async () => {
+  it('labels a rotation with its default window and explains it in the legend', async () => {
     localStorage.setItem('radioplan_staffPlanChipLabelMode', JSON.stringify('timeslot'));
     await renderPage();
     await screen.findByText('Anna Meyer');
@@ -1020,10 +1021,24 @@ describe('StaffPlanPage — rotations in the cell picker', () => {
     const rotationDay = format(addDays(new Date(), 3), 'yyyy-MM-dd');
     const chip = screen.getByTestId(`staff-plan-entry-d1-${rotationDay}-s3`);
 
-    // The chip is labelled with the workplace short_name.
-    expect(chip).toHaveTextContent('CT');
-    // The seeded placeholder window must never surface as a label.
-    expect(chip).not.toHaveTextContent('Standard');
+    // In "Zeitfenster" mode the chip shows the window, and the default window
+    // is short enough to fit: F1, not "Standard".
+    expect(chip).toHaveTextContent('F1');
+    // The name alone would say nothing, so the legend pairs it with its hours.
+    const legend = screen.getByTestId('staff-plan-legend');
+    expect(legend).toHaveTextContent('F1');
+    expect(legend).toHaveTextContent('7-15:30');
+  });
+
+  it('explains the service window in the legend as well', async () => {
+    localStorage.setItem('radioplan_staffPlanChipLabelMode', JSON.stringify('timeslot'));
+    await renderPage();
+    await screen.findByText('Anna Meyer');
+
+    // "Früh" comes from the visible workplaces too, so both are explained.
+    const legend = screen.getByTestId('staff-plan-legend');
+    expect(legend).toHaveTextContent('F1');
+    expect(legend).toHaveTextContent('Früh');
   });
 
   it('explains the rotation abbreviation in the legend only while enabled', async () => {

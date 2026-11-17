@@ -35,6 +35,28 @@ describe('runTenantMigrations', () => {
     expect(created).toContain('days VARCHAR(32) DEFAULT NULL');
   });
 
+  it('renames the auto-created default window from "Standard" to "F1"', async () => {
+    const statements = [];
+    const params = [];
+    const tenantPool = {
+      execute: async (sql, values) => {
+        statements.push(String(sql).replace(/\s+/g, ' ').trim());
+        params.push(values);
+        return [[], []];
+      },
+    };
+
+    await runTenantMigrations(tenantPool, 'tenant-token');
+
+    const rename = statements.find((sql) => sql.startsWith('UPDATE WorkplaceTimeslot SET label ='));
+    expect(rename).toBe('UPDATE WorkplaceTimeslot SET label = ? WHERE label = ?');
+
+    // Idempotent: the statement itself is a no-op once nothing carries the old
+    // name, and new rows are seeded as "F1" already.
+    const values = params[statements.indexOf(rename)];
+    expect(values).toEqual(['F1', 'Standard']);
+  });
+
   it('adds the day-set column to WorkplaceTimeslot', async () => {
     const statements = [];
     const tenantPool = {

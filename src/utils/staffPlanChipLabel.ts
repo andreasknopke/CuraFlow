@@ -26,7 +26,7 @@ import {
   isStaffPlanChipLabelMode,
   type StaffPlanChipLabelMode,
 } from '@/types/schedule';
-import { resolveScheduleTimeLabel, isPlaceholderTimeslotLabel } from '@/utils/scheduleTimeDisplay';
+import { resolveScheduleTimeLabel } from '@/utils/scheduleTimeDisplay';
 import type { PreferenceStorage } from '@/utils/scheduleTimeDisplay';
 
 /** Die Auswahl im Menü „Ansicht anpassen". */
@@ -62,12 +62,6 @@ export interface StaffPlanChipLabelInput {
  * Zeitfenster soll trotzdem erkennbar bleiben, statt als leerer Chip zu
  * erscheinen. Abwesenheiten haben weder Zeitfenster noch Zeit und zeigen
  * deshalb immer ihren Code.
- *
- * Sonderfall „Zeitfenster": heißt das gewählte Fenster nur „Standard" (der
- * automatisch angelegte Platzhalter), gibt es nichts zu benennen. Der Chip
- * ersetzt das Kürzel durch die Zusatzinfo — fehlt sie, ist das Kürzel die
- * einzige nützliche Angabe. Anders im Wochenplan, der die Zusatzinfo *neben*
- * den Namen stellt: dort ist die Uhrzeit der ehrlichere Ersatz.
  */
 export const resolveStaffPlanChipLabel = ({
   mode,
@@ -76,8 +70,6 @@ export const resolveStaffPlanChipLabel = ({
   timeRange,
 }: StaffPlanChipLabelInput): string => {
   if (mode === 'abbreviation') return abbreviation;
-
-  if (mode === 'timeslot' && isPlaceholderTimeslotLabel(timeslotLabel)) return abbreviation;
 
   const detail = resolveScheduleTimeLabel(mode, timeRange, timeslotLabel);
   return detail || abbreviation;

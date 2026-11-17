@@ -45,12 +45,43 @@ Jeder Workplace mit `category IN ('Rotationen', <customCategories>)` hat immer �
 
 | Feld | Wert |
 |------|------|
-| `label` | `"Standard"` |
+| `label` | `"F1"` (früher `"Standard"`, per Migration umbenannt) |
 | `start_time` | `'07:00:00'` |
 | `end_time` | `'15:30:00'` |
 | `order` | `0` |
 | `overlap_tolerance_minutes` | `30` (30 Min. Pause) |
 | `created_by` | `'migration'` oder `'system'` |
+
+### Warum „F1" und nicht „Standard"
+
+Der Name des Zeitfensters ist in den Ansichten eine **Beschriftung** — im
+Mitarbeiterplan (Modus „Zeitfenster") und im Wochenplan als Zusatzzeile. In
+einer Tagesspalte ist „Standard" zu lang und sagt nichts aus; „F1" passt und
+wird von der Legende erklärt:
+
+```
+F1 = Zeitfenster 7-15:30
+```
+
+Die Legende im Mitarbeiterplan nennt in diesem Modus jedes erreichbare
+Zeitfenster mit seinen Zeiten — bei einer Instanz mit „Früh/Spät" also diese
+beiden statt einer festen Vorgabe.
+
+Der Name lebt an einer Stelle: `DEFAULT_TIMESLOT_LABEL` in
+`server/utils/ensureDefaultWorkplaceTimeslots.ts`. Seed (Post-Create-Hook und
+Backfill) und Migration lesen ihn von dort.
+
+### Migration der Bestandsdaten
+
+`tenantMigrations.ts` → `rename_default_workplace_timeslot_label`:
+
+```sql
+UPDATE WorkplaceTimeslot SET label = 'F1' WHERE label = 'Standard';
+```
+
+Idempotent (nach dem ersten Lauf greift sie nichts mehr), läuft über den
+normalen Tenant-Migrationsweg. Bis eine Instanz sie ausgeführt hat, steht in
+ihren Daten weiterhin „Standard" — es ist ein reiner Anzeigename, also unkritisch.
 
 ## FTE-Skalierung
 

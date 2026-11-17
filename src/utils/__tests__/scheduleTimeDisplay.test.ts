@@ -39,17 +39,6 @@ describe('resolveScheduleTimeLabel', () => {
         expect(resolveScheduleTimeLabel('timeslot', '07:00-14:00', null)).toBe('07:00-14:00');
     });
 
-    it('treats the automatic "Standard" slot name as no name at all', () => {
-        // Seeded by ensureDefaultWorkplaceTimeslots for every workplace; the
-        // word describes nothing, so it must never surface as a label.
-        expect(resolveScheduleTimeLabel('timeslot', '07:00-15:30', 'Standard')).toBe('07:00-15:30');
-        expect(resolveScheduleTimeLabel('time', '07:00-15:30', 'Standard')).toBe('07:00-15:30');
-        expect(resolveScheduleTimeLabel('timeslot', null, 'Standard')).toBeNull();
-    });
-
-    it('keeps a genuine window name that merely starts with "Standard"', () => {
-        expect(resolveScheduleTimeLabel('timeslot', '07:00-14:00', 'Standardfrüh')).toBe('Standardfrüh');
-    });
 
     it('returns null when neither is known (e.g. Frei/Urlaub)', () => {
         expect(resolveScheduleTimeLabel('time', null, null)).toBeNull();
