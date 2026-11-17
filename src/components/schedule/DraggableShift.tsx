@@ -3,6 +3,7 @@ import type { ReactNode, CSSProperties, MouseEvent } from 'react';
 import { Draggable } from '@hello-pangea/dnd';
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@/components/ui/tooltip';
 import { getShiftTimeDeviationTitle } from '@/utils/shiftTimeDeviation';
+import { resolveChipPaint, isTintedStyle } from '@/utils/colorTint';
 import type { Doctor, ShiftEntry } from '@/types';
 
 // ── Local types ────────────────────────────────────────────────────────────
@@ -137,11 +138,13 @@ export default function DraggableShift({ shift, doctor, index, onRemove: _onRemo
   // Abweichende Arbeitszeit: rote Schrift plus Hover-Erklärung, damit der
   // Planer beim Prüfen sofort sieht, dass hier jemand anders arbeitet.
   // Die Uhrzeit trägt Information (wann arbeitet die Person?) und muss auf
-  // einen Blick lesbar sein — deshalb kein zusätzliches Abdunkeln mehr und
-  // eine größere Untergrenze als die 7 px von zuvor.
+  // einen Blick lesbar sein. Sie erbt deshalb die Vordergrundfarbe des Chips
+  // (statt eines festen Slate-Tons): die ist in beiden Themes passend — hell
+  // auf dunklem Chip, dunkel auf einem hellen Wunsch-Chip — und bleibt auch
+  // dann lesbar, wenn ein Chip seine Farbe aus einem Wunsch bezieht.
   const timeLabelToneClass = timeLabelDeviation
     ? 'font-semibold text-red-600'
-    : 'text-slate-700 font-medium';
+    : 'font-medium opacity-80';
 
   /** Smallest legible size for the time on a chip, in px. */
   const MIN_TIME_FONT_SIZE = 9;
@@ -151,6 +154,19 @@ export default function DraggableShift({ shift, doctor, index, onRemove: _onRemo
   const timeslotBadgeClasses = timeslotLabelTone === 'warning'
     ? 'bg-amber-300 text-amber-950'
     : 'bg-indigo-600 text-white';
+
+  // A role colour arrives as a configured pastel pair plus the tint variables.
+  // Painting it through `cf-tint` keeps the light theme identical while the
+  // dark theme keeps the hue and drops the luminance — an inline background
+  // would pin the chip to the light theme and leave the time label unreadable
+  // on it.
+  const chipPaint = resolveChipPaint(props.style as CSSProperties | undefined);
+  const chipColorStyle: CSSProperties = isTintedStyle(props.style as CSSProperties | undefined)
+    ? chipPaint.style
+    : {
+        backgroundColor: (props.style as CSSProperties)?.backgroundColor || '#f1f5f9',
+        color: (props.style as CSSProperties)?.color || '#0f172a',
+      };
 
   // Build fairness tooltip text for preview service shifts
   const fairnessTooltip = useMemo(() => {
@@ -230,10 +246,9 @@ export default function DraggableShift({ shift, doctor, index, onRemove: _onRemo
             }}
           >
             <div 
-              className="flex items-center justify-center rounded-md font-bold border shadow-2xl ring-4 ring-indigo-400"
+              className={`flex items-center justify-center rounded-md font-bold border shadow-2xl ring-4 ring-indigo-400 ${chipPaint.className}`}
               style={{
-                backgroundColor: (props.style as CSSProperties)?.backgroundColor || '#f1f5f9',
-                color: (props.style as CSSProperties)?.color || '#0f172a',
+                ...chipColorStyle,
                 width: `${boxSize}px`,
                 height: `${boxSize}px`,
                 fontSize: `${fontSize}px`,
@@ -270,18 +285,17 @@ export default function DraggableShift({ shift, doctor, index, onRemove: _onRemo
         } : {
              ...provided.draggableProps.style,
              ...dynamicStyle, // Apply normal layout dimensions
-             backgroundColor: (props.style as CSSProperties)?.backgroundColor || '#f1f5f9',
+             ...chipColorStyle,
              backgroundImage: wishMarker ? `linear-gradient(135deg, ${wishMarkerColor} 0, ${wishMarkerColor} 50%, transparent 50%, transparent 100%)` : undefined,
              backgroundRepeat: 'no-repeat' as const,
              backgroundSize: wishMarker ? '14px 14px' : undefined,
              backgroundPosition: wishMarker ? 'top left' : undefined,
-             color: (props.style as CSSProperties)?.color || '#0f172a',
              zIndex: 'auto'
         };
 
         const containerClass = isDragging 
             ? `flex items-center justify-center cursor-none` // Center the badge
-          : `relative flex items-center ${isFullWidth ? 'justify-start overflow-hidden' : 'justify-center'} rounded-md font-bold border shadow-sm transition-colors ${isPreview ? 'opacity-50 border-dashed border-indigo-400 cursor-grab hover:opacity-80 hover:border-indigo-600' : ''} ${!isDragging && (isCurrentUser && highlightMyName || isSelectedDoctor) ? 'ring-2 ring-red-500 ring-offset-1 z-10' : ''} ${isFullWidth ? '' : 'cursor-grab active:cursor-grabbing'}`;
+          : `relative flex items-center ${isFullWidth ? 'justify-start overflow-hidden' : 'justify-center'} rounded-md font-bold border shadow-sm transition-colors ${chipPaint.className} ${isPreview ? 'opacity-50 border-dashed border-indigo-400 cursor-grab hover:opacity-80 hover:border-indigo-600' : ''} ${!isDragging && (isCurrentUser && highlightMyName || isSelectedDoctor) ? 'ring-2 ring-red-500 ring-offset-1 z-10' : ''} ${isFullWidth ? '' : 'cursor-grab active:cursor-grabbing'}`;
 
         return (
           <div

@@ -2,6 +2,7 @@
    the `any`-typed deps from useCellRenderers/useDragHandlers. Proper typing
    happens in a follow-up (plan step 6). */
 import { createContext, useContext } from 'react';
+import type { ChipColorStyle } from '@/utils/colorTint';
 import type { Dispatch, SetStateAction } from 'react';
 import type { Doctor, ShiftEntry, Workplace, WorkplaceTimeslot, WorkTimeModel, SystemSetting } from '@/types';
 import type { CentralEmployee } from '@/types/master';
@@ -40,7 +41,7 @@ export interface ScheduleBoardContextValue {
 
   // Helpers (signatures match the provider-side implementations)
   getDoctorChipLabel: (doctor: Doctor | undefined) => string;
-  getRoleColor: (doctorId: string) => { backgroundColor: string; color: string };
+  getRoleColor: (doctorId: string) => ChipColorStyle;
 
   // ── Cell renderer deps (migrated from CellRenderersDeps) ──────────
 

@@ -8,6 +8,7 @@ import type { ReactNode, CSSProperties } from 'react';
 import { Draggable } from '@hello-pangea/dnd';
 import type { DraggableProvided, DraggableStateSnapshot, DraggableRubric } from '@hello-pangea/dnd';
 import { Plus, Link2 } from 'lucide-react';
+import { resolveChipPaint, isTintedStyle, chipColorStyle } from '@/utils/colorTint';
 import { api } from '@/api/client';
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
 import { Badge } from '@/components/ui/badge';
@@ -1102,8 +1103,12 @@ export function useCellRenderers(ctx: ScheduleBoardContextValue) {
     const lateRotationTooltip = lateRotationIndicatorByDoctorDay.get(`${doctor.id}__${shift.date}`) || null;
     
     const roleColor = doctor._isSpringer
-        ? { backgroundColor: '#fef3c7', color: '#92400e' }
+        ? chipColorStyle('#fef3c7', '#92400e')
         : getRoleColor(doctor.role);
+    const clonePaint = resolveChipPaint(roleColor);
+    const cloneColorStyle = isTintedStyle(roleColor)
+        ? clonePaint.style
+        : { backgroundColor: roleColor?.backgroundColor || '#f1f5f9', color: roleColor?.color || '#0f172a' };
     const cloneSize = shiftBoxSize;
     
     return (
@@ -1122,10 +1127,9 @@ export function useCellRenderers(ctx: ScheduleBoardContextValue) {
         }}
       >
         <div 
-                    className="relative flex items-center justify-center rounded-md font-bold border shadow-2xl ring-4 ring-indigo-400"
+                    className={`relative flex items-center justify-center rounded-md font-bold border shadow-2xl ring-4 ring-indigo-400 ${clonePaint.className}`}
           style={{
-            backgroundColor: roleColor?.backgroundColor || '#f1f5f9',
-            color: roleColor?.color || '#0f172a',
+            ...cloneColorStyle,
             width: `${cloneSize}px`,
             height: `${cloneSize}px`,
                         fontSize: `${effectiveGridFontSize}px`,
@@ -1147,8 +1151,12 @@ export function useCellRenderers(ctx: ScheduleBoardContextValue) {
 
         const isSpringer = doc._isSpringer;
         const roleStyle = isSpringer
-            ? { backgroundColor: '#fef3c7', color: '#92400e' }
-            : (getRoleColor(doc.role) || { backgroundColor: '#f3f4f6', color: '#1f2937' });
+            ? chipColorStyle('#fef3c7', '#92400e')
+            : (getRoleColor(doc.role) || chipColorStyle('#f3f4f6', '#1f2937'));
+        const availableClonePaint = resolveChipPaint(roleStyle);
+        const availableCloneColorStyle = isTintedStyle(roleStyle)
+            ? availableClonePaint.style
+            : { backgroundColor: roleStyle.backgroundColor, color: roleStyle.color };
         const cloneSize = shiftBoxSize;
         const label = isSpringer ? doc._springerLabel : getDoctorChipLabel(doc);
 
@@ -1168,10 +1176,9 @@ export function useCellRenderers(ctx: ScheduleBoardContextValue) {
                 }}
             >
                 <div
-                    className="relative flex items-center justify-center rounded-md font-bold border shadow-2xl ring-4 ring-indigo-400"
+                    className={`relative flex items-center justify-center rounded-md font-bold border shadow-2xl ring-4 ring-indigo-400 ${availableClonePaint.className}`}
                     style={{
-                        backgroundColor: roleStyle?.backgroundColor || '#ffffff',
-                        color: roleStyle?.color || '#000000',
+                        ...availableCloneColorStyle,
                         width: `${cloneSize}px`,
                         height: `${cloneSize}px`,
                         fontSize: `${effectiveGridFontSize}px`,

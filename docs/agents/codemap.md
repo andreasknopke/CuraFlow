@@ -75,10 +75,15 @@ so you jump straight to a file instead of scanning `src/` and 5k-line pages.
 - Use `bg-surface` for backgrounds, **never** `bg-white` — `text-white` stays
   literal because it sits on coloured chips.
 - Day brightness scales the light palette only; `.dark` uses absolute values.
-- Colours from "Farben anpassen" (`ColorSetting`: sections, workplaces) go onto
-  the element as `--cf-tint-bg` / `--cf-tint-text` with `cf-tint` or
+- Colours from "Farben anpassen" (`ColorSetting`: sections, workplaces, roles)
+  go onto the element as `--cf-tint-bg` / `--cf-tint-text` with `cf-tint` or
   `cf-tint-wash`, never as a resolved colour — that is what lets the dark theme
-  keep the hue and drop the luminance. See `tintProps()` in `ScheduleBoard.tsx`.
+  keep the hue and drop the luminance. Helpers: `src/utils/colorTint.ts`
+  (`tintProps`, `chipColorStyle`, `resolveChipPaint`).
+- A chip must never keep an inline `backgroundColor` next to `cf-tint`: inline
+  wins and pins the chip to the light theme. `resolveChipPaint` strips it.
+- The chip time label inherits the chip foreground (`opacity-80`) — a fixed
+  slate shade is wrong in one of the two themes.
 - Details: `docs/features/THEMING.md`.
 
 ### Backend auth and authorization
