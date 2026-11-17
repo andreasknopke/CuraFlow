@@ -197,6 +197,16 @@ const workplaceTimeslots = [
     end_time: '14:00:00',
     order: 1,
   },
+  {
+    // Every workplace is seeded with this placeholder window; a rotation that
+    // was never configured with its own windows runs on it.
+    id: 'ts2',
+    workplace_id: 'w3',
+    label: 'Standard',
+    start_time: '07:00:00',
+    end_time: '15:30:00',
+    order: 1,
+  },
 ];
 
 function shiftsFixture() {
@@ -217,10 +227,13 @@ function shiftsFixture() {
     {
       // Kept three days out so the tests that operate on today's cells are
       // unaffected; it only proves a rotation reaches the export legend.
+      // It runs on the auto-created "Standard" window, like every workplace
+      // that never had its windows configured.
       id: 's3',
       doctor_id: 'd1',
       date: format(addDays(new Date(), 3), 'yyyy-MM-dd'),
       position: 'CT Rotation',
+      timeslot_id: 'ts2',
     },
   ];
 }
@@ -997,6 +1010,20 @@ describe('StaffPlanPage — rotations in the cell picker', () => {
     // Not the generic label mode fallback: the full name only appears in the
     // tooltip.
     expect(within(cell).queryByText('CT Rotation')).not.toBeInTheDocument();
+  });
+
+  it('shows the rotation code, not the automatic "Standard" window', async () => {
+    localStorage.setItem('radioplan_staffPlanChipLabelMode', JSON.stringify('timeslot'));
+    await renderPage();
+    await screen.findByText('Anna Meyer');
+
+    const rotationDay = format(addDays(new Date(), 3), 'yyyy-MM-dd');
+    const chip = screen.getByTestId(`staff-plan-entry-d1-${rotationDay}-s3`);
+
+    // The chip is labelled with the workplace short_name.
+    expect(chip).toHaveTextContent('CT');
+    // The seeded placeholder window must never surface as a label.
+    expect(chip).not.toHaveTextContent('Standard');
   });
 
   it('explains the rotation abbreviation in the legend only while enabled', async () => {

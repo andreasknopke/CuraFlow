@@ -280,6 +280,10 @@ Semantics worth knowing:
   gated by the header switch (`showRotations`, persisted in
   `view_preferences.staffPlan`) — rotations are selectable only when it is on,
   but always visible as chips once they exist.
+- Timeslot label resolution lives in `src/utils/scheduleTimeDisplay.ts`. The
+  auto-created window name `Standard` counts as "no name" there
+  (`isPlaceholderTimeslotLabel`); without that, any workplace that was never
+  given real windows renders "Standard" as its label.
 - Deep dive: `docs/features/STAFF_PLAN.md`.
 
 ## Feature: statistics

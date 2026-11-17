@@ -17,10 +17,30 @@ export const SCHEDULE_TIME_DISPLAY_OPTIONS: ReadonlyArray<{ value: ScheduleTimeD
 ];
 
 /**
+ * Zeitfenster-Namen, die keine Bezeichnung sind, sondern ein Platzhalter.
+ *
+ * `ensureDefaultWorkplaceTimeslots` legt für jeden Arbeitsplatz automatisch ein
+ * Zeitfenster namens „Standard" (07:00–15:30) an, solange keines existiert. Der
+ * Name ist also keine Entscheidung des Planers, sondern bedeutet wörtlich „das
+ * ist das normale Fenster". Als Beschriftung gelesen sagt er nichts — bei einer
+ * Rotation stand deshalb „Standard" statt ihres Kürzels.
+ */
+const PLACEHOLDER_TIMESLOT_LABELS: ReadonlySet<string> = new Set(['standard']);
+
+/** Ob ein Zeitfenster-Name nur der automatisch angelegte Platzhalter ist. */
+export const isPlaceholderTimeslotLabel = (
+    label: string | null | undefined,
+): boolean => {
+    const normalized = String(label ?? '').trim().toLowerCase();
+    return normalized.length > 0 && PLACEHOLDER_TIMESLOT_LABELS.has(normalized);
+};
+
+/**
  * Label, das neben dem Namen steht.
  *
  * Fehlt die gewünschte Information, wird auf die jeweils andere zurückgefallen
  * — ein Eintrag ohne Zeitfenster zeigt so wenigstens die Uhrzeit und umgekehrt.
+ * Ein Platzhalter-Name zählt dabei als „kein Name": er beschreibt nichts.
  */
 export const resolveScheduleTimeLabel = (
     mode: ScheduleTimeDisplayMode,
@@ -28,8 +48,9 @@ export const resolveScheduleTimeLabel = (
     timeslotLabel: string | null | undefined,
 ): string | null => {
     if (mode === 'none') return null;
-    if (mode === 'timeslot') return timeslotLabel || timeRange || null;
-    return timeRange || timeslotLabel || null;
+    const label = isPlaceholderTimeslotLabel(timeslotLabel) ? null : timeslotLabel;
+    if (mode === 'timeslot') return label || timeRange || null;
+    return timeRange || label || null;
 };
 
 /** Minimaler Storage-Vertrag — erlaubt Tests ohne DOM. */

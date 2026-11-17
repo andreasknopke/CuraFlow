@@ -141,6 +141,26 @@ aus einteilen möchte, schaltet sie im Kopfbereich frei:
 Der Schalter steuert nur die *Auswahl*, nicht die *Anzeige*: bestehende Einträge
 bleiben immer sichtbar.
 
+### Das automatische Zeitfenster „Standard"
+
+Jeder Arbeitsplatz bekommt beim Anlegen automatisch ein Zeitfenster
+**`Standard`** (07:00–15:30) — siehe `ensureDefaultWorkplaceTimeslots`. Der Name
+ist keine Entscheidung, sondern heißt wörtlich „das ist das normale Fenster".
+Rotations-Arbeitsplätze wurden nie mit eigenen Fenstern gepflegt, deshalb zeigte
+ein Rotations-Chip im Modus **Zeitfenster** das Wort „Standard" statt seines
+Kürzels.
+
+Deshalb gilt der Name `Standard` in der Auflösung als **kein Name**
+(`isPlaceholderTimeslotLabel` in `src/utils/scheduleTimeDisplay.ts`). Er taucht in
+keiner Ansicht mehr als Beschriftung auf — im Wochenplan und in der
+Dienstbesetzung fällt die Zeile dann auf die Uhrzeit zurück, im Mitarbeiterplan
+auf das Kürzel (`S1`, `CT`). Der Unterschied ist Absicht: der Plan-Chip *ersetzt*
+das Kürzel durch die Zusatzinfo, der Wochenplan stellt sie *daneben* — fehlt die
+Zusatzinfo, ist im Plan das Kürzel die einzige nützliche Angabe.
+
+Eigene Zeitfenster-Namen („Früh", „Saal 1", auch „Standardfrüh") bleiben
+unberührt.
+
 ## Qualifikation in der Auswahlliste
 
 Die Dienste werden pro Mitarbeiter sortiert, damit nicht durchführbare
