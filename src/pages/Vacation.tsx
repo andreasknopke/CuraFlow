@@ -1773,7 +1773,7 @@ export default function VacationPage() {
                     </TableHeader>
                     <TableBody>
                       {simulationData.newShifts.slice(0, 500).map((shift, idx) => (
-                        <TableRow key={idx} className={shift.replacesExisting ? "bg-amber-50" : "bg-green-50"}>
+                        <TableRow key={idx} className={shift.replacesExisting ? "bg-amber-50 dark:bg-amber-400/10" : "bg-green-50 dark:bg-emerald-400/10"}>
                           <TableCell>
                             {shift.replacesExisting ? (
                               <span className="flex items-center gap-1 text-amber-600">
@@ -1820,8 +1820,8 @@ export default function VacationPage() {
 
               {/* Gruppierte Zusammenfassung nach Mitarbeiter */}
               {simulationData.newShifts.length > 0 && (
-                <div className="p-4 bg-blue-50 rounded-lg">
-                  <h4 className="font-medium mb-2 text-blue-800">Zusammenfassung pro Mitarbeiter:</h4>
+                <div className="p-4 bg-blue-50 dark:bg-blue-400/10 rounded-lg">
+                  <h4 className="font-medium mb-2 text-blue-800 dark:text-blue-100">Zusammenfassung pro Mitarbeiter:</h4>
                   <div className="flex flex-wrap gap-2">
                     {Object.entries(
                       simulationData.newShifts.reduce((acc, shift) => {

@@ -84,6 +84,15 @@ so you jump straight to a file instead of scanning `src/` and 5k-line pages.
   wins and pins the chip to the light theme. `resolveChipPaint` strips it.
 - The chip time label inherits the chip foreground (`opacity-80`) — a fixed
   slate shade is wrong in one of the two themes.
+- Semantic colours (red/amber/emerald/…) stay literal, but their pastel
+  surfaces, dark text shades and pastel borders are re-tinted centrally for the
+  dark theme — see the "Semantic colours in the dark theme" block at the end of
+  `src/index.css`. It is *unlayered* on purpose so it beats Tailwind utilities;
+  that is why it covers ~1000 call sites. Do not add `dark:bg-*-50` variants
+  per spot — they lose to it anyway.
+- Table pinned cells take their opaque background from `--table-pin-bg`. Never
+  override it with a literal light colour (`[--table-pin-bg:#fff]`) — that is
+  what left white header rows in the dark theme.
 - Details: `docs/features/THEMING.md`.
 
 ### Backend auth and authorization

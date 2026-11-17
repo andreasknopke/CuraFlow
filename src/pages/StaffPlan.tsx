@@ -779,7 +779,7 @@ export default function StaffPlanPage() {
         )}
       </div>
 
-      <TableScrollRegion className="max-h-[calc(100vh-220px)] min-h-0 flex-1 rounded-lg border border-slate-200 bg-surface shadow-sm print:max-h-none print:border-0 print:shadow-none [--table-pin-bg:#ffffff]">
+      <TableScrollRegion className="max-h-[calc(100vh-220px)] min-h-0 flex-1 rounded-lg border border-slate-200 bg-surface shadow-sm print:max-h-none print:border-0 print:shadow-none">
         <table className="w-full border-collapse text-xs sm:text-sm">
           <thead className="table-sticky-head border-b border-slate-200 bg-slate-50 shadow-sm">
             <tr>
@@ -794,9 +794,9 @@ export default function StaffPlanPage() {
                 const weekend = isWeekend(day);
                 const isToday = isSameDay(day, today);
                 const headerClass = holiday
-                  ? 'bg-blue-50 text-red-600'
+                  ? 'bg-blue-50 text-red-600 dark:bg-blue-400/10 dark:text-red-300'
                   : weekend
-                    ? 'bg-orange-50 text-slate-500'
+                    ? 'bg-orange-50 text-slate-500 dark:bg-orange-400/5'
                     : 'bg-slate-50 text-slate-700';
 
                 return (
@@ -839,7 +839,7 @@ export default function StaffPlanPage() {
                     key={`${doctor.id}-${day.toISOString()}`}
                     style={{ minWidth: columnWidth }}
                     data-testid={`staff-plan-cell-${doctor.id}-${format(day, 'yyyy-MM-dd')}`}
-                    className={`px-1 py-1 align-top ${isWeekend(day) && !isPublicHoliday(day) ? 'bg-orange-50/40' : ''} ${isPublicHoliday(day) ? 'bg-blue-50/60' : ''}`}
+                    className={`px-1 py-1 align-top ${isWeekend(day) && !isPublicHoliday(day) ? 'bg-orange-50/40 dark:bg-orange-400/5' : ''} ${isPublicHoliday(day) ? 'bg-blue-50/60 dark:bg-blue-400/10' : ''}`}
                   >
                     <EmployeeDayCell
                       doctor={doctor}
@@ -967,7 +967,7 @@ function EmployeeDayCell({
         const title = absence ? entry.position : shiftTooltip(entry, timeslotById);
         const colorClassName = absence
           ? (ABSENCE_STYLES[entry.position] ?? 'bg-slate-100 border-slate-200 text-slate-700')
-          : 'border-indigo-200 bg-indigo-50 text-indigo-900';
+          : 'border-indigo-200 bg-indigo-50 text-indigo-900 dark:border-indigo-400/20 dark:bg-indigo-400/10 dark:text-indigo-100';
         // The day view has room for the full name, so that doubles as the
         // fallback when the wanted time information is missing.
         const shortLabel = !absence && useFullName ? entry.position : abbreviationFor(entry.position);

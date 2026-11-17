@@ -448,7 +448,7 @@ export default function StaffingPlanTable({ doctors, isReadOnly }: StaffingPlanT
                     <Loader2 className="w-8 h-8 animate-spin text-slate-400" />
                 </div>
             ) : (
-                <Table scroll="region" wrapperClassName="border rounded-lg bg-surface shadow-sm max-h-[calc(100dvh-320px)] [--table-pin-bg:#f1f5f9]" className="text-xs">
+                <Table scroll="region" wrapperClassName="border rounded-lg bg-surface shadow-sm max-h-[calc(100dvh-320px)]" className="text-xs">
                         <TableHeader>
                             <TableRow className="bg-slate-100 hover:bg-slate-100">
                                 <TableHead pin="left" className="w-[200px] font-bold text-slate-700 bg-slate-100 border-r">Name</TableHead>
@@ -565,7 +565,7 @@ export default function StaffingPlanTable({ doctors, isReadOnly }: StaffingPlanT
                                 ))}
                                 <TableCell className="border-l"></TableCell>
                             </TableRow>
-                            <TableRow className={cn("font-bold border-t", yearlyAverageTotal - targetFTE < 0 ? "bg-red-50 text-red-700" : "bg-green-50 text-green-700")}>
+                            <TableRow className={cn("font-bold border-t", yearlyAverageTotal - targetFTE < 0 ? "bg-red-50 text-red-700 dark:bg-red-400/10 dark:text-red-200" : "bg-green-50 text-green-700 dark:bg-emerald-400/10 dark:text-emerald-200")}>
                                 <TableCell pin="left" className="bg-inherit border-r">Differenz</TableCell>
                                 <TableCell className="text-center border-r">
                                     {formatNumber(yearlyAverageTotal - targetFTE)}

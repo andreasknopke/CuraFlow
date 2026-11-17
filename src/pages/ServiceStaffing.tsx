@@ -1084,7 +1084,7 @@ export default function ServiceStaffingPage() {
                 </h1>
             </div>
 
-            <TableScrollRegion className="min-h-0 flex-1 rounded-lg border border-slate-200 bg-surface shadow-sm max-h-[calc(100vh-220px)] print:max-h-none print:border-0 print:shadow-none [--table-pin-bg:#f8fafc]">
+            <TableScrollRegion className="min-h-0 flex-1 rounded-lg border border-slate-200 bg-surface shadow-sm max-h-[calc(100vh-220px)] print:max-h-none print:border-0 print:shadow-none">
                 <table className="w-full text-xs sm:text-sm text-left min-w-[600px]">
                     <thead className="table-sticky-head bg-slate-50 border-b border-slate-200 print:bg-slate-100 shadow-sm">
                         <tr>
@@ -1108,9 +1108,9 @@ export default function ServiceStaffingPage() {
                             
                             let rowClass = "";
                             if (isHoliday) {
-                                rowClass = "bg-blue-50/80 print:bg-blue-50";
+                                rowClass = "bg-blue-50/80 dark:bg-blue-400/10 print:bg-blue-50";
                             } else if (isWeekendDay) {
-                                rowClass = "bg-orange-50/60 print:bg-orange-50";
+                                rowClass = "bg-orange-50/60 dark:bg-orange-400/5 print:bg-orange-50";
                             }
                             
                             return (
@@ -1138,7 +1138,7 @@ export default function ServiceStaffingPage() {
                                                                 type="button"
                                                                 onClick={() => canWrite && openPoolEditDialog(wp, dateStr, shift)}
                                                                 disabled={!canWrite}
-                                                                className={`text-xs px-2 py-1 rounded border shadow-sm max-w-full truncate ${shift.belongs_to_active_tenant ? 'bg-indigo-100 border-indigo-200 text-indigo-900' : 'bg-slate-100 border-slate-200 text-slate-700'} ${canWrite ? 'hover:brightness-95' : ''}`}
+                                                                className={`text-xs px-2 py-1 rounded border shadow-sm max-w-full truncate ${shift.belongs_to_active_tenant ? 'bg-indigo-100 border-indigo-200 text-indigo-900 dark:bg-indigo-400/20 dark:border-indigo-400/30 dark:text-indigo-100' : 'bg-slate-100 border-slate-200 text-slate-700'} ${canWrite ? 'hover:brightness-95' : ''}`}
                                                                 title={`${shift.employee_name} · ${shift.workplace_name}`}
                                                             >
                                                                 {shift.employee_name}
