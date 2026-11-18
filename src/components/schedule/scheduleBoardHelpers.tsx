@@ -923,8 +923,8 @@ export const LateAvailabilityBadge = ({ tooltip, compact = false }: { tooltip: s
             <TooltipTrigger asChild>
                 <span
                     className={compact
-                        ? 'absolute -top-1 -left-1 z-20 flex h-3.5 w-3.5 items-center justify-center rounded-full bg-slate-900/80 text-[9px] leading-none text-white cursor-help'
-                        : 'ml-1 inline-flex h-4 w-4 flex-shrink-0 items-center justify-center rounded-full bg-slate-900/80 text-[10px] leading-none text-white cursor-help'}
+                        ? 'absolute -top-1 -left-1 z-20 flex h-3.5 w-3.5 items-center justify-center rounded-full bg-black/60 text-[9px] leading-none text-white cursor-help'
+                        : 'ml-1 inline-flex h-4 w-4 flex-shrink-0 items-center justify-center rounded-full bg-black/60 text-[10px] leading-none text-white cursor-help'}
                     aria-label={tooltip ?? undefined}
                 >
                     🌙

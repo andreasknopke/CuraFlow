@@ -140,8 +140,11 @@ const STATIC_SECTIONS = {
         rows: ["Verfügbar"]
     },
     "Abwesenheiten": {
-        headerColor: "bg-slate-200 text-slate-800 dark:bg-slate-600/30 dark:text-slate-100",
-        rowColor: "bg-slate-50/50 dark:bg-slate-400/5",
+        // No `dark:` pair here: `slate` is themed and already inverts with the
+        // theme, so `bg-slate-200 text-slate-800` is a light band with dark
+        // text by day and a lifted band with light text at night.
+        headerColor: "bg-slate-200 text-slate-800",
+        rowColor: "bg-slate-50/50",
         rows: ["Frei", "Krank", "Urlaub", "Dienstreise", "Nicht verfügbar"]
     },
     "Dienste": {
@@ -4402,10 +4405,14 @@ export default function ScheduleBoard() {
                     const isSchoolHol = isSchoolHoliday(day);
 
                     let bgClass = '';
-                    if (isToday) bgClass = 'bg-yellow-50/30 dark:bg-yellow-400/10 border-x-2 border-t-2 border-x-yellow-400 border-t-yellow-400 border-b border-b-slate-200 text-yellow-900 dark:text-yellow-200';
+                    // Warm washes (orange = weekend, yellow = today) turn into
+                    // muddy brown when mixed onto the dark surface, so the dark
+                    // theme uses a neutral lift instead; today is already
+                    // marked by its yellow frame.
+                    if (isToday) bgClass = 'bg-yellow-50/30 dark:bg-white/[0.03] border-x-2 border-t-2 border-x-yellow-400 border-t-yellow-400 border-b border-b-slate-200 text-yellow-900 dark:text-yellow-200';
                     else if (isHoliday) bgClass = 'bg-blue-100 text-blue-900 dark:bg-blue-400/15 dark:text-blue-100';
                     else if (isSchoolHol) bgClass = 'bg-green-100 text-green-900 dark:bg-emerald-400/15 dark:text-emerald-100';
-                    else if ([0,6].includes(day.getDay())) bgClass = 'bg-orange-50/50';
+                    else if ([0,6].includes(day.getDay())) bgClass = 'bg-orange-50/50 dark:bg-white/[0.04]';
 
                     // Validation Logic
                     const dateStr = format(day, 'yyyy-MM-dd');

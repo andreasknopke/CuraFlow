@@ -88,8 +88,8 @@ export default function DroppableCell({
           ${isTrainingHighlight && !effectiveDisabled ? 'ring-2 ring-amber-400 bg-amber-50 dark:bg-amber-400/10 border-amber-300 shadow-inner' : ''}
           ${!effectiveDisabled && snapshot.isDraggingOver ? 'border-indigo-300 ring-2 ring-indigo-300 z-10 transition-none' : (
               !effectiveDisabled && !isTrainingHighlight ? (
-                isToday ? 'bg-yellow-50/30 border-x-2 border-x-yellow-400 border-y border-y-grid' : (
-                    isWeekend ? 'bg-orange-50/50 border-grid' : (
+                isToday ? 'bg-yellow-50/30 dark:bg-white/[0.03] border-x-2 border-x-yellow-400 border-y border-y-grid' : (
+                    isWeekend ? 'bg-orange-50/50 dark:bg-white/[0.04] border-grid' : (
                         baseClassName ? `${baseClassName} border-grid` : (isAlternate ? 'bg-slate-50/80 border-grid' : 'bg-surface border-grid')
                     )
                 )
