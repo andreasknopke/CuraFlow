@@ -1134,6 +1134,19 @@
       "summary": "Read the master-database audit log."
     },
     {
+      "id": "vacation.read_central_entitlement",
+      "label": "Jahresurlaubsanspruch anzeigen",
+      "aliases": [
+        "Jahresurlaubsanspruch anzeigen",
+        "Zentralen Urlaubsanspruch einsehen",
+        "Urlaubsanspruch aus Tisoware"
+      ],
+      "module": "vacation",
+      "status": "draft",
+      "tenantScope": "tenant",
+      "summary": "Read the central annual vacation entitlement of every linked employee of the tenant."
+    },
+    {
       "id": "vacation.read_entitlement",
       "label": "Schichturlaubsanspruch anzeigen",
       "aliases": [

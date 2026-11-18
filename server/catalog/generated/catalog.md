@@ -32,7 +32,7 @@ Generated from `server/catalog/capabilities.ts`. Do not edit.
 **Rules that must pass:**
 - Doctor holds the mandatory qualification for this position. — `qualification_requirements` (blocker)
 - Doctor is not marked absent (Frei / Nicht verfügbar) that day. — `absence_conflict` (blocker)
-- Doctor has no overlapping shift on the same timeslot. — `timeslot_overlap` (blocker)
+- Doctor has no overlapping shift on the same timeslot. Demo and Konsil workplaces are workplace-neutral and never count as an overlap. — `timeslot_overlap` (blocker)
 
 **Also applies, not expressible as a predicate:** `consecutive_days`, `service_limits`, `staffing_minimums`, `vacation_overshoot`, `service_rotation_conflict`, `relationship_conflict`
 
@@ -1184,6 +1184,18 @@ Generated from `server/catalog/capabilities.ts`. Do not edit.
 - **Also called:** Protokolle anzeigen, Logs einsehen, Aktivitäten prüfen
 - **Params:** 
 - **Endpoints:** `GET /api/admin/logs`
+
+**Effects:** 
+
+## `vacation.read_central_entitlement` — Read the central annual vacation entitlement of every linked employee of the tenant.
+
+- **Status:** draft
+- **Module:** vacation
+- **UI:** `/Vacation`
+- **Tenant scope:** tenant
+- **Also called:** Jahresurlaubsanspruch anzeigen, Zentralen Urlaubsanspruch einsehen, Urlaubsanspruch aus Tisoware
+- **Params:** 
+- **Endpoints:** `GET /api/vacation/entitlements`
 
 **Effects:** 
 

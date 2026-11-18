@@ -1424,6 +1424,20 @@
       "note": null
     },
     {
+      "id": "vacation.read_central_entitlement",
+      "label": "Jahresurlaubsanspruch anzeigen",
+      "aliases": [
+        "Jahresurlaubsanspruch anzeigen",
+        "Zentralen Urlaubsanspruch einsehen",
+        "Urlaubsanspruch aus Tisoware"
+      ],
+      "module": "vacation",
+      "ui": "Vacation",
+      "status": "draft",
+      "steps": [],
+      "note": null
+    },
+    {
       "id": "vacation.read_entitlement",
       "label": "Schichturlaubsanspruch anzeigen",
       "aliases": [

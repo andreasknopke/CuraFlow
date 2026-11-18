@@ -149,7 +149,7 @@ export const capabilities: Capability[] = [
         ],
         module: 'schedule',
         status: 'verified',
-        verifiedAt: '421f4c2',
+        verifiedAt: '71465b0',
         verifiedRules: ['qualification_requirements', 'absence_conflict', 'timeslot_overlap'],
         tenantScope: 'tenant',
         requiredPermission: 'can_edit_schedule',
@@ -180,7 +180,7 @@ export const capabilities: Capability[] = [
                 args: { doctor: 'doctor', date: 'date' },
                 ruleId: 'timeslot_overlap',
                 severity: 'blocker',
-                gloss: 'Doctor has no overlapping shift on the same timeslot.',
+                gloss: 'Doctor has no overlapping shift on the same timeslot. Demo and Konsil workplaces are workplace-neutral and never count as an overlap.',
             },
         ],
         // These apply to the same capability but describe counts and periods,
@@ -1841,6 +1841,19 @@ export const capabilities: Capability[] = [
 
     /* ── Vacation (continued) ────────────────────────────────────────────── */
 
+    {
+        id: 'vacation.read_central_entitlement',
+        ui: 'Vacation',
+        summary: 'Read the central annual vacation entitlement of every linked employee of the tenant.',
+        aliases: ['Jahresurlaubsanspruch anzeigen', 'Zentralen Urlaubsanspruch einsehen', 'Urlaubsanspruch aus Tisoware'],
+        module: 'vacation',
+        status: 'draft',
+        tenantScope: 'tenant',
+        params: [],
+        preconditions: [],
+        effects: [],
+        endpoints: ['GET /api/vacation/entitlements'],
+    },
     {
         id: 'vacation.read_entitlement',
         ui: 'Vacation',

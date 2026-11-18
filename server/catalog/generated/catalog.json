@@ -60,7 +60,7 @@
       ],
       "module": "schedule",
       "status": "verified",
-      "verifiedAt": "421f4c2",
+      "verifiedAt": "71465b0",
       "verifiedRules": [
         "qualification_requirements",
         "absence_conflict",
@@ -109,7 +109,7 @@
           },
           "ruleId": "timeslot_overlap",
           "severity": "blocker",
-          "gloss": "Doctor has no overlapping shift on the same timeslot."
+          "gloss": "Doctor has no overlapping shift on the same timeslot. Demo and Konsil workplaces are workplace-neutral and never count as an overlap."
         }
       ],
       "effects": [
@@ -2923,6 +2923,30 @@
       "effects": [],
       "endpoints": [
         "GET /api/admin/logs"
+      ],
+      "dispatch": null,
+      "unmodelledRules": []
+    },
+    {
+      "id": "vacation.read_central_entitlement",
+      "summary": "Read the central annual vacation entitlement of every linked employee of the tenant.",
+      "aliases": [
+        "Jahresurlaubsanspruch anzeigen",
+        "Zentralen Urlaubsanspruch einsehen",
+        "Urlaubsanspruch aus Tisoware"
+      ],
+      "module": "vacation",
+      "status": "draft",
+      "verifiedAt": null,
+      "verifiedRules": [],
+      "tenantScope": "tenant",
+      "requiredPermission": null,
+      "ui": "Vacation",
+      "params": [],
+      "preconditions": [],
+      "effects": [],
+      "endpoints": [
+        "GET /api/vacation/entitlements"
       ],
       "dispatch": null,
       "unmodelledRules": []

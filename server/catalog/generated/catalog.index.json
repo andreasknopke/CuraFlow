@@ -1304,6 +1304,21 @@
       "requiredPermission": "can_manage_system"
     },
     {
+      "id": "vacation.read_central_entitlement",
+      "summary": "Read the central annual vacation entitlement of every linked employee of the tenant.",
+      "aliases": [
+        "Jahresurlaubsanspruch anzeigen",
+        "Zentralen Urlaubsanspruch einsehen",
+        "Urlaubsanspruch aus Tisoware"
+      ],
+      "module": "vacation",
+      "status": "draft",
+      "endpoints": [
+        "GET /api/vacation/entitlements"
+      ],
+      "requiredPermission": null
+    },
+    {
       "id": "vacation.read_entitlement",
       "summary": "Read the shift-vacation entitlement of an employee for a year.",
       "aliases": [
