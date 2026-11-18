@@ -1542,6 +1542,769 @@
         "PATCH /api/absence-requests/:id/viewed"
       ],
       "requiredPermission": null
+    },
+    {
+      "id": "group.members_list",
+      "summary": "List the tenants of a pool group together with their role.",
+      "aliases": [
+        "Verbund-Mitglieder anzeigen",
+        "Mandanten des Verbunds auflisten",
+        "Verbund-Teilnehmer einsehen"
+      ],
+      "module": "groups",
+      "status": "draft",
+      "endpoints": [
+        "GET /api/groups/:groupId/members"
+      ],
+      "requiredPermission": null
+    },
+    {
+      "id": "group.member_add",
+      "summary": "Add a tenant to a pool group as member or observer.",
+      "aliases": [
+        "Mandant zum Verbund hinzufügen",
+        "Verbund erweitern",
+        "Tenant aufnehmen"
+      ],
+      "module": "groups",
+      "status": "draft",
+      "endpoints": [
+        "POST /api/groups/:groupId/members"
+      ],
+      "requiredPermission": "can_manage_groups"
+    },
+    {
+      "id": "group.member_remove",
+      "summary": "Remove a tenant from a pool group.",
+      "aliases": [
+        "Mandant aus Verbund entfernen",
+        "Verbund verkleinern",
+        "Tenant austragen"
+      ],
+      "module": "groups",
+      "status": "draft",
+      "endpoints": [
+        "DELETE /api/groups/:groupId/members/:tenantId"
+      ],
+      "requiredPermission": "can_manage_groups"
+    },
+    {
+      "id": "group.shared_workplace_create",
+      "summary": "Create a shared workplace inside a pool group.",
+      "aliases": [
+        "Gemeinsamen Arbeitsplatz anlegen",
+        "Verbund-Arbeitsplatz erstellen",
+        "Pool-Arbeitsplatz hinzufügen"
+      ],
+      "module": "groups",
+      "status": "draft",
+      "endpoints": [
+        "POST /api/groups/:groupId/workplaces"
+      ],
+      "requiredPermission": null
+    },
+    {
+      "id": "group.shared_workplace_edit",
+      "summary": "Rename or reconfigure a shared workplace of a pool group.",
+      "aliases": [
+        "Gemeinsamen Arbeitsplatz ändern",
+        "Verbund-Arbeitsplatz bearbeiten",
+        "Pool-Arbeitsplatz umbenennen"
+      ],
+      "module": "groups",
+      "status": "draft",
+      "endpoints": [
+        "PATCH /api/groups/:groupId/workplaces/:workplaceId"
+      ],
+      "requiredPermission": null
+    },
+    {
+      "id": "group.shared_workplace_delete",
+      "summary": "Delete a shared workplace from a pool group.",
+      "aliases": [
+        "Gemeinsamen Arbeitsplatz löschen",
+        "Verbund-Arbeitsplatz entfernen",
+        "Pool-Arbeitsplatz streichen"
+      ],
+      "module": "groups",
+      "status": "draft",
+      "endpoints": [
+        "DELETE /api/groups/:groupId/workplaces/:workplaceId"
+      ],
+      "requiredPermission": null
+    },
+    {
+      "id": "group.shared_workplace_qualifications",
+      "summary": "Require or exclude qualification names on a shared workplace.",
+      "aliases": [
+        "Qualifikationen für Arbeitsplatz festlegen",
+        "Pflichtqualifikationen im Verbund",
+        "Ausschlussqualifikationen pflegen"
+      ],
+      "module": "groups",
+      "status": "draft",
+      "endpoints": [
+        "GET /api/groups/:groupId/workplaces/:workplaceId/qualifications",
+        "PUT /api/groups/:groupId/workplaces/:workplaceId/qualifications"
+      ],
+      "requiredPermission": null
+    },
+    {
+      "id": "group.shared_workplace_quotas",
+      "summary": "Read and replace the staffing quotas of a shared workplace.",
+      "aliases": [
+        "Stellenplan für Arbeitsplatz pflegen",
+        "Sollbesetzung im Verbund",
+        "Quoten setzen"
+      ],
+      "module": "groups",
+      "status": "draft",
+      "endpoints": [
+        "GET /api/groups/:groupId/workplaces/:workplaceId/quotas",
+        "PUT /api/groups/:groupId/workplaces/:workplaceId/quotas"
+      ],
+      "requiredPermission": null
+    },
+    {
+      "id": "group.shared_workplace_timeslots",
+      "summary": "Manage the timeslots a shared workplace offers.",
+      "aliases": [
+        "Zeitfenster im Verbund pflegen",
+        "Arbeitsplatz-Zeiten festlegen",
+        "Dienstzeiten hinzufügen"
+      ],
+      "module": "groups",
+      "status": "draft",
+      "endpoints": [
+        "GET /api/groups/:groupId/workplaces/:workplaceId/timeslots",
+        "POST /api/groups/:groupId/workplaces/:workplaceId/timeslots",
+        "PATCH /api/groups/:groupId/workplaces/:workplaceId/timeslots/:timeslotId",
+        "DELETE /api/groups/:groupId/workplaces/:workplaceId/timeslots/:timeslotId"
+      ],
+      "requiredPermission": null
+    },
+    {
+      "id": "group.eligible_staff",
+      "summary": "List the group employees whose qualifications satisfy a shared workplace.",
+      "aliases": [
+        "Geeignete Mitarbeiter anzeigen",
+        "Qualifizierte Besetzung im Verbund",
+        "Passende Mitarbeiter suchen"
+      ],
+      "module": "groups",
+      "status": "draft",
+      "endpoints": [
+        "GET /api/groups/:groupId/workplaces/:workplaceId/eligible-staff"
+      ],
+      "requiredPermission": null
+    },
+    {
+      "id": "group.qualification_names",
+      "summary": "List the qualification names used across the tenants of a pool group.",
+      "aliases": [
+        "Qualifikationsnamen des Verbunds",
+        "Qualifikationen auflisten",
+        "Qualifikationsauswahl anzeigen"
+      ],
+      "module": "groups",
+      "status": "draft",
+      "endpoints": [
+        "GET /api/groups/:groupId/qualifications"
+      ],
+      "requiredPermission": null
+    },
+    {
+      "id": "group.schedule",
+      "summary": "Read the pool shifts a group shares for a date range.",
+      "aliases": [
+        "Verbund-Dienstplan anzeigen",
+        "Pool-Dienste lesen",
+        "Geteilte Dienste einsehen"
+      ],
+      "module": "groups",
+      "status": "draft",
+      "endpoints": [
+        "GET /api/groups/:groupId/schedule"
+      ],
+      "requiredPermission": null
+    },
+    {
+      "id": "group.visible_shifts",
+      "summary": "Read the shared shift entries that belong on the active tenant schedule.",
+      "aliases": [
+        "Geteilte Dienste anzeigen",
+        "Pool-Dienste im Plan",
+        "Verbund-Dienste einblenden"
+      ],
+      "module": "groups",
+      "status": "draft",
+      "endpoints": [
+        "GET /api/groups/visible-shifts"
+      ],
+      "requiredPermission": null
+    },
+    {
+      "id": "group.pool_shift_edit",
+      "summary": "Change a pool shift in a group, such as its timeslot or note.",
+      "aliases": [
+        "Pool-Dienst ändern",
+        "Geteilten Dienst umtragen",
+        "Verbund-Dienst bearbeiten"
+      ],
+      "module": "groups",
+      "status": "draft",
+      "endpoints": [
+        "PATCH /api/groups/:groupId/shifts/:shiftId"
+      ],
+      "requiredPermission": "can_assign_pool_shifts"
+    },
+    {
+      "id": "group.pool_shift_delete",
+      "summary": "Delete a pool shift from a group.",
+      "aliases": [
+        "Pool-Dienst löschen",
+        "Geteilten Dienst entfernen",
+        "Verbund-Dienst streichen"
+      ],
+      "module": "groups",
+      "status": "draft",
+      "endpoints": [
+        "DELETE /api/groups/:groupId/shifts/:shiftId"
+      ],
+      "requiredPermission": "can_assign_pool_shifts"
+    },
+    {
+      "id": "group.central_wish_delete",
+      "summary": "Delete a cross-tenant wish of the group.",
+      "aliases": [
+        "Zentralen Wunsch löschen",
+        "Verbund-Wunsch entfernen",
+        "Wunsch im Verbund streichen"
+      ],
+      "module": "groups",
+      "status": "draft",
+      "endpoints": [
+        "DELETE /api/groups/central-wishes/:id"
+      ],
+      "requiredPermission": "can_approve_wishes"
+    },
+    {
+      "id": "rotation.edit",
+      "summary": "Rename or reconfigure a rotation group.",
+      "aliases": [
+        "Rotation ändern",
+        "Rotationsgruppe bearbeiten",
+        "Rotation umbenennen"
+      ],
+      "module": "rotation",
+      "status": "draft",
+      "endpoints": [
+        "PATCH /api/rotations/:groupId"
+      ],
+      "requiredPermission": "can_manage_groups"
+    },
+    {
+      "id": "rotation.workplace_list",
+      "summary": "List the rotation workplaces of a group.",
+      "aliases": [
+        "Rotationsplätze anzeigen",
+        "Rotationszeilen auflisten",
+        "Rotationen des Verbunds"
+      ],
+      "module": "rotation",
+      "status": "draft",
+      "endpoints": [
+        "GET /api/rotations/:groupId/workplaces"
+      ],
+      "requiredPermission": null
+    },
+    {
+      "id": "rotation.workplace_create",
+      "summary": "Add a rotation workplace to a group.",
+      "aliases": [
+        "Rotationsplatz anlegen",
+        "Rotation hinzufügen",
+        "Rotationszeile erstellen"
+      ],
+      "module": "rotation",
+      "status": "draft",
+      "endpoints": [
+        "POST /api/rotations/:groupId/workplaces"
+      ],
+      "requiredPermission": null
+    },
+    {
+      "id": "rotation.workplace_edit",
+      "summary": "Rename a rotation workplace or point it at another ward tenant.",
+      "aliases": [
+        "Rotationsplatz ändern",
+        "Rotation bearbeiten",
+        "Zielmandant der Rotation setzen"
+      ],
+      "module": "rotation",
+      "status": "draft",
+      "endpoints": [
+        "PATCH /api/rotations/:groupId/workplaces/:workplaceId"
+      ],
+      "requiredPermission": null
+    },
+    {
+      "id": "rotation.workplace_delete",
+      "summary": "Delete a rotation workplace from a group.",
+      "aliases": [
+        "Rotationsplatz löschen",
+        "Rotation entfernen",
+        "Rotationszeile streichen"
+      ],
+      "module": "rotation",
+      "status": "draft",
+      "endpoints": [
+        "DELETE /api/rotations/:groupId/workplaces/:workplaceId"
+      ],
+      "requiredPermission": null
+    },
+    {
+      "id": "rotation.workplace_timeslots",
+      "summary": "Manage the Früh-, Mittel- and Spätdienst timeslots of a rotation workplace.",
+      "aliases": [
+        "Rotationsdienste pflegen",
+        "Frühdienst-Zeiten der Rotation",
+        "Zeitfenster der Rotation"
+      ],
+      "module": "rotation",
+      "status": "draft",
+      "endpoints": [
+        "GET /api/rotations/:groupId/workplaces/:workplaceId/timeslots",
+        "POST /api/rotations/:groupId/workplaces/:workplaceId/timeslots",
+        "PATCH /api/rotations/:groupId/workplaces/:workplaceId/timeslots/:timeslotId",
+        "DELETE /api/rotations/:groupId/workplaces/:workplaceId/timeslots/:timeslotId"
+      ],
+      "requiredPermission": null
+    },
+    {
+      "id": "rotation.demand_create",
+      "summary": "Request a Springer for a rotation workplace on a date.",
+      "aliases": [
+        "Springer anfordern",
+        "Bedarfsanmeldung stellen",
+        "Rotation besetzen anfragen"
+      ],
+      "module": "rotation",
+      "status": "draft",
+      "endpoints": [
+        "POST /api/rotations/demands"
+      ],
+      "requiredPermission": null
+    },
+    {
+      "id": "rotation.demand_list",
+      "summary": "List rotation demands for a date range and status.",
+      "aliases": [
+        "Bedarfsanmeldungen anzeigen",
+        "Springer-Anfragen auflisten",
+        "Rotation-Bedarf einsehen"
+      ],
+      "module": "rotation",
+      "status": "draft",
+      "endpoints": [
+        "GET /api/rotations/demands"
+      ],
+      "requiredPermission": null
+    },
+    {
+      "id": "rotation.demand_cancel",
+      "summary": "Cancel or reject a rotation demand.",
+      "aliases": [
+        "Bedarfsanmeldung zurückziehen",
+        "Springer-Anfrage ablehnen",
+        "Rotation-Bedarf stornieren"
+      ],
+      "module": "rotation",
+      "status": "draft",
+      "endpoints": [
+        "PATCH /api/rotations/demands/:id"
+      ],
+      "requiredPermission": null
+    },
+    {
+      "id": "rotation.visible",
+      "summary": "Read the rotation workplaces, assignments and demands visible to the active tenant.",
+      "aliases": [
+        "Sichtbare Rotationen anzeigen",
+        "Rotationsplan lesen",
+        "Springer-Einsätze einsehen"
+      ],
+      "module": "rotation",
+      "status": "draft",
+      "endpoints": [
+        "GET /api/rotations/visible-rotations"
+      ],
+      "requiredPermission": null
+    },
+    {
+      "id": "rotation.assignment_release",
+      "summary": "Release a Springer assignment from the ward side so the pool stops offering it.",
+      "aliases": [
+        "Springer freigeben",
+        "Einsatz freimelden",
+        "Rotationseinsatz zurückgeben"
+      ],
+      "module": "rotation",
+      "status": "draft",
+      "endpoints": [
+        "POST /api/rotations/:groupId/assignments/:assignmentId/release"
+      ],
+      "requiredPermission": null
+    },
+    {
+      "id": "workplace.link_edit",
+      "summary": "Change a workplace link between two tenant workplaces.",
+      "aliases": [
+        "Arbeitsplatz-Link ändern",
+        "Verknüpfung bearbeiten",
+        "Partner-Arbeitsplatz anpassen"
+      ],
+      "module": "workplace",
+      "status": "draft",
+      "endpoints": [
+        "PATCH /api/workplace-links/:groupId"
+      ],
+      "requiredPermission": "can_manage_workplace_links"
+    },
+    {
+      "id": "workplace.link_delete",
+      "summary": "Delete a workplace link.",
+      "aliases": [
+        "Arbeitsplatz-Link löschen",
+        "Verknüpfung entfernen",
+        "Partner-Arbeitsplatz trennen"
+      ],
+      "module": "workplace",
+      "status": "draft",
+      "endpoints": [
+        "DELETE /api/workplace-links/:groupId"
+      ],
+      "requiredPermission": "can_manage_workplace_links"
+    },
+    {
+      "id": "workplace.link_member_add",
+      "summary": "Add a tenant workplace as a participating side of a link.",
+      "aliases": [
+        "Arbeitsplatz verknüpfen",
+        "Seite zum Link hinzufügen",
+        "Partner-Arbeitsplatz aufnehmen"
+      ],
+      "module": "workplace",
+      "status": "draft",
+      "endpoints": [
+        "POST /api/workplace-links/:groupId/members"
+      ],
+      "requiredPermission": "can_manage_workplace_links"
+    },
+    {
+      "id": "workplace.link_member_remove",
+      "summary": "Remove a workplace from a link.",
+      "aliases": [
+        "Arbeitsplatz aus Link entfernen",
+        "Verknüpfung aufheben",
+        "Partner-Arbeitsplatz austragen"
+      ],
+      "module": "workplace",
+      "status": "draft",
+      "endpoints": [
+        "DELETE /api/workplace-links/:groupId/members/:memberId"
+      ],
+      "requiredPermission": "can_manage_workplace_links"
+    },
+    {
+      "id": "workplace.tenant_workplaces",
+      "summary": "List the workplaces of a tenant for the link dropdown.",
+      "aliases": [
+        "Arbeitsplätze eines Mandanten anzeigen",
+        "Arbeitsplatz-Auswahl laden",
+        "Mandanten-Arbeitsplätze auflisten"
+      ],
+      "module": "workplace",
+      "status": "draft",
+      "endpoints": [
+        "GET /api/workplace-links/tenant-workplaces/:tenantId"
+      ],
+      "requiredPermission": "can_manage_workplace_links"
+    },
+    {
+      "id": "workplace.visible_links",
+      "summary": "Read the staffing of linked partner workplaces for a date range.",
+      "aliases": [
+        "Partner-Besetzung anzeigen",
+        "Verknüpfte Arbeitsplätze einsehen",
+        "Link-Besetzung lesen"
+      ],
+      "module": "workplace",
+      "status": "draft",
+      "endpoints": [
+        "GET /api/workplace-links/visible-links"
+      ],
+      "requiredPermission": null
+    },
+    {
+      "id": "auth.verify_session",
+      "summary": "Check whether the current session token is still valid.",
+      "aliases": [
+        "Sitzung prüfen",
+        "Anmeldung verifizieren",
+        "Token prüfen"
+      ],
+      "module": "auth",
+      "status": "draft",
+      "endpoints": [
+        "GET /api/auth/verify"
+      ],
+      "requiredPermission": null
+    },
+    {
+      "id": "auth.my_tenants",
+      "summary": "List the tenants the current user may access.",
+      "aliases": [
+        "Meine Mandanten anzeigen",
+        "Mandantenauswahl laden",
+        "Zugängliche Mandanten"
+      ],
+      "module": "auth",
+      "status": "draft",
+      "endpoints": [
+        "GET /api/auth/my-tenants"
+      ],
+      "requiredPermission": null
+    },
+    {
+      "id": "auth.activate_tenant",
+      "summary": "Activate one of the user tenants and receive a tenant token.",
+      "aliases": [
+        "Mandant aktivieren",
+        "Mandant wechseln",
+        "Mandanten-Token holen"
+      ],
+      "module": "auth",
+      "status": "draft",
+      "endpoints": [
+        "POST /api/auth/activate-tenant/:tokenId"
+      ],
+      "requiredPermission": null
+    },
+    {
+      "id": "auth.my_groups",
+      "summary": "List the pool groups the current user may view.",
+      "aliases": [
+        "Meine Verbünde anzeigen",
+        "Gruppen des Benutzers",
+        "Verbund-Auswahl laden"
+      ],
+      "module": "auth",
+      "status": "draft",
+      "endpoints": [
+        "GET /api/auth/my-groups"
+      ],
+      "requiredPermission": null
+    },
+    {
+      "id": "auth.verify_2fa_login",
+      "summary": "Exchange a pending two-factor token plus a valid second factor for a session.",
+      "aliases": [
+        "Zweiten Faktor bestätigen",
+        "2FA-Anmeldung abschließen",
+        "Einmalcode eingeben"
+      ],
+      "module": "auth",
+      "status": "draft",
+      "endpoints": [
+        "POST /api/auth/2fa/verify-login"
+      ],
+      "requiredPermission": null
+    },
+    {
+      "id": "auth.send_2fa_email_code",
+      "summary": "Send a one-time login code to the user email address.",
+      "aliases": [
+        "Einmalcode per E-Mail senden",
+        "2FA-Code zusenden",
+        "Bestätigungscode anfordern"
+      ],
+      "module": "auth",
+      "status": "draft",
+      "endpoints": [
+        "POST /api/auth/2fa/send-email-code"
+      ],
+      "requiredPermission": null
+    },
+    {
+      "id": "auth.confirm_2fa_setup",
+      "summary": "Confirm the scanned TOTP secret and switch two-factor authentication on.",
+      "aliases": [
+        "2FA-Einrichtung abschließen",
+        "Authenticator bestätigen",
+        "Zwei-Faktor aktivieren"
+      ],
+      "module": "auth",
+      "status": "draft",
+      "endpoints": [
+        "POST /api/auth/2fa/verify-setup"
+      ],
+      "requiredPermission": null
+    },
+    {
+      "id": "auth.force_change_password",
+      "summary": "Set a new password when the account is flagged as must-change.",
+      "aliases": [
+        "Passwortwechsel erzwingen",
+        "Neues Passwort setzen",
+        "Pflicht-Passwortänderung"
+      ],
+      "module": "auth",
+      "status": "draft",
+      "endpoints": [
+        "POST /api/auth/force-change-password"
+      ],
+      "requiredPermission": null
+    },
+    {
+      "id": "admin.db_token_list",
+      "summary": "Read the stored tenant database tokens, including the active one.",
+      "aliases": [
+        "Datenbank-Token anzeigen",
+        "Mandanten-Token auflisten",
+        "Aktives Token einsehen"
+      ],
+      "module": "admin",
+      "status": "draft",
+      "endpoints": [
+        "GET /api/admin/db-tokens",
+        "GET /api/admin/db-tokens/:id",
+        "GET /api/admin/db-tokens/active/current"
+      ],
+      "requiredPermission": "can_manage_system"
+    },
+    {
+      "id": "admin.db_token_update",
+      "summary": "Update the connection details stored in a database token.",
+      "aliases": [
+        "Datenbank-Token ändern",
+        "Mandanten-Verbindung bearbeiten",
+        "Token aktualisieren"
+      ],
+      "module": "admin",
+      "status": "draft",
+      "endpoints": [
+        "PUT /api/admin/db-tokens/:id"
+      ],
+      "requiredPermission": "can_manage_system"
+    },
+    {
+      "id": "admin.db_token_delete",
+      "summary": "Delete a stored database token.",
+      "aliases": [
+        "Datenbank-Token löschen",
+        "Mandanten-Verbindung entfernen",
+        "Token streichen"
+      ],
+      "module": "admin",
+      "status": "draft",
+      "endpoints": [
+        "DELETE /api/admin/db-tokens/:id"
+      ],
+      "requiredPermission": "can_manage_system"
+    },
+    {
+      "id": "admin.db_token_activate",
+      "summary": "Switch the application to a stored database token, or back to the default database.",
+      "aliases": [
+        "Token aktivieren",
+        "Auf Mandanten-Datenbank wechseln",
+        "Zur Standarddatenbank zurück"
+      ],
+      "module": "admin",
+      "status": "draft",
+      "endpoints": [
+        "POST /api/admin/db-tokens/:id/activate",
+        "POST /api/admin/db-tokens/deactivate-all"
+      ],
+      "requiredPermission": "can_manage_system"
+    },
+    {
+      "id": "admin.db_token_test",
+      "summary": "Test a database token connection and whether its database exists and is empty.",
+      "aliases": [
+        "Datenbank-Verbindung testen",
+        "Token prüfen",
+        "Datenbank-Status abfragen"
+      ],
+      "module": "admin",
+      "status": "draft",
+      "endpoints": [
+        "POST /api/admin/db-tokens/test",
+        "POST /api/admin/db-tokens/check-database"
+      ],
+      "requiredPermission": "can_manage_system"
+    },
+    {
+      "id": "admin.database_create",
+      "summary": "Create the database behind a database token.",
+      "aliases": [
+        "Datenbank anlegen",
+        "Mandanten-Datenbank erstellen",
+        "Neue Datenbank einrichten"
+      ],
+      "module": "admin",
+      "status": "draft",
+      "endpoints": [
+        "POST /api/admin/db-tokens/create-database"
+      ],
+      "requiredPermission": "can_manage_system"
+    },
+    {
+      "id": "admin.migration_status",
+      "summary": "Read the pending and applied migrations of the master and the active tenant database.",
+      "aliases": [
+        "Migrationsstatus anzeigen",
+        "Ausstehende Migrationen prüfen",
+        "Datenbank-Version einsehen"
+      ],
+      "module": "admin",
+      "status": "draft",
+      "endpoints": [
+        "GET /api/admin/migration-status",
+        "GET /api/admin/timeslot-migration-status"
+      ],
+      "requiredPermission": "can_manage_system"
+    },
+    {
+      "id": "admin.rename_position",
+      "summary": "Rename a workplace or position across the shifts and rotations of the active tenant.",
+      "aliases": [
+        "Arbeitsplatz umbenennen",
+        "Position umbenennen",
+        "Dienstbezeichnung ändern"
+      ],
+      "module": "admin",
+      "status": "draft",
+      "endpoints": [
+        "POST /api/admin/rename-position"
+      ],
+      "requiredPermission": "can_manage_system"
+    },
+    {
+      "id": "admin.resolve_log_names",
+      "summary": "Resolve the opaque ids of the audit log to employee names, super-admins only.",
+      "aliases": [
+        "Namen in Logs auflösen",
+        "Log-IDs zuordnen",
+        "Beteiligte ermitteln"
+      ],
+      "module": "admin",
+      "status": "draft",
+      "endpoints": [
+        "POST /api/admin/logs/resolve-names"
+      ],
+      "requiredPermission": "can_manage_system"
     }
   ]
 }

@@ -3384,6 +3384,1340 @@
       ],
       "dispatch": null,
       "unmodelledRules": []
+    },
+    {
+      "id": "group.members_list",
+      "summary": "List the tenants of a pool group together with their role.",
+      "aliases": [
+        "Verbund-Mitglieder anzeigen",
+        "Mandanten des Verbunds auflisten",
+        "Verbund-Teilnehmer einsehen"
+      ],
+      "module": "groups",
+      "status": "draft",
+      "verifiedAt": null,
+      "verifiedRules": [],
+      "tenantScope": "cross-tenant",
+      "requiredPermission": null,
+      "ui": "Admin",
+      "params": [
+        "group"
+      ],
+      "preconditions": [],
+      "effects": [],
+      "endpoints": [
+        "GET /api/groups/:groupId/members"
+      ],
+      "dispatch": null,
+      "unmodelledRules": []
+    },
+    {
+      "id": "group.member_add",
+      "summary": "Add a tenant to a pool group as member or observer.",
+      "aliases": [
+        "Mandant zum Verbund hinzufügen",
+        "Verbund erweitern",
+        "Tenant aufnehmen"
+      ],
+      "module": "groups",
+      "status": "draft",
+      "verifiedAt": null,
+      "verifiedRules": [],
+      "tenantScope": "cross-tenant",
+      "requiredPermission": "can_manage_groups",
+      "ui": "Admin",
+      "params": [
+        "group",
+        "tenant",
+        "role"
+      ],
+      "preconditions": [],
+      "effects": [],
+      "endpoints": [
+        "POST /api/groups/:groupId/members"
+      ],
+      "dispatch": null,
+      "unmodelledRules": []
+    },
+    {
+      "id": "group.member_remove",
+      "summary": "Remove a tenant from a pool group.",
+      "aliases": [
+        "Mandant aus Verbund entfernen",
+        "Verbund verkleinern",
+        "Tenant austragen"
+      ],
+      "module": "groups",
+      "status": "draft",
+      "verifiedAt": null,
+      "verifiedRules": [],
+      "tenantScope": "cross-tenant",
+      "requiredPermission": "can_manage_groups",
+      "ui": "Admin",
+      "params": [
+        "group",
+        "tenant"
+      ],
+      "preconditions": [],
+      "effects": [],
+      "endpoints": [
+        "DELETE /api/groups/:groupId/members/:tenantId"
+      ],
+      "dispatch": null,
+      "unmodelledRules": []
+    },
+    {
+      "id": "group.shared_workplace_create",
+      "summary": "Create a shared workplace inside a pool group.",
+      "aliases": [
+        "Gemeinsamen Arbeitsplatz anlegen",
+        "Verbund-Arbeitsplatz erstellen",
+        "Pool-Arbeitsplatz hinzufügen"
+      ],
+      "module": "groups",
+      "status": "draft",
+      "verifiedAt": null,
+      "verifiedRules": [],
+      "tenantScope": "cross-tenant",
+      "requiredPermission": null,
+      "ui": "Admin",
+      "params": [
+        "group",
+        "workplace"
+      ],
+      "preconditions": [],
+      "effects": [],
+      "endpoints": [
+        "POST /api/groups/:groupId/workplaces"
+      ],
+      "dispatch": null,
+      "unmodelledRules": []
+    },
+    {
+      "id": "group.shared_workplace_edit",
+      "summary": "Rename or reconfigure a shared workplace of a pool group.",
+      "aliases": [
+        "Gemeinsamen Arbeitsplatz ändern",
+        "Verbund-Arbeitsplatz bearbeiten",
+        "Pool-Arbeitsplatz umbenennen"
+      ],
+      "module": "groups",
+      "status": "draft",
+      "verifiedAt": null,
+      "verifiedRules": [],
+      "tenantScope": "cross-tenant",
+      "requiredPermission": null,
+      "ui": "Admin",
+      "params": [
+        "group",
+        "workplace"
+      ],
+      "preconditions": [],
+      "effects": [],
+      "endpoints": [
+        "PATCH /api/groups/:groupId/workplaces/:workplaceId"
+      ],
+      "dispatch": null,
+      "unmodelledRules": []
+    },
+    {
+      "id": "group.shared_workplace_delete",
+      "summary": "Delete a shared workplace from a pool group.",
+      "aliases": [
+        "Gemeinsamen Arbeitsplatz löschen",
+        "Verbund-Arbeitsplatz entfernen",
+        "Pool-Arbeitsplatz streichen"
+      ],
+      "module": "groups",
+      "status": "draft",
+      "verifiedAt": null,
+      "verifiedRules": [],
+      "tenantScope": "cross-tenant",
+      "requiredPermission": null,
+      "ui": "Admin",
+      "params": [
+        "group",
+        "workplace"
+      ],
+      "preconditions": [],
+      "effects": [],
+      "endpoints": [
+        "DELETE /api/groups/:groupId/workplaces/:workplaceId"
+      ],
+      "dispatch": null,
+      "unmodelledRules": []
+    },
+    {
+      "id": "group.shared_workplace_qualifications",
+      "summary": "Require or exclude qualification names on a shared workplace.",
+      "aliases": [
+        "Qualifikationen für Arbeitsplatz festlegen",
+        "Pflichtqualifikationen im Verbund",
+        "Ausschlussqualifikationen pflegen"
+      ],
+      "module": "groups",
+      "status": "draft",
+      "verifiedAt": null,
+      "verifiedRules": [],
+      "tenantScope": "cross-tenant",
+      "requiredPermission": null,
+      "ui": "Admin",
+      "params": [
+        "group",
+        "workplace"
+      ],
+      "preconditions": [],
+      "effects": [],
+      "endpoints": [
+        "GET /api/groups/:groupId/workplaces/:workplaceId/qualifications",
+        "PUT /api/groups/:groupId/workplaces/:workplaceId/qualifications"
+      ],
+      "dispatch": null,
+      "unmodelledRules": []
+    },
+    {
+      "id": "group.shared_workplace_quotas",
+      "summary": "Read and replace the staffing quotas of a shared workplace.",
+      "aliases": [
+        "Stellenplan für Arbeitsplatz pflegen",
+        "Sollbesetzung im Verbund",
+        "Quoten setzen"
+      ],
+      "module": "groups",
+      "status": "draft",
+      "verifiedAt": null,
+      "verifiedRules": [],
+      "tenantScope": "cross-tenant",
+      "requiredPermission": null,
+      "ui": null,
+      "params": [
+        "group",
+        "workplace"
+      ],
+      "preconditions": [],
+      "effects": [],
+      "endpoints": [
+        "GET /api/groups/:groupId/workplaces/:workplaceId/quotas",
+        "PUT /api/groups/:groupId/workplaces/:workplaceId/quotas"
+      ],
+      "dispatch": null,
+      "unmodelledRules": []
+    },
+    {
+      "id": "group.shared_workplace_timeslots",
+      "summary": "Manage the timeslots a shared workplace offers.",
+      "aliases": [
+        "Zeitfenster im Verbund pflegen",
+        "Arbeitsplatz-Zeiten festlegen",
+        "Dienstzeiten hinzufügen"
+      ],
+      "module": "groups",
+      "status": "draft",
+      "verifiedAt": null,
+      "verifiedRules": [],
+      "tenantScope": "cross-tenant",
+      "requiredPermission": null,
+      "ui": "Admin",
+      "params": [
+        "group",
+        "workplace",
+        "timeslot"
+      ],
+      "preconditions": [],
+      "effects": [],
+      "endpoints": [
+        "GET /api/groups/:groupId/workplaces/:workplaceId/timeslots",
+        "POST /api/groups/:groupId/workplaces/:workplaceId/timeslots",
+        "PATCH /api/groups/:groupId/workplaces/:workplaceId/timeslots/:timeslotId",
+        "DELETE /api/groups/:groupId/workplaces/:workplaceId/timeslots/:timeslotId"
+      ],
+      "dispatch": null,
+      "unmodelledRules": []
+    },
+    {
+      "id": "group.eligible_staff",
+      "summary": "List the group employees whose qualifications satisfy a shared workplace.",
+      "aliases": [
+        "Geeignete Mitarbeiter anzeigen",
+        "Qualifizierte Besetzung im Verbund",
+        "Passende Mitarbeiter suchen"
+      ],
+      "module": "groups",
+      "status": "draft",
+      "verifiedAt": null,
+      "verifiedRules": [],
+      "tenantScope": "cross-tenant",
+      "requiredPermission": null,
+      "ui": null,
+      "params": [
+        "group",
+        "workplace"
+      ],
+      "preconditions": [],
+      "effects": [],
+      "endpoints": [
+        "GET /api/groups/:groupId/workplaces/:workplaceId/eligible-staff"
+      ],
+      "dispatch": null,
+      "unmodelledRules": []
+    },
+    {
+      "id": "group.qualification_names",
+      "summary": "List the qualification names used across the tenants of a pool group.",
+      "aliases": [
+        "Qualifikationsnamen des Verbunds",
+        "Qualifikationen auflisten",
+        "Qualifikationsauswahl anzeigen"
+      ],
+      "module": "groups",
+      "status": "draft",
+      "verifiedAt": null,
+      "verifiedRules": [],
+      "tenantScope": "cross-tenant",
+      "requiredPermission": null,
+      "ui": "Admin",
+      "params": [
+        "group"
+      ],
+      "preconditions": [],
+      "effects": [],
+      "endpoints": [
+        "GET /api/groups/:groupId/qualifications"
+      ],
+      "dispatch": null,
+      "unmodelledRules": []
+    },
+    {
+      "id": "group.schedule",
+      "summary": "Read the pool shifts a group shares for a date range.",
+      "aliases": [
+        "Verbund-Dienstplan anzeigen",
+        "Pool-Dienste lesen",
+        "Geteilte Dienste einsehen"
+      ],
+      "module": "groups",
+      "status": "draft",
+      "verifiedAt": null,
+      "verifiedRules": [],
+      "tenantScope": "cross-tenant",
+      "requiredPermission": null,
+      "ui": null,
+      "params": [
+        "group",
+        "from",
+        "to"
+      ],
+      "preconditions": [],
+      "effects": [],
+      "endpoints": [
+        "GET /api/groups/:groupId/schedule"
+      ],
+      "dispatch": null,
+      "unmodelledRules": []
+    },
+    {
+      "id": "group.visible_shifts",
+      "summary": "Read the shared shift entries that belong on the active tenant schedule.",
+      "aliases": [
+        "Geteilte Dienste anzeigen",
+        "Pool-Dienste im Plan",
+        "Verbund-Dienste einblenden"
+      ],
+      "module": "groups",
+      "status": "draft",
+      "verifiedAt": null,
+      "verifiedRules": [],
+      "tenantScope": "cross-tenant",
+      "requiredPermission": null,
+      "ui": "ServiceStaffing",
+      "params": [
+        "from",
+        "to"
+      ],
+      "preconditions": [],
+      "effects": [],
+      "endpoints": [
+        "GET /api/groups/visible-shifts"
+      ],
+      "dispatch": null,
+      "unmodelledRules": []
+    },
+    {
+      "id": "group.pool_shift_edit",
+      "summary": "Change a pool shift in a group, such as its timeslot or note.",
+      "aliases": [
+        "Pool-Dienst ändern",
+        "Geteilten Dienst umtragen",
+        "Verbund-Dienst bearbeiten"
+      ],
+      "module": "groups",
+      "status": "draft",
+      "verifiedAt": null,
+      "verifiedRules": [],
+      "tenantScope": "cross-tenant",
+      "requiredPermission": "can_assign_pool_shifts",
+      "ui": "ServiceStaffing",
+      "params": [
+        "group",
+        "shift"
+      ],
+      "preconditions": [],
+      "effects": [],
+      "endpoints": [
+        "PATCH /api/groups/:groupId/shifts/:shiftId"
+      ],
+      "dispatch": null,
+      "unmodelledRules": []
+    },
+    {
+      "id": "group.pool_shift_delete",
+      "summary": "Delete a pool shift from a group.",
+      "aliases": [
+        "Pool-Dienst löschen",
+        "Geteilten Dienst entfernen",
+        "Verbund-Dienst streichen"
+      ],
+      "module": "groups",
+      "status": "draft",
+      "verifiedAt": null,
+      "verifiedRules": [],
+      "tenantScope": "cross-tenant",
+      "requiredPermission": "can_assign_pool_shifts",
+      "ui": "ServiceStaffing",
+      "params": [
+        "group",
+        "shift"
+      ],
+      "preconditions": [],
+      "effects": [],
+      "endpoints": [
+        "DELETE /api/groups/:groupId/shifts/:shiftId"
+      ],
+      "dispatch": null,
+      "unmodelledRules": []
+    },
+    {
+      "id": "group.central_wish_delete",
+      "summary": "Delete a cross-tenant wish of the group.",
+      "aliases": [
+        "Zentralen Wunsch löschen",
+        "Verbund-Wunsch entfernen",
+        "Wunsch im Verbund streichen"
+      ],
+      "module": "groups",
+      "status": "draft",
+      "verifiedAt": null,
+      "verifiedRules": [],
+      "tenantScope": "cross-tenant",
+      "requiredPermission": "can_approve_wishes",
+      "ui": "WishList",
+      "params": [
+        "wish"
+      ],
+      "preconditions": [],
+      "effects": [],
+      "endpoints": [
+        "DELETE /api/groups/central-wishes/:id"
+      ],
+      "dispatch": null,
+      "unmodelledRules": []
+    },
+    {
+      "id": "rotation.edit",
+      "summary": "Rename or reconfigure a rotation group.",
+      "aliases": [
+        "Rotation ändern",
+        "Rotationsgruppe bearbeiten",
+        "Rotation umbenennen"
+      ],
+      "module": "rotation",
+      "status": "draft",
+      "verifiedAt": null,
+      "verifiedRules": [],
+      "tenantScope": "cross-tenant",
+      "requiredPermission": "can_manage_groups",
+      "ui": null,
+      "params": [
+        "group"
+      ],
+      "preconditions": [],
+      "effects": [],
+      "endpoints": [
+        "PATCH /api/rotations/:groupId"
+      ],
+      "dispatch": null,
+      "unmodelledRules": []
+    },
+    {
+      "id": "rotation.workplace_list",
+      "summary": "List the rotation workplaces of a group.",
+      "aliases": [
+        "Rotationsplätze anzeigen",
+        "Rotationszeilen auflisten",
+        "Rotationen des Verbunds"
+      ],
+      "module": "rotation",
+      "status": "draft",
+      "verifiedAt": null,
+      "verifiedRules": [],
+      "tenantScope": "cross-tenant",
+      "requiredPermission": null,
+      "ui": null,
+      "params": [
+        "group"
+      ],
+      "preconditions": [],
+      "effects": [],
+      "endpoints": [
+        "GET /api/rotations/:groupId/workplaces"
+      ],
+      "dispatch": null,
+      "unmodelledRules": []
+    },
+    {
+      "id": "rotation.workplace_create",
+      "summary": "Add a rotation workplace to a group.",
+      "aliases": [
+        "Rotationsplatz anlegen",
+        "Rotation hinzufügen",
+        "Rotationszeile erstellen"
+      ],
+      "module": "rotation",
+      "status": "draft",
+      "verifiedAt": null,
+      "verifiedRules": [],
+      "tenantScope": "cross-tenant",
+      "requiredPermission": null,
+      "ui": null,
+      "params": [
+        "group",
+        "workplace"
+      ],
+      "preconditions": [],
+      "effects": [],
+      "endpoints": [
+        "POST /api/rotations/:groupId/workplaces"
+      ],
+      "dispatch": null,
+      "unmodelledRules": []
+    },
+    {
+      "id": "rotation.workplace_edit",
+      "summary": "Rename a rotation workplace or point it at another ward tenant.",
+      "aliases": [
+        "Rotationsplatz ändern",
+        "Rotation bearbeiten",
+        "Zielmandant der Rotation setzen"
+      ],
+      "module": "rotation",
+      "status": "draft",
+      "verifiedAt": null,
+      "verifiedRules": [],
+      "tenantScope": "cross-tenant",
+      "requiredPermission": null,
+      "ui": null,
+      "params": [
+        "group",
+        "workplace"
+      ],
+      "preconditions": [],
+      "effects": [],
+      "endpoints": [
+        "PATCH /api/rotations/:groupId/workplaces/:workplaceId"
+      ],
+      "dispatch": null,
+      "unmodelledRules": []
+    },
+    {
+      "id": "rotation.workplace_delete",
+      "summary": "Delete a rotation workplace from a group.",
+      "aliases": [
+        "Rotationsplatz löschen",
+        "Rotation entfernen",
+        "Rotationszeile streichen"
+      ],
+      "module": "rotation",
+      "status": "draft",
+      "verifiedAt": null,
+      "verifiedRules": [],
+      "tenantScope": "cross-tenant",
+      "requiredPermission": null,
+      "ui": null,
+      "params": [
+        "group",
+        "workplace"
+      ],
+      "preconditions": [],
+      "effects": [],
+      "endpoints": [
+        "DELETE /api/rotations/:groupId/workplaces/:workplaceId"
+      ],
+      "dispatch": null,
+      "unmodelledRules": []
+    },
+    {
+      "id": "rotation.workplace_timeslots",
+      "summary": "Manage the Früh-, Mittel- and Spätdienst timeslots of a rotation workplace.",
+      "aliases": [
+        "Rotationsdienste pflegen",
+        "Frühdienst-Zeiten der Rotation",
+        "Zeitfenster der Rotation"
+      ],
+      "module": "rotation",
+      "status": "draft",
+      "verifiedAt": null,
+      "verifiedRules": [],
+      "tenantScope": "cross-tenant",
+      "requiredPermission": null,
+      "ui": null,
+      "params": [
+        "group",
+        "workplace",
+        "timeslot"
+      ],
+      "preconditions": [],
+      "effects": [],
+      "endpoints": [
+        "GET /api/rotations/:groupId/workplaces/:workplaceId/timeslots",
+        "POST /api/rotations/:groupId/workplaces/:workplaceId/timeslots",
+        "PATCH /api/rotations/:groupId/workplaces/:workplaceId/timeslots/:timeslotId",
+        "DELETE /api/rotations/:groupId/workplaces/:workplaceId/timeslots/:timeslotId"
+      ],
+      "dispatch": null,
+      "unmodelledRules": []
+    },
+    {
+      "id": "rotation.demand_create",
+      "summary": "Request a Springer for a rotation workplace on a date.",
+      "aliases": [
+        "Springer anfordern",
+        "Bedarfsanmeldung stellen",
+        "Rotation besetzen anfragen"
+      ],
+      "module": "rotation",
+      "status": "draft",
+      "verifiedAt": null,
+      "verifiedRules": [],
+      "tenantScope": "cross-tenant",
+      "requiredPermission": null,
+      "ui": "Schedule",
+      "params": [
+        "workplace",
+        "date",
+        "timeslot"
+      ],
+      "preconditions": [],
+      "effects": [],
+      "endpoints": [
+        "POST /api/rotations/demands"
+      ],
+      "dispatch": null,
+      "unmodelledRules": []
+    },
+    {
+      "id": "rotation.demand_list",
+      "summary": "List rotation demands for a date range and status.",
+      "aliases": [
+        "Bedarfsanmeldungen anzeigen",
+        "Springer-Anfragen auflisten",
+        "Rotation-Bedarf einsehen"
+      ],
+      "module": "rotation",
+      "status": "draft",
+      "verifiedAt": null,
+      "verifiedRules": [],
+      "tenantScope": "cross-tenant",
+      "requiredPermission": null,
+      "ui": "Schedule",
+      "params": [
+        "from",
+        "to",
+        "status"
+      ],
+      "preconditions": [],
+      "effects": [],
+      "endpoints": [
+        "GET /api/rotations/demands"
+      ],
+      "dispatch": null,
+      "unmodelledRules": []
+    },
+    {
+      "id": "rotation.demand_cancel",
+      "summary": "Cancel or reject a rotation demand.",
+      "aliases": [
+        "Bedarfsanmeldung zurückziehen",
+        "Springer-Anfrage ablehnen",
+        "Rotation-Bedarf stornieren"
+      ],
+      "module": "rotation",
+      "status": "draft",
+      "verifiedAt": null,
+      "verifiedRules": [],
+      "tenantScope": "cross-tenant",
+      "requiredPermission": null,
+      "ui": "Schedule",
+      "params": [
+        "demand"
+      ],
+      "preconditions": [],
+      "effects": [],
+      "endpoints": [
+        "PATCH /api/rotations/demands/:id"
+      ],
+      "dispatch": null,
+      "unmodelledRules": []
+    },
+    {
+      "id": "rotation.visible",
+      "summary": "Read the rotation workplaces, assignments and demands visible to the active tenant.",
+      "aliases": [
+        "Sichtbare Rotationen anzeigen",
+        "Rotationsplan lesen",
+        "Springer-Einsätze einsehen"
+      ],
+      "module": "rotation",
+      "status": "draft",
+      "verifiedAt": null,
+      "verifiedRules": [],
+      "tenantScope": "cross-tenant",
+      "requiredPermission": null,
+      "ui": "Schedule",
+      "params": [
+        "from",
+        "to"
+      ],
+      "preconditions": [],
+      "effects": [],
+      "endpoints": [
+        "GET /api/rotations/visible-rotations"
+      ],
+      "dispatch": null,
+      "unmodelledRules": []
+    },
+    {
+      "id": "rotation.assignment_release",
+      "summary": "Release a Springer assignment from the ward side so the pool stops offering it.",
+      "aliases": [
+        "Springer freigeben",
+        "Einsatz freimelden",
+        "Rotationseinsatz zurückgeben"
+      ],
+      "module": "rotation",
+      "status": "draft",
+      "verifiedAt": null,
+      "verifiedRules": [],
+      "tenantScope": "cross-tenant",
+      "requiredPermission": null,
+      "ui": "Schedule",
+      "params": [
+        "group",
+        "assignment"
+      ],
+      "preconditions": [],
+      "effects": [],
+      "endpoints": [
+        "POST /api/rotations/:groupId/assignments/:assignmentId/release"
+      ],
+      "dispatch": null,
+      "unmodelledRules": []
+    },
+    {
+      "id": "workplace.link_edit",
+      "summary": "Change a workplace link between two tenant workplaces.",
+      "aliases": [
+        "Arbeitsplatz-Link ändern",
+        "Verknüpfung bearbeiten",
+        "Partner-Arbeitsplatz anpassen"
+      ],
+      "module": "workplace",
+      "status": "draft",
+      "verifiedAt": null,
+      "verifiedRules": [],
+      "tenantScope": "cross-tenant",
+      "requiredPermission": "can_manage_workplace_links",
+      "ui": "Admin",
+      "params": [
+        "link"
+      ],
+      "preconditions": [],
+      "effects": [],
+      "endpoints": [
+        "PATCH /api/workplace-links/:groupId"
+      ],
+      "dispatch": null,
+      "unmodelledRules": []
+    },
+    {
+      "id": "workplace.link_delete",
+      "summary": "Delete a workplace link.",
+      "aliases": [
+        "Arbeitsplatz-Link löschen",
+        "Verknüpfung entfernen",
+        "Partner-Arbeitsplatz trennen"
+      ],
+      "module": "workplace",
+      "status": "draft",
+      "verifiedAt": null,
+      "verifiedRules": [],
+      "tenantScope": "cross-tenant",
+      "requiredPermission": "can_manage_workplace_links",
+      "ui": "Admin",
+      "params": [
+        "link"
+      ],
+      "preconditions": [],
+      "effects": [],
+      "endpoints": [
+        "DELETE /api/workplace-links/:groupId"
+      ],
+      "dispatch": null,
+      "unmodelledRules": []
+    },
+    {
+      "id": "workplace.link_member_add",
+      "summary": "Add a tenant workplace as a participating side of a link.",
+      "aliases": [
+        "Arbeitsplatz verknüpfen",
+        "Seite zum Link hinzufügen",
+        "Partner-Arbeitsplatz aufnehmen"
+      ],
+      "module": "workplace",
+      "status": "draft",
+      "verifiedAt": null,
+      "verifiedRules": [],
+      "tenantScope": "cross-tenant",
+      "requiredPermission": "can_manage_workplace_links",
+      "ui": "Admin",
+      "params": [
+        "link",
+        "workplace"
+      ],
+      "preconditions": [],
+      "effects": [],
+      "endpoints": [
+        "POST /api/workplace-links/:groupId/members"
+      ],
+      "dispatch": null,
+      "unmodelledRules": []
+    },
+    {
+      "id": "workplace.link_member_remove",
+      "summary": "Remove a workplace from a link.",
+      "aliases": [
+        "Arbeitsplatz aus Link entfernen",
+        "Verknüpfung aufheben",
+        "Partner-Arbeitsplatz austragen"
+      ],
+      "module": "workplace",
+      "status": "draft",
+      "verifiedAt": null,
+      "verifiedRules": [],
+      "tenantScope": "cross-tenant",
+      "requiredPermission": "can_manage_workplace_links",
+      "ui": "Admin",
+      "params": [
+        "link",
+        "workplace"
+      ],
+      "preconditions": [],
+      "effects": [],
+      "endpoints": [
+        "DELETE /api/workplace-links/:groupId/members/:memberId"
+      ],
+      "dispatch": null,
+      "unmodelledRules": []
+    },
+    {
+      "id": "workplace.tenant_workplaces",
+      "summary": "List the workplaces of a tenant for the link dropdown.",
+      "aliases": [
+        "Arbeitsplätze eines Mandanten anzeigen",
+        "Arbeitsplatz-Auswahl laden",
+        "Mandanten-Arbeitsplätze auflisten"
+      ],
+      "module": "workplace",
+      "status": "draft",
+      "verifiedAt": null,
+      "verifiedRules": [],
+      "tenantScope": "cross-tenant",
+      "requiredPermission": "can_manage_workplace_links",
+      "ui": "Admin",
+      "params": [
+        "tenant"
+      ],
+      "preconditions": [],
+      "effects": [],
+      "endpoints": [
+        "GET /api/workplace-links/tenant-workplaces/:tenantId"
+      ],
+      "dispatch": null,
+      "unmodelledRules": []
+    },
+    {
+      "id": "workplace.visible_links",
+      "summary": "Read the staffing of linked partner workplaces for a date range.",
+      "aliases": [
+        "Partner-Besetzung anzeigen",
+        "Verknüpfte Arbeitsplätze einsehen",
+        "Link-Besetzung lesen"
+      ],
+      "module": "workplace",
+      "status": "draft",
+      "verifiedAt": null,
+      "verifiedRules": [],
+      "tenantScope": "cross-tenant",
+      "requiredPermission": null,
+      "ui": "Schedule",
+      "params": [
+        "from",
+        "to"
+      ],
+      "preconditions": [],
+      "effects": [],
+      "endpoints": [
+        "GET /api/workplace-links/visible-links"
+      ],
+      "dispatch": null,
+      "unmodelledRules": []
+    },
+    {
+      "id": "auth.verify_session",
+      "summary": "Check whether the current session token is still valid.",
+      "aliases": [
+        "Sitzung prüfen",
+        "Anmeldung verifizieren",
+        "Token prüfen"
+      ],
+      "module": "auth",
+      "status": "draft",
+      "verifiedAt": null,
+      "verifiedRules": [],
+      "tenantScope": "global",
+      "requiredPermission": null,
+      "ui": "Home",
+      "params": [],
+      "preconditions": [],
+      "effects": [],
+      "endpoints": [
+        "GET /api/auth/verify"
+      ],
+      "dispatch": null,
+      "unmodelledRules": []
+    },
+    {
+      "id": "auth.my_tenants",
+      "summary": "List the tenants the current user may access.",
+      "aliases": [
+        "Meine Mandanten anzeigen",
+        "Mandantenauswahl laden",
+        "Zugängliche Mandanten"
+      ],
+      "module": "auth",
+      "status": "draft",
+      "verifiedAt": null,
+      "verifiedRules": [],
+      "tenantScope": "global",
+      "requiredPermission": null,
+      "ui": "Home",
+      "params": [],
+      "preconditions": [],
+      "effects": [],
+      "endpoints": [
+        "GET /api/auth/my-tenants"
+      ],
+      "dispatch": null,
+      "unmodelledRules": []
+    },
+    {
+      "id": "auth.activate_tenant",
+      "summary": "Activate one of the user tenants and receive a tenant token.",
+      "aliases": [
+        "Mandant aktivieren",
+        "Mandant wechseln",
+        "Mandanten-Token holen"
+      ],
+      "module": "auth",
+      "status": "draft",
+      "verifiedAt": null,
+      "verifiedRules": [],
+      "tenantScope": "global",
+      "requiredPermission": null,
+      "ui": "Home",
+      "params": [
+        "tenant"
+      ],
+      "preconditions": [],
+      "effects": [],
+      "endpoints": [
+        "POST /api/auth/activate-tenant/:tokenId"
+      ],
+      "dispatch": null,
+      "unmodelledRules": []
+    },
+    {
+      "id": "auth.my_groups",
+      "summary": "List the pool groups the current user may view.",
+      "aliases": [
+        "Meine Verbünde anzeigen",
+        "Gruppen des Benutzers",
+        "Verbund-Auswahl laden"
+      ],
+      "module": "auth",
+      "status": "draft",
+      "verifiedAt": null,
+      "verifiedRules": [],
+      "tenantScope": "global",
+      "requiredPermission": null,
+      "ui": "Home",
+      "params": [],
+      "preconditions": [],
+      "effects": [],
+      "endpoints": [
+        "GET /api/auth/my-groups"
+      ],
+      "dispatch": null,
+      "unmodelledRules": []
+    },
+    {
+      "id": "auth.verify_2fa_login",
+      "summary": "Exchange a pending two-factor token plus a valid second factor for a session.",
+      "aliases": [
+        "Zweiten Faktor bestätigen",
+        "2FA-Anmeldung abschließen",
+        "Einmalcode eingeben"
+      ],
+      "module": "auth",
+      "status": "draft",
+      "verifiedAt": null,
+      "verifiedRules": [],
+      "tenantScope": "global",
+      "requiredPermission": null,
+      "ui": "AuthLogin",
+      "params": [
+        "code"
+      ],
+      "preconditions": [],
+      "effects": [],
+      "endpoints": [
+        "POST /api/auth/2fa/verify-login"
+      ],
+      "dispatch": null,
+      "unmodelledRules": []
+    },
+    {
+      "id": "auth.send_2fa_email_code",
+      "summary": "Send a one-time login code to the user email address.",
+      "aliases": [
+        "Einmalcode per E-Mail senden",
+        "2FA-Code zusenden",
+        "Bestätigungscode anfordern"
+      ],
+      "module": "auth",
+      "status": "draft",
+      "verifiedAt": null,
+      "verifiedRules": [],
+      "tenantScope": "global",
+      "requiredPermission": null,
+      "ui": "AuthLogin",
+      "params": [],
+      "preconditions": [],
+      "effects": [],
+      "endpoints": [
+        "POST /api/auth/2fa/send-email-code"
+      ],
+      "dispatch": null,
+      "unmodelledRules": []
+    },
+    {
+      "id": "auth.confirm_2fa_setup",
+      "summary": "Confirm the scanned TOTP secret and switch two-factor authentication on.",
+      "aliases": [
+        "2FA-Einrichtung abschließen",
+        "Authenticator bestätigen",
+        "Zwei-Faktor aktivieren"
+      ],
+      "module": "auth",
+      "status": "draft",
+      "verifiedAt": null,
+      "verifiedRules": [],
+      "tenantScope": "global",
+      "requiredPermission": null,
+      "ui": "Home",
+      "params": [
+        "code"
+      ],
+      "preconditions": [],
+      "effects": [],
+      "endpoints": [
+        "POST /api/auth/2fa/verify-setup"
+      ],
+      "dispatch": null,
+      "unmodelledRules": []
+    },
+    {
+      "id": "auth.force_change_password",
+      "summary": "Set a new password when the account is flagged as must-change.",
+      "aliases": [
+        "Passwortwechsel erzwingen",
+        "Neues Passwort setzen",
+        "Pflicht-Passwortänderung"
+      ],
+      "module": "auth",
+      "status": "draft",
+      "verifiedAt": null,
+      "verifiedRules": [],
+      "tenantScope": "global",
+      "requiredPermission": null,
+      "ui": "Home",
+      "params": [
+        "password"
+      ],
+      "preconditions": [],
+      "effects": [],
+      "endpoints": [
+        "POST /api/auth/force-change-password"
+      ],
+      "dispatch": null,
+      "unmodelledRules": []
+    },
+    {
+      "id": "admin.db_token_list",
+      "summary": "Read the stored tenant database tokens, including the active one.",
+      "aliases": [
+        "Datenbank-Token anzeigen",
+        "Mandanten-Token auflisten",
+        "Aktives Token einsehen"
+      ],
+      "module": "admin",
+      "status": "draft",
+      "verifiedAt": null,
+      "verifiedRules": [],
+      "tenantScope": "global",
+      "requiredPermission": "can_manage_system",
+      "ui": "Admin",
+      "params": [
+        "token"
+      ],
+      "preconditions": [],
+      "effects": [],
+      "endpoints": [
+        "GET /api/admin/db-tokens",
+        "GET /api/admin/db-tokens/:id",
+        "GET /api/admin/db-tokens/active/current"
+      ],
+      "dispatch": null,
+      "unmodelledRules": []
+    },
+    {
+      "id": "admin.db_token_update",
+      "summary": "Update the connection details stored in a database token.",
+      "aliases": [
+        "Datenbank-Token ändern",
+        "Mandanten-Verbindung bearbeiten",
+        "Token aktualisieren"
+      ],
+      "module": "admin",
+      "status": "draft",
+      "verifiedAt": null,
+      "verifiedRules": [],
+      "tenantScope": "global",
+      "requiredPermission": "can_manage_system",
+      "ui": "Admin",
+      "params": [
+        "token"
+      ],
+      "preconditions": [],
+      "effects": [],
+      "endpoints": [
+        "PUT /api/admin/db-tokens/:id"
+      ],
+      "dispatch": null,
+      "unmodelledRules": []
+    },
+    {
+      "id": "admin.db_token_delete",
+      "summary": "Delete a stored database token.",
+      "aliases": [
+        "Datenbank-Token löschen",
+        "Mandanten-Verbindung entfernen",
+        "Token streichen"
+      ],
+      "module": "admin",
+      "status": "draft",
+      "verifiedAt": null,
+      "verifiedRules": [],
+      "tenantScope": "global",
+      "requiredPermission": "can_manage_system",
+      "ui": "Admin",
+      "params": [
+        "token"
+      ],
+      "preconditions": [],
+      "effects": [],
+      "endpoints": [
+        "DELETE /api/admin/db-tokens/:id"
+      ],
+      "dispatch": null,
+      "unmodelledRules": []
+    },
+    {
+      "id": "admin.db_token_activate",
+      "summary": "Switch the application to a stored database token, or back to the default database.",
+      "aliases": [
+        "Token aktivieren",
+        "Auf Mandanten-Datenbank wechseln",
+        "Zur Standarddatenbank zurück"
+      ],
+      "module": "admin",
+      "status": "draft",
+      "verifiedAt": null,
+      "verifiedRules": [],
+      "tenantScope": "global",
+      "requiredPermission": "can_manage_system",
+      "ui": "Admin",
+      "params": [
+        "token"
+      ],
+      "preconditions": [],
+      "effects": [],
+      "endpoints": [
+        "POST /api/admin/db-tokens/:id/activate",
+        "POST /api/admin/db-tokens/deactivate-all"
+      ],
+      "dispatch": null,
+      "unmodelledRules": []
+    },
+    {
+      "id": "admin.db_token_test",
+      "summary": "Test a database token connection and whether its database exists and is empty.",
+      "aliases": [
+        "Datenbank-Verbindung testen",
+        "Token prüfen",
+        "Datenbank-Status abfragen"
+      ],
+      "module": "admin",
+      "status": "draft",
+      "verifiedAt": null,
+      "verifiedRules": [],
+      "tenantScope": "global",
+      "requiredPermission": "can_manage_system",
+      "ui": "Admin",
+      "params": [
+        "token"
+      ],
+      "preconditions": [],
+      "effects": [],
+      "endpoints": [
+        "POST /api/admin/db-tokens/test",
+        "POST /api/admin/db-tokens/check-database"
+      ],
+      "dispatch": null,
+      "unmodelledRules": []
+    },
+    {
+      "id": "admin.database_create",
+      "summary": "Create the database behind a database token.",
+      "aliases": [
+        "Datenbank anlegen",
+        "Mandanten-Datenbank erstellen",
+        "Neue Datenbank einrichten"
+      ],
+      "module": "admin",
+      "status": "draft",
+      "verifiedAt": null,
+      "verifiedRules": [],
+      "tenantScope": "global",
+      "requiredPermission": "can_manage_system",
+      "ui": "Admin",
+      "params": [
+        "token"
+      ],
+      "preconditions": [],
+      "effects": [],
+      "endpoints": [
+        "POST /api/admin/db-tokens/create-database"
+      ],
+      "dispatch": null,
+      "unmodelledRules": []
+    },
+    {
+      "id": "admin.migration_status",
+      "summary": "Read the pending and applied migrations of the master and the active tenant database.",
+      "aliases": [
+        "Migrationsstatus anzeigen",
+        "Ausstehende Migrationen prüfen",
+        "Datenbank-Version einsehen"
+      ],
+      "module": "admin",
+      "status": "draft",
+      "verifiedAt": null,
+      "verifiedRules": [],
+      "tenantScope": "global",
+      "requiredPermission": "can_manage_system",
+      "ui": "Admin",
+      "params": [],
+      "preconditions": [],
+      "effects": [],
+      "endpoints": [
+        "GET /api/admin/migration-status",
+        "GET /api/admin/timeslot-migration-status"
+      ],
+      "dispatch": null,
+      "unmodelledRules": []
+    },
+    {
+      "id": "admin.rename_position",
+      "summary": "Rename a workplace or position across the shifts and rotations of the active tenant.",
+      "aliases": [
+        "Arbeitsplatz umbenennen",
+        "Position umbenennen",
+        "Dienstbezeichnung ändern"
+      ],
+      "module": "admin",
+      "status": "draft",
+      "verifiedAt": null,
+      "verifiedRules": [],
+      "tenantScope": "tenant",
+      "requiredPermission": "can_manage_system",
+      "ui": "Admin",
+      "params": [
+        "oldName",
+        "newName"
+      ],
+      "preconditions": [],
+      "effects": [],
+      "endpoints": [
+        "POST /api/admin/rename-position"
+      ],
+      "dispatch": null,
+      "unmodelledRules": []
+    },
+    {
+      "id": "admin.resolve_log_names",
+      "summary": "Resolve the opaque ids of the audit log to employee names, super-admins only.",
+      "aliases": [
+        "Namen in Logs auflösen",
+        "Log-IDs zuordnen",
+        "Beteiligte ermitteln"
+      ],
+      "module": "admin",
+      "status": "draft",
+      "verifiedAt": null,
+      "verifiedRules": [],
+      "tenantScope": "global",
+      "requiredPermission": "can_manage_system",
+      "ui": "Admin",
+      "params": [
+        "ids"
+      ],
+      "preconditions": [],
+      "effects": [],
+      "endpoints": [
+        "POST /api/admin/logs/resolve-names"
+      ],
+      "dispatch": null,
+      "unmodelledRules": []
     }
   ]
 }

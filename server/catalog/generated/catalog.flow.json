@@ -1340,6 +1340,656 @@
       "status": "draft",
       "tenantScope": "tenant",
       "summary": "Mark an absence request as viewed."
+    },
+    {
+      "id": "group.members_list",
+      "label": "Verbund-Mitglieder anzeigen",
+      "aliases": [
+        "Verbund-Mitglieder anzeigen",
+        "Mandanten des Verbunds auflisten",
+        "Verbund-Teilnehmer einsehen"
+      ],
+      "module": "groups",
+      "status": "draft",
+      "tenantScope": "cross-tenant",
+      "summary": "List the tenants of a pool group together with their role."
+    },
+    {
+      "id": "group.member_add",
+      "label": "Mandant zum Verbund hinzufügen",
+      "aliases": [
+        "Mandant zum Verbund hinzufügen",
+        "Verbund erweitern",
+        "Tenant aufnehmen"
+      ],
+      "module": "groups",
+      "status": "draft",
+      "tenantScope": "cross-tenant",
+      "summary": "Add a tenant to a pool group as member or observer."
+    },
+    {
+      "id": "group.member_remove",
+      "label": "Mandant aus Verbund entfernen",
+      "aliases": [
+        "Mandant aus Verbund entfernen",
+        "Verbund verkleinern",
+        "Tenant austragen"
+      ],
+      "module": "groups",
+      "status": "draft",
+      "tenantScope": "cross-tenant",
+      "summary": "Remove a tenant from a pool group."
+    },
+    {
+      "id": "group.shared_workplace_create",
+      "label": "Gemeinsamen Arbeitsplatz anlegen",
+      "aliases": [
+        "Gemeinsamen Arbeitsplatz anlegen",
+        "Verbund-Arbeitsplatz erstellen",
+        "Pool-Arbeitsplatz hinzufügen"
+      ],
+      "module": "groups",
+      "status": "draft",
+      "tenantScope": "cross-tenant",
+      "summary": "Create a shared workplace inside a pool group."
+    },
+    {
+      "id": "group.shared_workplace_edit",
+      "label": "Gemeinsamen Arbeitsplatz ändern",
+      "aliases": [
+        "Gemeinsamen Arbeitsplatz ändern",
+        "Verbund-Arbeitsplatz bearbeiten",
+        "Pool-Arbeitsplatz umbenennen"
+      ],
+      "module": "groups",
+      "status": "draft",
+      "tenantScope": "cross-tenant",
+      "summary": "Rename or reconfigure a shared workplace of a pool group."
+    },
+    {
+      "id": "group.shared_workplace_delete",
+      "label": "Gemeinsamen Arbeitsplatz löschen",
+      "aliases": [
+        "Gemeinsamen Arbeitsplatz löschen",
+        "Verbund-Arbeitsplatz entfernen",
+        "Pool-Arbeitsplatz streichen"
+      ],
+      "module": "groups",
+      "status": "draft",
+      "tenantScope": "cross-tenant",
+      "summary": "Delete a shared workplace from a pool group."
+    },
+    {
+      "id": "group.shared_workplace_qualifications",
+      "label": "Qualifikationen für Arbeitsplatz festlegen",
+      "aliases": [
+        "Qualifikationen für Arbeitsplatz festlegen",
+        "Pflichtqualifikationen im Verbund",
+        "Ausschlussqualifikationen pflegen"
+      ],
+      "module": "groups",
+      "status": "draft",
+      "tenantScope": "cross-tenant",
+      "summary": "Require or exclude qualification names on a shared workplace."
+    },
+    {
+      "id": "group.shared_workplace_quotas",
+      "label": "Stellenplan für Arbeitsplatz pflegen",
+      "aliases": [
+        "Stellenplan für Arbeitsplatz pflegen",
+        "Sollbesetzung im Verbund",
+        "Quoten setzen"
+      ],
+      "module": "groups",
+      "status": "draft",
+      "tenantScope": "cross-tenant",
+      "summary": "Read and replace the staffing quotas of a shared workplace."
+    },
+    {
+      "id": "group.shared_workplace_timeslots",
+      "label": "Zeitfenster im Verbund pflegen",
+      "aliases": [
+        "Zeitfenster im Verbund pflegen",
+        "Arbeitsplatz-Zeiten festlegen",
+        "Dienstzeiten hinzufügen"
+      ],
+      "module": "groups",
+      "status": "draft",
+      "tenantScope": "cross-tenant",
+      "summary": "Manage the timeslots a shared workplace offers."
+    },
+    {
+      "id": "group.eligible_staff",
+      "label": "Geeignete Mitarbeiter anzeigen",
+      "aliases": [
+        "Geeignete Mitarbeiter anzeigen",
+        "Qualifizierte Besetzung im Verbund",
+        "Passende Mitarbeiter suchen"
+      ],
+      "module": "groups",
+      "status": "draft",
+      "tenantScope": "cross-tenant",
+      "summary": "List the group employees whose qualifications satisfy a shared workplace."
+    },
+    {
+      "id": "group.qualification_names",
+      "label": "Qualifikationsnamen des Verbunds",
+      "aliases": [
+        "Qualifikationsnamen des Verbunds",
+        "Qualifikationen auflisten",
+        "Qualifikationsauswahl anzeigen"
+      ],
+      "module": "groups",
+      "status": "draft",
+      "tenantScope": "cross-tenant",
+      "summary": "List the qualification names used across the tenants of a pool group."
+    },
+    {
+      "id": "group.schedule",
+      "label": "Verbund-Dienstplan anzeigen",
+      "aliases": [
+        "Verbund-Dienstplan anzeigen",
+        "Pool-Dienste lesen",
+        "Geteilte Dienste einsehen"
+      ],
+      "module": "groups",
+      "status": "draft",
+      "tenantScope": "cross-tenant",
+      "summary": "Read the pool shifts a group shares for a date range."
+    },
+    {
+      "id": "group.visible_shifts",
+      "label": "Geteilte Dienste anzeigen",
+      "aliases": [
+        "Geteilte Dienste anzeigen",
+        "Pool-Dienste im Plan",
+        "Verbund-Dienste einblenden"
+      ],
+      "module": "groups",
+      "status": "draft",
+      "tenantScope": "cross-tenant",
+      "summary": "Read the shared shift entries that belong on the active tenant schedule."
+    },
+    {
+      "id": "group.pool_shift_edit",
+      "label": "Pool-Dienst ändern",
+      "aliases": [
+        "Pool-Dienst ändern",
+        "Geteilten Dienst umtragen",
+        "Verbund-Dienst bearbeiten"
+      ],
+      "module": "groups",
+      "status": "draft",
+      "tenantScope": "cross-tenant",
+      "summary": "Change a pool shift in a group, such as its timeslot or note."
+    },
+    {
+      "id": "group.pool_shift_delete",
+      "label": "Pool-Dienst löschen",
+      "aliases": [
+        "Pool-Dienst löschen",
+        "Geteilten Dienst entfernen",
+        "Verbund-Dienst streichen"
+      ],
+      "module": "groups",
+      "status": "draft",
+      "tenantScope": "cross-tenant",
+      "summary": "Delete a pool shift from a group."
+    },
+    {
+      "id": "group.central_wish_delete",
+      "label": "Zentralen Wunsch löschen",
+      "aliases": [
+        "Zentralen Wunsch löschen",
+        "Verbund-Wunsch entfernen",
+        "Wunsch im Verbund streichen"
+      ],
+      "module": "groups",
+      "status": "draft",
+      "tenantScope": "cross-tenant",
+      "summary": "Delete a cross-tenant wish of the group."
+    },
+    {
+      "id": "rotation.edit",
+      "label": "Rotation ändern",
+      "aliases": [
+        "Rotation ändern",
+        "Rotationsgruppe bearbeiten",
+        "Rotation umbenennen"
+      ],
+      "module": "rotation",
+      "status": "draft",
+      "tenantScope": "cross-tenant",
+      "summary": "Rename or reconfigure a rotation group."
+    },
+    {
+      "id": "rotation.workplace_list",
+      "label": "Rotationsplätze anzeigen",
+      "aliases": [
+        "Rotationsplätze anzeigen",
+        "Rotationszeilen auflisten",
+        "Rotationen des Verbunds"
+      ],
+      "module": "rotation",
+      "status": "draft",
+      "tenantScope": "cross-tenant",
+      "summary": "List the rotation workplaces of a group."
+    },
+    {
+      "id": "rotation.workplace_create",
+      "label": "Rotationsplatz anlegen",
+      "aliases": [
+        "Rotationsplatz anlegen",
+        "Rotation hinzufügen",
+        "Rotationszeile erstellen"
+      ],
+      "module": "rotation",
+      "status": "draft",
+      "tenantScope": "cross-tenant",
+      "summary": "Add a rotation workplace to a group."
+    },
+    {
+      "id": "rotation.workplace_edit",
+      "label": "Rotationsplatz ändern",
+      "aliases": [
+        "Rotationsplatz ändern",
+        "Rotation bearbeiten",
+        "Zielmandant der Rotation setzen"
+      ],
+      "module": "rotation",
+      "status": "draft",
+      "tenantScope": "cross-tenant",
+      "summary": "Rename a rotation workplace or point it at another ward tenant."
+    },
+    {
+      "id": "rotation.workplace_delete",
+      "label": "Rotationsplatz löschen",
+      "aliases": [
+        "Rotationsplatz löschen",
+        "Rotation entfernen",
+        "Rotationszeile streichen"
+      ],
+      "module": "rotation",
+      "status": "draft",
+      "tenantScope": "cross-tenant",
+      "summary": "Delete a rotation workplace from a group."
+    },
+    {
+      "id": "rotation.workplace_timeslots",
+      "label": "Rotationsdienste pflegen",
+      "aliases": [
+        "Rotationsdienste pflegen",
+        "Frühdienst-Zeiten der Rotation",
+        "Zeitfenster der Rotation"
+      ],
+      "module": "rotation",
+      "status": "draft",
+      "tenantScope": "cross-tenant",
+      "summary": "Manage the Früh-, Mittel- and Spätdienst timeslots of a rotation workplace."
+    },
+    {
+      "id": "rotation.demand_create",
+      "label": "Springer anfordern",
+      "aliases": [
+        "Springer anfordern",
+        "Bedarfsanmeldung stellen",
+        "Rotation besetzen anfragen"
+      ],
+      "module": "rotation",
+      "status": "draft",
+      "tenantScope": "cross-tenant",
+      "summary": "Request a Springer for a rotation workplace on a date."
+    },
+    {
+      "id": "rotation.demand_list",
+      "label": "Bedarfsanmeldungen anzeigen",
+      "aliases": [
+        "Bedarfsanmeldungen anzeigen",
+        "Springer-Anfragen auflisten",
+        "Rotation-Bedarf einsehen"
+      ],
+      "module": "rotation",
+      "status": "draft",
+      "tenantScope": "cross-tenant",
+      "summary": "List rotation demands for a date range and status."
+    },
+    {
+      "id": "rotation.demand_cancel",
+      "label": "Bedarfsanmeldung zurückziehen",
+      "aliases": [
+        "Bedarfsanmeldung zurückziehen",
+        "Springer-Anfrage ablehnen",
+        "Rotation-Bedarf stornieren"
+      ],
+      "module": "rotation",
+      "status": "draft",
+      "tenantScope": "cross-tenant",
+      "summary": "Cancel or reject a rotation demand."
+    },
+    {
+      "id": "rotation.visible",
+      "label": "Sichtbare Rotationen anzeigen",
+      "aliases": [
+        "Sichtbare Rotationen anzeigen",
+        "Rotationsplan lesen",
+        "Springer-Einsätze einsehen"
+      ],
+      "module": "rotation",
+      "status": "draft",
+      "tenantScope": "cross-tenant",
+      "summary": "Read the rotation workplaces, assignments and demands visible to the active tenant."
+    },
+    {
+      "id": "rotation.assignment_release",
+      "label": "Springer freigeben",
+      "aliases": [
+        "Springer freigeben",
+        "Einsatz freimelden",
+        "Rotationseinsatz zurückgeben"
+      ],
+      "module": "rotation",
+      "status": "draft",
+      "tenantScope": "cross-tenant",
+      "summary": "Release a Springer assignment from the ward side so the pool stops offering it."
+    },
+    {
+      "id": "workplace.link_edit",
+      "label": "Arbeitsplatz-Link ändern",
+      "aliases": [
+        "Arbeitsplatz-Link ändern",
+        "Verknüpfung bearbeiten",
+        "Partner-Arbeitsplatz anpassen"
+      ],
+      "module": "workplace",
+      "status": "draft",
+      "tenantScope": "cross-tenant",
+      "summary": "Change a workplace link between two tenant workplaces."
+    },
+    {
+      "id": "workplace.link_delete",
+      "label": "Arbeitsplatz-Link löschen",
+      "aliases": [
+        "Arbeitsplatz-Link löschen",
+        "Verknüpfung entfernen",
+        "Partner-Arbeitsplatz trennen"
+      ],
+      "module": "workplace",
+      "status": "draft",
+      "tenantScope": "cross-tenant",
+      "summary": "Delete a workplace link."
+    },
+    {
+      "id": "workplace.link_member_add",
+      "label": "Arbeitsplatz verknüpfen",
+      "aliases": [
+        "Arbeitsplatz verknüpfen",
+        "Seite zum Link hinzufügen",
+        "Partner-Arbeitsplatz aufnehmen"
+      ],
+      "module": "workplace",
+      "status": "draft",
+      "tenantScope": "cross-tenant",
+      "summary": "Add a tenant workplace as a participating side of a link."
+    },
+    {
+      "id": "workplace.link_member_remove",
+      "label": "Arbeitsplatz aus Link entfernen",
+      "aliases": [
+        "Arbeitsplatz aus Link entfernen",
+        "Verknüpfung aufheben",
+        "Partner-Arbeitsplatz austragen"
+      ],
+      "module": "workplace",
+      "status": "draft",
+      "tenantScope": "cross-tenant",
+      "summary": "Remove a workplace from a link."
+    },
+    {
+      "id": "workplace.tenant_workplaces",
+      "label": "Arbeitsplätze eines Mandanten anzeigen",
+      "aliases": [
+        "Arbeitsplätze eines Mandanten anzeigen",
+        "Arbeitsplatz-Auswahl laden",
+        "Mandanten-Arbeitsplätze auflisten"
+      ],
+      "module": "workplace",
+      "status": "draft",
+      "tenantScope": "cross-tenant",
+      "summary": "List the workplaces of a tenant for the link dropdown."
+    },
+    {
+      "id": "workplace.visible_links",
+      "label": "Partner-Besetzung anzeigen",
+      "aliases": [
+        "Partner-Besetzung anzeigen",
+        "Verknüpfte Arbeitsplätze einsehen",
+        "Link-Besetzung lesen"
+      ],
+      "module": "workplace",
+      "status": "draft",
+      "tenantScope": "cross-tenant",
+      "summary": "Read the staffing of linked partner workplaces for a date range."
+    },
+    {
+      "id": "auth.verify_session",
+      "label": "Sitzung prüfen",
+      "aliases": [
+        "Sitzung prüfen",
+        "Anmeldung verifizieren",
+        "Token prüfen"
+      ],
+      "module": "auth",
+      "status": "draft",
+      "tenantScope": "global",
+      "summary": "Check whether the current session token is still valid."
+    },
+    {
+      "id": "auth.my_tenants",
+      "label": "Meine Mandanten anzeigen",
+      "aliases": [
+        "Meine Mandanten anzeigen",
+        "Mandantenauswahl laden",
+        "Zugängliche Mandanten"
+      ],
+      "module": "auth",
+      "status": "draft",
+      "tenantScope": "global",
+      "summary": "List the tenants the current user may access."
+    },
+    {
+      "id": "auth.activate_tenant",
+      "label": "Mandant aktivieren",
+      "aliases": [
+        "Mandant aktivieren",
+        "Mandant wechseln",
+        "Mandanten-Token holen"
+      ],
+      "module": "auth",
+      "status": "draft",
+      "tenantScope": "global",
+      "summary": "Activate one of the user tenants and receive a tenant token."
+    },
+    {
+      "id": "auth.my_groups",
+      "label": "Meine Verbünde anzeigen",
+      "aliases": [
+        "Meine Verbünde anzeigen",
+        "Gruppen des Benutzers",
+        "Verbund-Auswahl laden"
+      ],
+      "module": "auth",
+      "status": "draft",
+      "tenantScope": "global",
+      "summary": "List the pool groups the current user may view."
+    },
+    {
+      "id": "auth.verify_2fa_login",
+      "label": "Zweiten Faktor bestätigen",
+      "aliases": [
+        "Zweiten Faktor bestätigen",
+        "2FA-Anmeldung abschließen",
+        "Einmalcode eingeben"
+      ],
+      "module": "auth",
+      "status": "draft",
+      "tenantScope": "global",
+      "summary": "Exchange a pending two-factor token plus a valid second factor for a session."
+    },
+    {
+      "id": "auth.send_2fa_email_code",
+      "label": "Einmalcode per E-Mail senden",
+      "aliases": [
+        "Einmalcode per E-Mail senden",
+        "2FA-Code zusenden",
+        "Bestätigungscode anfordern"
+      ],
+      "module": "auth",
+      "status": "draft",
+      "tenantScope": "global",
+      "summary": "Send a one-time login code to the user email address."
+    },
+    {
+      "id": "auth.confirm_2fa_setup",
+      "label": "2FA-Einrichtung abschließen",
+      "aliases": [
+        "2FA-Einrichtung abschließen",
+        "Authenticator bestätigen",
+        "Zwei-Faktor aktivieren"
+      ],
+      "module": "auth",
+      "status": "draft",
+      "tenantScope": "global",
+      "summary": "Confirm the scanned TOTP secret and switch two-factor authentication on."
+    },
+    {
+      "id": "auth.force_change_password",
+      "label": "Passwortwechsel erzwingen",
+      "aliases": [
+        "Passwortwechsel erzwingen",
+        "Neues Passwort setzen",
+        "Pflicht-Passwortänderung"
+      ],
+      "module": "auth",
+      "status": "draft",
+      "tenantScope": "global",
+      "summary": "Set a new password when the account is flagged as must-change."
+    },
+    {
+      "id": "admin.db_token_list",
+      "label": "Datenbank-Token anzeigen",
+      "aliases": [
+        "Datenbank-Token anzeigen",
+        "Mandanten-Token auflisten",
+        "Aktives Token einsehen"
+      ],
+      "module": "admin",
+      "status": "draft",
+      "tenantScope": "global",
+      "summary": "Read the stored tenant database tokens, including the active one."
+    },
+    {
+      "id": "admin.db_token_update",
+      "label": "Datenbank-Token ändern",
+      "aliases": [
+        "Datenbank-Token ändern",
+        "Mandanten-Verbindung bearbeiten",
+        "Token aktualisieren"
+      ],
+      "module": "admin",
+      "status": "draft",
+      "tenantScope": "global",
+      "summary": "Update the connection details stored in a database token."
+    },
+    {
+      "id": "admin.db_token_delete",
+      "label": "Datenbank-Token löschen",
+      "aliases": [
+        "Datenbank-Token löschen",
+        "Mandanten-Verbindung entfernen",
+        "Token streichen"
+      ],
+      "module": "admin",
+      "status": "draft",
+      "tenantScope": "global",
+      "summary": "Delete a stored database token."
+    },
+    {
+      "id": "admin.db_token_activate",
+      "label": "Token aktivieren",
+      "aliases": [
+        "Token aktivieren",
+        "Auf Mandanten-Datenbank wechseln",
+        "Zur Standarddatenbank zurück"
+      ],
+      "module": "admin",
+      "status": "draft",
+      "tenantScope": "global",
+      "summary": "Switch the application to a stored database token, or back to the default database."
+    },
+    {
+      "id": "admin.db_token_test",
+      "label": "Datenbank-Verbindung testen",
+      "aliases": [
+        "Datenbank-Verbindung testen",
+        "Token prüfen",
+        "Datenbank-Status abfragen"
+      ],
+      "module": "admin",
+      "status": "draft",
+      "tenantScope": "global",
+      "summary": "Test a database token connection and whether its database exists and is empty."
+    },
+    {
+      "id": "admin.database_create",
+      "label": "Datenbank anlegen",
+      "aliases": [
+        "Datenbank anlegen",
+        "Mandanten-Datenbank erstellen",
+        "Neue Datenbank einrichten"
+      ],
+      "module": "admin",
+      "status": "draft",
+      "tenantScope": "global",
+      "summary": "Create the database behind a database token."
+    },
+    {
+      "id": "admin.migration_status",
+      "label": "Migrationsstatus anzeigen",
+      "aliases": [
+        "Migrationsstatus anzeigen",
+        "Ausstehende Migrationen prüfen",
+        "Datenbank-Version einsehen"
+      ],
+      "module": "admin",
+      "status": "draft",
+      "tenantScope": "global",
+      "summary": "Read the pending and applied migrations of the master and the active tenant database."
+    },
+    {
+      "id": "admin.rename_position",
+      "label": "Arbeitsplatz umbenennen",
+      "aliases": [
+        "Arbeitsplatz umbenennen",
+        "Position umbenennen",
+        "Dienstbezeichnung ändern"
+      ],
+      "module": "admin",
+      "status": "draft",
+      "tenantScope": "tenant",
+      "summary": "Rename a workplace or position across the shifts and rotations of the active tenant."
+    },
+    {
+      "id": "admin.resolve_log_names",
+      "label": "Namen in Logs auflösen",
+      "aliases": [
+        "Namen in Logs auflösen",
+        "Log-IDs zuordnen",
+        "Beteiligte ermitteln"
+      ],
+      "module": "admin",
+      "status": "draft",
+      "tenantScope": "global",
+      "summary": "Resolve the opaque ids of the audit log to employee names, super-admins only."
     }
   ]
 }

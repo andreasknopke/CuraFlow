@@ -1392,3 +1392,614 @@ Generated from `server/catalog/capabilities.ts`. Do not edit.
 - **Endpoints:** `PATCH /api/absence-requests/:id/viewed`
 
 **Effects:** 
+
+## `group.members_list` — List the tenants of a pool group together with their role.
+
+- **Status:** draft
+- **Module:** groups
+- **UI:** `/Admin`
+- **Tenant scope:** cross-tenant
+- **Also called:** Verbund-Mitglieder anzeigen, Mandanten des Verbunds auflisten, Verbund-Teilnehmer einsehen
+- **Params:** `group`
+- **Endpoints:** `GET /api/groups/:groupId/members`
+
+**Effects:** 
+
+## `group.member_add` — Add a tenant to a pool group as member or observer.
+
+- **Status:** draft
+- **Module:** groups
+- **UI:** `/Admin`
+- **Tenant scope:** cross-tenant
+- **Permission:** `can_manage_groups`
+- **Also called:** Mandant zum Verbund hinzufügen, Verbund erweitern, Tenant aufnehmen
+- **Params:** `group`, `tenant`, `role`
+- **Endpoints:** `POST /api/groups/:groupId/members`
+
+**Effects:** 
+
+## `group.member_remove` — Remove a tenant from a pool group.
+
+- **Status:** draft
+- **Module:** groups
+- **UI:** `/Admin`
+- **Tenant scope:** cross-tenant
+- **Permission:** `can_manage_groups`
+- **Also called:** Mandant aus Verbund entfernen, Verbund verkleinern, Tenant austragen
+- **Params:** `group`, `tenant`
+- **Endpoints:** `DELETE /api/groups/:groupId/members/:tenantId`
+
+**Effects:** 
+
+## `group.shared_workplace_create` — Create a shared workplace inside a pool group.
+
+- **Status:** draft
+- **Module:** groups
+- **UI:** `/Admin`
+- **Tenant scope:** cross-tenant
+- **Also called:** Gemeinsamen Arbeitsplatz anlegen, Verbund-Arbeitsplatz erstellen, Pool-Arbeitsplatz hinzufügen
+- **Params:** `group`, `workplace`
+- **Endpoints:** `POST /api/groups/:groupId/workplaces`
+
+**Effects:** 
+
+## `group.shared_workplace_edit` — Rename or reconfigure a shared workplace of a pool group.
+
+- **Status:** draft
+- **Module:** groups
+- **UI:** `/Admin`
+- **Tenant scope:** cross-tenant
+- **Also called:** Gemeinsamen Arbeitsplatz ändern, Verbund-Arbeitsplatz bearbeiten, Pool-Arbeitsplatz umbenennen
+- **Params:** `group`, `workplace`
+- **Endpoints:** `PATCH /api/groups/:groupId/workplaces/:workplaceId`
+
+**Effects:** 
+
+## `group.shared_workplace_delete` — Delete a shared workplace from a pool group.
+
+- **Status:** draft
+- **Module:** groups
+- **UI:** `/Admin`
+- **Tenant scope:** cross-tenant
+- **Also called:** Gemeinsamen Arbeitsplatz löschen, Verbund-Arbeitsplatz entfernen, Pool-Arbeitsplatz streichen
+- **Params:** `group`, `workplace`
+- **Endpoints:** `DELETE /api/groups/:groupId/workplaces/:workplaceId`
+
+**Effects:** 
+
+## `group.shared_workplace_qualifications` — Require or exclude qualification names on a shared workplace.
+
+- **Status:** draft
+- **Module:** groups
+- **UI:** `/Admin`
+- **Tenant scope:** cross-tenant
+- **Also called:** Qualifikationen für Arbeitsplatz festlegen, Pflichtqualifikationen im Verbund, Ausschlussqualifikationen pflegen
+- **Params:** `group`, `workplace`
+- **Endpoints:** `GET /api/groups/:groupId/workplaces/:workplaceId/qualifications`, `PUT /api/groups/:groupId/workplaces/:workplaceId/qualifications`
+
+**Effects:** 
+
+## `group.shared_workplace_quotas` — Read and replace the staffing quotas of a shared workplace.
+
+- **Status:** draft
+- **Module:** groups
+- **Tenant scope:** cross-tenant
+- **Also called:** Stellenplan für Arbeitsplatz pflegen, Sollbesetzung im Verbund, Quoten setzen
+- **Params:** `group`, `workplace`
+- **Endpoints:** `GET /api/groups/:groupId/workplaces/:workplaceId/quotas`, `PUT /api/groups/:groupId/workplaces/:workplaceId/quotas`
+
+**Effects:** 
+
+## `group.shared_workplace_timeslots` — Manage the timeslots a shared workplace offers.
+
+- **Status:** draft
+- **Module:** groups
+- **UI:** `/Admin`
+- **Tenant scope:** cross-tenant
+- **Also called:** Zeitfenster im Verbund pflegen, Arbeitsplatz-Zeiten festlegen, Dienstzeiten hinzufügen
+- **Params:** `group`, `workplace`, `timeslot`
+- **Endpoints:** `GET /api/groups/:groupId/workplaces/:workplaceId/timeslots`, `POST /api/groups/:groupId/workplaces/:workplaceId/timeslots`, `PATCH /api/groups/:groupId/workplaces/:workplaceId/timeslots/:timeslotId`, `DELETE /api/groups/:groupId/workplaces/:workplaceId/timeslots/:timeslotId`
+
+**Effects:** 
+
+## `group.eligible_staff` — List the group employees whose qualifications satisfy a shared workplace.
+
+- **Status:** draft
+- **Module:** groups
+- **Tenant scope:** cross-tenant
+- **Also called:** Geeignete Mitarbeiter anzeigen, Qualifizierte Besetzung im Verbund, Passende Mitarbeiter suchen
+- **Params:** `group`, `workplace`
+- **Endpoints:** `GET /api/groups/:groupId/workplaces/:workplaceId/eligible-staff`
+
+**Effects:** 
+
+## `group.qualification_names` — List the qualification names used across the tenants of a pool group.
+
+- **Status:** draft
+- **Module:** groups
+- **UI:** `/Admin`
+- **Tenant scope:** cross-tenant
+- **Also called:** Qualifikationsnamen des Verbunds, Qualifikationen auflisten, Qualifikationsauswahl anzeigen
+- **Params:** `group`
+- **Endpoints:** `GET /api/groups/:groupId/qualifications`
+
+**Effects:** 
+
+## `group.schedule` — Read the pool shifts a group shares for a date range.
+
+- **Status:** draft
+- **Module:** groups
+- **Tenant scope:** cross-tenant
+- **Also called:** Verbund-Dienstplan anzeigen, Pool-Dienste lesen, Geteilte Dienste einsehen
+- **Params:** `group`, `from`, `to`
+- **Endpoints:** `GET /api/groups/:groupId/schedule`
+
+**Effects:** 
+
+## `group.visible_shifts` — Read the shared shift entries that belong on the active tenant schedule.
+
+- **Status:** draft
+- **Module:** groups
+- **UI:** `/ServiceStaffing`
+- **Tenant scope:** cross-tenant
+- **Also called:** Geteilte Dienste anzeigen, Pool-Dienste im Plan, Verbund-Dienste einblenden
+- **Params:** `from`, `to`
+- **Endpoints:** `GET /api/groups/visible-shifts`
+
+**Effects:** 
+
+## `group.pool_shift_edit` — Change a pool shift in a group, such as its timeslot or note.
+
+- **Status:** draft
+- **Module:** groups
+- **UI:** `/ServiceStaffing`
+- **Tenant scope:** cross-tenant
+- **Permission:** `can_assign_pool_shifts`
+- **Also called:** Pool-Dienst ändern, Geteilten Dienst umtragen, Verbund-Dienst bearbeiten
+- **Params:** `group`, `shift`
+- **Endpoints:** `PATCH /api/groups/:groupId/shifts/:shiftId`
+
+**Effects:** 
+
+## `group.pool_shift_delete` — Delete a pool shift from a group.
+
+- **Status:** draft
+- **Module:** groups
+- **UI:** `/ServiceStaffing`
+- **Tenant scope:** cross-tenant
+- **Permission:** `can_assign_pool_shifts`
+- **Also called:** Pool-Dienst löschen, Geteilten Dienst entfernen, Verbund-Dienst streichen
+- **Params:** `group`, `shift`
+- **Endpoints:** `DELETE /api/groups/:groupId/shifts/:shiftId`
+
+**Effects:** 
+
+## `group.central_wish_delete` — Delete a cross-tenant wish of the group.
+
+- **Status:** draft
+- **Module:** groups
+- **UI:** `/WishList`
+- **Tenant scope:** cross-tenant
+- **Permission:** `can_approve_wishes`
+- **Also called:** Zentralen Wunsch löschen, Verbund-Wunsch entfernen, Wunsch im Verbund streichen
+- **Params:** `wish`
+- **Endpoints:** `DELETE /api/groups/central-wishes/:id`
+
+**Effects:** 
+
+## `rotation.edit` — Rename or reconfigure a rotation group.
+
+- **Status:** draft
+- **Module:** rotation
+- **Tenant scope:** cross-tenant
+- **Permission:** `can_manage_groups`
+- **Also called:** Rotation ändern, Rotationsgruppe bearbeiten, Rotation umbenennen
+- **Params:** `group`
+- **Endpoints:** `PATCH /api/rotations/:groupId`
+
+**Effects:** 
+
+## `rotation.workplace_list` — List the rotation workplaces of a group.
+
+- **Status:** draft
+- **Module:** rotation
+- **Tenant scope:** cross-tenant
+- **Also called:** Rotationsplätze anzeigen, Rotationszeilen auflisten, Rotationen des Verbunds
+- **Params:** `group`
+- **Endpoints:** `GET /api/rotations/:groupId/workplaces`
+
+**Effects:** 
+
+## `rotation.workplace_create` — Add a rotation workplace to a group.
+
+- **Status:** draft
+- **Module:** rotation
+- **Tenant scope:** cross-tenant
+- **Also called:** Rotationsplatz anlegen, Rotation hinzufügen, Rotationszeile erstellen
+- **Params:** `group`, `workplace`
+- **Endpoints:** `POST /api/rotations/:groupId/workplaces`
+
+**Effects:** 
+
+## `rotation.workplace_edit` — Rename a rotation workplace or point it at another ward tenant.
+
+- **Status:** draft
+- **Module:** rotation
+- **Tenant scope:** cross-tenant
+- **Also called:** Rotationsplatz ändern, Rotation bearbeiten, Zielmandant der Rotation setzen
+- **Params:** `group`, `workplace`
+- **Endpoints:** `PATCH /api/rotations/:groupId/workplaces/:workplaceId`
+
+**Effects:** 
+
+## `rotation.workplace_delete` — Delete a rotation workplace from a group.
+
+- **Status:** draft
+- **Module:** rotation
+- **Tenant scope:** cross-tenant
+- **Also called:** Rotationsplatz löschen, Rotation entfernen, Rotationszeile streichen
+- **Params:** `group`, `workplace`
+- **Endpoints:** `DELETE /api/rotations/:groupId/workplaces/:workplaceId`
+
+**Effects:** 
+
+## `rotation.workplace_timeslots` — Manage the Früh-, Mittel- and Spätdienst timeslots of a rotation workplace.
+
+- **Status:** draft
+- **Module:** rotation
+- **Tenant scope:** cross-tenant
+- **Also called:** Rotationsdienste pflegen, Frühdienst-Zeiten der Rotation, Zeitfenster der Rotation
+- **Params:** `group`, `workplace`, `timeslot`
+- **Endpoints:** `GET /api/rotations/:groupId/workplaces/:workplaceId/timeslots`, `POST /api/rotations/:groupId/workplaces/:workplaceId/timeslots`, `PATCH /api/rotations/:groupId/workplaces/:workplaceId/timeslots/:timeslotId`, `DELETE /api/rotations/:groupId/workplaces/:workplaceId/timeslots/:timeslotId`
+
+**Effects:** 
+
+## `rotation.demand_create` — Request a Springer for a rotation workplace on a date.
+
+- **Status:** draft
+- **Module:** rotation
+- **UI:** `/Schedule`
+- **Tenant scope:** cross-tenant
+- **Also called:** Springer anfordern, Bedarfsanmeldung stellen, Rotation besetzen anfragen
+- **Params:** `workplace`, `date`, `timeslot`
+- **Endpoints:** `POST /api/rotations/demands`
+
+**Effects:** 
+
+## `rotation.demand_list` — List rotation demands for a date range and status.
+
+- **Status:** draft
+- **Module:** rotation
+- **UI:** `/Schedule`
+- **Tenant scope:** cross-tenant
+- **Also called:** Bedarfsanmeldungen anzeigen, Springer-Anfragen auflisten, Rotation-Bedarf einsehen
+- **Params:** `from`, `to`, `status`
+- **Endpoints:** `GET /api/rotations/demands`
+
+**Effects:** 
+
+## `rotation.demand_cancel` — Cancel or reject a rotation demand.
+
+- **Status:** draft
+- **Module:** rotation
+- **UI:** `/Schedule`
+- **Tenant scope:** cross-tenant
+- **Also called:** Bedarfsanmeldung zurückziehen, Springer-Anfrage ablehnen, Rotation-Bedarf stornieren
+- **Params:** `demand`
+- **Endpoints:** `PATCH /api/rotations/demands/:id`
+
+**Effects:** 
+
+## `rotation.visible` — Read the rotation workplaces, assignments and demands visible to the active tenant.
+
+- **Status:** draft
+- **Module:** rotation
+- **UI:** `/Schedule`
+- **Tenant scope:** cross-tenant
+- **Also called:** Sichtbare Rotationen anzeigen, Rotationsplan lesen, Springer-Einsätze einsehen
+- **Params:** `from`, `to`
+- **Endpoints:** `GET /api/rotations/visible-rotations`
+
+**Effects:** 
+
+## `rotation.assignment_release` — Release a Springer assignment from the ward side so the pool stops offering it.
+
+- **Status:** draft
+- **Module:** rotation
+- **UI:** `/Schedule`
+- **Tenant scope:** cross-tenant
+- **Also called:** Springer freigeben, Einsatz freimelden, Rotationseinsatz zurückgeben
+- **Params:** `group`, `assignment`
+- **Endpoints:** `POST /api/rotations/:groupId/assignments/:assignmentId/release`
+
+**Effects:** 
+
+## `workplace.link_edit` — Change a workplace link between two tenant workplaces.
+
+- **Status:** draft
+- **Module:** workplace
+- **UI:** `/Admin`
+- **Tenant scope:** cross-tenant
+- **Permission:** `can_manage_workplace_links`
+- **Also called:** Arbeitsplatz-Link ändern, Verknüpfung bearbeiten, Partner-Arbeitsplatz anpassen
+- **Params:** `link`
+- **Endpoints:** `PATCH /api/workplace-links/:groupId`
+
+**Effects:** 
+
+## `workplace.link_delete` — Delete a workplace link.
+
+- **Status:** draft
+- **Module:** workplace
+- **UI:** `/Admin`
+- **Tenant scope:** cross-tenant
+- **Permission:** `can_manage_workplace_links`
+- **Also called:** Arbeitsplatz-Link löschen, Verknüpfung entfernen, Partner-Arbeitsplatz trennen
+- **Params:** `link`
+- **Endpoints:** `DELETE /api/workplace-links/:groupId`
+
+**Effects:** 
+
+## `workplace.link_member_add` — Add a tenant workplace as a participating side of a link.
+
+- **Status:** draft
+- **Module:** workplace
+- **UI:** `/Admin`
+- **Tenant scope:** cross-tenant
+- **Permission:** `can_manage_workplace_links`
+- **Also called:** Arbeitsplatz verknüpfen, Seite zum Link hinzufügen, Partner-Arbeitsplatz aufnehmen
+- **Params:** `link`, `workplace`
+- **Endpoints:** `POST /api/workplace-links/:groupId/members`
+
+**Effects:** 
+
+## `workplace.link_member_remove` — Remove a workplace from a link.
+
+- **Status:** draft
+- **Module:** workplace
+- **UI:** `/Admin`
+- **Tenant scope:** cross-tenant
+- **Permission:** `can_manage_workplace_links`
+- **Also called:** Arbeitsplatz aus Link entfernen, Verknüpfung aufheben, Partner-Arbeitsplatz austragen
+- **Params:** `link`, `workplace`
+- **Endpoints:** `DELETE /api/workplace-links/:groupId/members/:memberId`
+
+**Effects:** 
+
+## `workplace.tenant_workplaces` — List the workplaces of a tenant for the link dropdown.
+
+- **Status:** draft
+- **Module:** workplace
+- **UI:** `/Admin`
+- **Tenant scope:** cross-tenant
+- **Permission:** `can_manage_workplace_links`
+- **Also called:** Arbeitsplätze eines Mandanten anzeigen, Arbeitsplatz-Auswahl laden, Mandanten-Arbeitsplätze auflisten
+- **Params:** `tenant`
+- **Endpoints:** `GET /api/workplace-links/tenant-workplaces/:tenantId`
+
+**Effects:** 
+
+## `workplace.visible_links` — Read the staffing of linked partner workplaces for a date range.
+
+- **Status:** draft
+- **Module:** workplace
+- **UI:** `/Schedule`
+- **Tenant scope:** cross-tenant
+- **Also called:** Partner-Besetzung anzeigen, Verknüpfte Arbeitsplätze einsehen, Link-Besetzung lesen
+- **Params:** `from`, `to`
+- **Endpoints:** `GET /api/workplace-links/visible-links`
+
+**Effects:** 
+
+## `auth.verify_session` — Check whether the current session token is still valid.
+
+- **Status:** draft
+- **Module:** auth
+- **UI:** `/Home`
+- **Tenant scope:** global
+- **Also called:** Sitzung prüfen, Anmeldung verifizieren, Token prüfen
+- **Params:** 
+- **Endpoints:** `GET /api/auth/verify`
+
+**Effects:** 
+
+## `auth.my_tenants` — List the tenants the current user may access.
+
+- **Status:** draft
+- **Module:** auth
+- **UI:** `/Home`
+- **Tenant scope:** global
+- **Also called:** Meine Mandanten anzeigen, Mandantenauswahl laden, Zugängliche Mandanten
+- **Params:** 
+- **Endpoints:** `GET /api/auth/my-tenants`
+
+**Effects:** 
+
+## `auth.activate_tenant` — Activate one of the user tenants and receive a tenant token.
+
+- **Status:** draft
+- **Module:** auth
+- **UI:** `/Home`
+- **Tenant scope:** global
+- **Also called:** Mandant aktivieren, Mandant wechseln, Mandanten-Token holen
+- **Params:** `tenant`
+- **Endpoints:** `POST /api/auth/activate-tenant/:tokenId`
+
+**Effects:** 
+
+## `auth.my_groups` — List the pool groups the current user may view.
+
+- **Status:** draft
+- **Module:** auth
+- **UI:** `/Home`
+- **Tenant scope:** global
+- **Also called:** Meine Verbünde anzeigen, Gruppen des Benutzers, Verbund-Auswahl laden
+- **Params:** 
+- **Endpoints:** `GET /api/auth/my-groups`
+
+**Effects:** 
+
+## `auth.verify_2fa_login` — Exchange a pending two-factor token plus a valid second factor for a session.
+
+- **Status:** draft
+- **Module:** auth
+- **UI:** `/AuthLogin`
+- **Tenant scope:** global
+- **Also called:** Zweiten Faktor bestätigen, 2FA-Anmeldung abschließen, Einmalcode eingeben
+- **Params:** `code`
+- **Endpoints:** `POST /api/auth/2fa/verify-login`
+
+**Effects:** 
+
+## `auth.send_2fa_email_code` — Send a one-time login code to the user email address.
+
+- **Status:** draft
+- **Module:** auth
+- **UI:** `/AuthLogin`
+- **Tenant scope:** global
+- **Also called:** Einmalcode per E-Mail senden, 2FA-Code zusenden, Bestätigungscode anfordern
+- **Params:** 
+- **Endpoints:** `POST /api/auth/2fa/send-email-code`
+
+**Effects:** 
+
+## `auth.confirm_2fa_setup` — Confirm the scanned TOTP secret and switch two-factor authentication on.
+
+- **Status:** draft
+- **Module:** auth
+- **UI:** `/Home`
+- **Tenant scope:** global
+- **Also called:** 2FA-Einrichtung abschließen, Authenticator bestätigen, Zwei-Faktor aktivieren
+- **Params:** `code`
+- **Endpoints:** `POST /api/auth/2fa/verify-setup`
+
+**Effects:** 
+
+## `auth.force_change_password` — Set a new password when the account is flagged as must-change.
+
+- **Status:** draft
+- **Module:** auth
+- **UI:** `/Home`
+- **Tenant scope:** global
+- **Also called:** Passwortwechsel erzwingen, Neues Passwort setzen, Pflicht-Passwortänderung
+- **Params:** `password`
+- **Endpoints:** `POST /api/auth/force-change-password`
+
+**Effects:** 
+
+## `admin.db_token_list` — Read the stored tenant database tokens, including the active one.
+
+- **Status:** draft
+- **Module:** admin
+- **UI:** `/Admin`
+- **Tenant scope:** global
+- **Permission:** `can_manage_system`
+- **Also called:** Datenbank-Token anzeigen, Mandanten-Token auflisten, Aktives Token einsehen
+- **Params:** `token`
+- **Endpoints:** `GET /api/admin/db-tokens`, `GET /api/admin/db-tokens/:id`, `GET /api/admin/db-tokens/active/current`
+
+**Effects:** 
+
+## `admin.db_token_update` — Update the connection details stored in a database token.
+
+- **Status:** draft
+- **Module:** admin
+- **UI:** `/Admin`
+- **Tenant scope:** global
+- **Permission:** `can_manage_system`
+- **Also called:** Datenbank-Token ändern, Mandanten-Verbindung bearbeiten, Token aktualisieren
+- **Params:** `token`
+- **Endpoints:** `PUT /api/admin/db-tokens/:id`
+
+**Effects:** 
+
+## `admin.db_token_delete` — Delete a stored database token.
+
+- **Status:** draft
+- **Module:** admin
+- **UI:** `/Admin`
+- **Tenant scope:** global
+- **Permission:** `can_manage_system`
+- **Also called:** Datenbank-Token löschen, Mandanten-Verbindung entfernen, Token streichen
+- **Params:** `token`
+- **Endpoints:** `DELETE /api/admin/db-tokens/:id`
+
+**Effects:** 
+
+## `admin.db_token_activate` — Switch the application to a stored database token, or back to the default database.
+
+- **Status:** draft
+- **Module:** admin
+- **UI:** `/Admin`
+- **Tenant scope:** global
+- **Permission:** `can_manage_system`
+- **Also called:** Token aktivieren, Auf Mandanten-Datenbank wechseln, Zur Standarddatenbank zurück
+- **Params:** `token`
+- **Endpoints:** `POST /api/admin/db-tokens/:id/activate`, `POST /api/admin/db-tokens/deactivate-all`
+
+**Effects:** 
+
+## `admin.db_token_test` — Test a database token connection and whether its database exists and is empty.
+
+- **Status:** draft
+- **Module:** admin
+- **UI:** `/Admin`
+- **Tenant scope:** global
+- **Permission:** `can_manage_system`
+- **Also called:** Datenbank-Verbindung testen, Token prüfen, Datenbank-Status abfragen
+- **Params:** `token`
+- **Endpoints:** `POST /api/admin/db-tokens/test`, `POST /api/admin/db-tokens/check-database`
+
+**Effects:** 
+
+## `admin.database_create` — Create the database behind a database token.
+
+- **Status:** draft
+- **Module:** admin
+- **UI:** `/Admin`
+- **Tenant scope:** global
+- **Permission:** `can_manage_system`
+- **Also called:** Datenbank anlegen, Mandanten-Datenbank erstellen, Neue Datenbank einrichten
+- **Params:** `token`
+- **Endpoints:** `POST /api/admin/db-tokens/create-database`
+
+**Effects:** 
+
+## `admin.migration_status` — Read the pending and applied migrations of the master and the active tenant database.
+
+- **Status:** draft
+- **Module:** admin
+- **UI:** `/Admin`
+- **Tenant scope:** global
+- **Permission:** `can_manage_system`
+- **Also called:** Migrationsstatus anzeigen, Ausstehende Migrationen prüfen, Datenbank-Version einsehen
+- **Params:** 
+- **Endpoints:** `GET /api/admin/migration-status`, `GET /api/admin/timeslot-migration-status`
+
+**Effects:** 
+
+## `admin.rename_position` — Rename a workplace or position across the shifts and rotations of the active tenant.
+
+- **Status:** draft
+- **Module:** admin
+- **UI:** `/Admin`
+- **Tenant scope:** tenant
+- **Permission:** `can_manage_system`
+- **Also called:** Arbeitsplatz umbenennen, Position umbenennen, Dienstbezeichnung ändern
+- **Params:** `oldName`, `newName`
+- **Endpoints:** `POST /api/admin/rename-position`
+
+**Effects:** 
+
+## `admin.resolve_log_names` — Resolve the opaque ids of the audit log to employee names, super-admins only.
+
+- **Status:** draft
+- **Module:** admin
+- **UI:** `/Admin`
+- **Tenant scope:** global
+- **Permission:** `can_manage_system`
+- **Also called:** Namen in Logs auflösen, Log-IDs zuordnen, Beteiligte ermitteln
+- **Params:** `ids`
+- **Endpoints:** `POST /api/admin/logs/resolve-names`
+
+**Effects:** 
