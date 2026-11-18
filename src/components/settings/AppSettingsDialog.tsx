@@ -296,7 +296,7 @@ export default function AppSettingsDialog() {
                                     <span className="shrink-0">Verhalten bei Konflikt</span>
                                 </div>
                                 {["Urlaub", "Krank", "Frei", "Dienstreise", "Nicht verfügbar"].map(type => (
-                                    <div key={type} className="flex items-center justify-between p-3 bg-white rounded-lg border border-slate-200 shadow-sm gap-2">
+                                    <div key={type} className="flex items-center justify-between p-3 bg-surface rounded-lg border border-slate-200 shadow-sm gap-2">
                                         <div className="font-medium text-slate-900 text-sm shrink-0">{type}</div>
                                         <div className="flex items-center gap-3">
                                             <div className={`text-xs font-medium flex items-center gap-1 w-24 justify-end ${absenceRules[type] ? 'text-red-600' : 'text-amber-600'}`}>

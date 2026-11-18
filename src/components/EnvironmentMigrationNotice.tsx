@@ -20,7 +20,7 @@ export default function EnvironmentMigrationNotice(): React.ReactElement | null 
           Sie befinden sich hier nicht in der Produktivumgebung.
         </p>
       </div>
-      <Alert className="border-red-200 bg-white/90 text-left">
+      <Alert className="border-red-200 bg-surface/90 text-left">
         <AlertTriangle className="h-5 w-5 text-red-600" />
         <AlertTitle className="text-red-700">Produktivumgebung verwenden</AlertTitle>
         <AlertDescription className="space-y-2 text-slate-700">

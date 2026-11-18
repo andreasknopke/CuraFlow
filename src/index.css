@@ -75,25 +75,75 @@ button:focus-visible {
 
 
 @layer base {
+  /*
+   * Neutral palette tokens.
+   *
+   * Everything neutral in the UI resolves through these variables (see the
+   * `colors` block in tailwind.config.js), so the theme is defined once here:
+   *   - day mode: the surface lightness follows `--cf-bg-brightness`, which the
+   *     theme toggle adjusts (100 = pure white, lower = calmer, less glaring);
+   *   - dark mode: absolute values below.
+   * Semantic colours (red / amber / emerald / …) are deliberately *not* here —
+   * they carry meaning and must keep their hue in every theme.
+   */
   :root {
-    --background: 0 0% 100%;
+    --cf-bg-brightness: 100;
+
+    /*
+     * The steps are a fixed distance below the surface, not a fraction of it.
+     *
+     * Multiplying (`brightness * 0.91`) keeps the *ratio* but not the
+     * difference: at 85 % every gap had shrunk by 15 %, so the whole neutral
+     * hierarchy — card borders, dividers, muted rows — went muddy exactly when
+     * the user dimmed the screen for comfort. A constant drop keeps the same
+     * separation at every brightness (100 / 95 / 90 / 85 % render identical
+     * deltas), and at 100 % the values are the ones they always were.
+     */
+    --cf-surface: 210 20% calc(var(--cf-bg-brightness) * 1%);
+    --cf-slate-50: 210 40% calc(var(--cf-bg-brightness) * 1% - 2%);
+    --cf-slate-100: 210 40% calc(var(--cf-bg-brightness) * 1% - 4%);
+    --cf-slate-200: 214 32% calc(var(--cf-bg-brightness) * 1% - 9%);
+    --cf-slate-300: 213 27% calc(var(--cf-bg-brightness) * 1% - 16%);
+
+    /*
+     * Grid lines in the schedule matrix.
+     *
+     * Deliberately *not* a multiple of the brightness: scaling it like the
+     * surface keeps the ratio but shrinks the difference, so the grid faded out
+     * as soon as the user dimmed the day mode — the reported "die Zellgrenze ist
+     * praktisch die Hintergrundfarbe".
+     *
+     * A fixed drop below the surface keeps the perceived contrast constant
+     * (measured 1.34–1.42 : 1 from 100 % down to 85 %) instead of tracking the
+     * surface down with it.
+     */
+    --cf-grid-line: 214 30% calc(var(--cf-bg-brightness) * 1% - 12%);
+    --cf-slate-400: 215 20% 65%;
+    --cf-slate-500: 215 16% 47%;
+    --cf-slate-600: 215 19% 35%;
+    --cf-slate-700: 215 25% 27%;
+    --cf-slate-800: 217 33% 17%;
+    --cf-slate-900: 222 47% 11%;
+    --cf-slate-950: 229 84% 5%;
+
+    --background: 210 20% calc(var(--cf-bg-brightness) * 1%);
     --foreground: 0 0% 3.9%;
-    --card: 0 0% 100%;
+    --card: 210 20% calc(var(--cf-bg-brightness) * 1%);
     --card-foreground: 0 0% 3.9%;
-    --popover: 0 0% 100%;
+    --popover: 210 20% calc(var(--cf-bg-brightness) * 1%);
     --popover-foreground: 0 0% 3.9%;
     --primary: 0 0% 9%;
     --primary-foreground: 0 0% 98%;
-    --secondary: 0 0% 96.1%;
+    --secondary: 210 40% calc(var(--cf-bg-brightness) * 1% - 4%);
     --secondary-foreground: 0 0% 9%;
-    --muted: 0 0% 96.1%;
+    --muted: 210 40% calc(var(--cf-bg-brightness) * 1% - 4%);
     --muted-foreground: 0 0% 45.1%;
-    --accent: 0 0% 96.1%;
+    --accent: 210 40% calc(var(--cf-bg-brightness) * 1% - 4%);
     --accent-foreground: 0 0% 9%;
     --destructive: 0 84.2% 60.2%;
     --destructive-foreground: 0 0% 98%;
-    --border: 0 0% 89.8%;
-    --input: 0 0% 89.8%;
+    --border: 214 32% calc(var(--cf-bg-brightness) * 1% - 9%);
+    --input: 214 32% calc(var(--cf-bg-brightness) * 1% - 9%);
     --ring: 0 0% 3.9%;
     --chart-1: 12 76% 61%;
     --chart-2: 173 58% 39%;
@@ -101,7 +151,7 @@ button:focus-visible {
     --chart-4: 43 74% 66%;
     --chart-5: 27 87% 67%;
     --radius: 0.5rem;
-    --sidebar-background: 0 0% 98%;
+    --sidebar-background: 210 40% calc(var(--cf-bg-brightness) * 1% - 2%);
     --sidebar-foreground: 240 5.3% 26.1%;
     --sidebar-primary: 240 5.9% 10%;
     --sidebar-primary-foreground: 0 0% 98%;
@@ -111,24 +161,45 @@ button:focus-visible {
     --sidebar-ring: 217.2 91.2% 59.8%;
   }
   .dark {
-    --background: 0 0% 3.9%;
-    --foreground: 0 0% 98%;
-    --card: 0 0% 3.9%;
-    --card-foreground: 0 0% 98%;
-    --popover: 0 0% 3.9%;
-    --popover-foreground: 0 0% 98%;
+    /* Dark theme: the neutral scale inverts, so text stays legible on the now
+       dark surfaces. The day-brightness control does not apply here. */
+    --cf-surface: 222 28% 13%;
+    --cf-slate-50: 222 24% 16%;
+    --cf-slate-100: 222 22% 20%;
+    --cf-slate-200: 220 20% 27%;
+    --cf-slate-300: 217 17% 37%;
+    --cf-slate-400: 215 16% 58%;
+    --cf-slate-500: 215 16% 70%;
+    --cf-slate-600: 214 18% 79%;
+    --cf-slate-700: 213 22% 86%;
+    --cf-slate-800: 214 25% 91%;
+    --cf-slate-900: 210 30% 96%;
+    --cf-slate-950: 210 40% 99%;
+
+    /* A grid line has to sit *above* the dark surface here, not below it. */
+    --cf-grid-line: 218 18% 25%;
+
+    --background: 222 30% 8%;
+    --foreground: 210 30% 96%;
+    --card: 222 28% 13%;
+    --card-foreground: 210 30% 96%;
+    --popover: 222 28% 13%;
+    --popover-foreground: 210 30% 96%;
     --primary: 0 0% 98%;
     --primary-foreground: 0 0% 9%;
-    --secondary: 0 0% 14.9%;
-    --secondary-foreground: 0 0% 98%;
-    --muted: 0 0% 14.9%;
-    --muted-foreground: 0 0% 63.9%;
-    --accent: 0 0% 14.9%;
-    --accent-foreground: 0 0% 98%;
+    /* Aligned with the blue-tinted scale above. The stock shadcn greys
+       (0 0% 14.9%) sat at the same luminance as the card surface, so borders
+       and inputs were invisible (measured 1.11 : 1). */
+    --secondary: 222 22% 20%;
+    --secondary-foreground: 210 30% 96%;
+    --muted: 222 22% 20%;
+    --muted-foreground: 215 16% 70%;
+    --accent: 222 22% 20%;
+    --accent-foreground: 210 30% 96%;
     --destructive: 0 62.8% 30.6%;
     --destructive-foreground: 0 0% 98%;
-    --border: 0 0% 14.9%;
-    --input: 0 0% 14.9%;
+    --border: 220 20% 27%;
+    --input: 220 20% 27%;
     --ring: 0 0% 83.1%;
     --chart-1: 220 70% 50%;
     --chart-2: 160 60% 45%;
@@ -155,6 +226,13 @@ button:focus-visible {
   body {
     @apply bg-background text-foreground;
   }
+  /* Native form controls, scrollbars and caret follow the active theme. */
+  :root {
+    color-scheme: light;
+  }
+  .dark {
+    color-scheme: dark;
+  }
 }
 
 @layer components {
@@ -167,6 +245,44 @@ button:focus-visible {
     --scroll-offset: 0px;
     /* Opaque background used by pinned header/frozen cells. */
     --table-pin-bg: hsl(var(--background));
+  }
+
+  /*
+   * Bands tinted with a colour configured under "Farben anpassen"
+   * (sections and workplaces).
+   *
+   * The stored pair is a pastel background plus dark text — correct for the
+   * light theme, and the brightest thing on screen in the dark one when applied
+   * verbatim. These classes therefore receive the configured colour as a custom
+   * property and derive the theme-appropriate result from it: light mode keeps
+   * the configured look exactly, dark mode keeps the hue but drops it onto the
+   * dark surface and lifts the text towards white.
+   *
+   *   --cf-tint-bg          the configured background colour
+   *   --cf-tint-text        the configured text colour (optional)
+   *   --cf-tint-strength    wash only: light-mode alpha, e.g. 20%
+   *
+   * No JS involved, so the same rule covers the board, the Mitarbeiterplan and
+   * any future view, and the PDF export (which reads the raw hex) is untouched.
+   */
+  .cf-tint {
+    background-color: var(--cf-tint-bg);
+    color: var(--cf-tint-text, inherit);
+  }
+
+  .cf-tint-wash {
+    background-color: color-mix(in srgb, var(--cf-tint-bg) var(--cf-tint-strength, 20%), transparent);
+    color: var(--cf-tint-text, inherit);
+  }
+
+  .dark .cf-tint {
+    background-color: color-mix(in srgb, var(--cf-tint-bg) 18%, transparent);
+    color: color-mix(in srgb, var(--cf-tint-text, currentColor) 32%, white);
+  }
+
+  .dark .cf-tint-wash {
+    background-color: color-mix(in srgb, var(--cf-tint-bg) 10%, transparent);
+    color: color-mix(in srgb, var(--cf-tint-text, currentColor) 32%, white);
   }
 
   /* Content region below the 4rem (h-16) app header. Page-scroll tables
@@ -229,5 +345,395 @@ button:focus-visible {
       position: static;
       background-color: transparent;
     }
+  }
+}
+/*
+ * ─────────────────────────────────────────────────────────────────────────────
+ * Semantic colours in the dark theme
+ *
+ * `tailwind.config.js` themes only the *neutral* scale. Semantic colours (red,
+ * amber, emerald, …) stay literal on purpose — they carry meaning and must keep
+ * their hue. But their shades assume a light surface: `bg-amber-50` is a
+ * near-white pastel, `text-red-700` a dark red. In the dark theme that pairing
+ * produced exactly what looked broken in the screenshots — a light panel with
+ * unreadable dark text.
+ *
+ * These rules keep the meaning and pair the two:
+ *   - a pastel surface becomes a translucent tint of its own hue
+ *     (`-50` lighter than `-100`, matching the light-theme hierarchy),
+ *   - text on `-600 … -900` is lifted towards white,
+ *   - a pastel border becomes a tint of its own hue.
+ *
+ * They sit *outside* every `@layer` deliberately: Tailwind emits utilities into
+ * `@layer utilities`, and an unlayered rule wins over any layered rule whatever
+ * its specificity. One block therefore covers ~1000 call sites instead of a
+ * `dark:` variant on each, and new code inherits the behaviour for free.
+ *
+ * Untouched on purpose: `bg-*-500/-600` (solid buttons keep their saturated fill
+ * and white text), `text-white`, inline colours (wish stripes, the configured
+ * Dienstfarben that travel as `--cf-tint-*`), and print output.
+ *
+ * The numbers are Tailwind's `-400` shades, mixed so a tint never outweighs the
+ * surface it sits on.
+ */
+@media screen {
+/* red */
+  .dark .bg-red-50,
+  .dark [class*="bg-red-50/"] {
+    background-color: color-mix(in srgb, rgb(248 113 113) 9%, transparent);
+  }
+  .dark .bg-red-100,
+  .dark [class*="bg-red-100/"] {
+    background-color: color-mix(in srgb, rgb(248 113 113) 15%, transparent);
+  }
+  .dark .text-red-600,
+  .dark .text-red-700,
+  .dark .text-red-800,
+  .dark .text-red-900 {
+    color: color-mix(in srgb, rgb(248 113 113) 35%, white);
+  }
+  .dark .border-red-100,
+  .dark [class*="border-red-100/"] {
+    border-color: color-mix(in srgb, rgb(248 113 113) 18%, transparent);
+  }
+  .dark .border-red-200,
+  .dark [class*="border-red-200/"] {
+    border-color: color-mix(in srgb, rgb(248 113 113) 26%, transparent);
+  }
+
+/* rose */
+  .dark .bg-rose-50,
+  .dark [class*="bg-rose-50/"] {
+    background-color: color-mix(in srgb, rgb(251 113 133) 9%, transparent);
+  }
+  .dark .bg-rose-100,
+  .dark [class*="bg-rose-100/"] {
+    background-color: color-mix(in srgb, rgb(251 113 133) 15%, transparent);
+  }
+  .dark .text-rose-600,
+  .dark .text-rose-700,
+  .dark .text-rose-800,
+  .dark .text-rose-900 {
+    color: color-mix(in srgb, rgb(251 113 133) 35%, white);
+  }
+  .dark .border-rose-100,
+  .dark [class*="border-rose-100/"] {
+    border-color: color-mix(in srgb, rgb(251 113 133) 18%, transparent);
+  }
+  .dark .border-rose-200,
+  .dark [class*="border-rose-200/"] {
+    border-color: color-mix(in srgb, rgb(251 113 133) 26%, transparent);
+  }
+
+/* amber */
+  .dark .bg-amber-50,
+  .dark [class*="bg-amber-50/"] {
+    background-color: color-mix(in srgb, rgb(251 191 36) 9%, transparent);
+  }
+  .dark .bg-amber-100,
+  .dark [class*="bg-amber-100/"] {
+    background-color: color-mix(in srgb, rgb(251 191 36) 15%, transparent);
+  }
+  .dark .text-amber-600,
+  .dark .text-amber-700,
+  .dark .text-amber-800,
+  .dark .text-amber-900 {
+    color: color-mix(in srgb, rgb(251 191 36) 35%, white);
+  }
+  .dark .border-amber-100,
+  .dark [class*="border-amber-100/"] {
+    border-color: color-mix(in srgb, rgb(251 191 36) 18%, transparent);
+  }
+  .dark .border-amber-200,
+  .dark [class*="border-amber-200/"] {
+    border-color: color-mix(in srgb, rgb(251 191 36) 26%, transparent);
+  }
+
+/* orange */
+  .dark .bg-orange-50,
+  .dark [class*="bg-orange-50/"] {
+    background-color: color-mix(in srgb, rgb(251 146 60) 9%, transparent);
+  }
+  .dark .bg-orange-100,
+  .dark [class*="bg-orange-100/"] {
+    background-color: color-mix(in srgb, rgb(251 146 60) 15%, transparent);
+  }
+  .dark .text-orange-600,
+  .dark .text-orange-700,
+  .dark .text-orange-800,
+  .dark .text-orange-900 {
+    color: color-mix(in srgb, rgb(251 146 60) 35%, white);
+  }
+  .dark .border-orange-100,
+  .dark [class*="border-orange-100/"] {
+    border-color: color-mix(in srgb, rgb(251 146 60) 18%, transparent);
+  }
+  .dark .border-orange-200,
+  .dark [class*="border-orange-200/"] {
+    border-color: color-mix(in srgb, rgb(251 146 60) 26%, transparent);
+  }
+
+/* yellow */
+  .dark .bg-yellow-50,
+  .dark [class*="bg-yellow-50/"] {
+    background-color: color-mix(in srgb, rgb(250 204 21) 9%, transparent);
+  }
+  .dark .bg-yellow-100,
+  .dark [class*="bg-yellow-100/"] {
+    background-color: color-mix(in srgb, rgb(250 204 21) 15%, transparent);
+  }
+  .dark .text-yellow-600,
+  .dark .text-yellow-700,
+  .dark .text-yellow-800,
+  .dark .text-yellow-900 {
+    color: color-mix(in srgb, rgb(250 204 21) 35%, white);
+  }
+  .dark .border-yellow-100,
+  .dark [class*="border-yellow-100/"] {
+    border-color: color-mix(in srgb, rgb(250 204 21) 18%, transparent);
+  }
+  .dark .border-yellow-200,
+  .dark [class*="border-yellow-200/"] {
+    border-color: color-mix(in srgb, rgb(250 204 21) 26%, transparent);
+  }
+
+/* green */
+  .dark .bg-green-50,
+  .dark [class*="bg-green-50/"] {
+    background-color: color-mix(in srgb, rgb(74 222 128) 9%, transparent);
+  }
+  .dark .bg-green-100,
+  .dark [class*="bg-green-100/"] {
+    background-color: color-mix(in srgb, rgb(74 222 128) 15%, transparent);
+  }
+  .dark .text-green-600,
+  .dark .text-green-700,
+  .dark .text-green-800,
+  .dark .text-green-900 {
+    color: color-mix(in srgb, rgb(74 222 128) 35%, white);
+  }
+  .dark .border-green-100,
+  .dark [class*="border-green-100/"] {
+    border-color: color-mix(in srgb, rgb(74 222 128) 18%, transparent);
+  }
+  .dark .border-green-200,
+  .dark [class*="border-green-200/"] {
+    border-color: color-mix(in srgb, rgb(74 222 128) 26%, transparent);
+  }
+
+/* emerald */
+  .dark .bg-emerald-50,
+  .dark [class*="bg-emerald-50/"] {
+    background-color: color-mix(in srgb, rgb(52 211 153) 9%, transparent);
+  }
+  .dark .bg-emerald-100,
+  .dark [class*="bg-emerald-100/"] {
+    background-color: color-mix(in srgb, rgb(52 211 153) 15%, transparent);
+  }
+  .dark .text-emerald-600,
+  .dark .text-emerald-700,
+  .dark .text-emerald-800,
+  .dark .text-emerald-900 {
+    color: color-mix(in srgb, rgb(52 211 153) 35%, white);
+  }
+  .dark .border-emerald-100,
+  .dark [class*="border-emerald-100/"] {
+    border-color: color-mix(in srgb, rgb(52 211 153) 18%, transparent);
+  }
+  .dark .border-emerald-200,
+  .dark [class*="border-emerald-200/"] {
+    border-color: color-mix(in srgb, rgb(52 211 153) 26%, transparent);
+  }
+
+/* teal */
+  .dark .bg-teal-50,
+  .dark [class*="bg-teal-50/"] {
+    background-color: color-mix(in srgb, rgb(45 212 191) 9%, transparent);
+  }
+  .dark .bg-teal-100,
+  .dark [class*="bg-teal-100/"] {
+    background-color: color-mix(in srgb, rgb(45 212 191) 15%, transparent);
+  }
+  .dark .text-teal-600,
+  .dark .text-teal-700,
+  .dark .text-teal-800,
+  .dark .text-teal-900 {
+    color: color-mix(in srgb, rgb(45 212 191) 35%, white);
+  }
+  .dark .border-teal-100,
+  .dark [class*="border-teal-100/"] {
+    border-color: color-mix(in srgb, rgb(45 212 191) 18%, transparent);
+  }
+  .dark .border-teal-200,
+  .dark [class*="border-teal-200/"] {
+    border-color: color-mix(in srgb, rgb(45 212 191) 26%, transparent);
+  }
+
+/* cyan */
+  .dark .bg-cyan-50,
+  .dark [class*="bg-cyan-50/"] {
+    background-color: color-mix(in srgb, rgb(34 211 238) 9%, transparent);
+  }
+  .dark .bg-cyan-100,
+  .dark [class*="bg-cyan-100/"] {
+    background-color: color-mix(in srgb, rgb(34 211 238) 15%, transparent);
+  }
+  .dark .text-cyan-600,
+  .dark .text-cyan-700,
+  .dark .text-cyan-800,
+  .dark .text-cyan-900 {
+    color: color-mix(in srgb, rgb(34 211 238) 35%, white);
+  }
+  .dark .border-cyan-100,
+  .dark [class*="border-cyan-100/"] {
+    border-color: color-mix(in srgb, rgb(34 211 238) 18%, transparent);
+  }
+  .dark .border-cyan-200,
+  .dark [class*="border-cyan-200/"] {
+    border-color: color-mix(in srgb, rgb(34 211 238) 26%, transparent);
+  }
+
+/* sky */
+  .dark .bg-sky-50,
+  .dark [class*="bg-sky-50/"] {
+    background-color: color-mix(in srgb, rgb(56 189 248) 9%, transparent);
+  }
+  .dark .bg-sky-100,
+  .dark [class*="bg-sky-100/"] {
+    background-color: color-mix(in srgb, rgb(56 189 248) 15%, transparent);
+  }
+  .dark .text-sky-600,
+  .dark .text-sky-700,
+  .dark .text-sky-800,
+  .dark .text-sky-900 {
+    color: color-mix(in srgb, rgb(56 189 248) 35%, white);
+  }
+  .dark .border-sky-100,
+  .dark [class*="border-sky-100/"] {
+    border-color: color-mix(in srgb, rgb(56 189 248) 18%, transparent);
+  }
+  .dark .border-sky-200,
+  .dark [class*="border-sky-200/"] {
+    border-color: color-mix(in srgb, rgb(56 189 248) 26%, transparent);
+  }
+
+/* blue */
+  .dark .bg-blue-50,
+  .dark [class*="bg-blue-50/"] {
+    background-color: color-mix(in srgb, rgb(96 165 250) 9%, transparent);
+  }
+  .dark .bg-blue-100,
+  .dark [class*="bg-blue-100/"] {
+    background-color: color-mix(in srgb, rgb(96 165 250) 15%, transparent);
+  }
+  .dark .text-blue-600,
+  .dark .text-blue-700,
+  .dark .text-blue-800,
+  .dark .text-blue-900 {
+    color: color-mix(in srgb, rgb(96 165 250) 35%, white);
+  }
+  .dark .border-blue-100,
+  .dark [class*="border-blue-100/"] {
+    border-color: color-mix(in srgb, rgb(96 165 250) 18%, transparent);
+  }
+  .dark .border-blue-200,
+  .dark [class*="border-blue-200/"] {
+    border-color: color-mix(in srgb, rgb(96 165 250) 26%, transparent);
+  }
+
+/* indigo */
+  .dark .bg-indigo-50,
+  .dark [class*="bg-indigo-50/"] {
+    background-color: color-mix(in srgb, rgb(129 140 248) 9%, transparent);
+  }
+  .dark .bg-indigo-100,
+  .dark [class*="bg-indigo-100/"] {
+    background-color: color-mix(in srgb, rgb(129 140 248) 15%, transparent);
+  }
+  .dark .text-indigo-600,
+  .dark .text-indigo-700,
+  .dark .text-indigo-800,
+  .dark .text-indigo-900 {
+    color: color-mix(in srgb, rgb(129 140 248) 35%, white);
+  }
+  .dark .border-indigo-100,
+  .dark [class*="border-indigo-100/"] {
+    border-color: color-mix(in srgb, rgb(129 140 248) 18%, transparent);
+  }
+  .dark .border-indigo-200,
+  .dark [class*="border-indigo-200/"] {
+    border-color: color-mix(in srgb, rgb(129 140 248) 26%, transparent);
+  }
+
+/* purple */
+  .dark .bg-purple-50,
+  .dark [class*="bg-purple-50/"] {
+    background-color: color-mix(in srgb, rgb(192 132 252) 9%, transparent);
+  }
+  .dark .bg-purple-100,
+  .dark [class*="bg-purple-100/"] {
+    background-color: color-mix(in srgb, rgb(192 132 252) 15%, transparent);
+  }
+  .dark .text-purple-600,
+  .dark .text-purple-700,
+  .dark .text-purple-800,
+  .dark .text-purple-900 {
+    color: color-mix(in srgb, rgb(192 132 252) 35%, white);
+  }
+  .dark .border-purple-100,
+  .dark [class*="border-purple-100/"] {
+    border-color: color-mix(in srgb, rgb(192 132 252) 18%, transparent);
+  }
+  .dark .border-purple-200,
+  .dark [class*="border-purple-200/"] {
+    border-color: color-mix(in srgb, rgb(192 132 252) 26%, transparent);
+  }
+
+/* violet */
+  .dark .bg-violet-50,
+  .dark [class*="bg-violet-50/"] {
+    background-color: color-mix(in srgb, rgb(167 139 250) 9%, transparent);
+  }
+  .dark .bg-violet-100,
+  .dark [class*="bg-violet-100/"] {
+    background-color: color-mix(in srgb, rgb(167 139 250) 15%, transparent);
+  }
+  .dark .text-violet-600,
+  .dark .text-violet-700,
+  .dark .text-violet-800,
+  .dark .text-violet-900 {
+    color: color-mix(in srgb, rgb(167 139 250) 35%, white);
+  }
+  .dark .border-violet-100,
+  .dark [class*="border-violet-100/"] {
+    border-color: color-mix(in srgb, rgb(167 139 250) 18%, transparent);
+  }
+  .dark .border-violet-200,
+  .dark [class*="border-violet-200/"] {
+    border-color: color-mix(in srgb, rgb(167 139 250) 26%, transparent);
+  }
+
+/* pink */
+  .dark .bg-pink-50,
+  .dark [class*="bg-pink-50/"] {
+    background-color: color-mix(in srgb, rgb(244 114 182) 9%, transparent);
+  }
+  .dark .bg-pink-100,
+  .dark [class*="bg-pink-100/"] {
+    background-color: color-mix(in srgb, rgb(244 114 182) 15%, transparent);
+  }
+  .dark .text-pink-600,
+  .dark .text-pink-700,
+  .dark .text-pink-800,
+  .dark .text-pink-900 {
+    color: color-mix(in srgb, rgb(244 114 182) 35%, white);
+  }
+  .dark .border-pink-100,
+  .dark [class*="border-pink-100/"] {
+    border-color: color-mix(in srgb, rgb(244 114 182) 18%, transparent);
+  }
+  .dark .border-pink-200,
+  .dark [class*="border-pink-200/"] {
+    border-color: color-mix(in srgb, rgb(244 114 182) 26%, transparent);
   }
 }

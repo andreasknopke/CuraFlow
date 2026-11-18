@@ -103,3 +103,68 @@ describe('DraggableShift', () => {
     expect(bar.style.width).toBe('100%');
   });
 });
+
+/**
+ * The time on a chip carries planning information (when does this person
+ * work?), so it has to stay readable. It used to render at 7 px with an extra
+ * 60 % opacity, which was too small and too faint on a ward monitor.
+ */
+describe('DraggableShift time label legibility', () => {
+  function timeLabel(container: HTMLElement): HTMLElement {
+    const el = container.querySelector('[data-testid="shift-time-label"]');
+    if (!el) throw new Error('time label not found');
+    return el as HTMLElement;
+  }
+
+  it('renders the time at a legible size in compact mode', () => {
+    const { container } = renderShift({
+      displayMode: 'compact',
+      compactLabel: 'SM',
+      timeLabelOverride: '08:00–15:30',
+    });
+
+    const label = timeLabel(container);
+    const size = parseFloat(label.style.fontSize);
+    expect(size).toBeGreaterThanOrEqual(9);
+  });
+
+  it('inherits the chip foreground instead of a fixed slate shade', () => {
+    const { container } = renderShift({
+      displayMode: 'compact',
+      compactLabel: 'SM',
+      timeLabelOverride: '08:00–15:30',
+    });
+
+    const label = timeLabel(container);
+    // A fixed shade breaks one of the two themes: light text on a light chip in
+    // dark mode, or dark text on a dark chip. Inheriting the chip colour keeps
+    // the time readable in both.
+    expect(label.className).not.toContain('opacity-60');
+    expect(label.className).not.toMatch(/text-slate-[0-9]/);
+    expect(label.className).toContain('opacity-80');
+  });
+
+  it('renders the time at a legible size in full mode', () => {
+    const { container } = renderShift({
+      displayMode: 'full',
+      compactLabel: 'SM',
+      timeLabelOverride: '08:00–15:30',
+    });
+
+    const label = timeLabel(container);
+    expect(parseFloat(label.style.fontSize)).toBeGreaterThanOrEqual(9);
+  });
+
+  it('keeps a deviation highlighted instead of muted', () => {
+    const { container } = renderShift({
+      displayMode: 'compact',
+      compactLabel: 'SM',
+      timeLabelOverride: '08:00–15:30',
+      timeLabelDeviation: true,
+    });
+
+    const label = timeLabel(container);
+    expect(label.className).toContain('text-red-600');
+    expect(label.className).toContain('font-semibold');
+  });
+});

@@ -164,7 +164,7 @@ export default function TicketDialog({ open, onOpenChange, initialType = 'bug', 
                   className={`flex-1 flex items-center justify-center gap-2 rounded-lg border px-4 py-2.5 text-sm font-medium transition-colors ${
                     type === 'bug'
                       ? 'border-red-300 bg-red-50 text-red-700'
-                      : 'border-slate-200 bg-white text-slate-600 hover:bg-slate-50'
+                      : 'border-slate-200 bg-surface text-slate-600 hover:bg-slate-50'
                   }`}
                 >
                   <Bug className="h-4 w-4" />
@@ -176,7 +176,7 @@ export default function TicketDialog({ open, onOpenChange, initialType = 'bug', 
                   className={`flex-1 flex items-center justify-center gap-2 rounded-lg border px-4 py-2.5 text-sm font-medium transition-colors ${
                     type === 'feature'
                       ? 'border-amber-300 bg-amber-50 text-amber-700'
-                      : 'border-slate-200 bg-white text-slate-600 hover:bg-slate-50'
+                      : 'border-slate-200 bg-surface text-slate-600 hover:bg-slate-50'
                   }`}
                 >
                   <Lightbulb className="h-4 w-4" />

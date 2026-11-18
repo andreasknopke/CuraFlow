@@ -39,6 +39,7 @@ describe('resolveScheduleTimeLabel', () => {
         expect(resolveScheduleTimeLabel('timeslot', '07:00-14:00', null)).toBe('07:00-14:00');
     });
 
+
     it('returns null when neither is known (e.g. Frei/Urlaub)', () => {
         expect(resolveScheduleTimeLabel('time', null, null)).toBeNull();
         expect(resolveScheduleTimeLabel('timeslot', undefined, '')).toBeNull();

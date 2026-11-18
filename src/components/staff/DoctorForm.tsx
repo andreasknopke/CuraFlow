@@ -22,6 +22,8 @@ interface CentralEmployee {
   target_hours_per_week?: number;
   model_hours_per_week?: number;
   work_time_model_name?: string;
+  contract_start?: string | null;
+  contract_end?: string | null;
   position?: string;
   cost_center?: string;
   cost_center_name?: string;
@@ -36,6 +38,7 @@ export interface DoctorFormData {
   google_email?: string;
   fte: number;
   target_weekly_hours?: string | number;
+  contract_start_date?: string;
   contract_end_date?: string;
   exclude_from_staffing_plan?: boolean;
   central_employee_id?: string;
@@ -151,6 +154,7 @@ export default function DoctorForm({ open, onOpenChange, doctor, onSubmit }: Doc
         google_email: "",
         fte: 1.0,
         target_weekly_hours: '',
+        contract_start_date: "",
         contract_end_date: "",
         exclude_from_staffing_plan: false,
         central_employee_id: '',
@@ -291,6 +295,9 @@ export default function DoctorForm({ open, onOpenChange, doctor, onSubmit }: Doc
         target_weekly_hours: formData.central_employee_id
           ? undefined  // Zentral verknüpft → nicht lokal überschreiben
           : (formData.target_weekly_hours ? parseFloat(String(formData.target_weekly_hours)) : null),
+        // Vertragsdaten kommen bei zentraler Verknüpfung aus der Zentrale
+        contract_start_date: formData.central_employee_id ? undefined : (formData.contract_start_date || null),
+        contract_end_date: formData.central_employee_id ? undefined : (formData.contract_end_date || null),
         central_employee_id: formData.central_employee_id || null,
         _qualificationIds: selectedQualIds,  // für Staff.jsx
     } as DoctorFormData;
@@ -329,7 +336,7 @@ export default function DoctorForm({ open, onOpenChange, doctor, onSubmit }: Doc
                     className={`text-xs px-2 py-0.5 rounded-full border transition-colors ${
                       !costCenterFilterActive
                         ? 'bg-indigo-100 text-indigo-700 border-indigo-200 font-medium'
-                        : 'bg-white text-slate-500 border-slate-200 hover:bg-slate-50'
+                        : 'bg-surface text-slate-500 border-slate-200 hover:bg-slate-50'
                     }`}
                   >
                     Alle
@@ -342,7 +349,7 @@ export default function DoctorForm({ open, onOpenChange, doctor, onSubmit }: Doc
                       className={`text-xs px-2 py-0.5 rounded-full border transition-colors ${
                         selectedCostCenter === cc.code
                           ? 'bg-indigo-100 text-indigo-700 border-indigo-200 font-medium'
-                          : 'bg-white text-slate-500 border-slate-200 hover:bg-slate-50'
+                          : 'bg-surface text-slate-500 border-slate-200 hover:bg-slate-50'
                       }`}
                       title={`Nur Mitarbeiter der Kostenstelle ${cc.code} anzeigen`}
                     >
@@ -372,6 +379,8 @@ export default function DoctorForm({ open, onOpenChange, doctor, onSubmit }: Doc
                       email: '',
                       google_email: '',
                       target_weekly_hours: '',
+                      contract_start_date: '',
+                      contract_end_date: '',
                     }));
                     return;
                   }
@@ -397,7 +406,7 @@ export default function DoctorForm({ open, onOpenChange, doctor, onSubmit }: Doc
                 options={centralEmployeeOptions}
                 placeholder="Zentralen Mitarbeiter suchen..."
                 searchPlaceholder="Name suchen..."
-                triggerClassName="bg-white"
+                triggerClassName="bg-surface"
               />
             </div>
           )}
@@ -547,7 +556,7 @@ export default function DoctorForm({ open, onOpenChange, doctor, onSubmit }: Doc
                 Wie sollen die reduzierten Stunden verteilt werden?
               </p>
               <div className="flex flex-col sm:flex-row gap-2">
-                <label className="flex items-start gap-2 border rounded p-2 cursor-pointer hover:bg-white flex-1"
+                <label className="flex items-start gap-2 border rounded p-2 cursor-pointer hover:bg-surface flex-1"
                   data-testid="staff-form-pt-model-reduced">
                   <input
                     type="radio"
@@ -562,7 +571,7 @@ export default function DoctorForm({ open, onOpenChange, doctor, onSubmit }: Doc
                     <div className="text-xs text-slate-500">Jeden Tag kürzer arbeiten (z.B. 0,8 → 6,4 h/Tag)</div>
                   </div>
                 </label>
-                <label className="flex items-start gap-2 border rounded p-2 cursor-pointer hover:bg-white flex-1"
+                <label className="flex items-start gap-2 border rounded p-2 cursor-pointer hover:bg-surface flex-1"
                   data-testid="staff-form-pt-model-full-days">
                   <input
                     type="radio"
@@ -581,16 +590,33 @@ export default function DoctorForm({ open, onOpenChange, doctor, onSubmit }: Doc
             </div>
           <div className="grid grid-cols-2 gap-4">
             <div className="grid gap-2">
+                <Label htmlFor="contract_start_date">Vertragsbeginn (Optional)</Label>
+                <Input
+                    id="contract_start_date"
+                    data-testid="staff-form-contract-start-date"
+                    type="date"
+                    disabled={!!formData.central_employee_id}
+                    value={formData.contract_start_date || ''}
+                    onChange={(e) => { setFormData({ ...formData, contract_start_date: e.target.value }); }}
+                />
+            </div>
+            <div className="grid gap-2">
                 <Label htmlFor="contract_end_date">Befristet bis (Optional)</Label>
                 <Input
                     id="contract_end_date"
                     data-testid="staff-form-contract-end-date"
                     type="date"
+                    disabled={!!formData.central_employee_id}
                     value={formData.contract_end_date || ''}
                     onChange={(e) => { setFormData({ ...formData, contract_end_date: e.target.value }); }}
                 />
             </div>
           </div>
+          {formData.central_employee_id && (
+            <p className="text-[11px] text-slate-400 -mt-2">
+              Vertragsdaten kommen aus der zentralen Mitarbeiterverwaltung.
+            </p>
+          )}
 
           <div className="flex items-center justify-between border p-3 rounded-lg bg-slate-50">
               <div className="space-y-0.5">
@@ -634,6 +660,8 @@ export default function DoctorForm({ open, onOpenChange, doctor, onSubmit }: Doc
                       if (fullName && !prev.name) updated.name = fullName;
                       if (emp.email && !prev.email) updated.email = emp.email;
                       if (emp.target_hours_per_week != null) updated.target_weekly_hours = emp.target_hours_per_week;
+                      updated.contract_start_date = emp.contract_start || '';
+                      updated.contract_end_date = emp.contract_end || '';
                     }
                   }
                   return updated;
@@ -642,7 +670,7 @@ export default function DoctorForm({ open, onOpenChange, doctor, onSubmit }: Doc
           options={centralEmployeeOptions}
           placeholder="Nicht verknüpft (lokaler Mitarbeiter)"
           searchPlaceholder="Zentralen Mitarbeiter suchen..."
-          triggerClassName="bg-white"
+          triggerClassName="bg-surface"
         />
         <p className="text-[11px] text-slate-400">
           Verknüpfte Mitarbeiter erben Vertragsdaten (Arbeitszeit, Urlaub) aus der Zentrale.
@@ -660,7 +688,7 @@ export default function DoctorForm({ open, onOpenChange, doctor, onSubmit }: Doc
           </div>
           </div>
 
-          <DialogFooter className="sticky bottom-0 bg-white border-t shrink-0 px-6 py-4">
+          <DialogFooter className="sticky bottom-0 bg-surface border-t shrink-0 px-6 py-4">
             <Button type="submit" data-testid="staff-form-submit">Speichern</Button>
           </DialogFooter>
         </form>

@@ -394,7 +394,7 @@ export default function SectionConfigDialog() {
                                         {...provided.draggableProps}
                                         {...provided.dragHandleProps}
                                         style={provided.draggableProps.style}
-                                        className={`flex items-center gap-3 p-3 bg-white border rounded-lg ${snapshot.isDragging ? 'shadow-lg ring-2 ring-indigo-300' : ''}`}
+                                        className={`flex items-center gap-3 p-3 bg-surface border rounded-lg ${snapshot.isDragging ? 'shadow-lg ring-2 ring-indigo-300' : ''}`}
                                     >
                                         <div className="text-slate-400 cursor-grabbing">
                                             <GripVertical className="h-5 w-5" />
@@ -427,7 +427,7 @@ export default function SectionConfigDialog() {
                                                     ref={provided.innerRef}
                                                     {...provided.draggableProps}
                                                     style={provided.draggableProps.style}
-                                                    className={`flex items-center gap-3 p-3 bg-white border rounded-lg ${snapshot.isDragging ? 'opacity-40' : ''}`}
+                                                    className={`flex items-center gap-3 p-3 bg-surface border rounded-lg ${snapshot.isDragging ? 'opacity-40' : ''}`}
                                                 >
                                                     <div 
                                                         {...provided.dragHandleProps}
@@ -484,7 +484,7 @@ export default function SectionConfigDialog() {
                                                 const inputId = `always-${targetSection.id}-${row.targetSectionTitle}-${row.rowName}`.replace(/[^a-zA-Z0-9_-]/g, '-');
 
                                                 return (
-                                                    <label key={`${targetSection.id}-${row.targetSectionTitle}-${row.rowName}`} htmlFor={inputId} className="flex items-start gap-2 rounded border bg-white p-2 text-sm hover:bg-indigo-50/40">
+                                                    <label key={`${targetSection.id}-${row.targetSectionTitle}-${row.rowName}`} htmlFor={inputId} className="flex items-start gap-2 rounded border bg-surface p-2 text-sm hover:bg-indigo-50/40">
                                                         <input
                                                             id={inputId}
                                                             type="checkbox"
@@ -506,7 +506,7 @@ export default function SectionConfigDialog() {
                     </div>
                 </div>
 
-                <DialogFooter className="bg-white border-t shrink-0 px-6 py-4 flex !flex-row justify-between sm:justify-between">
+                <DialogFooter className="bg-surface border-t shrink-0 px-6 py-4 flex !flex-row justify-between sm:justify-between">
                     <Button variant="ghost" onClick={handleReset} className="text-slate-500">
                         <RotateCcw className="h-4 w-4 mr-2" />
                         Zurücksetzen

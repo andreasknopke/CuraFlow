@@ -253,7 +253,7 @@ export default function AbsenceReport({ year, month }: { year: string; month: st
         {!isLoading && monthlyStats.length > 0 && (
           <div className="grid grid-cols-1 lg:grid-cols-2 gap-6 mb-6">
             {/* Krank chart */}
-            <div className="rounded-lg border bg-white p-4">
+            <div className="rounded-lg border bg-surface p-4">
               <h3 className="text-sm font-semibold text-red-700 mb-3">
                 Ø Kranktage pro Person — Monatsverlauf {year}
               </h3>
@@ -294,7 +294,7 @@ export default function AbsenceReport({ year, month }: { year: string; month: st
             </div>
 
             {/* Dienstreise chart */}
-            <div className="rounded-lg border bg-white p-4">
+            <div className="rounded-lg border bg-surface p-4">
               <h3 className="text-sm font-semibold text-blue-700 mb-3">
                 Ø Dienstreisetage pro Person — Monatsverlauf {year}
               </h3>

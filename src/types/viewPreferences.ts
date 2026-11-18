@@ -32,6 +32,17 @@ export interface StaffPlanViewState extends ViewPageState {
   granularity: 'day' | 'week' | 'month';
   /** First visible day as `yyyy-MM-dd`. */
   anchor: string;
+  /**
+   * Whether rotations are offered in the cell picker.
+   *
+   * Off by default: the plan is a service roster, and most planners never
+   * assign a rotation from here. Turning it on adds the "Rotationen" group to
+   * every cell's selection.
+   *
+   * Required (not optional) because `ViewPageState` does not admit `undefined`;
+   * the seed still tolerates a stored value without the key.
+   */
+  showRotations: boolean;
 }
 
 /**

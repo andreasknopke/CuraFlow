@@ -435,7 +435,7 @@ export default function WorkplaceConfigDialog({
                                                                 ref={provided.innerRef}
                                                                 {...provided.draggableProps}
                                                                 className={cn(
-                                                                    "border rounded-lg bg-white p-3 shadow-sm group",
+                                                                    "border rounded-lg bg-surface p-3 shadow-sm group",
                                                                     editingId === item.id ? "ring-2 ring-indigo-500" : "hover:border-indigo-200"
                                                                 )}
                                                             >
@@ -491,7 +491,7 @@ export default function WorkplaceConfigDialog({
                                                                                     value={String(editForm.service_type || '')}
                                                                                     onValueChange={(val: string) => { setEditForm({...editForm, service_type: parseInt(val)}); }}
                                                                                 >
-                                                                                    <SelectTrigger className="bg-white">
+                                                                                    <SelectTrigger className="bg-surface">
                                                                                         <SelectValue placeholder="Diensttyp wählen..." />
                                                                                     </SelectTrigger>
                                                                                     <SelectContent>
@@ -953,7 +953,7 @@ export default function WorkplaceConfigDialog({
                                                 min="0"
                                                 defaultValue={(settings).find((s: SystemSetting) => s.key === 'limit_fore_services')?.value || '4'}
                                                 onBlur={(e: React.FocusEvent<HTMLInputElement>) => { updateSettingMutation.mutate({ key: 'limit_fore_services', value: e.target.value }); }}
-                                                className="bg-white"
+                                                className="bg-surface"
                                             />
                                         </div>
                                         <div className="space-y-2">
@@ -963,7 +963,7 @@ export default function WorkplaceConfigDialog({
                                                 min="0"
                                                 defaultValue={(settings).find((s: SystemSetting) => s.key === 'limit_weekend_services')?.value || '1'}
                                                 onBlur={(e: React.FocusEvent<HTMLInputElement>) => { updateSettingMutation.mutate({ key: 'limit_weekend_services', value: e.target.value }); }}
-                                                className="bg-white"
+                                                className="bg-surface"
                                             />
                                         </div>
                                         <div className="space-y-2">
@@ -974,7 +974,7 @@ export default function WorkplaceConfigDialog({
                                                 min="0"
                                                 defaultValue={(settings).find((s: SystemSetting) => s.key === 'limit_back_services')?.value || '12'}
                                                 onBlur={(e: React.FocusEvent<HTMLInputElement>) => { updateSettingMutation.mutate({ key: 'limit_back_services', value: e.target.value }); }}
-                                                className="bg-white"
+                                                className="bg-surface"
                                             />
                                         </div>
                                     </div>

@@ -45,6 +45,7 @@ import { useHolidays } from '@/components/useHolidays';
 import { Button } from '@/components/ui/button';
 import {
   DropdownMenu,
+  DropdownMenuCheckboxItem,
   DropdownMenuContent,
   DropdownMenuLabel,
   DropdownMenuRadioGroup,
@@ -195,18 +196,28 @@ export default function StaffPlanPage() {
 
   const [granularity, setGranularity] = useState<Granularity>('week');
   const [anchor, setAnchor] = useState<Date>(() => new Date());
+  /**
+   * Whether the cell picker offers rotations.
+   *
+   * Off by default: the plan is a service roster, and a rotation is normally
+   * assigned in the Wochenplan. Planners who schedule rotations from here can
+   * switch it on once and keep it (the choice is remembered like the period).
+   */
+  const [showRotations, setShowRotations] = useState(false);
 
-  // Remember the chosen granularity and period for this user. The bridge seeds
-  // these two states once from the account value, then persists every change.
+  // Remember the chosen granularity, period and rotation switch for this user.
+  // The bridge seeds these states once from the account value, then persists
+  // every change.
   const seedViewState = useCallback((stored: StaffPlanViewState) => {
     setGranularity(stored.granularity);
     const restored = parseISO(stored.anchor);
     setAnchor(Number.isNaN(restored.getTime()) ? new Date() : restored);
+    setShowRotations(stored.showRotations === true);
   }, []);
   useViewStateBridge<StaffPlanViewState>(
     'staffPlan',
-    { granularity: 'week', anchor: format(new Date(), 'yyyy-MM-dd') },
-    { granularity, anchor: format(anchor, 'yyyy-MM-dd') },
+    { granularity: 'week', anchor: format(new Date(), 'yyyy-MM-dd'), showRotations: false },
+    { granularity, anchor: format(anchor, 'yyyy-MM-dd'), showRotations },
     seedViewState,
   );
 
@@ -377,6 +388,23 @@ export default function StaffPlanPage() {
     [workplaces],
   );
 
+  /**
+   * Rotations the picker may offer — only while the header switch is on.
+   *
+   * Kept apart from `serviceWorkplaces` instead of widening it: the same list
+   * also drives the legend and the export columns, and a rotation is not a
+   * column there. Empty while the switch is off, so every consumer that just
+   * concatenates the two lists needs no further condition.
+   */
+  const rotationWorkplaces = useMemo(
+    () => (showRotations
+      ? workplaces
+        .filter((workplace) => workplace.category === 'Rotationen')
+        .sort((a, b) => (a.order ?? 0) - (b.order ?? 0))
+      : []),
+    [showRotations, workplaces],
+  );
+
   const absenceGroups = useMemo<ShiftPickerGroup[]>(() => [
     {
       label: 'Abwesenheiten',
@@ -427,17 +455,29 @@ export default function StaffPlanPage() {
 
     const map = new Map<string, ShiftPickerGroup[]>();
     for (const doctor of rows) {
-      const { allowed, conflicted } = splitServiceOptionsForEmployee({
-        workplaces: serviceWorkplaces,
-        doctorQualIds: getDoctorQualIds(doctor.id),
+      const doctorQualIds = getDoctorQualIds(doctor.id);
+      const splitFor = (candidates: WorkplaceWithPlanFlag[]) => splitServiceOptionsForEmployee({
+        workplaces: candidates,
+        doctorQualIds,
         qualsForWorkplace: (workplaceId) => workplaceQualsByWorkplace[workplaceId] ?? [],
         qualificationName,
         labelFor: abbreviationFor,
         qualificationsReady,
       });
 
+      const services = splitFor(serviceWorkplaces);
+      // Rotations run through the same qualification split, so a rotation the
+      // employee may not serve is listed under "Konflikt möglich" rather than
+      // silently at the top.
+      const rotations = splitFor(rotationWorkplaces);
+
+      const conflicted = [...services.conflicted, ...rotations.conflicted];
+
       map.set(doctor.id, [
-        { label: 'Dienste', options: allowed },
+        { label: 'Dienste', options: services.allowed },
+        ...(rotationWorkplaces.length > 0
+          ? [{ label: 'Rotationen', options: rotations.allowed }]
+          : []),
         ...absenceGroups,
         ...(conflicted.length > 0 ? [{ label: 'Konflikt möglich', options: conflicted }] : []),
       ]);
@@ -449,18 +489,68 @@ export default function StaffPlanPage() {
     getDoctorQualIds,
     qualificationMap,
     qualificationsReady,
+    rotationWorkplaces,
     rows,
     serviceWorkplaces,
     workplaceQualsByWorkplace,
   ]);
 
+  /**
+   * Codes shown under the header. Rotations are included only while the switch
+   * is on, because that is the only case in which their abbreviation can appear
+   * in a cell — otherwise the legend would explain something the cells never
+   * show.
+   */
   const legend = useMemo(
-    () => serviceWorkplaces.map((workplace) => ({
+    () => [...serviceWorkplaces, ...rotationWorkplaces].map((workplace) => ({
       code: abbreviationFor(workplace.name),
       name: workplace.name,
     })),
-    [abbreviationFor, serviceWorkplaces],
+    [abbreviationFor, rotationWorkplaces, serviceWorkplaces],
   );
+
+  /**
+   * Die Zeitfenster-Namen, die als Chip-Beschriftung erscheinen.
+   *
+   * Im Modus „Zeitfenster" ersetzt der Name die Information im Chip — dann muss
+   * die Legende ihn erklären, sonst steht dort ein Kürzel wie „F1" ohne
+   * Bedeutung. Grundlage sind die tatsächlich erreichbaren Zeitfenster: die der
+   * wählbaren Arbeitsplätze *und* die der bereits eingetragenen Einträge. Der
+   * zweite Teil ist nötig, weil eine im Wochenplan gesetzte Rotation auch dann im
+   * Plan steht, wenn der Schalter „Rotationen anbieten" aus ist.
+   *
+   * Bewusst nicht die kontinuierliche Vorgabe: eine Instanz mit „Früh/Spät"
+   * bekommt genau diese beiden erklärt.
+   */
+  const timeslotLegend = useMemo(() => {
+    if (chipLabelMode !== 'timeslot') return [];
+
+    const relevantWorkplaceIds = new Set(
+      [...serviceWorkplaces, ...rotationWorkplaces].map((workplace) => workplace.id),
+    );
+    const workplaceIdByName = new Map(workplaces.map((workplace) => [workplace.name, workplace.id]));
+    for (const shift of allShifts) {
+      const workplaceId = workplaceIdByName.get(shift.position);
+      if (workplaceId) relevantWorkplaceIds.add(workplaceId);
+    }
+
+    const byLabel = new Map<string, string>();
+    for (const timeslot of workplaceTimeslots) {
+      if (!relevantWorkplaceIds.has(timeslot.workplace_id)) continue;
+      const label = String(timeslot.label ?? '').trim();
+      if (!label || byLabel.has(label)) continue;
+      byLabel.set(label, formatCompactTimeRange(timeslot.start_time, timeslot.end_time));
+    }
+
+    return [...byLabel].map(([label, range]) => ({ label, range }));
+  }, [
+    allShifts,
+    chipLabelMode,
+    rotationWorkplaces,
+    serviceWorkplaces,
+    workplaceTimeslots,
+    workplaces,
+  ]);
 
   /**
    * Wünsche je Mitarbeiter und Tag. Ein Wunsch mit Zeitraum gilt für jeden Tag
@@ -633,7 +723,7 @@ export default function StaffPlanPage() {
 
           <div className="flex flex-wrap items-center gap-2">
             <div
-              className="flex items-center rounded-lg border border-slate-200 bg-white p-1 shadow-sm"
+              className="flex items-center rounded-lg border border-slate-200 bg-surface p-1 shadow-sm"
               role="group"
               aria-label="Zeitraum"
             >
@@ -651,7 +741,7 @@ export default function StaffPlanPage() {
               ))}
             </div>
 
-            <div className="flex items-center rounded-lg border border-slate-200 bg-white p-1 shadow-sm">
+            <div className="flex items-center rounded-lg border border-slate-200 bg-surface p-1 shadow-sm">
               <Button
                 variant="ghost"
                 size="icon"
@@ -739,6 +829,21 @@ export default function StaffPlanPage() {
 
                 <DropdownMenuSeparator />
                 <DropdownMenuLabel className="text-xs font-normal text-slate-500">
+                  Auswahl in den Zellen
+                </DropdownMenuLabel>
+                {/* Rotations are a different roster than services: they only
+                    appear here when asked for. The switch is in the header
+                    because it decides what every cell offers. */}
+                <DropdownMenuCheckboxItem
+                  checked={showRotations}
+                  onCheckedChange={(checked) => { setShowRotations(checked === true); }}
+                  data-testid="staff-plan-allow-rotations"
+                >
+                  Rotationen anbieten
+                </DropdownMenuCheckboxItem>
+
+                <DropdownMenuSeparator />
+                <DropdownMenuLabel className="text-xs font-normal text-slate-500">
                   Zeitdarstellung
                 </DropdownMenuLabel>
                 <DropdownMenuRadioGroup
@@ -761,13 +866,21 @@ export default function StaffPlanPage() {
           </div>
         </div>
 
-        {(legend.length > 0 || Object.keys(ABSENCE_ABBREVIATIONS).length > 0) && (
-          <p className="flex flex-wrap gap-x-3 gap-y-1 text-[11px] text-slate-500">
+        {(legend.length > 0 || timeslotLegend.length > 0 || Object.keys(ABSENCE_ABBREVIATIONS).length > 0) && (
+          <p data-testid="staff-plan-legend" className="flex flex-wrap gap-x-3 gap-y-1 text-[11px] text-slate-500">
             {/* Service codes are only explained while the chips actually show
                 them; absence codes appear in every display mode. */}
             {chipLabelMode === 'abbreviation' && legend.map((entry) => (
               <span key={entry.name}>
                 <span className="font-semibold text-slate-700">{entry.code}</span> = {entry.name}
+              </span>
+            ))}
+            {/* Time windows replace the code in the chip, so the name alone is
+                not enough — the legend pairs it with its working hours. */}
+            {timeslotLegend.map((entry) => (
+              <span key={entry.label}>
+                <span className="font-semibold text-slate-700">{entry.label}</span>
+                {' = Zeitfenster'}{entry.range ? ` ${entry.range}` : ''}
               </span>
             ))}
             {Object.entries(ABSENCE_ABBREVIATIONS).map(([position, code]) => (
@@ -779,7 +892,7 @@ export default function StaffPlanPage() {
         )}
       </div>
 
-      <TableScrollRegion className="max-h-[calc(100vh-220px)] min-h-0 flex-1 rounded-lg border border-slate-200 bg-white shadow-sm print:max-h-none print:border-0 print:shadow-none [--table-pin-bg:#ffffff]">
+      <TableScrollRegion className="max-h-[calc(100vh-220px)] min-h-0 flex-1 rounded-lg border border-slate-200 bg-surface shadow-sm print:max-h-none print:border-0 print:shadow-none">
         <table className="w-full border-collapse text-xs sm:text-sm">
           <thead className="table-sticky-head border-b border-slate-200 bg-slate-50 shadow-sm">
             <tr>
@@ -794,9 +907,9 @@ export default function StaffPlanPage() {
                 const weekend = isWeekend(day);
                 const isToday = isSameDay(day, today);
                 const headerClass = holiday
-                  ? 'bg-blue-50 text-red-600'
+                  ? 'bg-blue-50 text-red-600 dark:bg-blue-400/10 dark:text-red-300'
                   : weekend
-                    ? 'bg-orange-50 text-slate-500'
+                    ? 'bg-orange-50 text-slate-500 dark:bg-orange-400/5'
                     : 'bg-slate-50 text-slate-700';
 
                 return (
@@ -825,7 +938,7 @@ export default function StaffPlanPage() {
               <tr key={doctor.id} className="group hover:bg-slate-50/60">
                 <th
                   scope="row"
-                  className="table-pin-left border-r border-slate-200 bg-white px-3 py-1.5 text-left font-medium text-slate-800 group-hover:bg-slate-50"
+                  className="table-pin-left border-r border-slate-200 bg-surface px-3 py-1.5 text-left font-medium text-slate-800 group-hover:bg-slate-50"
                 >
                   <span className="flex min-w-0 flex-col leading-tight">
                     <span className="truncate">{doctor.name}</span>
@@ -839,7 +952,7 @@ export default function StaffPlanPage() {
                     key={`${doctor.id}-${day.toISOString()}`}
                     style={{ minWidth: columnWidth }}
                     data-testid={`staff-plan-cell-${doctor.id}-${format(day, 'yyyy-MM-dd')}`}
-                    className={`px-1 py-1 align-top ${isWeekend(day) && !isPublicHoliday(day) ? 'bg-orange-50/40' : ''} ${isPublicHoliday(day) ? 'bg-blue-50/60' : ''}`}
+                    className={`px-1 py-1 align-top ${isWeekend(day) && !isPublicHoliday(day) ? 'bg-orange-50/40 dark:bg-orange-400/5' : ''} ${isPublicHoliday(day) ? 'bg-blue-50/60 dark:bg-blue-400/10' : ''}`}
                   >
                     <EmployeeDayCell
                       doctor={doctor}
@@ -967,7 +1080,7 @@ function EmployeeDayCell({
         const title = absence ? entry.position : shiftTooltip(entry, timeslotById);
         const colorClassName = absence
           ? (ABSENCE_STYLES[entry.position] ?? 'bg-slate-100 border-slate-200 text-slate-700')
-          : 'border-indigo-200 bg-indigo-50 text-indigo-900';
+          : 'border-indigo-200 bg-indigo-50 text-indigo-900 dark:border-indigo-400/20 dark:bg-indigo-400/10 dark:text-indigo-100';
         // The day view has room for the full name, so that doubles as the
         // fallback when the wanted time information is missing.
         const shortLabel = !absence && useFullName ? entry.position : abbreviationFor(entry.position);

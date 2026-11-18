@@ -26,7 +26,7 @@ export default function ChartCard({ title, description, children, defaultHeight 
 
     if (isFullscreen) {
         return (
-            <div className="fixed inset-0 z-[100] bg-white flex flex-col animate-in fade-in duration-200">
+            <div className="fixed inset-0 z-[100] bg-surface flex flex-col animate-in fade-in duration-200">
                 <div className="flex items-center justify-between p-4 border-b bg-slate-50">
                     <div>
                         <h2 className="text-xl font-bold text-slate-900">{title}</h2>
@@ -36,7 +36,7 @@ export default function ChartCard({ title, description, children, defaultHeight 
                         <Minimize2 className="h-5 w-5" />
                     </Button>
                 </div>
-                <div className="flex-1 p-6 min-h-0 bg-white">
+                <div className="flex-1 p-6 min-h-0 bg-surface">
                     <div className="h-full w-full">
                         {children}
                     </div>

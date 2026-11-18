@@ -10,6 +10,35 @@ module.exports = {
   			sm: 'calc(var(--radius) - 4px)'
   		},
   		colors: {
+  			/*
+  			 * The neutral palette is routed through CSS variables so a theme
+  			 * (light / dark / day brightness) can change it in one place — see
+  			 * the `:root` and `.dark` blocks in src/index.css. Semantic colours
+  			 * (red, amber, emerald, …) stay literal: they carry meaning and
+  			 * must not be re-tinted.
+  			 *
+  			 * `surface` is the themed replacement for a literal `bg-white`.
+  			 */
+  			/*
+  			 * Themed grid line for the schedule matrix and other table grids.
+  			 * Kept apart from `slate-100/200` because it must stay visible while the
+  			 * surface brightness changes (see `--cf-grid-line` in src/index.css).
+  			 */
+  			grid: 'hsl(var(--cf-grid-line) / <alpha-value>)',
+  			surface: 'hsl(var(--cf-surface) / <alpha-value>)',
+  			slate: {
+  				'50': 'hsl(var(--cf-slate-50) / <alpha-value>)',
+  				'100': 'hsl(var(--cf-slate-100) / <alpha-value>)',
+  				'200': 'hsl(var(--cf-slate-200) / <alpha-value>)',
+  				'300': 'hsl(var(--cf-slate-300) / <alpha-value>)',
+  				'400': 'hsl(var(--cf-slate-400) / <alpha-value>)',
+  				'500': 'hsl(var(--cf-slate-500) / <alpha-value>)',
+  				'600': 'hsl(var(--cf-slate-600) / <alpha-value>)',
+  				'700': 'hsl(var(--cf-slate-700) / <alpha-value>)',
+  				'800': 'hsl(var(--cf-slate-800) / <alpha-value>)',
+  				'900': 'hsl(var(--cf-slate-900) / <alpha-value>)',
+  				'950': 'hsl(var(--cf-slate-950) / <alpha-value>)'
+  			},
   			background: 'hsl(var(--background))',
   			foreground: 'hsl(var(--foreground))',
   			card: {

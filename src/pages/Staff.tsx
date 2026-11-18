@@ -39,7 +39,7 @@ import { DoctorQualificationBadges } from '@/components/staff/DoctorQualificatio
 import { useQualifications, useAllDoctorQualifications } from '@/hooks/useQualifications';
 import { useDoctorSortMode } from '@/hooks/useDoctorSortMode';
 import { DoctorSortSection, useDoctorOrderDialog } from '@/components/schedule/DoctorSortMenu';
-import { sortDoctorsForDisplay } from '@/utils/doctorSorting';
+import { moveItem, sortDoctorsForDisplay } from '@/utils/doctorSorting';
 import QualificationOverview from '@/components/staff/QualificationOverview';
 import { toast } from 'sonner';
 import { getActiveTokenId } from '@/components/dbTokenStorage';
@@ -109,12 +109,15 @@ export default function StaffPage() {
   );
 
   /**
-   * Dragging a card rewrites the *team* order (`Doctor.order`), so it is only
-   * offered while the list really shows that order. With a personal or
-   * alphabetical order the visible position says nothing about the team order,
-   * and writing it would silently reshuffle the list for everyone.
+   * Inline drag is offered for both orderable modes:
+   * - `'order'` rewrites the shared team order (`Doctor.order`).
+   * - `'custom'` rewrites the personal order (`customOrder`).
+   * Alphabetical or other modes have no meaningful drag target, so the grip is
+   * hidden and dragging is disabled.
    */
-  const canReorderOnPage = doctorSortMode === 'order' && selectedQualificationIds.length === 0;
+  const canReorderOnPage =
+    (doctorSortMode === 'order' || doctorSortMode === 'custom') &&
+    selectedQualificationIds.length === 0;
 
   const doctorOrder = useDoctorOrderDialog({
     doctors: sortedDoctors,
@@ -255,7 +258,16 @@ export default function StaffPage() {
   const handleDragEnd = (result: DropResult) => {
     if (!canReorderOnPage) return;
     if (!result.destination) return;
-    
+    if (result.source.index === result.destination.index) return;
+
+    // In "Individuell" mode the visible order is the personal order, so the
+    // drag rewrites `customOrder` directly — the shared team order is untouched.
+    if (doctorSortMode === 'custom') {
+      const next = moveItem(sortedDoctors, result.source.index, result.destination.index);
+      setCustomOrder(next.map((doc) => doc.id));
+      return;
+    }
+
     const items = Array.from(sortedDoctors);
     const [reorderedItem] = items.splice(result.source.index, 1);
     items.splice(result.destination.index, 0, reorderedItem);
@@ -340,7 +352,7 @@ export default function StaffPage() {
 
           <TabsContent value="list" className="mt-0 min-h-0 flex-1 overflow-hidden">
               <div className="h-full overflow-y-auto pr-1">
-                <div className="mb-4 flex flex-col gap-3 rounded-lg border border-slate-200 bg-white p-4 shadow-sm sm:flex-row sm:items-start sm:justify-between">
+                <div className="mb-4 flex flex-col gap-3 rounded-lg border border-slate-200 bg-surface p-4 shadow-sm sm:flex-row sm:items-start sm:justify-between">
                   <div className="space-y-1">
                     <div className="text-sm font-medium text-slate-900">Qualifikationsfilter</div>
                     <p className="text-sm text-slate-500">
@@ -485,7 +497,7 @@ export default function StaffPage() {
                                                   <Card className={`hover:shadow-md ${snapshot.isDragging ? "shadow-lg ring-2 ring-indigo-500" : ""}`}>
                                                       <CardContent className="flex items-center justify-between p-4">
                                                           <div className="flex flex-1 items-center gap-4">
-                                                              {!isReadOnly && (
+                                                              {!isReadOnly && canReorderOnPage && (
                                                                <div
                                                                    {...provided.dragHandleProps}
                                                                    data-testid={`staff-doctor-drag-${doctor.id}`}

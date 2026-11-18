@@ -527,7 +527,7 @@ export default function DoctorYearView({
     const isDateDisabled = (date: Date): boolean => !isDateWithinContract(date, contractInfo?.contractStart ?? undefined, contractInfo?.contractEnd ?? undefined);
 
   return (
-    <div className="bg-white rounded-lg shadow-sm border border-slate-200 p-6">
+    <div className="bg-surface rounded-lg shadow-sm border border-slate-200 p-6">
       <div className="flex items-center justify-between mb-6">
         <div className="flex items-center gap-4">
           <div className={`w-12 h-12 rounded-full flex items-center justify-center text-lg font-bold shadow-sm ${doctor.color || "bg-slate-100"}`}>
@@ -637,9 +637,9 @@ export default function DoctorYearView({
                   )}
               </div>
               
-              <div className="bg-indigo-50 border border-indigo-100 rounded-md p-3 text-sm">
-                  <span className="font-medium text-indigo-800">Empfänger:</span>
-                  <span className="ml-2 text-indigo-600">{doctorEmail}</span>
+              <div className="bg-indigo-50 border border-indigo-100 dark:bg-indigo-400/10 dark:border-indigo-400/20 rounded-md p-3 text-sm">
+                  <span className="font-medium text-indigo-800 dark:text-indigo-100">Empfänger:</span>
+                  <span className="ml-2 text-indigo-600 dark:text-indigo-300">{doctorEmail}</span>
               </div>
               
               <DialogFooter className="gap-2 sm:gap-0">
@@ -676,8 +676,12 @@ export default function DoctorYearView({
             hasTisowareNote={hasTisowareNote}
             getTisowareDescription={getTisowareNoteDescription}
             onDateClick={(date, e) => {
+                // A pending request stays decidable even when its date falls
+                // outside the contract — contracts are often extended after the
+                // fact, and the planner still has to answer the request.
+                const hasPendingRequest = Boolean(pendingRequestsByDate?.[format(date, 'yyyy-MM-dd')]);
                 // If we were dragging a range, don't trigger click toggle
-                if (isDateDisabled(date) || (isDragging && dragStart && dragCurrent && !isSameDay(dragStart, dragCurrent))) {
+                if ((isDateDisabled(date) && !hasPendingRequest) || (isDragging && dragStart && dragCurrent && !isSameDay(dragStart, dragCurrent))) {
                     return;
                 }
                 onToggle(date, getShiftStatus(date), e);
@@ -736,6 +740,10 @@ function MonthCalendar({ month, getShiftStatus, hasTisowareNote, getTisowareDesc
                     const disabled = isDateDisabled ? isDateDisabled(date) : false;
                     const isContractEnd = Boolean(contractInfo?.contractEnd) && format(date, 'yyyy-MM-dd') === (contractInfo?.contractEnd ?? '');
           const isWeekendDay = isWeekend(date);
+          const dateStr = format(date, 'yyyy-MM-dd');
+          const request = pendingRequestsByDate?.[dateStr];
+          // A pending request is decidable regardless of the contract window.
+          const clickable = !disabled || Boolean(request);
           // Use passed functions or defaults if missing
           const isHoliday = checkPublicHoliday ? checkPublicHoliday(date) : false;
           const isSchoolHoliday = checkSchoolHoliday ? checkSchoolHoliday(date) : false;
@@ -814,22 +822,24 @@ function MonthCalendar({ month, getShiftStatus, hasTisowareNote, getTisowareDesc
                                 if (!disabled) onMouseEnter(date);
                             }}
                             onClick={(e) => {
-                                if (!disabled) onDateClick(date, e);
+                                if (clickable) onDateClick(date, e);
                             }}
               className={cn(
                                 "aspect-square flex items-center justify-center rounded-sm transition-colors text-xs sm:text-sm select-none relative",
                 colorClass
               )}
               style={style}
-                            title={disabled ? `Außerhalb der Vertragslaufzeit ${format(date, 'dd.MM.yyyy')}` : (tisoDescription || status || (isHoliday ? 'Feiertag' : isSchoolHoliday ? 'Ferien' : '') + ' ' + format(date, 'dd.MM.yyyy'))}
+                            title={disabled
+                                ? (request
+                                    ? `Antrag: ${request.position} (ausstehend) — außerhalb der Vertragslaufzeit, Entscheidung möglich`
+                                    : `Außerhalb der Vertragslaufzeit ${format(date, 'dd.MM.yyyy')}`)
+                                : (tisoDescription || status || (isHoliday ? 'Feiertag' : isSchoolHoliday ? 'Ferien' : '') + ' ' + format(date, 'dd.MM.yyyy'))}
             >
               {format(date, 'd')}
                             {isContractEnd && (
                                 <span className="pointer-events-none absolute inset-y-0 right-0 w-[2px] bg-rose-500" aria-hidden="true" />
                             )}
               {(() => {
-                const dateStr = format(date, 'yyyy-MM-dd');
-                const request = pendingRequestsByDate?.[dateStr];
                 if (request) {
                   const dotColor =
                     request.position === 'Urlaub' ? 'bg-green-400' :
@@ -887,7 +897,7 @@ function VacationBalanceBox({ balance }: VacationBalanceBoxProps) {
       className={cn(
         'mb-6 rounded-xl border p-3',
         balance.overshoot
-          ? 'border-red-200 bg-red-50'
+          ? 'border-red-200 bg-red-50 dark:border-red-400/20 dark:bg-red-400/10'
           : 'border-slate-200 bg-slate-50'
       )}
     >
@@ -895,7 +905,7 @@ function VacationBalanceBox({ balance }: VacationBalanceBoxProps) {
         {cards.map(({ icon: Icon, label, value, suffix, color }) => (
           <div
             key={label}
-            className="p-3 bg-white rounded-lg border border-slate-200"
+            className="p-3 bg-surface rounded-lg border border-slate-200"
           >
             <div className="flex items-center gap-2 mb-1">
               <Icon className={cn('w-4 h-4', balance.overshoot && label === 'Resturlaub' ? 'text-red-500' : 'text-slate-400')} />
@@ -968,8 +978,8 @@ function ShiftVacationBox({
       className={cn(
         'rounded-xl border mb-6',
         balance.overshoot
-          ? 'border-red-200 bg-red-50'
-          : 'border-cyan-200 bg-cyan-50'
+          ? 'border-red-200 bg-red-50 dark:border-red-400/20 dark:bg-red-400/10'
+          : 'border-cyan-200 bg-cyan-50 dark:border-cyan-400/20 dark:bg-cyan-400/10'
       )}
     >
       <Collapsible defaultOpen={false} className="group">
@@ -1032,7 +1042,7 @@ function ShiftVacationBox({
         <CollapsibleContent className="px-3 pb-3">
           <div className="grid grid-cols-2 md:grid-cols-4 gap-3 mt-3">
             {cards.map(({ label, value, suffix }) => (
-              <div key={label} className="p-3 bg-white rounded-lg border border-slate-200">
+              <div key={label} className="p-3 bg-surface rounded-lg border border-slate-200">
                 <div className="text-xs text-slate-500 mb-1">{label}</div>
                 <p
                   className={cn(

@@ -52,6 +52,11 @@ export class StatisticsPage {
     await this.page.getByRole('option', { name: monthLabel, exact: true }).click();
   }
 
+  async openOverviewTab() {
+    await this.overviewTab.click();
+    await expect(this.overviewTab).toHaveAttribute('aria-selected', 'true');
+  }
+
   async openDetailsTab() {
     await this.detailsTab.click();
     await expect(this.detailsTable).toBeVisible();

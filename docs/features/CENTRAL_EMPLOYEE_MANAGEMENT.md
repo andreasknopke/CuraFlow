@@ -85,7 +85,7 @@ Central DB (Master)              Tenant DB (z.B. Radiologie)
 | E-Mail | ✅ (primär) | ✅ (Benachrichtigungs-E-Mail) | Kann abweichen (private vs. dienstliche) |
 | Telefon, Adresse | ✅ | – | Nur HR relevant |
 | Geburtsdatum | ✅ | – | Nur HR relevant |
-| Vertragsbeginn/-ende | ✅ | – | Zentral verwaltet |
+| Vertragsbeginn/-ende | ✅ (führend) | ✅ (Cache) | Zentral aus TISOWARE/Stammdaten importiert; wird beim Sync/Import/Linken nach `Doctor.contract_start_date`/`contract_end_date` gespiegelt. Bei zentraler Verknüpfung im Mandanten-Formular schreibgeschützt. |
 | Vertragsart (VZ/TZ/Mini) | ✅ | – | Zentral verwaltet |
 | Soll-Stunden/Woche | ✅ | – | Kommt aus Vertrag, nicht aus Abteilung |
 | Jahresurlaub (Anspruch) | ✅ | – | Kommt aus Vertrag |

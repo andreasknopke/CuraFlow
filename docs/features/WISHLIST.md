@@ -203,12 +203,21 @@ Erwartet:
 | `pending` | eingereicht, noch nicht entschieden | steht in der Aufgabenliste des Dashboards |
 | `noted` | für die Planung vorgemerkt | verschwindet aus dem Dashboard, bleibt im Kalender und im Wochenplan sichtbar; der Mitarbeiter erhält eine entsprechende Meldung |
 | `approved` | genehmigt | bei Dienstwünschen wird der Dienst am Tag eingetragen |
-| `rejected` | abgelehnt | wird im Kalender nicht mehr angezeigt |
+| `rejected` | abgelehnt | bleibt im Kalender sichtbar: Tageszahl durchgestrichen, rotes ✕ in der Ecke, Tooltip nennt den Grund. Ein offener oder genehmigter Wunsch desselben Tages hat Vorrang |
 | `cancellation_requested` | Storno eines genehmigten Wunsches angefragt | steht erneut in der Aufgabenliste |
 
 Negative Wünsche (`avoid_service`, `no_service`) kennen kein „eintragen“ — sie
 können nur vorgemerkt oder abgelehnt werden, weil sich daraus kein Dienst
 erzeugen lässt.
+
+### Entscheiden außerhalb der Vertragslaufzeit
+
+Außerhalb des Arbeitsvertrags wird **nichts Neues** eingetragen — der Klick auf
+einen solchen Tag öffnet keinen neuen Wunsch. Ein **bestehender** Wunsch bleibt
+aber entscheidbar (genehmigen/ablehnen): Verträge werden häufig erst später
+verlängert, während die Urlaubsplanung schon gelaufen ist. Umgesetzt über
+`isBlockedByContract = isOutsideContract && !(canApprove && wish)` in
+`WishRequestDialog.tsx` und dieselbe Bedingung in `WishList.handleDateClick`.
 
 ### Wunsch und tatsächliche Einteilung
 

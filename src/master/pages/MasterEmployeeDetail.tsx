@@ -690,7 +690,7 @@ function MiniCard({ icon: Icon, label, value, suffix, color = 'slate' }: { icon:
     amber: 'text-amber-700',
   };
   return (
-    <div className="p-4 bg-white rounded-xl border">
+    <div className="p-4 bg-surface rounded-xl border">
       <div className="flex items-center gap-2 mb-1">
         <Icon className="w-4 h-4 text-slate-400" />
         <span className="text-xs text-slate-500">{label}</span>

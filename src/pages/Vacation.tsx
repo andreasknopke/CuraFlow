@@ -16,6 +16,9 @@ import DoctorYearView from '@/components/vacation/DoctorYearView';
 import VacationOverview from '@/components/vacation/VacationOverview';
 import AppSettingsDialog from '@/components/settings/AppSettingsDialog';
 import ConflictDialog, { categorizeConflict } from '@/components/vacation/ConflictDialog';
+import AbsenceRequestActionDialog from '@/components/vacation/AbsenceRequestActionDialog';
+import AbsenceEntryChoiceDialog from '@/components/vacation/AbsenceEntryChoiceDialog';
+import type { AbsenceEntryChoice } from '@/components/vacation/AbsenceEntryChoiceDialog';
 import WeekdayRecurrenceDialog from '@/components/vacation/WeekdayRecurrenceDialog';
 import { parseAnnualVacationDays, computeVacationBalance, decidePositionsForUrlaubsDays } from '@/components/vacation/vacationBalance';
 import { findWithdrawableRequests, READ_ONLY_ABSENCE_POSITIONS } from '@/components/vacation/absenceRequestUtils';
@@ -34,6 +37,15 @@ import type { VacationViewState } from '@/types/viewPreferences';
 
 /** Absence types a read-only user may select in the planner. */
 const RO_SELECTABLE_TYPES: string[] = [...READ_ONLY_ABSENCE_POSITIONS, 'DELETE'];
+
+/** All absence positions the planner can book (admin mode). */
+const ABSENCE_TYPES: string[] = ["Urlaub", "Schichturlaub", "Frei", "Krank", "Dienstreise", "Nicht verfügbar"];
+
+/** 'Urlaub' and 'Schichturlaub' are semantically the same absence type. */
+const isSameAbsenceType = (position: string, type: string): boolean =>
+  position === type
+  || (type === 'Urlaub' && position === 'Schichturlaub')
+  || (type === 'Schichturlaub' && position === 'Urlaub');
 
 export default function VacationPage() {
   const { isReadOnly, user } = useAuth();
@@ -123,6 +135,25 @@ export default function VacationPage() {
         return result.employees || [];
       } catch {
         return [];
+      }
+    },
+    staleTime: 10 * 60 * 1000,
+    refetchOnWindowFocus: false,
+  });
+
+  // Central annual vacation entitlement per tenant doctor, keyed by the
+  // tenant-local Doctor.id. Tenant-scoped endpoint that does NOT require
+  // master-data permission, so every login sees the same Tisoware-synced
+  // value (previously users without can_manage_master_data silently fell
+  // back to Doctor.vacation_days → 30 while admins saw the correct 31).
+  const { data: centralEntitlementsByDoctorId = {} } = useQuery({
+    queryKey: ['vacation-entitlements'],
+    queryFn: async () => {
+      try {
+        const result = await api.request('/api/vacation/entitlements');
+        return result?.entitlements || {};
+      } catch {
+        return {};
       }
     },
     staleTime: 10 * 60 * 1000,
@@ -245,13 +276,16 @@ export default function VacationPage() {
 
     doctorsForSelection.forEach((doctor) => {
       const employee = doctor.central_employee_id ? employeesById.get(doctor.central_employee_id) : null;
-      const centralValue = employee?.vacation_days_annual;
+      const tenantCentralValue = centralEntitlementsByDoctorId[doctor.id];
+      const centralValue = tenantCentralValue != null
+        ? tenantCentralValue
+        : employee?.vacation_days_annual;
       const raw = centralValue != null ? centralValue : doctor.vacation_days;
       map[doctor.id] = parseAnnualVacationDays(raw);
     });
 
     return map;
-  }, [doctorsForSelection, masterEmployees]);
+  }, [doctorsForSelection, masterEmployees, centralEntitlementsByDoctorId]);
 
   const selectedDoctorContractInfo = selectedDoctor ? contractInfoByDoctorId[selectedDoctor.id] : null;
 
@@ -276,6 +310,69 @@ export default function VacationPage() {
     staleTime: 30 * 1000,
     keepPreviousData: true,
   });
+
+  // Pool- und Rotations-Dienste (zentrale Datenbank, sichtbar über Gruppen).
+  // Diese Einträge existieren NICHT als tenant-eigene ShiftEntry-Zeilen und
+  // müssen deshalb separat geladen werden, damit der Planer Konflikte mit
+  // Pool-Diensten erkennen kann.
+  const { data: poolShiftsData } = useQuery({
+    queryKey: ['pool', 'visible-shifts', selectedYear],
+    queryFn: () => api.getVisiblePoolShifts({ from: `${selectedYear}-01-01`, to: `${selectedYear}-12-31` }),
+    staleTime: 30 * 1000,
+    keepPreviousData: true,
+  });
+  const { data: rotationsData } = useQuery({
+    queryKey: ['rotations', 'visible', selectedYear],
+    queryFn: () => api.getVisibleRotations({ from: `${selectedYear}-01-01`, to: `${selectedYear}-12-31` }),
+    staleTime: 30 * 1000,
+    keepPreviousData: true,
+  });
+  const poolShifts = useMemo(() => poolShiftsData?.shifts ?? [], [poolShiftsData]);
+  const rotationAssignments = useMemo(() => rotationsData?.assignments ?? [], [rotationsData]);
+  const rotationWorkplaces = useMemo(() => rotationsData?.workplaces ?? [], [rotationsData]);
+
+  /**
+   * Pool-/Rotations-Dienste eines Arztes an einem Tag. Zuordnung wie im
+   * ScheduleBoard: employee_id ist entweder die zentrale Mitarbeiter-ID
+   * (central_employee_id) oder – bei Rotation – die tenant-eigene Doctor-ID.
+   * Einträge, die die Verfügbarkeit nicht blockieren (affects_availability
+   * === false), zählen nicht als Konflikt.
+   */
+  const getExternalWorkConflicts = (doctorId, dateStr) => {
+    const doctor = doctors.find(d => d.id === doctorId);
+    const centralId = doctor?.central_employee_id != null ? String(doctor.central_employee_id) : null;
+    const matches = (employeeId) =>
+      (centralId && String(employeeId) === centralId) || String(employeeId) === String(doctorId);
+    const conflicts = [];
+    for (const s of poolShifts) {
+      if (String(s.date).slice(0, 10) !== dateStr) continue;
+      if (s.affects_availability === false) continue;
+      if (!matches(s.employee_id)) continue;
+      conflicts.push({
+        kind: 'pool',
+        id: String(s.id),
+        group_id: s.group_id,
+        date: dateStr,
+        position: s.workplace_name || 'Pool-Dienst',
+        canDelete: s.canWrite === true,
+      });
+    }
+    for (const a of rotationAssignments) {
+      if (String(a.date).slice(0, 10) !== dateStr) continue;
+      const wp = rotationWorkplaces.find(w => String(w.id) === String(a.rotation_workplace_id));
+      if (wp?.affects_availability === false) continue;
+      if (!matches(a.employee_id)) continue;
+      conflicts.push({
+        kind: 'rotation',
+        id: String(a.id),
+        group_id: a.group_id,
+        date: dateStr,
+        position: a.workplace_name || 'Rotation',
+        canDelete: a.canManage === true,
+      });
+    }
+    return conflicts;
+  };
 
   const { data: systemSettings = [] } = useQuery({
     queryKey: ['systemSettings'],
@@ -646,6 +743,29 @@ export default function VacationPage() {
       pendingAction: null // { type: 'range' | 'single', data: {...} }
   });
 
+  // Entscheidung über einen einzelnen offenen Antrag (Einzelansicht). Die
+  // Mehrpersonen-Übersicht bietet sie beim Zellklick an; hier fehlte sie, so
+  // dass ein Antrag auf genau einem Tag nur über das Ziehen mehrerer Zellen
+  // erreichbar war.
+  const [requestActionDialog, setRequestActionDialog] = useState({
+      open: false,
+      requestId: null,
+      date: null,
+      position: '',
+  });
+
+  // Admins dürfen eine Abwesenheit sowohl als Wunsch einreichen (jemand
+  // anderes entscheidet) als auch direkt eintragen. Der Dialog merkt sich den
+  // angeklickten Tag bzw. den gezogenen Bereich und führt danach die
+  // gewählte Variante aus.
+  const [entryChoiceDialog, setEntryChoiceDialog] = useState({
+      open: false,
+      position: '',
+      start: null,
+      end: null,
+      doctorId: null,
+  });
+
   const bulkCreateShiftMutation = useMutation({
     mutationFn: (data) => db.ShiftEntry.bulkCreate(data),
     onSuccess: () => {
@@ -702,13 +822,14 @@ export default function VacationPage() {
   // ─── Absence Request (Read-Only → Admin-Approval) ─────────────────────────
 
   const createAbsenceRequestMutation = useMutation({
-    mutationFn: async ({ date, position, reason }) => {
-      const selectedDoc = doctors.find(d => d.id === selectedDoctorId);
+    mutationFn: async ({ date, position, reason, doctorId = null }) => {
+      const targetDoctorId = doctorId || selectedDoctorId;
+      const selectedDoc = doctors.find(d => d.id === targetDoctorId);
       if (!selectedDoc) throw new Error('Kein Mitarbeiter ausgewählt');
       const res = await api.request('/api/absence-requests', {
         method: 'POST',
         body: JSON.stringify({
-          doctorId: selectedDoctorId,
+          doctorId: targetDoctorId,
           date,
           position,
           reason: reason || '',
@@ -806,29 +927,74 @@ export default function VacationPage() {
   const analyzeConflicts = (days, targetDoctorId, newPosition) => {
       const relevantShifts = allShifts.filter(s => s.doctor_id === targetDoctorId);
       const conflicts = [];
-      
+
       days.forEach(d => {
           const dStr = format(d, 'yyyy-MM-dd');
-          const existingShift = relevantShifts.find(s => s.date === dStr);
-          
-          if (existingShift && existingShift.position !== newPosition) {
-              const conflictType = categorizeConflict(newPosition, existingShift.position);
+          // Evaluate ALL entries on the day — a stale absence row must not
+          // hide a work shift (or pool/rotation assignment) behind it.
+          const dayShifts = relevantShifts.filter(s => s.date === dStr);
+          const external = getExternalWorkConflicts(targetDoctorId, dStr);
+          const hasWork = dayShifts.some(s => !ABSENCE_TYPES.includes(s.position)) || external.length > 0;
+
+          for (const existingShift of dayShifts) {
+              if (existingShift.position === newPosition) continue;
+              // Urlaub ↔ Schichturlaub are equivalent: no conflict between them.
+              if (isSameAbsenceType(existingShift.position, newPosition) && !hasWork) continue;
               conflicts.push({
                   date: dStr,
                   existingShift,
                   newPosition,
-                  conflictType
+                  conflictType: categorizeConflict(newPosition, existingShift.position)
+              });
+          }
+          for (const ext of external) {
+              conflicts.push({
+                  date: dStr,
+                  existingShift: ext,
+                  newPosition,
+                  conflictType: 'delete_service'
               });
           }
       });
-      
+
       return conflicts;
   };
 
   // Execute the actual range mutation
+  // Delete pool/rotation assignments (central DB) for the given external
+  // conflict descriptors. Non-deletable entries are reported, not retried.
+  const deleteExternalConflicts = async (externalConflicts) => {
+      const deletable = externalConflicts.filter(e => e.canDelete);
+      const blocked = externalConflicts.filter(e => !e.canDelete);
+      if (blocked.length > 0) {
+          toast.warning(
+              `${blocked.length} Pool-/Rotations-Dienst(e) können hier nicht gelöscht werden – bitte im Pool-Planer freigegeben werden.`
+          );
+      }
+      for (const e of deletable) {
+          try {
+              if (e.kind === 'rotation') {
+                  await api.deleteRotationAssignment(String(e.group_id), e.id);
+              } else {
+                  await api.deleteGroupShift(String(e.group_id), e.id);
+              }
+          } catch (err) {
+              toast.error(`Pool-Dienst konnte nicht gelöscht werden: ${err?.message || err}`);
+          }
+      }
+      if (deletable.length > 0) {
+          queryClient.invalidateQueries({ queryKey: ['pool', 'visible-shifts', selectedYear] });
+          queryClient.invalidateQueries({ queryKey: ['rotations', 'visible', selectedYear] });
+      }
+  };
+
   const executeRangeAction = (days, targetDoctorId, deleteIds, overwriteIds, keepOptionalServices) => {
       const relevantShifts = allShifts.filter(s => s.doctor_id === targetDoctorId);
-      const shiftsToDeleteIds = [...deleteIds, ...overwriteIds];
+      // External (pool/rotation) ids must never reach the tenant bulk delete.
+      const allExternalIds = new Set(
+          days.flatMap(d => getExternalWorkConflicts(targetDoctorId, format(d, 'yyyy-MM-dd')).map(e => e.id))
+      );
+      const shiftsToDeleteIds = [...deleteIds, ...overwriteIds].filter(id => !allExternalIds.has(id));
 
       // Determine the candidate days first so we can optionally apply the
       // Schichturlaub fallback for 'Urlaub' bookings. Days that will be
@@ -836,29 +1002,39 @@ export default function VacationPage() {
       // exclude any existing shift on those dates when building the
       // snapshot the fallback inspects.
       const candidateDescriptors = [];
+      const externalDeletes = [];
       days.forEach(d => {
           const dStr = format(d, 'yyyy-MM-dd');
-          const existingShift = relevantShifts.find(s => s.date === dStr);
+          // Evaluate ALL entries on the day, plus pool/rotation assignments.
+          const dayShifts = relevantShifts.filter(s => s.date === dStr);
+          const external = getExternalWorkConflicts(targetDoctorId, dStr);
+          const hasWork = dayShifts.some(s => !ABSENCE_TYPES.includes(s.position)) || external.length > 0;
+          const externalIdSet = new Set(external.map(e => e.id));
+          // Tenant shift ids only — external ids live in the central DB.
+          const tenantDeleteIds = shiftsToDeleteIds.filter(id => !externalIdSet.has(id));
 
-          // Skip if same type already exists (Urlaub ↔ Schichturlaub are
-          // equivalent for this check — both are "vacation" and toggling
-          // through the range builder should treat them interchangeably).
-          if (existingShift && (
-            existingShift.position === activeType
-            || (activeType === 'Urlaub' && existingShift.position === 'Schichturlaub')
-            || (activeType === 'Schichturlaub' && existingShift.position === 'Urlaub')
-          )) return;
-
-          // Skip if keeping optional and this is an optional conflict
-          if (existingShift && keepOptionalServices) {
-              const conflictType = categorizeConflict(activeType, existingShift.position);
-              if (conflictType === 'optional') return;
+          // Collect external conflicts the user agreed to delete.
+          for (const ext of external) {
+              if (deleteIds.includes(ext.id)) externalDeletes.push(ext);
           }
 
-          // Only add if not in delete list (means we're overwriting) or no existing shift
-          if (!existingShift || shiftsToDeleteIds.includes(existingShift.id)) {
-              candidateDescriptors.push({ dStr, existingShift });
-          }
+          // A day is only bookable when every entry on it is either being
+          // deleted/overwritten, an equivalent vacation type (with no work
+          // conflict present), or a kept optional service.
+          const blockers = dayShifts.filter(s => {
+              if (tenantDeleteIds.includes(s.id)) return false;
+              if (isSameAbsenceType(s.position, activeType) && !hasWork) return false;
+              if (keepOptionalServices && categorizeConflict(activeType, s.position) === 'optional') return false;
+              return true;
+          });
+          const externalBlockers = external.filter(e => !deleteIds.includes(e.id));
+          if (blockers.length > 0 || externalBlockers.length > 0) return;
+
+          // Skip if the same type already exists and nothing blocked the day
+          // (Urlaub ↔ Schichturlaub are equivalent for this check).
+          if (!hasWork && dayShifts.some(s => isSameAbsenceType(s.position, activeType))) return;
+
+          candidateDescriptors.push({ dStr });
       });
 
       // Apply Schichturlaub fallback for Urlaub bookings.
@@ -869,7 +1045,6 @@ export default function VacationPage() {
           // the helper sees those days as available quota.
           const snapshot = relevantShifts.filter(
               s => !shiftsToDeleteIds.includes(s.id)
-                  && !candidateDescriptors.some(c => c.dStr === s.date && c.existingShift?.id === s.id)
           );
           const dates = candidateDescriptors.map(c => c.dStr);
           const decision = decidePositionsForDoctor(doctor, dates, snapshot);
@@ -892,15 +1067,20 @@ export default function VacationPage() {
           doctor_id: targetDoctorId
       }));
 
-      // Execute mutations
-      if (shiftsToDeleteIds.length > 0) {
-          bulkDeleteShiftMutation.mutate(shiftsToDeleteIds, {
-              onSuccess: () => {
-                  if (newShifts.length > 0) bulkCreateShiftMutation.mutate(newShifts);
-              }
-          });
-      } else {
+      // Execute mutations: external pool deletes first, then tenant deletes,
+      // then the new absence rows.
+      const runTenantPhase = async () => {
+          if (shiftsToDeleteIds.length > 0) {
+              await deleteShiftsBulk(shiftsToDeleteIds);
+              queryClient.invalidateQueries({ queryKey: ['shifts', selectedYear] });
+              queryClient.invalidateQueries({ queryKey: ['central-absences'] });
+          }
           if (newShifts.length > 0) bulkCreateShiftMutation.mutate(newShifts);
+      };
+      if (externalDeletes.length > 0) {
+          deleteExternalConflicts(externalDeletes).then(runTenantPhase);
+      } else {
+          runTenantPhase();
       }
   };
 
@@ -1042,6 +1222,81 @@ export default function VacationPage() {
       }
   };
   
+  // Punkte, die ein Admin sowohl als Wunsch einreichen als auch direkt
+  // eintragen darf (dieselbe Liste, die Read-Only-User beantragen dürfen).
+  const isWishableAbsence = (position) => (READ_ONLY_ABSENCE_POSITIONS as readonly string[]).includes(position);
+
+  const openEntryChoice = (position, start, end, doctorId) => {
+      setEntryChoiceDialog({ open: true, position, start, end, doctorId });
+  };
+
+  const handleEntryChoice = (choice: AbsenceEntryChoice) => {
+      const { position, start, end, doctorId } = entryChoiceDialog;
+      setEntryChoiceDialog({ open: false, position: '', start: null, end: null, doctorId: null });
+      if (!start || !doctorId) return;
+
+      if (choice === 'wish') {
+          const dates = eachDayOfInterval({ start, end: end || start })
+              .map(d => format(d, 'yyyy-MM-dd'));
+          dates.forEach(date => {
+              createAbsenceRequestMutation.mutate({ date, position, reason: '', doctorId });
+          });
+          return;
+      }
+
+      // Direkt eintragen: dieselben Wege wie ein normaler Klick bzw. Drag.
+      if (end && format(start, 'yyyy-MM-dd') !== format(end, 'yyyy-MM-dd')) {
+          handleRangeSelection(start, end, doctorId);
+      } else {
+          handleToggleShift(start, null, doctorId);
+      }
+  };
+
+  // Einzelansicht: ein Klick auf einen Tag mit offenem Antrag entscheidet den
+  // Antrag, statt eine Abwesenheit anzulegen. Greift auch außerhalb der
+  // Vertragslaufzeit — dort ist nur das Neueintragen gesperrt.
+  const handleYearDayClick = (date, currentStatus, event) => {
+      const targetDoctorId = selectedDoctorId;
+      if (!targetDoctorId) return;
+
+      if (!isReadOnly && isAdmin) {
+          const dateStr = format(date, 'yyyy-MM-dd');
+          const request = myAbsenceRequests.find(r => r.date === dateStr && r.status === 'pending');
+          if (request && !currentStatus) {
+              setRequestActionDialog({
+                  open: true,
+                  requestId: request.id,
+                  date,
+                  position: request.position,
+              });
+              return;
+          }
+
+          // Neue Abwesenheit: Wunsch oder Direkteintrag? Nicht beim Abwählen
+          // eines bestehenden Eintrags und nicht im Löschen-Modus.
+          const isTogglingOff = Boolean(currentStatus) && currentStatus === activeType;
+          if (isWishableAbsence(activeType) && !isTogglingOff) {
+              openEntryChoice(activeType, date, date, targetDoctorId);
+              return;
+          }
+      }
+
+      handleToggleShift(date, currentStatus, targetDoctorId, event);
+  };
+
+  // Dieselbe Wahl für einen gezogenen Bereich.
+  const handleYearRangeSelect = (start, end, doctorId = null) => {
+      const targetDoctorId = doctorId || selectedDoctorId;
+      if (!targetDoctorId) return;
+
+      if (!isReadOnly && isAdmin && isWishableAbsence(activeType)) {
+          openEntryChoice(activeType, start, end, targetDoctorId);
+          return;
+      }
+
+      handleRangeSelection(start, end, targetDoctorId);
+  };
+
   // Handle conflict dialog confirmation
   const handleConflictConfirm = ({ proceed, keepOptionalServices, deleteIds, overwriteIds }) => {
       if (!proceed || !conflictDialog.pendingAction) return;
@@ -1051,17 +1306,34 @@ export default function VacationPage() {
       if (type === 'range') {
           executeRangeAction(data.days, data.targetDoctorId, deleteIds, overwriteIds, keepOptionalServices);
       } else if (type === 'single') {
-          // Single click: delete existing + create new
-          const idsToDelete = data.existingShifts.map(s => s.id);
-          bulkDeleteShiftMutation.mutate(idsToDelete, {
-              onSuccess: () => {
+          // Single click: delete existing (tenant + pool/rotation) + create new
+          const tenantShifts = data.existingShifts.filter(s => !s.kind);
+          const externalConflicts = data.externalConflicts || [];
+          const idsToDelete = tenantShifts.map(s => s.id);
+          const proceedTenantPhase = () => {
+              if (idsToDelete.length > 0) {
+                  bulkDeleteShiftMutation.mutate(idsToDelete, {
+                      onSuccess: () => {
+                          createShiftMutation.mutate({
+                              date: data.dateStr,
+                              position: data.activeType,
+                              doctor_id: data.targetDoctorId
+                          });
+                      }
+                  });
+              } else {
                   createShiftMutation.mutate({
                       date: data.dateStr,
                       position: data.activeType,
                       doctor_id: data.targetDoctorId
                   });
               }
-          });
+          };
+          if (externalConflicts.length > 0) {
+              deleteExternalConflicts(externalConflicts).then(proceedTenantPhase);
+          } else {
+              proceedTenantPhase();
+          }
       }
       
       setConflictDialog({ open: false, conflicts: [], doctorName: '', pendingAction: null });
@@ -1154,7 +1426,13 @@ export default function VacationPage() {
 
     // Check real data state - Find ALL shifts for this day to ensure cleanup
     const existingShifts = relevantShifts.filter(s => s.date === dateStr);
-    const existingShift = existingShifts[0]; // Primary one for logic
+    // Evaluate EVERY entry on the day: a stale absence row (e.g. an
+    // auto-generated 'Nicht verfügbar' mirror) must not hide a work shift
+    // or a pool/rotation assignment behind it.
+    const workShifts = existingShifts.filter(s => !ABSENCE_TYPES.includes(s.position));
+    const absenceShifts = existingShifts.filter(s => ABSENCE_TYPES.includes(s.position));
+    const externalConflicts = getExternalWorkConflicts(targetDoctorId, dateStr);
+    const hasWorkConflict = workShifts.length > 0 || externalConflicts.length > 0;
 
     // Repair path: clicking a PAST Urlaub day toggles its Schichturlaub
     // marking (ShiftVacationDay) instead of deleting it. Past days are
@@ -1162,10 +1440,9 @@ export default function VacationPage() {
     // 'Urlaub', so the Tisoware sync keeps transferring it. The current day is
     // treated like the future (strict '< today'), matching the Tisoware rule.
     const todayStr = format(new Date(), 'yyyy-MM-dd');
-    const isVacationDay = existingShift
-      && (existingShift.position === 'Urlaub' || existingShift.position === 'Schichturlaub');
-    if (activeType === 'Urlaub' && isVacationDay && dateStr < todayStr) {
-      const isMarked = selectedShiftVacationDates.has(dateStr) || existingShift.position === 'Schichturlaub';
+    const isVacationDay = absenceShifts.some(s => s.position === 'Urlaub' || s.position === 'Schichturlaub');
+    if (activeType === 'Urlaub' && isVacationDay && !hasWorkConflict && dateStr < todayStr) {
+      const isMarked = selectedShiftVacationDates.has(dateStr) || absenceShifts.some(s => s.position === 'Schichturlaub');
       if (!confirm(`${format(date, 'dd.MM.yyyy')}: Schichturlaub-Markierung ${isMarked ? 'entfernen' : 'setzen'}?`)) return;
       if (isMarked) {
         unmarkShiftDayMutation.mutate({ doctorId: targetDoctorId, date: dateStr });
@@ -1175,19 +1452,18 @@ export default function VacationPage() {
       return;
     }
 
-    // 1. Exact match or equivalent vacation type: Toggle OFF.
+    // 1. Exact match or equivalent vacation type: Toggle OFF — but only when
+    //    nothing else on this day (work shift or pool/rotation assignment)
+    //    needs a conflict dialog first.
     //    'Urlaub' and 'Schichturlaub' are semantically the same for
     //    toggle-off — clicking a Schichturlaub day while in Urlaub mode
     //    (or vice versa) deletes the entry, matching the behaviour that
     //    clicking a Urlaub day in Urlaub mode also deletes it.
-    if (existingShift && (
-      existingShift.position === activeType
-      || (activeType === 'Urlaub' && existingShift.position === 'Schichturlaub')
-      || (activeType === 'Schichturlaub' && existingShift.position === 'Urlaub')
-    )) {
+    const matchingAbsence = absenceShifts.find(s => isSameAbsenceType(s.position, activeType));
+    if (matchingAbsence && !hasWorkConflict) {
         // Delete ALL shifts on this day if we are toggling off, to be clean.
         // Remove a Schichturlaub marking too, so no stale tag survives.
-        if (selectedShiftVacationDates.has(dateStr) || existingShift.position === 'Schichturlaub') {
+        if (selectedShiftVacationDates.has(dateStr) || absenceShifts.some(s => s.position === 'Schichturlaub')) {
             unmarkShiftDayMutation.mutate({ doctorId: targetDoctorId, date: dateStr });
         }
         const idsToDelete = existingShifts.map(s => s.id);
@@ -1215,8 +1491,42 @@ export default function VacationPage() {
         }
     }
 
-    // 2. No shift: Create
-    if (!existingShift) {
+    // 2. Work shift or pool/rotation assignment exists: show ConflictDialog.
+    //    Every entry on the day is listed — work shifts and external
+    //    assignments as delete-conflicts, other absences as overwrite.
+    if (hasWorkConflict) {
+         const conflicts = [];
+         for (const s of existingShifts) {
+             conflicts.push({
+                 date: dateStr,
+                 existingShift: s,
+                 newPosition: activeType,
+                 conflictType: categorizeConflict(activeType, s.position)
+             });
+         }
+         for (const ext of externalConflicts) {
+             conflicts.push({
+                 date: dateStr,
+                 existingShift: ext,
+                 newPosition: activeType,
+                 conflictType: 'delete_service'
+             });
+         }
+         const doctor = doctors.find(d => d.id === targetDoctorId);
+         setConflictDialog({
+             open: true,
+             conflicts,
+             doctorName: doctor?.name || 'Unbekannt',
+             pendingAction: {
+                 type: 'single',
+                 data: { dateStr, activeType, targetDoctorId, existingShifts, externalConflicts }
+             }
+         });
+         return;
+    }
+
+    // 3. No shift: Create
+    if (existingShifts.length === 0) {
         if (activeType === 'Urlaub') {
             // Auto-Schichturlaub-Fallback: verbrauche zuerst das reguläre
             // Kontingent, dann Schichturlaub, erst dann Urlaub-Überschreitung.
@@ -1253,10 +1563,7 @@ export default function VacationPage() {
         return;
     }
 
-    // 3. Different shift: Overwrite if it's an absence type
-    const isExistingAbsence = ["Urlaub", "Schichturlaub", "Frei", "Krank", "Dienstreise", "Nicht verfügbar"].includes(existingShift.position);
-    
-    if (isExistingAbsence) {
+    // 4. Only absence entries on this day (different type): silent overwrite.
          // Overwrite: Update the first one, delete any others (duplicates)
          const [first, ...rest] = existingShifts;
          
@@ -1280,7 +1587,7 @@ export default function VacationPage() {
                  toast.info(`Reguläres Urlaubskontingent erschöpft – ${dateStr} wird als Schichturlaub gebucht.`);
              }
          }
-         const wasMarked = selectedShiftVacationDates.has(dateStr) || existingShift.position === 'Schichturlaub';
+         const wasMarked = selectedShiftVacationDates.has(dateStr) || absenceShifts.some(s => s.position === 'Schichturlaub');
          
          // Optimistic Update
          api.checkAndUpdate('ShiftEntry', first.id, { position: newPosition }, { updated_date: first.updated_date }).then(() => {
@@ -1294,25 +1601,6 @@ export default function VacationPage() {
              alert("Fehler beim Aktualisieren: " + (err.response?.data?.message || err.message));
              queryClient.invalidateQueries({ queryKey: ['shifts'] });
          });
-    } else {
-         // Work shift exists - show ConflictDialog
-         const conflict = {
-             date: dateStr,
-             existingShift,
-             newPosition: activeType,
-             conflictType: categorizeConflict(activeType, existingShift.position)
-         };
-         const doctor = doctors.find(d => d.id === targetDoctorId);
-         setConflictDialog({
-             open: true,
-             conflicts: [conflict],
-             doctorName: doctor?.name || 'Unbekannt',
-             pendingAction: {
-                 type: 'single',
-                 data: { dateStr, activeType, targetDoctorId, existingShifts }
-             }
-         });
-    }
   };
 
   const handleWeekdayApply = (affectedDates, existingSameTypeShifts) => {
@@ -1428,20 +1716,20 @@ export default function VacationPage() {
                 <button 
                     data-testid="vacation-view-single"
                     onClick={() => setViewMode('single')}
-                    className={`px-3 py-1 text-sm font-medium rounded-md transition-all ${viewMode === 'single' ? 'bg-white shadow text-indigo-600' : 'text-slate-500 hover:text-slate-700'}`}
+                    className={`px-3 py-1 text-sm font-medium rounded-md transition-all ${viewMode === 'single' ? 'bg-surface shadow text-indigo-600' : 'text-slate-500 hover:text-slate-700'}`}
                 >
                     Einzelansicht
                 </button>
                 <button 
                     data-testid="vacation-view-overview"
                     onClick={() => setViewMode('overview')}
-                    className={`px-3 py-1 text-sm font-medium rounded-md transition-all ${viewMode === 'overview' ? 'bg-white shadow text-indigo-600' : 'text-slate-500 hover:text-slate-700'}`}
+                    className={`px-3 py-1 text-sm font-medium rounded-md transition-all ${viewMode === 'overview' ? 'bg-surface shadow text-indigo-600' : 'text-slate-500 hover:text-slate-700'}`}
                 >
                     Jahresübersicht
                 </button>
             </div>
 
-            <div className="flex items-center gap-4 bg-white p-2 rounded-lg shadow-sm border border-slate-200">
+            <div className="flex items-center gap-4 bg-surface p-2 rounded-lg shadow-sm border border-slate-200">
                <div className="flex items-center">
                  <Button data-testid="vacation-year-prev" variant="ghost" size="icon" onClick={() => setSelectedYear(y => y - 1)}>
                      <ChevronLeft className="w-4 h-4" />
@@ -1518,8 +1806,8 @@ export default function VacationPage() {
                 doctor={selectedDoctor} 
                 year={selectedYear} 
                 shifts={yearShifts}
-                onToggle={(d, s, e) => handleToggleShift(d, s, selectedDoctorId, e)}
-                onRangeSelect={(s, e) => handleRangeSelection(s, e, selectedDoctorId)}
+                onToggle={(d, s, e) => handleYearDayClick(d, s, e)}
+                onRangeSelect={(s, e) => handleYearRangeSelect(s, e, selectedDoctorId)}
                 activeType={activeType}
                 rangeStart={rangeStart}
               contractInfo={selectedDoctorContractInfo}
@@ -1591,6 +1879,29 @@ export default function VacationPage() {
           onCancel={() => setConflictDialog({ open: false, conflicts: [], doctorName: '', pendingAction: null })}
       />
 
+      {/* Antrag genehmigen/ablehnen (Einzelansicht) */}
+      <AbsenceRequestActionDialog
+          open={requestActionDialog.open}
+          request={requestActionDialog.open ? {
+              requestId: requestActionDialog.requestId,
+              date: requestActionDialog.date,
+              position: requestActionDialog.position,
+          } : null}
+          onOpenChange={(open) => setRequestActionDialog(prev => ({ ...prev, open }))}
+          onApprove={(requestId) => approveRequestMutation.mutate(requestId)}
+          onReject={(requestId) => rejectRequestMutation.mutate(requestId)}
+      />
+
+      {/* Admin: als Wunsch einreichen oder direkt eintragen */}
+      <AbsenceEntryChoiceDialog
+          open={entryChoiceDialog.open}
+          position={entryChoiceDialog.position}
+          start={entryChoiceDialog.start}
+          end={entryChoiceDialog.end}
+          onOpenChange={(open) => setEntryChoiceDialog(prev => ({ ...prev, open }))}
+          onChoose={handleEntryChoice}
+      />
+
       {/* Stellenplan-Sync Simulation Dialog */}
       <Dialog open={showSimulationDialog} onOpenChange={setShowSimulationDialog}>
         <DialogContent className="max-w-4xl max-h-[90vh] overflow-hidden flex flex-col">
@@ -1648,7 +1959,7 @@ export default function VacationPage() {
                     </TableHeader>
                     <TableBody>
                       {simulationData.newShifts.slice(0, 500).map((shift, idx) => (
-                        <TableRow key={idx} className={shift.replacesExisting ? "bg-amber-50" : "bg-green-50"}>
+                        <TableRow key={idx} className={shift.replacesExisting ? "bg-amber-50 dark:bg-amber-400/10" : "bg-green-50 dark:bg-emerald-400/10"}>
                           <TableCell>
                             {shift.replacesExisting ? (
                               <span className="flex items-center gap-1 text-amber-600">
@@ -1695,8 +2006,8 @@ export default function VacationPage() {
 
               {/* Gruppierte Zusammenfassung nach Mitarbeiter */}
               {simulationData.newShifts.length > 0 && (
-                <div className="p-4 bg-blue-50 rounded-lg">
-                  <h4 className="font-medium mb-2 text-blue-800">Zusammenfassung pro Mitarbeiter:</h4>
+                <div className="p-4 bg-blue-50 dark:bg-blue-400/10 rounded-lg">
+                  <h4 className="font-medium mb-2 text-blue-800 dark:text-blue-100">Zusammenfassung pro Mitarbeiter:</h4>
                   <div className="flex flex-wrap gap-2">
                     {Object.entries(
                       simulationData.newShifts.reduce((acc, shift) => {
@@ -1704,7 +2015,7 @@ export default function VacationPage() {
                         return acc;
                       }, {})
                     ).sort((a, b) => b[1] - a[1]).map(([name, count]) => (
-                      <span key={name} className="px-2 py-1 bg-white rounded text-sm border border-blue-200">
+                      <span key={name} className="px-2 py-1 bg-surface rounded text-sm border border-blue-200">
                         {name}: <strong>{count}</strong> Tage
                       </span>
                     ))}

@@ -620,7 +620,7 @@ export default function MasterPPUGV() {
               onClick={() => { setActiveTab(tab.key); }}
               className={`flex items-center gap-2 px-4 py-2.5 text-sm font-medium rounded-t-lg transition-colors ${
                 activeTab === tab.key
-                  ? 'bg-white text-indigo-700 border border-b-0 border-slate-200 -mb-px'
+                  ? 'bg-surface text-indigo-700 border border-b-0 border-slate-200 -mb-px'
                   : 'text-slate-500 hover:text-slate-700 hover:bg-slate-50'
               }`}
             >
@@ -681,7 +681,7 @@ export default function MasterPPUGV() {
                 }`}
                 title={showFutureMonths ? 'Zukunftsmonate werden angezeigt (als Vorjahresdaten markiert)' : 'Zukunftsmonate ausgeblendet'}
               >
-                <span className={`inline-block h-3.5 w-3.5 transform rounded-full bg-white transition-transform ${
+                <span className={`inline-block h-3.5 w-3.5 transform rounded-full bg-surface transition-transform ${
                   showFutureMonths ? 'translate-x-4.5' : 'translate-x-1'
                 }`} />
               </button>
@@ -990,7 +990,7 @@ export default function MasterPPUGV() {
                 }`}
                 title={showFutureMonths ? 'Zukunftsmonate werden angezeigt (als Vorjahresdaten markiert)' : 'Zukunftsmonate ausgeblendet'}
               >
-                <span className={`inline-block h-3.5 w-3.5 transform rounded-full bg-white transition-transform ${
+                <span className={`inline-block h-3.5 w-3.5 transform rounded-full bg-surface transition-transform ${
                   showFutureMonths ? 'translate-x-4.5' : 'translate-x-1'
                 }`} />
               </button>
@@ -1070,7 +1070,7 @@ export default function MasterPPUGV() {
                 }`}
                 title={showFutureMonths ? 'Zukunftsmonate werden angezeigt (als Vorjahresdaten markiert)' : 'Zukunftsmonate ausgeblendet'}
               >
-                <span className={`inline-block h-3.5 w-3.5 transform rounded-full bg-white transition-transform ${
+                <span className={`inline-block h-3.5 w-3.5 transform rounded-full bg-surface transition-transform ${
                   showFutureMonths ? 'translate-x-4.5' : 'translate-x-1'
                 }`} />
               </button>

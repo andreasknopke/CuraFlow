@@ -2,6 +2,7 @@ import { ValidationRule, type RuleContext, type RuleViolation } from './Validati
 import { timeslotsOverlap, createFullDayTimeslot } from '@/utils/timeslotUtils';
 import type { TimeslotLike } from '@/utils/timeslotUtils';
 import { isTimeslotApplicableOnDate, timeslotDaysLabelFor } from '@/utils/timeslotDays';
+import { isWorkplaceNeutral } from '@/utils/workplaceCategoryUtils';
 
 /**
  * Whether `dateStr` is a public holiday according to the validator's hooks.
@@ -47,10 +48,16 @@ export class TimeslotOverlapRule extends ValidationRule {
             return `${start}-${end}`;
         };
 
+        // Demo and Konsil workplaces are workplace-neutral: attending one does
+        // not occupy a workplace, so it cannot overlap with another assignment.
+        const isNeutralPosition = (positionName: string): boolean =>
+            isWorkplaceNeutral(v.workplaces.find(w => w.name === positionName));
+
         const doctorShifts = v.shifts.filter(s =>
             s.doctor_id === doctorId &&
             s.date === dateStr &&
-            s.id !== excludeShiftId
+            s.id !== excludeShiftId &&
+            !isNeutralPosition(s.position)
         );
 
         const newTimeslot = timeslotId
@@ -71,6 +78,12 @@ export class TimeslotOverlapRule extends ValidationRule {
                     shiftIds: [],
                 });
             }
+        }
+
+        // A neutral workplace has no slot to defend — only the day-set warning
+        // above still applies to it.
+        if (isNeutralPosition(position)) {
+            return violations.length > 0 ? violations : null;
         }
 
         if (doctorShifts.length === 0) {

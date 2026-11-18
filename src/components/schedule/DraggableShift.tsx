@@ -3,6 +3,7 @@ import type { ReactNode, CSSProperties, MouseEvent } from 'react';
 import { Draggable } from '@hello-pangea/dnd';
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@/components/ui/tooltip';
 import { getShiftTimeDeviationTitle } from '@/utils/shiftTimeDeviation';
+import { resolveChipPaint, isTintedStyle } from '@/utils/colorTint';
 import type { Doctor, ShiftEntry } from '@/types';
 
 // ── Local types ────────────────────────────────────────────────────────────
@@ -136,15 +137,36 @@ export default function DraggableShift({ shift, doctor, index, onRemove: _onRemo
   const effectiveTimeLabel = hideTimeLabel ? null : timeLabel;
   // Abweichende Arbeitszeit: rote Schrift plus Hover-Erklärung, damit der
   // Planer beim Prüfen sofort sieht, dass hier jemand anders arbeitet.
+  // Die Uhrzeit trägt Information (wann arbeitet die Person?) und muss auf
+  // einen Blick lesbar sein. Sie erbt deshalb die Vordergrundfarbe des Chips
+  // (statt eines festen Slate-Tons): die ist in beiden Themes passend — hell
+  // auf dunklem Chip, dunkel auf einem hellen Wunsch-Chip — und bleibt auch
+  // dann lesbar, wenn ein Chip seine Farbe aus einem Wunsch bezieht.
   const timeLabelToneClass = timeLabelDeviation
     ? 'font-semibold text-red-600'
-    : 'text-slate-500 font-normal';
+    : 'font-medium opacity-80';
+
+  /** Smallest legible size for the time on a chip, in px. */
+  const MIN_TIME_FONT_SIZE = 9;
   const timeLabelTitle = timeLabelDeviation
     ? getShiftTimeDeviationTitle(timeLabelStandard) ?? undefined
     : undefined;
   const timeslotBadgeClasses = timeslotLabelTone === 'warning'
     ? 'bg-amber-300 text-amber-950'
     : 'bg-indigo-600 text-white';
+
+  // A role colour arrives as a configured pastel pair plus the tint variables.
+  // Painting it through `cf-tint` keeps the light theme identical while the
+  // dark theme keeps the hue and drops the luminance — an inline background
+  // would pin the chip to the light theme and leave the time label unreadable
+  // on it.
+  const chipPaint = resolveChipPaint(props.style as CSSProperties | undefined);
+  const chipColorStyle: CSSProperties = isTintedStyle(props.style as CSSProperties | undefined)
+    ? chipPaint.style
+    : {
+        backgroundColor: (props.style as CSSProperties)?.backgroundColor || '#f1f5f9',
+        color: (props.style as CSSProperties)?.color || '#0f172a',
+      };
 
   // Build fairness tooltip text for preview service shifts
   const fairnessTooltip = useMemo(() => {
@@ -224,10 +246,9 @@ export default function DraggableShift({ shift, doctor, index, onRemove: _onRemo
             }}
           >
             <div 
-              className="flex items-center justify-center rounded-md font-bold border shadow-2xl ring-4 ring-indigo-400"
+              className={`flex items-center justify-center rounded-md font-bold border shadow-2xl ring-4 ring-indigo-400 ${chipPaint.className}`}
               style={{
-                backgroundColor: (props.style as CSSProperties)?.backgroundColor || '#f1f5f9',
-                color: (props.style as CSSProperties)?.color || '#0f172a',
+                ...chipColorStyle,
                 width: `${boxSize}px`,
                 height: `${boxSize}px`,
                 fontSize: `${fontSize}px`,
@@ -264,18 +285,17 @@ export default function DraggableShift({ shift, doctor, index, onRemove: _onRemo
         } : {
              ...provided.draggableProps.style,
              ...dynamicStyle, // Apply normal layout dimensions
-             backgroundColor: (props.style as CSSProperties)?.backgroundColor || '#f1f5f9',
+             ...chipColorStyle,
              backgroundImage: wishMarker ? `linear-gradient(135deg, ${wishMarkerColor} 0, ${wishMarkerColor} 50%, transparent 50%, transparent 100%)` : undefined,
              backgroundRepeat: 'no-repeat' as const,
              backgroundSize: wishMarker ? '14px 14px' : undefined,
              backgroundPosition: wishMarker ? 'top left' : undefined,
-             color: (props.style as CSSProperties)?.color || '#0f172a',
              zIndex: 'auto'
         };
 
         const containerClass = isDragging 
             ? `flex items-center justify-center cursor-none` // Center the badge
-          : `relative flex items-center ${isFullWidth ? 'justify-start overflow-hidden' : 'justify-center'} rounded-md font-bold border shadow-sm transition-colors ${isPreview ? 'opacity-50 border-dashed border-indigo-400 cursor-grab hover:opacity-80 hover:border-indigo-600' : ''} ${!isDragging && (isCurrentUser && highlightMyName || isSelectedDoctor) ? 'ring-2 ring-red-500 ring-offset-1 z-10' : ''} ${isFullWidth ? '' : 'cursor-grab active:cursor-grabbing'}`;
+          : `relative flex items-center ${isFullWidth ? 'justify-start overflow-hidden' : 'justify-center'} rounded-md font-bold border shadow-sm transition-colors ${chipPaint.className} ${isPreview ? 'opacity-50 border-dashed border-indigo-400 cursor-grab hover:opacity-80 hover:border-indigo-600' : ''} ${!isDragging && (isCurrentUser && highlightMyName || isSelectedDoctor) ? 'ring-2 ring-red-500 ring-offset-1 z-10' : ''} ${isFullWidth ? '' : 'cursor-grab active:cursor-grabbing'}`;
 
         return (
           <div
@@ -312,7 +332,7 @@ export default function DraggableShift({ shift, doctor, index, onRemove: _onRemo
                     {!hideHandle && (
                         <div 
                             {...provided.dragHandleProps}
-                            className="flex-shrink-0 self-stretch font-bold flex items-center justify-center cursor-grab active:cursor-grabbing rounded-l-md bg-white/50 hover:bg-black/10 transition-colors"
+                            className="flex-shrink-0 self-stretch font-bold flex items-center justify-center cursor-grab active:cursor-grabbing rounded-l-md bg-surface/50 hover:bg-black/10 transition-colors"
                             style={{ width: `${boxSize}px`, fontSize: `${fontSize}px` }}
                             title={combinedTooltip || "Ziehen zum Verschieben"}
                         >
@@ -330,8 +350,9 @@ export default function DraggableShift({ shift, doctor, index, onRemove: _onRemo
                         onTimeLabelClick ? (
                           <button
                             type="button"
+                            data-testid="shift-time-label"
                             className={`block min-w-0 w-full px-1 text-center whitespace-nowrap underline decoration-dotted underline-offset-2 hover:text-indigo-700 ${timeLabelToneClass}`}
-                            style={{ fontSize: `${Math.max(fontSize * 0.65, 8)}px`, lineHeight: '1.2' }}
+                            style={{ fontSize: `${Math.max(fontSize * 0.72, MIN_TIME_FONT_SIZE)}px`, lineHeight: '1.25' }}
                             title={timeLabelTitle}
                             onMouseDown={handleTimeLabelMouseDown}
                             onClick={handleTimeLabelClick}
@@ -340,8 +361,9 @@ export default function DraggableShift({ shift, doctor, index, onRemove: _onRemo
                           </button>
                         ) : (
                           <span
+                            data-testid="shift-time-label"
                             className={`block min-w-0 w-full px-1 text-center whitespace-nowrap ${timeLabelToneClass}`}
-                            style={{ fontSize: `${Math.max(fontSize * 0.65, 8)}px`, lineHeight: '1.2' }}
+                            style={{ fontSize: `${Math.max(fontSize * 0.72, MIN_TIME_FONT_SIZE)}px`, lineHeight: '1.25' }}
                             title={timeLabelTitle}
                           >
                             {effectiveTimeLabel}
@@ -370,7 +392,7 @@ export default function DraggableShift({ shift, doctor, index, onRemove: _onRemo
                     )}
                 </>
             ) : (
-                <div className="absolute inset-0 rounded-md bg-white/50 hover:bg-black/10 transition-colors z-0" />
+                <div className="absolute inset-0 rounded-md bg-surface/50 hover:bg-black/10 transition-colors z-0" />
             )}
             {!isDragging && !isFullWidth && (
                 <>
@@ -386,8 +408,9 @@ export default function DraggableShift({ shift, doctor, index, onRemove: _onRemo
                     onTimeLabelClick ? (
                       <button
                         type="button"
-                        className={`leading-none text-center whitespace-nowrap underline decoration-dotted underline-offset-2 hover:opacity-100 hover:text-indigo-700 ${timeLabelDeviation ? timeLabelToneClass : `opacity-60 ${timeLabelToneClass}`}`}
-                        style={{ fontSize: `${Math.max(displayFontSize * 0.55, 7)}px`, marginTop: '1px' }}
+                        data-testid="shift-time-label"
+                        className={`leading-none text-center whitespace-nowrap underline decoration-dotted underline-offset-2 hover:text-indigo-700 ${timeLabelToneClass}`}
+                        style={{ fontSize: `${Math.max(displayFontSize * 0.62, MIN_TIME_FONT_SIZE)}px`, marginTop: '1px' }}
                         title={timeLabelTitle}
                         onMouseDown={handleTimeLabelMouseDown}
                         onClick={handleTimeLabelClick}
@@ -396,8 +419,9 @@ export default function DraggableShift({ shift, doctor, index, onRemove: _onRemo
                       </button>
                     ) : (
                       <span 
-                        className={`leading-none text-center whitespace-nowrap ${timeLabelDeviation ? timeLabelToneClass : `opacity-60 ${timeLabelToneClass}`}`}
-                        style={{ fontSize: `${Math.max(displayFontSize * 0.55, 7)}px`, marginTop: '1px' }}
+                        data-testid="shift-time-label"
+                        className={`leading-none text-center whitespace-nowrap ${timeLabelToneClass}`}
+                        style={{ fontSize: `${Math.max(displayFontSize * 0.62, MIN_TIME_FONT_SIZE)}px`, marginTop: '1px' }}
                         title={timeLabelTitle}
                       >
                         {effectiveTimeLabel}

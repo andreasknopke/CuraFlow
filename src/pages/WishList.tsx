@@ -840,10 +840,7 @@ export default function WishListPage() {
         const targetDoctorId = doctorIdOverride || selectedDoctorId;
         if (!targetDoctorId || !canEdit) return;
         const targetContractInfo = getDoctorContractInfo(targetDoctorId);
-        if (!isDateWithinContract(date, targetContractInfo?.contractStart, targetContractInfo?.contractEnd)) return;
 
-        // Wenn keine qualifizierten Dienst-Typen vorhanden sind, keine neuen Wünsche zulassen
-        // (bestehende Wünsche können weiterhin bearbeitet werden)
         const dateStr = format(date, 'yyyy-MM-dd');
         // In the month overview the grid shows all doctors, so match against
         // the full wish list (including cross-tenant wishes). The year view
@@ -851,6 +848,15 @@ export default function WishListPage() {
         const relevantDoctorWishes = (viewMode === 'month' ? mergedAllWishes : mergedDoctorWishes)
             .filter(w => w.doctor_id === targetDoctorId);
         const hasExistingWish = relevantDoctorWishes.some(w => isWishOnDate(w, dateStr));
+
+        // Außerhalb der Vertragslaufzeit bleibt das Eintragen gesperrt. Über
+        // einen bereits gestellten Wunsch muss aber entschieden werden können:
+        // Verträge werden oft erst später verlängert, die Planung läuft schon.
+        const canDecideExisting = hasExistingWish && canApproveWishes;
+        if (!canDecideExisting && !isDateWithinContract(date, targetContractInfo?.contractStart, targetContractInfo?.contractEnd)) return;
+
+        // Wenn keine qualifizierten Dienst-Typen vorhanden sind, keine neuen Wünsche zulassen
+        // (bestehende Wünsche können weiterhin bearbeitet werden)
         if (filterTypes.length === 0 && !hasExistingWish) {
             alert('Für diese Person sind keine qualifizierten Dienste hinterlegt. Es können keine Wünsche eingetragen werden.');
             return;
@@ -860,7 +866,9 @@ export default function WishListPage() {
         const relevantDoctorShifts = allShifts.filter(s => s.doctor_id === targetDoctorId);
         const existingShift = relevantDoctorShifts.find(s => s.date === dateStr);
     const absencePositions = ["Urlaub", "Frei", "Krank", "Dienstreise", "Nicht verfügbar"];
-    if (existingShift && absencePositions.includes(existingShift.position)) {
+    // Ein bestehender Wunsch (z. B. der zu einem Urlaub gewordene Wunsch, den
+    // der Planer ablehnen will) muss trotz Abwesenheit erreichbar bleiben.
+    if (!hasExistingWish && existingShift && absencePositions.includes(existingShift.position)) {
         alert(`Am ${format(date, 'dd.MM.yyyy')} ist bereits eine Abwesenheit eingetragen (${existingShift.position}).`);
         return;
     }
@@ -1027,8 +1035,12 @@ export default function WishListPage() {
   const handleDialogSave = async (formData) => {
       if (!dialogDoctorId) return;
 
+      // Eine Entscheidung über einen bestehenden Wunsch ist auch außerhalb der
+      // Vertragslaufzeit möglich; nur neue Einträge bleiben gesperrt.
+      const decidingExistingWish = Boolean(dialogState.wish) && canApproveWishes;
+
       const contractInfo = getDoctorContractInfo(dialogDoctorId);
-      if (!isDateWithinContract(dialogState.date, contractInfo?.contractStart, contractInfo?.contractEnd)) {
+      if (!decidingExistingWish && !isDateWithinContract(dialogState.date, contractInfo?.contractStart, contractInfo?.contractEnd)) {
           alert('Das gewählte Datum liegt außerhalb der Vertragslaufzeit.');
           return;
       }
@@ -1042,20 +1054,22 @@ export default function WishListPage() {
       // Ziel-Tage bestimmen (Einzeltag oder Zeitraum, vertraglich begrenzt).
       let dates;
       if (isRangeMode) {
-          const clampedRange = clampRangeToContract(
+          const clampedRange = decidingExistingWish ? null : clampRangeToContract(
               parseISO(dataToSave.range_start),
               parseISO(dataToSave.range_end),
               contractInfo?.contractStart,
               contractInfo?.contractEnd,
           );
-          if (!clampedRange) {
+          if (!decidingExistingWish && !clampedRange) {
               alert('Der ausgewählte Zeitraum liegt vollständig außerhalb der Vertragslaufzeit.');
               return;
           }
-          dates = getDateRangeDays(
-              format(clampedRange.startDate, 'yyyy-MM-dd'),
-              format(clampedRange.endDate, 'yyyy-MM-dd')
-          );
+          dates = decidingExistingWish
+              ? getDateRangeDays(dataToSave.range_start, dataToSave.range_end)
+              : getDateRangeDays(
+                  format(clampedRange.startDate, 'yyyy-MM-dd'),
+                  format(clampedRange.endDate, 'yyyy-MM-dd')
+              );
       } else {
           dates = [dateStr];
       }
@@ -1215,7 +1229,7 @@ export default function WishListPage() {
   const filterChipClass = (isActive) => `flex items-center gap-2 rounded-md border px-2.5 py-1.5 cursor-pointer select-none text-sm whitespace-nowrap transition-colors ${
       isActive
           ? 'border-indigo-300 bg-indigo-50 text-indigo-700'
-          : 'border-slate-200 bg-white text-slate-600 hover:bg-slate-50'
+          : 'border-slate-200 bg-surface text-slate-600 hover:bg-slate-50'
   }`;
 
   return (
@@ -1227,7 +1241,7 @@ export default function WishListPage() {
         </div>
 
         <div className="flex items-center gap-4">
-            <div className="flex items-center gap-4 bg-white p-2 rounded-lg shadow-sm border border-slate-200">
+            <div className="flex items-center gap-4 bg-surface p-2 rounded-lg shadow-sm border border-slate-200">
                <div className="flex items-center">
                  <Button data-testid="wishlist-year-prev" variant="ghost" size="icon" onClick={() => setSelectedYear(y => y - 1)}>
                      <ChevronLeft className="w-4 h-4" />

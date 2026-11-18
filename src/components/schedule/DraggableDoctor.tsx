@@ -1,6 +1,8 @@
 import { Draggable } from '@hello-pangea/dnd';
 import { User, Clock } from 'lucide-react';
+import { resolveChipPaint, isTintedStyle } from '@/utils/colorTint';
 import { resolveDoctorTargetWeeklyHours } from '@/components/schedule/doctorWorkTime';
+import type { CSSProperties } from 'react';
 import type { Doctor, WorkTimeModel, CentralEmployee } from '@/types';
 
 interface DoctorStyle {
@@ -40,6 +42,16 @@ export default function DraggableDoctor({ doctor, index, style, isDragDisabled, 
       ? 'Sollte nicht (möglich, aber ungünstig)'
       : null;
 
+  // The role colour is a configured pastel pair; painting it through
+  // `cf-tint` lets the dark theme keep the hue without the glare.
+  const chipPaint = resolveChipPaint(style as CSSProperties | undefined);
+  const chipColorStyle: CSSProperties = isTintedStyle(style as CSSProperties | undefined)
+    ? chipPaint.style
+    : {
+        backgroundColor: style?.backgroundColor || '#ffffff',
+        color: style?.color || '#000000',
+      };
+
   return (
     <Draggable draggableId={`sidebar-doc-${doctor.id}`} index={index} isDragDisabled={isDragDisabled}>
       {(provided, snapshot) => {
@@ -49,8 +61,7 @@ export default function DraggableDoctor({ doctor, index, style, isDragDisabled, 
 
         const containerStyle = {
           ...provided.draggableProps.style,
-          backgroundColor: isCompact ? 'transparent' : (style?.backgroundColor || '#ffffff'),
-          color: isCompact ? undefined : (style?.color || '#000000'),
+          ...(isCompact ? { backgroundColor: 'transparent' } : chipColorStyle),
           border: isCompact ? 'none' : undefined,
           boxShadow: isCompact ? 'none' : undefined,
           zIndex: isDragging ? 9999 : 'auto',
@@ -61,7 +72,7 @@ export default function DraggableDoctor({ doctor, index, style, isDragDisabled, 
 
         const containerClass = isCompact
           ? 'flex items-center justify-center mb-2'
-          : `flex items-center rounded-md shadow-sm border border-slate-200 hover:opacity-90 transition-colors select-none mb-2 ${hintRingClass || ''}`;
+          : `flex items-center rounded-md shadow-sm border border-slate-200 hover:opacity-90 transition-colors select-none mb-2 ${chipPaint.className} ${hintRingClass || ''}`;
 
         return (
           <div
@@ -76,10 +87,9 @@ export default function DraggableDoctor({ doctor, index, style, isDragDisabled, 
           >
             {isCompact ? (
               <div
-                className="flex items-center justify-center rounded-md font-bold border shadow-lg ring-2 ring-indigo-400 w-full h-full"
+                className={`flex items-center justify-center rounded-md font-bold border shadow-lg ring-2 ring-indigo-400 w-full h-full ${chipPaint.className}`}
                 style={{
-                  backgroundColor: style?.backgroundColor || '#ffffff',
-                  color: style?.color || '#000000',
+                  ...chipColorStyle,
                   fontSize: '14px',
                 }}
               >
@@ -90,7 +100,7 @@ export default function DraggableDoctor({ doctor, index, style, isDragDisabled, 
                 <div
                   {...provided.dragHandleProps}
                   data-testid={`schedule-sidebar-doctor-handle-${doctor.id}`}
-                  className={`flex-shrink-0 font-bold text-xs h-full py-2 bg-white/50 rounded-l-md flex items-center justify-center cursor-grab active:cursor-grabbing hover:bg-black/10 transition-colors ${isCompactMode ? 'w-11' : 'w-10'}`}
+                  className={`flex-shrink-0 font-bold text-xs h-full py-2 bg-surface/50 rounded-l-md flex items-center justify-center cursor-grab active:cursor-grabbing hover:bg-black/10 transition-colors ${isCompactMode ? 'w-11' : 'w-10'}`}
                   title="Ziehen zum Verschieben"
                 >
                   {chipLabel || <User size={12} />}

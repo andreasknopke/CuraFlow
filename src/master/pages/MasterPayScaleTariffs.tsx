@@ -406,7 +406,7 @@ export default function MasterPayScaleTariffs() {
                               <div className="flex flex-wrap gap-2">
                                 {groups.map((g) => (
                                   <div key={g.id}
-                                    className="flex items-center gap-2 bg-white border rounded-md px-3 py-1.5 text-sm group">
+                                    className="flex items-center gap-2 bg-surface border rounded-md px-3 py-1.5 text-sm group">
                                     <span className="font-medium text-slate-800">{g.name}</span>
                                     {g.description && (
                                       <span className="text-slate-400 text-xs hidden group-hover:inline">

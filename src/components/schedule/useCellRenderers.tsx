@@ -8,6 +8,7 @@ import type { ReactNode, CSSProperties } from 'react';
 import { Draggable } from '@hello-pangea/dnd';
 import type { DraggableProvided, DraggableStateSnapshot, DraggableRubric } from '@hello-pangea/dnd';
 import { Plus, Link2 } from 'lucide-react';
+import { resolveChipPaint, isTintedStyle, chipColorStyle } from '@/utils/colorTint';
 import { api } from '@/api/client';
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
 import { Badge } from '@/components/ui/badge';
@@ -247,7 +248,7 @@ export function useCellRenderers(ctx: ScheduleBoardContextValue) {
                 <PopoverTrigger asChild>
                     <button
                         type="button"
-                        className="absolute top-0.5 right-0.5 z-10 p-0.5 rounded bg-white/80 text-teal-500 hover:text-teal-700 hover:bg-white shadow-sm opacity-0 group-hover/cell:opacity-100 transition-opacity"
+                        className="absolute top-0.5 right-0.5 z-10 p-0.5 rounded bg-surface/80 text-teal-500 hover:text-teal-700 hover:bg-surface shadow-sm opacity-0 group-hover/cell:opacity-100 transition-opacity"
                         title="Verknüpfte Arbeitsplätze anzeigen"
                     >
                         <Link2 className="w-3 h-3" />
@@ -522,7 +523,7 @@ export function useCellRenderers(ctx: ScheduleBoardContextValue) {
                                                     <>
                                                         <div
                                                             {...provided.dragHandleProps}
-                                                            className="flex-shrink-0 font-bold flex items-center justify-center cursor-grab active:cursor-grabbing rounded-l-md h-full bg-white/50 hover:bg-black/10 transition-colors"
+                                                            className="flex-shrink-0 font-bold flex items-center justify-center cursor-grab active:cursor-grabbing rounded-l-md h-full bg-surface/50 hover:bg-black/10 transition-colors"
                                                             style={{ width: `${boxSize}px`, fontSize: `${displayFontSize}px` }}
                                                             title="Ziehen zum Verschieben"
                                                         >
@@ -551,7 +552,7 @@ export function useCellRenderers(ctx: ScheduleBoardContextValue) {
                                                     </>
                                                 ) : (
                                                     <>
-                                                        <div className="absolute inset-0 rounded-md bg-white/50 hover:bg-black/10 transition-colors z-0" />
+                                                        <div className="absolute inset-0 rounded-md bg-surface/50 hover:bg-black/10 transition-colors z-0" />
                                                         <div className="flex flex-col items-center justify-center w-full relative z-10">
                                                             <span className="px-0.5 leading-none text-center whitespace-nowrap" style={{ fontSize: `${displayFontSize}px` }}>
                                                                 {chipLabel}
@@ -1102,8 +1103,12 @@ export function useCellRenderers(ctx: ScheduleBoardContextValue) {
     const lateRotationTooltip = lateRotationIndicatorByDoctorDay.get(`${doctor.id}__${shift.date}`) || null;
     
     const roleColor = doctor._isSpringer
-        ? { backgroundColor: '#fef3c7', color: '#92400e' }
+        ? chipColorStyle('#fef3c7', '#92400e')
         : getRoleColor(doctor.role);
+    const clonePaint = resolveChipPaint(roleColor);
+    const cloneColorStyle = isTintedStyle(roleColor)
+        ? clonePaint.style
+        : { backgroundColor: roleColor?.backgroundColor || '#f1f5f9', color: roleColor?.color || '#0f172a' };
     const cloneSize = shiftBoxSize;
     
     return (
@@ -1122,10 +1127,9 @@ export function useCellRenderers(ctx: ScheduleBoardContextValue) {
         }}
       >
         <div 
-                    className="relative flex items-center justify-center rounded-md font-bold border shadow-2xl ring-4 ring-indigo-400"
+                    className={`relative flex items-center justify-center rounded-md font-bold border shadow-2xl ring-4 ring-indigo-400 ${clonePaint.className}`}
           style={{
-            backgroundColor: roleColor?.backgroundColor || '#f1f5f9',
-            color: roleColor?.color || '#0f172a',
+            ...cloneColorStyle,
             width: `${cloneSize}px`,
             height: `${cloneSize}px`,
                         fontSize: `${effectiveGridFontSize}px`,
@@ -1147,8 +1151,12 @@ export function useCellRenderers(ctx: ScheduleBoardContextValue) {
 
         const isSpringer = doc._isSpringer;
         const roleStyle = isSpringer
-            ? { backgroundColor: '#fef3c7', color: '#92400e' }
-            : (getRoleColor(doc.role) || { backgroundColor: '#f3f4f6', color: '#1f2937' });
+            ? chipColorStyle('#fef3c7', '#92400e')
+            : (getRoleColor(doc.role) || chipColorStyle('#f3f4f6', '#1f2937'));
+        const availableClonePaint = resolveChipPaint(roleStyle);
+        const availableCloneColorStyle = isTintedStyle(roleStyle)
+            ? availableClonePaint.style
+            : { backgroundColor: roleStyle.backgroundColor, color: roleStyle.color };
         const cloneSize = shiftBoxSize;
         const label = isSpringer ? doc._springerLabel : getDoctorChipLabel(doc);
 
@@ -1168,10 +1176,9 @@ export function useCellRenderers(ctx: ScheduleBoardContextValue) {
                 }}
             >
                 <div
-                    className="relative flex items-center justify-center rounded-md font-bold border shadow-2xl ring-4 ring-indigo-400"
+                    className={`relative flex items-center justify-center rounded-md font-bold border shadow-2xl ring-4 ring-indigo-400 ${availableClonePaint.className}`}
                     style={{
-                        backgroundColor: roleStyle?.backgroundColor || '#ffffff',
-                        color: roleStyle?.color || '#000000',
+                        ...availableCloneColorStyle,
                         width: `${cloneSize}px`,
                         height: `${cloneSize}px`,
                         fontSize: `${effectiveGridFontSize}px`,

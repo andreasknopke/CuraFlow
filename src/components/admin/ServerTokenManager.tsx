@@ -599,7 +599,7 @@ export default function ServerTokenManager() {
                             <div 
                                 key={token.id}
                                 className={`p-3 rounded-lg border ${
-                                    token.is_active ? 'bg-green-50 border-green-200' : 'bg-white hover:bg-slate-50'
+                                    token.is_active ? 'bg-green-50 border-green-200' : 'bg-surface hover:bg-slate-50'
                                 }`}
                             >
                                 <div className="flex items-center justify-between">

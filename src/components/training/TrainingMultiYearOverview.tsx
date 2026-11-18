@@ -283,7 +283,7 @@ export default function TrainingMultiYearOverview({
   }, [dragStart, dragCurrent, onMonthClick, onRangeSelect]);
 
   return (
-    <div className="rounded-xl border border-slate-200 bg-white shadow-sm overflow-hidden">
+    <div className="rounded-xl border border-slate-200 bg-surface shadow-sm overflow-hidden">
       <div className="overflow-auto">
         <table className="w-full min-w-[1600px] table-fixed border-collapse text-xs">
           <colgroup>
@@ -315,7 +315,7 @@ export default function TrainingMultiYearOverview({
                 MONTHS.map((monthIndex) => (
                   <th
                     key={`${year}-${monthIndex}`}
-                    className={`w-[38px] border-b border-r p-2 text-center font-medium text-slate-600 ${monthIndex === 11 ? 'border-r-slate-300' : 'border-r-slate-200'} bg-white`}
+                    className={`w-[38px] border-b border-r p-2 text-center font-medium text-slate-600 ${monthIndex === 11 ? 'border-r-slate-300' : 'border-r-slate-200'} bg-surface`}
                   >
                     {format(new Date(year, monthIndex), 'MMM', { locale: de })}
                   </th>
@@ -326,7 +326,7 @@ export default function TrainingMultiYearOverview({
           <tbody>
             {monthCells.map(({ doctor, cells }: DoctorCells) => (
               <tr key={doctor.id} className="hover:bg-slate-50/60">
-                <td className="sticky left-0 z-20 border-b border-r border-slate-200 bg-white p-3 text-slate-700">
+                <td className="sticky left-0 z-20 border-b border-r border-slate-200 bg-surface p-3 text-slate-700">
                   <div className="truncate font-medium" title={getContractTooltipLabel(contractInfoByDoctorId[doctor.id]) || undefined}>{doctor.name}</div>
                 </td>
                 {cells.map((cell) => {

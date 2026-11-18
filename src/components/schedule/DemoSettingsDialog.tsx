@@ -63,7 +63,7 @@ const DemoRow = ({ rowName, setting, onTimeChange, onDayToggle }: DemoRowProps) 
                         onChange={(e) => { setTime(e.target.value); }}
                         onBlur={handleBlur}
                         placeholder="z.B. 13:00"
-                        className="h-8 w-24 bg-white"
+                        className="h-8 w-24 bg-surface"
                     />
                 </div>
             </div>

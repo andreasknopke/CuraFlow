@@ -1,4 +1,4 @@
-import { useState, useMemo, useEffect, useRef, useCallback, type CSSProperties } from 'react';
+import { useState, useMemo, useEffect, useRef, useCallback } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { flushSync } from 'react-dom';
 import { DragDropContext, Droppable, Draggable } from '@hello-pangea/dnd';
@@ -74,6 +74,8 @@ import { getAvailabilityBlockingDoctorIdsByDate, getDoctorEffectiveFte, isDoctor
 import { sortDoctorsForDisplay } from '@/utils/doctorSorting';
 import { useDoctorSortMode } from '@/hooks/useDoctorSortMode';
 import { useViewStateBridge } from '@/hooks/useViewState';
+import { useClampedMenuPosition } from '@/hooks/useClampedMenuPosition';
+import { tintProps, chipColorStyle, resolveChipPaint, isTintedStyle, type ChipColorStyle } from '@/utils/colorTint';
 import { readScheduleAnchor, writeScheduleAnchor } from '@/utils/scheduleAnchor';
 import { DoctorSortSubmenu, useDoctorOrderDialog } from './DoctorSortMenu';
 import {
@@ -133,48 +135,55 @@ import { ScheduleBoardContext, type ScheduleBoardContextValue } from './Schedule
 
 const STATIC_SECTIONS = {
     "Anwesenheiten": {
-        headerColor: "bg-indigo-100 text-indigo-900",
-        rowColor: "bg-indigo-50/30",
+        headerColor: "bg-indigo-100 text-indigo-900 dark:bg-indigo-400/15 dark:text-indigo-100",
+        rowColor: "bg-indigo-50/30 dark:bg-indigo-400/5",
         rows: ["Verfügbar"]
     },
     "Abwesenheiten": {
-        headerColor: "bg-slate-200 text-slate-800",
-        rowColor: "bg-slate-50/50",
+        headerColor: "bg-slate-200 text-slate-800 dark:bg-slate-600/30 dark:text-slate-100",
+        rowColor: "bg-slate-50/50 dark:bg-slate-400/5",
         rows: ["Frei", "Krank", "Urlaub", "Dienstreise", "Nicht verfügbar"]
     },
     "Dienste": {
-        headerColor: "bg-blue-100 text-blue-900",
-        rowColor: "bg-blue-50/30",
+        headerColor: "bg-blue-100 text-blue-900 dark:bg-blue-400/15 dark:text-blue-100",
+        rowColor: "bg-blue-50/30 dark:bg-blue-400/5",
         rows: [] // Dynamically loaded from workplaces
     },
     "Sonstiges": {
-        headerColor: "bg-purple-100 text-purple-900",
-        rowColor: "bg-purple-50/30",
+        headerColor: "bg-purple-100 text-purple-900 dark:bg-purple-400/15 dark:text-purple-100",
+        rowColor: "bg-purple-50/30 dark:bg-purple-400/5",
         rows: ["Sonstiges"]
     }
 };
 
 const SECTION_CONFIG: Record<string, SectionStyle> = {
     "Rotationen": {
-        headerColor: "bg-emerald-100 text-emerald-900",
-        rowColor: "bg-emerald-50/30",
+        headerColor: "bg-emerald-100 text-emerald-900 dark:bg-emerald-400/15 dark:text-emerald-100",
+        rowColor: "bg-emerald-50/30 dark:bg-emerald-400/5",
     },
     "Demonstrationen & Konsile": {
-        headerColor: "bg-amber-100 text-amber-900",
-        rowColor: "bg-amber-50/30",
+        headerColor: "bg-amber-100 text-amber-900 dark:bg-amber-400/15 dark:text-amber-100",
+        rowColor: "bg-amber-50/30 dark:bg-amber-400/5",
     },
     "Pool-Rotationen": {
-        headerColor: "bg-teal-100 text-teal-900",
-        rowColor: "bg-teal-50/30",
+        headerColor: "bg-teal-100 text-teal-900 dark:bg-teal-400/15 dark:text-teal-100",
+        rowColor: "bg-teal-50/30 dark:bg-teal-400/5",
     }
 };
+
+/**
+ * Springer chips in the "Verfügbar" row: a pool employee who can be pulled into
+ * a rotation. Amber, because the chip is neither a local doctor (role colour)
+ * nor a free slot.
+ */
+const SPRINGER_CHIP_COLOR = chipColorStyle('#fef3c7', '#92400e');
 
 const SECTION_TABS_KEY = 'schedule_section_tabs';
 const TIME_DISPLAY_STORAGE_KEY = 'radioplan_scheduleTimeDisplayMode';
 const PINNED_SECTION_TITLE = 'Anwesenheiten';
 const SPLIT_PANEL_PREFIX = 'split::';
 const SPLIT_DRAG_PREFIX = 'split-';
-const STICKY_AVAILABLE_SECTION_CLASS = 'sticky z-20 bg-white shadow-sm';
+const STICKY_AVAILABLE_SECTION_CLASS = 'sticky z-20 bg-surface shadow-sm';
 const MATRIX_MAX_HEIGHT_CLASS = 'max-h-[var(--schedule-board-max-height,calc(100vh-180px))]';
 const EMBEDDED_MATRIX_MAX_HEIGHT_CLASS = 'max-h-[var(--schedule-board-max-height,calc(100vh-120px))]';
 
@@ -1689,11 +1698,15 @@ export default function ScheduleBoard() {
       setOverrideDialogOpen
   } = useOverrideValidation({ user: user as any, doctors });
 
-  const getRoleColor = useMemo(() => (role: any): { backgroundColor: string; color: string } => {
+  // A role colour is a configured pastel pair. The chip paints it through
+  // `cf-tint` (see utils/colorTint), so the raw colours travel along only for
+  // consumers that need a real colour — otherwise every chip would stay bright
+  // in the dark theme.
+  const getRoleColor = useMemo(() => (role: any): ChipColorStyle => {
       const setting = colorSettings.find((s) => s.name === role && s.category === 'role');
-      if (setting) return { backgroundColor: setting.bg_color ?? '#ffffff', color: setting.text_color ?? '#000000' };
-      if (DEFAULT_COLORS.roles[role]) return { backgroundColor: DEFAULT_COLORS.roles[role].bg, color: DEFAULT_COLORS.roles[role].text };
-      return { backgroundColor: '#f3f4f6', color: '#1f2937' }; // Default gray
+      if (setting) return chipColorStyle(setting.bg_color ?? '#ffffff', setting.text_color ?? '#000000');
+      if (DEFAULT_COLORS.roles[role]) return chipColorStyle(DEFAULT_COLORS.roles[role].bg, DEFAULT_COLORS.roles[role].text);
+      return chipColorStyle('#f3f4f6', '#1f2937');
   }, [colorSettings]);
 
   // Helper to mix tailwind default and custom style
@@ -1702,26 +1715,19 @@ export default function ScheduleBoard() {
       if (setting) {
           return { 
               header: { backgroundColor: setting.bg_color, color: setting.text_color },
-              row: { backgroundColor: setting.bg_color + '4D' } 
+              row: { backgroundColor: setting.bg_color } 
           };
       }
       return null;
   }, [colorSettings]);
 
-  const getRowStyle = useMemo(() => (rowName: string, sectionStyle: SectionStyle): CSSProperties => {
-      // Check for specific position color
+  // Row tint for a section/workplace colour. Returns `null` when nothing is
+  // configured, so the caller keeps the built-in Tailwind look.
+  const getRowTint = useMemo(() => (rowName: string, sectionStyle: any) => {
       const setting = colorSettings.find((s) => s.name === rowName && s.category === 'position');
-      if (setting) {
-          return { 
-              backgroundColor: (setting.bg_color ?? '#ffffff') + '33', // ~20% opacity
-              color: setting.text_color ?? '#000000'
-          };
-      }
-      // Fallback to section style
-      if (sectionStyle) {
-          return { backgroundColor: (sectionStyle as any).row.backgroundColor };
-      }
-      return {};
+      if (setting) return tintProps(setting.bg_color, setting.text_color, 20);
+      if (sectionStyle) return tintProps(sectionStyle.row.backgroundColor, null, 30);
+      return null;
   }, [colorSettings]);
 
   // All mutations extracted to useScheduleMutations hook
@@ -1759,6 +1765,16 @@ export default function ScheduleBoard() {
   const [blockContextMenu, setBlockContextMenu] = useState<BlockContextMenuState | null>(null);
   const [blockReasonInput, setBlockReasonInput] = useState('');
   const [infoReasonInput, setInfoReasonInput] = useState('');
+
+  // A menu opened near the right or bottom edge used to be cut off; the
+  // position is clamped to the viewport after the menu has been measured.
+  const cellMenuPosition = useClampedMenuPosition(
+    blockContextMenu?.x ?? 0,
+    blockContextMenu?.y ?? 0,
+    blockContextMenu
+      ? `${blockContextMenu.dateStr}|${blockContextMenu.position}|${blockContextMenu.timeslotId ?? ''}|${blockContextMenu.existingBlock ? 'b' : ''}${blockContextMenu.existingInfo ? 'i' : ''}`
+      : '',
+  );
 
   const handleCellContextMenu = (e: MouseEvent, dateStr: string, position: string, timeslotId: string | null = null): void => {
     if (isReadOnly) return;
@@ -3382,10 +3398,10 @@ export default function ScheduleBoard() {
       if (!canUseSplitView || !isSplitViewEnabled || splitSections.length === 0) return null;
 
       return (
-          <div ref={splitMatrixRef} style={splitMatrixHeightStyle} className={`w-full lg:flex-1 bg-white rounded-lg shadow-sm border border-slate-200 ${MATRIX_MAX_HEIGHT_CLASS} z-0 overflow-x-auto overflow-y-auto print:max-h-none print:overflow-visible`}>
+          <div ref={splitMatrixRef} style={splitMatrixHeightStyle} className={`w-full lg:flex-1 bg-surface rounded-lg shadow-sm border border-slate-200 ${MATRIX_MAX_HEIGHT_CLASS} z-0 overflow-x-auto overflow-y-auto print:max-h-none print:overflow-visible`}>
               <div className="min-w-[800px]">
-                  <div className={`grid ${viewMode === 'day' ? 'grid-cols-[200px_1fr]' : 'grid-cols-[200px_repeat(7,1fr)]'} border-b border-slate-200 bg-slate-50 sticky top-0 z-30 shadow-sm`}>
-                      <div className="p-3 font-semibold text-slate-700 border-r border-slate-200 flex items-center bg-slate-50">
+                  <div className={`grid ${viewMode === 'day' ? 'grid-cols-[200px_1fr]' : 'grid-cols-[200px_repeat(7,1fr)]'} border-b border-grid bg-slate-50 sticky top-0 z-30 shadow-sm`}>
+                      <div className="p-3 font-semibold text-slate-700 border-r border-grid flex items-center bg-slate-50">
                           Bereich / Datum
                       </div>
                       {weekDays.map((day: any) => {
@@ -3395,13 +3411,13 @@ export default function ScheduleBoard() {
                           const isSchoolHol = isSchoolHoliday(day);
 
                           let bgClass = '';
-                          if (isToday) bgClass = 'bg-yellow-50/30 border-x-2 border-t-2 border-x-yellow-400 border-t-yellow-400 border-b border-b-slate-200 text-yellow-900';
-                          else if (isHoliday) bgClass = 'bg-blue-100 text-blue-900';
-                          else if (isSchoolHol) bgClass = 'bg-green-100 text-green-900';
-                          else if ([0, 6].includes(day.getDay())) bgClass = 'bg-orange-50/50';
+                          if (isToday) bgClass = 'bg-yellow-50/30 dark:bg-yellow-400/10 border-x-2 border-t-2 border-x-yellow-400 border-t-yellow-400 border-b border-b-slate-200 text-yellow-900 dark:text-yellow-200';
+                          else if (isHoliday) bgClass = 'bg-blue-100 text-blue-900 dark:bg-blue-400/15 dark:text-blue-100';
+                          else if (isSchoolHol) bgClass = 'bg-green-100 text-green-900 dark:bg-emerald-400/15 dark:text-emerald-100';
+                          else if ([0, 6].includes(day.getDay())) bgClass = 'bg-orange-50/50 dark:bg-orange-400/5';
 
                           return (
-                              <div key={`split-${day.toISOString()}`} className={`group relative p-2 text-center border-r border-slate-200 last:border-r-0 ${bgClass || 'bg-white'}`}>
+                              <div key={`split-${day.toISOString()}`} className={`group relative p-2 text-center border-r border-grid last:border-r-0 ${bgClass || 'bg-surface'}`}>
                                   <div className={`font-semibold ${isToday ? 'text-blue-700' : 'text-slate-800'}`}>
                                       {format(day, 'EEEE', { locale: de })}
                                   </div>
@@ -3423,6 +3439,9 @@ export default function ScheduleBoard() {
 
                       const isCollapsed = collapsedSections.includes(section.title);
                       const customStyle = getSectionStyle(section.title);
+                      const sectionTint = customStyle
+                          ? tintProps(customStyle.header.backgroundColor, customStyle.header.color)
+                          : null;
                       const isPinnedSection = section.title === PINNED_SECTION_TITLE;
                       // Sticky nur, wenn der Bereich wirklich am Ende steht.
                       const isSticky = isStickySectionAt(splitSections as any[], sIdx, PINNED_SECTION_TITLE);
@@ -3430,8 +3449,8 @@ export default function ScheduleBoard() {
                       return (
                           <div key={`split-section-${sIdx}`} className={isSticky ? STICKY_AVAILABLE_SECTION_CLASS : ''} style={isSticky ? stickyAvailableSectionStyle : undefined}>
                               <div
-                                  className={`px-3 py-2 text-xs font-bold uppercase tracking-wider border-b border-slate-200 flex items-center justify-between cursor-pointer select-none transition-colors ${!customStyle ? section.headerColor : ''}`}
-                                  style={customStyle ? customStyle.header : {}}
+                                  className={`px-3 py-2 text-xs font-bold uppercase tracking-wider border-b border-slate-200 flex items-center justify-between cursor-pointer select-none transition-colors ${sectionTint ? sectionTint.className : section.headerColor}`}
+                                  style={sectionTint?.style}
                                   onClick={() => { setCollapsedSections((prev) => prev.includes(section.title) ? prev.filter((t: any) => t !== section.title) : [...prev, section.title]); }}
                               >
                                   <div className="flex items-center gap-2">
@@ -3457,7 +3476,7 @@ export default function ScheduleBoard() {
                                           </span>
                                       )}
                                   </div>
-                                  <span className="text-[10px] opacity-70 bg-white/20 px-2 py-0.5 rounded-full">{visibleRows.length}</span>
+                                  <span className="text-[10px] opacity-70 bg-surface/20 px-2 py-0.5 rounded-full">{visibleRows.length}</span>
                               </div>
 
                               {!isCollapsed && visibleRows.map((rowObj: any, rIdx: any) => {
@@ -3465,7 +3484,7 @@ export default function ScheduleBoard() {
                                   const rowDisplayName = rowObj.displayName || rowName;
                                   const rowTimeslotId = rowObj.timeslotId;
                                   const isGroupHeader = rowObj.isTimeslotGroupHeader;
-                                  const rowStyle = getRowStyle(rowName, customStyle);
+                                  const rowTint = getRowTint(rowName, customStyle);
                                   const rowWorkplace = workplaceByName.get(rowName);
                                   const useLightweightTimeslotTarget = false;
                                   const isRowQualFilterSource = !!rowQualFilter
@@ -3487,15 +3506,15 @@ export default function ScheduleBoard() {
                                   const rowLabelPresentation = getRowLabelPresentation(rowDisplayName, isMonthView);
 
                                   return (
-                                      <div key={`split-${sIdx}-${rowDisplayName}-${rowTimeslotId || 'full'}`} className={`grid ${viewMode === 'day' ? 'grid-cols-[200px_1fr]' : 'grid-cols-[200px_repeat(7,1fr)]'} border-b border-slate-200 ${(draggingDoctorId || draggingShiftId) ? '' : 'hover:bg-slate-50/50'} transition-colors group ${isRowQualFilterSource ? 'ring-2 ring-amber-400 ring-inset bg-amber-50/40' : ''}`}>
+                                      <div key={`split-${sIdx}-${rowDisplayName}-${rowTimeslotId || 'full'}`} className={`grid ${viewMode === 'day' ? 'grid-cols-[200px_1fr]' : 'grid-cols-[200px_repeat(7,1fr)]'} border-b border-grid ${(draggingDoctorId || draggingShiftId) ? '' : 'hover:bg-slate-50/50'} transition-colors group ${isRowQualFilterSource ? 'ring-2 ring-amber-400 ring-inset bg-amber-50/40' : ''}`}>
                                           <Droppable droppableId={headerDroppableId} isDropDisabled={isReadOnly || rowObj.isCrossTenantRow || rowObj.isRotationRow}>
                                               {(provided, snapshot) => (
                                                   <div
                                                       ref={provided.innerRef}
                                                       {...provided.droppableProps}
                                                       data-testid={`schedule-row-header-${encodeScheduleTargetId(headerDroppableId)}`}
-                                                      className={`p-2 text-sm font-medium border-r border-slate-200 flex items-center justify-between transition-colors ${!customStyle ? section.headerColor : ''} ${snapshot.isDraggingOver ? 'ring-2 ring-inset ring-indigo-400 bg-indigo-50' : ''} ${isGroupHeader ? 'cursor-pointer' : ''}`}
-                                                      style={customStyle ? customStyle.header : {}}
+                                                      className={`p-2 text-sm font-medium border-r border-grid flex items-center justify-between transition-colors ${sectionTint ? sectionTint.className : section.headerColor} ${snapshot.isDraggingOver ? 'ring-2 ring-inset ring-indigo-400 bg-indigo-50' : ''} ${isGroupHeader ? 'cursor-pointer' : ''}`}
+                                                      style={sectionTint?.style}
                                                       onClick={undefined}
                                                   >
                                                       <div className="flex flex-col min-w-0">
@@ -3594,8 +3613,8 @@ export default function ScheduleBoard() {
                                                       infoReason={getScheduleInfo(dateStr, rowName, rowTimeslotId)?.reason as any}
                                                       isOccupied={isOccupied}
                                                       onContextMenu={(e: any) => { handleCellContextMenu(e, dateStr, rowName, rowTimeslotId); }}
-                                                      baseClassName={!customStyle && !rowStyle.backgroundColor ? section.rowColor : ''}
-                                                      baseStyle={rowStyle.backgroundColor ? { backgroundColor: rowStyle.backgroundColor, color: rowStyle.color } : {}}
+                                                      baseClassName={rowTint ? rowTint.className : (customStyle ? '' : section.rowColor)}
+                                                      baseStyle={rowTint ? rowTint.style : {}}
                                                       renderClone={renderShiftClone}
                                                   >
                                                       {({ cellWidth }) => useLightweightTimeslotTarget ? null : renderCellShifts(
@@ -3612,14 +3631,14 @@ export default function ScheduleBoard() {
                                               );
 
                                               return (
-                                                  <div key={`split-cell-${dIdx}`} className="border-r border-slate-100 last:border-r-0">
+                                                  <div key={`split-cell-${dIdx}`} className="border-r border-grid last:border-r-0">
                                                       {rowObj.isCrossTenantRow ? (
                                                           renderCrossTenantCell(rowObj.crossTenantWorkplace, dateStr)
                                                       ) : rowObj.isRotationRow ? (
                                                           renderRotationCell(rowObj.rotationWorkplace, dateStr, {
                                                               isToday, isWeekend: isWeekendDay, isAlternate: rIdx % 2 !== 0,
-                                                              baseClassName: !customStyle && !rowStyle.backgroundColor ? section.rowColor : '',
-                                                              baseStyle: rowStyle.backgroundColor ? { backgroundColor: rowStyle.backgroundColor, color: rowStyle.color } : {},
+                                                              baseClassName: rowTint ? rowTint.className : (customStyle ? '' : section.rowColor),
+                                                              baseStyle: rowTint ? rowTint.style : {},
                                                           })
                                                       ) : rowName === 'Verfügbar' ? (
                                                           <Droppable droppableId={withPanelPrefix(`available__${dateStr}`, SPLIT_PANEL_PREFIX)} isDropDisabled={isReadOnly} renderClone={renderAvailableDoctorClone}>
@@ -3630,7 +3649,7 @@ export default function ScheduleBoard() {
                                                                       <div
                                                                           ref={provided.innerRef}
                                                                           {...provided.droppableProps}
-                                                                          className={`min-h-[40px] p-1 flex flex-wrap gap-1 transition-colors ${snapshot.isDraggingOver ? 'bg-green-100' : 'bg-green-50'}`}
+                                                                          className={`min-h-[40px] p-1 flex flex-wrap gap-1 transition-colors ${snapshot.isDraggingOver ? 'bg-green-100 dark:bg-emerald-400/20' : 'bg-green-50 dark:bg-emerald-400/10'}`}
                                                                       >
                                                                           {allDocs.map((doc: any, idx: any) => {
                                                                               const isSpringer = doc._isSpringer;
@@ -3638,14 +3657,14 @@ export default function ScheduleBoard() {
                                                                               <Draggable key={`split-available-${doc.id}-${dateStr}`} draggableId={`${SPLIT_DRAG_PREFIX}available-doc-${doc.id}-${dateStr}`} index={idx} isDragDisabled={isReadOnly}>
                                                                                   {(provided, snapshot) => {
                                                                                       if (isSpringer) {
-                                                                                          const springerStyle = { backgroundColor: '#fef3c7', color: '#92400e' };
+                                                                                          const springerPaint = resolveChipPaint(SPRINGER_CHIP_COLOR);
                                                                                           const tooltipText = `${doc._employeeName} — Aus Pool-Rotation zuweisbar`;
                                                                                           return (
                                                                                               <div
                                                                                                   ref={provided.innerRef}
                                                                                                   {...provided.draggableProps}
                                                                                                   {...provided.dragHandleProps}
-                                                                                                  style={{ ...provided.draggableProps.style, ...springerStyle }}
+                                                                                                  style={{ ...provided.draggableProps.style, ...springerPaint.style }}
                                                                                                   className={`relative ${isMonthView ? 'text-[9px] px-1 py-0.5 max-w-[44px] whitespace-nowrap' : 'text-[10px] px-1.5 py-0.5 max-w-[100px] truncate'} rounded border shadow-sm select-none ${snapshot.isDragging ? 'opacity-50 ring-2 ring-indigo-500 z-50' : ''}`}
                                                                                                   title={tooltipText}
                                                                                               >
@@ -3654,6 +3673,11 @@ export default function ScheduleBoard() {
                                                                                           );
                                                                                       }
                                                                                       const { style, wishClass, tooltipText, showStrike } = getAvailableDoctorWishPresentation(doc, dateStr);
+                                                      // A role colour is painted through `cf-tint`; a wish
+                                                      // colour keeps its literal value (it carries which service
+                                                      // is wished, stripes included).
+                                                      const chipPaint = resolveChipPaint(style);
+                                                      const chipStyle = isTintedStyle(style) ? chipPaint.style : style;
                                                                                       const splitQualIds = rowQualFilter ? getDoctorQualIds(doc.id) : [];
                                                                                       const splitHint = rowQualFilter ? getDoctorRowQualHint(rowQualFilter, splitQualIds) : null;
                                                                                       const splitHintRing = getDoctorRowQualRingClass(splitHint);
@@ -3714,8 +3738,8 @@ export default function ScheduleBoard() {
                                                           {renderLinkedWorkplacesPanel(
                                                               rowName,
                                                               dateStr,
-                                                              !customStyle ? section.headerColor : '',
-                                                              customStyle ? customStyle.header : undefined,
+                                                              sectionTint ? sectionTint.className : '',
+                                                              sectionTint?.style,
                                                           )}
                                                                   </div>
                                                               ) : (
@@ -3764,7 +3788,7 @@ export default function ScheduleBoard() {
 
             {!isEmbeddedSchedule && (
             <div
-                className="flex flex-wrap gap-2 items-center bg-white p-2 sm:p-4 rounded-lg shadow-sm border border-slate-200 print:hidden"
+                className="flex flex-wrap gap-2 items-center bg-surface p-2 sm:p-4 rounded-lg shadow-sm border border-slate-200 print:hidden"
                 data-testid="schedule-toolbar"
             >
         <div className="flex flex-wrap items-center gap-2">
@@ -3836,7 +3860,7 @@ export default function ScheduleBoard() {
                     setViewMode('month');
                     setCurrentDate((d) => startOfMonth(d));
                   }}
-                  className={`flex items-center px-2 py-1 rounded-md text-sm font-medium transition-all ${previewShifts ? 'opacity-50 cursor-not-allowed' : ''} ${viewMode === 'month' ? 'bg-white shadow text-indigo-600' : 'text-slate-500 hover:text-slate-700'}`}
+                  className={`flex items-center px-2 py-1 rounded-md text-sm font-medium transition-all ${previewShifts ? 'opacity-50 cursor-not-allowed' : ''} ${viewMode === 'month' ? 'bg-surface shadow text-indigo-600' : 'text-slate-500 hover:text-slate-700'}`}
               >
                   <Layout className="w-4 h-4 sm:mr-1" />
                   <span className="hidden sm:inline">Monat</span>
@@ -3849,7 +3873,7 @@ export default function ScheduleBoard() {
                     setViewMode('week');
                     setCurrentDate((d) => startOfWeek(d, { weekStartsOn: 1 }));
                   }}
-                  className={`flex items-center px-2 py-1 rounded-md text-sm font-medium transition-all ${previewShifts ? 'opacity-50 cursor-not-allowed' : ''} ${viewMode === 'week' ? 'bg-white shadow text-indigo-600' : 'text-slate-500 hover:text-slate-700'}`}
+                  className={`flex items-center px-2 py-1 rounded-md text-sm font-medium transition-all ${previewShifts ? 'opacity-50 cursor-not-allowed' : ''} ${viewMode === 'week' ? 'bg-surface shadow text-indigo-600' : 'text-slate-500 hover:text-slate-700'}`}
               >
                   <Calendar className="w-4 h-4 sm:mr-1" />
                   <span className="hidden sm:inline">Woche</span>
@@ -3867,7 +3891,7 @@ export default function ScheduleBoard() {
                         return isSameWeek(d, today, { weekStartsOn: 1 }) ? today : startOfWeek(d, { weekStartsOn: 1 });
                     });
                    }}
-                  className={`flex items-center px-2 py-1 rounded-md text-sm font-medium transition-all ${previewShifts ? 'opacity-50 cursor-not-allowed' : ''} ${viewMode === 'day' ? 'bg-white shadow text-indigo-600' : 'text-slate-500 hover:text-slate-700'}`}
+                  className={`flex items-center px-2 py-1 rounded-md text-sm font-medium transition-all ${previewShifts ? 'opacity-50 cursor-not-allowed' : ''} ${viewMode === 'day' ? 'bg-surface shadow text-indigo-600' : 'text-slate-500 hover:text-slate-700'}`}
               >
                   <LayoutList className="w-4 h-4 sm:mr-1" />
                   <span className="hidden sm:inline">Tag</span>
@@ -4103,7 +4127,7 @@ export default function ScheduleBoard() {
                   )}
 
                             {!isEmbeddedSchedule && availableSectionTabs.length > 0 && (
-                    <div className="bg-white p-2 rounded-lg shadow-sm border border-slate-200 flex items-center gap-2 overflow-x-auto">
+                    <div className="bg-surface p-2 rounded-lg shadow-sm border border-slate-200 flex items-center gap-2 overflow-x-auto">
                         <button
                             onClick={() => { setActiveSectionTabId('main'); }}
                             className={`px-3 py-1.5 rounded-md text-sm font-medium whitespace-nowrap transition-colors ${activeSectionTabId === 'main' ? 'bg-indigo-100 text-indigo-700' : 'text-slate-600 hover:bg-slate-100'}`}
@@ -4115,7 +4139,7 @@ export default function ScheduleBoard() {
                             return (
                                 <div
                                     key={tab.id}
-                                    className={`flex items-center rounded-md border transition-colors ${isActive ? 'bg-indigo-50 border-indigo-200' : 'bg-white border-slate-200'}`}
+                                    className={`flex items-center rounded-md border transition-colors ${isActive ? 'bg-indigo-50 border-indigo-200' : 'bg-surface border-slate-200'}`}
                                 >
                                     <button
                                         onClick={() => {
@@ -4179,7 +4203,7 @@ export default function ScheduleBoard() {
 
                   {/* Sidebar */}
                 {showSidebar && !isEmbeddedSchedule && (
-                <div className={`w-full lg:w-64 flex-shrink-0 bg-white p-4 rounded-lg shadow-sm border border-slate-200 lg:sticky lg:top-4 max-h-[calc(100vh-200px)] flex flex-col gap-3 z-50 print:hidden ${draggingDoctorId ? 'overflow-hidden' : 'overflow-y-auto'}`}>
+                <div className={`w-full lg:w-64 flex-shrink-0 bg-surface p-4 rounded-lg shadow-sm border border-slate-200 lg:sticky lg:top-4 max-h-[calc(100vh-200px)] flex flex-col gap-3 z-50 print:hidden ${draggingDoctorId ? 'overflow-hidden' : 'overflow-y-auto'}`}>
                 <Popover open={scheduleFilterOpen} onOpenChange={setScheduleFilterOpen}>
                     <PopoverTrigger asChild>
                         <Button
@@ -4364,10 +4388,10 @@ export default function ScheduleBoard() {
                             )}
 
                             {/* Matrix */}
-                            <div ref={mainMatrixRef} style={mainMatrixHeightStyle} className={`w-full lg:flex-1 bg-white rounded-lg shadow-sm border border-slate-200 ${isEmbeddedSchedule ? EMBEDDED_MATRIX_MAX_HEIGHT_CLASS : MATRIX_MAX_HEIGHT_CLASS} z-0 overflow-x-auto overflow-y-auto print:max-h-none print:overflow-visible`}>
+                            <div ref={mainMatrixRef} style={mainMatrixHeightStyle} className={`w-full lg:flex-1 bg-surface rounded-lg shadow-sm border border-slate-200 ${isEmbeddedSchedule ? EMBEDDED_MATRIX_MAX_HEIGHT_CLASS : MATRIX_MAX_HEIGHT_CLASS} z-0 overflow-x-auto overflow-y-auto print:max-h-none print:overflow-visible`}>
                                                         <div style={{ minWidth: `${matrixMinWidth}px` }}>
                                                             <div className="grid border-b border-slate-200 bg-slate-50 sticky top-0 z-30 shadow-sm" style={matrixGridStyle}>
-                <div className="p-3 font-semibold text-slate-700 border-r border-slate-200 flex items-center bg-slate-50">
+                <div className="p-3 font-semibold text-slate-700 border-r border-grid flex items-center bg-slate-50">
                     Bereich / Datum
                 </div>
                 {weekDays.map((day: any) => {
@@ -4378,9 +4402,9 @@ export default function ScheduleBoard() {
                     const isSchoolHol = isSchoolHoliday(day);
 
                     let bgClass = '';
-                    if (isToday) bgClass = 'bg-yellow-50/30 border-x-2 border-t-2 border-x-yellow-400 border-t-yellow-400 border-b border-b-slate-200 text-yellow-900';
-                    else if (isHoliday) bgClass = 'bg-blue-100 text-blue-900';
-                    else if (isSchoolHol) bgClass = 'bg-green-100 text-green-900';
+                    if (isToday) bgClass = 'bg-yellow-50/30 dark:bg-yellow-400/10 border-x-2 border-t-2 border-x-yellow-400 border-t-yellow-400 border-b border-b-slate-200 text-yellow-900 dark:text-yellow-200';
+                    else if (isHoliday) bgClass = 'bg-blue-100 text-blue-900 dark:bg-blue-400/15 dark:text-blue-100';
+                    else if (isSchoolHol) bgClass = 'bg-green-100 text-green-900 dark:bg-emerald-400/15 dark:text-emerald-100';
                     else if ([0,6].includes(day.getDay())) bgClass = 'bg-orange-50/50';
 
                     // Validation Logic
@@ -4408,7 +4432,7 @@ export default function ScheduleBoard() {
                     const showWarning = (allRotationsFilled && unassignedDocs.length > 0 || staffingWarnings.hasWarning) && !isHoliday && ![0,6].includes(day.getDay());
 
                     return (
-                        <div key={day.toISOString()} className={`group relative text-center border-r border-slate-200 last:border-r-0 ${isMonthView ? 'px-0.5 py-1' : 'p-2'} ${bgClass || 'bg-white'}`}>
+                        <div key={day.toISOString()} className={`group relative text-center border-r border-grid last:border-r-0 ${isMonthView ? 'px-0.5 py-1' : 'p-2'} ${bgClass || 'bg-surface'}`}>
                             {isMonthView ? (
                                 <>
                                     <div className={`font-semibold leading-none ${isToday ? 'text-blue-700' : 'text-slate-800'}`}>
@@ -4469,7 +4493,7 @@ export default function ScheduleBoard() {
                                                     <ScrollArea className="h-[180px] border rounded-md bg-slate-50 p-2">
                                                         <div className="space-y-1">
                                                             {unassignedDocs.map((doc: any) => (
-                                                                <div key={doc.id} className="flex items-center gap-2 text-sm text-slate-700 p-1 hover:bg-white rounded">
+                                                                <div key={doc.id} className="flex items-center gap-2 text-sm text-slate-700 p-1 hover:bg-surface rounded">
                                                                     <div className={`w-6 h-6 rounded-full flex items-center justify-center text-[10px] font-bold ${getRoleColor(doc.role).backgroundColor}`} style={{ color: getRoleColor(doc.role).color }}>
                                                                         {getDoctorChipLabel(doc)}
                                                                     </div>
@@ -4489,7 +4513,7 @@ export default function ScheduleBoard() {
                                 <button
                                     onClick={() => { handleClearDay(day); }}
                                     data-testid={`schedule-day-clear-${dateStr}`}
-                                    className="absolute top-1 right-1 p-1 rounded-full bg-white/80 text-red-400 hover:text-red-600 hover:bg-white shadow-sm opacity-0 group-hover:opacity-100 transition-opacity"
+                                    className="absolute top-1 right-1 p-1 rounded-full bg-surface/80 text-red-400 hover:text-red-600 hover:bg-surface shadow-sm opacity-0 group-hover:opacity-100 transition-opacity"
                                     title="Tag leeren"
                                 >
                                     <Trash2 className="w-3 h-3" />
@@ -4516,6 +4540,9 @@ export default function ScheduleBoard() {
                 
                 const isCollapsed = collapsedSections.includes(section.title);
                 const customStyle = getSectionStyle(section.title);
+                const sectionTint = customStyle
+                    ? tintProps(customStyle.header.backgroundColor, customStyle.header.color)
+                    : null;
                 const isPinnedSection = section.title === PINNED_SECTION_TITLE;
                 // Sticky nur, wenn der Bereich wirklich am Ende steht — sonst
                 // würde er die folgenden Bereiche überdecken.
@@ -4524,8 +4551,8 @@ export default function ScheduleBoard() {
                 return (
                 <div key={sIdx} className={isSticky ? STICKY_AVAILABLE_SECTION_CLASS : ''} style={isSticky ? stickyAvailableSectionStyle : undefined}>
                     <div 
-                        className={`px-3 py-2 text-xs font-bold uppercase tracking-wider border-b border-slate-200 flex items-center justify-between cursor-pointer select-none transition-colors ${!customStyle ? section.headerColor : ''}`}
-                        style={customStyle ? customStyle.header : {}}
+                        className={`px-3 py-2 text-xs font-bold uppercase tracking-wider border-b border-slate-200 flex items-center justify-between cursor-pointer select-none transition-colors ${sectionTint ? sectionTint.className : section.headerColor}`}
+                        style={sectionTint?.style}
                         onClick={() => { setCollapsedSections((prev) => prev.includes(section.title) ? prev.filter((t: any) => t !== section.title) : [...prev, section.title]); }}
                     >
                         <div className="flex items-center gap-2">
@@ -4558,13 +4585,13 @@ export default function ScheduleBoard() {
                                         e.stopPropagation();
                                         handleMoveSectionToTab(section.title);
                                     }}
-                                    className="p-1 rounded hover:bg-white/40"
+                                    className="p-1 rounded hover:bg-surface/40"
                                     title="In eigenen Reiter verschieben"
                                 >
                                     <ExternalLink className="w-3.5 h-3.5" />
                                 </button>
                             )}
-                            <span className="text-[10px] opacity-70 bg-white/20 px-2 py-0.5 rounded-full">
+                            <span className="text-[10px] opacity-70 bg-surface/20 px-2 py-0.5 rounded-full">
                                 {visibleRows.length}
                             </span>
                         </div>
@@ -4575,7 +4602,7 @@ export default function ScheduleBoard() {
                         const rowDisplayName = rowObj.displayName || rowName;
                         const rowTimeslotId = rowObj.timeslotId;
                         const isGroupHeader = rowObj.isTimeslotGroupHeader;
-                        const rowStyle = getRowStyle(rowName, customStyle);
+                        const rowTint = getRowTint(rowName, customStyle);
                         const rowWorkplace = workplaceByName.get(rowName);
                         const useLightweightTimeslotTarget = false;
                         const expandedRowLabel = getExpandedTimeslotRowLabel(rowObj, rowDisplayName);
@@ -4604,8 +4631,8 @@ export default function ScheduleBoard() {
                                         ref={provided.innerRef}
                                         {...provided.droppableProps}
                                         data-testid={`schedule-row-header-${encodeScheduleTargetId(headerDroppableId)}`}
-                                        className={`p-2 text-sm font-medium border-r border-slate-200 flex items-center justify-between transition-colors ${!customStyle ? section.headerColor : ''} ${snapshot.isDraggingOver ? 'ring-2 ring-inset ring-indigo-400 bg-indigo-50' : ''} ${isGroupHeader ? 'cursor-pointer' : ''}`}
-                                        style={customStyle ? customStyle.header : {}}
+                                        className={`p-2 text-sm font-medium border-r border-grid flex items-center justify-between transition-colors ${sectionTint ? sectionTint.className : section.headerColor} ${snapshot.isDraggingOver ? 'ring-2 ring-inset ring-indigo-400 bg-indigo-50' : ''} ${isGroupHeader ? 'cursor-pointer' : ''}`}
+                                        style={sectionTint?.style}
                                         onClick={undefined}
                                     >
                                         <div className="flex flex-col min-w-0">
@@ -4747,8 +4774,8 @@ export default function ScheduleBoard() {
                                         infoReason={getScheduleInfo(dateStr, rowName, rowTimeslotId)?.reason as any}
                                         isOccupied={isOccupied}
                                         onContextMenu={(e: any) => { handleCellContextMenu(e, dateStr, rowName, rowTimeslotId); }}
-                                        baseClassName={!customStyle && !rowStyle.backgroundColor ? section.rowColor : ''}
-                                        baseStyle={rowStyle.backgroundColor ? { backgroundColor: rowStyle.backgroundColor, color: rowStyle.color } : {}}
+                                        baseClassName={rowTint ? rowTint.className : (customStyle ? '' : section.rowColor)}
+                                        baseStyle={rowTint ? rowTint.style : {}}
                                         renderClone={renderShiftClone}
                                     >
                                         {({ cellWidth }) => useLightweightTimeslotTarget ? null : renderCellShifts(
@@ -4765,14 +4792,14 @@ export default function ScheduleBoard() {
                                 );
 
                                 return (
-                                    <div key={dIdx} className={`border-r border-slate-100 last:border-r-0`}>
+                                    <div key={dIdx} className={`border-r border-grid last:border-r-0`}>
                                         {rowObj.isCrossTenantRow ? (
                                             renderCrossTenantCell(rowObj.crossTenantWorkplace, dateStr)
                                         ) : rowObj.isRotationRow ? (
                                             renderRotationCell(rowObj.rotationWorkplace, dateStr, {
                                                 isToday, isWeekend, isAlternate: rIdx % 2 !== 0,
-                                                baseClassName: !customStyle && !rowStyle.backgroundColor ? section.rowColor : '',
-                                                baseStyle: rowStyle.backgroundColor ? { backgroundColor: rowStyle.backgroundColor, color: rowStyle.color } : {},
+                                                baseClassName: rowTint ? rowTint.className : (customStyle ? '' : section.rowColor),
+                                                baseStyle: rowTint ? rowTint.style : {},
                                             })
                                         ) : rowName === 'Verfügbar' ? (
                                             <Droppable droppableId={`available__${dateStr}`} isDropDisabled={isReadOnly} renderClone={renderAvailableDoctorClone}>
@@ -4783,7 +4810,7 @@ export default function ScheduleBoard() {
                                                         <div
                                                             ref={provided.innerRef}
                                                             {...provided.droppableProps}
-                                                            className={`${isMonthView ? 'min-h-[32px] p-0.5 gap-0.5' : 'min-h-[40px] p-1 gap-1'} flex flex-wrap transition-colors ${snapshot.isDraggingOver ? 'bg-green-100' : 'bg-green-50'}`}
+                                                            className={`${isMonthView ? 'min-h-[32px] p-0.5 gap-0.5' : 'min-h-[40px] p-1 gap-1'} flex flex-wrap transition-colors ${snapshot.isDraggingOver ? 'bg-green-100 dark:bg-emerald-400/20' : 'bg-green-50 dark:bg-emerald-400/10'}`}
                                                         >
                                                             {allDocs.map((doc: any, idx: any) => {
                                                                 const isSpringer = doc._isSpringer;
@@ -4796,7 +4823,7 @@ export default function ScheduleBoard() {
                                                                 >
                                                                     {(provided, snapshot) => {
                                                                         if (isSpringer) {
-                                                                            const springerStyle = { backgroundColor: '#fef3c7', color: '#92400e' };
+                                                                            const springerPaint = resolveChipPaint(SPRINGER_CHIP_COLOR);
                                                                             const tooltipText = `${doc._employeeName} — Aus Pool-Rotation zuweisbar`;
                                                                             return (
                                                                                 <div
@@ -4804,9 +4831,9 @@ export default function ScheduleBoard() {
                                                                                     {...provided.draggableProps}
                                                                                     {...provided.dragHandleProps}
                                                                                     data-testid={`schedule-springer-${doc._assignmentId}-${dateStr}`}
-                                                                                    style={{ ...provided.draggableProps.style, ...springerStyle }}
+                                                                                    style={{ ...provided.draggableProps.style, ...springerPaint.style }}
                                                                                     className={`
-                                                                                        relative ${isMonthView ? 'text-[9px] px-1 py-0.5 max-w-[44px] whitespace-nowrap' : 'text-[10px] px-1.5 py-0.5 max-w-[100px] truncate'} rounded border shadow-sm select-none
+                                                                                        relative ${isMonthView ? 'text-[9px] px-1 py-0.5 max-w-[44px] whitespace-nowrap' : 'text-[10px] px-1.5 py-0.5 max-w-[100px] truncate'} rounded border shadow-sm select-none ${springerPaint.className}
                                                                                         ${snapshot.isDragging ? 'opacity-50 ring-2 ring-indigo-500 z-50' : ''}
                                                                                     `}
                                                                                     title={tooltipText}
@@ -4817,6 +4844,8 @@ export default function ScheduleBoard() {
                                                                         }
                                                                         // Regular doctor rendering (unchanged)
                                                                         const { style, wishClass: baseWishClass, tooltipText, showStrike } = getAvailableDoctorWishPresentation(doc, dateStr);
+                                                                        const chipPaint = resolveChipPaint(style);
+                                                                        const chipStyle = isTintedStyle(style) ? chipPaint.style : style;
                                                                         let wishClass = "";
                                                                         const isCurrentUser = user?.doctor_id && doc.id === user.doctor_id;
                                                                         const isSelectedDoctor = selectedDoctorId != null && doc.id === selectedDoctorId;
@@ -4840,9 +4869,9 @@ export default function ScheduleBoard() {
                                                                                 {...provided.draggableProps}
                                                                                 {...provided.dragHandleProps}
                                                                                 data-testid={`schedule-available-doctor-${doc.id}-${dateStr}`}
-                                                                                style={{ ...provided.draggableProps.style, ...style }}
+                                                                                style={{ ...provided.draggableProps.style, ...chipStyle }}
                                                                                 className={`
-                                                                                    relative ${isMonthView ? 'text-[9px] px-1 py-0.5 max-w-[44px] whitespace-nowrap' : 'text-[10px] px-1.5 py-0.5 max-w-[100px] truncate'} rounded border shadow-sm select-none
+                                                                                    relative ${isMonthView ? 'text-[9px] px-1 py-0.5 max-w-[44px] whitespace-nowrap' : 'text-[10px] px-1.5 py-0.5 max-w-[100px] truncate'} rounded border shadow-sm select-none ${chipPaint.className}
                                                                                     ${snapshot.isDragging ? 'opacity-50 ring-2 ring-indigo-500 z-50' : ''}
                                                                                     ${availableDocHintRing || ''}
                                                                                     ${wishClass}
@@ -4903,8 +4932,8 @@ export default function ScheduleBoard() {
                                                         {renderLinkedWorkplacesPanel(
                                                             rowName,
                                                             dateStr,
-                                                            !customStyle ? section.headerColor : '',
-                                                            customStyle ? customStyle.header : undefined,
+                                                            sectionTint ? sectionTint.className : '',
+                                                            sectionTint?.style,
                                                         )}
                                                     </div>
                                                 ) : (
@@ -4977,8 +5006,10 @@ export default function ScheduleBoard() {
         <>
           <div className="fixed inset-0 z-[9998]" onClick={() => { setBlockContextMenu(null); }} />
           <div
-            className="fixed z-[9999] bg-white rounded-lg shadow-xl border border-slate-200 p-3 min-w-[260px]"
-            style={{ left: blockContextMenu.x, top: blockContextMenu.y }}
+            ref={cellMenuPosition.ref}
+            data-testid="cell-context-menu"
+            className="fixed z-[9999] bg-surface rounded-lg shadow-xl border border-slate-200 p-3 min-w-[260px]"
+            style={{ left: cellMenuPosition.position.left, top: cellMenuPosition.position.top }}
           >
             <div className="text-xs text-slate-500 mb-2 font-medium">
               {blockContextMenu.position} — {blockContextMenu.dateStr}

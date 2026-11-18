@@ -84,16 +84,16 @@ export default function DroppableCell({
           ${isCompact ? 'min-h-[38px] p-0.5 gap-0.5' : 'min-h-[60px] p-1 gap-1'} border rounded-sm h-full flex flex-wrap content-start relative will-change-auto
           ${isBlocked ? 'bg-red-50/60 border-red-200 cursor-not-allowed overflow-hidden' : ''}
           ${!isBlocked && hasInfo ? 'bg-blue-50/40 border-blue-200' : ''}
-          ${isDisabled && !isBlocked ? 'bg-slate-100/80 border-slate-100 cursor-not-allowed overflow-hidden' : ''}
-          ${isTrainingHighlight && !effectiveDisabled ? 'ring-2 ring-amber-400 bg-amber-50 border-amber-300 shadow-inner' : ''}
+          ${isDisabled && !isBlocked ? 'bg-slate-100/80 border-grid cursor-not-allowed overflow-hidden' : ''}
+          ${isTrainingHighlight && !effectiveDisabled ? 'ring-2 ring-amber-400 bg-amber-50 dark:bg-amber-400/10 border-amber-300 shadow-inner' : ''}
           ${!effectiveDisabled && snapshot.isDraggingOver ? 'border-indigo-300 ring-2 ring-indigo-300 z-10 transition-none' : (
               !effectiveDisabled && !isTrainingHighlight ? (
-                isToday ? 'bg-yellow-50/30 border-x-2 border-x-yellow-400 border-y border-y-slate-100' : (
-                    isWeekend ? 'bg-orange-50/50 border-slate-100' : (
-                        baseClassName ? `${baseClassName} border-slate-100` : (isAlternate ? 'bg-slate-50/80 border-slate-100' : 'bg-white border-slate-100')
+                isToday ? 'bg-yellow-50/30 border-x-2 border-x-yellow-400 border-y border-y-grid' : (
+                    isWeekend ? 'bg-orange-50/50 border-grid' : (
+                        baseClassName ? `${baseClassName} border-grid` : (isAlternate ? 'bg-slate-50/80 border-grid' : 'bg-surface border-grid')
                     )
                 )
-              ) : (effectiveDisabled ? '' : 'border-slate-100')
+              ) : (effectiveDisabled ? '' : 'border-grid')
           )}
           `}
           style={(!effectiveDisabled && !isToday && !isWeekend && !isTrainingHighlight) ? (baseStyle || {}) : {}}
@@ -115,7 +115,7 @@ export default function DroppableCell({
                   <div className="absolute inset-0 opacity-10 bg-[radial-gradient(#cbd5e1_1px,transparent_1px)] [background-size:8px_8px]"></div>
                   {disabledText && (
                       <div className="absolute inset-0 flex items-center justify-center">
-                          <span className="bg-white/80 px-2 py-1 rounded-full shadow-sm text-xs text-slate-400">{disabledText}</span>
+                          <span className="bg-surface/80 px-2 py-1 rounded-full shadow-sm text-xs text-slate-400">{disabledText}</span>
                       </div>
                   )}
               </div>

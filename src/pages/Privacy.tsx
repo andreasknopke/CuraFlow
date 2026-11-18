@@ -21,7 +21,7 @@ export default function PrivacyPage() {
         </header>
 
         <div className="space-y-8">
-          <section className="rounded-lg border border-slate-200 bg-white p-6">
+          <section className="rounded-lg border border-slate-200 bg-surface p-6">
             <h2 className="mb-3 text-lg font-semibold">1. Verantwortlicher</h2>
             <p className="leading-relaxed">
               Verantwortlicher im Sinne der Datenschutz-Grundverordnung (DSGVO)
@@ -43,7 +43,7 @@ export default function PrivacyPage() {
             </p>
           </section>
 
-          <section className="rounded-lg border border-slate-200 bg-white p-6">
+          <section className="rounded-lg border border-slate-200 bg-surface p-6">
             <h2 className="mb-3 text-lg font-semibold">2. Datenschutzbeauftragte/r</h2>
             <p className="leading-relaxed">
               E-Mail: datenschutz@kliniksued-rostock.de
@@ -55,7 +55,7 @@ export default function PrivacyPage() {
             </p>
           </section>
 
-          <section className="rounded-lg border border-slate-200 bg-white p-6">
+          <section className="rounded-lg border border-slate-200 bg-surface p-6">
             <h2 className="mb-3 text-lg font-semibold">
               3. Zweck und Kategorien der verarbeiteten Daten
             </h2>
@@ -81,7 +81,7 @@ export default function PrivacyPage() {
             </p>
           </section>
 
-          <section className="rounded-lg border border-slate-200 bg-white p-6">
+          <section className="rounded-lg border border-slate-200 bg-surface p-6">
             <h2 className="mb-3 text-lg font-semibold">4. Rechtsgrundlagen</h2>
             <ul className="list-disc space-y-1 pl-5 text-slate-700">
               <li>Art. 6 Abs. 1 lit. b DSGVO (Vertragserfüllung)</li>
@@ -105,7 +105,7 @@ export default function PrivacyPage() {
             </p>
           </section>
 
-          <section className="rounded-lg border border-slate-200 bg-white p-6">
+          <section className="rounded-lg border border-slate-200 bg-surface p-6">
             <h2 className="mb-3 text-lg font-semibold">5. Hosting und Empfänger</h2>
             <p className="leading-relaxed text-slate-700">
               Die Daten werden auf Servern im Krankenhaus (lokale Infrastruktur)
@@ -117,7 +117,7 @@ export default function PrivacyPage() {
             </p>
           </section>
 
-          <section className="rounded-lg border border-slate-200 bg-white p-6">
+          <section className="rounded-lg border border-slate-200 bg-surface p-6">
             <h2 className="mb-3 text-lg font-semibold">6. Speicherdauer</h2>
             <p className="leading-relaxed text-slate-700">
               Personenbezogene Daten werden nur so lange gespeichert, wie es für
@@ -131,7 +131,7 @@ export default function PrivacyPage() {
             </p>
           </section>
 
-          <section className="rounded-lg border border-slate-200 bg-white p-6">
+          <section className="rounded-lg border border-slate-200 bg-surface p-6">
             <h2 className="mb-3 text-lg font-semibold">7. Ihre Rechte</h2>
             <p className="text-slate-700">Sie haben das Recht auf:</p>
             <ul className="mt-2 list-disc space-y-1 pl-5 text-slate-700">
@@ -149,7 +149,7 @@ export default function PrivacyPage() {
             </p>
           </section>
 
-          <section className="rounded-lg border border-slate-200 bg-white p-6">
+          <section className="rounded-lg border border-slate-200 bg-surface p-6">
             <h2 className="mb-3 text-lg font-semibold">8. Beschwerderecht</h2>
             <p className="leading-relaxed text-slate-700">
               [PLATZHALTER: zuständige Datenschutz-Aufsichtsbehörde für
@@ -157,7 +157,7 @@ export default function PrivacyPage() {
             </p>
           </section>
 
-          <div className="rounded-lg border border-slate-200 bg-white p-6 text-sm">
+          <div className="rounded-lg border border-slate-200 bg-surface p-6 text-sm">
             <Link to="/nutzungsrichtlinie" className="font-medium text-indigo-600 hover:underline">
               Zur IT- und Datenschutz-Nutzungsrichtlinie →
             </Link>

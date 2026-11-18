@@ -184,7 +184,7 @@ export default function SharedWorkplaceQualificationsDialog({
                                                     key={name}
                                                     type="button"
                                                     onClick={() => { addQualification(name); }}
-                                                    className="rounded-md border border-slate-200 bg-white px-2 py-0.5 text-xs hover:bg-slate-50"
+                                                    className="rounded-md border border-slate-200 bg-surface px-2 py-0.5 text-xs hover:bg-slate-50"
                                                 >
                                                     {name}
                                                 </button>
@@ -197,7 +197,7 @@ export default function SharedWorkplaceQualificationsDialog({
                     )}
                 </div>
 
-                <DialogFooter className="sticky bottom-0 bg-white border-t shrink-0 px-6 py-4 gap-2 sm:gap-0">
+                <DialogFooter className="sticky bottom-0 bg-surface border-t shrink-0 px-6 py-4 gap-2 sm:gap-0">
                     <Button variant="outline" onClick={() => { onOpenChange(false); }}>
                         Abbrechen
                     </Button>

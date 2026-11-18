@@ -88,6 +88,8 @@ export async function ensureTenantBaseTables(tenantPool) {
       exclude_from_staffing_plan TINYINT(1) DEFAULT 0,
       receive_email_notifications TINYINT(1) DEFAULT 1,
       central_employee_id VARCHAR(36) DEFAULT NULL,
+      contract_start_date DATE DEFAULT NULL,
+      contract_end_date DATE DEFAULT NULL,
       work_time_model_id VARCHAR(36) DEFAULT NULL,
       target_weekly_hours DECIMAL(4,1) DEFAULT NULL,
       created_date DATETIME(3) DEFAULT CURRENT_TIMESTAMP(3),

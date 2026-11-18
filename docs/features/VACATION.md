@@ -9,6 +9,9 @@
 - **Jahresansicht** je Mitarbeiter: alle Urlaubstage auf einen Blick
 - **Übersichtsansicht** aller Mitarbeitenden im Vergleich
 - **Urlaubstage eintragen/löschen** direkt im Kalender
+- **Wunsch oder Direkteintrag**: Admins wählen beim Klick auf einen Tag, ob der
+  Eintrag als Antrag (Genehmigung durch eine Kollegin / einen Kollegen) oder
+  sofort im Plan landen soll — siehe unten
 - **Schulferien und Feiertage** integriert (Mecklenburg-Vorpommern)
 - **Konflikt-Erkennung**: Warnung bei gleichzeitigem Urlaub mehrerer Mitarbeitender
 - **Urlaubs-Simulation**: Auswirkungen einer Urlaubsperiode auf den Dienstplan berechnen
@@ -23,9 +26,34 @@
 | `src/components/vacation/DoctorYearView.jsx` | Jahreskalender-Darstellung (shared mit Training) |
 | `src/components/vacation/VacationOverview.jsx` | Übersicht aller Mitarbeitenden |
 | `src/components/vacation/ConflictDialog.jsx` | Konflikt-Erkennungs-Dialog |
+| `src/components/vacation/AbsenceEntryChoiceDialog.tsx` | „Als Wunsch eintragen" oder „Direkt eintragen" (Admin) |
+| `src/components/vacation/AbsenceRequestActionDialog.tsx` | Genehmigen/Ablehnen eines offenen Antrags, geteilt mit der Übersichtsansicht |
 | `src/components/schedule/staffingUtils.jsx` | `isDoctorAvailable()` Hilfsfunktion |
 | `src/components/useHolidays.jsx` | Feiertags-Hook |
 | `src/components/settings/AppSettingsDialog.jsx` | Einstellungen (Farbschema etc.) |
+
+### Wunsch oder Direkteintrag (Admins)
+
+Ein Admin konnte eine Abwesenheit bisher nur **direkt** eintragen; der
+Antragsweg war Read-Only-Usern vorbehalten. In Teams mit mehreren Admins fehlte
+damit die Möglichkeit, die eigenen Wünsche einzureichen und von einer Kollegin
+oder einem Kollegen entscheiden zu lassen.
+
+Beim Klick auf einen Tag (oder nach dem Ziehen eines Bereichs) mit einer
+beantragbaren Abwesenheitsart (`READ_ONLY_ABSENCE_POSITIONS`: Urlaub, Frei,
+Dienstreise) öffnet sich deshalb ein Auswahldialog:
+
+| Wahl | Ergebnis |
+|---|---|
+| **Als Wunsch eintragen** | `POST /api/absence-requests` je Tag → Status `pending`, erscheint mit Punkt im Plan |
+| **Direkt eintragen** | bisheriger Weg über `ShiftEntry` (inkl. Konfliktprüfung) |
+
+Nicht gefragt wird beim **Abwählen** eines bestehenden Eintrags und im
+Löschen-Modus — dort gibt es nichts zu entscheiden.
+
+Ein offener Antrag bleibt auch **außerhalb der Vertragslaufzeit** entscheidbar:
+Verträge werden häufig erst später verlängert, während die Planung schon
+gelaufen ist. Nur das Neueintragen ist dort gesperrt.
 
 ### Datenbankentitäten
 

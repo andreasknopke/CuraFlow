@@ -585,27 +585,27 @@ export default function TrainingPage() {
                 <button 
                     data-testid="training-view-single"
                     onClick={() => setViewMode('single')}
-                    className={`px-3 py-1 text-sm font-medium rounded-md transition-all ${viewMode === 'single' ? 'bg-white shadow text-emerald-600' : 'text-slate-500 hover:text-slate-700'}`}
+                    className={`px-3 py-1 text-sm font-medium rounded-md transition-all ${viewMode === 'single' ? 'bg-surface shadow text-emerald-600' : 'text-slate-500 hover:text-slate-700'}`}
                 >
                     Einzelansicht
                 </button>
                 <button 
                     data-testid="training-view-overview"
                     onClick={() => setViewMode('overview')}
-                    className={`px-3 py-1 text-sm font-medium rounded-md transition-all ${viewMode === 'overview' ? 'bg-white shadow text-emerald-600' : 'text-slate-500 hover:text-slate-700'}`}
+                    className={`px-3 py-1 text-sm font-medium rounded-md transition-all ${viewMode === 'overview' ? 'bg-surface shadow text-emerald-600' : 'text-slate-500 hover:text-slate-700'}`}
                 >
                     Jahresübersicht
                 </button>
                 <button 
                     data-testid="training-view-multi-year"
                     onClick={() => setViewMode('multi-year')}
-                    className={`px-3 py-1 text-sm font-medium rounded-md transition-all ${viewMode === 'multi-year' ? 'bg-white shadow text-emerald-600' : 'text-slate-500 hover:text-slate-700'}`}
+                    className={`px-3 py-1 text-sm font-medium rounded-md transition-all ${viewMode === 'multi-year' ? 'bg-surface shadow text-emerald-600' : 'text-slate-500 hover:text-slate-700'}`}
                 >
                     Mehrjahresübersicht
                 </button>
             </div>
 
-            <div className="flex items-center gap-4 bg-white p-2 rounded-lg shadow-sm border border-slate-200">
+            <div className="flex items-center gap-4 bg-surface p-2 rounded-lg shadow-sm border border-slate-200">
                <div className="flex items-center">
                  <Button data-testid="training-year-prev" variant="ghost" size="icon" onClick={() => setSelectedYear(y => y - 1)}>
                      <ChevronLeft className="w-4 h-4" />

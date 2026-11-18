@@ -200,6 +200,7 @@ Die Anwendung wird über Umgebungsvariablen konfiguriert.
 | `SMTP_HOST` / `SMTP_PORT` / `SMTP_USER` / `SMTP_PASS` | Konfiguration für E-Mail-Versand (Verifizierung, Benachrichtigungen) |
 | `VITE_JITSI_BASE_URL` | **DEPRECATED** – CoWork wurde abgeschaltet; wird nicht mehr ausgewertet |
 | `TISOWARE_AUTO_IMPORT` | Nächtlichen Tisoware-Automatik-Import deaktivieren (`false`; Standard: aktiv) |
+| `STAMMDAT_AUTO_IMPORT` | Nächtlichen Stammdaten-Automatik-Import deaktivieren (`false`; Standard: aktiv) – migriert automatisch nur eindeutige Treffer und neue Mitarbeitende, uneindeutige bleiben manuell |
 | `CURAFLOW_MIGRATE_DEFAULT_PASSWORD` | Pflicht-Variable für Benutzer-Migrationen (mindestens 12 Zeichen) |
 
 

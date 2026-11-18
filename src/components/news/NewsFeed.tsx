@@ -103,7 +103,7 @@ export default function NewsFeed({
                 {group.items.map((item) => (
                   <li
                     key={item.id}
-                    className="flex items-start justify-between gap-2 rounded border border-slate-200 bg-white p-2 shadow-sm"
+                    className="flex items-start justify-between gap-2 rounded border border-slate-200 bg-surface p-2 shadow-sm"
                   >
                     <div className="min-w-0">
                       <p className="truncate text-sm font-medium text-slate-800">{item.title}</p>

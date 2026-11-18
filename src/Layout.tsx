@@ -35,6 +35,7 @@ import { useAuth } from '@/components/AuthProvider';
 import { useAppBadge } from '@/hooks/useAppBadge';
 import { useNewsFeed } from '@/hooks/useNewsFeed';
 import AccountMenu from '@/components/auth/AccountMenu';
+import ThemeToggle from '@/components/ThemeToggle';
 import ForcePasswordChangeDialog from '@/components/auth/ForcePasswordChangeDialog';
 import AbsenceAssignmentConflictDialog from '@/components/AbsenceAssignmentConflictDialog';
 import AssistantWidget from '@/components/assistant/AssistantWidget';
@@ -264,7 +265,7 @@ function LayoutContent({ children }: { children: React.ReactNode }) {
       {/* Sidebar */}
       <aside
         data-testid="app-sidebar"
-        className={`fixed left-0 top-0 z-40 flex h-screen w-64 flex-col border-r border-slate-200 bg-white shadow-sm transition-transform duration-300 ${
+        className={`fixed left-0 top-0 z-40 flex h-screen w-64 flex-col border-r border-slate-200 bg-surface shadow-sm transition-transform duration-300 ${
           isSidebarOpen ? 'translate-x-0' : '-translate-x-full'
         }`}
         onMouseEnter={() => { setIsSidebarHovered(true); }}
@@ -474,7 +475,7 @@ function LayoutContent({ children }: { children: React.ReactNode }) {
           isSidebarOpen ? 'lg:ml-64' : 'ml-0'
         }`}
       >
-        <header className="h-16 border-b border-slate-200 bg-white flex items-center px-4 sticky top-0 z-30">
+        <header className="h-16 border-b border-slate-200 bg-surface flex items-center px-4 sticky top-0 z-30">
           {!isSidebarOpen && (
             <button
               data-testid="sidebar-open-button"
@@ -496,7 +497,12 @@ function LayoutContent({ children }: { children: React.ReactNode }) {
             )}
           </div>
 
-          {isAuthenticated && <AccountMenu />}
+          {isAuthenticated && (
+            <div className="flex items-center gap-1">
+              <ThemeToggle />
+              <AccountMenu />
+            </div>
+          )}
         </header>
         <main className="p-2 sm:p-4 lg:p-8 app-table-scroll-offset">{children}</main>
       </div>

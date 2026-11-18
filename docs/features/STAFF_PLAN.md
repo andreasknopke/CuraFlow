@@ -119,6 +119,49 @@ Die Auswahlliste bietet alle Dienste (Kategorie „Dienste“ sowie
 Abwesenheitsarten an. Sie sucht sowohl nach Kürzel als auch nach
 vollständigem Namen.
 
+### Rotationen in der Auswahlliste
+
+Rotationen (Kategorie „Rotationen“) sind ein eigener Dienstplan und werden im
+Mitarbeiterplan **standardmäßig nicht** angeboten. Wer auch Rotationen von hier
+aus einteilen möchte, schaltet sie im Kopfbereich frei:
+
+**Ansicht/Zeitraum-Menü → „Auswahl in den Zellen" → Rotationen anbieten**
+
+- Die Auswahl wird pro Benutzer gemerkt (`view_preferences.staffPlan.showRotations`)
+  wie der Zeitraum — „ich plane hier auch Rotationen" ändert sich nicht stündlich.
+- Bei aktivem Schalter erscheint in jeder Zelle eine zusätzliche Gruppe
+  **Rotationen**, mit demselben Qualifikations-Split wie die Dienste (nicht
+  zulässige Rotationen rutschen nach „Konflikt möglich").
+- Die Legende unter dem Kopf nennt die Kürzel der Rotationen **nur dann** — sonst
+  würde sie etwas erklären, was in den Zellen nie auftaucht.
+- Bereits im Wochenplan gesetzte Rotationen erscheinen unabhängig vom Schalter als
+  Chip mit ihrem Kürzel (`short_name` des Arbeitsplatzes, z. B. „CT Rotation" →
+  `CT`); der volle Name steht im Tooltip.
+
+Der Schalter steuert nur die *Auswahl*, nicht die *Anzeige*: bestehende Einträge
+bleiben immer sichtbar.
+
+### Zeitfenster als Chip-Beschriftung
+
+Im Modus **Zeitfenster** zeigt der Chip den Namen des gewählten Zeitfensters
+statt des Kürzels. Jeder Arbeitsplatz bekommt beim Anlegen automatisch eines —
+`ensureDefaultWorkplaceTimeslots` legt es als **`F1`** (07:00–15:30) an. Der Name
+ist kurz genug für eine Tagesspalte; ausgeschrieben (früher: „Standard") war er
+dort unbrauchbar lang.
+
+Weil der Name allein nichts erklärt, nennt die Legende unter dem Kopf in diesem
+Modus **jedes erreichbare Zeitfenster mit seinen Zeiten**:
+
+```
+F1 = Zeitfenster 7-15:30      Früh = Zeitfenster 7-14
+```
+
+Berücksichtigt werden die Zeitfenster der wählbaren Arbeitsplätze **und** die der
+bereits eingetragenen Einträge — eine im Wochenplan gesetzte Rotation steht auch
+dann im Plan, wenn „Rotationen anbieten" aus ist.
+
+Eigene Zeitfenster-Namen („Früh", „Spät", „Saal 1") bleiben unberührt.
+
 ## Qualifikation in der Auswahlliste
 
 Die Dienste werden pro Mitarbeiter sortiert, damit nicht durchführbare
