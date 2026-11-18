@@ -1567,7 +1567,7 @@ export const capabilities: Capability[] = [
 
     {
         id: 'rotation.add_member',
-        ui: 'Training',
+        ui: 'Admin',
         summary: 'Add a tenant to a rotation group.',
         aliases: ['Rotationsteilnehmer hinzufügen', 'Mandanten zur Rotation hinzufügen', 'Turnus erweitern'],
         module: 'rotation',
@@ -1581,7 +1581,7 @@ export const capabilities: Capability[] = [
     },
     {
         id: 'rotation.remove_member',
-        ui: 'Training',
+        ui: 'Admin',
         summary: 'Remove a tenant from a rotation group.',
         aliases: ['Rotationsteilnehmer entfernen', 'Mandanten aus Rotation entfernen', 'Turnus verkleinern'],
         module: 'rotation',
@@ -2019,7 +2019,7 @@ export const capabilities: Capability[] = [
 
     {
         id: 'rotation.list',
-        ui: 'Training',
+        ui: 'Admin',
         summary: 'List the rotation groups you can access.',
         aliases: ['Rotationen anzeigen', 'Turnusse anzeigen', 'Rotationsgruppen auflisten'],
         module: 'rotation',
@@ -2032,7 +2032,7 @@ export const capabilities: Capability[] = [
     },
     {
         id: 'rotation.delete',
-        ui: 'Training',
+        ui: 'Admin',
         summary: 'Delete a rotation group.',
         aliases: ['Rotation löschen', 'Turnus entfernen', 'Rotationsgruppe löschen'],
         module: 'rotation',
@@ -2259,6 +2259,7 @@ export const capabilities: Capability[] = [
     },
     {
         id: 'group.schedule',
+        ui: 'ServiceStaffing',
         summary: 'Read the pool shifts a group shares for a date range.',
         aliases: ['Verbund-Dienstplan anzeigen', 'Pool-Dienste lesen', 'Geteilte Dienste einsehen'],
         module: 'groups',
@@ -2329,6 +2330,7 @@ export const capabilities: Capability[] = [
 
     {
         id: 'rotation.edit',
+        ui: 'Admin',
         summary: 'Rename or reconfigure a rotation group.',
         aliases: ['Rotation ändern', 'Rotationsgruppe bearbeiten', 'Rotation umbenennen'],
         module: 'rotation',
@@ -2342,6 +2344,7 @@ export const capabilities: Capability[] = [
     },
     {
         id: 'rotation.workplace_list',
+        ui: 'Admin',
         summary: 'List the rotation workplaces of a group.',
         aliases: ['Rotationsplätze anzeigen', 'Rotationszeilen auflisten', 'Rotationen des Verbunds'],
         module: 'rotation',
@@ -2354,6 +2357,7 @@ export const capabilities: Capability[] = [
     },
     {
         id: 'rotation.workplace_create',
+        ui: 'Admin',
         summary: 'Add a rotation workplace to a group.',
         aliases: ['Rotationsplatz anlegen', 'Rotation hinzufügen', 'Rotationszeile erstellen'],
         module: 'rotation',
@@ -2366,6 +2370,7 @@ export const capabilities: Capability[] = [
     },
     {
         id: 'rotation.workplace_edit',
+        ui: 'Admin',
         summary: 'Rename a rotation workplace or point it at another ward tenant.',
         aliases: ['Rotationsplatz ändern', 'Rotation bearbeiten', 'Zielmandant der Rotation setzen'],
         module: 'rotation',
@@ -2378,6 +2383,7 @@ export const capabilities: Capability[] = [
     },
     {
         id: 'rotation.workplace_delete',
+        ui: 'Admin',
         summary: 'Delete a rotation workplace from a group.',
         aliases: ['Rotationsplatz löschen', 'Rotation entfernen', 'Rotationszeile streichen'],
         module: 'rotation',
@@ -2390,6 +2396,7 @@ export const capabilities: Capability[] = [
     },
     {
         id: 'rotation.workplace_timeslots',
+        ui: 'Admin',
         summary: 'Manage the Früh-, Mittel- and Spätdienst timeslots of a rotation workplace.',
         aliases: ['Rotationsdienste pflegen', 'Frühdienst-Zeiten der Rotation', 'Zeitfenster der Rotation'],
         module: 'rotation',

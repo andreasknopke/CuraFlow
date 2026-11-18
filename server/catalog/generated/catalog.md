@@ -955,7 +955,7 @@ Generated from `server/catalog/capabilities.ts`. Do not edit.
 
 - **Status:** draft
 - **Module:** rotation
-- **UI:** `/Training`
+- **UI:** `/Admin`
 - **Tenant scope:** cross-tenant
 - **Permission:** `can_manage_groups`
 - **Also called:** Rotationsteilnehmer hinzufügen, Mandanten zur Rotation hinzufügen, Turnus erweitern
@@ -968,7 +968,7 @@ Generated from `server/catalog/capabilities.ts`. Do not edit.
 
 - **Status:** draft
 - **Module:** rotation
-- **UI:** `/Training`
+- **UI:** `/Admin`
 - **Tenant scope:** cross-tenant
 - **Permission:** `can_manage_groups`
 - **Also called:** Rotationsteilnehmer entfernen, Mandanten aus Rotation entfernen, Turnus verkleinern
@@ -1332,7 +1332,7 @@ Generated from `server/catalog/capabilities.ts`. Do not edit.
 
 - **Status:** draft
 - **Module:** rotation
-- **UI:** `/Training`
+- **UI:** `/Admin`
 - **Tenant scope:** cross-tenant
 - **Also called:** Rotationen anzeigen, Turnusse anzeigen, Rotationsgruppen auflisten
 - **Params:** 
@@ -1344,7 +1344,7 @@ Generated from `server/catalog/capabilities.ts`. Do not edit.
 
 - **Status:** draft
 - **Module:** rotation
-- **UI:** `/Training`
+- **UI:** `/Admin`
 - **Tenant scope:** cross-tenant
 - **Permission:** `can_manage_groups`
 - **Also called:** Rotation löschen, Turnus entfernen, Rotationsgruppe löschen
@@ -1529,6 +1529,7 @@ Generated from `server/catalog/capabilities.ts`. Do not edit.
 
 - **Status:** draft
 - **Module:** groups
+- **UI:** `/ServiceStaffing`
 - **Tenant scope:** cross-tenant
 - **Also called:** Verbund-Dienstplan anzeigen, Pool-Dienste lesen, Geteilte Dienste einsehen
 - **Params:** `group`, `from`, `to`
@@ -1591,6 +1592,7 @@ Generated from `server/catalog/capabilities.ts`. Do not edit.
 
 - **Status:** draft
 - **Module:** rotation
+- **UI:** `/Admin`
 - **Tenant scope:** cross-tenant
 - **Permission:** `can_manage_groups`
 - **Also called:** Rotation ändern, Rotationsgruppe bearbeiten, Rotation umbenennen
@@ -1603,6 +1605,7 @@ Generated from `server/catalog/capabilities.ts`. Do not edit.
 
 - **Status:** draft
 - **Module:** rotation
+- **UI:** `/Admin`
 - **Tenant scope:** cross-tenant
 - **Also called:** Rotationsplätze anzeigen, Rotationszeilen auflisten, Rotationen des Verbunds
 - **Params:** `group`
@@ -1614,6 +1617,7 @@ Generated from `server/catalog/capabilities.ts`. Do not edit.
 
 - **Status:** draft
 - **Module:** rotation
+- **UI:** `/Admin`
 - **Tenant scope:** cross-tenant
 - **Also called:** Rotationsplatz anlegen, Rotation hinzufügen, Rotationszeile erstellen
 - **Params:** `group`, `workplace`
@@ -1625,6 +1629,7 @@ Generated from `server/catalog/capabilities.ts`. Do not edit.
 
 - **Status:** draft
 - **Module:** rotation
+- **UI:** `/Admin`
 - **Tenant scope:** cross-tenant
 - **Also called:** Rotationsplatz ändern, Rotation bearbeiten, Zielmandant der Rotation setzen
 - **Params:** `group`, `workplace`
@@ -1636,6 +1641,7 @@ Generated from `server/catalog/capabilities.ts`. Do not edit.
 
 - **Status:** draft
 - **Module:** rotation
+- **UI:** `/Admin`
 - **Tenant scope:** cross-tenant
 - **Also called:** Rotationsplatz löschen, Rotation entfernen, Rotationszeile streichen
 - **Params:** `group`, `workplace`
@@ -1647,6 +1653,7 @@ Generated from `server/catalog/capabilities.ts`. Do not edit.
 
 - **Status:** draft
 - **Module:** rotation
+- **UI:** `/Admin`
 - **Tenant scope:** cross-tenant
 - **Also called:** Rotationsdienste pflegen, Frühdienst-Zeiten der Rotation, Zeitfenster der Rotation
 - **Params:** `group`, `workplace`, `timeslot`

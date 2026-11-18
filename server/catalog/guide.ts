@@ -462,4 +462,580 @@ export const guide: Record<string, GuideEntry> = {
             'Wähle Zeitraum und Format und starte den Export.',
         ],
     },
+
+    /* ── Benutzer & Rollen ────────────────────────────────────────────────── */
+
+    'auth.register_user': {
+        steps: [
+            'Öffne **Adminbereich**.',
+            'Wähle den Tab {{tab:Benutzer & Rollen}}.',
+            'Klicke {{button:Neuer Benutzer}} und fülle Name, E-Mail, Passwort und Rolle aus.',
+            'Klicke {{button:Erstellen}}.',
+        ],
+        note: 'Ein neues Passwort wird generiert und zusammen mit einem Verifizierungslink per E-Mail versendet.',
+    },
+    'auth.update_user': {
+        steps: [
+            'Öffne **Adminbereich**.',
+            'Wähle den Tab {{tab:Benutzer & Rollen}}.',
+            'Klicke den Benutzer an, um den Dialog „Benutzer bearbeiten“ zu öffnen.',
+            'Ändere die Felder und klicke {{button:Speichern}}.',
+        ],
+    },
+    'auth.delete_user': {
+        steps: [
+            'Öffne **Adminbereich**.',
+            'Wähle den Tab {{tab:Benutzer & Rollen}}.',
+            'Klicke in der Zeile des Benutzers auf das Papierkorb-Symbol und bestätige das Löschen.',
+        ],
+    },
+
+    /* ── Verbünde ─────────────────────────────────────────────────────────── */
+
+    'group.list': {
+        steps: [
+            'Öffne **Adminbereich**.',
+            'Wähle den Tab {{tab:Verbünde}} — links siehst du alle Dienst- und Rotationsverbünde.',
+        ],
+    },
+    'group.edit': {
+        steps: [
+            'Öffne **Adminbereich**.',
+            'Wähle den Tab {{tab:Verbünde}}.',
+            'Wähle den Verbund und klicke {{button:Bearbeiten}}.',
+            'Ändere die Angaben und speichere.',
+        ],
+    },
+    'group.delete': {
+        steps: [
+            'Öffne **Adminbereich**.',
+            'Wähle den Tab {{tab:Verbünde}}.',
+            'Wähle den Verbund und klicke {{button:Löschen}}.',
+        ],
+    },
+    'group.members_list': {
+        steps: [
+            'Öffne **Adminbereich**.',
+            'Wähle den Tab {{tab:Verbünde}} und wähle einen Dienst-Verbund.',
+            'Unter „Mandanten im Verbund“ siehst du die Mitglieder.',
+        ],
+    },
+    'group.member_add': {
+        steps: [
+            'Öffne **Adminbereich**.',
+            'Wähle den Tab {{tab:Verbünde}} und wähle einen Dienst-Verbund.',
+            'Wähle unter „Mandanten im Verbund“ den Mandanten und klicke {{button:Mandant hinzufügen}}.',
+        ],
+    },
+    'group.member_remove': {
+        steps: [
+            'Öffne **Adminbereich**.',
+            'Wähle den Tab {{tab:Verbünde}} und wähle einen Dienst-Verbund.',
+            'Klicke in der Mitgliederzeile auf {{button:Entfernen}}.',
+        ],
+    },
+    'group.shared_workplace_create': {
+        steps: [
+            'Öffne **Adminbereich**.',
+            'Wähle den Tab {{tab:Verbünde}} und wähle einen Dienst-Verbund.',
+            'Klicke unter „Gemeinsame Dienste“ auf {{button:Dienst anlegen}}.',
+        ],
+        note: 'Der Dienst erscheint später im Cross-Department-Pool des Dienstplans.',
+    },
+    'group.shared_workplace_edit': {
+        steps: [
+            'Öffne **Adminbereich**.',
+            'Wähle den Tab {{tab:Verbünde}} und wähle einen Dienst-Verbund.',
+            'Klicke in der Zeile des Dienstes auf {{button:Bearbeiten}}.',
+        ],
+    },
+    'group.shared_workplace_delete': {
+        steps: [
+            'Öffne **Adminbereich**.',
+            'Wähle den Tab {{tab:Verbünde}} und wähle einen Dienst-Verbund.',
+            'Klicke in der Zeile des Dienstes auf {{button:Löschen}}.',
+        ],
+    },
+    'group.shared_workplace_qualifications': {
+        steps: [
+            'Öffne **Adminbereich**.',
+            'Wähle den Tab {{tab:Verbünde}} und wähle einen Dienst-Verbund.',
+            'Klicke in der Zeile des Dienstes auf {{button:Qualifikationen}}, um die Pflicht-Qualifikationen festzulegen.',
+        ],
+    },
+    'group.shared_workplace_timeslots': {
+        steps: [
+            'Öffne **Adminbereich**.',
+            'Wähle den Tab {{tab:Verbünde}} und wähle einen Dienst-Verbund.',
+            'Klicke in der Zeile des Dienstes auf {{button:Zeitfenster}} und dann {{button:Zeitfenster hinzufügen}}.',
+        ],
+    },
+    'group.qualification_names': {
+        steps: [
+            'Öffne **Adminbereich**.',
+            'Wähle den Tab {{tab:Verbünde}} und wähle einen Dienst-Verbund.',
+            'Die Qualifikationsnamen des Verbunds stehen im Dialog „Pflicht-Qualifikationen“ ({{button:Qualifikationen}}).',
+        ],
+    },
+
+    /* ── Rotation (Verbund) ───────────────────────────────────────────────── */
+
+    'rotation.list': {
+        steps: [
+            'Öffne **Adminbereich**.',
+            'Wähle den Tab {{tab:Verbünde}} — Rotationsverbünde tragen das Badge „Rotation“.',
+        ],
+    },
+    'rotation.edit': {
+        steps: [
+            'Öffne **Adminbereich**.',
+            'Wähle den Tab {{tab:Verbünde}}.',
+            'Wähle den Rotationsverbund und klicke {{button:Bearbeiten}}.',
+        ],
+    },
+    'rotation.delete': {
+        steps: [
+            'Öffne **Adminbereich**.',
+            'Wähle den Tab {{tab:Verbünde}}.',
+            'Wähle den Rotationsverbund und klicke {{button:Löschen}}.',
+        ],
+    },
+    'rotation.add_member': {
+        steps: [
+            'Öffne **Adminbereich**.',
+            'Wähle den Tab {{tab:Verbünde}} und wähle einen Rotationsverbund.',
+            'Wähle den Mandanten und seine Rolle (Springerpool oder Station) und klicke {{button:Mandant hinzufügen}}.',
+        ],
+    },
+    'rotation.remove_member': {
+        steps: [
+            'Öffne **Adminbereich**.',
+            'Wähle den Tab {{tab:Verbünde}} und wähle einen Rotationsverbund.',
+            'Klicke in der Mitgliederzeile auf {{button:Entfernen}}.',
+        ],
+    },
+    'rotation.workplace_list': {
+        steps: [
+            'Öffne **Adminbereich**.',
+            'Wähle den Tab {{tab:Verbünde}} und wähle einen Rotationsverbund.',
+            'Unter „Rotationen“ siehst du die Rotationsplätze.',
+        ],
+    },
+    'rotation.workplace_create': {
+        steps: [
+            'Öffne **Adminbereich**.',
+            'Wähle den Tab {{tab:Verbünde}} und wähle einen Rotationsverbund.',
+            'Klicke unter „Rotationen“ auf {{button:Rotation anlegen}}.',
+        ],
+    },
+    'rotation.workplace_edit': {
+        steps: [
+            'Öffne **Adminbereich**.',
+            'Wähle den Tab {{tab:Verbünde}} und wähle einen Rotationsverbund.',
+            'Klicke in der Zeile der Rotation auf {{button:Bearbeiten}}.',
+        ],
+    },
+    'rotation.workplace_delete': {
+        steps: [
+            'Öffne **Adminbereich**.',
+            'Wähle den Tab {{tab:Verbünde}} und wähle einen Rotationsverbund.',
+            'Klicke in der Zeile der Rotation auf {{button:Löschen}}.',
+        ],
+    },
+    'rotation.workplace_timeslots': {
+        steps: [
+            'Öffne **Adminbereich**.',
+            'Wähle den Tab {{tab:Verbünde}} und wähle einen Rotationsverbund.',
+            'Klicke in der Zeile der Rotation auf {{button:Zeitfenster}} und dann {{button:Zeitfenster hinzufügen}}.',
+        ],
+    },
+
+    /* ── Arbeitsplatz-Links ───────────────────────────────────────────────── */
+
+    'workplace.links_list': {
+        steps: [
+            'Öffne **Adminbereich**.',
+            'Wähle den Tab {{tab:Arbeitsplatz-Links}}.',
+        ],
+    },
+    'workplace.link_edit': {
+        steps: [
+            'Öffne **Adminbereich**.',
+            'Wähle den Tab {{tab:Arbeitsplatz-Links}}.',
+            'Wähle die Verknüpfung und bearbeite sie.',
+        ],
+    },
+    'workplace.link_delete': {
+        steps: [
+            'Öffne **Adminbereich**.',
+            'Wähle den Tab {{tab:Arbeitsplatz-Links}}.',
+            'Wähle die Verknüpfung und lösche sie.',
+        ],
+    },
+    'workplace.link_member_add': {
+        steps: [
+            'Öffne **Adminbereich**.',
+            'Wähle den Tab {{tab:Arbeitsplatz-Links}}.',
+            'Wähle die Verknüpfung und füge den Arbeitsplatz über {{button:Hinzufügen}} hinzu.',
+        ],
+    },
+    'workplace.link_member_remove': {
+        steps: [
+            'Öffne **Adminbereich**.',
+            'Wähle den Tab {{tab:Arbeitsplatz-Links}}.',
+            'Wähle die Verknüpfung und entferne den Arbeitsplatz aus der Verknüpfung.',
+        ],
+    },
+    'workplace.tenant_workplaces': {
+        steps: [
+            'Öffne **Adminbereich**.',
+            'Wähle den Tab {{tab:Arbeitsplatz-Links}}.',
+            'Im Dialog der Verknüpfung wählst du den Mandanten und seinen Arbeitsplatz aus dem Dropdown.',
+        ],
+    },
+
+    /* ── Datenbank, Logs, Einstellungen ───────────────────────────────────── */
+
+    'admin.read_settings': {
+        steps: [
+            'Öffne **Adminbereich**.',
+            'Wähle den Tab {{tab:Einstellungen}}.',
+        ],
+    },
+    'admin.rename_position': {
+        steps: [
+            'Öffne **Adminbereich**.',
+            'Wähle den Tab {{tab:Einstellungen}}.',
+            'Benenne den Arbeitsplatz oder die Position um.',
+        ],
+    },
+    'admin.database_stats': {
+        steps: [
+            'Öffne **Adminbereich**.',
+            'Wähle den Tab {{tab:Datenbank}} — die Größen- und Nutzungsstatistik ist dort sichtbar.',
+        ],
+    },
+    'admin.migration_status': {
+        steps: [
+            'Öffne **Adminbereich**.',
+            'Wähle den Tab {{tab:Datenbank}} — der Migrationsstatus ist dort sichtbar.',
+        ],
+    },
+    'admin.db_token_list': {
+        steps: [
+            'Öffne **Adminbereich**.',
+            'Wähle den Tab {{tab:Datenbank}} — die gespeicherten DB-Tokens sind dort gelistet.',
+        ],
+    },
+    'admin.db_token_update': {
+        steps: [
+            'Öffne **Adminbereich**.',
+            'Wähle den Tab {{tab:Datenbank}}.',
+            'Wähle das Token und bearbeite die Verbindungsdaten.',
+        ],
+    },
+    'admin.db_token_delete': {
+        steps: [
+            'Öffne **Adminbereich**.',
+            'Wähle den Tab {{tab:Datenbank}}.',
+            'Wähle das Token und lösche es.',
+        ],
+    },
+    'admin.db_token_activate': {
+        steps: [
+            'Öffne **Adminbereich**.',
+            'Wähle den Tab {{tab:Datenbank}}.',
+            'Wähle das Token und aktiviere es.',
+        ],
+    },
+    'admin.db_token_test': {
+        steps: [
+            'Öffne **Adminbereich**.',
+            'Wähle den Tab {{tab:Datenbank}}.',
+            'Wähle das Token und teste die Verbindung.',
+        ],
+    },
+    'admin.database_create': {
+        steps: [
+            'Öffne **Adminbereich**.',
+            'Wähle den Tab {{tab:Datenbank}}.',
+            'Wähle das Token und lege die Datenbank dahinter an.',
+        ],
+    },
+    'admin.view_logs': {
+        steps: [
+            'Öffne **Adminbereich**.',
+            'Wähle den Tab {{tab:Logs}}.',
+        ],
+    },
+
+    /* ── Team & Zertifikate ───────────────────────────────────────────────── */
+
+    'staff.list': {
+        steps: [
+            'Öffne **Team**.',
+            'Wähle den Tab {{tab:Mitarbeiterliste}}.',
+        ],
+    },
+    'staff.link_central': {
+        steps: [
+            'Öffne **Team**.',
+            'Öffne den Mitarbeiter zur Bearbeitung.',
+            'Ordne ihm den zentralen Mitarbeiter zu und speichere.',
+        ],
+    },
+    'staff.central_employees': {
+        steps: [
+            'Öffne **Team**.',
+            'Öffne den Mitarbeiter zur Bearbeitung — im Verknüpfungsfeld kannst du das zentrale Mitarbeiterverzeichnis durchsuchen.',
+        ],
+    },
+    'certificate.list': {
+        steps: [
+            'Öffne **Team**.',
+            'Öffne den Mitarbeiter und gehe zu **Zertifikate** — dort sind alle Zertifikate gelistet.',
+        ],
+    },
+    'certificate.download': {
+        steps: [
+            'Öffne **Team**.',
+            'Öffne den Mitarbeiter und gehe zu **Zertifikate**.',
+            'Klicke beim Zertifikat auf {{button:Ansehen}} und lade die Datei im Dialog herunter.',
+        ],
+    },
+    'certificate.delete': {
+        steps: [
+            'Öffne **Team**.',
+            'Öffne den Mitarbeiter und gehe zu **Zertifikate**.',
+            'Klicke beim Zertifikat auf das Löschen-Symbol und bestätige im Dialog „Zertifikat löschen?“.',
+        ],
+    },
+    'certificate.expiring': {
+        steps: [
+            'Öffne **Team**.',
+            'Öffne den Bereich **Zertifikate** — bald ablaufende Zertifikate sind dort markiert.',
+        ],
+    },
+
+    /* ── Abwesenheiten ────────────────────────────────────────────────────── */
+
+    'absence.approve': {
+        steps: [
+            'Öffne **Abwesenheiten**.',
+            'Öffne den Antrag in der Einzelansicht.',
+            'Klicke {{button:Genehmigen}} oder {{button:Ablehnen}}.',
+        ],
+    },
+    'vacation.read_central_entitlement': {
+        steps: [
+            'Öffne **Abwesenheiten**.',
+            'Wähle den Mitarbeiter — der Jahresurlaubsanspruch steht in der Übersicht.',
+        ],
+    },
+    'vacation.read_entitlement': {
+        steps: [
+            'Öffne **Abwesenheiten**.',
+            'Wähle den Mitarbeiter — der Schichturlaubsanspruch steht in der Übersicht.',
+        ],
+    },
+    'vacation.remove_shift_day': {
+        steps: [
+            'Öffne **Abwesenheiten**.',
+            'Wähle den Mitarbeiter und klicke den als „Schichturlaub“ markierten Tag erneut an, um die Markierung zu entfernen.',
+        ],
+    },
+    'vacation.central_absences': {
+        steps: [
+            'Öffne **Abwesenheiten** — zentrale (Tisoware-)Abwesenheiten erscheinen im Plan mit Kennzeichnung.',
+        ],
+    },
+    'vacation.tisoware_refresh': {
+        steps: [
+            'Öffne **Abwesenheiten**.',
+            'Wähle den Mitarbeiter und starte die Aktualisierung, um zentrale Abwesenheiten von Tisoware neu zu laden.',
+        ],
+        note: 'Der nächtliche Import bleibt das Sicherheitsnetz; die Aktualisierung lädt nur bei Erfolg neu.',
+    },
+    'absence.conflict_scan': {
+        steps: [
+            'Nach der Anmeldung erscheint bei Konflikten das Fenster **Konfliktauflösung**, das alle Fälle zentraler Abwesenheit trotz Einteilung auflistet.',
+        ],
+    },
+    'absence.conflict_acknowledge': {
+        steps: [
+            'Im Fenster **Konfliktauflösung** klicke „Beibehalten“, um die Einteilung trotz zentraler Abwesenheit zu behalten.',
+        ],
+        note: 'Das Beibehalten wird serverseitig bestätigt und taucht nicht erneut auf.',
+    },
+
+    /* ── Wunschkiste (Verbund) ────────────────────────────────────────────── */
+
+    'group.central_wishes_create': {
+        steps: [
+            'Öffne **Wunschkiste**.',
+            'Wähle einen Verbunddienst-Tab.',
+            'Wähle den Wunschtyp und klicke den gewünschten Tag.',
+        ],
+        note: 'Verbund-Wünsche werden zentral gespeichert und stehen allen Mandanten des Verbunds zur Verfügung.',
+    },
+    'group.central_wishes_approve': {
+        steps: [
+            'Öffne **Wunschkiste**.',
+            'Wähle den Mitarbeiter und klicke den Verbund-Wunsch an.',
+            'Setze im Dialog den Status auf „Genehmigt“ oder „Abgelehnt“ und speichere.',
+        ],
+    },
+    'group.central_wishes_list': {
+        steps: [
+            'Öffne **Wunschkiste** — Verbund-Wünsche erscheinen in den Verbunddienst-Tabs.',
+        ],
+    },
+    'group.central_wish_delete': {
+        steps: [
+            'Öffne **Wunschkiste**.',
+            'Wähle den Verbund-Wunsch und lösche ihn.',
+        ],
+    },
+
+    /* ── Dienstbesetzung (Verbund) ────────────────────────────────────────── */
+
+    'group.visible_shifts': {
+        steps: [
+            'Öffne **Dienstbesetzung** — Verbund-Dienste erscheinen als eigene Spalten.',
+        ],
+    },
+    'group.schedule': {
+        steps: [
+            'Öffne **Dienstbesetzung** — die geteilten Dienste des Verbunds sind dort sichtbar.',
+        ],
+    },
+    'group.pool_shift_edit': {
+        steps: [
+            'Öffne **Dienstbesetzung**.',
+            'Klicke eine Verbund-Zelle an.',
+            'Ändere im Dialog „Pool-Dienst bearbeiten“ den Dienst und speichere.',
+        ],
+    },
+    'group.pool_shift_delete': {
+        steps: [
+            'Öffne **Dienstbesetzung**.',
+            'Klicke die Verbund-Zelle an.',
+            'Lösche den Pool-Dienst im Dialog.',
+        ],
+    },
+
+    /* ── Wochenplan (Springer-Bedarf) ─────────────────────────────────────── */
+
+    'rotation.demand_create': {
+        steps: [
+            'Öffne **Wochenplan**.',
+            'Klicke auf die Zelle des Rotationsplatzes.',
+            'Klicke im Dialog auf {{button:Bedarf anmelden}} und bestätige.',
+        ],
+    },
+    'rotation.demand_cancel': {
+        steps: [
+            'Öffne **Wochenplan**.',
+            'Klicke auf die Zelle mit bestehendem Bedarf.',
+            'Klicke im Dialog auf {{button:Bedarf zurückziehen}}.',
+        ],
+    },
+    'rotation.demand_list': {
+        steps: [
+            'Öffne **Wochenplan** — bestehende Bedarfsanmeldungen erscheinen an den Rotationszellen.',
+        ],
+    },
+    'rotation.visible': {
+        steps: [
+            'Öffne **Wochenplan** — Rotationsplätze und Springer-Einsätze des Verbunds erscheinen in den Rotationsspalten.',
+        ],
+    },
+    'rotation.assignment_release': {
+        steps: [
+            'Öffne **Wochenplan**.',
+            'Öffne den Springer-Einsatz und melde ihn frei.',
+        ],
+    },
+    'holiday.list': {
+        steps: [
+            'Öffne **Wochenplan** — Feiertage und Schulferien erscheinen automatisch als markierte Tage.',
+        ],
+    },
+    'workplace.visible_links': {
+        steps: [
+            'Öffne **Wochenplan** — die Besetzung verknüpfter Partner-Arbeitsplätze erscheint in den Partner-Spalten.',
+        ],
+    },
+
+    /* ── Dashboard & Konto ────────────────────────────────────────────────── */
+
+    'absence_request.list': {
+        steps: [
+            'Öffne **Dashboard**.',
+            'Unter den Abwesenheitsanträgen siehst du die Anträge des Mandanten.',
+        ],
+    },
+    'absence_request.mark_viewed': {
+        steps: [
+            'Öffne **Dashboard**.',
+            'Klicke den Antrag an, um ihn als gesehen zu markieren.',
+        ],
+    },
+    'auth.view_profile': {
+        steps: [
+            'Klicke oben rechts auf deinen Namen.',
+            'Wähle „Persönliche Daten“.',
+        ],
+    },
+    'auth.update_profile': {
+        steps: [
+            'Klicke oben rechts auf deinen Namen.',
+            'Wähle „Persönliche Daten“ und ändere die Angaben.',
+        ],
+    },
+    'auth.read_personal_data': {
+        steps: [
+            'Klicke oben rechts auf deinen Namen.',
+            'Wähle „Persönliche Daten“ — dort kannst du deine gespeicherten Daten einsehen.',
+        ],
+    },
+    'auth.trusted_devices': {
+        steps: [
+            'Klicke oben rechts auf deinen Namen.',
+            'Wähle „Vertraute Geräte“.',
+        ],
+    },
+    'auth.remove_trusted_device': {
+        steps: [
+            'Klicke oben rechts auf deinen Namen.',
+            'Wähle „Vertraute Geräte“.',
+            'Klicke beim Gerät auf {{button:Gerät entfernen}}.',
+        ],
+    },
+    'auth.disable_2fa': {
+        steps: [
+            'Klicke oben rechts auf deinen Namen.',
+            'Öffne die Zwei-Faktor-Einstellungen und deaktiviere sie.',
+        ],
+    },
+    'push.config': {
+        steps: [
+            'Klicke oben rechts auf deinen Namen.',
+            'Wähle „Benachrichtigungen“ — dort siehst du den Push-Status.',
+        ],
+    },
+    'push.subscribe': {
+        steps: [
+            'Klicke oben rechts auf deinen Namen.',
+            'Wähle „Benachrichtigungen“.',
+            'Aktiviere „Push auf diesem Gerät“.',
+        ],
+    },
+    'push.unsubscribe': {
+        steps: [
+            'Klicke oben rechts auf deinen Namen.',
+            'Wähle „Benachrichtigungen“.',
+            'Deaktiviere „Push auf diesem Gerät“.',
+        ],
+    },
 };

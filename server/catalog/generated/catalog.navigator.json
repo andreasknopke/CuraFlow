@@ -139,7 +139,11 @@
       "module": "absence",
       "ui": "Vacation",
       "status": "draft",
-      "steps": [],
+      "steps": [
+        "Öffne **Abwesenheiten**.",
+        "Öffne den Antrag in der Einzelansicht.",
+        "Klicke {{button:Genehmigen}} oder {{button:Ablehnen}}."
+      ],
       "note": null
     },
     {
@@ -244,7 +248,11 @@
       "module": "staff",
       "ui": "Staff",
       "status": "draft",
-      "steps": [],
+      "steps": [
+        "Öffne **Team**.",
+        "Öffne den Mitarbeiter zur Bearbeitung.",
+        "Ordne ihm den zentralen Mitarbeiter zu und speichere."
+      ],
       "note": null
     },
     {
@@ -276,7 +284,10 @@
       "module": "staff",
       "ui": "Staff",
       "status": "draft",
-      "steps": [],
+      "steps": [
+        "Öffne **Team**.",
+        "Öffne den Bereich **Zertifikate** — bald ablaufende Zertifikate sind dort markiert."
+      ],
       "note": null
     },
     {
@@ -1028,7 +1039,9 @@
       "module": "schedule",
       "ui": "Schedule",
       "status": "draft",
-      "steps": [],
+      "steps": [
+        "Öffne **Wochenplan** — Feiertage und Schulferien erscheinen automatisch als markierte Tage."
+      ],
       "note": null
     },
     {
@@ -1042,7 +1055,9 @@
       "module": "absence",
       "ui": null,
       "status": "draft",
-      "steps": [],
+      "steps": [
+        "Nach der Anmeldung erscheint bei Konflikten das Fenster **Konfliktauflösung**, das alle Fälle zentraler Abwesenheit trotz Einteilung auflistet."
+      ],
       "note": null
     },
     {
@@ -1056,8 +1071,10 @@
       "module": "absence",
       "ui": null,
       "status": "draft",
-      "steps": [],
-      "note": null
+      "steps": [
+        "Im Fenster **Konfliktauflösung** klicke „Beibehalten“, um die Einteilung trotz zentraler Abwesenheit zu behalten."
+      ],
+      "note": "Das Beibehalten wird serverseitig bestätigt und taucht nicht erneut auf."
     },
     {
       "id": "push.config",
@@ -1070,7 +1087,10 @@
       "module": "notifications",
       "ui": "Home",
       "status": "draft",
-      "steps": [],
+      "steps": [
+        "Klicke oben rechts auf deinen Namen.",
+        "Wähle „Benachrichtigungen“ — dort siehst du den Push-Status."
+      ],
       "note": null
     },
     {
@@ -1084,7 +1104,11 @@
       "module": "notifications",
       "ui": "Home",
       "status": "draft",
-      "steps": [],
+      "steps": [
+        "Klicke oben rechts auf deinen Namen.",
+        "Wähle „Benachrichtigungen“.",
+        "Aktiviere „Push auf diesem Gerät“."
+      ],
       "note": null
     },
     {
@@ -1098,7 +1122,11 @@
       "module": "notifications",
       "ui": "Home",
       "status": "draft",
-      "steps": [],
+      "steps": [
+        "Klicke oben rechts auf deinen Namen.",
+        "Wähle „Benachrichtigungen“.",
+        "Deaktiviere „Push auf diesem Gerät“."
+      ],
       "note": null
     },
     {
@@ -1112,7 +1140,12 @@
       "module": "groups",
       "ui": "Admin",
       "status": "draft",
-      "steps": [],
+      "steps": [
+        "Öffne **Adminbereich**.",
+        "Wähle den Tab {{tab:Verbünde}}.",
+        "Wähle den Verbund und klicke {{button:Bearbeiten}}.",
+        "Ändere die Angaben und speichere."
+      ],
       "note": null
     },
     {
@@ -1126,7 +1159,11 @@
       "module": "groups",
       "ui": "Admin",
       "status": "draft",
-      "steps": [],
+      "steps": [
+        "Öffne **Adminbereich**.",
+        "Wähle den Tab {{tab:Verbünde}}.",
+        "Wähle den Verbund und klicke {{button:Löschen}}."
+      ],
       "note": null
     },
     {
@@ -1140,8 +1177,12 @@
       "module": "groups",
       "ui": "WishList",
       "status": "draft",
-      "steps": [],
-      "note": null
+      "steps": [
+        "Öffne **Wunschkiste**.",
+        "Wähle einen Verbunddienst-Tab.",
+        "Wähle den Wunschtyp und klicke den gewünschten Tag."
+      ],
+      "note": "Verbund-Wünsche werden zentral gespeichert und stehen allen Mandanten des Verbunds zur Verfügung."
     },
     {
       "id": "group.central_wishes_approve",
@@ -1154,7 +1195,11 @@
       "module": "groups",
       "ui": "WishList",
       "status": "draft",
-      "steps": [],
+      "steps": [
+        "Öffne **Wunschkiste**.",
+        "Wähle den Mitarbeiter und klicke den Verbund-Wunsch an.",
+        "Setze im Dialog den Status auf „Genehmigt“ oder „Abgelehnt“ und speichere."
+      ],
       "note": null
     },
     {
@@ -1166,9 +1211,13 @@
         "Turnus erweitern"
       ],
       "module": "rotation",
-      "ui": "Training",
+      "ui": "Admin",
       "status": "draft",
-      "steps": [],
+      "steps": [
+        "Öffne **Adminbereich**.",
+        "Wähle den Tab {{tab:Verbünde}} und wähle einen Rotationsverbund.",
+        "Wähle den Mandanten und seine Rolle (Springerpool oder Station) und klicke {{button:Mandant hinzufügen}}."
+      ],
       "note": null
     },
     {
@@ -1180,9 +1229,13 @@
         "Turnus verkleinern"
       ],
       "module": "rotation",
-      "ui": "Training",
+      "ui": "Admin",
       "status": "draft",
-      "steps": [],
+      "steps": [
+        "Öffne **Adminbereich**.",
+        "Wähle den Tab {{tab:Verbünde}} und wähle einen Rotationsverbund.",
+        "Klicke in der Mitgliederzeile auf {{button:Entfernen}}."
+      ],
       "note": null
     },
     {
@@ -1196,7 +1249,9 @@
       "module": "vacation",
       "ui": "Vacation",
       "status": "draft",
-      "steps": [],
+      "steps": [
+        "Öffne **Abwesenheiten** — zentrale (Tisoware-)Abwesenheiten erscheinen im Plan mit Kennzeichnung."
+      ],
       "note": null
     },
     {
@@ -1210,7 +1265,10 @@
       "module": "staff",
       "ui": "Staff",
       "status": "draft",
-      "steps": [],
+      "steps": [
+        "Öffne **Team**.",
+        "Wähle den Tab {{tab:Mitarbeiterliste}}."
+      ],
       "note": null
     },
     {
@@ -1224,7 +1282,10 @@
       "module": "staff",
       "ui": "Staff",
       "status": "draft",
-      "steps": [],
+      "steps": [
+        "Öffne **Team**.",
+        "Öffne den Mitarbeiter zur Bearbeitung — im Verknüpfungsfeld kannst du das zentrale Mitarbeiterverzeichnis durchsuchen."
+      ],
       "note": null
     },
     {
@@ -1252,7 +1313,10 @@
       "module": "staff",
       "ui": "Staff",
       "status": "draft",
-      "steps": [],
+      "steps": [
+        "Öffne **Team**.",
+        "Öffne den Mitarbeiter und gehe zu **Zertifikate** — dort sind alle Zertifikate gelistet."
+      ],
       "note": null
     },
     {
@@ -1266,8 +1330,13 @@
       "module": "admin",
       "ui": "Admin",
       "status": "draft",
-      "steps": [],
-      "note": null
+      "steps": [
+        "Öffne **Adminbereich**.",
+        "Wähle den Tab {{tab:Benutzer & Rollen}}.",
+        "Klicke {{button:Neuer Benutzer}} und fülle Name, E-Mail, Passwort und Rolle aus.",
+        "Klicke {{button:Erstellen}}."
+      ],
+      "note": "Ein neues Passwort wird generiert und zusammen mit einem Verifizierungslink per E-Mail versendet."
     },
     {
       "id": "auth.trusted_devices",
@@ -1280,7 +1349,10 @@
       "module": "auth",
       "ui": "Home",
       "status": "draft",
-      "steps": [],
+      "steps": [
+        "Klicke oben rechts auf deinen Namen.",
+        "Wähle „Vertraute Geräte“."
+      ],
       "note": null
     },
     {
@@ -1294,7 +1366,10 @@
       "module": "auth",
       "ui": "Home",
       "status": "draft",
-      "steps": [],
+      "steps": [
+        "Klicke oben rechts auf deinen Namen.",
+        "Öffne die Zwei-Faktor-Einstellungen und deaktiviere sie."
+      ],
       "note": null
     },
     {
@@ -1308,7 +1383,10 @@
       "module": "auth",
       "ui": "Home",
       "status": "draft",
-      "steps": [],
+      "steps": [
+        "Klicke oben rechts auf deinen Namen.",
+        "Wähle „Persönliche Daten“."
+      ],
       "note": null
     },
     {
@@ -1322,7 +1400,10 @@
       "module": "auth",
       "ui": "Home",
       "status": "draft",
-      "steps": [],
+      "steps": [
+        "Klicke oben rechts auf deinen Namen.",
+        "Wähle „Persönliche Daten“ und ändere die Angaben."
+      ],
       "note": null
     },
     {
@@ -1336,7 +1417,10 @@
       "module": "privacy",
       "ui": "Home",
       "status": "draft",
-      "steps": [],
+      "steps": [
+        "Klicke oben rechts auf deinen Namen.",
+        "Wähle „Persönliche Daten“ — dort kannst du deine gespeicherten Daten einsehen."
+      ],
       "note": null
     },
     {
@@ -1350,7 +1434,11 @@
       "module": "auth",
       "ui": "Home",
       "status": "draft",
-      "steps": [],
+      "steps": [
+        "Klicke oben rechts auf deinen Namen.",
+        "Wähle „Vertraute Geräte“.",
+        "Klicke beim Gerät auf {{button:Gerät entfernen}}."
+      ],
       "note": null
     },
     {
@@ -1364,7 +1452,12 @@
       "module": "admin",
       "ui": "Admin",
       "status": "draft",
-      "steps": [],
+      "steps": [
+        "Öffne **Adminbereich**.",
+        "Wähle den Tab {{tab:Benutzer & Rollen}}.",
+        "Klicke den Benutzer an, um den Dialog „Benutzer bearbeiten“ zu öffnen.",
+        "Ändere die Felder und klicke {{button:Speichern}}."
+      ],
       "note": null
     },
     {
@@ -1378,7 +1471,11 @@
       "module": "admin",
       "ui": "Admin",
       "status": "draft",
-      "steps": [],
+      "steps": [
+        "Öffne **Adminbereich**.",
+        "Wähle den Tab {{tab:Benutzer & Rollen}}.",
+        "Klicke in der Zeile des Benutzers auf das Papierkorb-Symbol und bestätige das Löschen."
+      ],
       "note": null
     },
     {
@@ -1392,7 +1489,10 @@
       "module": "admin",
       "ui": "Admin",
       "status": "draft",
-      "steps": [],
+      "steps": [
+        "Öffne **Adminbereich**.",
+        "Wähle den Tab {{tab:Einstellungen}}."
+      ],
       "note": null
     },
     {
@@ -1406,7 +1506,10 @@
       "module": "admin",
       "ui": "Admin",
       "status": "draft",
-      "steps": [],
+      "steps": [
+        "Öffne **Adminbereich**.",
+        "Wähle den Tab {{tab:Datenbank}} — die Größen- und Nutzungsstatistik ist dort sichtbar."
+      ],
       "note": null
     },
     {
@@ -1420,7 +1523,10 @@
       "module": "admin",
       "ui": "Admin",
       "status": "draft",
-      "steps": [],
+      "steps": [
+        "Öffne **Adminbereich**.",
+        "Wähle den Tab {{tab:Logs}}."
+      ],
       "note": null
     },
     {
@@ -1434,7 +1540,10 @@
       "module": "vacation",
       "ui": "Vacation",
       "status": "draft",
-      "steps": [],
+      "steps": [
+        "Öffne **Abwesenheiten**.",
+        "Wähle den Mitarbeiter — der Jahresurlaubsanspruch steht in der Übersicht."
+      ],
       "note": null
     },
     {
@@ -1448,7 +1557,10 @@
       "module": "vacation",
       "ui": "Vacation",
       "status": "draft",
-      "steps": [],
+      "steps": [
+        "Öffne **Abwesenheiten**.",
+        "Wähle den Mitarbeiter — der Schichturlaubsanspruch steht in der Übersicht."
+      ],
       "note": null
     },
     {
@@ -1462,7 +1574,10 @@
       "module": "vacation",
       "ui": "Vacation",
       "status": "draft",
-      "steps": [],
+      "steps": [
+        "Öffne **Abwesenheiten**.",
+        "Wähle den Mitarbeiter und klicke den als „Schichturlaub“ markierten Tag erneut an, um die Markierung zu entfernen."
+      ],
       "note": null
     },
     {
@@ -1476,8 +1591,11 @@
       "module": "vacation",
       "ui": "Vacation",
       "status": "draft",
-      "steps": [],
-      "note": null
+      "steps": [
+        "Öffne **Abwesenheiten**.",
+        "Wähle den Mitarbeiter und starte die Aktualisierung, um zentrale Abwesenheiten von Tisoware neu zu laden."
+      ],
+      "note": "Der nächtliche Import bleibt das Sicherheitsnetz; die Aktualisierung lädt nur bei Erfolg neu."
     },
     {
       "id": "staff.notify",
@@ -1518,7 +1636,11 @@
       "module": "staff",
       "ui": "Staff",
       "status": "draft",
-      "steps": [],
+      "steps": [
+        "Öffne **Team**.",
+        "Öffne den Mitarbeiter und gehe zu **Zertifikate**.",
+        "Klicke beim Zertifikat auf {{button:Ansehen}} und lade die Datei im Dialog herunter."
+      ],
       "note": null
     },
     {
@@ -1532,7 +1654,11 @@
       "module": "staff",
       "ui": "Staff",
       "status": "draft",
-      "steps": [],
+      "steps": [
+        "Öffne **Team**.",
+        "Öffne den Mitarbeiter und gehe zu **Zertifikate**.",
+        "Klicke beim Zertifikat auf das Löschen-Symbol und bestätige im Dialog „Zertifikat löschen?“."
+      ],
       "note": null
     },
     {
@@ -1546,7 +1672,10 @@
       "module": "groups",
       "ui": "Admin",
       "status": "draft",
-      "steps": [],
+      "steps": [
+        "Öffne **Adminbereich**.",
+        "Wähle den Tab {{tab:Verbünde}} — links siehst du alle Dienst- und Rotationsverbünde."
+      ],
       "note": null
     },
     {
@@ -1574,7 +1703,9 @@
       "module": "groups",
       "ui": "WishList",
       "status": "draft",
-      "steps": [],
+      "steps": [
+        "Öffne **Wunschkiste** — Verbund-Wünsche erscheinen in den Verbunddienst-Tabs."
+      ],
       "note": null
     },
     {
@@ -1586,9 +1717,12 @@
         "Rotationsgruppen auflisten"
       ],
       "module": "rotation",
-      "ui": "Training",
+      "ui": "Admin",
       "status": "draft",
-      "steps": [],
+      "steps": [
+        "Öffne **Adminbereich**.",
+        "Wähle den Tab {{tab:Verbünde}} — Rotationsverbünde tragen das Badge „Rotation“."
+      ],
       "note": null
     },
     {
@@ -1600,9 +1734,13 @@
         "Rotationsgruppe löschen"
       ],
       "module": "rotation",
-      "ui": "Training",
+      "ui": "Admin",
       "status": "draft",
-      "steps": [],
+      "steps": [
+        "Öffne **Adminbereich**.",
+        "Wähle den Tab {{tab:Verbünde}}.",
+        "Wähle den Rotationsverbund und klicke {{button:Löschen}}."
+      ],
       "note": null
     },
     {
@@ -1616,7 +1754,10 @@
       "module": "workplace",
       "ui": "Admin",
       "status": "draft",
-      "steps": [],
+      "steps": [
+        "Öffne **Adminbereich**.",
+        "Wähle den Tab {{tab:Arbeitsplatz-Links}}."
+      ],
       "note": null
     },
     {
@@ -1630,7 +1771,10 @@
       "module": "absence",
       "ui": "MyDashboard",
       "status": "draft",
-      "steps": [],
+      "steps": [
+        "Öffne **Dashboard**.",
+        "Unter den Abwesenheitsanträgen siehst du die Anträge des Mandanten."
+      ],
       "note": null
     },
     {
@@ -1644,7 +1788,10 @@
       "module": "absence",
       "ui": "MyDashboard",
       "status": "draft",
-      "steps": [],
+      "steps": [
+        "Öffne **Dashboard**.",
+        "Klicke den Antrag an, um ihn als gesehen zu markieren."
+      ],
       "note": null
     },
     {
@@ -1658,7 +1805,11 @@
       "module": "groups",
       "ui": "Admin",
       "status": "draft",
-      "steps": [],
+      "steps": [
+        "Öffne **Adminbereich**.",
+        "Wähle den Tab {{tab:Verbünde}} und wähle einen Dienst-Verbund.",
+        "Unter „Mandanten im Verbund“ siehst du die Mitglieder."
+      ],
       "note": null
     },
     {
@@ -1672,7 +1823,11 @@
       "module": "groups",
       "ui": "Admin",
       "status": "draft",
-      "steps": [],
+      "steps": [
+        "Öffne **Adminbereich**.",
+        "Wähle den Tab {{tab:Verbünde}} und wähle einen Dienst-Verbund.",
+        "Wähle unter „Mandanten im Verbund“ den Mandanten und klicke {{button:Mandant hinzufügen}}."
+      ],
       "note": null
     },
     {
@@ -1686,7 +1841,11 @@
       "module": "groups",
       "ui": "Admin",
       "status": "draft",
-      "steps": [],
+      "steps": [
+        "Öffne **Adminbereich**.",
+        "Wähle den Tab {{tab:Verbünde}} und wähle einen Dienst-Verbund.",
+        "Klicke in der Mitgliederzeile auf {{button:Entfernen}}."
+      ],
       "note": null
     },
     {
@@ -1700,8 +1859,12 @@
       "module": "groups",
       "ui": "Admin",
       "status": "draft",
-      "steps": [],
-      "note": null
+      "steps": [
+        "Öffne **Adminbereich**.",
+        "Wähle den Tab {{tab:Verbünde}} und wähle einen Dienst-Verbund.",
+        "Klicke unter „Gemeinsame Dienste“ auf {{button:Dienst anlegen}}."
+      ],
+      "note": "Der Dienst erscheint später im Cross-Department-Pool des Dienstplans."
     },
     {
       "id": "group.shared_workplace_edit",
@@ -1714,7 +1877,11 @@
       "module": "groups",
       "ui": "Admin",
       "status": "draft",
-      "steps": [],
+      "steps": [
+        "Öffne **Adminbereich**.",
+        "Wähle den Tab {{tab:Verbünde}} und wähle einen Dienst-Verbund.",
+        "Klicke in der Zeile des Dienstes auf {{button:Bearbeiten}}."
+      ],
       "note": null
     },
     {
@@ -1728,7 +1895,11 @@
       "module": "groups",
       "ui": "Admin",
       "status": "draft",
-      "steps": [],
+      "steps": [
+        "Öffne **Adminbereich**.",
+        "Wähle den Tab {{tab:Verbünde}} und wähle einen Dienst-Verbund.",
+        "Klicke in der Zeile des Dienstes auf {{button:Löschen}}."
+      ],
       "note": null
     },
     {
@@ -1742,7 +1913,11 @@
       "module": "groups",
       "ui": "Admin",
       "status": "draft",
-      "steps": [],
+      "steps": [
+        "Öffne **Adminbereich**.",
+        "Wähle den Tab {{tab:Verbünde}} und wähle einen Dienst-Verbund.",
+        "Klicke in der Zeile des Dienstes auf {{button:Qualifikationen}}, um die Pflicht-Qualifikationen festzulegen."
+      ],
       "note": null
     },
     {
@@ -1770,7 +1945,11 @@
       "module": "groups",
       "ui": "Admin",
       "status": "draft",
-      "steps": [],
+      "steps": [
+        "Öffne **Adminbereich**.",
+        "Wähle den Tab {{tab:Verbünde}} und wähle einen Dienst-Verbund.",
+        "Klicke in der Zeile des Dienstes auf {{button:Zeitfenster}} und dann {{button:Zeitfenster hinzufügen}}."
+      ],
       "note": null
     },
     {
@@ -1798,7 +1977,11 @@
       "module": "groups",
       "ui": "Admin",
       "status": "draft",
-      "steps": [],
+      "steps": [
+        "Öffne **Adminbereich**.",
+        "Wähle den Tab {{tab:Verbünde}} und wähle einen Dienst-Verbund.",
+        "Die Qualifikationsnamen des Verbunds stehen im Dialog „Pflicht-Qualifikationen“ ({{button:Qualifikationen}})."
+      ],
       "note": null
     },
     {
@@ -1810,9 +1993,11 @@
         "Geteilte Dienste einsehen"
       ],
       "module": "groups",
-      "ui": null,
+      "ui": "ServiceStaffing",
       "status": "draft",
-      "steps": [],
+      "steps": [
+        "Öffne **Dienstbesetzung** — die geteilten Dienste des Verbunds sind dort sichtbar."
+      ],
       "note": null
     },
     {
@@ -1826,7 +2011,9 @@
       "module": "groups",
       "ui": "ServiceStaffing",
       "status": "draft",
-      "steps": [],
+      "steps": [
+        "Öffne **Dienstbesetzung** — Verbund-Dienste erscheinen als eigene Spalten."
+      ],
       "note": null
     },
     {
@@ -1840,7 +2027,11 @@
       "module": "groups",
       "ui": "ServiceStaffing",
       "status": "draft",
-      "steps": [],
+      "steps": [
+        "Öffne **Dienstbesetzung**.",
+        "Klicke eine Verbund-Zelle an.",
+        "Ändere im Dialog „Pool-Dienst bearbeiten“ den Dienst und speichere."
+      ],
       "note": null
     },
     {
@@ -1854,7 +2045,11 @@
       "module": "groups",
       "ui": "ServiceStaffing",
       "status": "draft",
-      "steps": [],
+      "steps": [
+        "Öffne **Dienstbesetzung**.",
+        "Klicke die Verbund-Zelle an.",
+        "Lösche den Pool-Dienst im Dialog."
+      ],
       "note": null
     },
     {
@@ -1868,7 +2063,10 @@
       "module": "groups",
       "ui": "WishList",
       "status": "draft",
-      "steps": [],
+      "steps": [
+        "Öffne **Wunschkiste**.",
+        "Wähle den Verbund-Wunsch und lösche ihn."
+      ],
       "note": null
     },
     {
@@ -1880,9 +2078,13 @@
         "Rotation umbenennen"
       ],
       "module": "rotation",
-      "ui": null,
+      "ui": "Admin",
       "status": "draft",
-      "steps": [],
+      "steps": [
+        "Öffne **Adminbereich**.",
+        "Wähle den Tab {{tab:Verbünde}}.",
+        "Wähle den Rotationsverbund und klicke {{button:Bearbeiten}}."
+      ],
       "note": null
     },
     {
@@ -1894,9 +2096,13 @@
         "Rotationen des Verbunds"
       ],
       "module": "rotation",
-      "ui": null,
+      "ui": "Admin",
       "status": "draft",
-      "steps": [],
+      "steps": [
+        "Öffne **Adminbereich**.",
+        "Wähle den Tab {{tab:Verbünde}} und wähle einen Rotationsverbund.",
+        "Unter „Rotationen“ siehst du die Rotationsplätze."
+      ],
       "note": null
     },
     {
@@ -1908,9 +2114,13 @@
         "Rotationszeile erstellen"
       ],
       "module": "rotation",
-      "ui": null,
+      "ui": "Admin",
       "status": "draft",
-      "steps": [],
+      "steps": [
+        "Öffne **Adminbereich**.",
+        "Wähle den Tab {{tab:Verbünde}} und wähle einen Rotationsverbund.",
+        "Klicke unter „Rotationen“ auf {{button:Rotation anlegen}}."
+      ],
       "note": null
     },
     {
@@ -1922,9 +2132,13 @@
         "Zielmandant der Rotation setzen"
       ],
       "module": "rotation",
-      "ui": null,
+      "ui": "Admin",
       "status": "draft",
-      "steps": [],
+      "steps": [
+        "Öffne **Adminbereich**.",
+        "Wähle den Tab {{tab:Verbünde}} und wähle einen Rotationsverbund.",
+        "Klicke in der Zeile der Rotation auf {{button:Bearbeiten}}."
+      ],
       "note": null
     },
     {
@@ -1936,9 +2150,13 @@
         "Rotationszeile streichen"
       ],
       "module": "rotation",
-      "ui": null,
+      "ui": "Admin",
       "status": "draft",
-      "steps": [],
+      "steps": [
+        "Öffne **Adminbereich**.",
+        "Wähle den Tab {{tab:Verbünde}} und wähle einen Rotationsverbund.",
+        "Klicke in der Zeile der Rotation auf {{button:Löschen}}."
+      ],
       "note": null
     },
     {
@@ -1950,9 +2168,13 @@
         "Zeitfenster der Rotation"
       ],
       "module": "rotation",
-      "ui": null,
+      "ui": "Admin",
       "status": "draft",
-      "steps": [],
+      "steps": [
+        "Öffne **Adminbereich**.",
+        "Wähle den Tab {{tab:Verbünde}} und wähle einen Rotationsverbund.",
+        "Klicke in der Zeile der Rotation auf {{button:Zeitfenster}} und dann {{button:Zeitfenster hinzufügen}}."
+      ],
       "note": null
     },
     {
@@ -1966,7 +2188,11 @@
       "module": "rotation",
       "ui": "Schedule",
       "status": "draft",
-      "steps": [],
+      "steps": [
+        "Öffne **Wochenplan**.",
+        "Klicke auf die Zelle des Rotationsplatzes.",
+        "Klicke im Dialog auf {{button:Bedarf anmelden}} und bestätige."
+      ],
       "note": null
     },
     {
@@ -1980,7 +2206,9 @@
       "module": "rotation",
       "ui": "Schedule",
       "status": "draft",
-      "steps": [],
+      "steps": [
+        "Öffne **Wochenplan** — bestehende Bedarfsanmeldungen erscheinen an den Rotationszellen."
+      ],
       "note": null
     },
     {
@@ -1994,7 +2222,11 @@
       "module": "rotation",
       "ui": "Schedule",
       "status": "draft",
-      "steps": [],
+      "steps": [
+        "Öffne **Wochenplan**.",
+        "Klicke auf die Zelle mit bestehendem Bedarf.",
+        "Klicke im Dialog auf {{button:Bedarf zurückziehen}}."
+      ],
       "note": null
     },
     {
@@ -2008,7 +2240,9 @@
       "module": "rotation",
       "ui": "Schedule",
       "status": "draft",
-      "steps": [],
+      "steps": [
+        "Öffne **Wochenplan** — Rotationsplätze und Springer-Einsätze des Verbunds erscheinen in den Rotationsspalten."
+      ],
       "note": null
     },
     {
@@ -2022,7 +2256,10 @@
       "module": "rotation",
       "ui": "Schedule",
       "status": "draft",
-      "steps": [],
+      "steps": [
+        "Öffne **Wochenplan**.",
+        "Öffne den Springer-Einsatz und melde ihn frei."
+      ],
       "note": null
     },
     {
@@ -2036,7 +2273,11 @@
       "module": "workplace",
       "ui": "Admin",
       "status": "draft",
-      "steps": [],
+      "steps": [
+        "Öffne **Adminbereich**.",
+        "Wähle den Tab {{tab:Arbeitsplatz-Links}}.",
+        "Wähle die Verknüpfung und bearbeite sie."
+      ],
       "note": null
     },
     {
@@ -2050,7 +2291,11 @@
       "module": "workplace",
       "ui": "Admin",
       "status": "draft",
-      "steps": [],
+      "steps": [
+        "Öffne **Adminbereich**.",
+        "Wähle den Tab {{tab:Arbeitsplatz-Links}}.",
+        "Wähle die Verknüpfung und lösche sie."
+      ],
       "note": null
     },
     {
@@ -2064,7 +2309,11 @@
       "module": "workplace",
       "ui": "Admin",
       "status": "draft",
-      "steps": [],
+      "steps": [
+        "Öffne **Adminbereich**.",
+        "Wähle den Tab {{tab:Arbeitsplatz-Links}}.",
+        "Wähle die Verknüpfung und füge den Arbeitsplatz über {{button:Hinzufügen}} hinzu."
+      ],
       "note": null
     },
     {
@@ -2078,7 +2327,11 @@
       "module": "workplace",
       "ui": "Admin",
       "status": "draft",
-      "steps": [],
+      "steps": [
+        "Öffne **Adminbereich**.",
+        "Wähle den Tab {{tab:Arbeitsplatz-Links}}.",
+        "Wähle die Verknüpfung und entferne den Arbeitsplatz aus der Verknüpfung."
+      ],
       "note": null
     },
     {
@@ -2092,7 +2345,11 @@
       "module": "workplace",
       "ui": "Admin",
       "status": "draft",
-      "steps": [],
+      "steps": [
+        "Öffne **Adminbereich**.",
+        "Wähle den Tab {{tab:Arbeitsplatz-Links}}.",
+        "Im Dialog der Verknüpfung wählst du den Mandanten und seinen Arbeitsplatz aus dem Dropdown."
+      ],
       "note": null
     },
     {
@@ -2106,7 +2363,9 @@
       "module": "workplace",
       "ui": "Schedule",
       "status": "draft",
-      "steps": [],
+      "steps": [
+        "Öffne **Wochenplan** — die Besetzung verknüpfter Partner-Arbeitsplätze erscheint in den Partner-Spalten."
+      ],
       "note": null
     },
     {
@@ -2232,7 +2491,10 @@
       "module": "admin",
       "ui": "Admin",
       "status": "draft",
-      "steps": [],
+      "steps": [
+        "Öffne **Adminbereich**.",
+        "Wähle den Tab {{tab:Datenbank}} — die gespeicherten DB-Tokens sind dort gelistet."
+      ],
       "note": null
     },
     {
@@ -2246,7 +2508,11 @@
       "module": "admin",
       "ui": "Admin",
       "status": "draft",
-      "steps": [],
+      "steps": [
+        "Öffne **Adminbereich**.",
+        "Wähle den Tab {{tab:Datenbank}}.",
+        "Wähle das Token und bearbeite die Verbindungsdaten."
+      ],
       "note": null
     },
     {
@@ -2260,7 +2526,11 @@
       "module": "admin",
       "ui": "Admin",
       "status": "draft",
-      "steps": [],
+      "steps": [
+        "Öffne **Adminbereich**.",
+        "Wähle den Tab {{tab:Datenbank}}.",
+        "Wähle das Token und lösche es."
+      ],
       "note": null
     },
     {
@@ -2274,7 +2544,11 @@
       "module": "admin",
       "ui": "Admin",
       "status": "draft",
-      "steps": [],
+      "steps": [
+        "Öffne **Adminbereich**.",
+        "Wähle den Tab {{tab:Datenbank}}.",
+        "Wähle das Token und aktiviere es."
+      ],
       "note": null
     },
     {
@@ -2288,7 +2562,11 @@
       "module": "admin",
       "ui": "Admin",
       "status": "draft",
-      "steps": [],
+      "steps": [
+        "Öffne **Adminbereich**.",
+        "Wähle den Tab {{tab:Datenbank}}.",
+        "Wähle das Token und teste die Verbindung."
+      ],
       "note": null
     },
     {
@@ -2302,7 +2580,11 @@
       "module": "admin",
       "ui": "Admin",
       "status": "draft",
-      "steps": [],
+      "steps": [
+        "Öffne **Adminbereich**.",
+        "Wähle den Tab {{tab:Datenbank}}.",
+        "Wähle das Token und lege die Datenbank dahinter an."
+      ],
       "note": null
     },
     {
@@ -2316,7 +2598,10 @@
       "module": "admin",
       "ui": "Admin",
       "status": "draft",
-      "steps": [],
+      "steps": [
+        "Öffne **Adminbereich**.",
+        "Wähle den Tab {{tab:Datenbank}} — der Migrationsstatus ist dort sichtbar."
+      ],
       "note": null
     },
     {
@@ -2330,7 +2615,11 @@
       "module": "admin",
       "ui": "Admin",
       "status": "draft",
-      "steps": [],
+      "steps": [
+        "Öffne **Adminbereich**.",
+        "Wähle den Tab {{tab:Einstellungen}}.",
+        "Benenne den Arbeitsplatz oder die Position um."
+      ],
       "note": null
     },
     {

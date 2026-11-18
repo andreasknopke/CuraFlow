@@ -96,7 +96,11 @@ Prüfen: `[ ]` Seite richtig · `[ ]` Schritte richtig · `[ ]` Aliase passend �
 
 **Auch genannt:** Mitarbeiter verknüpfen · Zentrale Verknüpfung herstellen · Mitarbeiter zuordnen
 
-**Antwort:** keine Schritte hinterlegt.
+**Antwort:**
+
+1. Öffne Team.
+2. Öffne den Mitarbeiter zur Bearbeitung.
+3. Ordne ihm den zentralen Mitarbeiter zu und speichere.
 
 **Frage zum Testen:** „Mitarbeiter verknüpfen?"
 
@@ -130,7 +134,10 @@ Prüfen: `[ ]` Seite richtig · `[ ]` Schritte richtig · `[ ]` Aliase passend �
 
 **Auch genannt:** Ablaufende Zertifikate · Qualifikationen laufen ab · Nachweise prüfen
 
-**Antwort:** keine Schritte hinterlegt.
+**Antwort:**
+
+1. Öffne Team.
+2. Öffne den Bereich Zertifikate — bald ablaufende Zertifikate sind dort markiert.
 
 **Frage zum Testen:** „Ablaufende Zertifikate?"
 
@@ -204,7 +211,10 @@ Prüfen: `[ ]` Seite richtig · `[ ]` Schritte richtig · `[ ]` Aliase passend �
 
 **Auch genannt:** Mitarbeiterliste · Mitarbeiter anzeigen · Personalübersicht
 
-**Antwort:** keine Schritte hinterlegt.
+**Antwort:**
+
+1. Öffne Team.
+2. Wähle den Tab [ Tab „Mitarbeiterliste" ].
 
 **Frage zum Testen:** „Mitarbeiterliste?"
 
@@ -219,7 +229,10 @@ Prüfen: `[ ]` Seite richtig · `[ ]` Schritte richtig · `[ ]` Aliase passend �
 
 **Auch genannt:** Zentrale Mitarbeiter durchsuchen · Mitarbeiter verknüpfen · Zentrale Stammdaten anzeigen
 
-**Antwort:** keine Schritte hinterlegt.
+**Antwort:**
+
+1. Öffne Team.
+2. Öffne den Mitarbeiter zur Bearbeitung — im Verknüpfungsfeld kannst du das zentrale Mitarbeiterverzeichnis durchsuchen.
 
 **Frage zum Testen:** „Zentrale Mitarbeiter durchsuchen?"
 
@@ -249,7 +262,10 @@ Prüfen: `[ ]` Seite richtig · `[ ]` Schritte richtig · `[ ]` Aliase passend �
 
 **Auch genannt:** Zertifikate anzeigen · Nachweise auflisten · Zertifikatsübersicht
 
-**Antwort:** keine Schritte hinterlegt.
+**Antwort:**
+
+1. Öffne Team.
+2. Öffne den Mitarbeiter und gehe zu Zertifikate — dort sind alle Zertifikate gelistet.
 
 **Frage zum Testen:** „Zertifikate anzeigen?"
 
@@ -294,7 +310,11 @@ Prüfen: `[ ]` Seite richtig · `[ ]` Schritte richtig · `[ ]` Aliase passend �
 
 **Auch genannt:** Zertifikat herunterladen · Nachweis öffnen · Zertifikat anzeigen
 
-**Antwort:** keine Schritte hinterlegt.
+**Antwort:**
+
+1. Öffne Team.
+2. Öffne den Mitarbeiter und gehe zu Zertifikate.
+3. Klicke beim Zertifikat auf [ Button „Ansehen" ] und lade die Datei im Dialog herunter.
 
 **Frage zum Testen:** „Zertifikat herunterladen?"
 
@@ -309,7 +329,11 @@ Prüfen: `[ ]` Seite richtig · `[ ]` Schritte richtig · `[ ]` Aliase passend �
 
 **Auch genannt:** Zertifikat löschen · Nachweis entfernen · Zertifikat entfernen
 
-**Antwort:** keine Schritte hinterlegt.
+**Antwort:**
+
+1. Öffne Team.
+2. Öffne den Mitarbeiter und gehe zu Zertifikate.
+3. Klicke beim Zertifikat auf das Löschen-Symbol und bestätige im Dialog „Zertifikat löschen?“.
 
 **Frage zum Testen:** „Zertifikat löschen?"
 
@@ -774,7 +798,9 @@ Prüfen: `[ ]` Seite richtig · `[ ]` Schritte richtig · `[ ]` Aliase passend �
 
 **Auch genannt:** Feiertage anzeigen · Ferien anzeigen · Feiertagskalender
 
-**Antwort:** keine Schritte hinterlegt.
+**Antwort:**
+
+1. Öffne Wochenplan — Feiertage und Schulferien erscheinen automatisch als markierte Tage.
 
 **Frage zum Testen:** „Feiertage anzeigen?"
 
@@ -827,12 +853,16 @@ Prüfen: `[ ]` Seite richtig · `[ ]` Schritte richtig · `[ ]` Aliase passend �
 
 `rotation.add_member` · Status **draft** · Mandant `cross-tenant`
 
-**Seite:** Rotationsplaner* (`Training`)  
+**Seite:** Adminbereich (`Admin`)  
 **Berechtigung:** `can_manage_groups` — serverseitig geprüft
 
 **Auch genannt:** Rotationsteilnehmer hinzufügen · Mandanten zur Rotation hinzufügen · Turnus erweitern
 
-**Antwort:** keine Schritte hinterlegt.
+**Antwort:**
+
+1. Öffne Adminbereich.
+2. Wähle den Tab [ Tab „Verbünde" ] und wähle einen Rotationsverbund.
+3. Wähle den Mandanten und seine Rolle (Springerpool oder Station) und klicke [ Button „Mandant hinzufügen" ].
 
 **Frage zum Testen:** „Rotationsteilnehmer hinzufügen?"
 
@@ -842,12 +872,16 @@ Prüfen: `[ ]` Seite richtig · `[ ]` Schritte richtig · `[ ]` Aliase passend �
 
 `rotation.remove_member` · Status **draft** · Mandant `cross-tenant`
 
-**Seite:** Rotationsplaner* (`Training`)  
+**Seite:** Adminbereich (`Admin`)  
 **Berechtigung:** `can_manage_groups` — serverseitig geprüft
 
 **Auch genannt:** Rotationsteilnehmer entfernen · Mandanten aus Rotation entfernen · Turnus verkleinern
 
-**Antwort:** keine Schritte hinterlegt.
+**Antwort:**
+
+1. Öffne Adminbereich.
+2. Wähle den Tab [ Tab „Verbünde" ] und wähle einen Rotationsverbund.
+3. Klicke in der Mitgliederzeile auf [ Button „Entfernen" ].
 
 **Frage zum Testen:** „Rotationsteilnehmer entfernen?"
 
@@ -857,12 +891,15 @@ Prüfen: `[ ]` Seite richtig · `[ ]` Schritte richtig · `[ ]` Aliase passend �
 
 `rotation.list` · Status **draft** · Mandant `cross-tenant`
 
-**Seite:** Rotationsplaner* (`Training`)  
+**Seite:** Adminbereich (`Admin`)  
 **Berechtigung:** — nicht geprüft
 
 **Auch genannt:** Rotationen anzeigen · Turnusse anzeigen · Rotationsgruppen auflisten
 
-**Antwort:** keine Schritte hinterlegt.
+**Antwort:**
+
+1. Öffne Adminbereich.
+2. Wähle den Tab [ Tab „Verbünde" ] — Rotationsverbünde tragen das Badge „Rotation“.
 
 **Frage zum Testen:** „Rotationen anzeigen?"
 
@@ -872,12 +909,16 @@ Prüfen: `[ ]` Seite richtig · `[ ]` Schritte richtig · `[ ]` Aliase passend �
 
 `rotation.delete` · Status **draft** · Mandant `cross-tenant`
 
-**Seite:** Rotationsplaner* (`Training`)  
+**Seite:** Adminbereich (`Admin`)  
 **Berechtigung:** `can_manage_groups` — serverseitig geprüft
 
 **Auch genannt:** Rotation löschen · Turnus entfernen · Rotationsgruppe löschen
 
-**Antwort:** keine Schritte hinterlegt.
+**Antwort:**
+
+1. Öffne Adminbereich.
+2. Wähle den Tab [ Tab „Verbünde" ].
+3. Wähle den Rotationsverbund und klicke [ Button „Löschen" ].
 
 **Frage zum Testen:** „Rotation löschen?"
 
@@ -887,12 +928,16 @@ Prüfen: `[ ]` Seite richtig · `[ ]` Schritte richtig · `[ ]` Aliase passend �
 
 `rotation.edit` · Status **draft** · Mandant `cross-tenant`
 
-**Seite:** keine  
+**Seite:** Adminbereich (`Admin`)  
 **Berechtigung:** `can_manage_groups` — serverseitig geprüft
 
 **Auch genannt:** Rotation ändern · Rotationsgruppe bearbeiten · Rotation umbenennen
 
-**Antwort:** keine Schritte hinterlegt.
+**Antwort:**
+
+1. Öffne Adminbereich.
+2. Wähle den Tab [ Tab „Verbünde" ].
+3. Wähle den Rotationsverbund und klicke [ Button „Bearbeiten" ].
 
 **Frage zum Testen:** „Rotation ändern?"
 
@@ -902,12 +947,16 @@ Prüfen: `[ ]` Seite richtig · `[ ]` Schritte richtig · `[ ]` Aliase passend �
 
 `rotation.workplace_list` · Status **draft** · Mandant `cross-tenant`
 
-**Seite:** keine  
+**Seite:** Adminbereich (`Admin`)  
 **Berechtigung:** — nicht geprüft
 
 **Auch genannt:** Rotationsplätze anzeigen · Rotationszeilen auflisten · Rotationen des Verbunds
 
-**Antwort:** keine Schritte hinterlegt.
+**Antwort:**
+
+1. Öffne Adminbereich.
+2. Wähle den Tab [ Tab „Verbünde" ] und wähle einen Rotationsverbund.
+3. Unter „Rotationen“ siehst du die Rotationsplätze.
 
 **Frage zum Testen:** „Rotationsplätze anzeigen?"
 
@@ -917,12 +966,16 @@ Prüfen: `[ ]` Seite richtig · `[ ]` Schritte richtig · `[ ]` Aliase passend �
 
 `rotation.workplace_create` · Status **draft** · Mandant `cross-tenant`
 
-**Seite:** keine  
+**Seite:** Adminbereich (`Admin`)  
 **Berechtigung:** — nicht geprüft
 
 **Auch genannt:** Rotationsplatz anlegen · Rotation hinzufügen · Rotationszeile erstellen
 
-**Antwort:** keine Schritte hinterlegt.
+**Antwort:**
+
+1. Öffne Adminbereich.
+2. Wähle den Tab [ Tab „Verbünde" ] und wähle einen Rotationsverbund.
+3. Klicke unter „Rotationen“ auf [ Button „Rotation anlegen" ].
 
 **Frage zum Testen:** „Rotationsplatz anlegen?"
 
@@ -932,12 +985,16 @@ Prüfen: `[ ]` Seite richtig · `[ ]` Schritte richtig · `[ ]` Aliase passend �
 
 `rotation.workplace_edit` · Status **draft** · Mandant `cross-tenant`
 
-**Seite:** keine  
+**Seite:** Adminbereich (`Admin`)  
 **Berechtigung:** — nicht geprüft
 
 **Auch genannt:** Rotationsplatz ändern · Rotation bearbeiten · Zielmandant der Rotation setzen
 
-**Antwort:** keine Schritte hinterlegt.
+**Antwort:**
+
+1. Öffne Adminbereich.
+2. Wähle den Tab [ Tab „Verbünde" ] und wähle einen Rotationsverbund.
+3. Klicke in der Zeile der Rotation auf [ Button „Bearbeiten" ].
 
 **Frage zum Testen:** „Rotationsplatz ändern?"
 
@@ -947,12 +1004,16 @@ Prüfen: `[ ]` Seite richtig · `[ ]` Schritte richtig · `[ ]` Aliase passend �
 
 `rotation.workplace_delete` · Status **draft** · Mandant `cross-tenant`
 
-**Seite:** keine  
+**Seite:** Adminbereich (`Admin`)  
 **Berechtigung:** — nicht geprüft
 
 **Auch genannt:** Rotationsplatz löschen · Rotation entfernen · Rotationszeile streichen
 
-**Antwort:** keine Schritte hinterlegt.
+**Antwort:**
+
+1. Öffne Adminbereich.
+2. Wähle den Tab [ Tab „Verbünde" ] und wähle einen Rotationsverbund.
+3. Klicke in der Zeile der Rotation auf [ Button „Löschen" ].
 
 **Frage zum Testen:** „Rotationsplatz löschen?"
 
@@ -962,12 +1023,16 @@ Prüfen: `[ ]` Seite richtig · `[ ]` Schritte richtig · `[ ]` Aliase passend �
 
 `rotation.workplace_timeslots` · Status **draft** · Mandant `cross-tenant`
 
-**Seite:** keine  
+**Seite:** Adminbereich (`Admin`)  
 **Berechtigung:** — nicht geprüft
 
 **Auch genannt:** Rotationsdienste pflegen · Frühdienst-Zeiten der Rotation · Zeitfenster der Rotation
 
-**Antwort:** keine Schritte hinterlegt.
+**Antwort:**
+
+1. Öffne Adminbereich.
+2. Wähle den Tab [ Tab „Verbünde" ] und wähle einen Rotationsverbund.
+3. Klicke in der Zeile der Rotation auf [ Button „Zeitfenster" ] und dann [ Button „Zeitfenster hinzufügen" ].
 
 **Frage zum Testen:** „Rotationsdienste pflegen?"
 
@@ -982,7 +1047,11 @@ Prüfen: `[ ]` Seite richtig · `[ ]` Schritte richtig · `[ ]` Aliase passend �
 
 **Auch genannt:** Springer anfordern · Bedarfsanmeldung stellen · Rotation besetzen anfragen
 
-**Antwort:** keine Schritte hinterlegt.
+**Antwort:**
+
+1. Öffne Wochenplan.
+2. Klicke auf die Zelle des Rotationsplatzes.
+3. Klicke im Dialog auf [ Button „Bedarf anmelden" ] und bestätige.
 
 **Frage zum Testen:** „Springer anfordern?"
 
@@ -997,7 +1066,9 @@ Prüfen: `[ ]` Seite richtig · `[ ]` Schritte richtig · `[ ]` Aliase passend �
 
 **Auch genannt:** Bedarfsanmeldungen anzeigen · Springer-Anfragen auflisten · Rotation-Bedarf einsehen
 
-**Antwort:** keine Schritte hinterlegt.
+**Antwort:**
+
+1. Öffne Wochenplan — bestehende Bedarfsanmeldungen erscheinen an den Rotationszellen.
 
 **Frage zum Testen:** „Bedarfsanmeldungen anzeigen?"
 
@@ -1012,7 +1083,11 @@ Prüfen: `[ ]` Seite richtig · `[ ]` Schritte richtig · `[ ]` Aliase passend �
 
 **Auch genannt:** Bedarfsanmeldung zurückziehen · Springer-Anfrage ablehnen · Rotation-Bedarf stornieren
 
-**Antwort:** keine Schritte hinterlegt.
+**Antwort:**
+
+1. Öffne Wochenplan.
+2. Klicke auf die Zelle mit bestehendem Bedarf.
+3. Klicke im Dialog auf [ Button „Bedarf zurückziehen" ].
 
 **Frage zum Testen:** „Bedarfsanmeldung zurückziehen?"
 
@@ -1027,7 +1102,9 @@ Prüfen: `[ ]` Seite richtig · `[ ]` Schritte richtig · `[ ]` Aliase passend �
 
 **Auch genannt:** Sichtbare Rotationen anzeigen · Rotationsplan lesen · Springer-Einsätze einsehen
 
-**Antwort:** keine Schritte hinterlegt.
+**Antwort:**
+
+1. Öffne Wochenplan — Rotationsplätze und Springer-Einsätze des Verbunds erscheinen in den Rotationsspalten.
 
 **Frage zum Testen:** „Sichtbare Rotationen anzeigen?"
 
@@ -1042,7 +1119,10 @@ Prüfen: `[ ]` Seite richtig · `[ ]` Schritte richtig · `[ ]` Aliase passend �
 
 **Auch genannt:** Springer freigeben · Einsatz freimelden · Rotationseinsatz zurückgeben
 
-**Antwort:** keine Schritte hinterlegt.
+**Antwort:**
+
+1. Öffne Wochenplan.
+2. Öffne den Springer-Einsatz und melde ihn frei.
 
 **Frage zum Testen:** „Springer freigeben?"
 
@@ -1101,7 +1181,11 @@ Prüfen: `[ ]` Seite richtig · `[ ]` Schritte richtig · `[ ]` Aliase passend �
 
 **Auch genannt:** Abwesenheit genehmigen · Krankmeldung genehmigen · Urlaubsantrag genehmigen · Abwesenheit ablehnen
 
-**Antwort:** keine Schritte hinterlegt.
+**Antwort:**
+
+1. Öffne Abwesenheiten.
+2. Öffne den Antrag in der Einzelansicht.
+3. Klicke [ Button „Genehmigen" ] oder [ Button „Ablehnen" ].
 
 **Frage zum Testen:** „Abwesenheit genehmigen?"
 
@@ -1116,7 +1200,9 @@ Prüfen: `[ ]` Seite richtig · `[ ]` Schritte richtig · `[ ]` Aliase passend �
 
 **Auch genannt:** Abwesenheitskonflikte anzeigen · Konflikte prüfen · Krank trotz Dienst
 
-**Antwort:** keine Schritte hinterlegt.
+**Antwort:**
+
+1. Nach der Anmeldung erscheint bei Konflikten das Fenster Konfliktauflösung, das alle Fälle zentraler Abwesenheit trotz Einteilung auflistet.
 
 **Frage zum Testen:** „Abwesenheitskonflikte anzeigen?"
 
@@ -1131,7 +1217,11 @@ Prüfen: `[ ]` Seite richtig · `[ ]` Schritte richtig · `[ ]` Aliase passend �
 
 **Auch genannt:** Konflikt beibehalten · Dienst trotz Krankheit behalten · Konflikt bestätigen
 
-**Antwort:** keine Schritte hinterlegt.
+**Antwort:**
+
+1. Im Fenster Konfliktauflösung klicke „Beibehalten“, um die Einteilung trotz zentraler Abwesenheit zu behalten.
+
+> Das Beibehalten wird serverseitig bestätigt und taucht nicht erneut auf.
 
 **Frage zum Testen:** „Konflikt beibehalten?"
 
@@ -1146,7 +1236,10 @@ Prüfen: `[ ]` Seite richtig · `[ ]` Schritte richtig · `[ ]` Aliase passend �
 
 **Auch genannt:** Abwesenheitsanträge anzeigen · Anträge anzeigen · Urlaubsanträge einsehen
 
-**Antwort:** keine Schritte hinterlegt.
+**Antwort:**
+
+1. Öffne Dashboard.
+2. Unter den Abwesenheitsanträgen siehst du die Anträge des Mandanten.
 
 **Frage zum Testen:** „Abwesenheitsanträge anzeigen?"
 
@@ -1161,7 +1254,10 @@ Prüfen: `[ ]` Seite richtig · `[ ]` Schritte richtig · `[ ]` Aliase passend �
 
 **Auch genannt:** Antrag als gesehen markieren · Antrag gelesen · Antrag als erledigt markieren
 
-**Antwort:** keine Schritte hinterlegt.
+**Antwort:**
+
+1. Öffne Dashboard.
+2. Klicke den Antrag an, um ihn als gesehen zu markieren.
 
 **Frage zum Testen:** „Antrag als gesehen markieren?"
 
@@ -1307,7 +1403,9 @@ Prüfen: `[ ]` Seite richtig · `[ ]` Schritte richtig · `[ ]` Aliase passend �
 
 **Auch genannt:** Zentrale Abwesenheiten anzeigen · Abwesenheiten einsehen · Zentralen Urlaub anzeigen
 
-**Antwort:** keine Schritte hinterlegt.
+**Antwort:**
+
+1. Öffne Abwesenheiten — zentrale (Tisoware-)Abwesenheiten erscheinen im Plan mit Kennzeichnung.
 
 **Frage zum Testen:** „Zentrale Abwesenheiten anzeigen?"
 
@@ -1322,7 +1420,10 @@ Prüfen: `[ ]` Seite richtig · `[ ]` Schritte richtig · `[ ]` Aliase passend �
 
 **Auch genannt:** Jahresurlaubsanspruch anzeigen · Zentralen Urlaubsanspruch einsehen · Urlaubsanspruch aus Tisoware
 
-**Antwort:** keine Schritte hinterlegt.
+**Antwort:**
+
+1. Öffne Abwesenheiten.
+2. Wähle den Mitarbeiter — der Jahresurlaubsanspruch steht in der Übersicht.
 
 **Frage zum Testen:** „Jahresurlaubsanspruch anzeigen?"
 
@@ -1337,7 +1438,10 @@ Prüfen: `[ ]` Seite richtig · `[ ]` Schritte richtig · `[ ]` Aliase passend �
 
 **Auch genannt:** Schichturlaubsanspruch anzeigen · Urlaubskonto einsehen · Anspruch abfragen
 
-**Antwort:** keine Schritte hinterlegt.
+**Antwort:**
+
+1. Öffne Abwesenheiten.
+2. Wähle den Mitarbeiter — der Schichturlaubsanspruch steht in der Übersicht.
 
 **Frage zum Testen:** „Schichturlaubsanspruch anzeigen?"
 
@@ -1352,7 +1456,10 @@ Prüfen: `[ ]` Seite richtig · `[ ]` Schritte richtig · `[ ]` Aliase passend �
 
 **Auch genannt:** Schichturlaubstag entfernen · Schichttag austragen · Schichturlaub zurücknehmen
 
-**Antwort:** keine Schritte hinterlegt.
+**Antwort:**
+
+1. Öffne Abwesenheiten.
+2. Wähle den Mitarbeiter und klicke den als „Schichturlaub“ markierten Tag erneut an, um die Markierung zu entfernen.
 
 **Frage zum Testen:** „Schichturlaubstag entfernen?"
 
@@ -1367,7 +1474,12 @@ Prüfen: `[ ]` Seite richtig · `[ ]` Schritte richtig · `[ ]` Aliase passend �
 
 **Auch genannt:** Tisoware-Abgleich anstoßen · Abwesenheiten aktualisieren · Import erneut ausführen
 
-**Antwort:** keine Schritte hinterlegt.
+**Antwort:**
+
+1. Öffne Abwesenheiten.
+2. Wähle den Mitarbeiter und starte die Aktualisierung, um zentrale Abwesenheiten von Tisoware neu zu laden.
+
+> Der nächtliche Import bleibt das Sicherheitsnetz; die Aktualisierung lädt nur bei Erfolg neu.
 
 **Frage zum Testen:** „Tisoware-Abgleich anstoßen?"
 
@@ -1464,7 +1576,10 @@ Prüfen: `[ ]` Seite richtig · `[ ]` Schritte richtig · `[ ]` Aliase passend �
 
 **Auch genannt:** Vertrauenswürdige Geräte · Geräte anzeigen · Angemeldete Geräte
 
-**Antwort:** keine Schritte hinterlegt.
+**Antwort:**
+
+1. Klicke oben rechts auf deinen Namen.
+2. Wähle „Vertraute Geräte“.
 
 **Frage zum Testen:** „Vertrauenswürdige Geräte?"
 
@@ -1479,7 +1594,10 @@ Prüfen: `[ ]` Seite richtig · `[ ]` Schritte richtig · `[ ]` Aliase passend �
 
 **Auch genannt:** Zwei-Faktor deaktivieren · 2FA deaktivieren · Zwei-Faktor-Authentifizierung ausschalten
 
-**Antwort:** keine Schritte hinterlegt.
+**Antwort:**
+
+1. Klicke oben rechts auf deinen Namen.
+2. Öffne die Zwei-Faktor-Einstellungen und deaktiviere sie.
 
 **Frage zum Testen:** „Zwei-Faktor deaktivieren?"
 
@@ -1494,7 +1612,10 @@ Prüfen: `[ ]` Seite richtig · `[ ]` Schritte richtig · `[ ]` Aliase passend �
 
 **Auch genannt:** Eigenes Profil anzeigen · Mein Profil · Kontodaten anzeigen
 
-**Antwort:** keine Schritte hinterlegt.
+**Antwort:**
+
+1. Klicke oben rechts auf deinen Namen.
+2. Wähle „Persönliche Daten“.
 
 **Frage zum Testen:** „Eigenes Profil anzeigen?"
 
@@ -1509,7 +1630,10 @@ Prüfen: `[ ]` Seite richtig · `[ ]` Schritte richtig · `[ ]` Aliase passend �
 
 **Auch genannt:** Eigenes Profil bearbeiten · Profil ändern · Kontodaten ändern
 
-**Antwort:** keine Schritte hinterlegt.
+**Antwort:**
+
+1. Klicke oben rechts auf deinen Namen.
+2. Wähle „Persönliche Daten“ und ändere die Angaben.
 
 **Frage zum Testen:** „Eigenes Profil bearbeiten?"
 
@@ -1524,7 +1648,11 @@ Prüfen: `[ ]` Seite richtig · `[ ]` Schritte richtig · `[ ]` Aliase passend �
 
 **Auch genannt:** Gerät entfernen · Vertrauenswürdiges Gerät löschen · Gerät abmelden
 
-**Antwort:** keine Schritte hinterlegt.
+**Antwort:**
+
+1. Klicke oben rechts auf deinen Namen.
+2. Wähle „Vertraute Geräte“.
+3. Klicke beim Gerät auf [ Button „Gerät entfernen" ].
 
 **Frage zum Testen:** „Gerät entfernen?"
 
@@ -1684,7 +1812,10 @@ Prüfen: `[ ]` Seite richtig · `[ ]` Schritte richtig · `[ ]` Aliase passend �
 
 **Auch genannt:** Eigene Daten einsehen · Persönliche Daten anzeigen · Datenauskunft
 
-**Antwort:** keine Schritte hinterlegt.
+**Antwort:**
+
+1. Klicke oben rechts auf deinen Namen.
+2. Wähle „Persönliche Daten“ — dort kannst du deine gespeicherten Daten einsehen.
 
 **Frage zum Testen:** „Eigene Daten einsehen?"
 
@@ -1818,7 +1949,14 @@ Prüfen: `[ ]` Seite richtig · `[ ]` Schritte richtig · `[ ]` Aliase passend �
 
 **Auch genannt:** Benutzer anlegen · Benutzerkonto erstellen · Neuen Benutzer erfassen
 
-**Antwort:** keine Schritte hinterlegt.
+**Antwort:**
+
+1. Öffne Adminbereich.
+2. Wähle den Tab [ Tab „Benutzer & Rollen" ].
+3. Klicke [ Button „Neuer Benutzer" ] und fülle Name, E-Mail, Passwort und Rolle aus.
+4. Klicke [ Button „Erstellen" ].
+
+> Ein neues Passwort wird generiert und zusammen mit einem Verifizierungslink per E-Mail versendet.
 
 **Frage zum Testen:** „Benutzer anlegen?"
 
@@ -1833,7 +1971,12 @@ Prüfen: `[ ]` Seite richtig · `[ ]` Schritte richtig · `[ ]` Aliase passend �
 
 **Auch genannt:** Benutzer bearbeiten · Benutzerdaten ändern · Rolle zuweisen
 
-**Antwort:** keine Schritte hinterlegt.
+**Antwort:**
+
+1. Öffne Adminbereich.
+2. Wähle den Tab [ Tab „Benutzer & Rollen" ].
+3. Klicke den Benutzer an, um den Dialog „Benutzer bearbeiten“ zu öffnen.
+4. Ändere die Felder und klicke [ Button „Speichern" ].
 
 **Frage zum Testen:** „Benutzer bearbeiten?"
 
@@ -1848,7 +1991,11 @@ Prüfen: `[ ]` Seite richtig · `[ ]` Schritte richtig · `[ ]` Aliase passend �
 
 **Auch genannt:** Benutzer löschen · Benutzerkonto entfernen · Benutzer deaktivieren
 
-**Antwort:** keine Schritte hinterlegt.
+**Antwort:**
+
+1. Öffne Adminbereich.
+2. Wähle den Tab [ Tab „Benutzer & Rollen" ].
+3. Klicke in der Zeile des Benutzers auf das Papierkorb-Symbol und bestätige das Löschen.
 
 **Frage zum Testen:** „Benutzer löschen?"
 
@@ -1863,7 +2010,10 @@ Prüfen: `[ ]` Seite richtig · `[ ]` Schritte richtig · `[ ]` Aliase passend �
 
 **Auch genannt:** Einstellungen anzeigen · Systemeinstellungen lesen · Konfiguration anzeigen
 
-**Antwort:** keine Schritte hinterlegt.
+**Antwort:**
+
+1. Öffne Adminbereich.
+2. Wähle den Tab [ Tab „Einstellungen" ].
 
 **Frage zum Testen:** „Einstellungen anzeigen?"
 
@@ -1878,7 +2028,10 @@ Prüfen: `[ ]` Seite richtig · `[ ]` Schritte richtig · `[ ]` Aliase passend �
 
 **Auch genannt:** Datenbank-Statistik · Datenbankgröße anzeigen · Datenbank-Auslastung
 
-**Antwort:** keine Schritte hinterlegt.
+**Antwort:**
+
+1. Öffne Adminbereich.
+2. Wähle den Tab [ Tab „Datenbank" ] — die Größen- und Nutzungsstatistik ist dort sichtbar.
 
 **Frage zum Testen:** „Datenbank-Statistik?"
 
@@ -1893,7 +2046,10 @@ Prüfen: `[ ]` Seite richtig · `[ ]` Schritte richtig · `[ ]` Aliase passend �
 
 **Auch genannt:** Protokolle anzeigen · Logs einsehen · Aktivitäten prüfen
 
-**Antwort:** keine Schritte hinterlegt.
+**Antwort:**
+
+1. Öffne Adminbereich.
+2. Wähle den Tab [ Tab „Logs" ].
 
 **Frage zum Testen:** „Protokolle anzeigen?"
 
@@ -1908,7 +2064,10 @@ Prüfen: `[ ]` Seite richtig · `[ ]` Schritte richtig · `[ ]` Aliase passend �
 
 **Auch genannt:** Datenbank-Token anzeigen · Mandanten-Token auflisten · Aktives Token einsehen
 
-**Antwort:** keine Schritte hinterlegt.
+**Antwort:**
+
+1. Öffne Adminbereich.
+2. Wähle den Tab [ Tab „Datenbank" ] — die gespeicherten DB-Tokens sind dort gelistet.
 
 **Frage zum Testen:** „Datenbank-Token anzeigen?"
 
@@ -1923,7 +2082,11 @@ Prüfen: `[ ]` Seite richtig · `[ ]` Schritte richtig · `[ ]` Aliase passend �
 
 **Auch genannt:** Datenbank-Token ändern · Mandanten-Verbindung bearbeiten · Token aktualisieren
 
-**Antwort:** keine Schritte hinterlegt.
+**Antwort:**
+
+1. Öffne Adminbereich.
+2. Wähle den Tab [ Tab „Datenbank" ].
+3. Wähle das Token und bearbeite die Verbindungsdaten.
 
 **Frage zum Testen:** „Datenbank-Token ändern?"
 
@@ -1938,7 +2101,11 @@ Prüfen: `[ ]` Seite richtig · `[ ]` Schritte richtig · `[ ]` Aliase passend �
 
 **Auch genannt:** Datenbank-Token löschen · Mandanten-Verbindung entfernen · Token streichen
 
-**Antwort:** keine Schritte hinterlegt.
+**Antwort:**
+
+1. Öffne Adminbereich.
+2. Wähle den Tab [ Tab „Datenbank" ].
+3. Wähle das Token und lösche es.
 
 **Frage zum Testen:** „Datenbank-Token löschen?"
 
@@ -1953,7 +2120,11 @@ Prüfen: `[ ]` Seite richtig · `[ ]` Schritte richtig · `[ ]` Aliase passend �
 
 **Auch genannt:** Token aktivieren · Auf Mandanten-Datenbank wechseln · Zur Standarddatenbank zurück
 
-**Antwort:** keine Schritte hinterlegt.
+**Antwort:**
+
+1. Öffne Adminbereich.
+2. Wähle den Tab [ Tab „Datenbank" ].
+3. Wähle das Token und aktiviere es.
 
 **Frage zum Testen:** „Token aktivieren?"
 
@@ -1968,7 +2139,11 @@ Prüfen: `[ ]` Seite richtig · `[ ]` Schritte richtig · `[ ]` Aliase passend �
 
 **Auch genannt:** Datenbank-Verbindung testen · Token prüfen · Datenbank-Status abfragen
 
-**Antwort:** keine Schritte hinterlegt.
+**Antwort:**
+
+1. Öffne Adminbereich.
+2. Wähle den Tab [ Tab „Datenbank" ].
+3. Wähle das Token und teste die Verbindung.
 
 **Frage zum Testen:** „Datenbank-Verbindung testen?"
 
@@ -1983,7 +2158,11 @@ Prüfen: `[ ]` Seite richtig · `[ ]` Schritte richtig · `[ ]` Aliase passend �
 
 **Auch genannt:** Datenbank anlegen · Mandanten-Datenbank erstellen · Neue Datenbank einrichten
 
-**Antwort:** keine Schritte hinterlegt.
+**Antwort:**
+
+1. Öffne Adminbereich.
+2. Wähle den Tab [ Tab „Datenbank" ].
+3. Wähle das Token und lege die Datenbank dahinter an.
 
 **Frage zum Testen:** „Datenbank anlegen?"
 
@@ -1998,7 +2177,10 @@ Prüfen: `[ ]` Seite richtig · `[ ]` Schritte richtig · `[ ]` Aliase passend �
 
 **Auch genannt:** Migrationsstatus anzeigen · Ausstehende Migrationen prüfen · Datenbank-Version einsehen
 
-**Antwort:** keine Schritte hinterlegt.
+**Antwort:**
+
+1. Öffne Adminbereich.
+2. Wähle den Tab [ Tab „Datenbank" ] — der Migrationsstatus ist dort sichtbar.
 
 **Frage zum Testen:** „Migrationsstatus anzeigen?"
 
@@ -2013,7 +2195,11 @@ Prüfen: `[ ]` Seite richtig · `[ ]` Schritte richtig · `[ ]` Aliase passend �
 
 **Auch genannt:** Arbeitsplatz umbenennen · Position umbenennen · Dienstbezeichnung ändern
 
-**Antwort:** keine Schritte hinterlegt.
+**Antwort:**
+
+1. Öffne Adminbereich.
+2. Wähle den Tab [ Tab „Einstellungen" ].
+3. Benenne den Arbeitsplatz oder die Position um.
 
 **Frage zum Testen:** „Arbeitsplatz umbenennen?"
 
@@ -2087,7 +2273,12 @@ Prüfen: `[ ]` Seite richtig · `[ ]` Schritte richtig · `[ ]` Aliase passend �
 
 **Auch genannt:** Verbund bearbeiten · Verbund umbenennen · Gruppe bearbeiten
 
-**Antwort:** keine Schritte hinterlegt.
+**Antwort:**
+
+1. Öffne Adminbereich.
+2. Wähle den Tab [ Tab „Verbünde" ].
+3. Wähle den Verbund und klicke [ Button „Bearbeiten" ].
+4. Ändere die Angaben und speichere.
 
 **Frage zum Testen:** „Verbund bearbeiten?"
 
@@ -2102,7 +2293,11 @@ Prüfen: `[ ]` Seite richtig · `[ ]` Schritte richtig · `[ ]` Aliase passend �
 
 **Auch genannt:** Verbund löschen · Verbund entfernen · Gruppe löschen
 
-**Antwort:** keine Schritte hinterlegt.
+**Antwort:**
+
+1. Öffne Adminbereich.
+2. Wähle den Tab [ Tab „Verbünde" ].
+3. Wähle den Verbund und klicke [ Button „Löschen" ].
 
 **Frage zum Testen:** „Verbund löschen?"
 
@@ -2117,7 +2312,13 @@ Prüfen: `[ ]` Seite richtig · `[ ]` Schritte richtig · `[ ]` Aliase passend �
 
 **Auch genannt:** Verbund-Wunsch eintragen · Pool-Wunsch erfassen · Zentralen Wunsch erstellen
 
-**Antwort:** keine Schritte hinterlegt.
+**Antwort:**
+
+1. Öffne Wunschkiste.
+2. Wähle einen Verbunddienst-Tab.
+3. Wähle den Wunschtyp und klicke den gewünschten Tag.
+
+> Verbund-Wünsche werden zentral gespeichert und stehen allen Mandanten des Verbunds zur Verfügung.
 
 **Frage zum Testen:** „Verbund-Wunsch eintragen?"
 
@@ -2132,7 +2333,11 @@ Prüfen: `[ ]` Seite richtig · `[ ]` Schritte richtig · `[ ]` Aliase passend �
 
 **Auch genannt:** Verbund-Wunsch genehmigen · Pool-Wunsch entscheiden · Zentralen Wunsch bearbeiten
 
-**Antwort:** keine Schritte hinterlegt.
+**Antwort:**
+
+1. Öffne Wunschkiste.
+2. Wähle den Mitarbeiter und klicke den Verbund-Wunsch an.
+3. Setze im Dialog den Status auf „Genehmigt“ oder „Abgelehnt“ und speichere.
 
 **Frage zum Testen:** „Verbund-Wunsch genehmigen?"
 
@@ -2147,7 +2352,10 @@ Prüfen: `[ ]` Seite richtig · `[ ]` Schritte richtig · `[ ]` Aliase passend �
 
 **Auch genannt:** Verbünde anzeigen · Gruppen auflisten · Pools anzeigen
 
-**Antwort:** keine Schritte hinterlegt.
+**Antwort:**
+
+1. Öffne Adminbereich.
+2. Wähle den Tab [ Tab „Verbünde" ] — links siehst du alle Dienst- und Rotationsverbünde.
 
 **Frage zum Testen:** „Verbünde anzeigen?"
 
@@ -2177,7 +2385,9 @@ Prüfen: `[ ]` Seite richtig · `[ ]` Schritte richtig · `[ ]` Aliase passend �
 
 **Auch genannt:** Verbund-Wünsche anzeigen · Pool-Wünsche anzeigen · Zentrale Wünsche anzeigen
 
-**Antwort:** keine Schritte hinterlegt.
+**Antwort:**
+
+1. Öffne Wunschkiste — Verbund-Wünsche erscheinen in den Verbunddienst-Tabs.
 
 **Frage zum Testen:** „Verbund-Wünsche anzeigen?"
 
@@ -2192,7 +2402,11 @@ Prüfen: `[ ]` Seite richtig · `[ ]` Schritte richtig · `[ ]` Aliase passend �
 
 **Auch genannt:** Verbund-Mitglieder anzeigen · Mandanten des Verbunds auflisten · Verbund-Teilnehmer einsehen
 
-**Antwort:** keine Schritte hinterlegt.
+**Antwort:**
+
+1. Öffne Adminbereich.
+2. Wähle den Tab [ Tab „Verbünde" ] und wähle einen Dienst-Verbund.
+3. Unter „Mandanten im Verbund“ siehst du die Mitglieder.
 
 **Frage zum Testen:** „Verbund-Mitglieder anzeigen?"
 
@@ -2207,7 +2421,11 @@ Prüfen: `[ ]` Seite richtig · `[ ]` Schritte richtig · `[ ]` Aliase passend �
 
 **Auch genannt:** Mandant zum Verbund hinzufügen · Verbund erweitern · Tenant aufnehmen
 
-**Antwort:** keine Schritte hinterlegt.
+**Antwort:**
+
+1. Öffne Adminbereich.
+2. Wähle den Tab [ Tab „Verbünde" ] und wähle einen Dienst-Verbund.
+3. Wähle unter „Mandanten im Verbund“ den Mandanten und klicke [ Button „Mandant hinzufügen" ].
 
 **Frage zum Testen:** „Mandant zum Verbund hinzufügen?"
 
@@ -2222,7 +2440,11 @@ Prüfen: `[ ]` Seite richtig · `[ ]` Schritte richtig · `[ ]` Aliase passend �
 
 **Auch genannt:** Mandant aus Verbund entfernen · Verbund verkleinern · Tenant austragen
 
-**Antwort:** keine Schritte hinterlegt.
+**Antwort:**
+
+1. Öffne Adminbereich.
+2. Wähle den Tab [ Tab „Verbünde" ] und wähle einen Dienst-Verbund.
+3. Klicke in der Mitgliederzeile auf [ Button „Entfernen" ].
 
 **Frage zum Testen:** „Mandant aus Verbund entfernen?"
 
@@ -2237,7 +2459,13 @@ Prüfen: `[ ]` Seite richtig · `[ ]` Schritte richtig · `[ ]` Aliase passend �
 
 **Auch genannt:** Gemeinsamen Arbeitsplatz anlegen · Verbund-Arbeitsplatz erstellen · Pool-Arbeitsplatz hinzufügen
 
-**Antwort:** keine Schritte hinterlegt.
+**Antwort:**
+
+1. Öffne Adminbereich.
+2. Wähle den Tab [ Tab „Verbünde" ] und wähle einen Dienst-Verbund.
+3. Klicke unter „Gemeinsame Dienste“ auf [ Button „Dienst anlegen" ].
+
+> Der Dienst erscheint später im Cross-Department-Pool des Dienstplans.
 
 **Frage zum Testen:** „Gemeinsamen Arbeitsplatz anlegen?"
 
@@ -2252,7 +2480,11 @@ Prüfen: `[ ]` Seite richtig · `[ ]` Schritte richtig · `[ ]` Aliase passend �
 
 **Auch genannt:** Gemeinsamen Arbeitsplatz ändern · Verbund-Arbeitsplatz bearbeiten · Pool-Arbeitsplatz umbenennen
 
-**Antwort:** keine Schritte hinterlegt.
+**Antwort:**
+
+1. Öffne Adminbereich.
+2. Wähle den Tab [ Tab „Verbünde" ] und wähle einen Dienst-Verbund.
+3. Klicke in der Zeile des Dienstes auf [ Button „Bearbeiten" ].
 
 **Frage zum Testen:** „Gemeinsamen Arbeitsplatz ändern?"
 
@@ -2267,7 +2499,11 @@ Prüfen: `[ ]` Seite richtig · `[ ]` Schritte richtig · `[ ]` Aliase passend �
 
 **Auch genannt:** Gemeinsamen Arbeitsplatz löschen · Verbund-Arbeitsplatz entfernen · Pool-Arbeitsplatz streichen
 
-**Antwort:** keine Schritte hinterlegt.
+**Antwort:**
+
+1. Öffne Adminbereich.
+2. Wähle den Tab [ Tab „Verbünde" ] und wähle einen Dienst-Verbund.
+3. Klicke in der Zeile des Dienstes auf [ Button „Löschen" ].
 
 **Frage zum Testen:** „Gemeinsamen Arbeitsplatz löschen?"
 
@@ -2282,7 +2518,11 @@ Prüfen: `[ ]` Seite richtig · `[ ]` Schritte richtig · `[ ]` Aliase passend �
 
 **Auch genannt:** Qualifikationen für Arbeitsplatz festlegen · Pflichtqualifikationen im Verbund · Ausschlussqualifikationen pflegen
 
-**Antwort:** keine Schritte hinterlegt.
+**Antwort:**
+
+1. Öffne Adminbereich.
+2. Wähle den Tab [ Tab „Verbünde" ] und wähle einen Dienst-Verbund.
+3. Klicke in der Zeile des Dienstes auf [ Button „Qualifikationen" ], um die Pflicht-Qualifikationen festzulegen.
 
 **Frage zum Testen:** „Qualifikationen für Arbeitsplatz festlegen?"
 
@@ -2312,7 +2552,11 @@ Prüfen: `[ ]` Seite richtig · `[ ]` Schritte richtig · `[ ]` Aliase passend �
 
 **Auch genannt:** Zeitfenster im Verbund pflegen · Arbeitsplatz-Zeiten festlegen · Dienstzeiten hinzufügen
 
-**Antwort:** keine Schritte hinterlegt.
+**Antwort:**
+
+1. Öffne Adminbereich.
+2. Wähle den Tab [ Tab „Verbünde" ] und wähle einen Dienst-Verbund.
+3. Klicke in der Zeile des Dienstes auf [ Button „Zeitfenster" ] und dann [ Button „Zeitfenster hinzufügen" ].
 
 **Frage zum Testen:** „Zeitfenster im Verbund pflegen?"
 
@@ -2342,7 +2586,11 @@ Prüfen: `[ ]` Seite richtig · `[ ]` Schritte richtig · `[ ]` Aliase passend �
 
 **Auch genannt:** Qualifikationsnamen des Verbunds · Qualifikationen auflisten · Qualifikationsauswahl anzeigen
 
-**Antwort:** keine Schritte hinterlegt.
+**Antwort:**
+
+1. Öffne Adminbereich.
+2. Wähle den Tab [ Tab „Verbünde" ] und wähle einen Dienst-Verbund.
+3. Die Qualifikationsnamen des Verbunds stehen im Dialog „Pflicht-Qualifikationen“ ([ Button „Qualifikationen" ]).
 
 **Frage zum Testen:** „Qualifikationsnamen des Verbunds?"
 
@@ -2352,12 +2600,14 @@ Prüfen: `[ ]` Seite richtig · `[ ]` Schritte richtig · `[ ]` Aliase passend �
 
 `group.schedule` · Status **draft** · Mandant `cross-tenant`
 
-**Seite:** keine  
+**Seite:** Dienstbesetzung* (`ServiceStaffing`)  
 **Berechtigung:** — nicht geprüft
 
 **Auch genannt:** Verbund-Dienstplan anzeigen · Pool-Dienste lesen · Geteilte Dienste einsehen
 
-**Antwort:** keine Schritte hinterlegt.
+**Antwort:**
+
+1. Öffne Dienstbesetzung — die geteilten Dienste des Verbunds sind dort sichtbar.
 
 **Frage zum Testen:** „Verbund-Dienstplan anzeigen?"
 
@@ -2372,7 +2622,9 @@ Prüfen: `[ ]` Seite richtig · `[ ]` Schritte richtig · `[ ]` Aliase passend �
 
 **Auch genannt:** Geteilte Dienste anzeigen · Pool-Dienste im Plan · Verbund-Dienste einblenden
 
-**Antwort:** keine Schritte hinterlegt.
+**Antwort:**
+
+1. Öffne Dienstbesetzung — Verbund-Dienste erscheinen als eigene Spalten.
 
 **Frage zum Testen:** „Geteilte Dienste anzeigen?"
 
@@ -2387,7 +2639,11 @@ Prüfen: `[ ]` Seite richtig · `[ ]` Schritte richtig · `[ ]` Aliase passend �
 
 **Auch genannt:** Pool-Dienst ändern · Geteilten Dienst umtragen · Verbund-Dienst bearbeiten
 
-**Antwort:** keine Schritte hinterlegt.
+**Antwort:**
+
+1. Öffne Dienstbesetzung.
+2. Klicke eine Verbund-Zelle an.
+3. Ändere im Dialog „Pool-Dienst bearbeiten“ den Dienst und speichere.
 
 **Frage zum Testen:** „Pool-Dienst ändern?"
 
@@ -2402,7 +2658,11 @@ Prüfen: `[ ]` Seite richtig · `[ ]` Schritte richtig · `[ ]` Aliase passend �
 
 **Auch genannt:** Pool-Dienst löschen · Geteilten Dienst entfernen · Verbund-Dienst streichen
 
-**Antwort:** keine Schritte hinterlegt.
+**Antwort:**
+
+1. Öffne Dienstbesetzung.
+2. Klicke die Verbund-Zelle an.
+3. Lösche den Pool-Dienst im Dialog.
 
 **Frage zum Testen:** „Pool-Dienst löschen?"
 
@@ -2417,7 +2677,10 @@ Prüfen: `[ ]` Seite richtig · `[ ]` Schritte richtig · `[ ]` Aliase passend �
 
 **Auch genannt:** Zentralen Wunsch löschen · Verbund-Wunsch entfernen · Wunsch im Verbund streichen
 
-**Antwort:** keine Schritte hinterlegt.
+**Antwort:**
+
+1. Öffne Wunschkiste.
+2. Wähle den Verbund-Wunsch und lösche ihn.
 
 **Frage zum Testen:** „Zentralen Wunsch löschen?"
 
@@ -2455,7 +2718,10 @@ Prüfen: `[ ]` Seite richtig · `[ ]` Schritte richtig · `[ ]` Aliase passend �
 
 **Auch genannt:** Arbeitsplatz-Links anzeigen · Verknüpfungen anzeigen · Arbeitsplatz-Verknüpfungen auflisten
 
-**Antwort:** keine Schritte hinterlegt.
+**Antwort:**
+
+1. Öffne Adminbereich.
+2. Wähle den Tab [ Tab „Arbeitsplatz-Links" ].
 
 **Frage zum Testen:** „Arbeitsplatz-Links anzeigen?"
 
@@ -2470,7 +2736,11 @@ Prüfen: `[ ]` Seite richtig · `[ ]` Schritte richtig · `[ ]` Aliase passend �
 
 **Auch genannt:** Arbeitsplatz-Link ändern · Verknüpfung bearbeiten · Partner-Arbeitsplatz anpassen
 
-**Antwort:** keine Schritte hinterlegt.
+**Antwort:**
+
+1. Öffne Adminbereich.
+2. Wähle den Tab [ Tab „Arbeitsplatz-Links" ].
+3. Wähle die Verknüpfung und bearbeite sie.
 
 **Frage zum Testen:** „Arbeitsplatz-Link ändern?"
 
@@ -2485,7 +2755,11 @@ Prüfen: `[ ]` Seite richtig · `[ ]` Schritte richtig · `[ ]` Aliase passend �
 
 **Auch genannt:** Arbeitsplatz-Link löschen · Verknüpfung entfernen · Partner-Arbeitsplatz trennen
 
-**Antwort:** keine Schritte hinterlegt.
+**Antwort:**
+
+1. Öffne Adminbereich.
+2. Wähle den Tab [ Tab „Arbeitsplatz-Links" ].
+3. Wähle die Verknüpfung und lösche sie.
 
 **Frage zum Testen:** „Arbeitsplatz-Link löschen?"
 
@@ -2500,7 +2774,11 @@ Prüfen: `[ ]` Seite richtig · `[ ]` Schritte richtig · `[ ]` Aliase passend �
 
 **Auch genannt:** Arbeitsplatz verknüpfen · Seite zum Link hinzufügen · Partner-Arbeitsplatz aufnehmen
 
-**Antwort:** keine Schritte hinterlegt.
+**Antwort:**
+
+1. Öffne Adminbereich.
+2. Wähle den Tab [ Tab „Arbeitsplatz-Links" ].
+3. Wähle die Verknüpfung und füge den Arbeitsplatz über [ Button „Hinzufügen" ] hinzu.
 
 **Frage zum Testen:** „Arbeitsplatz verknüpfen?"
 
@@ -2515,7 +2793,11 @@ Prüfen: `[ ]` Seite richtig · `[ ]` Schritte richtig · `[ ]` Aliase passend �
 
 **Auch genannt:** Arbeitsplatz aus Link entfernen · Verknüpfung aufheben · Partner-Arbeitsplatz austragen
 
-**Antwort:** keine Schritte hinterlegt.
+**Antwort:**
+
+1. Öffne Adminbereich.
+2. Wähle den Tab [ Tab „Arbeitsplatz-Links" ].
+3. Wähle die Verknüpfung und entferne den Arbeitsplatz aus der Verknüpfung.
 
 **Frage zum Testen:** „Arbeitsplatz aus Link entfernen?"
 
@@ -2530,7 +2812,11 @@ Prüfen: `[ ]` Seite richtig · `[ ]` Schritte richtig · `[ ]` Aliase passend �
 
 **Auch genannt:** Arbeitsplätze eines Mandanten anzeigen · Arbeitsplatz-Auswahl laden · Mandanten-Arbeitsplätze auflisten
 
-**Antwort:** keine Schritte hinterlegt.
+**Antwort:**
+
+1. Öffne Adminbereich.
+2. Wähle den Tab [ Tab „Arbeitsplatz-Links" ].
+3. Im Dialog der Verknüpfung wählst du den Mandanten und seinen Arbeitsplatz aus dem Dropdown.
 
 **Frage zum Testen:** „Arbeitsplätze eines Mandanten anzeigen?"
 
@@ -2545,7 +2831,9 @@ Prüfen: `[ ]` Seite richtig · `[ ]` Schritte richtig · `[ ]` Aliase passend �
 
 **Auch genannt:** Partner-Besetzung anzeigen · Verknüpfte Arbeitsplätze einsehen · Link-Besetzung lesen
 
-**Antwort:** keine Schritte hinterlegt.
+**Antwort:**
+
+1. Öffne Wochenplan — die Besetzung verknüpfter Partner-Arbeitsplätze erscheint in den Partner-Spalten.
 
 **Frage zum Testen:** „Partner-Besetzung anzeigen?"
 
@@ -2564,7 +2852,10 @@ Prüfen: `[ ]` Seite richtig · `[ ]` Schritte richtig · `[ ]` Aliase passend �
 
 **Auch genannt:** Benachrichtigungskonfiguration · Push-Einstellungen prüfen · Benachrichtigungen einrichten
 
-**Antwort:** keine Schritte hinterlegt.
+**Antwort:**
+
+1. Klicke oben rechts auf deinen Namen.
+2. Wähle „Benachrichtigungen“ — dort siehst du den Push-Status.
 
 **Frage zum Testen:** „Benachrichtigungskonfiguration?"
 
@@ -2579,7 +2870,11 @@ Prüfen: `[ ]` Seite richtig · `[ ]` Schritte richtig · `[ ]` Aliase passend �
 
 **Auch genannt:** Push aktivieren · Benachrichtigungen aktivieren · Gerät anmelden
 
-**Antwort:** keine Schritte hinterlegt.
+**Antwort:**
+
+1. Klicke oben rechts auf deinen Namen.
+2. Wähle „Benachrichtigungen“.
+3. Aktiviere „Push auf diesem Gerät“.
 
 **Frage zum Testen:** „Push aktivieren?"
 
@@ -2594,7 +2889,11 @@ Prüfen: `[ ]` Seite richtig · `[ ]` Schritte richtig · `[ ]` Aliase passend �
 
 **Auch genannt:** Push deaktivieren · Benachrichtigungen deaktivieren · Gerät abmelden
 
-**Antwort:** keine Schritte hinterlegt.
+**Antwort:**
+
+1. Klicke oben rechts auf deinen Namen.
+2. Wähle „Benachrichtigungen“.
+3. Deaktiviere „Push auf diesem Gerät“.
 
 **Frage zum Testen:** „Push deaktivieren?"
 

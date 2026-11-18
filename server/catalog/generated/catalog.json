@@ -2459,7 +2459,7 @@
       "verifiedRules": [],
       "tenantScope": "cross-tenant",
       "requiredPermission": "can_manage_groups",
-      "ui": "Training",
+      "ui": "Admin",
       "params": [
         "rotation",
         "tenant"
@@ -2486,7 +2486,7 @@
       "verifiedRules": [],
       "tenantScope": "cross-tenant",
       "requiredPermission": "can_manage_groups",
-      "ui": "Training",
+      "ui": "Admin",
       "params": [
         "rotation",
         "tenant"
@@ -3255,7 +3255,7 @@
       "verifiedRules": [],
       "tenantScope": "cross-tenant",
       "requiredPermission": null,
-      "ui": "Training",
+      "ui": "Admin",
       "params": [],
       "preconditions": [],
       "effects": [],
@@ -3279,7 +3279,7 @@
       "verifiedRules": [],
       "tenantScope": "cross-tenant",
       "requiredPermission": "can_manage_groups",
-      "ui": "Training",
+      "ui": "Admin",
       "params": [
         "rotation"
       ],
@@ -3701,7 +3701,7 @@
       "verifiedRules": [],
       "tenantScope": "cross-tenant",
       "requiredPermission": null,
-      "ui": null,
+      "ui": "ServiceStaffing",
       "params": [
         "group",
         "from",
@@ -3836,7 +3836,7 @@
       "verifiedRules": [],
       "tenantScope": "cross-tenant",
       "requiredPermission": "can_manage_groups",
-      "ui": null,
+      "ui": "Admin",
       "params": [
         "group"
       ],
@@ -3862,7 +3862,7 @@
       "verifiedRules": [],
       "tenantScope": "cross-tenant",
       "requiredPermission": null,
-      "ui": null,
+      "ui": "Admin",
       "params": [
         "group"
       ],
@@ -3888,7 +3888,7 @@
       "verifiedRules": [],
       "tenantScope": "cross-tenant",
       "requiredPermission": null,
-      "ui": null,
+      "ui": "Admin",
       "params": [
         "group",
         "workplace"
@@ -3915,7 +3915,7 @@
       "verifiedRules": [],
       "tenantScope": "cross-tenant",
       "requiredPermission": null,
-      "ui": null,
+      "ui": "Admin",
       "params": [
         "group",
         "workplace"
@@ -3942,7 +3942,7 @@
       "verifiedRules": [],
       "tenantScope": "cross-tenant",
       "requiredPermission": null,
-      "ui": null,
+      "ui": "Admin",
       "params": [
         "group",
         "workplace"
@@ -3969,7 +3969,7 @@
       "verifiedRules": [],
       "tenantScope": "cross-tenant",
       "requiredPermission": null,
-      "ui": null,
+      "ui": "Admin",
       "params": [
         "group",
         "workplace",

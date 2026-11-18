@@ -11,7 +11,7 @@
 
 import path from 'node:path';
 import fs from 'node:fs';
-import { fileURLToPath } from 'node:url';
+import { fileURLToPath, pathToFileURL } from 'node:url';
 
 const here = path.dirname(fileURLToPath(import.meta.url));
 export const repoRoot = path.resolve(here, '..');
@@ -61,7 +61,7 @@ export function declaredRoutes() {
 
 export async function loadCatalog() {
     const modulePath = path.join(catalogDir, 'capabilities.ts');
-    const mod = await import(`${modulePath}?v=${Date.now()}`);
+    const mod = await import(`${pathToFileURL(modulePath).href}?v=${Date.now()}`);
     return { version: mod.catalogVersion, capabilities: mod.capabilities };
 }
 
@@ -72,14 +72,14 @@ export async function loadCatalog() {
  */
 export async function loadJsonSchema() {
     const modulePath = path.join(catalogDir, 'schema.ts');
-    const mod = await import(`${modulePath}?v=${Date.now()}`);
+    const mod = await import(`${pathToFileURL(modulePath).href}?v=${Date.now()}`);
     return mod.catalogJsonSchema();
 }
 
 /** The zod validator the published schema is derived from. */
 export async function loadValidator() {
     const modulePath = path.join(catalogDir, 'schema.ts');
-    const mod = await import(`${modulePath}?v=${Date.now()}`);
+    const mod = await import(`${pathToFileURL(modulePath).href}?v=${Date.now()}`);
     return mod.CATALOG_SCHEMA;
 }
 
@@ -88,7 +88,7 @@ export async function loadValidator() {
  */
 export async function loadGuide() {
     const modulePath = path.join(catalogDir, 'guide.ts');
-    const mod = await import(`${modulePath}?v=${Date.now()}`);
+    const mod = await import(`${pathToFileURL(modulePath).href}?v=${Date.now()}`);
     return mod.guide;
 }
 
@@ -137,7 +137,7 @@ export async function declaredUiLabels() {
         for (const entry of fs.readdirSync(path.join(repoRoot, dir), { withFileTypes: true })) {
             const rel = path.join(dir, entry.name);
             if (entry.isDirectory()) walk(rel);
-            else if (/\.(tsx|ts)$/.test(entry.name) && rel.startsWith('src/')) files.push(rel);
+            else if (/\.(tsx|ts)$/.test(entry.name) && rel.startsWith(`src${path.sep}`)) files.push(rel);
         }
     };
     walk('src');
