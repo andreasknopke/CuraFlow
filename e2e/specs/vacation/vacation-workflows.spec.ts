@@ -94,6 +94,7 @@ test.describe('vacation workflows', () => {
       await vacationPage.selectDoctor(doctorId);
       await vacationPage.selectAbsenceType('urlaub');
       await vacationPage.assignAbsenceOnDate(dateString);
+      await vacationPage.chooseDirectEntry();
 
       await expect(vacationPage.conflictDialog).toContainText('Dienst Vordergrund');
       await vacationPage.confirmConflict();
