@@ -337,21 +337,16 @@ export default function VacationOverview({ year, doctors, shifts, contractInfoBy
         return getTisowareDescription(entry.note);
     }, [shiftLookup]);
 
-    // Hilfsfunktion: gibt die Qualifikations-IDs eines Arztes zurück
+    // Hilfsfunktion: gibt die Qualifikations-IDs eines Arztes zurück.
+    // Es zählen nur explizite Einträge aus der Join-Tabelle — der frühere
+    // Rollen-Fallback hat fälschlich Qualifikationen aus der Rolle abgeleitet.
     const getDoctorQualificationIds = React.useCallback((doctorId: string): string[] => {
-        // 1. Explizite Qualifikationen aus der Join-Tabelle
         const entries = doctorQualByDoctor[doctorId];
         if (entries && entries.length > 0) {
             return entries.map(e => String(e.qualification_id));
         }
-        // 2. Fallback: aus der Rolle ableiten (wenn keine Qualifikationen zugewiesen)
-        const doc = doctors.find(d => d.id === doctorId);
-        if (doc?.role) {
-            const qual = Object.values(qualificationMap).find(q => q.name === doc.role);
-            if (qual?.id) return [String(qual.id)];
-        }
         return [];
-    }, [doctorQualByDoctor, doctors, qualificationMap]);
+    }, [doctorQualByDoctor]);
 
     // Berechne pro Qualifikation: Gesamtpersonal und abwesendes Personal pro Tag
     const dailyAbsencesByQual = React.useMemo(() => {

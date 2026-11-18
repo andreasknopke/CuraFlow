@@ -9,7 +9,15 @@ import type { ShiftEntry, Workplace } from '@/types';
 
 interface Conflict {
   date: string;
-  existingShift: ShiftEntry;
+  existingShift: ShiftEntry | {
+    id: string;
+    date: string;
+    position: string;
+    /** Set for central-DB (pool/rotation) entries, which are not ShiftRows. */
+    kind?: 'pool' | 'rotation';
+    group_id?: string | number;
+    canDelete?: boolean;
+  };
   newPosition: string;
   conflictType: string;
 }
@@ -99,11 +107,13 @@ export default function ConflictDialog({
         onOpenChange(false);
     };
     
-    // Group conflicts by type for display
+    // Group conflicts by type for display. Pool/rotation entries (central DB)
+    // get a suffix so the user sees they come from the shared pool.
     const groupByPosition = (arr: Conflict[]): Record<string, Conflict[]> => {
         const groups: Record<string, Conflict[]> = {};
         arr.forEach(c => {
-            const pos = c.existingShift.position;
+            const kind = (c.existingShift as { kind?: string }).kind;
+            const pos = kind ? `${c.existingShift.position} (Pool)` : c.existingShift.position;
             if (!groups[pos]) groups[pos] = [];
             groups[pos].push(c);
         });

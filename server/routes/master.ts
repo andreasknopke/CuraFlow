@@ -261,7 +261,7 @@ async function syncEmployeeWorkSettingsForAssignments(adminUserId: any, employee
  * start/end into the central Employee table only, so without this step the
  * tenant keeps a stale `Doctor.contract_end_date`.
  */
-async function syncMasterDataForEmployees(adminUserId: any, employeeIds: string[], actor: { id?: string | null; email?: string | null } | null = null) {
+export async function syncMasterDataForEmployees(adminUserId: any, employeeIds: string[], actor: { id?: string | null; email?: string | null } | null = null) {
   const uniqueIds = [...new Set(employeeIds.filter(Boolean))];
   if (uniqueIds.length === 0) {
     return { synced: 0, failed: 0 };
@@ -3703,7 +3703,7 @@ let ppbvPool: any = null;
 // ===== Stammdaten-Import (MA-Stammdaten, selber Server wie PPUGV) =====
 const STAMMDAT_DATABASE = process.env.STAMMDAT_DATABASE || 'mitarbeiter';
 
-function getStammdatConfig() {
+export function getStammdatConfig() {
   return {
     host: PPUGV_HOST,
     port: PPUGV_PORT,

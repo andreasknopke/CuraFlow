@@ -310,6 +310,13 @@ Semantics worth knowing:
   absences/wishes), `server/routes/master.ts` (~5.5k lines: tenants, central
   employees, imports), `server/routes/masterDbDump.ts`,
   `server/routes/tisoware.ts`, `server/routes/workplaceLinks.ts`.
+- Nightly crons (started from `server/index.ts` after startup migrations):
+  `server/utils/tisowareCron.ts` (01:30, absences) and
+  `server/utils/stammdatCron.ts` (02:00, Stammdaten-Import — auto-migrates
+  `EXACT_MATCH` updates and `NO_MATCH` creates via
+  `server/utils/masterImport.ts`; `AMBIGUOUS` entries stay manual in
+  `src/master/pages/MasterStammdatImport.tsx`; disable with
+  `STAMMDAT_AUTO_IMPORT=false`).
 - Tenant groups deep dive: `docs/features/TENANT_GROUPS.md`.
 
 ## Feature: multi-tenancy
