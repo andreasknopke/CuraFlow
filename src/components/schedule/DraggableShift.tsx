@@ -108,8 +108,8 @@ function LateStartIndicator({ tooltip, compact = false }: LateStartIndicatorProp
         <TooltipTrigger asChild>
           <span
             className={compact
-              ? 'absolute -top-1 -left-1 z-20 flex h-3 w-3 items-center justify-center rounded-full bg-slate-900/60 text-[8px] leading-none text-white cursor-help opacity-70'
-              : 'inline-flex h-4 w-4 flex-shrink-0 items-center justify-center rounded-full bg-slate-900/60 text-[10px] leading-none text-white cursor-help opacity-70'}
+              ? 'absolute -top-1 -left-1 z-20 flex h-3 w-3 items-center justify-center rounded-full bg-black/50 text-[8px] leading-none text-white cursor-help opacity-70'
+              : 'inline-flex h-4 w-4 flex-shrink-0 items-center justify-center rounded-full bg-black/50 text-[10px] leading-none text-white cursor-help opacity-70'}
             aria-label={tooltip}
           >
             🌙

@@ -40,6 +40,7 @@ import { DoctorSortSection, useDoctorOrderDialog } from '@/components/schedule/D
 import { decideTimeslotPrompt } from '@/utils/serviceStaffingTimeslot';
 import { selectTimeslotsForDate } from '@/utils/timeslotDays';
 import { UNASSIGNED_SELECTION, resolveSingleSelectAction } from '@/utils/serviceStaffingSelection';
+import { filterByDutyRoles } from '@/utils/serviceStaffingCandidates';
 import {
     formatServiceStaffingName,
     readServiceStaffingDetailMode,
@@ -1204,20 +1205,24 @@ export default function ServiceStaffingPage() {
                                                 if (!hasMandatory) return false;
                                             }
 
-                                            // Legacy role-based restrictions (fallback if no qualification requirements set)
-                                            if (!hasQualRequirements) {
-                                                const allowedRoles = ALLOWED_ROLES[type.id];
-                                                if (allowedRoles && !allowedRoles.includes(doc.role)) return false;
-                                            }
-
                                             return true;
                                         });
+
+                                        // Legacy role restriction ("kann Vordergrunddienst" /
+                                        // "kann Hintergrunddienst"). It only applies when the Dienst
+                                        // has no qualification rules of its own, and it must never
+                                        // empty the picker: an unconfigured capability list or role
+                                        // names that do not match the TeamRole names leave the list
+                                        // untouched (see filterByDutyRoles).
+                                        const roleFilteredDoctors = hasQualRequirements
+                                            ? baseDoctors
+                                            : filterByDutyRoles(baseDoctors, ALLOWED_ROLES[type.id]);
 
                                         // "Sollte nicht": Filter out doctors with discouraged qualifications,
                                         // but keep them as fallback if no other doctors are available
                                         let afterDiscouragedFilter;
                                         if (discouragedQualIds.length > 0) {
-                                            const nonDiscouraged = baseDoctors.filter(doc => {
+                                            const nonDiscouraged = roleFilteredDoctors.filter(doc => {
                                                 if (assignedIds.has(doc.id)) return true;
                                                 const docQualIds = getDoctorQualIds(doc.id);
                                                 return !discouragedQualIds.some(qid => docQualIds.includes(qid));
@@ -1225,9 +1230,9 @@ export default function ServiceStaffingPage() {
                                             // Use non-discouraged list if it has at least one selectable doctor,
                                             // otherwise fall back to full list (with warnings)
                                             const hasNonDiscouragedChoices = nonDiscouraged.some(d => !assignedIds.has(d.id));
-                                            afterDiscouragedFilter = hasNonDiscouragedChoices ? nonDiscouraged : baseDoctors;
+                                            afterDiscouragedFilter = hasNonDiscouragedChoices ? nonDiscouraged : roleFilteredDoctors;
                                         } else {
-                                            afterDiscouragedFilter = baseDoctors;
+                                            afterDiscouragedFilter = roleFilteredDoctors;
                                         }
 
                                         // "Sollte": Filter to only doctors with preferred qualifications,

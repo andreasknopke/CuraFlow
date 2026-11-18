@@ -72,6 +72,10 @@ export class VacationPage {
     await this.dayCell(date).click();
   }
 
+  async chooseDirectEntry() {
+    await this.page.getByTestId('absence-entry-choice-direct').click();
+  }
+
   async confirmConflict() {
     await expect(this.conflictDialog).toBeVisible();
     await this.conflictConfirmButton.click();
