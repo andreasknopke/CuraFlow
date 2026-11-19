@@ -247,7 +247,14 @@ Prüfen: `[ ]` Seite richtig · `[ ]` Schritte richtig · `[ ]` Aliase passend �
 
 **Auch genannt:** Zertifikat prüfen · Nachweis validieren · Zertifikatsprüfung
 
-**Antwort:** keine Schritte hinterlegt.
+**Antwort:**
+
+1. Öffne Team.
+2. Öffne den Mitarbeiter und scrolle zu Zertifikate.
+3. Wähle die Datei über „Datei wählen“ — die KI-Prüfung startet automatisch und gibt den Upload erst frei, wenn ein passendes Zertifikat erkannt wurde.
+4. Klicke auf „Hochladen“, nachdem die Prüfung den Upload freigegeben hat.
+
+> Erkennt die Prüfung kein passendes Zertifikat, bleibt „Hochladen“ gesperrt; über das Funken-Symbol startest du die Prüfung erneut.
 
 **Frage zum Testen:** „Zertifikat prüfen?"
 
@@ -411,7 +418,13 @@ Prüfen: `[ ]` Seite richtig · `[ ]` Schritte richtig · `[ ]` Aliase passend �
 
 **Auch genannt:** Dienst löschen · Dienst entfernen · Eintrag austragen
 
-**Antwort:** keine Schritte hinterlegt.
+**Antwort:**
+
+1. Öffne Mitarbeiterplan.
+2. Klicke den Eintrag in der Zelle, um die Dienstauswahl zu öffnen.
+3. Klicke in der Auswahl auf „Entfernen“ — nur dieser eine Eintrag wird entfernt.
+
+> Im Wochenplan gibt es keinen Einzeleintrag: „Tag leeren“ und „Zeile leeren“ entfernen mehrere Einträge. In der Dienstbesetzung entfernt auch das × neben einem Eintrag nur diesen.
 
 **Frage zum Testen:** „Dienst löschen?"
 
@@ -1761,7 +1774,11 @@ Prüfen: `[ ]` Seite richtig · `[ ]` Schritte richtig · `[ ]` Aliase passend �
 
 **Auch genannt:** Meine Mandanten anzeigen · Mandantenauswahl laden · Zugängliche Mandanten
 
-**Antwort:** keine Schritte hinterlegt.
+**Antwort:**
+
+1. Melde dich an.
+2. Im Dialog Mandanten-Auswahl siehst du alle Mandanten, auf die dein Konto Zugriff hat.
+3. Mit dem Suchfeld „Mandant suchen…“ filterst du die Liste nach Name, Beschreibung oder Host.
 
 **Frage zum Testen:** „Meine Mandanten anzeigen?"
 
@@ -1776,7 +1793,12 @@ Prüfen: `[ ]` Seite richtig · `[ ]` Schritte richtig · `[ ]` Aliase passend �
 
 **Auch genannt:** Mandant aktivieren · Mandant wechseln · Mandanten-Token holen
 
-**Antwort:** keine Schritte hinterlegt.
+**Antwort:**
+
+1. Melde dich an.
+2. Wähle im Dialog Mandanten-Auswahl den gewünschten Mandanten aus.
+
+> Bei genau einem zugeordneten Mandanten wird er automatisch aktiviert; die Auswahl lädt den passenden Datenbank-Token und lädt die Seite neu.
 
 **Frage zum Testen:** „Mandant aktivieren?"
 
@@ -1806,7 +1828,13 @@ Prüfen: `[ ]` Seite richtig · `[ ]` Schritte richtig · `[ ]` Aliase passend �
 
 **Auch genannt:** Zweiten Faktor bestätigen · 2FA-Anmeldung abschließen · Einmalcode eingeben
 
-**Antwort:** keine Schritte hinterlegt.
+**Antwort:**
+
+1. Melde dich mit E-Mail-Adresse und Passwort an.
+2. Gib den 6-stelligen Code aus deiner Authenticator-App ein.
+3. Klicke auf „Anmelden“.
+
+> Ist der E-Mail-Code als zweiter Faktor erlaubt, kannst du stattdessen „E-Mail-Code“ wählen.
 
 **Frage zum Testen:** „Zweiten Faktor bestätigen?"
 
@@ -1821,7 +1849,13 @@ Prüfen: `[ ]` Seite richtig · `[ ]` Schritte richtig · `[ ]` Aliase passend �
 
 **Auch genannt:** Einmalcode per E-Mail senden · 2FA-Code zusenden · Bestätigungscode anfordern
 
-**Antwort:** keine Schritte hinterlegt.
+**Antwort:**
+
+1. Melde dich mit E-Mail-Adresse und Passwort an.
+2. Wähle im Schritt Zwei-Faktor-Authentifizierung die Option „E-Mail-Code“.
+3. Klicke auf „E-Mail-Code senden“ und gib den Code aus der E-Mail ein.
+
+> Der Code ist nur kurz gültig; „Code erneut senden“ schickt einen neuen.
 
 **Frage zum Testen:** „Einmalcode per E-Mail senden?"
 
@@ -1836,7 +1870,14 @@ Prüfen: `[ ]` Seite richtig · `[ ]` Schritte richtig · `[ ]` Aliase passend �
 
 **Auch genannt:** 2FA-Einrichtung abschließen · Authenticator bestätigen · Zwei-Faktor aktivieren
 
-**Antwort:** keine Schritte hinterlegt.
+**Antwort:**
+
+1. Klicke oben rechts auf deinen Namen und wähle „Einstellungen“.
+2. Wähle „Zwei-Faktor einrichten“.
+3. Klicke auf „Einrichtung starten“, hinterlege den Schlüssel in deiner Authenticator-App und gib den 6-stelligen Code ein.
+4. Klicke auf „Aktivieren“.
+
+> Erst nach dieser Bestätigung ist die Zwei-Faktor-Authentifizierung aktiv.
 
 **Frage zum Testen:** „2FA-Einrichtung abschließen?"
 
@@ -1851,7 +1892,13 @@ Prüfen: `[ ]` Seite richtig · `[ ]` Schritte richtig · `[ ]` Aliase passend �
 
 **Auch genannt:** Passwortwechsel erzwingen · Neues Passwort setzen · Pflicht-Passwortänderung
 
-**Antwort:** keine Schritte hinterlegt.
+**Antwort:**
+
+1. Melde dich mit dem vorläufigen Passwort an.
+2. Im Dialog Passwort ändern erforderlich vergib ein neues Passwort und bestätige es.
+3. Klicke auf „Passwort ändern“.
+
+> Mindestens 12 Zeichen mit Groß- und Kleinbuchstaben, einer Zahl und einem Sonderzeichen.
 
 **Frage zum Testen:** „Passwortwechsel erzwingen?"
 
@@ -2293,7 +2340,13 @@ Prüfen: `[ ]` Seite richtig · `[ ]` Schritte richtig · `[ ]` Aliase passend �
 
 **Auch genannt:** Namen in Logs auflösen · Log-IDs zuordnen · Beteiligte ermitteln
 
-**Antwort:** keine Schritte hinterlegt.
+**Antwort:**
+
+1. Öffne Adminbereich.
+2. Wähle den Tab [ Tab „Logs" ].
+3. Öffne bei einem Eintrag „Details“ — der Block „Aufgelöst“ zeigt E-Mail und Namen statt der internen IDs.
+
+> Nur Super-Admins erhalten Namen; alle anderen sehen in den Details weiterhin die IDs.
 
 **Frage zum Testen:** „Namen in Logs auflösen?"
 
@@ -2449,7 +2502,13 @@ Prüfen: `[ ]` Seite richtig · `[ ]` Schritte richtig · `[ ]` Aliase passend �
 
 **Auch genannt:** Zentrale Abwesenheiten anzeigen · Verbund-Abwesenheiten · Pool-Abwesenheiten
 
-**Antwort:** keine Schritte hinterlegt.
+**Antwort:**
+
+1. Öffne Dienstbesetzung.
+2. Klicke einen Verbund-Dienst an.
+3. Im Dialog „Pool-Dienst bearbeiten“ fehlen Mitarbeiter, die in einem anderen Mandanten des Verbunds an diesem Tag abwesend sind.
+
+> So bleibt eine Abwesenheit aus Mandant A sichtbar, wenn du in Mandant B einen Pool-Dienst besetzt.
 
 **Frage zum Testen:** „Zentrale Abwesenheiten anzeigen?"
 
@@ -2650,7 +2709,13 @@ Prüfen: `[ ]` Seite richtig · `[ ]` Schritte richtig · `[ ]` Aliase passend �
 
 **Auch genannt:** Geeignete Mitarbeiter anzeigen · Qualifizierte Besetzung im Verbund · Passende Mitarbeiter suchen
 
-**Antwort:** keine Schritte hinterlegt.
+**Antwort:**
+
+1. Öffne Dienstbesetzung.
+2. Klicke einen Verbund-Dienst an.
+3. Die Mitarbeiterauswahl im Dialog „Pool-Dienst bearbeiten“ zeigt nur Personen, deren Qualifikationen den gemeinsamen Arbeitsplatz erfüllen.
+
+> Wer an dem Tag abwesend oder bereits eingeteilt ist, fehlt zusätzlich in der Liste.
 
 **Frage zum Testen:** „Geeignete Mitarbeiter anzeigen?"
 

@@ -5,7 +5,7 @@
  * capability claims. A renamed button, a moved tab or a removed symbol fails
  * here, which is the failure a changed label is supposed to cause.
  *
- * 61 capabilities, 92 controls, 11 pages.
+ * 62 capabilities, 93 controls, 11 pages.
  *
  * A failure on a control that only exists inside a dialog is not a bug in
  * this file: the guide is then missing the step that opens the dialog.
@@ -442,6 +442,15 @@ test.describe('Admin', () => {
 
     // {{tab:Einstellungen}}
     await expect(page.getByRole('tab', { name: 'Einstellungen' }).first()).toBeVisible();
+  });
+
+  test('admin.resolve_log_names — Namen in Logs auflösen', async ({ page }) => {
+    await page.goto('/admin');
+    await expect(page.getByTestId('app-shell')).toBeVisible();
+    await expect(page).not.toHaveURL(/\/authlogin/);
+
+    // {{tab:Logs}}
+    await expect(page.getByRole('tab', { name: 'Logs' }).first()).toBeVisible();
   });
 });
 

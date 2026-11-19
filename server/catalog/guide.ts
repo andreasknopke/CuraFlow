@@ -51,9 +51,14 @@ export const guide: Record<string, GuideEntry> = {
             'Ziehe den bestehenden Eintrag auf den neuen Tag oder Arbeitsplatz.',
         ],
     },
-    // No entry for shift.delete: the board offers "Tag leeren" and "Zeile leeren"
-    // (both multi-entry) but no verified way to remove a single entry. Describing
-    // one of those would delete more than the user asked for.
+    'shift.delete': {
+        steps: [
+            'Öffne **Mitarbeiterplan**.',
+            'Klicke den Eintrag in der Zelle, um die Dienstauswahl zu öffnen.',
+            'Klicke in der Auswahl auf „Entfernen“ — nur dieser eine Eintrag wird entfernt.',
+        ],
+        note: 'Im **Wochenplan** gibt es keinen Einzeleintrag: „Tag leeren“ und „Zeile leeren“ entfernen mehrere Einträge. In der **Dienstbesetzung** entfernt auch das × neben einem Eintrag nur diesen.',
+    },
     'staff.qualify': {
         steps: [
             'Öffne **Team**.',
@@ -121,6 +126,15 @@ export const guide: Record<string, GuideEntry> = {
             'Öffne den Mitarbeiter und scrolle zu **Zertifikate**.',
             'Lade die Datei hoch und bestätige die erkannten Angaben.',
         ],
+    },
+    'certificate.check': {
+        steps: [
+            'Öffne **Team**.',
+            'Öffne den Mitarbeiter und scrolle zu **Zertifikate**.',
+            'Wähle die Datei über „Datei wählen“ — die KI-Prüfung startet automatisch und gibt den Upload erst frei, wenn ein passendes Zertifikat erkannt wurde.',
+            'Klicke auf „Hochladen“, nachdem die Prüfung den Upload freigegeben hat.',
+        ],
+        note: 'Erkennt die Prüfung kein passendes Zertifikat, bleibt „Hochladen“ gesperrt; über das Funken-Symbol startest du die Prüfung erneut.',
     },
     'schedule.export': {
         steps: [
@@ -313,6 +327,36 @@ export const guide: Record<string, GuideEntry> = {
         ],
         note: 'Bei aktiver Zwei-Faktor-Authentifizierung folgt ein zweiter Schritt mit E-Mail-Code.',
     },
+    'auth.my_tenants': {
+        steps: [
+            'Melde dich an.',
+            'Im Dialog **Mandanten-Auswahl** siehst du alle Mandanten, auf die dein Konto Zugriff hat.',
+            'Mit dem Suchfeld „Mandant suchen…“ filterst du die Liste nach Name, Beschreibung oder Host.',
+        ],
+    },
+    'auth.activate_tenant': {
+        steps: [
+            'Melde dich an.',
+            'Wähle im Dialog **Mandanten-Auswahl** den gewünschten Mandanten aus.',
+        ],
+        note: 'Bei genau einem zugeordneten Mandanten wird er automatisch aktiviert; die Auswahl lädt den passenden Datenbank-Token und lädt die Seite neu.',
+    },
+    'auth.verify_2fa_login': {
+        steps: [
+            'Melde dich mit E-Mail-Adresse und Passwort an.',
+            'Gib den 6-stelligen Code aus deiner Authenticator-App ein.',
+            'Klicke auf „Anmelden“.',
+        ],
+        note: 'Ist der E-Mail-Code als zweiter Faktor erlaubt, kannst du stattdessen „E-Mail-Code“ wählen.',
+    },
+    'auth.send_2fa_email_code': {
+        steps: [
+            'Melde dich mit E-Mail-Adresse und Passwort an.',
+            'Wähle im Schritt **Zwei-Faktor-Authentifizierung** die Option „E-Mail-Code“.',
+            'Klicke auf „E-Mail-Code senden“ und gib den Code aus der E-Mail ein.',
+        ],
+        note: 'Der Code ist nur kurz gültig; „Code erneut senden“ schickt einen neuen.',
+    },
     'auth.logout': {
         steps: [
             'Klicke unten in der Seitenleiste auf „Abmelden“.',
@@ -325,6 +369,14 @@ export const guide: Record<string, GuideEntry> = {
             'Gib das aktuelle und das neue Passwort ein und speichere.',
         ],
     },
+    'auth.force_change_password': {
+        steps: [
+            'Melde dich mit dem vorläufigen Passwort an.',
+            'Im Dialog **Passwort ändern erforderlich** vergib ein neues Passwort und bestätige es.',
+            'Klicke auf „Passwort ändern“.',
+        ],
+        note: 'Mindestens 12 Zeichen mit Groß- und Kleinbuchstaben, einer Zahl und einem Sonderzeichen.',
+    },
     'auth.setup_2fa': {
         steps: [
             'Klicke oben rechts auf deinen Namen.',
@@ -333,6 +385,17 @@ export const guide: Record<string, GuideEntry> = {
         ],
         note: 'Nach der Einrichtung verlangt jede Anmeldung einen zusätzlichen Code.',
     },
+    'auth.confirm_2fa_setup': {
+        steps: [
+            'Klicke oben rechts auf deinen Namen und wähle „Einstellungen“.',
+            'Wähle „Zwei-Faktor einrichten“.',
+            'Klicke auf „Einrichtung starten“, hinterlege den Schlüssel in deiner Authenticator-App und gib den 6-stelligen Code ein.',
+            'Klicke auf „Aktivieren“.',
+        ],
+        note: 'Erst nach dieser Bestätigung ist die Zwei-Faktor-Authentifizierung aktiv.',
+    },
+    // No entry for auth.verify_session and auth.my_groups: both are called by the
+    // auth provider while bootstrapping, not by a control the user operates.
     'data.issue_report': {
         steps: [
             'Klicke oben rechts auf deinen Namen.',
@@ -570,6 +633,8 @@ export const guide: Record<string, GuideEntry> = {
             'Klicke in der Zeile des Dienstes auf {{button:Zeitfenster}} und dann {{button:Zeitfenster hinzufügen}}.',
         ],
     },
+    // No entry for group.shared_workplace_quotas: the quota endpoints have no
+    // caller under src/, so there is no screen to walk the user to.
     'group.qualification_names': {
         steps: [
             'Öffne **Adminbereich**.',
@@ -768,6 +833,14 @@ export const guide: Record<string, GuideEntry> = {
             'Wähle den Tab {{tab:Logs}}.',
         ],
     },
+    'admin.resolve_log_names': {
+        steps: [
+            'Öffne **Adminbereich**.',
+            'Wähle den Tab {{tab:Logs}}.',
+            'Öffne bei einem Eintrag „Details“ — der Block „Aufgelöst“ zeigt E-Mail und Namen statt der internen IDs.',
+        ],
+        note: 'Nur Super-Admins erhalten Namen; alle anderen sehen in den Details weiterhin die IDs.',
+    },
 
     /* ── Team & Zertifikate ───────────────────────────────────────────────── */
 
@@ -790,6 +863,9 @@ export const guide: Record<string, GuideEntry> = {
             'Öffne den Mitarbeiter zur Bearbeitung — im Verknüpfungsfeld kannst du das zentrale Mitarbeiterverzeichnis durchsuchen.',
         ],
     },
+    // No entry for staff.notify and staff.send_email: the routes exist, but no
+    // screen calls them — the only caller is the API client. A plausible click
+    // path would be invented, which rule 2 forbids.
     'certificate.list': {
         steps: [
             'Öffne **Team**.',
@@ -908,6 +984,22 @@ export const guide: Record<string, GuideEntry> = {
         steps: [
             'Öffne **Dienstbesetzung** — die geteilten Dienste des Verbunds sind dort sichtbar.',
         ],
+    },
+    'group.central_absences': {
+        steps: [
+            'Öffne **Dienstbesetzung**.',
+            'Klicke einen Verbund-Dienst an.',
+            'Im Dialog „Pool-Dienst bearbeiten“ fehlen Mitarbeiter, die in einem anderen Mandanten des Verbunds an diesem Tag abwesend sind.',
+        ],
+        note: 'So bleibt eine Abwesenheit aus Mandant A sichtbar, wenn du in Mandant B einen Pool-Dienst besetzt.',
+    },
+    'group.eligible_staff': {
+        steps: [
+            'Öffne **Dienstbesetzung**.',
+            'Klicke einen Verbund-Dienst an.',
+            'Die Mitarbeiterauswahl im Dialog „Pool-Dienst bearbeiten“ zeigt nur Personen, deren Qualifikationen den gemeinsamen Arbeitsplatz erfüllen.',
+        ],
+        note: 'Wer an dem Tag abwesend oder bereits eingeteilt ist, fehlt zusätzlich in der Liste.',
     },
     'group.pool_shift_edit': {
         steps: [
