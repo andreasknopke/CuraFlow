@@ -20,6 +20,84 @@
       "note": "Neue Qualifikationen selbst legst du über den Qualifikations-Manager oben rechts an."
     },
     {
+      "id": "qualification.list",
+      "label": "Qualifikations-Manager finden",
+      "aliases": [
+        "Qualifikations-Manager finden",
+        "Qualifikationen verwalten",
+        "Qualifikationsliste anzeigen",
+        "Qualifikationen einsehen"
+      ],
+      "module": "staff",
+      "ui": "Staff",
+      "status": "draft",
+      "steps": [
+        "Öffne **Team**.",
+        "Klicke oben rechts in der Kopfzeile auf das Symbol mit dem Tooltip „Qualifikationen verwalten“ — es steht links neben „Teammitglied hinzufügen“.",
+        "Der Dialog **Qualifikationen verwalten** listet alle Qualifikationen des Mandanten, nach Kategorien gruppiert."
+      ],
+      "note": "Nicht zu verwechseln mit dem Tab „Qualifikationen“ darunter — der zeigt die Matrix, wer welche Qualifikation hat."
+    },
+    {
+      "id": "qualification.create",
+      "label": "Neue Qualifikation anlegen",
+      "aliases": [
+        "Neue Qualifikation anlegen",
+        "Qualifikation erstellen",
+        "Qualifikation hinzufügen",
+        "Qualifikation definieren"
+      ],
+      "module": "staff",
+      "ui": "Staff",
+      "status": "draft",
+      "steps": [
+        "Öffne **Team**.",
+        "Klicke oben rechts auf das Symbol mit dem Tooltip „Qualifikationen verwalten“.",
+        "Klicke im Dialog auf „Neue Qualifikation hinzufügen“.",
+        "Trage Name, Kürzel, optional Beschreibung, Kategorie und Badge-Farbe ein und speichere."
+      ],
+      "note": "Bleibt das Kürzel leer, werden die ersten drei Buchstaben des Namens in Großbuchstaben verwendet."
+    },
+    {
+      "id": "qualification.update",
+      "label": "Qualifikation bearbeiten",
+      "aliases": [
+        "Qualifikation bearbeiten",
+        "Zertifikatspflicht festlegen",
+        "Zertifikat für Qualifikation erforderlich",
+        "Qualifikation ändern"
+      ],
+      "module": "staff",
+      "ui": "Staff",
+      "status": "draft",
+      "steps": [
+        "Öffne **Team**.",
+        "Klicke oben rechts auf das Symbol mit dem Tooltip „Qualifikationen verwalten“.",
+        "Klicke beim Eintrag auf das Stift-Symbol, um „Qualifikation bearbeiten“ zu öffnen.",
+        "Schalte „Zertifikat erforderlich“ ein und wähle das Nachweis-Modell: „Einzelnachweis“ oder „Grundnachweis + Verlängerung“.",
+        "Trage die Gültigkeit in Monaten ein und speichere."
+      ],
+      "note": "Bei „Grundnachweis + Verlängerung“ kommen ein zweites Gültigkeitsfeld und die beiden Bezeichnungen für Grundnachweis und Verlängerung dazu. Danach muss jeder Mitarbeiter mit dieser Qualifikation einen Nachweis hochladen."
+    },
+    {
+      "id": "qualification.delete",
+      "label": "Qualifikation löschen",
+      "aliases": [
+        "Qualifikation löschen",
+        "Qualifikation entfernen",
+        "Qualifikation streichen"
+      ],
+      "module": "staff",
+      "ui": "Staff",
+      "status": "draft",
+      "steps": [
+        "Öffne **Team**.",
+        "Klicke oben rechts auf das Symbol mit dem Tooltip „Qualifikationen verwalten“.",
+        "Klicke beim Eintrag auf das Papierkorb-Symbol und bestätige „Qualifikation löschen?“ mit „Löschen“."
+      ],
+      "note": "Die Zuordnungen zu Mitarbeitern und Arbeitsplätzen werden mitgelöscht."
+    },
+    {
       "id": "shift.assign",
       "label": "Dienst eintragen",
       "aliases": [
@@ -236,10 +314,11 @@
       "status": "draft",
       "steps": [
         "Öffne **Team**.",
-        "Klicke den Mitarbeiter an, um den Bearbeiten-Dialog zu öffnen.",
-        "Ändere die Felder und speichere."
+        "Bleib im Tab {{tab:Mitarbeiterliste}} — die Mitarbeiter stehen dort als Karten untereinander.",
+        "Klicke rechts in der Karte des Mitarbeiters auf den kleinen Stift {{icon:Pencil}} — sein Tooltip lautet „Teammitglied bearbeiten“.",
+        "Ändere die Felder im Dialog und klicke auf {{button:Speichern}}."
       ],
-      "note": null
+      "note": "Qualifikationen ändern sich nicht in diesem Dialog, sondern im Tab „Qualifikationen“ oder über den Stift im Abschnitt **Zertifikate**."
     },
     {
       "id": "staff.link_central",
@@ -317,7 +396,7 @@
       "label": "Dienstplan versenden",
       "aliases": [
         "Dienstplan versenden",
-        "Mitarbeiter benachrichtigen",
+        "Dienstplan per E-Mail senden",
         "Plan per E-Mail schicken",
         "E-Mails senden"
       ],
@@ -348,6 +427,28 @@
         "Lege im passenden Tab einen neuen Eintrag an."
       ],
       "note": "Derselbe Dialog steckt auch hinter dem Zahnrad in Dienstbesetzung und Mitarbeiterplan."
+    },
+    {
+      "id": "workplace.update",
+      "label": "Kürzel ändern",
+      "aliases": [
+        "Kürzel ändern",
+        "Kürzel festlegen",
+        "Arbeitsplatz bearbeiten",
+        "Dienst bearbeiten",
+        "Diensteinstellungen ändern"
+      ],
+      "module": "schedule",
+      "ui": "Schedule",
+      "status": "draft",
+      "steps": [
+        "Öffne **Wochenplan**.",
+        "Klicke das Zahnrad {{icon:Settings}} in der Werkzeugleiste — der Dialog heißt „Konfiguration: Arbeitsplätze & Dienste“.",
+        "Wähle oben den Tab des Dienstes, zum Beispiel „Dienste“.",
+        "Fahre mit der Maus über den Eintrag und klicke das Zahnrad in der Zeile — sein Titel lautet „<Name> bearbeiten“.",
+        "Ändere das Feld „Kürzel“ und klicke auf „Speichern“."
+      ],
+      "note": "Das Kürzel hat 1–4 Zeichen und wirkt nur im Mitarbeiterplan; bleibt das Feld leer, wird es automatisch aus der Bezeichnung abgeleitet."
     },
     {
       "id": "schedule.autofill",
@@ -1053,7 +1154,7 @@
       "label": "Abwesenheitskonflikte anzeigen",
       "aliases": [
         "Abwesenheitskonflikte anzeigen",
-        "Konflikte prüfen",
+        "Abwesenheitskonflikte scannen",
         "Krank trotz Dienst"
       ],
       "module": "absence",
@@ -1121,7 +1222,7 @@
       "aliases": [
         "Push deaktivieren",
         "Benachrichtigungen deaktivieren",
-        "Gerät abmelden"
+        "Push für dieses Gerät abschalten"
       ],
       "module": "notifications",
       "ui": "Home",
@@ -1280,7 +1381,7 @@
       "label": "Zentrale Mitarbeiter durchsuchen",
       "aliases": [
         "Zentrale Mitarbeiter durchsuchen",
-        "Mitarbeiter verknüpfen",
+        "Zentrale Mitarbeiterliste anzeigen",
         "Zentrale Stammdaten anzeigen"
       ],
       "module": "staff",
@@ -1708,11 +1809,11 @@
     },
     {
       "id": "group.central_absences",
-      "label": "Zentrale Abwesenheiten anzeigen",
+      "label": "Verbund-Abwesenheiten anzeigen",
       "aliases": [
-        "Zentrale Abwesenheiten anzeigen",
-        "Verbund-Abwesenheiten",
-        "Pool-Abwesenheiten"
+        "Verbund-Abwesenheiten anzeigen",
+        "Pool-Abwesenheiten",
+        "Zentrale Abwesenheiten des Verbunds"
       ],
       "module": "groups",
       "ui": "ServiceStaffing",
@@ -2390,9 +2491,9 @@
     },
     {
       "id": "workplace.link_member_add",
-      "label": "Arbeitsplatz verknüpfen",
+      "label": "Arbeitsplatz als Link-Seite hinzufügen",
       "aliases": [
-        "Arbeitsplatz verknüpfen",
+        "Arbeitsplatz als Link-Seite hinzufügen",
         "Seite zum Link hinzufügen",
         "Partner-Arbeitsplatz aufnehmen"
       ],
@@ -2411,7 +2512,7 @@
       "label": "Arbeitsplatz aus Link entfernen",
       "aliases": [
         "Arbeitsplatz aus Link entfernen",
-        "Verknüpfung aufheben",
+        "Arbeitsplatz aus Link lösen",
         "Partner-Arbeitsplatz austragen"
       ],
       "module": "workplace",
@@ -2464,7 +2565,7 @@
       "aliases": [
         "Sitzung prüfen",
         "Anmeldung verifizieren",
-        "Token prüfen"
+        "Sitzung verifizieren"
       ],
       "module": "auth",
       "ui": "Home",
@@ -2727,14 +2828,15 @@
         "Dienstbezeichnung ändern"
       ],
       "module": "admin",
-      "ui": "Admin",
+      "ui": "Schedule",
       "status": "draft",
       "steps": [
-        "Öffne **Adminbereich**.",
-        "Wähle den Tab {{tab:Einstellungen}}.",
-        "Benenne den Arbeitsplatz oder die Position um."
+        "Öffne **Wochenplan**.",
+        "Klicke das Zahnrad {{icon:Settings}} in der Werkzeugleiste — der Dialog heißt „Konfiguration: Arbeitsplätze & Dienste“.",
+        "Wähle oben den Tab des Dienstes, zum Beispiel „Dienste“, und klicke beim Eintrag auf das Zahnrad in der Zeile.",
+        "Ändere das Feld „Bezeichnung“ und klicke auf „Speichern“."
       ],
-      "note": null
+      "note": "Die neue Bezeichnung wird auf bestehende Dienste und Rotationen übertragen. Das Kürzel im Mitarbeiterplan änderst du im selben Dialog über das Feld „Kürzel“."
     },
     {
       "id": "admin.resolve_log_names",

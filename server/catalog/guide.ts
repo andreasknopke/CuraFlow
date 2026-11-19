@@ -67,6 +67,44 @@ export const guide: Record<string, GuideEntry> = {
         ],
         note: 'Neue Qualifikationen selbst legst du über den Qualifikations-Manager oben rechts an.',
     },
+    // The manager is an icon-only button, so its label lives in the tooltip and
+    // the step describes it: a {{button:…}} chip would assert text the button
+    // does not render.
+    'qualification.list': {
+        steps: [
+            'Öffne **Team**.',
+            'Klicke oben rechts in der Kopfzeile auf das Symbol mit dem Tooltip „Qualifikationen verwalten“ — es steht links neben „Teammitglied hinzufügen“.',
+            'Der Dialog **Qualifikationen verwalten** listet alle Qualifikationen des Mandanten, nach Kategorien gruppiert.',
+        ],
+        note: 'Nicht zu verwechseln mit dem Tab „Qualifikationen“ darunter — der zeigt die Matrix, wer welche Qualifikation hat.',
+    },
+    'qualification.create': {
+        steps: [
+            'Öffne **Team**.',
+            'Klicke oben rechts auf das Symbol mit dem Tooltip „Qualifikationen verwalten“.',
+            'Klicke im Dialog auf „Neue Qualifikation hinzufügen“.',
+            'Trage Name, Kürzel, optional Beschreibung, Kategorie und Badge-Farbe ein und speichere.',
+        ],
+        note: 'Bleibt das Kürzel leer, werden die ersten drei Buchstaben des Namens in Großbuchstaben verwendet.',
+    },
+    'qualification.update': {
+        steps: [
+            'Öffne **Team**.',
+            'Klicke oben rechts auf das Symbol mit dem Tooltip „Qualifikationen verwalten“.',
+            'Klicke beim Eintrag auf das Stift-Symbol, um „Qualifikation bearbeiten“ zu öffnen.',
+            'Schalte „Zertifikat erforderlich“ ein und wähle das Nachweis-Modell: „Einzelnachweis“ oder „Grundnachweis + Verlängerung“.',
+            'Trage die Gültigkeit in Monaten ein und speichere.',
+        ],
+        note: 'Bei „Grundnachweis + Verlängerung“ kommen ein zweites Gültigkeitsfeld und die beiden Bezeichnungen für Grundnachweis und Verlängerung dazu. Danach muss jeder Mitarbeiter mit dieser Qualifikation einen Nachweis hochladen.',
+    },
+    'qualification.delete': {
+        steps: [
+            'Öffne **Team**.',
+            'Klicke oben rechts auf das Symbol mit dem Tooltip „Qualifikationen verwalten“.',
+            'Klicke beim Eintrag auf das Papierkorb-Symbol und bestätige „Qualifikation löschen?“ mit „Löschen“.',
+        ],
+        note: 'Die Zuordnungen zu Mitarbeitern und Arbeitsplätzen werden mitgelöscht.',
+    },
     'absence.create': {
         steps: [
             'Öffne **Abwesenheiten**.',
@@ -116,9 +154,11 @@ export const guide: Record<string, GuideEntry> = {
     'staff.update': {
         steps: [
             'Öffne **Team**.',
-            'Klicke den Mitarbeiter an, um den Bearbeiten-Dialog zu öffnen.',
-            'Ändere die Felder und speichere.',
+            'Bleib im Tab {{tab:Mitarbeiterliste}} — die Mitarbeiter stehen dort als Karten untereinander.',
+            'Klicke rechts in der Karte des Mitarbeiters auf den kleinen Stift {{icon:Pencil}} — sein Tooltip lautet „Teammitglied bearbeiten“.',
+            'Ändere die Felder im Dialog und klicke auf {{button:Speichern}}.',
         ],
+        note: 'Qualifikationen ändern sich nicht in diesem Dialog, sondern im Tab „Qualifikationen“ oder über den Stift im Abschnitt **Zertifikate**.',
     },
     'certificate.upload': {
         steps: [
@@ -185,6 +225,16 @@ export const guide: Record<string, GuideEntry> = {
             'Lege im passenden Tab einen neuen Eintrag an.',
         ],
         note: 'Derselbe Dialog steckt auch hinter dem Zahnrad in Dienstbesetzung und Mitarbeiterplan.',
+    },
+    'workplace.update': {
+        steps: [
+            'Öffne **Wochenplan**.',
+            'Klicke das Zahnrad {{icon:Settings}} in der Werkzeugleiste — der Dialog heißt „Konfiguration: Arbeitsplätze & Dienste“.',
+            'Wähle oben den Tab des Dienstes, zum Beispiel „Dienste“.',
+            'Fahre mit der Maus über den Eintrag und klicke das Zahnrad in der Zeile — sein Titel lautet „<Name> bearbeiten“.',
+            'Ändere das Feld „Kürzel“ und klicke auf „Speichern“.',
+        ],
+        note: 'Das Kürzel hat 1–4 Zeichen und wirkt nur im Mitarbeiterplan; bleibt das Feld leer, wird es automatisch aus der Bezeichnung abgeleitet.',
     },
 
     /* ── Wochenplan: Werkzeuge ────────────────────────────────────────────── *
@@ -769,10 +819,12 @@ export const guide: Record<string, GuideEntry> = {
     },
     'admin.rename_position': {
         steps: [
-            'Öffne **Adminbereich**.',
-            'Wähle den Tab {{tab:Einstellungen}}.',
-            'Benenne den Arbeitsplatz oder die Position um.',
+            'Öffne **Wochenplan**.',
+            'Klicke das Zahnrad {{icon:Settings}} in der Werkzeugleiste — der Dialog heißt „Konfiguration: Arbeitsplätze & Dienste“.',
+            'Wähle oben den Tab des Dienstes, zum Beispiel „Dienste“, und klicke beim Eintrag auf das Zahnrad in der Zeile.',
+            'Ändere das Feld „Bezeichnung“ und klicke auf „Speichern“.',
         ],
+        note: 'Die neue Bezeichnung wird auf bestehende Dienste und Rotationen übertragen. Das Kürzel im Mitarbeiterplan änderst du im selben Dialog über das Feld „Kürzel“.',
     },
     'admin.database_stats': {
         steps: [

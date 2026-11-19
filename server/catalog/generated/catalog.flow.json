@@ -15,6 +15,61 @@
       "summary": "Record that a doctor holds a qualification for a position."
     },
     {
+      "id": "qualification.list",
+      "label": "Qualifikations-Manager finden",
+      "aliases": [
+        "Qualifikations-Manager finden",
+        "Qualifikationen verwalten",
+        "Qualifikationsliste anzeigen",
+        "Qualifikationen einsehen"
+      ],
+      "module": "staff",
+      "status": "draft",
+      "tenantScope": "tenant",
+      "summary": "Open the qualification manager and browse the qualifications defined for the tenant."
+    },
+    {
+      "id": "qualification.create",
+      "label": "Neue Qualifikation anlegen",
+      "aliases": [
+        "Neue Qualifikation anlegen",
+        "Qualifikation erstellen",
+        "Qualifikation hinzufügen",
+        "Qualifikation definieren"
+      ],
+      "module": "staff",
+      "status": "draft",
+      "tenantScope": "tenant",
+      "summary": "Define a new qualification with name, short label, category and badge colour."
+    },
+    {
+      "id": "qualification.update",
+      "label": "Qualifikation bearbeiten",
+      "aliases": [
+        "Qualifikation bearbeiten",
+        "Zertifikatspflicht festlegen",
+        "Zertifikat für Qualifikation erforderlich",
+        "Qualifikation ändern"
+      ],
+      "module": "staff",
+      "status": "draft",
+      "tenantScope": "tenant",
+      "summary": "Edit a qualification, including whether it requires a certificate and how long that certificate is valid."
+    },
+    {
+      "id": "qualification.delete",
+      "label": "Qualifikation löschen",
+      "aliases": [
+        "Qualifikation löschen",
+        "Qualifikation entfernen",
+        "Qualifikation streichen"
+      ],
+      "module": "staff",
+      "status": "draft",
+      "tenantScope": "tenant",
+      "summary": "Delete a qualification together with its assignments to employees and workplaces."
+    },
+    {
       "id": "shift.assign",
       "label": "Dienst eintragen",
       "aliases": [
@@ -233,7 +288,7 @@
       "label": "Dienstplan versenden",
       "aliases": [
         "Dienstplan versenden",
-        "Mitarbeiter benachrichtigen",
+        "Dienstplan per E-Mail senden",
         "Plan per E-Mail schicken",
         "E-Mails senden"
       ],
@@ -254,6 +309,21 @@
       "status": "draft",
       "tenantScope": "tenant",
       "summary": "Create a workplace that shifts can be assigned to."
+    },
+    {
+      "id": "workplace.update",
+      "label": "Kürzel ändern",
+      "aliases": [
+        "Kürzel ändern",
+        "Kürzel festlegen",
+        "Arbeitsplatz bearbeiten",
+        "Dienst bearbeiten",
+        "Diensteinstellungen ändern"
+      ],
+      "module": "schedule",
+      "status": "draft",
+      "tenantScope": "tenant",
+      "summary": "Edit a workplace or duty, including the short name the staff plan shows."
     },
     {
       "id": "schedule.autofill",
@@ -774,7 +844,7 @@
       "label": "Abwesenheitskonflikte anzeigen",
       "aliases": [
         "Abwesenheitskonflikte anzeigen",
-        "Konflikte prüfen",
+        "Abwesenheitskonflikte scannen",
         "Krank trotz Dienst"
       ],
       "module": "absence",
@@ -827,7 +897,7 @@
       "aliases": [
         "Push deaktivieren",
         "Benachrichtigungen deaktivieren",
-        "Gerät abmelden"
+        "Push für dieses Gerät abschalten"
       ],
       "module": "notifications",
       "status": "draft",
@@ -943,7 +1013,7 @@
       "label": "Zentrale Mitarbeiter durchsuchen",
       "aliases": [
         "Zentrale Mitarbeiter durchsuchen",
-        "Mitarbeiter verknüpfen",
+        "Zentrale Mitarbeiterliste anzeigen",
         "Zentrale Stammdaten anzeigen"
       ],
       "module": "staff",
@@ -1265,11 +1335,11 @@
     },
     {
       "id": "group.central_absences",
-      "label": "Zentrale Abwesenheiten anzeigen",
+      "label": "Verbund-Abwesenheiten anzeigen",
       "aliases": [
-        "Zentrale Abwesenheiten anzeigen",
-        "Verbund-Abwesenheiten",
-        "Pool-Abwesenheiten"
+        "Verbund-Abwesenheiten anzeigen",
+        "Pool-Abwesenheiten",
+        "Zentrale Abwesenheiten des Verbunds"
       ],
       "module": "groups",
       "status": "draft",
@@ -1772,9 +1842,9 @@
     },
     {
       "id": "workplace.link_member_add",
-      "label": "Arbeitsplatz verknüpfen",
+      "label": "Arbeitsplatz als Link-Seite hinzufügen",
       "aliases": [
-        "Arbeitsplatz verknüpfen",
+        "Arbeitsplatz als Link-Seite hinzufügen",
         "Seite zum Link hinzufügen",
         "Partner-Arbeitsplatz aufnehmen"
       ],
@@ -1788,7 +1858,7 @@
       "label": "Arbeitsplatz aus Link entfernen",
       "aliases": [
         "Arbeitsplatz aus Link entfernen",
-        "Verknüpfung aufheben",
+        "Arbeitsplatz aus Link lösen",
         "Partner-Arbeitsplatz austragen"
       ],
       "module": "workplace",
@@ -1828,7 +1898,7 @@
       "aliases": [
         "Sitzung prüfen",
         "Anmeldung verifizieren",
-        "Token prüfen"
+        "Sitzung verifizieren"
       ],
       "module": "auth",
       "status": "draft",

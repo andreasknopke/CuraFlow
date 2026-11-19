@@ -9,7 +9,7 @@
 
 import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { Bot, Loader2, ArrowRight, SearchX, Send, Settings, Settings2, Palette, Plus } from 'lucide-react';
+import { Bot, Loader2, ArrowRight, SearchX, Send, Settings, Settings2, Palette, Pencil, Plus } from 'lucide-react';
 
 import { api } from '@/api/client';
 import { createPageUrl } from '@/utils';
@@ -39,6 +39,7 @@ interface AssistantWidgetProps {
  */
 const ICON_MAP: Record<string, typeof Plus> = {
     Plus,
+    Pencil,
     Settings,
     Settings2,
     Palette,

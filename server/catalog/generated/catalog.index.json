@@ -17,6 +17,69 @@
       "requiredPermission": "can_manage_master_data"
     },
     {
+      "id": "qualification.list",
+      "summary": "Open the qualification manager and browse the qualifications defined for the tenant.",
+      "aliases": [
+        "Qualifikations-Manager finden",
+        "Qualifikationen verwalten",
+        "Qualifikationsliste anzeigen",
+        "Qualifikationen einsehen"
+      ],
+      "module": "staff",
+      "status": "draft",
+      "endpoints": [
+        "POST /api/db"
+      ],
+      "requiredPermission": "can_manage_master_data"
+    },
+    {
+      "id": "qualification.create",
+      "summary": "Define a new qualification with name, short label, category and badge colour.",
+      "aliases": [
+        "Neue Qualifikation anlegen",
+        "Qualifikation erstellen",
+        "Qualifikation hinzufügen",
+        "Qualifikation definieren"
+      ],
+      "module": "staff",
+      "status": "draft",
+      "endpoints": [
+        "POST /api/db"
+      ],
+      "requiredPermission": "can_manage_master_data"
+    },
+    {
+      "id": "qualification.update",
+      "summary": "Edit a qualification, including whether it requires a certificate and how long that certificate is valid.",
+      "aliases": [
+        "Qualifikation bearbeiten",
+        "Zertifikatspflicht festlegen",
+        "Zertifikat für Qualifikation erforderlich",
+        "Qualifikation ändern"
+      ],
+      "module": "staff",
+      "status": "draft",
+      "endpoints": [
+        "POST /api/db"
+      ],
+      "requiredPermission": "can_manage_master_data"
+    },
+    {
+      "id": "qualification.delete",
+      "summary": "Delete a qualification together with its assignments to employees and workplaces.",
+      "aliases": [
+        "Qualifikation löschen",
+        "Qualifikation entfernen",
+        "Qualifikation streichen"
+      ],
+      "module": "staff",
+      "status": "draft",
+      "endpoints": [
+        "POST /api/db"
+      ],
+      "requiredPermission": "can_manage_master_data"
+    },
+    {
       "id": "shift.assign",
       "summary": "Place a doctor into a position on a date.",
       "aliases": [
@@ -267,7 +330,7 @@
       "summary": "Email each employee their assigned duties for a month.",
       "aliases": [
         "Dienstplan versenden",
-        "Mitarbeiter benachrichtigen",
+        "Dienstplan per E-Mail senden",
         "Plan per E-Mail schicken",
         "E-Mails senden"
       ],
@@ -285,6 +348,23 @@
         "Arbeitsplatz anlegen",
         "Dienst anlegen",
         "Position erstellen"
+      ],
+      "module": "schedule",
+      "status": "draft",
+      "endpoints": [
+        "POST /api/db"
+      ],
+      "requiredPermission": "can_manage_master_data"
+    },
+    {
+      "id": "workplace.update",
+      "summary": "Edit a workplace or duty, including the short name the staff plan shows.",
+      "aliases": [
+        "Kürzel ändern",
+        "Kürzel festlegen",
+        "Arbeitsplatz bearbeiten",
+        "Dienst bearbeiten",
+        "Diensteinstellungen ändern"
       ],
       "module": "schedule",
       "status": "draft",
@@ -888,7 +968,7 @@
       "summary": "List hard conflicts between a central absence and an existing assignment.",
       "aliases": [
         "Abwesenheitskonflikte anzeigen",
-        "Konflikte prüfen",
+        "Abwesenheitskonflikte scannen",
         "Krank trotz Dienst"
       ],
       "module": "absence",
@@ -949,7 +1029,7 @@
       "aliases": [
         "Push deaktivieren",
         "Benachrichtigungen deaktivieren",
-        "Gerät abmelden"
+        "Push für dieses Gerät abschalten"
       ],
       "module": "notifications",
       "status": "draft",
@@ -1083,7 +1163,7 @@
       "summary": "Browse the central employee directory to link a local employee.",
       "aliases": [
         "Zentrale Mitarbeiter durchsuchen",
-        "Mitarbeiter verknüpfen",
+        "Zentrale Mitarbeiterliste anzeigen",
         "Zentrale Stammdaten anzeigen"
       ],
       "module": "staff",
@@ -1457,9 +1537,9 @@
       "id": "group.central_absences",
       "summary": "List central absences across all tenants of your pools.",
       "aliases": [
-        "Zentrale Abwesenheiten anzeigen",
-        "Verbund-Abwesenheiten",
-        "Pool-Abwesenheiten"
+        "Verbund-Abwesenheiten anzeigen",
+        "Pool-Abwesenheiten",
+        "Zentrale Abwesenheiten des Verbunds"
       ],
       "module": "groups",
       "status": "draft",
@@ -2050,7 +2130,7 @@
       "id": "workplace.link_member_add",
       "summary": "Add a tenant workplace as a participating side of a link.",
       "aliases": [
-        "Arbeitsplatz verknüpfen",
+        "Arbeitsplatz als Link-Seite hinzufügen",
         "Seite zum Link hinzufügen",
         "Partner-Arbeitsplatz aufnehmen"
       ],
@@ -2066,7 +2146,7 @@
       "summary": "Remove a workplace from a link.",
       "aliases": [
         "Arbeitsplatz aus Link entfernen",
-        "Verknüpfung aufheben",
+        "Arbeitsplatz aus Link lösen",
         "Partner-Arbeitsplatz austragen"
       ],
       "module": "workplace",
@@ -2112,7 +2192,7 @@
       "aliases": [
         "Sitzung prüfen",
         "Anmeldung verifizieren",
-        "Token prüfen"
+        "Sitzung verifizieren"
       ],
       "module": "auth",
       "status": "draft",

@@ -111,6 +111,7 @@
                       "type": "string",
                       "enum": [
                         "qualified",
+                        "qualification",
                         "absent",
                         "shift",
                         "wish",
@@ -163,6 +164,7 @@
                       "type": "string",
                       "enum": [
                         "qualified",
+                        "qualification",
                         "absent",
                         "shift",
                         "wish",
@@ -229,6 +231,7 @@
                   "type": "string",
                   "enum": [
                     "qualified",
+                    "qualification",
                     "absent",
                     "shift",
                     "wish",

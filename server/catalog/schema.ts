@@ -29,6 +29,7 @@ export const CAPABILITY_STATUS_SCHEMA = z.enum(['verified', 'draft', 'gap']);
  */
 export const FACT_NAME_SCHEMA = z.enum([
     'qualified',
+    'qualification',
     'absent',
     'shift',
     'wish',

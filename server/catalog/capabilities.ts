@@ -27,7 +27,7 @@
 /** Predicate vocabulary. Deliberately small and closed (ADR-0003). */
 export type PreconditionOp = 'requires' | 'forbids';
 
-export type FactName = 'qualified' | 'absent' | 'shift' | 'wish' | 'wishApproved'
+export type FactName = 'qualified' | 'qualification' | 'absent' | 'shift' | 'wish' | 'wishApproved'
     | 'doctor' | 'certificate' | 'rotation' | 'workplace' | 'vacationEntitlement';
 
 export interface StructuralPrecondition {
@@ -135,6 +135,113 @@ export const capabilities: Capability[] = [
         ],
         endpoints: ['POST /api/db'],
         dispatch: 'entity Doctor, action update',
+    },
+    {
+        id: 'qualification.list',
+        ui: 'Staff',
+        summary: 'Open the qualification manager and browse the qualifications defined for the tenant.',
+        aliases: [
+            'Qualifikations-Manager finden',
+            'Qualifikationen verwalten',
+            'Qualifikationsliste anzeigen',
+            'Qualifikationen einsehen',
+        ],
+        module: 'staff',
+        status: 'draft',
+        tenantScope: 'tenant',
+        requiredPermission: 'can_manage_master_data',
+        params: [],
+        preconditions: [],
+        effects: [],
+        endpoints: ['POST /api/db'],
+        dispatch: 'entity Qualification, action list',
+    },
+    {
+        id: 'qualification.create',
+        ui: 'Staff',
+        summary: 'Define a new qualification with name, short label, category and badge colour.',
+        aliases: [
+            'Neue Qualifikation anlegen',
+            'Qualifikation erstellen',
+            'Qualifikation hinzufügen',
+            'Qualifikation definieren',
+        ],
+        module: 'staff',
+        status: 'draft',
+        tenantScope: 'tenant',
+        requiredPermission: 'can_manage_master_data',
+        params: ['qualification'],
+        preconditions: [
+            {
+                kind: 'structural',
+                op: 'forbids',
+                fact: 'qualification',
+                args: { qualification: 'qualification' },
+                gloss: 'No qualification with that name exists yet.',
+            },
+        ],
+        effects: [
+            { op: 'add', fact: 'qualification', args: { qualification: 'qualification' } },
+        ],
+        endpoints: ['POST /api/db'],
+        dispatch: 'entity Qualification, action create',
+    },
+    {
+        id: 'qualification.update',
+        ui: 'Staff',
+        summary: 'Edit a qualification, including whether it requires a certificate and how long that certificate is valid.',
+        aliases: [
+            'Qualifikation bearbeiten',
+            'Zertifikatspflicht festlegen',
+            'Zertifikat für Qualifikation erforderlich',
+            'Qualifikation ändern',
+        ],
+        module: 'staff',
+        status: 'draft',
+        tenantScope: 'tenant',
+        requiredPermission: 'can_manage_master_data',
+        params: ['qualification'],
+        preconditions: [
+            {
+                kind: 'structural',
+                op: 'requires',
+                fact: 'qualification',
+                args: { qualification: 'qualification' },
+                gloss: 'The qualification exists.',
+            },
+        ],
+        effects: [],
+        endpoints: ['POST /api/db'],
+        dispatch: 'entity Qualification, action update',
+    },
+    {
+        id: 'qualification.delete',
+        ui: 'Staff',
+        summary: 'Delete a qualification together with its assignments to employees and workplaces.',
+        aliases: [
+            'Qualifikation löschen',
+            'Qualifikation entfernen',
+            'Qualifikation streichen',
+        ],
+        module: 'staff',
+        status: 'draft',
+        tenantScope: 'tenant',
+        requiredPermission: 'can_manage_master_data',
+        params: ['qualification'],
+        preconditions: [
+            {
+                kind: 'structural',
+                op: 'requires',
+                fact: 'qualification',
+                args: { qualification: 'qualification' },
+                gloss: 'The qualification exists.',
+            },
+        ],
+        effects: [
+            { op: 'remove', fact: 'qualification', args: { qualification: 'qualification' } },
+        ],
+        endpoints: ['POST /api/db'],
+        dispatch: 'entity Qualification, action delete',
     },
     {
         id: 'shift.assign',
@@ -631,7 +738,7 @@ export const capabilities: Capability[] = [
         id: 'schedule.email_roster',
         ui: 'ServiceStaffing',
         summary: 'Email each employee their assigned duties for a month.',
-        aliases: ['Dienstplan versenden', 'Mitarbeiter benachrichtigen', 'Plan per E-Mail schicken', 'E-Mails senden'],
+        aliases: ['Dienstplan versenden', 'Dienstplan per E-Mail senden', 'Plan per E-Mail schicken', 'E-Mails senden'],
         module: 'schedule',
         status: 'draft',
         tenantScope: 'tenant',
@@ -675,6 +782,37 @@ export const capabilities: Capability[] = [
         ],
         endpoints: ['POST /api/db'],
         dispatch: 'entity Workplace, action create',
+    },
+    {
+        id: 'workplace.update',
+        ui: 'Schedule',
+        summary: 'Edit a workplace or duty, including the short name the staff plan shows.',
+        aliases: [
+            'Kürzel ändern',
+            'Kürzel festlegen',
+            'Arbeitsplatz bearbeiten',
+            'Dienst bearbeiten',
+            'Diensteinstellungen ändern',
+        ],
+        module: 'schedule',
+        status: 'draft',
+        tenantScope: 'tenant',
+        requiredPermission: 'can_manage_master_data',
+        params: ['workplace'],
+        preconditions: [
+            {
+                kind: 'structural',
+                op: 'requires',
+                fact: 'workplace',
+                args: { workplace: 'workplace' },
+                gloss: 'The workplace exists.',
+            },
+        ],
+        effects: [
+            { op: 'add', fact: 'workplace', args: { workplace: 'workplace' } },
+        ],
+        endpoints: ['POST /api/db'],
+        dispatch: 'entity Workplace, action update',
     },
 
     /* ── Wochenplan: Werkzeuge ────────────────────────────────────────────── *
@@ -1431,7 +1569,7 @@ export const capabilities: Capability[] = [
     {
         id: 'absence.conflict_scan',
         summary: 'List hard conflicts between a central absence and an existing assignment.',
-        aliases: ['Abwesenheitskonflikte anzeigen', 'Konflikte prüfen', 'Krank trotz Dienst'],
+        aliases: ['Abwesenheitskonflikte anzeigen', 'Abwesenheitskonflikte scannen', 'Krank trotz Dienst'],
         module: 'absence',
         status: 'draft',
         tenantScope: 'tenant',
@@ -1495,7 +1633,7 @@ export const capabilities: Capability[] = [
         id: 'push.unsubscribe',
         ui: 'Home',
         summary: 'Remove this device from web push notifications.',
-        aliases: ['Push deaktivieren', 'Benachrichtigungen deaktivieren', 'Gerät abmelden'],
+        aliases: ['Push deaktivieren', 'Benachrichtigungen deaktivieren', 'Push für dieses Gerät abschalten'],
         module: 'notifications',
         status: 'draft',
         tenantScope: 'tenant',
@@ -1629,7 +1767,7 @@ export const capabilities: Capability[] = [
         id: 'staff.central_employees',
         ui: 'Staff',
         summary: 'Browse the central employee directory to link a local employee.',
-        aliases: ['Zentrale Mitarbeiter durchsuchen', 'Mitarbeiter verknüpfen', 'Zentrale Stammdaten anzeigen'],
+        aliases: ['Zentrale Mitarbeiter durchsuchen', 'Zentrale Mitarbeiterliste anzeigen', 'Zentrale Stammdaten anzeigen'],
         module: 'staff',
         status: 'draft',
         tenantScope: 'cross-tenant',
@@ -2013,7 +2151,7 @@ export const capabilities: Capability[] = [
         id: 'group.central_absences',
         ui: 'ServiceStaffing',
         summary: 'List central absences across all tenants of your pools.',
-        aliases: ['Zentrale Abwesenheiten anzeigen', 'Verbund-Abwesenheiten', 'Pool-Abwesenheiten'],
+        aliases: ['Verbund-Abwesenheiten anzeigen', 'Pool-Abwesenheiten', 'Zentrale Abwesenheiten des Verbunds'],
         module: 'groups',
         status: 'draft',
         tenantScope: 'cross-tenant',
@@ -2572,7 +2710,7 @@ export const capabilities: Capability[] = [
         id: 'workplace.link_member_add',
         ui: 'Admin',
         summary: 'Add a tenant workplace as a participating side of a link.',
-        aliases: ['Arbeitsplatz verknüpfen', 'Seite zum Link hinzufügen', 'Partner-Arbeitsplatz aufnehmen'],
+        aliases: ['Arbeitsplatz als Link-Seite hinzufügen', 'Seite zum Link hinzufügen', 'Partner-Arbeitsplatz aufnehmen'],
         module: 'workplace',
         status: 'draft',
         tenantScope: 'cross-tenant',
@@ -2586,7 +2724,7 @@ export const capabilities: Capability[] = [
         id: 'workplace.link_member_remove',
         ui: 'Admin',
         summary: 'Remove a workplace from a link.',
-        aliases: ['Arbeitsplatz aus Link entfernen', 'Verknüpfung aufheben', 'Partner-Arbeitsplatz austragen'],
+        aliases: ['Arbeitsplatz aus Link entfernen', 'Arbeitsplatz aus Link lösen', 'Partner-Arbeitsplatz austragen'],
         module: 'workplace',
         status: 'draft',
         tenantScope: 'cross-tenant',
@@ -2630,7 +2768,7 @@ export const capabilities: Capability[] = [
         id: 'auth.verify_session',
         ui: 'Home',
         summary: 'Check whether the current session token is still valid.',
-        aliases: ['Sitzung prüfen', 'Anmeldung verifizieren', 'Token prüfen'],
+        aliases: ['Sitzung prüfen', 'Anmeldung verifizieren', 'Sitzung verifizieren'],
         module: 'auth',
         status: 'draft',
         tenantScope: 'global',
@@ -2846,7 +2984,10 @@ export const capabilities: Capability[] = [
     },
     {
         id: 'admin.rename_position',
-        ui: 'Admin',
+        // The rename happens in the Wochenplan's workplace dialog, not in the
+        // admin area — the route is `/api/admin/...`, but the anchor must name
+        // the page the user actually stands on.
+        ui: 'Schedule',
         summary: 'Rename a workplace or position across the shifts and rotations of the active tenant.',
         aliases: ['Arbeitsplatz umbenennen', 'Position umbenennen', 'Dienstbezeichnung ändern'],
         module: 'admin',

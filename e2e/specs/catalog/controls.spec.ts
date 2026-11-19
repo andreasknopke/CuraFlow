@@ -5,7 +5,7 @@
  * capability claims. A renamed button, a moved tab or a removed symbol fails
  * here, which is the failure a changed label is supposed to cause.
  *
- * 62 capabilities, 93 controls, 11 pages.
+ * 64 capabilities, 97 controls, 11 pages.
  *
  * A failure on a control that only exists inside a dialog is not a bug in
  * this file: the guide is then missing the step that opens the dialog.
@@ -343,7 +343,7 @@ test.describe('Admin', () => {
     await expect(page.getByRole('tab', { name: 'Arbeitsplatz-Links' }).first()).toBeVisible();
   });
 
-  test('workplace.link_member_add — Arbeitsplatz verknüpfen', async ({ page }) => {
+  test('workplace.link_member_add — Arbeitsplatz als Link-Seite hinzufügen', async ({ page }) => {
     await page.goto('/admin');
     await expect(page.getByTestId('app-shell')).toBeVisible();
     await expect(page).not.toHaveURL(/\/authlogin/);
@@ -435,15 +435,6 @@ test.describe('Admin', () => {
     await expect(page.getByRole('tab', { name: 'Datenbank' }).first()).toBeVisible();
   });
 
-  test('admin.rename_position — Arbeitsplatz umbenennen', async ({ page }) => {
-    await page.goto('/admin');
-    await expect(page.getByTestId('app-shell')).toBeVisible();
-    await expect(page).not.toHaveURL(/\/authlogin/);
-
-    // {{tab:Einstellungen}}
-    await expect(page.getByRole('tab', { name: 'Einstellungen' }).first()).toBeVisible();
-  });
-
   test('admin.resolve_log_names — Namen in Logs auflösen', async ({ page }) => {
     await page.goto('/admin');
     await expect(page.getByTestId('app-shell')).toBeVisible();
@@ -478,6 +469,15 @@ test.describe('Schedule', () => {
   });
 
   test('workplace.create — Arbeitsplatz anlegen', async ({ page }) => {
+    await page.goto('/schedule');
+    await expect(page.getByTestId('app-shell')).toBeVisible();
+    await expect(page).not.toHaveURL(/\/authlogin/);
+
+    // {{icon:Settings}}
+    await expect(page.locator('svg.lucide-settings').first()).toBeVisible();
+  });
+
+  test('workplace.update — Kürzel ändern', async ({ page }) => {
     await page.goto('/schedule');
     await expect(page.getByTestId('app-shell')).toBeVisible();
     await expect(page).not.toHaveURL(/\/authlogin/);
@@ -587,6 +587,15 @@ test.describe('Schedule', () => {
     // {{button:Löschen}}
     await expect(page.getByRole('button', { name: 'Löschen' }).first()).toBeVisible();
   });
+
+  test('admin.rename_position — Arbeitsplatz umbenennen', async ({ page }) => {
+    await page.goto('/schedule');
+    await expect(page.getByTestId('app-shell')).toBeVisible();
+    await expect(page).not.toHaveURL(/\/authlogin/);
+
+    // {{icon:Settings}}
+    await expect(page.locator('svg.lucide-settings').first()).toBeVisible();
+  });
 });
 
 test.describe('Staff', () => {
@@ -607,6 +616,19 @@ test.describe('Staff', () => {
 
     // {{button:Teammitglied hinzufügen}}
     await expect(page.getByRole('button', { name: 'Teammitglied hinzufügen' }).first()).toBeVisible();
+  });
+
+  test('staff.update — Mitarbeiter bearbeiten', async ({ page }) => {
+    await page.goto('/staff');
+    await expect(page.getByTestId('app-shell')).toBeVisible();
+    await expect(page).not.toHaveURL(/\/authlogin/);
+
+    // {{tab:Mitarbeiterliste}}
+    await expect(page.getByRole('tab', { name: 'Mitarbeiterliste' }).first()).toBeVisible();
+    // {{icon:Pencil}}
+    await expect(page.locator('svg.lucide-pencil').first()).toBeVisible();
+    // {{button:Speichern}}
+    await expect(page.getByRole('button', { name: 'Speichern' }).first()).toBeVisible();
   });
 
   test('staff.list — Mitarbeiterliste', async ({ page }) => {

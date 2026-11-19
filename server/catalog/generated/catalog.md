@@ -18,6 +18,67 @@ Generated from `server/catalog/capabilities.ts`. Do not edit.
 
 **Effects:** add qualified(doctor, position)
 
+## `qualification.list` — Open the qualification manager and browse the qualifications defined for the tenant.
+
+- **Status:** draft
+- **Module:** staff
+- **UI:** `/Staff`
+- **Tenant scope:** tenant
+- **Permission:** `can_manage_master_data`
+- **Also called:** Qualifikations-Manager finden, Qualifikationen verwalten, Qualifikationsliste anzeigen, Qualifikationen einsehen
+- **Params:** 
+- **Endpoints:** `POST /api/db`
+
+**Effects:** 
+
+## `qualification.create` — Define a new qualification with name, short label, category and badge colour.
+
+- **Status:** draft
+- **Module:** staff
+- **UI:** `/Staff`
+- **Tenant scope:** tenant
+- **Permission:** `can_manage_master_data`
+- **Also called:** Neue Qualifikation anlegen, Qualifikation erstellen, Qualifikation hinzufügen, Qualifikation definieren
+- **Params:** `qualification`
+- **Endpoints:** `POST /api/db`
+
+**Requires (structural):**
+- No qualification with that name exists yet.
+
+**Effects:** add qualification(qualification)
+
+## `qualification.update` — Edit a qualification, including whether it requires a certificate and how long that certificate is valid.
+
+- **Status:** draft
+- **Module:** staff
+- **UI:** `/Staff`
+- **Tenant scope:** tenant
+- **Permission:** `can_manage_master_data`
+- **Also called:** Qualifikation bearbeiten, Zertifikatspflicht festlegen, Zertifikat für Qualifikation erforderlich, Qualifikation ändern
+- **Params:** `qualification`
+- **Endpoints:** `POST /api/db`
+
+**Requires (structural):**
+- The qualification exists.
+
+**Effects:** 
+
+## `qualification.delete` — Delete a qualification together with its assignments to employees and workplaces.
+
+- **Status:** draft
+- **Module:** staff
+- **UI:** `/Staff`
+- **Tenant scope:** tenant
+- **Permission:** `can_manage_master_data`
+- **Also called:** Qualifikation löschen, Qualifikation entfernen, Qualifikation streichen
+- **Params:** `qualification`
+- **Endpoints:** `POST /api/db`
+
+**Requires (structural):**
+- The qualification exists.
+
+**Effects:** remove qualification(qualification)
+
 ## `shift.assign` — Place a doctor into a position on a date.
 
 - **Status:** verified
@@ -288,7 +349,7 @@ Generated from `server/catalog/capabilities.ts`. Do not edit.
 - **UI:** `/ServiceStaffing`
 - **Tenant scope:** tenant
 - **Permission:** `can_send_schedule_emails`
-- **Also called:** Dienstplan versenden, Mitarbeiter benachrichtigen, Plan per E-Mail schicken, E-Mails senden
+- **Also called:** Dienstplan versenden, Dienstplan per E-Mail senden, Plan per E-Mail schicken, E-Mails senden
 - **Params:** `year`, `month`
 - **Endpoints:** `POST /api/staff/schedule-notifications`
 
@@ -310,6 +371,22 @@ Generated from `server/catalog/capabilities.ts`. Do not edit.
 
 **Requires (structural):**
 - No workplace with that name exists yet.
+
+**Effects:** add workplace(workplace)
+
+## `workplace.update` — Edit a workplace or duty, including the short name the staff plan shows.
+
+- **Status:** draft
+- **Module:** schedule
+- **UI:** `/Schedule`
+- **Tenant scope:** tenant
+- **Permission:** `can_manage_master_data`
+- **Also called:** Kürzel ändern, Kürzel festlegen, Arbeitsplatz bearbeiten, Dienst bearbeiten, Diensteinstellungen ändern
+- **Params:** `workplace`
+- **Endpoints:** `POST /api/db`
+
+**Requires (structural):**
+- The workplace exists.
 
 **Effects:** add workplace(workplace)
 
@@ -843,7 +920,7 @@ Generated from `server/catalog/capabilities.ts`. Do not edit.
 - **Module:** absence
 - **Tenant scope:** tenant
 - **Permission:** `can_edit_schedule`
-- **Also called:** Abwesenheitskonflikte anzeigen, Konflikte prüfen, Krank trotz Dienst
+- **Also called:** Abwesenheitskonflikte anzeigen, Abwesenheitskonflikte scannen, Krank trotz Dienst
 - **Params:** 
 - **Endpoints:** `GET /api/absence-conflicts`
 
@@ -894,7 +971,7 @@ Generated from `server/catalog/capabilities.ts`. Do not edit.
 - **Module:** notifications
 - **UI:** `/Home`
 - **Tenant scope:** tenant
-- **Also called:** Push deaktivieren, Benachrichtigungen deaktivieren, Gerät abmelden
+- **Also called:** Push deaktivieren, Benachrichtigungen deaktivieren, Push für dieses Gerät abschalten
 - **Params:** `endpoint`
 - **Endpoints:** `DELETE /api/push/subscriptions`
 
@@ -1007,7 +1084,7 @@ Generated from `server/catalog/capabilities.ts`. Do not edit.
 - **Module:** staff
 - **UI:** `/Staff`
 - **Tenant scope:** cross-tenant
-- **Also called:** Zentrale Mitarbeiter durchsuchen, Mitarbeiter verknüpfen, Zentrale Stammdaten anzeigen
+- **Also called:** Zentrale Mitarbeiter durchsuchen, Zentrale Mitarbeiterliste anzeigen, Zentrale Stammdaten anzeigen
 - **Params:** `costCenter`
 - **Endpoints:** `GET /api/staff/central-employees`
 
@@ -1325,7 +1402,7 @@ Generated from `server/catalog/capabilities.ts`. Do not edit.
 - **Module:** groups
 - **UI:** `/ServiceStaffing`
 - **Tenant scope:** cross-tenant
-- **Also called:** Zentrale Abwesenheiten anzeigen, Verbund-Abwesenheiten, Pool-Abwesenheiten
+- **Also called:** Verbund-Abwesenheiten anzeigen, Pool-Abwesenheiten, Zentrale Abwesenheiten des Verbunds
 - **Params:** `from`, `to`
 - **Endpoints:** `GET /api/groups/central-absences`
 
@@ -1805,7 +1882,7 @@ Generated from `server/catalog/capabilities.ts`. Do not edit.
 - **UI:** `/Admin`
 - **Tenant scope:** cross-tenant
 - **Permission:** `can_manage_workplace_links`
-- **Also called:** Arbeitsplatz verknüpfen, Seite zum Link hinzufügen, Partner-Arbeitsplatz aufnehmen
+- **Also called:** Arbeitsplatz als Link-Seite hinzufügen, Seite zum Link hinzufügen, Partner-Arbeitsplatz aufnehmen
 - **Params:** `link`, `workplace`
 - **Endpoints:** `POST /api/workplace-links/:groupId/members`
 
@@ -1818,7 +1895,7 @@ Generated from `server/catalog/capabilities.ts`. Do not edit.
 - **UI:** `/Admin`
 - **Tenant scope:** cross-tenant
 - **Permission:** `can_manage_workplace_links`
-- **Also called:** Arbeitsplatz aus Link entfernen, Verknüpfung aufheben, Partner-Arbeitsplatz austragen
+- **Also called:** Arbeitsplatz aus Link entfernen, Arbeitsplatz aus Link lösen, Partner-Arbeitsplatz austragen
 - **Params:** `link`, `workplace`
 - **Endpoints:** `DELETE /api/workplace-links/:groupId/members/:memberId`
 
@@ -1855,7 +1932,7 @@ Generated from `server/catalog/capabilities.ts`. Do not edit.
 - **Module:** auth
 - **UI:** `/Home`
 - **Tenant scope:** global
-- **Also called:** Sitzung prüfen, Anmeldung verifizieren, Token prüfen
+- **Also called:** Sitzung prüfen, Anmeldung verifizieren, Sitzung verifizieren
 - **Params:** 
 - **Endpoints:** `GET /api/auth/verify`
 
@@ -2040,7 +2117,7 @@ Generated from `server/catalog/capabilities.ts`. Do not edit.
 
 - **Status:** draft
 - **Module:** admin
-- **UI:** `/Admin`
+- **UI:** `/Schedule`
 - **Tenant scope:** tenant
 - **Permission:** `can_manage_system`
 - **Also called:** Arbeitsplatz umbenennen, Position umbenennen, Dienstbezeichnung ändern

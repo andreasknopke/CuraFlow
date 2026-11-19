@@ -534,6 +534,8 @@ export default function StaffPage() {
                                                                    size="icon"
                                                                    className="h-8 w-8 text-slate-400 hover:text-indigo-600"
                                                                    onClick={() => { handleEdit(doctor); }}
+                                                                   title="Teammitglied bearbeiten"
+                                                                   aria-label="Teammitglied bearbeiten"
                                                                    data-testid={`staff-doctor-edit-${doctor.id}`}
                                                                >
                                                                    <Pencil className="h-4 w-4" />
