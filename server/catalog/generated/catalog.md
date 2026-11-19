@@ -627,7 +627,7 @@ Generated from `server/catalog/capabilities.ts`. Do not edit.
 - **Permission:** `can_manage_system`
 - **Also called:** Benutzer verwalten, Benutzer anzeigen, Benutzer & Rollen
 - **Params:** 
-- **Endpoints:** `GET /api/admin/users`
+- **Endpoints:** `GET /api/auth/users`
 
 **Effects:** 
 
@@ -1292,6 +1292,21 @@ Generated from `server/catalog/capabilities.ts`. Do not edit.
 
 **Effects:** remove certificate(certificate)
 
+## `certificate.update` — Change the dates, note or evidence role of an uploaded certificate.
+
+- **Status:** draft
+- **Module:** staff
+- **UI:** `/Staff`
+- **Tenant scope:** tenant
+- **Also called:** Zertifikat bearbeiten, Nachweis anpassen, Laufzeit korrigieren
+- **Params:** `certificate`
+- **Endpoints:** `PATCH /api/certificates/:id`
+
+**Requires (structural):**
+- The certificate has been uploaded.
+
+**Effects:** 
+
 ## `group.list` — List the cross-department pools (Verbünde) you can access.
 
 - **Status:** draft
@@ -1718,6 +1733,42 @@ Generated from `server/catalog/capabilities.ts`. Do not edit.
 - **Also called:** Springer freigeben, Einsatz freimelden, Rotationseinsatz zurückgeben
 - **Params:** `group`, `assignment`
 - **Endpoints:** `POST /api/rotations/:groupId/assignments/:assignmentId/release`
+
+**Effects:** 
+
+## `rotation.assignment_create` — Assign a Springer to a rotation workplace on a date.
+
+- **Status:** draft
+- **Module:** rotation
+- **UI:** `/Schedule`
+- **Tenant scope:** cross-tenant
+- **Also called:** Springer einteilen, Rotationseinsatz vergeben, Springer zuordnen
+- **Params:** `group`, `workplace`, `date`, `employee`
+- **Endpoints:** `POST /api/rotations/:groupId/assignments`
+
+**Effects:** 
+
+## `rotation.assignment_edit` — Change a Springer assignment, such as its timeslot, note or time window.
+
+- **Status:** draft
+- **Module:** rotation
+- **UI:** `/Schedule`
+- **Tenant scope:** cross-tenant
+- **Also called:** Springer umplanen, Einsatz ändern, Springer-Einteilung bearbeiten
+- **Params:** `group`, `assignment`
+- **Endpoints:** `PATCH /api/rotations/:groupId/assignments/:assignmentId`
+
+**Effects:** 
+
+## `rotation.assignment_delete` — Remove a Springer assignment from a rotation workplace.
+
+- **Status:** draft
+- **Module:** rotation
+- **UI:** `/Schedule`
+- **Tenant scope:** cross-tenant
+- **Also called:** Springer entfernen, Einsatz streichen, Einteilung aufheben
+- **Params:** `group`, `assignment`
+- **Endpoints:** `DELETE /api/rotations/:groupId/assignments/:assignmentId`
 
 **Effects:** 
 

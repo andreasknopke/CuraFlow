@@ -5,7 +5,7 @@
  * capability claims. A renamed button, a moved tab or a removed symbol fails
  * here, which is the failure a changed label is supposed to cause.
  *
- * 57 capabilities, 88 controls, 11 pages.
+ * 61 capabilities, 92 controls, 11 pages.
  *
  * A failure on a control that only exists inside a dialog is not a bug in
  * this file: the guide is then missing the step that opens the dialog.
@@ -551,6 +551,33 @@ test.describe('Schedule', () => {
     // {{button:Bedarf zurückziehen}}
     await expect(page.getByRole('button', { name: 'Bedarf zurückziehen' }).first()).toBeVisible();
   });
+
+  test('rotation.assignment_create — Springer einteilen', async ({ page }) => {
+    await page.goto('/schedule');
+    await expect(page.getByTestId('app-shell')).toBeVisible();
+    await expect(page).not.toHaveURL(/\/authlogin/);
+
+    // {{button:Speichern}}
+    await expect(page.getByRole('button', { name: 'Speichern' }).first()).toBeVisible();
+  });
+
+  test('rotation.assignment_edit — Springer umplanen', async ({ page }) => {
+    await page.goto('/schedule');
+    await expect(page.getByTestId('app-shell')).toBeVisible();
+    await expect(page).not.toHaveURL(/\/authlogin/);
+
+    // {{button:Speichern}}
+    await expect(page.getByRole('button', { name: 'Speichern' }).first()).toBeVisible();
+  });
+
+  test('rotation.assignment_delete — Springer entfernen', async ({ page }) => {
+    await page.goto('/schedule');
+    await expect(page.getByTestId('app-shell')).toBeVisible();
+    await expect(page).not.toHaveURL(/\/authlogin/);
+
+    // {{button:Löschen}}
+    await expect(page.getByRole('button', { name: 'Löschen' }).first()).toBeVisible();
+  });
 });
 
 test.describe('Staff', () => {
@@ -589,6 +616,15 @@ test.describe('Staff', () => {
 
     // {{button:Ansehen}}
     await expect(page.getByRole('button', { name: 'Ansehen' }).first()).toBeVisible();
+  });
+
+  test('certificate.update — Zertifikat bearbeiten', async ({ page }) => {
+    await page.goto('/staff');
+    await expect(page.getByTestId('app-shell')).toBeVisible();
+    await expect(page).not.toHaveURL(/\/authlogin/);
+
+    // {{button:Speichern}}
+    await expect(page.getByRole('button', { name: 'Speichern' }).first()).toBeVisible();
   });
 });
 

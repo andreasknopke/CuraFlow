@@ -653,7 +653,7 @@
       "module": "admin",
       "status": "draft",
       "endpoints": [
-        "GET /api/admin/users"
+        "GET /api/auth/users"
       ],
       "requiredPermission": "can_manage_system"
     },
@@ -1424,6 +1424,21 @@
       "requiredPermission": null
     },
     {
+      "id": "certificate.update",
+      "summary": "Change the dates, note or evidence role of an uploaded certificate.",
+      "aliases": [
+        "Zertifikat bearbeiten",
+        "Nachweis anpassen",
+        "Laufzeit korrigieren"
+      ],
+      "module": "staff",
+      "status": "draft",
+      "endpoints": [
+        "PATCH /api/certificates/:id"
+      ],
+      "requiredPermission": null
+    },
+    {
       "id": "group.list",
       "summary": "List the cross-department pools (Verbünde) you can access.",
       "aliases": [
@@ -1953,6 +1968,51 @@
       "status": "draft",
       "endpoints": [
         "POST /api/rotations/:groupId/assignments/:assignmentId/release"
+      ],
+      "requiredPermission": null
+    },
+    {
+      "id": "rotation.assignment_create",
+      "summary": "Assign a Springer to a rotation workplace on a date.",
+      "aliases": [
+        "Springer einteilen",
+        "Rotationseinsatz vergeben",
+        "Springer zuordnen"
+      ],
+      "module": "rotation",
+      "status": "draft",
+      "endpoints": [
+        "POST /api/rotations/:groupId/assignments"
+      ],
+      "requiredPermission": null
+    },
+    {
+      "id": "rotation.assignment_edit",
+      "summary": "Change a Springer assignment, such as its timeslot, note or time window.",
+      "aliases": [
+        "Springer umplanen",
+        "Einsatz ändern",
+        "Springer-Einteilung bearbeiten"
+      ],
+      "module": "rotation",
+      "status": "draft",
+      "endpoints": [
+        "PATCH /api/rotations/:groupId/assignments/:assignmentId"
+      ],
+      "requiredPermission": null
+    },
+    {
+      "id": "rotation.assignment_delete",
+      "summary": "Remove a Springer assignment from a rotation workplace.",
+      "aliases": [
+        "Springer entfernen",
+        "Einsatz streichen",
+        "Einteilung aufheben"
+      ],
+      "module": "rotation",
+      "status": "draft",
+      "endpoints": [
+        "DELETE /api/rotations/:groupId/assignments/:assignmentId"
       ],
       "requiredPermission": null
     },

@@ -1238,6 +1238,19 @@
       "summary": "Delete an uploaded qualification certificate."
     },
     {
+      "id": "certificate.update",
+      "label": "Zertifikat bearbeiten",
+      "aliases": [
+        "Zertifikat bearbeiten",
+        "Nachweis anpassen",
+        "Laufzeit korrigieren"
+      ],
+      "module": "staff",
+      "status": "draft",
+      "tenantScope": "tenant",
+      "summary": "Change the dates, note or evidence role of an uploaded certificate."
+    },
+    {
       "id": "group.list",
       "label": "Verbünde anzeigen",
       "aliases": [
@@ -1691,6 +1704,45 @@
       "status": "draft",
       "tenantScope": "cross-tenant",
       "summary": "Release a Springer assignment from the ward side so the pool stops offering it."
+    },
+    {
+      "id": "rotation.assignment_create",
+      "label": "Springer einteilen",
+      "aliases": [
+        "Springer einteilen",
+        "Rotationseinsatz vergeben",
+        "Springer zuordnen"
+      ],
+      "module": "rotation",
+      "status": "draft",
+      "tenantScope": "cross-tenant",
+      "summary": "Assign a Springer to a rotation workplace on a date."
+    },
+    {
+      "id": "rotation.assignment_edit",
+      "label": "Springer umplanen",
+      "aliases": [
+        "Springer umplanen",
+        "Einsatz ändern",
+        "Springer-Einteilung bearbeiten"
+      ],
+      "module": "rotation",
+      "status": "draft",
+      "tenantScope": "cross-tenant",
+      "summary": "Change a Springer assignment, such as its timeslot, note or time window."
+    },
+    {
+      "id": "rotation.assignment_delete",
+      "label": "Springer entfernen",
+      "aliases": [
+        "Springer entfernen",
+        "Einsatz streichen",
+        "Einteilung aufheben"
+      ],
+      "module": "rotation",
+      "status": "draft",
+      "tenantScope": "cross-tenant",
+      "summary": "Remove a Springer assignment from a rotation workplace."
     },
     {
       "id": "workplace.link_edit",

@@ -1662,6 +1662,25 @@
       "note": null
     },
     {
+      "id": "certificate.update",
+      "label": "Zertifikat bearbeiten",
+      "aliases": [
+        "Zertifikat bearbeiten",
+        "Nachweis anpassen",
+        "Laufzeit korrigieren"
+      ],
+      "module": "staff",
+      "ui": "Staff",
+      "status": "draft",
+      "steps": [
+        "Öffne **Team**.",
+        "Öffne den Mitarbeiter und gehe zu **Zertifikate**.",
+        "Klicke beim Zertifikat das Kalender-Symbol mit dem Titel „Daten bearbeiten“.",
+        "Passe Ausstellungsdatum, Ablaufdatum oder Notiz an und klicke {{button:Speichern}}."
+      ],
+      "note": null
+    },
+    {
       "id": "group.list",
       "label": "Verbünde anzeigen",
       "aliases": [
@@ -2259,6 +2278,60 @@
       "steps": [
         "Öffne **Wochenplan**.",
         "Öffne den Springer-Einsatz und melde ihn frei."
+      ],
+      "note": null
+    },
+    {
+      "id": "rotation.assignment_create",
+      "label": "Springer einteilen",
+      "aliases": [
+        "Springer einteilen",
+        "Rotationseinsatz vergeben",
+        "Springer zuordnen"
+      ],
+      "module": "rotation",
+      "ui": "Schedule",
+      "status": "draft",
+      "steps": [
+        "Öffne **Wochenplan**.",
+        "Klicke die Zelle des Rotationsplatzes an und öffne den Dialog „Springer einteilen“.",
+        "Wähle den Mitarbeiter und klicke {{button:Speichern}}."
+      ],
+      "note": "Besteht ein offener Bedarf, wird er bei der Einteilung automatisch erfüllt."
+    },
+    {
+      "id": "rotation.assignment_edit",
+      "label": "Springer umplanen",
+      "aliases": [
+        "Springer umplanen",
+        "Einsatz ändern",
+        "Springer-Einteilung bearbeiten"
+      ],
+      "module": "rotation",
+      "ui": "Schedule",
+      "status": "draft",
+      "steps": [
+        "Öffne **Wochenplan**.",
+        "Klicke die bestehende Springer-Einteilung an.",
+        "Ändere im Dialog „Springer-Einteilung bearbeiten“ Zeitfenster oder Notiz und klicke {{button:Speichern}}."
+      ],
+      "note": null
+    },
+    {
+      "id": "rotation.assignment_delete",
+      "label": "Springer entfernen",
+      "aliases": [
+        "Springer entfernen",
+        "Einsatz streichen",
+        "Einteilung aufheben"
+      ],
+      "module": "rotation",
+      "ui": "Schedule",
+      "status": "draft",
+      "steps": [
+        "Öffne **Wochenplan**.",
+        "Klicke die bestehende Springer-Einteilung an.",
+        "Klicke im Dialog auf {{button:Löschen}}."
       ],
       "note": null
     },

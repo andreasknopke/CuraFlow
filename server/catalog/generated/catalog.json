@@ -1714,7 +1714,7 @@
       "preconditions": [],
       "effects": [],
       "endpoints": [
-        "GET /api/admin/users"
+        "GET /api/auth/users"
       ],
       "dispatch": null,
       "unmodelledRules": []
@@ -3164,6 +3164,42 @@
       "unmodelledRules": []
     },
     {
+      "id": "certificate.update",
+      "summary": "Change the dates, note or evidence role of an uploaded certificate.",
+      "aliases": [
+        "Zertifikat bearbeiten",
+        "Nachweis anpassen",
+        "Laufzeit korrigieren"
+      ],
+      "module": "staff",
+      "status": "draft",
+      "verifiedAt": null,
+      "verifiedRules": [],
+      "tenantScope": "tenant",
+      "requiredPermission": null,
+      "ui": "Staff",
+      "params": [
+        "certificate"
+      ],
+      "preconditions": [
+        {
+          "kind": "structural",
+          "op": "requires",
+          "fact": "certificate",
+          "args": {
+            "certificate": "certificate"
+          },
+          "gloss": "The certificate has been uploaded."
+        }
+      ],
+      "effects": [],
+      "endpoints": [
+        "PATCH /api/certificates/:id"
+      ],
+      "dispatch": null,
+      "unmodelledRules": []
+    },
+    {
       "id": "group.list",
       "summary": "List the cross-department pools (Verbünde) you can access.",
       "aliases": [
@@ -4118,6 +4154,89 @@
       "effects": [],
       "endpoints": [
         "POST /api/rotations/:groupId/assignments/:assignmentId/release"
+      ],
+      "dispatch": null,
+      "unmodelledRules": []
+    },
+    {
+      "id": "rotation.assignment_create",
+      "summary": "Assign a Springer to a rotation workplace on a date.",
+      "aliases": [
+        "Springer einteilen",
+        "Rotationseinsatz vergeben",
+        "Springer zuordnen"
+      ],
+      "module": "rotation",
+      "status": "draft",
+      "verifiedAt": null,
+      "verifiedRules": [],
+      "tenantScope": "cross-tenant",
+      "requiredPermission": null,
+      "ui": "Schedule",
+      "params": [
+        "group",
+        "workplace",
+        "date",
+        "employee"
+      ],
+      "preconditions": [],
+      "effects": [],
+      "endpoints": [
+        "POST /api/rotations/:groupId/assignments"
+      ],
+      "dispatch": null,
+      "unmodelledRules": []
+    },
+    {
+      "id": "rotation.assignment_edit",
+      "summary": "Change a Springer assignment, such as its timeslot, note or time window.",
+      "aliases": [
+        "Springer umplanen",
+        "Einsatz ändern",
+        "Springer-Einteilung bearbeiten"
+      ],
+      "module": "rotation",
+      "status": "draft",
+      "verifiedAt": null,
+      "verifiedRules": [],
+      "tenantScope": "cross-tenant",
+      "requiredPermission": null,
+      "ui": "Schedule",
+      "params": [
+        "group",
+        "assignment"
+      ],
+      "preconditions": [],
+      "effects": [],
+      "endpoints": [
+        "PATCH /api/rotations/:groupId/assignments/:assignmentId"
+      ],
+      "dispatch": null,
+      "unmodelledRules": []
+    },
+    {
+      "id": "rotation.assignment_delete",
+      "summary": "Remove a Springer assignment from a rotation workplace.",
+      "aliases": [
+        "Springer entfernen",
+        "Einsatz streichen",
+        "Einteilung aufheben"
+      ],
+      "module": "rotation",
+      "status": "draft",
+      "verifiedAt": null,
+      "verifiedRules": [],
+      "tenantScope": "cross-tenant",
+      "requiredPermission": null,
+      "ui": "Schedule",
+      "params": [
+        "group",
+        "assignment"
+      ],
+      "preconditions": [],
+      "effects": [],
+      "endpoints": [
+        "DELETE /api/rotations/:groupId/assignments/:assignmentId"
       ],
       "dispatch": null,
       "unmodelledRules": []

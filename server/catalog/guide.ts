@@ -1038,4 +1038,40 @@ export const guide: Record<string, GuideEntry> = {
             'Deaktiviere „Push auf diesem Gerät“.',
         ],
     },
+
+    /* ── Springer-Einteilung (Rotation) ───────────────────────────────────── */
+
+    'rotation.assignment_create': {
+        steps: [
+            'Öffne **Wochenplan**.',
+            'Klicke die Zelle des Rotationsplatzes an und öffne den Dialog „Springer einteilen“.',
+            'Wähle den Mitarbeiter und klicke {{button:Speichern}}.',
+        ],
+        note: 'Besteht ein offener Bedarf, wird er bei der Einteilung automatisch erfüllt.',
+    },
+    'rotation.assignment_edit': {
+        steps: [
+            'Öffne **Wochenplan**.',
+            'Klicke die bestehende Springer-Einteilung an.',
+            'Ändere im Dialog „Springer-Einteilung bearbeiten“ Zeitfenster oder Notiz und klicke {{button:Speichern}}.',
+        ],
+    },
+    'rotation.assignment_delete': {
+        steps: [
+            'Öffne **Wochenplan**.',
+            'Klicke die bestehende Springer-Einteilung an.',
+            'Klicke im Dialog auf {{button:Löschen}}.',
+        ],
+    },
+
+    /* ── Zertifikate (Bearbeiten) ─────────────────────────────────────────── */
+
+    'certificate.update': {
+        steps: [
+            'Öffne **Team**.',
+            'Öffne den Mitarbeiter und gehe zu **Zertifikate**.',
+            'Klicke beim Zertifikat das Kalender-Symbol mit dem Titel „Daten bearbeiten“.',
+            'Passe Ausstellungsdatum, Ablaufdatum oder Notiz an und klicke {{button:Speichern}}.',
+        ],
+    },
 };
