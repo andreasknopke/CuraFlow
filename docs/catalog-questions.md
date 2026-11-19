@@ -358,7 +358,7 @@ Ohne Seitenanker (4): `absence.conflict_scan`, `absence.conflict_acknowledge`, `
   - Hinweis: Das Beibehalten wird serverseitig bestätigt und taucht nicht erneut auf.
 - [ ] `absence_request.list` · Seite `MyDashboard`
   - Frage: „Abwesenheitsanträge anzeigen"
-  - Auch: „Anträge anzeigen"
+  - Auch: „Eingegangene Abwesenheitsanträge"
   - Erwartet: Öffne Dashboard. → Unter den Abwesenheitsanträgen siehst du die Anträge des Mandanten.
 - [ ] `absence_request.mark_viewed` · Seite `MyDashboard`
   - Frage: „Antrag als gesehen markieren"

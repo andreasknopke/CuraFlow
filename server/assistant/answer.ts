@@ -24,6 +24,8 @@ export interface NavigatorCapability {
     id: string;
     label: string;
     aliases: string[];
+    /** What the capability does, in English. Used by the model prompt only. */
+    summary: string;
     module: string;
     ui: string | null;
     status: string;
@@ -121,22 +123,26 @@ export function stem(token: string): string {
 }
 
 /**
- * Whole word, same stem, or a compound either way round ("dienstplan" contains
- * "dienst", "hoch" is the head of "hochladen", "lege" sits inside "anlegen").
+ * Whole word or same stem — the strong form of a match.
  *
- * Deliberately not a bare substring test — that matched on four-character
- * coincidences. Even so, containment across a stem boundary is a real hazard:
- * "beantrage" contains "antrag", so an alias "Antrag ablehnen" used to make
- * "Wie beantrage ich Urlaub?" resolve to the *approve* capability. Ambiguous
- * vocabulary is fixed in the aliases, not by making this rule stricter, because
- * the looser rule is what carries German compounds.
+ * Kept apart from containment because the two are not the same evidence. An
+ * alias that literally contains "krankschreiben" is a better answer to "kann
+ * ich jemanden krankschreiben?" than one that merely contains "Krank".
  */
-function matchesToken(token: string, hayTokens: Set<string>): boolean {
+function exactMatch(token: string, hayTokens: Set<string>): boolean {
     if (hayTokens.has(token)) return true;
 
     const base = stem(token);
     for (const word of hayTokens) {
         if (stem(word) === base) return true;
+    }
+    return false;
+}
+
+function matchesToken(token: string, hayTokens: Set<string>): boolean {
+    if (exactMatch(token, hayTokens)) return true;
+
+    for (const word of hayTokens) {
         if (word.length >= 4 && token.includes(word)) return true;
         if (token.length >= 4 && word.includes(token)) return true;
     }
@@ -148,6 +154,8 @@ interface ScoreDetail {
     score: number;
     /** Matches from a word that is not a generic verb. */
     contentHits: number;
+    /** Matches by whole word or stem, not merely by containment. */
+    strongHits: number;
 }
 
 /**
@@ -203,19 +211,21 @@ function scoreCapability(
     tokens: string[],
     genericTokens: Set<string>,
 ): ScoreDetail {
-    if (tokens.length === 0) return { score: 0, contentHits: 0 };
+    if (tokens.length === 0) return { score: 0, contentHits: 0, strongHits: 0 };
 
     const hayTokens = hayTokensOf(capability);
     let hits = 0;
     let contentHits = 0;
+    let strongHits = 0;
 
     for (const token of tokens) {
         if (!matchesToken(token, hayTokens)) continue;
         hits += 1;
+        if (exactMatch(token, hayTokens)) strongHits += 1;
         if (!genericTokens.has(token)) contentHits += 1;
     }
 
-    return { score: hits / tokens.length, contentHits };
+    return { score: hits / tokens.length, contentHits, strongHits };
 }
 
 /** Raw overlap for one capability; exported for tests and for ranking. */
@@ -228,6 +238,7 @@ interface Ranked {
     capability: NavigatorCapability;
     score: number;
     contentHits: number;
+    strongHits: number;
 }
 
 function rankByAlias(question: string): Ranked[] {
@@ -281,6 +292,17 @@ export function bestAliasMatch(question: string): NavigatorCapability | null {
     );
     if (tied.length === 0) return best.capability;
 
+    // Before asking "which label does the question name?", ask "which candidate
+    // matched by whole word rather than by being contained in a longer one?".
+    // "Wie kann ich jemanden krankschreiben?" ties at 0.50 between recording an
+    // absence (alias "krankschreiben") and the conflict list ("Krank trotz
+    // Dienst"); only the first matched exactly. A unique winner here is not a
+    // matter of taste, so it needs no score floor.
+    const candidates = [best, ...tied];
+    const topStrong = Math.max(...candidates.map((entry) => entry.strongHits));
+    const strongWinners = candidates.filter((entry) => entry.strongHits === topStrong);
+    if (topStrong > 0 && strongWinners.length === 1) return strongWinners[0].capability;
+
     // A tie on an incidental mention in an alias is not a tie on the canonical
     // name: "Arbeitsplatz anlegen" is the workplace capability's own label,
     // while "Arbeitsplatz" merely appears in a shift alias. Only trusted when
@@ -288,6 +310,20 @@ export function bestAliasMatch(question: string): NavigatorCapability | null {
     if (best.score < LABEL_TIEBREAK_MIN_SCORE) return null;
 
     const tokens = meaningfulTokens(question);
+
+    // A question that names a function *without* its scope qualifier means the
+    // unqualified one. "Wie lege ich einen Arbeitsplatz an?" ties between
+    // "Arbeitsplatz anlegen" and the Verbund variants "Gemeinsamen Arbeitsplatz
+    // anlegen" / "Arbeitsplatz als Link-Seite hinzufügen", because the shared
+    // words are all it has. Only the unqualified label is fully covered by the
+    // question's words; the others need a word the user did not say.
+    const fullyNamed = [best, ...tied].filter((entry) => {
+        const label = hayTokensOfLabel(entry.capability);
+        if (label.size === 0) return false;
+        return [...label].every((word) => tokens.some((token) => matchesToken(token, new Set([word]))));
+    });
+    if (fullyNamed.length === 1) return fullyNamed[0].capability;
+
     const labelMatch = [best, ...tied].filter((entry) => {
         const label = hayTokensOfLabel(entry.capability);
         return tokens.some((token) => matchesToken(token, label));
@@ -324,8 +360,12 @@ function llmConfig(): LlmConfig | null {
 }
 
 function buildPrompt(question: string): { system: string; user: string } {
+    // The summary is included because the aliases alone describe how a user
+    // phrases a function, not what it does. "Wie lange gilt ein Zertifikat?"
+    // shares only the word "Zertifikat" with five capabilities, and the one
+    // that decides the validity period says so only in its summary.
     const list = CAPABILITIES
-        .map((c) => `- ${c.id} | ${c.label} | ${c.module} | ${c.aliases.join(' / ')}`)
+        .map((c) => `- ${c.id} | ${c.label} | ${c.module} | ${c.summary} | ${c.aliases.join(' / ')}`)
         .join('\n');
 
     return {
@@ -341,6 +381,8 @@ function buildPrompt(question: string): { system: string; user: string } {
             '- Use null when no function plausibly answers the question. null is a valid',
             '  and expected answer, not a failure.',
             '- Choose by what the user wants to accomplish, not by shared words alone.',
+            '',
+            'Each line is: id | label | module | what the function does | other names.',
             '',
             'Available functions:',
             list,

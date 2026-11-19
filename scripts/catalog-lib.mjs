@@ -371,6 +371,11 @@ export function toNavigatorProjection({ version, capabilities }, guide = {}) {
             id: c.id,
             label: c.aliases[0] ?? c.summary,
             aliases: c.aliases,
+            // What the capability does, in English. The assistant's model reads
+            // this: the aliases say how a user phrases a function, and a
+            // question about a *rule* ("how long is a certificate valid?")
+            // shares no wording with the function that sets it.
+            summary: c.summary,
             module: c.module,
             ui: c.ui ?? null,
             status: c.status,

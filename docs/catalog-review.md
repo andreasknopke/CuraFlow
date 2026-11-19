@@ -99,7 +99,7 @@ Prüfen: `[ ]` Seite richtig · `[ ]` Schritte richtig · `[ ]` Aliase passend �
 **Seite:** Team (`Staff`)  
 **Berechtigung:** `can_manage_master_data` — **serverseitig nicht geprüft**
 
-**Auch genannt:** Qualifikation bearbeiten · Zertifikatspflicht festlegen · Zertifikat für Qualifikation erforderlich · Qualifikation ändern
+**Auch genannt:** Qualifikation bearbeiten · Zertifikatspflicht festlegen · Gültigkeit von Zertifikaten festlegen · Zertifikat nur für einen bestimmten Zeitraum · Zertifikatslaufzeit festlegen · Zertifikat für Qualifikation erforderlich · Qualifikation ändern
 
 **Antwort:**
 
@@ -1439,7 +1439,7 @@ Prüfen: `[ ]` Seite richtig · `[ ]` Schritte richtig · `[ ]` Aliase passend �
 **Seite:** Mein Dashboard (`MyDashboard`)  
 **Berechtigung:** — nicht geprüft
 
-**Auch genannt:** Abwesenheitsanträge anzeigen · Anträge anzeigen · Urlaubsanträge einsehen
+**Auch genannt:** Abwesenheitsanträge anzeigen · Eingegangene Abwesenheitsanträge · Urlaubsanträge einsehen
 
 **Antwort:**
 

@@ -124,6 +124,9 @@
       "aliases": [
         "Qualifikation bearbeiten",
         "Zertifikatspflicht festlegen",
+        "Gültigkeit von Zertifikaten festlegen",
+        "Zertifikat nur für einen bestimmten Zeitraum",
+        "Zertifikatslaufzeit festlegen",
         "Zertifikat für Qualifikation erforderlich",
         "Qualifikation ändern"
       ],
@@ -3571,7 +3574,7 @@
       "summary": "List absence requests for the current tenant.",
       "aliases": [
         "Abwesenheitsanträge anzeigen",
-        "Anträge anzeigen",
+        "Eingegangene Abwesenheitsanträge",
         "Urlaubsanträge einsehen"
       ],
       "module": "absence",

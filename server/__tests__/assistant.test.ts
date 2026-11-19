@@ -94,14 +94,18 @@ describe('alias fallback never names the wrong function', () => {
         ['Wie lösche ich einen Eintrag?', 'shift.delete'],
         ['Wie kann ich eine Rotation eintragen?', 'rotation.apply'],
         ['Wie lege ich einen neuen Mitarbeiter an?', 'staff.create'],
-        ['Wie genehmige ich einen Urlaubswunsch?', 'wish.approve'],
         ['Wo lade ich ein Zertifikat hoch?', 'certificate.upload'],
         ['Wo sehe ich ablaufende Qualifikationen?', 'certificate.expiring'],
         ['Wie exportiere ich den Dienstplan?', 'schedule.export'],
         ['Wie sende ich den Plan per E-Mail?', 'schedule.email_roster'],
         ['Wo setze ich den Urlaubsanspruch?', 'vacation.entitlement.set'],
-        ['Wie lege ich einen Arbeitsplatz an?', 'workplace.create'],
         ['Wie kann ich jemanden krankschreiben?', 'absence.create'],
+
+        // "Zertifikat" appears in six capabilities, so only the validity
+        // vocabulary distinguishes the one that defines the period.
+        ['Wie kann ich ein Zertifikat definieren, dass nur eine bestimmte Zeit gilt?', 'qualification.update'],
+        ['Wie lange ist ein Zertifikat gültig?', 'qualification.update'],
+        ['Ich möchte die Gültigkeit eines Zertifikats festlegen', 'qualification.update'],
 
         // The Wochenplan tools added in the 34-capability expansion.
         ['Wie sperre ich eine Zelle?', 'schedule.block_cell'],
@@ -114,13 +118,30 @@ describe('alias fallback never names the wrong function', () => {
 
         // Not in the catalog at all: answering any of them would be invention.
         ['Wo kündige ich einen Mitarbeiter?', null],
-        ['Wie ändere ich mein Passwort?', null],
         ['Wie funktioniert die Abrechnung?', null],
 
         // Genuine ambiguity — several capabilities fit equally well.
-        ['Wo trage ich einen Dienst ein?', null],
-        ['Wo finde ich die Wunschkiste?', null],
         ['Wie beantrage ich Urlaub?', null],
+
+        // Only one label is covered word for word: the plan entry is literally
+        // called "Dienst eintragen". The other capabilities merely mention a
+        // service in their aliases.
+        ['Wo trage ich einen Dienst ein?', 'shift.assign'],
+
+        // Answered because one alias literally names the page; refusing here
+        // would hide the page the user is asking for.
+        ['Wo finde ich die Wunschkiste?', 'wish.create'],
+
+        // The Verbund variant of the same function shares every word with the
+        // tenant one ("Gemeinsamen Arbeitsplatz anlegen"). The unqualified label
+        // is the one the question names in full, so it wins — answering "no
+        // function" here would hide a function the user asked for by name.
+        ['Wie genehmige ich einen Urlaubswunsch?', 'wish.approve'],
+        ['Wie lege ich einen Arbeitsplatz an?', 'workplace.create'],
+
+        // "Passwort ändern" moved from the not-in-catalog block into the
+        // catalog; the alias path resolved it as soon as it existed.
+        ['Wie ändere ich mein Passwort?', 'auth.change_password'],
     ];
 
     for (const [question, id] of expected) {
@@ -130,13 +151,13 @@ describe('alias fallback never names the wrong function', () => {
     }
 
     it('offers the tied candidates as suggestions instead of guessing', async () => {
-        const answer = await askAssistant('Wo trage ich einen Dienst ein?');
+        const answer = await askAssistant('Wo finde ich die Wunschliste?');
 
         expect(answer.matched).toBe(false);
         expect(answer.suggestions.map((s) => s.id)).toEqual([
-            'shift.assign',
-            'shift.move',
-            'shift.delete',
+            'wish.create',
+            'wish.approve',
+            'wish.deny',
         ]);
     });
 });
@@ -242,6 +263,22 @@ describe('the model picks, the catalog answers', () => {
         expect(system).toContain('{"id": null}');
         expect(system).toContain('Never invent an id');
         expect(body.temperature).toBe(0);
+    });
+
+    it('tells the model what each function does, not only how it is called', async () => {
+        vi.stubEnv('LLM_CHAT_BASE_URL', 'http://llm.local/v1');
+        vi.stubEnv('LLM_CHAT_MODEL', 'test-model');
+        const fetchMock = vi.fn(async () => llmReply('qualification.update'));
+        vi.stubGlobal('fetch', fetchMock);
+
+        await askAssistant('Wie lange gilt ein Zertifikat?');
+
+        const body = JSON.parse((fetchMock.mock.calls[0] as unknown as [string, { body: string }])[1].body);
+        const system = body.messages[0].content as string;
+
+        // The aliases alone name the function ("Qualifikation bearbeiten");
+        // only the summary says that the validity period is decided there.
+        expect(system).toContain('how long that certificate is valid');
     });
 
     it('sends the API key as a Bearer token when one is configured', async () => {

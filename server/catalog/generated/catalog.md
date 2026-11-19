@@ -54,7 +54,7 @@ Generated from `server/catalog/capabilities.ts`. Do not edit.
 - **UI:** `/Staff`
 - **Tenant scope:** tenant
 - **Permission:** `can_manage_master_data`
-- **Also called:** Qualifikation bearbeiten, Zertifikatspflicht festlegen, Zertifikat für Qualifikation erforderlich, Qualifikation ändern
+- **Also called:** Qualifikation bearbeiten, Zertifikatspflicht festlegen, Gültigkeit von Zertifikaten festlegen, Zertifikat nur für einen bestimmten Zeitraum, Zertifikatslaufzeit festlegen, Zertifikat für Qualifikation erforderlich, Qualifikation ändern
 - **Params:** `qualification`
 - **Endpoints:** `POST /api/db`
 
@@ -1467,7 +1467,7 @@ Generated from `server/catalog/capabilities.ts`. Do not edit.
 - **Module:** absence
 - **UI:** `/MyDashboard`
 - **Tenant scope:** tenant
-- **Also called:** Abwesenheitsanträge anzeigen, Anträge anzeigen, Urlaubsanträge einsehen
+- **Also called:** Abwesenheitsanträge anzeigen, Eingegangene Abwesenheitsanträge, Urlaubsanträge einsehen
 - **Params:** `year`
 - **Endpoints:** `GET /api/absence-requests`
 

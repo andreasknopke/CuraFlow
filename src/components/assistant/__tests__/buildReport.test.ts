@@ -16,6 +16,7 @@ const CAPABILITY: AssistantCapability = {
     id: 'shift.assign',
     label: 'Dienst eintragen',
     aliases: ['Dienst eintragen', 'Mitarbeiter einteilen'],
+    summary: 'Place a doctor into a position on a date.',
     module: 'schedule',
     ui: 'Schedule',
     status: 'verified',

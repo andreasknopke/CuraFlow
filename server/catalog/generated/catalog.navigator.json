@@ -9,6 +9,7 @@
         "Qualifikation zuweisen",
         "Mitarbeiter qualifizieren"
       ],
+      "summary": "Record that a doctor holds a qualification for a position.",
       "module": "staff",
       "ui": "Staff",
       "status": "draft",
@@ -28,6 +29,7 @@
         "Qualifikationsliste anzeigen",
         "Qualifikationen einsehen"
       ],
+      "summary": "Open the qualification manager and browse the qualifications defined for the tenant.",
       "module": "staff",
       "ui": "Staff",
       "status": "draft",
@@ -47,6 +49,7 @@
         "Qualifikation hinzufügen",
         "Qualifikation definieren"
       ],
+      "summary": "Define a new qualification with name, short label, category and badge colour.",
       "module": "staff",
       "ui": "Staff",
       "status": "draft",
@@ -64,9 +67,13 @@
       "aliases": [
         "Qualifikation bearbeiten",
         "Zertifikatspflicht festlegen",
+        "Gültigkeit von Zertifikaten festlegen",
+        "Zertifikat nur für einen bestimmten Zeitraum",
+        "Zertifikatslaufzeit festlegen",
         "Zertifikat für Qualifikation erforderlich",
         "Qualifikation ändern"
       ],
+      "summary": "Edit a qualification, including whether it requires a certificate and how long that certificate is valid.",
       "module": "staff",
       "ui": "Staff",
       "status": "draft",
@@ -87,6 +94,7 @@
         "Qualifikation entfernen",
         "Qualifikation streichen"
       ],
+      "summary": "Delete a qualification together with its assignments to employees and workplaces.",
       "module": "staff",
       "ui": "Staff",
       "status": "draft",
@@ -107,6 +115,7 @@
         "Dienst zuweisen",
         "Besetzung"
       ],
+      "summary": "Place a doctor into a position on a date.",
       "module": "schedule",
       "ui": "Schedule",
       "status": "verified",
@@ -125,6 +134,7 @@
         "Dienst umbuchen",
         "Eintrag umtragen"
       ],
+      "summary": "Move a doctor's existing shift from one date to another.",
       "module": "schedule",
       "ui": "Schedule",
       "status": "draft",
@@ -142,6 +152,7 @@
         "Dienst entfernen",
         "Eintrag austragen"
       ],
+      "summary": "Remove a doctor's shift from a date.",
       "module": "schedule",
       "ui": "Schedule",
       "status": "draft",
@@ -160,6 +171,7 @@
         "Rotation eintragen",
         "Turnus übernehmen"
       ],
+      "summary": "Apply a recurring rotation, placing the doctor into a position.",
       "module": "rotation",
       "ui": "Training",
       "status": "draft",
@@ -181,6 +193,7 @@
         "krankschreiben",
         "krankmelden"
       ],
+      "summary": "Record that a doctor is absent on a date.",
       "module": "absence",
       "ui": "Vacation",
       "status": "draft",
@@ -199,6 +212,7 @@
         "Krankmeldung zurücknehmen",
         "Frei austragen"
       ],
+      "summary": "Clear a recorded absence for a doctor on a date.",
       "module": "absence",
       "ui": "Vacation",
       "status": "draft",
@@ -218,6 +232,7 @@
         "Urlaubsantrag genehmigen",
         "Abwesenheit ablehnen"
       ],
+      "summary": "Approve or reject an absence request.",
       "module": "absence",
       "ui": "Vacation",
       "status": "draft",
@@ -236,6 +251,7 @@
         "Wunsch erfassen",
         "Wunschkiste befüllen"
       ],
+      "summary": "Record a doctor's wish for a date.",
       "module": "wish",
       "ui": "WishList",
       "status": "draft",
@@ -255,6 +271,7 @@
         "Wunsch bestätigen",
         "Wunsch zusagen"
       ],
+      "summary": "Approve a doctor's wish for a date.",
       "module": "wish",
       "ui": "WishList",
       "status": "draft",
@@ -273,6 +290,7 @@
         "Wunsch verwerfen",
         "Wunsch absagen"
       ],
+      "summary": "Discard a doctor's wish for a date.",
       "module": "wish",
       "ui": "WishList",
       "status": "draft",
@@ -291,6 +309,7 @@
         "Mitarbeiter hinzufügen",
         "Neuen Mitarbeiter erfassen"
       ],
+      "summary": "Create a new employee record.",
       "module": "staff",
       "ui": "Staff",
       "status": "draft",
@@ -309,6 +328,7 @@
         "Mitarbeiterdaten ändern",
         "Stammdaten pflegen"
       ],
+      "summary": "Change an employee's stored details.",
       "module": "staff",
       "ui": "Staff",
       "status": "draft",
@@ -328,6 +348,7 @@
         "Zentrale Verknüpfung herstellen",
         "Mitarbeiter zuordnen"
       ],
+      "summary": "Link a local employee to their central employee record.",
       "module": "staff",
       "ui": "Staff",
       "status": "draft",
@@ -346,6 +367,7 @@
         "Qualifikationsnachweis hochladen",
         "Nachweis erfassen"
       ],
+      "summary": "Upload a qualification certificate for an employee.",
       "module": "staff",
       "ui": "Staff",
       "status": "draft",
@@ -364,6 +386,7 @@
         "Qualifikationen laufen ab",
         "Nachweise prüfen"
       ],
+      "summary": "List qualification certificates that expire soon.",
       "module": "staff",
       "ui": "Staff",
       "status": "draft",
@@ -381,6 +404,7 @@
         "Plan herunterladen",
         "Dienstplan als Datei"
       ],
+      "summary": "Export the duty roster as a file.",
       "module": "schedule",
       "ui": "Schedule",
       "status": "draft",
@@ -400,6 +424,7 @@
         "Plan per E-Mail schicken",
         "E-Mails senden"
       ],
+      "summary": "Email each employee their assigned duties for a month.",
       "module": "schedule",
       "ui": "ServiceStaffing",
       "status": "draft",
@@ -418,6 +443,7 @@
         "Dienst anlegen",
         "Position erstellen"
       ],
+      "summary": "Create a workplace that shifts can be assigned to.",
       "module": "schedule",
       "ui": "Schedule",
       "status": "draft",
@@ -438,6 +464,7 @@
         "Dienst bearbeiten",
         "Diensteinstellungen ändern"
       ],
+      "summary": "Edit a workplace or duty, including the short name the staff plan shows.",
       "module": "schedule",
       "ui": "Schedule",
       "status": "draft",
@@ -459,6 +486,7 @@
         "Plan automatisch füllen",
         "Dienste vorschlagen lassen"
       ],
+      "summary": "Generate filling suggestions for the open duties of a period.",
       "module": "schedule",
       "ui": "Schedule",
       "status": "draft",
@@ -478,6 +506,7 @@
         "Auto-Fill bestätigen",
         "Vorschläge annehmen"
       ],
+      "summary": "Accept or discard the generated filling suggestions.",
       "module": "schedule",
       "ui": "Schedule",
       "status": "draft",
@@ -497,6 +526,7 @@
         "Rückgängig machen",
         "Undo"
       ],
+      "summary": "Undo the last change to the board.",
       "module": "schedule",
       "ui": "Schedule",
       "status": "draft",
@@ -515,6 +545,7 @@
         "Zelle blockieren",
         "Sperrung eintragen"
       ],
+      "summary": "Lock a cell so no one can be planned into it, with a reason.",
       "module": "schedule",
       "ui": "Schedule",
       "status": "draft",
@@ -535,6 +566,7 @@
         "Sperre entfernen",
         "Blockierung lösen"
       ],
+      "summary": "Remove a lock from a cell.",
       "module": "schedule",
       "ui": "Schedule",
       "status": "draft",
@@ -554,6 +586,7 @@
         "Hinweis in Zelle",
         "Info an Zelle"
       ],
+      "summary": "Attach a short informational note to a cell.",
       "module": "schedule",
       "ui": "Schedule",
       "status": "draft",
@@ -574,6 +607,7 @@
         "Alle Einträge des Tages löschen",
         "Tag zurücksetzen"
       ],
+      "summary": "Remove every entry of one day in a row.",
       "module": "schedule",
       "ui": "Schedule",
       "status": "draft",
@@ -593,6 +627,7 @@
         "Ganze Zeile freiräumen",
         "Zeile zurücksetzen"
       ],
+      "summary": "Remove every entry of one row across the visible period.",
       "module": "schedule",
       "ui": "Schedule",
       "status": "draft",
@@ -612,6 +647,7 @@
         "Ganze Woche freiräumen",
         "Woche zurücksetzen"
       ],
+      "summary": "Remove every entry of the displayed week.",
       "module": "schedule",
       "ui": "Schedule",
       "status": "draft",
@@ -631,6 +667,7 @@
         "Bemerkung erfassen",
         "Hinweis in Sonstiges"
       ],
+      "summary": "Write a free-text note into a cell of the \"Sonstiges\" row.",
       "module": "schedule",
       "ui": "Schedule",
       "status": "draft",
@@ -650,6 +687,7 @@
         "Konflikte prüfen",
         "Plan auf Fehler prüfen"
       ],
+      "summary": "Check the visible period against the validation rules.",
       "module": "schedule",
       "ui": "Schedule",
       "status": "draft",
@@ -669,6 +707,7 @@
         "Monatsansicht",
         "Ansicht ändern"
       ],
+      "summary": "Switch the board between day, week and month view.",
       "module": "schedule",
       "ui": "Schedule",
       "status": "draft",
@@ -687,6 +726,7 @@
         "Uhrzeit im Plan anzeigen",
         "Zeitfenster anzeigen"
       ],
+      "summary": "Choose whether a plan cell shows no time, the exact time or the timeslot name.",
       "module": "schedule",
       "ui": "Schedule",
       "status": "draft",
@@ -707,6 +747,7 @@
         "Farben zuweisen",
         "Farbe für Arbeitsplatz"
       ],
+      "summary": "Recolour roles, workplaces, rotations, absences and sections for the whole tenant.",
       "module": "schedule",
       "ui": "Schedule",
       "status": "draft",
@@ -728,6 +769,7 @@
         "Bereiche umbenennen",
         "Bereiche ausblenden"
       ],
+      "summary": "Rename, reorder and show or hide the panel sections of the board.",
       "module": "schedule",
       "ui": "Schedule",
       "status": "draft",
@@ -747,6 +789,7 @@
         "Turnus definieren",
         "Rotationsgruppe erstellen"
       ],
+      "summary": "Define a rotation group with its workplaces and members.",
       "module": "rotation",
       "ui": "Training",
       "status": "draft",
@@ -764,6 +807,7 @@
         "Urlaubstage festlegen",
         "Anspruch pflegen"
       ],
+      "summary": "Set the vacation entitlement of an employee for a year.",
       "module": "vacation",
       "ui": "Vacation",
       "status": "draft",
@@ -783,6 +827,7 @@
         "Login",
         "Anmeldung"
       ],
+      "summary": "Sign in with email address and password.",
       "module": "auth",
       "ui": "AuthLogin",
       "status": "draft",
@@ -801,6 +846,7 @@
         "Ausloggen",
         "Logout"
       ],
+      "summary": "End the current session and return to the login screen.",
       "module": "auth",
       "ui": "Home",
       "status": "draft",
@@ -817,6 +863,7 @@
         "Passwort wechseln",
         "Passwort erneuern"
       ],
+      "summary": "Change your own account password.",
       "module": "auth",
       "ui": "Home",
       "status": "draft",
@@ -835,6 +882,7 @@
         "2FA aktivieren",
         "Zwei-Faktor-Authentifizierung"
       ],
+      "summary": "Enable two-factor authentication for your account.",
       "module": "auth",
       "ui": "Home",
       "status": "draft",
@@ -853,6 +901,7 @@
         "Datenproblem melden",
         "Fehlerhafte Daten melden"
       ],
+      "summary": "Report incorrect personal data to the current tenant's administrators.",
       "module": "privacy",
       "ui": "Home",
       "status": "draft",
@@ -871,6 +920,7 @@
         "Benutzer anzeigen",
         "Benutzer & Rollen"
       ],
+      "summary": "List the application users and their roles.",
       "module": "admin",
       "ui": "Admin",
       "status": "draft",
@@ -888,6 +938,7 @@
         "Benutzerpasswort zurücksetzen",
         "Passwort neu setzen"
       ],
+      "summary": "Reset another user's password.",
       "module": "admin",
       "ui": "Admin",
       "status": "draft",
@@ -906,6 +957,7 @@
         "Datenbank sichern",
         "Datenbank-Backup"
       ],
+      "summary": "Create a backup of the database.",
       "module": "admin",
       "ui": "Admin",
       "status": "draft",
@@ -924,6 +976,7 @@
         "Datenbank aktualisieren",
         "Schema aktualisieren"
       ],
+      "summary": "Apply pending database migrations.",
       "module": "admin",
       "ui": "Admin",
       "status": "draft",
@@ -942,6 +995,7 @@
         "Datenbank-Zugang anlegen",
         "Datenbank-Token"
       ],
+      "summary": "Create an access token for a tenant database.",
       "module": "admin",
       "ui": "Admin",
       "status": "draft",
@@ -960,6 +1014,7 @@
         "Systemeinstellungen",
         "Einstellungen speichern"
       ],
+      "summary": "Change central system settings.",
       "module": "admin",
       "ui": "Admin",
       "status": "draft",
@@ -978,6 +1033,7 @@
         "Laufzeit erkennen",
         "Zertifikat auswerten"
       ],
+      "summary": "Extract the validity period and metadata from an uploaded certificate.",
       "module": "staff",
       "ui": "Staff",
       "status": "draft",
@@ -996,6 +1052,7 @@
         "Ablauf erinnern",
         "Erinnerungen versenden"
       ],
+      "summary": "Send expiry reminders for certificates that run out soon.",
       "module": "staff",
       "ui": "Staff",
       "status": "draft",
@@ -1014,6 +1071,7 @@
         "Resturlaub übertragen",
         "Urlaubstage übernehmen"
       ],
+      "summary": "Carry leftover vacation days over into the next year.",
       "module": "vacation",
       "ui": "Vacation",
       "status": "draft",
@@ -1032,6 +1090,7 @@
         "Schichttag markieren",
         "Schichturlaub erfassen"
       ],
+      "summary": "Mark a day as shift vacation, consuming shift-vacation entitlement.",
       "module": "vacation",
       "ui": "Vacation",
       "status": "draft",
@@ -1051,6 +1110,7 @@
         "Gruppe anlegen",
         "Pool erstellen"
       ],
+      "summary": "Create a cross-department pool (Verbund) of tenants.",
       "module": "groups",
       "ui": "Admin",
       "status": "draft",
@@ -1069,6 +1129,7 @@
         "Verbund-Dienst zuweisen",
         "Gruppendienst zuweisen"
       ],
+      "summary": "Assign a pool shift to an employee across tenants.",
       "module": "groups",
       "ui": "ServiceStaffing",
       "status": "draft",
@@ -1087,6 +1148,7 @@
         "Arbeitsplatz-Link erstellen",
         "Arbeitsplätze verknüpfen"
       ],
+      "summary": "Link a workplace between two tenants so they share one position.",
       "module": "workplace",
       "ui": "Admin",
       "status": "draft",
@@ -1105,6 +1167,7 @@
         "Mitarbeiter-Verknüpfung lösen",
         "Zentrale Verknüpfung trennen"
       ],
+      "summary": "Unlink a local employee from their central employee record.",
       "module": "staff",
       "ui": "Staff",
       "status": "draft",
@@ -1123,6 +1186,7 @@
         "Personalplan herunterladen",
         "Mitarbeiterplan als Datei"
       ],
+      "summary": "Export the staff plan (Mitarbeiterplan) as a file.",
       "module": "schedule",
       "ui": "StaffPlan",
       "status": "draft",
@@ -1141,6 +1205,7 @@
         "Ferien anzeigen",
         "Feiertagskalender"
       ],
+      "summary": "List the public and school holidays of a year.",
       "module": "schedule",
       "ui": "Schedule",
       "status": "draft",
@@ -1157,6 +1222,7 @@
         "Abwesenheitskonflikte scannen",
         "Krank trotz Dienst"
       ],
+      "summary": "List hard conflicts between a central absence and an existing assignment.",
       "module": "absence",
       "ui": null,
       "status": "draft",
@@ -1173,6 +1239,7 @@
         "Dienst trotz Krankheit behalten",
         "Konflikt bestätigen"
       ],
+      "summary": "Keep an assignment despite the conflicting central absence.",
       "module": "absence",
       "ui": null,
       "status": "draft",
@@ -1189,6 +1256,7 @@
         "Push-Einstellungen prüfen",
         "Benachrichtigungen einrichten"
       ],
+      "summary": "Read whether web push is configured and whether the account is staff-linked.",
       "module": "notifications",
       "ui": "Home",
       "status": "draft",
@@ -1206,6 +1274,7 @@
         "Benachrichtigungen aktivieren",
         "Gerät anmelden"
       ],
+      "summary": "Register this device to receive web push notifications.",
       "module": "notifications",
       "ui": "Home",
       "status": "draft",
@@ -1224,6 +1293,7 @@
         "Benachrichtigungen deaktivieren",
         "Push für dieses Gerät abschalten"
       ],
+      "summary": "Remove this device from web push notifications.",
       "module": "notifications",
       "ui": "Home",
       "status": "draft",
@@ -1242,6 +1312,7 @@
         "Verbund umbenennen",
         "Gruppe bearbeiten"
       ],
+      "summary": "Rename or reconfigure a cross-department pool (Verbund).",
       "module": "groups",
       "ui": "Admin",
       "status": "draft",
@@ -1261,6 +1332,7 @@
         "Verbund entfernen",
         "Gruppe löschen"
       ],
+      "summary": "Delete a cross-department pool (Verbund).",
       "module": "groups",
       "ui": "Admin",
       "status": "draft",
@@ -1279,6 +1351,7 @@
         "Pool-Wunsch erfassen",
         "Zentralen Wunsch erstellen"
       ],
+      "summary": "Record a wish for a cross-tenant pool service.",
       "module": "groups",
       "ui": "WishList",
       "status": "draft",
@@ -1297,6 +1370,7 @@
         "Pool-Wunsch entscheiden",
         "Zentralen Wunsch bearbeiten"
       ],
+      "summary": "Approve or reject a cross-tenant pool wish.",
       "module": "groups",
       "ui": "WishList",
       "status": "draft",
@@ -1315,6 +1389,7 @@
         "Mandanten zur Rotation hinzufügen",
         "Turnus erweitern"
       ],
+      "summary": "Add a tenant to a rotation group.",
       "module": "rotation",
       "ui": "Admin",
       "status": "draft",
@@ -1333,6 +1408,7 @@
         "Mandanten aus Rotation entfernen",
         "Turnus verkleinern"
       ],
+      "summary": "Remove a tenant from a rotation group.",
       "module": "rotation",
       "ui": "Admin",
       "status": "draft",
@@ -1351,6 +1427,7 @@
         "Abwesenheiten einsehen",
         "Zentralen Urlaub anzeigen"
       ],
+      "summary": "Read the central absence rows of an employee for a year.",
       "module": "vacation",
       "ui": "Vacation",
       "status": "draft",
@@ -1367,6 +1444,7 @@
         "Mitarbeiter anzeigen",
         "Personalübersicht"
       ],
+      "summary": "List every employee of the current tenant.",
       "module": "staff",
       "ui": "Staff",
       "status": "draft",
@@ -1384,6 +1462,7 @@
         "Zentrale Mitarbeiterliste anzeigen",
         "Zentrale Stammdaten anzeigen"
       ],
+      "summary": "Browse the central employee directory to link a local employee.",
       "module": "staff",
       "ui": "Staff",
       "status": "draft",
@@ -1401,6 +1480,7 @@
         "Nachweis validieren",
         "Zertifikatsprüfung"
       ],
+      "summary": "Validate a certificate file before it is uploaded.",
       "module": "staff",
       "ui": "Staff",
       "status": "draft",
@@ -1420,6 +1500,7 @@
         "Nachweise auflisten",
         "Zertifikatsübersicht"
       ],
+      "summary": "List the qualification certificates of the current tenant.",
       "module": "staff",
       "ui": "Staff",
       "status": "draft",
@@ -1437,6 +1518,7 @@
         "Benutzerkonto erstellen",
         "Neuen Benutzer erfassen"
       ],
+      "summary": "Create a new application user.",
       "module": "admin",
       "ui": "Admin",
       "status": "draft",
@@ -1456,6 +1538,7 @@
         "Geräte anzeigen",
         "Angemeldete Geräte"
       ],
+      "summary": "List the devices trusted for the current account.",
       "module": "auth",
       "ui": "Home",
       "status": "draft",
@@ -1473,6 +1556,7 @@
         "2FA deaktivieren",
         "Zwei-Faktor-Authentifizierung ausschalten"
       ],
+      "summary": "Turn off two-factor authentication for your account.",
       "module": "auth",
       "ui": "Home",
       "status": "draft",
@@ -1490,6 +1574,7 @@
         "Mein Profil",
         "Kontodaten anzeigen"
       ],
+      "summary": "Read your own account profile.",
       "module": "auth",
       "ui": "Home",
       "status": "draft",
@@ -1507,6 +1592,7 @@
         "Profil ändern",
         "Kontodaten ändern"
       ],
+      "summary": "Change your own account profile.",
       "module": "auth",
       "ui": "Home",
       "status": "draft",
@@ -1524,6 +1610,7 @@
         "Persönliche Daten anzeigen",
         "Datenauskunft"
       ],
+      "summary": "Export the personal data stored about you.",
       "module": "privacy",
       "ui": "Home",
       "status": "draft",
@@ -1541,6 +1628,7 @@
         "Vertrauenswürdiges Gerät löschen",
         "Gerät abmelden"
       ],
+      "summary": "Remove a device trusted for your account.",
       "module": "auth",
       "ui": "Home",
       "status": "draft",
@@ -1559,6 +1647,7 @@
         "Benutzerdaten ändern",
         "Rolle zuweisen"
       ],
+      "summary": "Change another user's details or role.",
       "module": "admin",
       "ui": "Admin",
       "status": "draft",
@@ -1578,6 +1667,7 @@
         "Benutzerkonto entfernen",
         "Benutzer deaktivieren"
       ],
+      "summary": "Delete an application user.",
       "module": "admin",
       "ui": "Admin",
       "status": "draft",
@@ -1596,6 +1686,7 @@
         "Systemeinstellungen lesen",
         "Konfiguration anzeigen"
       ],
+      "summary": "Read the central system settings.",
       "module": "admin",
       "ui": "Admin",
       "status": "draft",
@@ -1613,6 +1704,7 @@
         "Datenbankgröße anzeigen",
         "Datenbank-Auslastung"
       ],
+      "summary": "Read the size and usage statistics of the database.",
       "module": "admin",
       "ui": "Admin",
       "status": "draft",
@@ -1630,6 +1722,7 @@
         "Logs einsehen",
         "Aktivitäten prüfen"
       ],
+      "summary": "Read the master-database audit log.",
       "module": "admin",
       "ui": "Admin",
       "status": "draft",
@@ -1647,6 +1740,7 @@
         "Zentralen Urlaubsanspruch einsehen",
         "Urlaubsanspruch aus Tisoware"
       ],
+      "summary": "Read the central annual vacation entitlement of every linked employee of the tenant.",
       "module": "vacation",
       "ui": "Vacation",
       "status": "draft",
@@ -1664,6 +1758,7 @@
         "Urlaubskonto einsehen",
         "Anspruch abfragen"
       ],
+      "summary": "Read the shift-vacation entitlement of an employee for a year.",
       "module": "vacation",
       "ui": "Vacation",
       "status": "draft",
@@ -1681,6 +1776,7 @@
         "Schichttag austragen",
         "Schichturlaub zurücknehmen"
       ],
+      "summary": "Clear a marked shift-vacation day.",
       "module": "vacation",
       "ui": "Vacation",
       "status": "draft",
@@ -1698,6 +1794,7 @@
         "Abwesenheiten aktualisieren",
         "Import erneut ausführen"
       ],
+      "summary": "Trigger an on-demand refresh of central absences from Tisoware.",
       "module": "vacation",
       "ui": "Vacation",
       "status": "draft",
@@ -1715,6 +1812,7 @@
         "Mitteilung senden",
         "Nachricht an Mitarbeiter"
       ],
+      "summary": "Send a notification to selected employees.",
       "module": "staff",
       "ui": "ServiceStaffing",
       "status": "draft",
@@ -1729,6 +1827,7 @@
         "Nachricht versenden",
         "E-Mail verfassen"
       ],
+      "summary": "Send a free-form email to a recipient.",
       "module": "staff",
       "ui": "ServiceStaffing",
       "status": "draft",
@@ -1743,6 +1842,7 @@
         "Nachweis öffnen",
         "Zertifikat anzeigen"
       ],
+      "summary": "Download an uploaded qualification certificate.",
       "module": "staff",
       "ui": "Staff",
       "status": "draft",
@@ -1761,6 +1861,7 @@
         "Nachweis entfernen",
         "Zertifikat entfernen"
       ],
+      "summary": "Delete an uploaded qualification certificate.",
       "module": "staff",
       "ui": "Staff",
       "status": "draft",
@@ -1779,6 +1880,7 @@
         "Nachweis anpassen",
         "Laufzeit korrigieren"
       ],
+      "summary": "Change the dates, note or evidence role of an uploaded certificate.",
       "module": "staff",
       "ui": "Staff",
       "status": "draft",
@@ -1798,6 +1900,7 @@
         "Gruppen auflisten",
         "Pools anzeigen"
       ],
+      "summary": "List the cross-department pools (Verbünde) you can access.",
       "module": "groups",
       "ui": "Admin",
       "status": "draft",
@@ -1815,6 +1918,7 @@
         "Pool-Abwesenheiten",
         "Zentrale Abwesenheiten des Verbunds"
       ],
+      "summary": "List central absences across all tenants of your pools.",
       "module": "groups",
       "ui": "ServiceStaffing",
       "status": "draft",
@@ -1833,6 +1937,7 @@
         "Pool-Wünsche anzeigen",
         "Zentrale Wünsche anzeigen"
       ],
+      "summary": "List the cross-tenant pool wishes.",
       "module": "groups",
       "ui": "WishList",
       "status": "draft",
@@ -1849,6 +1954,7 @@
         "Turnusse anzeigen",
         "Rotationsgruppen auflisten"
       ],
+      "summary": "List the rotation groups you can access.",
       "module": "rotation",
       "ui": "Admin",
       "status": "draft",
@@ -1866,6 +1972,7 @@
         "Turnus entfernen",
         "Rotationsgruppe löschen"
       ],
+      "summary": "Delete a rotation group.",
       "module": "rotation",
       "ui": "Admin",
       "status": "draft",
@@ -1884,6 +1991,7 @@
         "Verknüpfungen anzeigen",
         "Arbeitsplatz-Verknüpfungen auflisten"
       ],
+      "summary": "List the workplace links between tenants.",
       "module": "workplace",
       "ui": "Admin",
       "status": "draft",
@@ -1898,9 +2006,10 @@
       "label": "Abwesenheitsanträge anzeigen",
       "aliases": [
         "Abwesenheitsanträge anzeigen",
-        "Anträge anzeigen",
+        "Eingegangene Abwesenheitsanträge",
         "Urlaubsanträge einsehen"
       ],
+      "summary": "List absence requests for the current tenant.",
       "module": "absence",
       "ui": "MyDashboard",
       "status": "draft",
@@ -1918,6 +2027,7 @@
         "Antrag gelesen",
         "Antrag als erledigt markieren"
       ],
+      "summary": "Mark an absence request as viewed.",
       "module": "absence",
       "ui": "MyDashboard",
       "status": "draft",
@@ -1935,6 +2045,7 @@
         "Mandanten des Verbunds auflisten",
         "Verbund-Teilnehmer einsehen"
       ],
+      "summary": "List the tenants of a pool group together with their role.",
       "module": "groups",
       "ui": "Admin",
       "status": "draft",
@@ -1953,6 +2064,7 @@
         "Verbund erweitern",
         "Tenant aufnehmen"
       ],
+      "summary": "Add a tenant to a pool group as member or observer.",
       "module": "groups",
       "ui": "Admin",
       "status": "draft",
@@ -1971,6 +2083,7 @@
         "Verbund verkleinern",
         "Tenant austragen"
       ],
+      "summary": "Remove a tenant from a pool group.",
       "module": "groups",
       "ui": "Admin",
       "status": "draft",
@@ -1989,6 +2102,7 @@
         "Verbund-Arbeitsplatz erstellen",
         "Pool-Arbeitsplatz hinzufügen"
       ],
+      "summary": "Create a shared workplace inside a pool group.",
       "module": "groups",
       "ui": "Admin",
       "status": "draft",
@@ -2007,6 +2121,7 @@
         "Verbund-Arbeitsplatz bearbeiten",
         "Pool-Arbeitsplatz umbenennen"
       ],
+      "summary": "Rename or reconfigure a shared workplace of a pool group.",
       "module": "groups",
       "ui": "Admin",
       "status": "draft",
@@ -2025,6 +2140,7 @@
         "Verbund-Arbeitsplatz entfernen",
         "Pool-Arbeitsplatz streichen"
       ],
+      "summary": "Delete a shared workplace from a pool group.",
       "module": "groups",
       "ui": "Admin",
       "status": "draft",
@@ -2043,6 +2159,7 @@
         "Pflichtqualifikationen im Verbund",
         "Ausschlussqualifikationen pflegen"
       ],
+      "summary": "Require or exclude qualification names on a shared workplace.",
       "module": "groups",
       "ui": "Admin",
       "status": "draft",
@@ -2061,6 +2178,7 @@
         "Sollbesetzung im Verbund",
         "Quoten setzen"
       ],
+      "summary": "Read and replace the staffing quotas of a shared workplace.",
       "module": "groups",
       "ui": null,
       "status": "draft",
@@ -2075,6 +2193,7 @@
         "Arbeitsplatz-Zeiten festlegen",
         "Dienstzeiten hinzufügen"
       ],
+      "summary": "Manage the timeslots a shared workplace offers.",
       "module": "groups",
       "ui": "Admin",
       "status": "draft",
@@ -2093,6 +2212,7 @@
         "Qualifizierte Besetzung im Verbund",
         "Passende Mitarbeiter suchen"
       ],
+      "summary": "List the group employees whose qualifications satisfy a shared workplace.",
       "module": "groups",
       "ui": null,
       "status": "draft",
@@ -2111,6 +2231,7 @@
         "Qualifikationen auflisten",
         "Qualifikationsauswahl anzeigen"
       ],
+      "summary": "List the qualification names used across the tenants of a pool group.",
       "module": "groups",
       "ui": "Admin",
       "status": "draft",
@@ -2129,6 +2250,7 @@
         "Pool-Dienste lesen",
         "Geteilte Dienste einsehen"
       ],
+      "summary": "Read the pool shifts a group shares for a date range.",
       "module": "groups",
       "ui": "ServiceStaffing",
       "status": "draft",
@@ -2145,6 +2267,7 @@
         "Pool-Dienste im Plan",
         "Verbund-Dienste einblenden"
       ],
+      "summary": "Read the shared shift entries that belong on the active tenant schedule.",
       "module": "groups",
       "ui": "ServiceStaffing",
       "status": "draft",
@@ -2161,6 +2284,7 @@
         "Geteilten Dienst umtragen",
         "Verbund-Dienst bearbeiten"
       ],
+      "summary": "Change a pool shift in a group, such as its timeslot or note.",
       "module": "groups",
       "ui": "ServiceStaffing",
       "status": "draft",
@@ -2179,6 +2303,7 @@
         "Geteilten Dienst entfernen",
         "Verbund-Dienst streichen"
       ],
+      "summary": "Delete a pool shift from a group.",
       "module": "groups",
       "ui": "ServiceStaffing",
       "status": "draft",
@@ -2197,6 +2322,7 @@
         "Verbund-Wunsch entfernen",
         "Wunsch im Verbund streichen"
       ],
+      "summary": "Delete a cross-tenant wish of the group.",
       "module": "groups",
       "ui": "WishList",
       "status": "draft",
@@ -2214,6 +2340,7 @@
         "Rotationsgruppe bearbeiten",
         "Rotation umbenennen"
       ],
+      "summary": "Rename or reconfigure a rotation group.",
       "module": "rotation",
       "ui": "Admin",
       "status": "draft",
@@ -2232,6 +2359,7 @@
         "Rotationszeilen auflisten",
         "Rotationen des Verbunds"
       ],
+      "summary": "List the rotation workplaces of a group.",
       "module": "rotation",
       "ui": "Admin",
       "status": "draft",
@@ -2250,6 +2378,7 @@
         "Rotation hinzufügen",
         "Rotationszeile erstellen"
       ],
+      "summary": "Add a rotation workplace to a group.",
       "module": "rotation",
       "ui": "Admin",
       "status": "draft",
@@ -2268,6 +2397,7 @@
         "Rotation bearbeiten",
         "Zielmandant der Rotation setzen"
       ],
+      "summary": "Rename a rotation workplace or point it at another ward tenant.",
       "module": "rotation",
       "ui": "Admin",
       "status": "draft",
@@ -2286,6 +2416,7 @@
         "Rotation entfernen",
         "Rotationszeile streichen"
       ],
+      "summary": "Delete a rotation workplace from a group.",
       "module": "rotation",
       "ui": "Admin",
       "status": "draft",
@@ -2304,6 +2435,7 @@
         "Frühdienst-Zeiten der Rotation",
         "Zeitfenster der Rotation"
       ],
+      "summary": "Manage the Früh-, Mittel- and Spätdienst timeslots of a rotation workplace.",
       "module": "rotation",
       "ui": "Admin",
       "status": "draft",
@@ -2322,6 +2454,7 @@
         "Bedarfsanmeldung stellen",
         "Rotation besetzen anfragen"
       ],
+      "summary": "Request a Springer for a rotation workplace on a date.",
       "module": "rotation",
       "ui": "Schedule",
       "status": "draft",
@@ -2340,6 +2473,7 @@
         "Springer-Anfragen auflisten",
         "Rotation-Bedarf einsehen"
       ],
+      "summary": "List rotation demands for a date range and status.",
       "module": "rotation",
       "ui": "Schedule",
       "status": "draft",
@@ -2356,6 +2490,7 @@
         "Springer-Anfrage ablehnen",
         "Rotation-Bedarf stornieren"
       ],
+      "summary": "Cancel or reject a rotation demand.",
       "module": "rotation",
       "ui": "Schedule",
       "status": "draft",
@@ -2374,6 +2509,7 @@
         "Rotationsplan lesen",
         "Springer-Einsätze einsehen"
       ],
+      "summary": "Read the rotation workplaces, assignments and demands visible to the active tenant.",
       "module": "rotation",
       "ui": "Schedule",
       "status": "draft",
@@ -2390,6 +2526,7 @@
         "Einsatz freimelden",
         "Rotationseinsatz zurückgeben"
       ],
+      "summary": "Release a Springer assignment from the ward side so the pool stops offering it.",
       "module": "rotation",
       "ui": "Schedule",
       "status": "draft",
@@ -2407,6 +2544,7 @@
         "Rotationseinsatz vergeben",
         "Springer zuordnen"
       ],
+      "summary": "Assign a Springer to a rotation workplace on a date.",
       "module": "rotation",
       "ui": "Schedule",
       "status": "draft",
@@ -2425,6 +2563,7 @@
         "Einsatz ändern",
         "Springer-Einteilung bearbeiten"
       ],
+      "summary": "Change a Springer assignment, such as its timeslot, note or time window.",
       "module": "rotation",
       "ui": "Schedule",
       "status": "draft",
@@ -2443,6 +2582,7 @@
         "Einsatz streichen",
         "Einteilung aufheben"
       ],
+      "summary": "Remove a Springer assignment from a rotation workplace.",
       "module": "rotation",
       "ui": "Schedule",
       "status": "draft",
@@ -2461,6 +2601,7 @@
         "Verknüpfung bearbeiten",
         "Partner-Arbeitsplatz anpassen"
       ],
+      "summary": "Change a workplace link between two tenant workplaces.",
       "module": "workplace",
       "ui": "Admin",
       "status": "draft",
@@ -2479,6 +2620,7 @@
         "Verknüpfung entfernen",
         "Partner-Arbeitsplatz trennen"
       ],
+      "summary": "Delete a workplace link.",
       "module": "workplace",
       "ui": "Admin",
       "status": "draft",
@@ -2497,6 +2639,7 @@
         "Seite zum Link hinzufügen",
         "Partner-Arbeitsplatz aufnehmen"
       ],
+      "summary": "Add a tenant workplace as a participating side of a link.",
       "module": "workplace",
       "ui": "Admin",
       "status": "draft",
@@ -2515,6 +2658,7 @@
         "Arbeitsplatz aus Link lösen",
         "Partner-Arbeitsplatz austragen"
       ],
+      "summary": "Remove a workplace from a link.",
       "module": "workplace",
       "ui": "Admin",
       "status": "draft",
@@ -2533,6 +2677,7 @@
         "Arbeitsplatz-Auswahl laden",
         "Mandanten-Arbeitsplätze auflisten"
       ],
+      "summary": "List the workplaces of a tenant for the link dropdown.",
       "module": "workplace",
       "ui": "Admin",
       "status": "draft",
@@ -2551,6 +2696,7 @@
         "Verknüpfte Arbeitsplätze einsehen",
         "Link-Besetzung lesen"
       ],
+      "summary": "Read the staffing of linked partner workplaces for a date range.",
       "module": "workplace",
       "ui": "Schedule",
       "status": "draft",
@@ -2567,6 +2713,7 @@
         "Anmeldung verifizieren",
         "Sitzung verifizieren"
       ],
+      "summary": "Check whether the current session token is still valid.",
       "module": "auth",
       "ui": "Home",
       "status": "draft",
@@ -2581,6 +2728,7 @@
         "Mandantenauswahl laden",
         "Zugängliche Mandanten"
       ],
+      "summary": "List the tenants the current user may access.",
       "module": "auth",
       "ui": "Home",
       "status": "draft",
@@ -2599,6 +2747,7 @@
         "Mandant wechseln",
         "Mandanten-Token holen"
       ],
+      "summary": "Activate one of the user tenants and receive a tenant token.",
       "module": "auth",
       "ui": "Home",
       "status": "draft",
@@ -2616,6 +2765,7 @@
         "Gruppen des Benutzers",
         "Verbund-Auswahl laden"
       ],
+      "summary": "List the pool groups the current user may view.",
       "module": "auth",
       "ui": "Home",
       "status": "draft",
@@ -2630,6 +2780,7 @@
         "2FA-Anmeldung abschließen",
         "Einmalcode eingeben"
       ],
+      "summary": "Exchange a pending two-factor token plus a valid second factor for a session.",
       "module": "auth",
       "ui": "AuthLogin",
       "status": "draft",
@@ -2648,6 +2799,7 @@
         "2FA-Code zusenden",
         "Bestätigungscode anfordern"
       ],
+      "summary": "Send a one-time login code to the user email address.",
       "module": "auth",
       "ui": "AuthLogin",
       "status": "draft",
@@ -2666,6 +2818,7 @@
         "Authenticator bestätigen",
         "Zwei-Faktor aktivieren"
       ],
+      "summary": "Confirm the scanned TOTP secret and switch two-factor authentication on.",
       "module": "auth",
       "ui": "Home",
       "status": "draft",
@@ -2685,6 +2838,7 @@
         "Neues Passwort setzen",
         "Pflicht-Passwortänderung"
       ],
+      "summary": "Set a new password when the account is flagged as must-change.",
       "module": "auth",
       "ui": "Home",
       "status": "draft",
@@ -2703,6 +2857,7 @@
         "Mandanten-Token auflisten",
         "Aktives Token einsehen"
       ],
+      "summary": "Read the stored tenant database tokens, including the active one.",
       "module": "admin",
       "ui": "Admin",
       "status": "draft",
@@ -2720,6 +2875,7 @@
         "Mandanten-Verbindung bearbeiten",
         "Token aktualisieren"
       ],
+      "summary": "Update the connection details stored in a database token.",
       "module": "admin",
       "ui": "Admin",
       "status": "draft",
@@ -2738,6 +2894,7 @@
         "Mandanten-Verbindung entfernen",
         "Token streichen"
       ],
+      "summary": "Delete a stored database token.",
       "module": "admin",
       "ui": "Admin",
       "status": "draft",
@@ -2756,6 +2913,7 @@
         "Auf Mandanten-Datenbank wechseln",
         "Zur Standarddatenbank zurück"
       ],
+      "summary": "Switch the application to a stored database token, or back to the default database.",
       "module": "admin",
       "ui": "Admin",
       "status": "draft",
@@ -2774,6 +2932,7 @@
         "Token prüfen",
         "Datenbank-Status abfragen"
       ],
+      "summary": "Test a database token connection and whether its database exists and is empty.",
       "module": "admin",
       "ui": "Admin",
       "status": "draft",
@@ -2792,6 +2951,7 @@
         "Mandanten-Datenbank erstellen",
         "Neue Datenbank einrichten"
       ],
+      "summary": "Create the database behind a database token.",
       "module": "admin",
       "ui": "Admin",
       "status": "draft",
@@ -2810,6 +2970,7 @@
         "Ausstehende Migrationen prüfen",
         "Datenbank-Version einsehen"
       ],
+      "summary": "Read the pending and applied migrations of the master and the active tenant database.",
       "module": "admin",
       "ui": "Admin",
       "status": "draft",
@@ -2827,6 +2988,7 @@
         "Position umbenennen",
         "Dienstbezeichnung ändern"
       ],
+      "summary": "Rename a workplace or position across the shifts and rotations of the active tenant.",
       "module": "admin",
       "ui": "Schedule",
       "status": "draft",
@@ -2846,6 +3008,7 @@
         "Log-IDs zuordnen",
         "Beteiligte ermitteln"
       ],
+      "summary": "Resolve the opaque ids of the audit log to employee names, super-admins only.",
       "module": "admin",
       "ui": "Admin",
       "status": "draft",

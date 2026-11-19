@@ -193,6 +193,12 @@ export const capabilities: Capability[] = [
         aliases: [
             'Qualifikation bearbeiten',
             'Zertifikatspflicht festlegen',
+            // How long a certificate counts as valid is decided here, not on the
+            // uploaded file. Without these a question about a validity period
+            // matched "Zertifikat" in five capabilities and none of them won.
+            'Gültigkeit von Zertifikaten festlegen',
+            'Zertifikat nur für einen bestimmten Zeitraum',
+            'Zertifikatslaufzeit festlegen',
             'Zertifikat für Qualifikation erforderlich',
             'Qualifikation ändern',
         ],
@@ -2237,7 +2243,10 @@ export const capabilities: Capability[] = [
         id: 'absence_request.list',
         ui: 'MyDashboard',
         summary: 'List absence requests for the current tenant.',
-        aliases: ['Abwesenheitsanträge anzeigen', 'Anträge anzeigen', 'Urlaubsanträge einsehen'],
+        // Not "Anträge anzeigen": a standalone "Anträge" is a substring of the
+        // verb "beantrage", so it made "Wie beantrage ich Urlaub?" resolve here
+        // — the opposite of what the user asked. A compound avoids the clash.
+        aliases: ['Abwesenheitsanträge anzeigen', 'Eingegangene Abwesenheitsanträge', 'Urlaubsanträge einsehen'],
         module: 'absence',
         status: 'draft',
         tenantScope: 'tenant',

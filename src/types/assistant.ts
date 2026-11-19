@@ -11,6 +11,9 @@ export interface AssistantCapability {
     id: string;
     label: string;
     aliases: string[];
+    /** What the capability does, in English. It is what the server sends to the
+     *  model, because the aliases only say how a user phrases the function. */
+    summary: string;
     module: string;
     /** Page key from `pages.config.ts`, or null when no page shows it. */
     ui: string | null;
