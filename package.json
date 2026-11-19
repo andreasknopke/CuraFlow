@@ -37,6 +37,7 @@
     "catalog:baseline": "node ./scripts/catalog-baseline.mjs",
     "catalog:baseline:prune": "node ./scripts/catalog-baseline.mjs --prune",
     "catalog:review": "node ./scripts/catalog-review.mjs",
+    "catalog:questions": "node ./scripts/catalog-questions.mjs",
     "catalog:e2e": "node ./scripts/catalog-e2e.mjs && playwright test e2e/specs/catalog --pass-with-no-tests",
     "catalog:e2e:generate": "node ./scripts/catalog-e2e.mjs"
   },

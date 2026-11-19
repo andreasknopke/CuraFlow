@@ -43,6 +43,7 @@ import {
     toMarkdown,
     toNavigatorProjection,
     toReviewSheet,
+    toVerificationQuestions,
 } from './catalog-lib.mjs';
 
 const failures = [];
@@ -126,6 +127,12 @@ const expected = {
  */
 const REVIEW_SHEET = path.join(repoRoot, 'docs', 'catalog-review.md');
 
+/**
+ * The manual probe list, same reasoning as the review sheet: it is read by a
+ * person, and a stale one sends them to test wording that no longer exists.
+ */
+const QUESTIONS_SHEET = path.join(repoRoot, 'docs', 'catalog-questions.md');
+
 check('artifact: generated files match committed files', () => {
     const stale = [];
     for (const [name, value] of Object.entries(expected)) {
@@ -140,12 +147,17 @@ check('artifact: generated files match committed files', () => {
     const reviewHave = fs.existsSync(REVIEW_SHEET) ? fs.readFileSync(REVIEW_SHEET, 'utf8') : null;
     if (reviewHave !== reviewWant) stale.push('docs/catalog-review.md');
 
+    const questionsWant = `${toVerificationQuestions(catalog, guide)}\n`;
+    const questionsHave = fs.existsSync(QUESTIONS_SHEET) ? fs.readFileSync(QUESTIONS_SHEET, 'utf8') : null;
+    if (questionsHave !== questionsWant) stale.push('docs/catalog-questions.md');
+
     if (stale.length) {
         throw new Error(
-            `stale: ${stale.join(', ')} — run npm run catalog:generate && npm run catalog:review`,
+            `stale: ${stale.join(', ')} — run npm run catalog:generate && npm run catalog:review `
+            + '&& npm run catalog:questions',
         );
     }
-    return `${Object.keys(expected).length + 1} files`;
+    return `${Object.keys(expected).length + 2} files`;
 });
 
 /**
