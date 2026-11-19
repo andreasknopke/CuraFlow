@@ -179,6 +179,31 @@ describe('the model picks, the catalog answers', () => {
         expect(answer.capability?.ui).toBe('Vacation');
     });
 
+    it('reports what must exist first, without spending prompt tokens on it', async () => {
+        vi.stubEnv('LLM_CHAT_BASE_URL', 'http://llm.local/v1');
+        vi.stubEnv('LLM_CHAT_MODEL', 'test-model');
+        const fetchMock = vi.fn(async () => llmReply('shift.assign'));
+        vi.stubGlobal('fetch', fetchMock);
+
+        const answer = await askAssistant('Wie trage ich einen Dienst ein?');
+
+        // A first-time user needs employees and a duty before the steps work;
+        // the answer says so as a separate field, not as step one.
+        expect(answer.capability?.prerequisites).toEqual([
+            { text: 'Mitarbeiter anlegen', capabilityId: 'staff.create' },
+            { text: 'Arbeitsplatz anlegen', capabilityId: 'workplace.create' },
+        ]);
+        expect(answer.capability?.steps[0]).not.toContain('Mitarbeiter anlegen');
+
+        // Choosing which function the question is about does not need it: the
+        // prompt line per capability keeps its five fields.
+        const system = JSON.parse(
+            (fetchMock.mock.calls[0] as unknown as [string, { body: string }])[1].body,
+        ).messages[0].content as string;
+        const line = system.split('\n').find((row) => row.startsWith('- shift.assign'));
+        expect(line?.split(' | ')).toHaveLength(5);
+    });
+
     it('treats an id outside the list as no model opinion', async () => {
         vi.stubEnv('LLM_CHAT_BASE_URL', 'http://llm.local/v1');
         vi.stubEnv('LLM_CHAT_MODEL', 'test-model');

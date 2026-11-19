@@ -43,6 +43,11 @@ beschränkt.
 2. Gehe zur [ Tab „Qualifikationen" ].
 3. Klicke in die Zelle aus Mitarbeiter und Qualifikation — ein Klick setzt sie, ein weiterer entfernt sie.
 
+**Voraussetzung:**
+
+- Mitarbeiter anlegen
+- Die Qualifikation, die zugewiesen werden soll, ist angelegt.
+
 > Neue Qualifikationen selbst legst du über den Qualifikations-Manager oben rechts an.
 
 **Frage zum Testen:** „Qualifikation erteilen?"
@@ -109,6 +114,10 @@ Prüfen: `[ ]` Seite richtig · `[ ]` Schritte richtig · `[ ]` Aliase passend �
 4. Schalte „Zertifikat erforderlich“ ein und wähle das Nachweis-Modell: „Einzelnachweis“ oder „Grundnachweis + Verlängerung“.
 5. Trage die Gültigkeit in Monaten ein und speichere.
 
+**Voraussetzung:**
+
+- Die Qualifikation, um die es geht, ist angelegt.
+
 > Bei „Grundnachweis + Verlängerung“ kommen ein zweites Gültigkeitsfeld und die beiden Bezeichnungen für Grundnachweis und Verlängerung dazu. Danach muss jeder Mitarbeiter mit dieser Qualifikation einen Nachweis hochladen.
 
 **Frage zum Testen:** „Qualifikation bearbeiten?"
@@ -129,6 +138,10 @@ Prüfen: `[ ]` Seite richtig · `[ ]` Schritte richtig · `[ ]` Aliase passend �
 1. Öffne Team.
 2. Klicke oben rechts auf das Symbol mit dem Tooltip „Qualifikationen verwalten“.
 3. Klicke beim Eintrag auf das Papierkorb-Symbol und bestätige „Qualifikation löschen?“ mit „Löschen“.
+
+**Voraussetzung:**
+
+- Neue Qualifikation anlegen
 
 > Die Zuordnungen zu Mitarbeitern und Arbeitsplätzen werden mitgelöscht.
 
@@ -171,6 +184,10 @@ Prüfen: `[ ]` Seite richtig · `[ ]` Schritte richtig · `[ ]` Aliase passend �
 3. Klicke rechts in der Karte des Mitarbeiters auf den kleinen Stift [ Symbol Pencil ] — sein Tooltip lautet „Teammitglied bearbeiten“.
 4. Ändere die Felder im Dialog und klicke auf [ Button „Speichern" ].
 
+**Voraussetzung:**
+
+- Mitarbeiter anlegen
+
 > Qualifikationen ändern sich nicht in diesem Dialog, sondern im Tab „Qualifikationen“ oder über den Stift im Abschnitt Zertifikate.
 
 **Frage zum Testen:** „Mitarbeiter bearbeiten?"
@@ -194,6 +211,11 @@ Prüfen: `[ ]` Seite richtig · `[ ]` Schritte richtig · `[ ]` Aliase passend �
 4. Scrolle im Dialog zum Abschnitt Zentrale Verknüpfung und wähle im Dropdown den zentralen Mitarbeiter.
 5. Klicke unten im Dialog auf [ Button „Speichern" ].
 
+**Voraussetzung:**
+
+- Mitarbeiter anlegen
+- In der Zentrale ist ein Mitarbeiter angelegt, dem du zuordnen kannst.
+
 **Frage zum Testen:** „Mitarbeiter verknüpfen?"
 
 Prüfen: `[ ]` Seite richtig · `[ ]` Schritte richtig · `[ ]` Aliase passend · `[ ]` Berechtigung richtig
@@ -215,6 +237,11 @@ Prüfen: `[ ]` Seite richtig · `[ ]` Schritte richtig · `[ ]` Aliase passend �
 4. Scrolle im Dialog zum Abschnitt Zertifikate.
 5. Klicke auf [ Button „Datei wählen" ] oder ziehe die Datei in das Feld.
 6. Bestätige die erkannten Angaben und klicke auf [ Button „Hochladen" ].
+
+**Voraussetzung:**
+
+- Mitarbeiter anlegen
+- Die Qualifikation verlangt einen Nachweis — sonst erscheint das Upload-Feld gar nicht.
 
 **Frage zum Testen:** „Zertifikat hochladen?"
 
@@ -256,6 +283,10 @@ Prüfen: `[ ]` Seite richtig · `[ ]` Schritte richtig · `[ ]` Aliase passend �
 4. Scrolle im Dialog zum Abschnitt Zertifikate.
 5. Lade das Zertifikat hoch; die Laufzeit wird automatisch erkannt.
 
+**Voraussetzung:**
+
+- Mitarbeiter anlegen
+
 **Frage zum Testen:** „Zertifikat analysieren?"
 
 Prüfen: `[ ]` Seite richtig · `[ ]` Schritte richtig · `[ ]` Aliase passend · `[ ]` Berechtigung richtig
@@ -275,6 +306,10 @@ Prüfen: `[ ]` Seite richtig · `[ ]` Schritte richtig · `[ ]` Aliase passend �
 2. Wähle den Tab [ Tab „Qualifikationen" ].
 3. Klicke oben rechts in der Karte Qualifikations-Matrix auf [ Button „Zertifikats-Erinnerung" ].
 4. Im Dialog wähle die Mitarbeiter aus und klicke auf [ Button „Erinnerung senden" ].
+
+**Voraussetzung:**
+
+- Mindestens eine Qualifikation verlangt einen Nachweis — sonst gibt es nichts zu erinnern.
 
 > Ohne konfigurierten Mailversand antwortet der Server mit einem Fehler.
 
@@ -298,6 +333,11 @@ Prüfen: `[ ]` Seite richtig · `[ ]` Schritte richtig · `[ ]` Aliase passend �
 3. Klicke rechts in der Karte des Mitarbeiters auf den kleinen Stift [ Symbol Pencil ] — sein Tooltip lautet „Teammitglied bearbeiten“.
 4. Scrolle im Dialog zum Abschnitt Zentrale Verknüpfung und klicke rechts daneben auf [ Button „Trennen" ].
 5. Klicke unten im Dialog auf [ Button „Speichern" ] — erst damit ist die Verknüpfung wirklich gelöst.
+
+**Voraussetzung:**
+
+- Mitarbeiter anlegen
+- Der Mitarbeiter ist bereits mit der Zentrale verknüpft — sonst gibt es nichts zu trennen.
 
 > „Trennen“ leert nur das Feld; ohne Speichern bleibt die Verknüpfung bestehen.
 
@@ -339,6 +379,10 @@ Prüfen: `[ ]` Seite richtig · `[ ]` Schritte richtig · `[ ]` Aliase passend �
 3. Klicke rechts in der Karte des Mitarbeiters auf den kleinen Stift [ Symbol Pencil ] — sein Tooltip lautet „Teammitglied bearbeiten“.
 4. Scrolle im Dialog zum Abschnitt Zentrale Verknüpfung — das Dropdown durchsucht das zentrale Mitarbeiterverzeichnis.
 
+**Voraussetzung:**
+
+- Mitarbeiter anlegen
+
 **Frage zum Testen:** „Zentrale Mitarbeiter durchsuchen?"
 
 Prüfen: `[ ]` Seite richtig · `[ ]` Schritte richtig · `[ ]` Aliase passend · `[ ]` Berechtigung richtig
@@ -360,6 +404,10 @@ Prüfen: `[ ]` Seite richtig · `[ ]` Schritte richtig · `[ ]` Aliase passend �
 4. Scrolle im Dialog zum Abschnitt Zertifikate.
 5. Klicke auf [ Button „Datei wählen" ] — die KI-Prüfung startet automatisch und gibt den Upload erst frei, wenn ein passendes Zertifikat erkannt wurde.
 6. Klicke auf [ Button „Hochladen" ], nachdem die Prüfung den Upload freigegeben hat.
+
+**Voraussetzung:**
+
+- Mitarbeiter anlegen
 
 > Erkennt die Prüfung kein passendes Zertifikat, bleibt „Hochladen“ gesperrt; über das Funken-Symbol startest du die Prüfung erneut.
 
@@ -383,6 +431,10 @@ Prüfen: `[ ]` Seite richtig · `[ ]` Schritte richtig · `[ ]` Aliase passend �
 3. Klicke rechts in der Karte des Mitarbeiters auf den kleinen Stift [ Symbol Pencil ] — sein Tooltip lautet „Teammitglied bearbeiten“.
 4. Scrolle im Dialog zum Abschnitt Zertifikate.
 5. Dort sind alle Nachweise des Mitarbeiters gelistet.
+
+**Voraussetzung:**
+
+- Mitarbeiter anlegen
 
 **Frage zum Testen:** „Zertifikate anzeigen?"
 
@@ -435,6 +487,11 @@ Prüfen: `[ ]` Seite richtig · `[ ]` Schritte richtig · `[ ]` Aliase passend �
 4. Scrolle im Dialog zum Abschnitt Zertifikate.
 5. Klicke beim Zertifikat auf das Augen-Symbol mit dem Titel „Anzeigen“ und lade die Datei im Dialog herunter.
 
+**Voraussetzung:**
+
+- Mitarbeiter anlegen
+- Für den Mitarbeiter ist bereits ein Zertifikat hochgeladen.
+
 **Frage zum Testen:** „Zertifikat herunterladen?"
 
 Prüfen: `[ ]` Seite richtig · `[ ]` Schritte richtig · `[ ]` Aliase passend · `[ ]` Berechtigung richtig
@@ -455,6 +512,11 @@ Prüfen: `[ ]` Seite richtig · `[ ]` Schritte richtig · `[ ]` Aliase passend �
 3. Klicke rechts in der Karte des Mitarbeiters auf den kleinen Stift [ Symbol Pencil ] — sein Tooltip lautet „Teammitglied bearbeiten“.
 4. Scrolle im Dialog zum Abschnitt Zertifikate.
 5. Klicke beim Zertifikat auf das Papierkorb-Symbol und bestätige im Dialog „Zertifikat löschen?“ mit „Löschen“.
+
+**Voraussetzung:**
+
+- Mitarbeiter anlegen
+- Für den Mitarbeiter ist bereits ein Zertifikat hochgeladen.
 
 **Frage zum Testen:** „Zertifikat löschen?"
 
@@ -477,6 +539,11 @@ Prüfen: `[ ]` Seite richtig · `[ ]` Schritte richtig · `[ ]` Aliase passend �
 4. Scrolle im Dialog zum Abschnitt Zertifikate.
 5. Klicke beim Zertifikat das Kalender-Symbol mit dem Titel „Daten bearbeiten“.
 6. Passe Ausstellungsdatum, Ablaufdatum oder Notiz an und klicke auf [ Button „Speichern" ].
+
+**Voraussetzung:**
+
+- Mitarbeiter anlegen
+- Für den Mitarbeiter ist bereits ein Zertifikat hochgeladen.
 
 **Frage zum Testen:** „Zertifikat bearbeiten?"
 
@@ -501,6 +568,11 @@ Prüfen: `[ ]` Seite richtig · `[ ]` Schritte richtig · `[ ]` Aliase passend �
 2. Ziehe einen Mitarbeiter aus der Seitenleiste in die gewünschte Zelle.
 3. Alternativ in Dienstbesetzung: auf die Zelle klicken und die Person im Dropdown wählen.
 
+**Voraussetzung:**
+
+- Mitarbeiter anlegen
+- Arbeitsplatz anlegen
+
 > Besteht für den Tag ein Dienstwunsch, wird er bei der Zuweisung automatisch genehmigt.
 
 **Frage zum Testen:** „Dienst eintragen?"
@@ -521,6 +593,11 @@ Prüfen: `[ ]` Seite richtig · `[ ]` Schritte richtig · `[ ]` Aliase passend �
 1. Öffne Wochenplan.
 2. Ziehe den bestehenden Eintrag auf den neuen Tag oder Arbeitsplatz.
 
+**Voraussetzung:**
+
+- Mitarbeiter anlegen
+- Arbeitsplatz anlegen
+
 **Frage zum Testen:** „Dienst verschieben?"
 
 Prüfen: `[ ]` Seite richtig · `[ ]` Schritte richtig · `[ ]` Aliase passend · `[ ]` Berechtigung richtig
@@ -539,6 +616,10 @@ Prüfen: `[ ]` Seite richtig · `[ ]` Schritte richtig · `[ ]` Aliase passend �
 1. Öffne Mitarbeiterplan.
 2. Klicke den Eintrag in der Zelle, um die Dienstauswahl zu öffnen.
 3. Klicke in der Auswahl auf „Entfernen“ — nur dieser eine Eintrag wird entfernt.
+
+**Voraussetzung:**
+
+- In der Zeile steht bereits ein Eintrag, den du entfernen kannst.
 
 > Im Wochenplan gibt es keinen Einzeleintrag: „Tag leeren“ und „Zeile leeren“ entfernen mehrere Einträge. In der Dienstbesetzung entfernt auch das × neben einem Eintrag nur diesen.
 
@@ -624,6 +705,10 @@ Prüfen: `[ ]` Seite richtig · `[ ]` Schritte richtig · `[ ]` Aliase passend �
 4. Fahre mit der Maus über den Eintrag und klicke das Zahnrad in der Zeile — sein Titel lautet „<Name> bearbeiten“.
 5. Ändere das Feld „Kürzel“ und klicke auf „Speichern“.
 
+**Voraussetzung:**
+
+- Arbeitsplatz anlegen
+
 > Das Kürzel hat 1–4 Zeichen und wirkt nur im Mitarbeiterplan; bleibt das Feld leer, wird es automatisch aus der Bezeichnung abgeleitet.
 
 **Frage zum Testen:** „Kürzel ändern?"
@@ -644,6 +729,11 @@ Prüfen: `[ ]` Seite richtig · `[ ]` Schritte richtig · `[ ]` Aliase passend �
 1. Öffne Wochenplan.
 2. Klicke in der Werkzeugleiste auf den Knopf mit dem Namen „Auto-Fill“ — während der Berechnung heißt er „Berechne…“.
 3. Wähle im Menü „Vorschläge generieren“, ob alle Kategorien oder nur eine gefüllt werden sollen.
+
+**Voraussetzung:**
+
+- Arbeitsplatz anlegen
+- Mitarbeiter anlegen
 
 > Es wird nichts gespeichert, bevor du die Vorschläge übernimmst.
 
@@ -915,6 +1005,10 @@ Prüfen: `[ ]` Seite richtig · `[ ]` Schritte richtig · `[ ]` Aliase passend �
 3. Wähle oben den Bereich — [ Tab „Funktionen" ], [ Tab „Arbeitsplätze" ], [ Tab „Rotationen" ], [ Tab „Abwesenheiten" ] oder [ Tab „Bereiche" ].
 4. Wähle für jeden Eintrag eine Farbe. Die Änderung wird sofort gespeichert.
 
+**Voraussetzung:**
+
+- Arbeitsplatz anlegen
+
 > Die Farben gelten für den ganzen Mandanten — alle sehen den Plan so. Zurücksetzen stellt die Standardfarbe je Eintrag wieder her.
 
 **Frage zum Testen:** „Farben anpassen?"
@@ -997,6 +1091,11 @@ Prüfen: `[ ]` Seite richtig · `[ ]` Schritte richtig · `[ ]` Aliase passend �
 1. Öffne Rotationsplaner.
 2. Trage die Rotation im Kalender ein: Starttag, dann Endtag.
 3. Übertrage sie über den Transfer-Button in den Wochenplan.
+
+**Voraussetzung:**
+
+- Rotation anlegen
+- Mitarbeiter anlegen
 
 > Beim Transfer wird geprüft, ob die Person abwesend ist oder Konflikte entstehen.
 
@@ -1226,6 +1325,10 @@ Prüfen: `[ ]` Seite richtig · `[ ]` Schritte richtig · `[ ]` Aliase passend �
 2. Klicke auf die Zelle des Rotationsplatzes.
 3. Klicke im Dialog auf [ Button „Bedarf anmelden" ] und bestätige.
 
+**Voraussetzung:**
+
+- Rotation anlegen
+
 **Frage zum Testen:** „Springer anfordern?"
 
 Prüfen: `[ ]` Seite richtig · `[ ]` Schritte richtig · `[ ]` Aliase passend · `[ ]` Berechtigung richtig
@@ -1313,6 +1416,11 @@ Prüfen: `[ ]` Seite richtig · `[ ]` Schritte richtig · `[ ]` Aliase passend �
 2. Klicke die Zelle des Rotationsplatzes an und öffne den Dialog „Springer einteilen“.
 3. Wähle den Mitarbeiter und klicke [ Button „Speichern" ].
 
+**Voraussetzung:**
+
+- Rotation anlegen
+- Mitarbeiter anlegen
+
 > Besteht ein offener Bedarf, wird er bei der Einteilung automatisch erfüllt.
 
 **Frage zum Testen:** „Springer einteilen?"
@@ -1376,6 +1484,10 @@ Prüfen: `[ ]` Seite richtig · `[ ]` Schritte richtig · `[ ]` Aliase passend �
 2. Wähle oben den Status, zum Beispiel „Urlaub“.
 3. Klicke den ersten Tag des Zeitraums, dann den letzten.
 
+**Voraussetzung:**
+
+- Mitarbeiter anlegen
+
 > Ein einzelner Klick setzt nur diesen Tag; erneutes Klicken entfernt den Eintrag wieder.
 
 **Frage zum Testen:** „Abwesenheit eintragen?"
@@ -1397,6 +1509,10 @@ Prüfen: `[ ]` Seite richtig · `[ ]` Schritte richtig · `[ ]` Aliase passend �
 2. Wähle oben den Status „Löschen“.
 3. Klicke die Tage, die ausgetragen werden sollen.
 
+**Voraussetzung:**
+
+- Für den Mitarbeiter ist an diesen Tagen eine Abwesenheit eingetragen.
+
 **Frage zum Testen:** „Abwesenheit stornieren?"
 
 Prüfen: `[ ]` Seite richtig · `[ ]` Schritte richtig · `[ ]` Aliase passend · `[ ]` Berechtigung richtig
@@ -1416,6 +1532,10 @@ Prüfen: `[ ]` Seite richtig · `[ ]` Schritte richtig · `[ ]` Aliase passend �
 2. Wähle oben rechts in der Umschaltung „Einzelansicht“ und wähle die Person im Dropdown „Person auswählen“.
 3. Klicke den Tag mit dem offenen Antrag an — es öffnet sich der Dialog „Antrag bearbeiten“.
 4. Klicke dort auf „Genehmigen“ (trägt die Abwesenheit ein) oder „Ablehnen“.
+
+**Voraussetzung:**
+
+- Für den Tag liegt ein offener Abwesenheitsantrag vor.
 
 > Der Tag bleibt ohne offenen Antrag normal klickbar — dort wird eine Abwesenheit eingetragen, statt einen Antrag zu entscheiden.
 
@@ -1515,6 +1635,11 @@ Prüfen: `[ ]` Seite richtig · `[ ]` Schritte richtig · `[ ]` Aliase passend �
 3. Wähle den Wunschtyp „Dienstwunsch“ oder „Kein Dienst“.
 4. Klicke den gewünschten Tag im Kalender.
 
+**Voraussetzung:**
+
+- Mitarbeiter anlegen
+- Mindestens ein Dienst ist in der Konfiguration angelegt — sonst gibt es keinen Dienst-Tab.
+
 > Wünsche stehen zunächst auf „Ausstehend“ und müssen von einem Admin genehmigt werden.
 
 **Frage zum Testen:** „Wunsch eintragen?"
@@ -1536,6 +1661,10 @@ Prüfen: `[ ]` Seite richtig · `[ ]` Schritte richtig · `[ ]` Aliase passend �
 2. Wähle den Mitarbeiter und klicke den betroffenen Tag an.
 3. Setze im Dialog den Status auf „Genehmigt“ und speichere.
 
+**Voraussetzung:**
+
+- Für den Tag ist ein Wunsch eingetragen, der noch auf „Ausstehend“ steht.
+
 > Bei einem Dienstwunsch kann der Dienst automatisch eingetragen werden, wenn die Einstellung aktiv ist.
 
 **Frage zum Testen:** „Wunsch genehmigen?"
@@ -1556,6 +1685,10 @@ Prüfen: `[ ]` Seite richtig · `[ ]` Schritte richtig · `[ ]` Aliase passend �
 1. Öffne Wunschkiste.
 2. Wähle den Mitarbeiter und klicke den betroffenen Tag an.
 3. Setze im Dialog den Status auf „Abgelehnt“ und speichere.
+
+**Voraussetzung:**
+
+- Für den Tag ist ein Wunsch eingetragen, der noch auf „Ausstehend“ steht.
 
 **Frage zum Testen:** „Wunsch ablehnen?"
 
@@ -1579,6 +1712,10 @@ Prüfen: `[ ]` Seite richtig · `[ ]` Schritte richtig · `[ ]` Aliase passend �
 1. Öffne Abwesenheiten.
 2. Wähle den Mitarbeiter und das Jahr.
 3. Trage den Urlaubsanspruch ein und speichere.
+
+**Voraussetzung:**
+
+- Mitarbeiter anlegen
 
 **Frage zum Testen:** „Urlaubsanspruch setzen?"
 
@@ -2547,6 +2684,11 @@ Prüfen: `[ ]` Seite richtig · `[ ]` Schritte richtig · `[ ]` Aliase passend �
 2. Klicke eine Zelle in einer Gruppen-Spalte an.
 3. Wähle den Mitarbeiter im Dialog und speichere.
 
+**Voraussetzung:**
+
+- Verbund anlegen
+- Gemeinsamen Arbeitsplatz anlegen
+
 > Der Dienst gilt verbundweit; es wird geprüft, ob die Person abwesend ist oder Konflikte entstehen.
 
 **Frage zum Testen:** „Pool-Dienst eintragen?"
@@ -2909,6 +3051,10 @@ Prüfen: `[ ]` Seite richtig · `[ ]` Schritte richtig · `[ ]` Aliase passend �
 **Antwort:**
 
 1. Öffne Dienstbesetzung — die geteilten Dienste des Verbunds sind dort sichtbar.
+
+**Voraussetzung:**
+
+- Verbund anlegen
 
 **Frage zum Testen:** „Verbund-Dienstplan anzeigen?"
 

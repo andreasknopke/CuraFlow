@@ -20,6 +20,7 @@ const CAPABILITY: AssistantCapability = {
     module: 'schedule',
     ui: 'Schedule',
     status: 'verified',
+    prerequisites: [],
     steps: [
         'Öffne **Wochenplan**.',
         'Klicke {{button:Teammitglied hinzufügen}}.',

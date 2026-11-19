@@ -29,11 +29,51 @@
  *    prose nobody can check drifts from the UI.
  */
 
+/**
+ * Something that must exist before the steps can be followed.
+ *
+ * Different from `capabilities.ts`' `preconditions` on purpose, and the
+ * difference is not cosmetic:
+ *
+ * - a **structural precondition** is state *for this action* — "a shift exists
+ *   on the origin date" decides whether moving a shift applies at all;
+ * - a **validation precondition** is a rule checked when the action runs;
+ * - a **prerequisite**, here, is *setup*: the tenant must contain employees, or
+ *   a duty in the workplace configuration, before the feature is usable at all.
+ *
+ * The distinction matters for the reader. Preconditions belong to a verifier
+ * deciding "may this happen?" and are deliberately absent from the chatbot
+ * projection (ADR-0003). A prerequisite is what a first-time user is missing,
+ * and it is the one thing an answer like "Ziehe einen Mitarbeiter in die Zelle"
+ * assumes without saying: there has to be a Mitarbeiter to drag.
+ *
+ * Two shapes, because not everything is a function:
+ *
+ * - `capability` — another entry in this file creates the missing thing, so the
+ *   reader can ask about *that* next. The label is resolved from the target, so
+ *   the two cannot drift apart.
+ * - `text` — data that must exist but has no capability of its own ("at least
+ *   one assigned duty in the period").
+ *
+ * Neither is a step: a step is something to do now, a prerequisite is a check
+ * before starting. Rendering them as step 1 pushed the real first step down and
+ * read as "do this every time" even when the tenant was already set up.
+ */
+export type Prerequisite =
+    | { capability: string; text?: string }
+    | { text: string };
+
 export interface GuideEntry {
     /** Ordered actions. Three to five is the useful range in a chat answer. */
     steps: string[];
     /** Non-obvious consequence worth stating after the steps. */
     note?: string;
+    /**
+     * What a first-time user needs to have created first. Only where its
+     * absence actually blocks the steps — a block on every entry becomes noise
+     * and gets skipped, like a dialog that warns about everything.
+     */
+    prerequisites?: Prerequisite[];
 }
 
 /**
@@ -68,11 +108,19 @@ export const guide: Record<string, GuideEntry> = {
             'Alternativ in **Dienstbesetzung**: auf die Zelle klicken und die Person im Dropdown wählen.',
         ],
         note: 'Besteht für den Tag ein Dienstwunsch, wird er bei der Zuweisung automatisch genehmigt.',
+        prerequisites: [
+            { capability: 'staff.create' },
+            { capability: 'workplace.create' },
+        ],
     },
     'shift.move': {
         steps: [
             'Öffne **Wochenplan**.',
             'Ziehe den bestehenden Eintrag auf den neuen Tag oder Arbeitsplatz.',
+        ],
+        prerequisites: [
+            { capability: 'staff.create' },
+            { capability: 'workplace.create' },
         ],
     },
     'shift.delete': {
@@ -82,6 +130,9 @@ export const guide: Record<string, GuideEntry> = {
             'Klicke in der Auswahl auf „Entfernen“ — nur dieser eine Eintrag wird entfernt.',
         ],
         note: 'Im **Wochenplan** gibt es keinen Einzeleintrag: „Tag leeren“ und „Zeile leeren“ entfernen mehrere Einträge. In der **Dienstbesetzung** entfernt auch das × neben einem Eintrag nur diesen.',
+        prerequisites: [
+            { text: 'In der Zeile steht bereits ein Eintrag, den du entfernen kannst.' },
+        ],
     },
     'staff.qualify': {
         steps: [
@@ -90,6 +141,10 @@ export const guide: Record<string, GuideEntry> = {
             'Klicke in die Zelle aus Mitarbeiter und Qualifikation — ein Klick setzt sie, ein weiterer entfernt sie.',
         ],
         note: 'Neue Qualifikationen selbst legst du über den Qualifikations-Manager oben rechts an.',
+        prerequisites: [
+            { capability: 'staff.create' },
+            { capability: 'qualification.create', text: 'Die Qualifikation, die zugewiesen werden soll, ist angelegt.' },
+        ],
     },
     // The manager is an icon-only button, so its label lives in the tooltip and
     // the step describes it: a {{button:…}} chip would assert text the button
@@ -120,6 +175,9 @@ export const guide: Record<string, GuideEntry> = {
             'Trage die Gültigkeit in Monaten ein und speichere.',
         ],
         note: 'Bei „Grundnachweis + Verlängerung“ kommen ein zweites Gültigkeitsfeld und die beiden Bezeichnungen für Grundnachweis und Verlängerung dazu. Danach muss jeder Mitarbeiter mit dieser Qualifikation einen Nachweis hochladen.',
+        prerequisites: [
+            { capability: 'qualification.create', text: 'Die Qualifikation, um die es geht, ist angelegt.' },
+        ],
     },
     'qualification.delete': {
         steps: [
@@ -128,6 +186,7 @@ export const guide: Record<string, GuideEntry> = {
             'Klicke beim Eintrag auf das Papierkorb-Symbol und bestätige „Qualifikation löschen?“ mit „Löschen“.',
         ],
         note: 'Die Zuordnungen zu Mitarbeitern und Arbeitsplätzen werden mitgelöscht.',
+        prerequisites: [{ capability: 'qualification.create' }],
     },
     'absence.create': {
         steps: [
@@ -136,12 +195,18 @@ export const guide: Record<string, GuideEntry> = {
             'Klicke den ersten Tag des Zeitraums, dann den letzten.',
         ],
         note: 'Ein einzelner Klick setzt nur diesen Tag; erneutes Klicken entfernt den Eintrag wieder.',
+        prerequisites: [
+            { capability: 'staff.create' },
+        ],
     },
     'absence.cancel': {
         steps: [
             'Öffne **Abwesenheiten**.',
             'Wähle oben den Status „Löschen“.',
             'Klicke die Tage, die ausgetragen werden sollen.',
+        ],
+        prerequisites: [
+            { capability: 'absence.create', text: 'Für den Mitarbeiter ist an diesen Tagen eine Abwesenheit eingetragen.' },
         ],
     },
     'wish.create': {
@@ -152,6 +217,10 @@ export const guide: Record<string, GuideEntry> = {
             'Klicke den gewünschten Tag im Kalender.',
         ],
         note: 'Wünsche stehen zunächst auf „Ausstehend“ und müssen von einem Admin genehmigt werden.',
+        prerequisites: [
+            { capability: 'staff.create' },
+            { capability: 'workplace.create', text: 'Mindestens ein Dienst ist in der Konfiguration angelegt — sonst gibt es keinen Dienst-Tab.' },
+        ],
     },
     'wish.approve': {
         steps: [
@@ -160,12 +229,18 @@ export const guide: Record<string, GuideEntry> = {
             'Setze im Dialog den Status auf „Genehmigt“ und speichere.',
         ],
         note: 'Bei einem Dienstwunsch kann der Dienst automatisch eingetragen werden, wenn die Einstellung aktiv ist.',
+        prerequisites: [
+            { capability: 'wish.create', text: 'Für den Tag ist ein Wunsch eingetragen, der noch auf „Ausstehend“ steht.' },
+        ],
     },
     'wish.deny': {
         steps: [
             'Öffne **Wunschkiste**.',
             'Wähle den Mitarbeiter und klicke den betroffenen Tag an.',
             'Setze im Dialog den Status auf „Abgelehnt“ und speichere.',
+        ],
+        prerequisites: [
+            { capability: 'wish.create', text: 'Für den Tag ist ein Wunsch eingetragen, der noch auf „Ausstehend“ steht.' },
         ],
     },
     'staff.create': {
@@ -183,12 +258,17 @@ export const guide: Record<string, GuideEntry> = {
             'Ändere die Felder im Dialog und klicke auf {{button:Speichern}}.',
         ],
         note: 'Qualifikationen ändern sich nicht in diesem Dialog, sondern im Tab „Qualifikationen“ oder über den Stift im Abschnitt **Zertifikate**.',
+        prerequisites: [{ capability: 'staff.create' }],
     },
     'certificate.upload': {
         steps: [
             ...IN_EMPLOYEE_CERTIFICATES,
             'Klicke auf {{button:Datei wählen}} oder ziehe die Datei in das Feld.',
             'Bestätige die erkannten Angaben und klicke auf {{button:Hochladen}}.',
+        ],
+        prerequisites: [
+            { capability: 'staff.create' },
+            { capability: 'qualification.update', text: 'Die Qualifikation verlangt einen Nachweis — sonst erscheint das Upload-Feld gar nicht.' },
         ],
     },
     'certificate.check': {
@@ -198,6 +278,7 @@ export const guide: Record<string, GuideEntry> = {
             'Klicke auf {{button:Hochladen}}, nachdem die Prüfung den Upload freigegeben hat.',
         ],
         note: 'Erkennt die Prüfung kein passendes Zertifikat, bleibt „Hochladen“ gesperrt; über das Funken-Symbol startest du die Prüfung erneut.',
+        prerequisites: [{ capability: 'staff.create' }],
     },
     'schedule.export': {
         steps: [
@@ -224,6 +305,10 @@ export const guide: Record<string, GuideEntry> = {
             'Übertrage sie über den Transfer-Button in den Wochenplan.',
         ],
         note: 'Beim Transfer wird geprüft, ob die Person abwesend ist oder Konflikte entstehen.',
+        prerequisites: [
+            { capability: 'rotation.define' },
+            { capability: 'staff.create' },
+        ],
     },
     'rotation.define': {
         steps: [
@@ -236,6 +321,9 @@ export const guide: Record<string, GuideEntry> = {
             'Öffne **Abwesenheiten**.',
             'Wähle den Mitarbeiter und das Jahr.',
             'Trage den Urlaubsanspruch ein und speichere.',
+        ],
+        prerequisites: [
+            { capability: 'staff.create' },
         ],
     },
     'workplace.create': {
@@ -258,6 +346,9 @@ export const guide: Record<string, GuideEntry> = {
             'Ändere das Feld „Kürzel“ und klicke auf „Speichern“.',
         ],
         note: 'Das Kürzel hat 1–4 Zeichen und wirkt nur im Mitarbeiterplan; bleibt das Feld leer, wird es automatisch aus der Bezeichnung abgeleitet.',
+        prerequisites: [
+            { capability: 'workplace.create' },
+        ],
     },
 
     /* ── Wochenplan: Werkzeuge ────────────────────────────────────────────── *
@@ -278,6 +369,10 @@ export const guide: Record<string, GuideEntry> = {
             'Wähle im Menü „Vorschläge generieren“, ob alle Kategorien oder nur eine gefüllt werden sollen.',
         ],
         note: 'Es wird nichts gespeichert, bevor du die Vorschläge übernimmst.',
+        prerequisites: [
+            { capability: 'workplace.create' },
+            { capability: 'staff.create' },
+        ],
     },
     'schedule.preview_confirm': {
         steps: [
@@ -383,6 +478,9 @@ export const guide: Record<string, GuideEntry> = {
             'Wähle für jeden Eintrag eine Farbe. Die Änderung wird sofort gespeichert.',
         ],
         note: 'Die Farben gelten für den ganzen Mandanten — alle sehen den Plan so. Zurücksetzen stellt die Standardfarbe je Eintrag wieder her.',
+        prerequisites: [
+            { capability: 'workplace.create' },
+        ],
     },
     'schedule.sections': {
         steps: [
@@ -539,6 +637,7 @@ export const guide: Record<string, GuideEntry> = {
             ...IN_EMPLOYEE_CERTIFICATES,
             'Lade das Zertifikat hoch; die Laufzeit wird automatisch erkannt.',
         ],
+        prerequisites: [{ capability: 'staff.create' }],
     },
     'certificate.remind': {
         steps: [
@@ -548,6 +647,9 @@ export const guide: Record<string, GuideEntry> = {
             'Im Dialog wähle die Mitarbeiter aus und klicke auf {{button:Erinnerung senden}}.',
         ],
         note: 'Ohne konfigurierten Mailversand antwortet der Server mit einem Fehler.',
+        prerequisites: [
+            { capability: 'qualification.update', text: 'Mindestens eine Qualifikation verlangt einen Nachweis — sonst gibt es nichts zu erinnern.' },
+        ],
     },
 
     /* ── Vacation ─────────────────────────────────────────────────────────── */
@@ -587,6 +689,10 @@ export const guide: Record<string, GuideEntry> = {
             'Wähle den Mitarbeiter im Dialog und speichere.',
         ],
         note: 'Der Dienst gilt verbundweit; es wird geprüft, ob die Person abwesend ist oder Konflikte entstehen.',
+        prerequisites: [
+            { capability: 'group.create' },
+            { capability: 'group.shared_workplace_create' },
+        ],
     },
     'workplace.link': {
         steps: [
@@ -935,6 +1041,10 @@ export const guide: Record<string, GuideEntry> = {
             'Scrolle im Dialog zum Abschnitt **Zentrale Verknüpfung** und wähle im Dropdown den zentralen Mitarbeiter.',
             'Klicke unten im Dialog auf {{button:Speichern}}.',
         ],
+        prerequisites: [
+            { capability: 'staff.create' },
+            { text: 'In der Zentrale ist ein Mitarbeiter angelegt, dem du zuordnen kannst.' },
+        ],
     },
     'staff.unlink_central': {
         steps: [
@@ -943,12 +1053,17 @@ export const guide: Record<string, GuideEntry> = {
             'Klicke unten im Dialog auf {{button:Speichern}} — erst damit ist die Verknüpfung wirklich gelöst.',
         ],
         note: '„Trennen“ leert nur das Feld; ohne Speichern bleibt die Verknüpfung bestehen.',
+        prerequisites: [
+            { capability: 'staff.create' },
+            { capability: 'staff.link_central', text: 'Der Mitarbeiter ist bereits mit der Zentrale verknüpft — sonst gibt es nichts zu trennen.' },
+        ],
     },
     'staff.central_employees': {
         steps: [
             ...OPEN_EMPLOYEE,
             'Scrolle im Dialog zum Abschnitt **Zentrale Verknüpfung** — das Dropdown durchsucht das zentrale Mitarbeiterverzeichnis.',
         ],
+        prerequisites: [{ capability: 'staff.create' }],
     },
     // No entry for staff.notify and staff.send_email: the routes exist, but no
     // screen calls them — the only caller is the API client. A plausible click
@@ -958,11 +1073,16 @@ export const guide: Record<string, GuideEntry> = {
             ...IN_EMPLOYEE_CERTIFICATES,
             'Dort sind alle Nachweise des Mitarbeiters gelistet.',
         ],
+        prerequisites: [{ capability: 'staff.create' }],
     },
     'certificate.download': {
         steps: [
             ...IN_EMPLOYEE_CERTIFICATES,
             'Klicke beim Zertifikat auf das Augen-Symbol mit dem Titel „Anzeigen“ und lade die Datei im Dialog herunter.',
+        ],
+        prerequisites: [
+            { capability: 'staff.create' },
+            { capability: 'certificate.upload', text: 'Für den Mitarbeiter ist bereits ein Zertifikat hochgeladen.' },
         ],
     },
     'certificate.delete': {
@@ -970,12 +1090,20 @@ export const guide: Record<string, GuideEntry> = {
             ...IN_EMPLOYEE_CERTIFICATES,
             'Klicke beim Zertifikat auf das Papierkorb-Symbol und bestätige im Dialog „Zertifikat löschen?“ mit „Löschen“.',
         ],
+        prerequisites: [
+            { capability: 'staff.create' },
+            { capability: 'certificate.upload', text: 'Für den Mitarbeiter ist bereits ein Zertifikat hochgeladen.' },
+        ],
     },
     'certificate.update': {
         steps: [
             ...IN_EMPLOYEE_CERTIFICATES,
             'Klicke beim Zertifikat das Kalender-Symbol mit dem Titel „Daten bearbeiten“.',
             'Passe Ausstellungsdatum, Ablaufdatum oder Notiz an und klicke auf {{button:Speichern}}.',
+        ],
+        prerequisites: [
+            { capability: 'staff.create' },
+            { capability: 'certificate.upload', text: 'Für den Mitarbeiter ist bereits ein Zertifikat hochgeladen.' },
         ],
     },
     'certificate.expiring': {
@@ -999,6 +1127,9 @@ export const guide: Record<string, GuideEntry> = {
             'Klicke dort auf „Genehmigen“ (trägt die Abwesenheit ein) oder „Ablehnen“.',
         ],
         note: 'Der Tag bleibt ohne offenen Antrag normal klickbar — dort wird eine Abwesenheit eingetragen, statt einen Antrag zu entscheiden.',
+        prerequisites: [
+            { text: 'Für den Tag liegt ein offener Abwesenheitsantrag vor.' },
+        ],
     },
     'vacation.read_central_entitlement': {
         steps: [
@@ -1088,6 +1219,9 @@ export const guide: Record<string, GuideEntry> = {
         steps: [
             'Öffne **Dienstbesetzung** — die geteilten Dienste des Verbunds sind dort sichtbar.',
         ],
+        prerequisites: [
+            { capability: 'group.create' },
+        ],
     },
     'group.central_absences': {
         steps: [
@@ -1127,6 +1261,9 @@ export const guide: Record<string, GuideEntry> = {
             'Öffne **Wochenplan**.',
             'Klicke auf die Zelle des Rotationsplatzes.',
             'Klicke im Dialog auf {{button:Bedarf anmelden}} und bestätige.',
+        ],
+        prerequisites: [
+            { capability: 'rotation.define' },
         ],
     },
     'rotation.demand_cancel': {
@@ -1244,6 +1381,10 @@ export const guide: Record<string, GuideEntry> = {
             'Wähle den Mitarbeiter und klicke {{button:Speichern}}.',
         ],
         note: 'Besteht ein offener Bedarf, wird er bei der Einteilung automatisch erfüllt.',
+        prerequisites: [
+            { capability: 'rotation.define' },
+            { capability: 'staff.create' },
+        ],
     },
     'rotation.assignment_edit': {
         steps: [

@@ -7,6 +7,23 @@
  * instead of mysterious.
  */
 
+/**
+ * Something that must exist before the steps can be followed.
+ *
+ * Distinct from a capability's preconditions: those are checked by a verifier
+ * deciding whether an action may run. A prerequisite is setup a first-time user
+ * is missing — "there has to be a Mitarbeiter to drag".
+ */
+export interface AssistantPrerequisite {
+    /** What to have ready. Resolved from the target's label when linked. */
+    text: string;
+    /**
+     * The capability that creates it, when one exists. Lets the widget offer the
+     * follow-up question instead of leaving the user to phrase it.
+     */
+    capabilityId: string | null;
+}
+
 export interface AssistantCapability {
     id: string;
     label: string;
@@ -18,6 +35,8 @@ export interface AssistantCapability {
     /** Page key from `pages.config.ts`, or null when no page shows it. */
     ui: string | null;
     status: string;
+    /** Empty when the function needs no prior setup. */
+    prerequisites: AssistantPrerequisite[];
     steps: string[];
     note: string | null;
 }

@@ -37,6 +37,7 @@ Ohne Seitenanker (4): `absence.conflict_scan`, `absence.conflict_acknowledge`, `
   - Frage: „Qualifikation erteilen"
   - Auch: „Qualifikation zuweisen"
   - Erwartet: Öffne Team. → Gehe zur [ Tab „Qualifikationen" ]. → Klicke in die Zelle aus Mitarbeiter und Qualifikation — ein Klick setzt sie, ein weiterer entfernt sie.
+  - Voraussetzung: Mitarbeiter anlegen · Die Qualifikation, die zugewiesen werden soll, ist angelegt.
   - Hinweis: Neue Qualifikationen selbst legst du über den Qualifikations-Manager oben rechts an.
 - [x] `qualification.list` · Seite `Staff`
   - Frage: „Qualifikations-Manager finden"
@@ -52,11 +53,13 @@ Ohne Seitenanker (4): `absence.conflict_scan`, `absence.conflict_acknowledge`, `
   - Frage: „Qualifikation bearbeiten"
   - Auch: „Zertifikatspflicht festlegen"
   - Erwartet: Öffne Team. → Klicke oben rechts auf das Symbol mit dem Tooltip „Qualifikationen verwalten“. → Klicke beim Eintrag auf das Stift-Symbol, um „Qualifikation bearbeiten“ zu öffnen. → Schalte „Zertifikat erforderlich“ ein und wähle das Nachweis-Modell: „Einzelnachweis“ oder „Grundnachweis + Verlängerung“. → Trage die Gültigkeit in Monaten ein und speichere.
+  - Voraussetzung: Die Qualifikation, um die es geht, ist angelegt.
   - Hinweis: Bei „Grundnachweis + Verlängerung“ kommen ein zweites Gültigkeitsfeld und die beiden Bezeichnungen für Grundnachweis und Verlängerung dazu. Danach muss jeder Mitarbeiter mit dieser Qualifikation einen Nachweis hochladen.
 - [x] `qualification.delete` · Seite `Staff`
   - Frage: „Qualifikation löschen"
   - Auch: „Qualifikation entfernen"
   - Erwartet: Öffne Team. → Klicke oben rechts auf das Symbol mit dem Tooltip „Qualifikationen verwalten“. → Klicke beim Eintrag auf das Papierkorb-Symbol und bestätige „Qualifikation löschen?“ mit „Löschen“.
+  - Voraussetzung: Neue Qualifikation anlegen
   - Hinweis: Die Zuordnungen zu Mitarbeitern und Arbeitsplätzen werden mitgelöscht.
 - [x] `staff.create` · Seite `Staff`
   - Frage: „Mitarbeiter anlegen"
@@ -66,15 +69,18 @@ Ohne Seitenanker (4): `absence.conflict_scan`, `absence.conflict_acknowledge`, `
   - Frage: „Mitarbeiter bearbeiten"
   - Auch: „Mitarbeiterdaten ändern"
   - Erwartet: Öffne Team. → Bleib im Tab [ Tab „Mitarbeiterliste" ] — die Mitarbeiter stehen dort als Karten untereinander. → Klicke rechts in der Karte des Mitarbeiters auf den kleinen Stift [ Symbol Pencil ] — sein Tooltip lautet „Teammitglied bearbeiten“. → Ändere die Felder im Dialog und klicke auf [ Button „Speichern" ].
+  - Voraussetzung: Mitarbeiter anlegen
   - Hinweis: Qualifikationen ändern sich nicht in diesem Dialog, sondern im Tab „Qualifikationen“ oder über den Stift im Abschnitt Zertifikate.
 - [x] `staff.link_central` · Seite `Staff`
   - Frage: „Mitarbeiter verknüpfen"
   - Auch: „Zentrale Verknüpfung herstellen"
   - Erwartet: Öffne Team. → Bleib im Tab [ Tab „Mitarbeiterliste" ] — die Mitarbeiter stehen dort als Karten untereinander. → Klicke rechts in der Karte des Mitarbeiters auf den kleinen Stift [ Symbol Pencil ] — sein Tooltip lautet „Teammitglied bearbeiten“. → Scrolle im Dialog zum Abschnitt Zentrale Verknüpfung und wähle im Dropdown den zentralen Mitarbeiter. → Klicke unten im Dialog auf [ Button „Speichern" ].
+  - Voraussetzung: Mitarbeiter anlegen · In der Zentrale ist ein Mitarbeiter angelegt, dem du zuordnen kannst.
 - [x] `certificate.upload` · Seite `Staff`
   - Frage: „Zertifikat hochladen"
   - Auch: „Qualifikationsnachweis hochladen"
   - Erwartet: Öffne Team. → Bleib im Tab [ Tab „Mitarbeiterliste" ] — die Mitarbeiter stehen dort als Karten untereinander. → Klicke rechts in der Karte des Mitarbeiters auf den kleinen Stift [ Symbol Pencil ] — sein Tooltip lautet „Teammitglied bearbeiten“. → Scrolle im Dialog zum Abschnitt Zertifikate. → Klicke auf [ Button „Datei wählen" ] oder ziehe die Datei in das Feld. → Bestätige die erkannten Angaben und klicke auf [ Button „Hochladen" ].
+  - Voraussetzung: Mitarbeiter anlegen · Die Qualifikation verlangt einen Nachweis — sonst erscheint das Upload-Feld gar nicht.
 - [ ] `certificate.expiring` · Seite `Staff`
   - Frage: „Ablaufende Zertifikate"
   - Auch: „Qualifikationen laufen ab"
@@ -83,15 +89,18 @@ Ohne Seitenanker (4): `absence.conflict_scan`, `absence.conflict_acknowledge`, `
   - Frage: „Zertifikat analysieren"
   - Auch: „Laufzeit erkennen"
   - Erwartet: Öffne Team. → Bleib im Tab [ Tab „Mitarbeiterliste" ] — die Mitarbeiter stehen dort als Karten untereinander. → Klicke rechts in der Karte des Mitarbeiters auf den kleinen Stift [ Symbol Pencil ] — sein Tooltip lautet „Teammitglied bearbeiten“. → Scrolle im Dialog zum Abschnitt Zertifikate. → Lade das Zertifikat hoch; die Laufzeit wird automatisch erkannt.
+  - Voraussetzung: Mitarbeiter anlegen
 - [ ] `certificate.remind` · Seite `Staff`
   - Frage: „Zertifikats-Erinnerung senden"
   - Auch: „Ablauf erinnern"
   - Erwartet: Öffne Team. → Wähle den Tab [ Tab „Qualifikationen" ]. → Klicke oben rechts in der Karte Qualifikations-Matrix auf [ Button „Zertifikats-Erinnerung" ]. → Im Dialog wähle die Mitarbeiter aus und klicke auf [ Button „Erinnerung senden" ].
+  - Voraussetzung: Mindestens eine Qualifikation verlangt einen Nachweis — sonst gibt es nichts zu erinnern.
   - Hinweis: Ohne konfigurierten Mailversand antwortet der Server mit einem Fehler.
 - [ ] `staff.unlink_central` · Seite `Staff`
   - Frage: „Verknüpfung aufheben"
   - Auch: „Mitarbeiter-Verknüpfung lösen"
   - Erwartet: Öffne Team. → Bleib im Tab [ Tab „Mitarbeiterliste" ] — die Mitarbeiter stehen dort als Karten untereinander. → Klicke rechts in der Karte des Mitarbeiters auf den kleinen Stift [ Symbol Pencil ] — sein Tooltip lautet „Teammitglied bearbeiten“. → Scrolle im Dialog zum Abschnitt Zentrale Verknüpfung und klicke rechts daneben auf [ Button „Trennen" ]. → Klicke unten im Dialog auf [ Button „Speichern" ] — erst damit ist die Verknüpfung wirklich gelöst.
+  - Voraussetzung: Mitarbeiter anlegen · Der Mitarbeiter ist bereits mit der Zentrale verknüpft — sonst gibt es nichts zu trennen.
   - Hinweis: „Trennen“ leert nur das Feld; ohne Speichern bleibt die Verknüpfung bestehen.
 - [ ] `staff.list` · Seite `Staff`
   - Frage: „Mitarbeiterliste"
@@ -101,15 +110,18 @@ Ohne Seitenanker (4): `absence.conflict_scan`, `absence.conflict_acknowledge`, `
   - Frage: „Zentrale Mitarbeiter durchsuchen"
   - Auch: „Zentrale Mitarbeiterliste anzeigen"
   - Erwartet: Öffne Team. → Bleib im Tab [ Tab „Mitarbeiterliste" ] — die Mitarbeiter stehen dort als Karten untereinander. → Klicke rechts in der Karte des Mitarbeiters auf den kleinen Stift [ Symbol Pencil ] — sein Tooltip lautet „Teammitglied bearbeiten“. → Scrolle im Dialog zum Abschnitt Zentrale Verknüpfung — das Dropdown durchsucht das zentrale Mitarbeiterverzeichnis.
+  - Voraussetzung: Mitarbeiter anlegen
 - [ ] `certificate.check` · Seite `Staff`
   - Frage: „Zertifikat prüfen"
   - Auch: „Nachweis validieren"
   - Erwartet: Öffne Team. → Bleib im Tab [ Tab „Mitarbeiterliste" ] — die Mitarbeiter stehen dort als Karten untereinander. → Klicke rechts in der Karte des Mitarbeiters auf den kleinen Stift [ Symbol Pencil ] — sein Tooltip lautet „Teammitglied bearbeiten“. → Scrolle im Dialog zum Abschnitt Zertifikate. → Klicke auf [ Button „Datei wählen" ] — die KI-Prüfung startet automatisch und gibt den Upload erst frei, wenn ein passendes Zertifikat erkannt wurde. → Klicke auf [ Button „Hochladen" ], nachdem die Prüfung den Upload freigegeben hat.
+  - Voraussetzung: Mitarbeiter anlegen
   - Hinweis: Erkennt die Prüfung kein passendes Zertifikat, bleibt „Hochladen“ gesperrt; über das Funken-Symbol startest du die Prüfung erneut.
 - [ ] `certificate.list` · Seite `Staff`
   - Frage: „Zertifikate anzeigen"
   - Auch: „Nachweise auflisten"
   - Erwartet: Öffne Team. → Bleib im Tab [ Tab „Mitarbeiterliste" ] — die Mitarbeiter stehen dort als Karten untereinander. → Klicke rechts in der Karte des Mitarbeiters auf den kleinen Stift [ Symbol Pencil ] — sein Tooltip lautet „Teammitglied bearbeiten“. → Scrolle im Dialog zum Abschnitt Zertifikate. → Dort sind alle Nachweise des Mitarbeiters gelistet.
+  - Voraussetzung: Mitarbeiter anlegen
 - [ ] `staff.notify` · Seite `ServiceStaffing`
   - Frage: „Mitarbeiter benachrichtigen"
   - Auch: „Mitteilung senden"
@@ -122,14 +134,17 @@ Ohne Seitenanker (4): `absence.conflict_scan`, `absence.conflict_acknowledge`, `
   - Frage: „Zertifikat herunterladen"
   - Auch: „Nachweis öffnen"
   - Erwartet: Öffne Team. → Bleib im Tab [ Tab „Mitarbeiterliste" ] — die Mitarbeiter stehen dort als Karten untereinander. → Klicke rechts in der Karte des Mitarbeiters auf den kleinen Stift [ Symbol Pencil ] — sein Tooltip lautet „Teammitglied bearbeiten“. → Scrolle im Dialog zum Abschnitt Zertifikate. → Klicke beim Zertifikat auf das Augen-Symbol mit dem Titel „Anzeigen“ und lade die Datei im Dialog herunter.
+  - Voraussetzung: Mitarbeiter anlegen · Für den Mitarbeiter ist bereits ein Zertifikat hochgeladen.
 - [ ] `certificate.delete` · Seite `Staff`
   - Frage: „Zertifikat löschen"
   - Auch: „Nachweis entfernen"
   - Erwartet: Öffne Team. → Bleib im Tab [ Tab „Mitarbeiterliste" ] — die Mitarbeiter stehen dort als Karten untereinander. → Klicke rechts in der Karte des Mitarbeiters auf den kleinen Stift [ Symbol Pencil ] — sein Tooltip lautet „Teammitglied bearbeiten“. → Scrolle im Dialog zum Abschnitt Zertifikate. → Klicke beim Zertifikat auf das Papierkorb-Symbol und bestätige im Dialog „Zertifikat löschen?“ mit „Löschen“.
+  - Voraussetzung: Mitarbeiter anlegen · Für den Mitarbeiter ist bereits ein Zertifikat hochgeladen.
 - [ ] `certificate.update` · Seite `Staff`
   - Frage: „Zertifikat bearbeiten"
   - Auch: „Nachweis anpassen"
   - Erwartet: Öffne Team. → Bleib im Tab [ Tab „Mitarbeiterliste" ] — die Mitarbeiter stehen dort als Karten untereinander. → Klicke rechts in der Karte des Mitarbeiters auf den kleinen Stift [ Symbol Pencil ] — sein Tooltip lautet „Teammitglied bearbeiten“. → Scrolle im Dialog zum Abschnitt Zertifikate. → Klicke beim Zertifikat das Kalender-Symbol mit dem Titel „Daten bearbeiten“. → Passe Ausstellungsdatum, Ablaufdatum oder Notiz an und klicke auf [ Button „Speichern" ].
+  - Voraussetzung: Mitarbeiter anlegen · Für den Mitarbeiter ist bereits ein Zertifikat hochgeladen.
 
 ## `schedule` (24)
 
@@ -137,15 +152,18 @@ Ohne Seitenanker (4): `absence.conflict_scan`, `absence.conflict_acknowledge`, `
   - Frage: „Dienst eintragen"
   - Auch: „Mitarbeiter einteilen"
   - Erwartet: Öffne Wochenplan. → Ziehe einen Mitarbeiter aus der Seitenleiste in die gewünschte Zelle. → Alternativ in Dienstbesetzung: auf die Zelle klicken und die Person im Dropdown wählen.
+  - Voraussetzung: Mitarbeiter anlegen · Arbeitsplatz anlegen
   - Hinweis: Besteht für den Tag ein Dienstwunsch, wird er bei der Zuweisung automatisch genehmigt.
 - [ ] `shift.move` · Seite `Schedule`
   - Frage: „Dienst verschieben"
   - Auch: „Dienst umbuchen"
   - Erwartet: Öffne Wochenplan. → Ziehe den bestehenden Eintrag auf den neuen Tag oder Arbeitsplatz.
+  - Voraussetzung: Mitarbeiter anlegen · Arbeitsplatz anlegen
 - [ ] `shift.delete` · Seite `Schedule`
   - Frage: „Dienst löschen"
   - Auch: „Dienst entfernen"
   - Erwartet: Öffne Mitarbeiterplan. → Klicke den Eintrag in der Zelle, um die Dienstauswahl zu öffnen. → Klicke in der Auswahl auf „Entfernen“ — nur dieser eine Eintrag wird entfernt.
+  - Voraussetzung: In der Zeile steht bereits ein Eintrag, den du entfernen kannst.
   - Hinweis: Im Wochenplan gibt es keinen Einzeleintrag: „Tag leeren“ und „Zeile leeren“ entfernen mehrere Einträge. In der Dienstbesetzung entfernt auch das × neben einem Eintrag nur diesen.
 - [ ] `schedule.export` · Seite `Schedule`
   - Frage: „Dienstplan exportieren"
@@ -165,11 +183,13 @@ Ohne Seitenanker (4): `absence.conflict_scan`, `absence.conflict_acknowledge`, `
   - Frage: „Kürzel ändern"
   - Auch: „Kürzel festlegen"
   - Erwartet: Öffne Wochenplan. → Klicke das Zahnrad [ Symbol Settings ] in der Werkzeugleiste — der Dialog heißt „Konfiguration: Arbeitsplätze & Dienste“. → Wähle oben den Tab des Dienstes, zum Beispiel „Dienste“. → Fahre mit der Maus über den Eintrag und klicke das Zahnrad in der Zeile — sein Titel lautet „<Name> bearbeiten“. → Ändere das Feld „Kürzel“ und klicke auf „Speichern“.
+  - Voraussetzung: Arbeitsplatz anlegen
   - Hinweis: Das Kürzel hat 1–4 Zeichen und wirkt nur im Mitarbeiterplan; bleibt das Feld leer, wird es automatisch aus der Bezeichnung abgeleitet.
 - [ ] `schedule.autofill` · Seite `Schedule`
   - Frage: „Auto-Fill"
   - Auch: „Vorschläge generieren"
   - Erwartet: Öffne Wochenplan. → Klicke in der Werkzeugleiste auf den Knopf mit dem Namen „Auto-Fill“ — während der Berechnung heißt er „Berechne…“. → Wähle im Menü „Vorschläge generieren“, ob alle Kategorien oder nur eine gefüllt werden sollen.
+  - Voraussetzung: Arbeitsplatz anlegen · Mitarbeiter anlegen
   - Hinweis: Es wird nichts gespeichert, bevor du die Vorschläge übernimmst.
 - [ ] `schedule.preview_confirm` · Seite `Schedule`
   - Frage: „Vorschläge übernehmen"
@@ -233,6 +253,7 @@ Ohne Seitenanker (4): `absence.conflict_scan`, `absence.conflict_acknowledge`, `
   - Frage: „Farben anpassen"
   - Auch: „Farbeinstellungen"
   - Erwartet: Öffne Wochenplan. → Klicke in der Werkzeugleiste auf das Paletten-Symbol [ Symbol Palette ] („Farben anpassen“). → Wähle oben den Bereich — [ Tab „Funktionen" ], [ Tab „Arbeitsplätze" ], [ Tab „Rotationen" ], [ Tab „Abwesenheiten" ] oder [ Tab „Bereiche" ]. → Wähle für jeden Eintrag eine Farbe. Die Änderung wird sofort gespeichert.
+  - Voraussetzung: Arbeitsplatz anlegen
   - Hinweis: Die Farben gelten für den ganzen Mandanten — alle sehen den Plan so. Zurücksetzen stellt die Standardfarbe je Eintrag wieder her.
 - [ ] `schedule.sections` · Seite `Schedule`
   - Frage: „Panel-Konfiguration"
@@ -254,6 +275,7 @@ Ohne Seitenanker (4): `absence.conflict_scan`, `absence.conflict_acknowledge`, `
   - Frage: „Rotation anwenden"
   - Auch: „Rotation eintragen"
   - Erwartet: Öffne Rotationsplaner. → Trage die Rotation im Kalender ein: Starttag, dann Endtag. → Übertrage sie über den Transfer-Button in den Wochenplan.
+  - Voraussetzung: Rotation anlegen · Mitarbeiter anlegen
   - Hinweis: Beim Transfer wird geprüft, ob die Person abwesend ist oder Konflikte entstehen.
 - [ ] `rotation.define` · Seite `Training`
   - Frage: „Rotation anlegen"
@@ -303,6 +325,7 @@ Ohne Seitenanker (4): `absence.conflict_scan`, `absence.conflict_acknowledge`, `
   - Frage: „Springer anfordern"
   - Auch: „Bedarfsanmeldung stellen"
   - Erwartet: Öffne Wochenplan. → Klicke auf die Zelle des Rotationsplatzes. → Klicke im Dialog auf [ Button „Bedarf anmelden" ] und bestätige.
+  - Voraussetzung: Rotation anlegen
 - [ ] `rotation.demand_list` · Seite `Schedule`
   - Frage: „Bedarfsanmeldungen anzeigen"
   - Auch: „Springer-Anfragen auflisten"
@@ -323,6 +346,7 @@ Ohne Seitenanker (4): `absence.conflict_scan`, `absence.conflict_acknowledge`, `
   - Frage: „Springer einteilen"
   - Auch: „Rotationseinsatz vergeben"
   - Erwartet: Öffne Wochenplan. → Klicke die Zelle des Rotationsplatzes an und öffne den Dialog „Springer einteilen“. → Wähle den Mitarbeiter und klicke [ Button „Speichern" ].
+  - Voraussetzung: Rotation anlegen · Mitarbeiter anlegen
   - Hinweis: Besteht ein offener Bedarf, wird er bei der Einteilung automatisch erfüllt.
 - [ ] `rotation.assignment_edit` · Seite `Schedule`
   - Frage: „Springer umplanen"
@@ -339,15 +363,18 @@ Ohne Seitenanker (4): `absence.conflict_scan`, `absence.conflict_acknowledge`, `
   - Frage: „Abwesenheit eintragen"
   - Auch: „Krankmeldung erfassen"
   - Erwartet: Öffne Abwesenheiten. → Wähle oben den Status, zum Beispiel „Urlaub“. → Klicke den ersten Tag des Zeitraums, dann den letzten.
+  - Voraussetzung: Mitarbeiter anlegen
   - Hinweis: Ein einzelner Klick setzt nur diesen Tag; erneutes Klicken entfernt den Eintrag wieder.
 - [ ] `absence.cancel` · Seite `Vacation`
   - Frage: „Abwesenheit stornieren"
   - Auch: „Krankmeldung zurücknehmen"
   - Erwartet: Öffne Abwesenheiten. → Wähle oben den Status „Löschen“. → Klicke die Tage, die ausgetragen werden sollen.
+  - Voraussetzung: Für den Mitarbeiter ist an diesen Tagen eine Abwesenheit eingetragen.
 - [ ] `absence.approve` · Seite `Vacation`
   - Frage: „Abwesenheit genehmigen"
   - Auch: „Krankmeldung genehmigen"
   - Erwartet: Öffne Abwesenheiten. → Wähle oben rechts in der Umschaltung „Einzelansicht“ und wähle die Person im Dropdown „Person auswählen“. → Klicke den Tag mit dem offenen Antrag an — es öffnet sich der Dialog „Antrag bearbeiten“. → Klicke dort auf „Genehmigen“ (trägt die Abwesenheit ein) oder „Ablehnen“.
+  - Voraussetzung: Für den Tag liegt ein offener Abwesenheitsantrag vor.
   - Hinweis: Der Tag bleibt ohne offenen Antrag normal klickbar — dort wird eine Abwesenheit eingetragen, statt einen Antrag zu entscheiden.
 - [ ] `absence.conflict_scan` · Seite keine Seite
   - Frage: „Abwesenheitskonflikte anzeigen"
@@ -373,16 +400,19 @@ Ohne Seitenanker (4): `absence.conflict_scan`, `absence.conflict_acknowledge`, `
   - Frage: „Wunsch eintragen"
   - Auch: „Wunsch erfassen"
   - Erwartet: Öffne Wunschkiste. → Wähle den Dienst-Tab, zum Beispiel Vordergrund oder Hintergrund. → Wähle den Wunschtyp „Dienstwunsch“ oder „Kein Dienst“. → Klicke den gewünschten Tag im Kalender.
+  - Voraussetzung: Mitarbeiter anlegen · Mindestens ein Dienst ist in der Konfiguration angelegt — sonst gibt es keinen Dienst-Tab.
   - Hinweis: Wünsche stehen zunächst auf „Ausstehend“ und müssen von einem Admin genehmigt werden.
 - [ ] `wish.approve` · Seite `WishList`
   - Frage: „Wunsch genehmigen"
   - Auch: „Wunsch bestätigen"
   - Erwartet: Öffne Wunschkiste. → Wähle den Mitarbeiter und klicke den betroffenen Tag an. → Setze im Dialog den Status auf „Genehmigt“ und speichere.
+  - Voraussetzung: Für den Tag ist ein Wunsch eingetragen, der noch auf „Ausstehend“ steht.
   - Hinweis: Bei einem Dienstwunsch kann der Dienst automatisch eingetragen werden, wenn die Einstellung aktiv ist.
 - [ ] `wish.deny` · Seite `WishList`
   - Frage: „Wunsch ablehnen"
   - Auch: „Wunsch verwerfen"
   - Erwartet: Öffne Wunschkiste. → Wähle den Mitarbeiter und klicke den betroffenen Tag an. → Setze im Dialog den Status auf „Abgelehnt“ und speichere.
+  - Voraussetzung: Für den Tag ist ein Wunsch eingetragen, der noch auf „Ausstehend“ steht.
 
 ## `vacation` (8)
 
@@ -390,6 +420,7 @@ Ohne Seitenanker (4): `absence.conflict_scan`, `absence.conflict_acknowledge`, `
   - Frage: „Urlaubsanspruch setzen"
   - Auch: „Urlaubstage festlegen"
   - Erwartet: Öffne Abwesenheiten. → Wähle den Mitarbeiter und das Jahr. → Trage den Urlaubsanspruch ein und speichere.
+  - Voraussetzung: Mitarbeiter anlegen
 - [ ] `vacation.carry_over` · Seite `Vacation`
   - Frage: „Urlaub übertragen"
   - Auch: „Resturlaub übertragen"
@@ -615,6 +646,7 @@ Ohne Seitenanker (4): `absence.conflict_scan`, `absence.conflict_acknowledge`, `
   - Frage: „Pool-Dienst eintragen"
   - Auch: „Verbund-Dienst zuweisen"
   - Erwartet: Öffne Dienstbesetzung. → Klicke eine Zelle in einer Gruppen-Spalte an. → Wähle den Mitarbeiter im Dialog und speichere.
+  - Voraussetzung: Verbund anlegen · Gemeinsamen Arbeitsplatz anlegen
   - Hinweis: Der Dienst gilt verbundweit; es wird geprüft, ob die Person abwesend ist oder Konflikte entstehen.
 - [ ] `group.edit` · Seite `Admin`
   - Frage: „Verbund bearbeiten"
@@ -696,6 +728,7 @@ Ohne Seitenanker (4): `absence.conflict_scan`, `absence.conflict_acknowledge`, `
   - Frage: „Verbund-Dienstplan anzeigen"
   - Auch: „Pool-Dienste lesen"
   - Erwartet: Öffne Dienstbesetzung — die geteilten Dienste des Verbunds sind dort sichtbar.
+  - Voraussetzung: Verbund anlegen
 - [ ] `group.visible_shifts` · Seite `ServiceStaffing`
   - Frage: „Geteilte Dienste anzeigen"
   - Auch: „Pool-Dienste im Plan"

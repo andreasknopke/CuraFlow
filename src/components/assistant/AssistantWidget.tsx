@@ -109,12 +109,15 @@ function CapabilityAnswer({
     pageLabel,
     onNavigate,
     onReport,
+    onAskPrerequisite,
 }: {
     capability: AssistantCapability;
     pageLabel: string | null;
     onNavigate: () => void;
     /** Absent when the widget is embedded without a ticket dialog. */
     onReport?: () => void;
+    /** Asks the assistant how to create a missing prerequisite. */
+    onAskPrerequisite?: (question: string) => void;
 }) {
     return (
         <div className="space-y-3 rounded-lg border border-slate-200 bg-white p-4">
@@ -126,7 +129,7 @@ function CapabilityAnswer({
             </div>
 
             {capability.steps.length > 0 ? (
-                <ol className="list-decimal space-y-1 pl-5 text-sm text-slate-700">
+                <ol aria-label="Schritte" className="list-decimal space-y-1 pl-5 text-sm text-slate-700">
                     {capability.steps.map((step) => (
                         <li key={step}><StepText step={step} /></li>
                     ))}
@@ -135,6 +138,32 @@ function CapabilityAnswer({
                 <p className="text-sm text-slate-600">
                     Für diese Funktion sind noch keine Schritte hinterlegt.
                 </p>
+            )}
+
+            {/* Prerequisites come after the steps, not before: someone who
+                already has employees and duties reads the answer and stops, and
+                the block only earns its place when a step did not work. */}
+            {capability.prerequisites.length > 0 && (
+                <div className="rounded-md border border-amber-200 bg-amber-50/60 p-3">
+                    <p className="text-sm font-medium text-amber-900">
+                        Das muss vorher existieren
+                    </p>
+                    <ul aria-label="Voraussetzungen" className="mt-1 list-disc space-y-0.5 pl-5 text-sm text-amber-900">
+                        {capability.prerequisites.map((prerequisite) => (
+                            <li key={prerequisite.text}>
+                                {prerequisite.capabilityId && onAskPrerequisite ? (
+                                    <button
+                                        type="button"
+                                        className="underline decoration-amber-400 underline-offset-2 hover:text-amber-950"
+                                        onClick={() => { onAskPrerequisite(`Wie geht „${prerequisite.text}“?`); }}
+                                    >
+                                        {prerequisite.text}
+                                    </button>
+                                ) : prerequisite.text}
+                            </li>
+                        ))}
+                    </ul>
+                </div>
             )}
 
             {capability.note && (
@@ -191,21 +220,26 @@ export default function AssistantWidget({ hidden = false, onReportAnswer }: Assi
         setOpen(false);
     };
 
-    const ask = async (event: React.FormEvent<HTMLFormElement>) => {
-        event.preventDefault();
-        const trimmed = question.trim();
+    const runQuestion = async (text: string) => {
+        const trimmed = text.trim();
         if (trimmed.length < 2 || isLoading) return;
 
         setIsLoading(true);
         setError(null);
         try {
             setAnswer(await api.askAssistant(trimmed));
+            setQuestion(trimmed);
         } catch {
             setAnswer(null);
             setError('Der Assistent ist gerade nicht erreichbar.');
         } finally {
             setIsLoading(false);
         }
+    };
+
+    const ask = async (event: React.FormEvent<HTMLFormElement>) => {
+        event.preventDefault();
+        await runQuestion(question);
     };
 
     return (
@@ -265,6 +299,7 @@ export default function AssistantWidget({ hidden = false, onReportAnswer }: Assi
                             pageLabel={pageLabel(answer.capability.ui)}
                             onNavigate={() => { goTo(answer.capability?.ui ?? ''); }}
                             onReport={onReportAnswer ? report : undefined}
+                            onAskPrerequisite={(text) => { void runQuestion(text); }}
                         />
                     )}
 

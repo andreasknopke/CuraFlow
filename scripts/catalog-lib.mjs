@@ -477,7 +477,37 @@ export function toIndexProjection({ version, capabilities }) {
  * navigation question, it does not decide availability. The steps come from the
  * separately authored guide, joined by capability id.
  */
+/**
+ * Resolves a guide prerequisite into what the widget renders.
+ *
+ * `preconditions` are deliberately absent from this projection — the chatbot
+ * answers "where do I find this", not "may I do this" (ADR-0003). A
+ * `prerequisite` is the opposite kind of statement: setup a first-time user is
+ * missing, which is exactly the context a navigation answer needs. Keeping them
+ * in separate fields is what stops one from being mistaken for the other.
+ *
+ * The label comes from the target capability, so a renamed function cannot
+ * leave a prerequisite behind under its old name. `capabilityId` is emitted only
+ * for a real link, which lets the UI offer "ask about that next" and lets
+ * `catalog:check` verify the reference.
+ */
+function resolvePrerequisites(entry, byId) {
+    const list = entry?.prerequisites ?? [];
+    return list.map((prerequisite) => {
+        if (!prerequisite.capability) {
+            return { text: prerequisite.text ?? '', capabilityId: null };
+        }
+        const target = byId.get(prerequisite.capability);
+        return {
+            text: prerequisite.text ?? target?.aliases?.[0] ?? prerequisite.capability,
+            capabilityId: prerequisite.capability,
+        };
+    });
+}
+
 export function toNavigatorProjection({ version, capabilities }, guide = {}) {
+    const byId = new Map(capabilities.map((c) => [c.id, c]));
+
     return {
         catalogVersion: version,
         capabilities: capabilities.map((c) => ({
@@ -492,6 +522,7 @@ export function toNavigatorProjection({ version, capabilities }, guide = {}) {
             module: c.module,
             ui: c.ui ?? null,
             status: c.status,
+            prerequisites: resolvePrerequisites(guide[c.id], byId),
             steps: guide[c.id]?.steps ?? [],
             note: guide[c.id]?.note ?? null,
         })),
@@ -737,6 +768,13 @@ export function toReviewSheet({ version, capabilities }, guide = {}) {
                 out.push('');
             }
 
+            if (cap.prerequisites.length > 0) {
+                out.push('**Voraussetzung:**');
+                out.push('');
+                for (const prerequisite of cap.prerequisites) out.push(`- ${readable(prerequisite.text)}`);
+                out.push('');
+            }
+
             if (cap.note) {
                 out.push(`> ${readable(cap.note)}`);
                 out.push('');
@@ -833,6 +871,11 @@ export function toVerificationQuestions({ version, capabilities }, guide = {}, c
             out.push(cap.steps.length > 0
                 ? `  - Erwartet: ${cap.steps.map(readable).join(' → ')}`
                 : '  - Erwartet: keine Anleitung hinterlegt');
+            if (cap.prerequisites.length > 0) {
+                // A separate line, because it is a different kind of statement:
+                // not what the answer says, but what the answer assumes.
+                out.push(`  - Voraussetzung: ${cap.prerequisites.map((p) => p.text).join(' · ')}`);
+            }
             if (cap.note) out.push(`  - Hinweis: ${readable(cap.note)}`);
         }
 

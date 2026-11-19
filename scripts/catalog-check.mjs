@@ -358,6 +358,54 @@ check('guide: every guide entry names a real capability', () => {
 });
 
 /**
+ * A prerequisite may only point at a capability that exists.
+ *
+ * The prerequisite is how a first-time user learns that a function needs
+ * something created first ("there has to be a Mitarbeiter to drag"). Writing it
+ * as a reference rather than repeated prose is what lets the answer name the
+ * function that creates the missing thing — and what makes a rename break the
+ * build instead of leaving a prerequisite pointing at nothing.
+ *
+ * Two failures are rejected:
+ *
+ * - an id that is not in the catalog (renamed or removed target);
+ * - a self-reference, which says "to do X you must have done X" and is never
+ *   what the author meant.
+ */
+check('guide: every prerequisite names a real capability', () => {
+    const ids = new Set(catalog.capabilities.map((c) => c.id));
+    const problems = [];
+    let links = 0;
+    let texts = 0;
+
+    for (const [id, entry] of Object.entries(guide)) {
+        for (const prerequisite of entry.prerequisites ?? []) {
+            if (!prerequisite.capability) {
+                if (!prerequisite.text || prerequisite.text.trim().length === 0) {
+                    problems.push(`${id}: prerequisite without text or capability`);
+                } else {
+                    texts += 1;
+                }
+                continue;
+            }
+
+            links += 1;
+            if (!ids.has(prerequisite.capability)) {
+                problems.push(`${id}: prerequisite "${prerequisite.capability}" is no capability`);
+            }
+            if (prerequisite.capability === id) {
+                problems.push(`${id}: prerequisite points at itself`);
+            }
+        }
+    }
+
+    if (problems.length) {
+        throw new Error(`${problems.join('; ')} — a prerequisite must name a real, other capability`);
+    }
+    return `${links} linked, ${texts} free-text prerequisite(s)`;
+});
+
+/**
  * A step that opens something must say what opens it.
  *
  * "Öffne den Mitarbeiter" was wrong twice over: the card is not clickable, and

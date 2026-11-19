@@ -13,6 +13,16 @@
       "module": "staff",
       "ui": "Staff",
       "status": "draft",
+      "prerequisites": [
+        {
+          "text": "Mitarbeiter anlegen",
+          "capabilityId": "staff.create"
+        },
+        {
+          "text": "Die Qualifikation, die zugewiesen werden soll, ist angelegt.",
+          "capabilityId": "qualification.create"
+        }
+      ],
       "steps": [
         "Öffne **Team**.",
         "Gehe zur {{tab:Qualifikationen}}.",
@@ -33,6 +43,7 @@
       "module": "staff",
       "ui": "Staff",
       "status": "draft",
+      "prerequisites": [],
       "steps": [
         "Öffne **Team**.",
         "Klicke oben rechts in der Kopfzeile auf das Symbol mit dem Tooltip „Qualifikationen verwalten“ — es steht links neben „Teammitglied hinzufügen“.",
@@ -53,6 +64,7 @@
       "module": "staff",
       "ui": "Staff",
       "status": "draft",
+      "prerequisites": [],
       "steps": [
         "Öffne **Team**.",
         "Klicke oben rechts auf das Symbol mit dem Tooltip „Qualifikationen verwalten“.",
@@ -77,6 +89,12 @@
       "module": "staff",
       "ui": "Staff",
       "status": "draft",
+      "prerequisites": [
+        {
+          "text": "Die Qualifikation, um die es geht, ist angelegt.",
+          "capabilityId": "qualification.create"
+        }
+      ],
       "steps": [
         "Öffne **Team**.",
         "Klicke oben rechts auf das Symbol mit dem Tooltip „Qualifikationen verwalten“.",
@@ -98,6 +116,12 @@
       "module": "staff",
       "ui": "Staff",
       "status": "draft",
+      "prerequisites": [
+        {
+          "text": "Neue Qualifikation anlegen",
+          "capabilityId": "qualification.create"
+        }
+      ],
       "steps": [
         "Öffne **Team**.",
         "Klicke oben rechts auf das Symbol mit dem Tooltip „Qualifikationen verwalten“.",
@@ -119,6 +143,16 @@
       "module": "schedule",
       "ui": "Schedule",
       "status": "verified",
+      "prerequisites": [
+        {
+          "text": "Mitarbeiter anlegen",
+          "capabilityId": "staff.create"
+        },
+        {
+          "text": "Arbeitsplatz anlegen",
+          "capabilityId": "workplace.create"
+        }
+      ],
       "steps": [
         "Öffne **Wochenplan**.",
         "Ziehe einen Mitarbeiter aus der Seitenleiste in die gewünschte Zelle.",
@@ -138,6 +172,16 @@
       "module": "schedule",
       "ui": "Schedule",
       "status": "draft",
+      "prerequisites": [
+        {
+          "text": "Mitarbeiter anlegen",
+          "capabilityId": "staff.create"
+        },
+        {
+          "text": "Arbeitsplatz anlegen",
+          "capabilityId": "workplace.create"
+        }
+      ],
       "steps": [
         "Öffne **Wochenplan**.",
         "Ziehe den bestehenden Eintrag auf den neuen Tag oder Arbeitsplatz."
@@ -156,6 +200,12 @@
       "module": "schedule",
       "ui": "Schedule",
       "status": "draft",
+      "prerequisites": [
+        {
+          "text": "In der Zeile steht bereits ein Eintrag, den du entfernen kannst.",
+          "capabilityId": null
+        }
+      ],
       "steps": [
         "Öffne **Mitarbeiterplan**.",
         "Klicke den Eintrag in der Zelle, um die Dienstauswahl zu öffnen.",
@@ -175,6 +225,16 @@
       "module": "rotation",
       "ui": "Training",
       "status": "draft",
+      "prerequisites": [
+        {
+          "text": "Rotation anlegen",
+          "capabilityId": "rotation.define"
+        },
+        {
+          "text": "Mitarbeiter anlegen",
+          "capabilityId": "staff.create"
+        }
+      ],
       "steps": [
         "Öffne **Rotationsplaner**.",
         "Trage die Rotation im Kalender ein: Starttag, dann Endtag.",
@@ -197,6 +257,12 @@
       "module": "absence",
       "ui": "Vacation",
       "status": "draft",
+      "prerequisites": [
+        {
+          "text": "Mitarbeiter anlegen",
+          "capabilityId": "staff.create"
+        }
+      ],
       "steps": [
         "Öffne **Abwesenheiten**.",
         "Wähle oben den Status, zum Beispiel „Urlaub“.",
@@ -216,6 +282,12 @@
       "module": "absence",
       "ui": "Vacation",
       "status": "draft",
+      "prerequisites": [
+        {
+          "text": "Für den Mitarbeiter ist an diesen Tagen eine Abwesenheit eingetragen.",
+          "capabilityId": "absence.create"
+        }
+      ],
       "steps": [
         "Öffne **Abwesenheiten**.",
         "Wähle oben den Status „Löschen“.",
@@ -236,6 +308,12 @@
       "module": "absence",
       "ui": "Vacation",
       "status": "draft",
+      "prerequisites": [
+        {
+          "text": "Für den Tag liegt ein offener Abwesenheitsantrag vor.",
+          "capabilityId": null
+        }
+      ],
       "steps": [
         "Öffne **Abwesenheiten**.",
         "Wähle oben rechts in der Umschaltung „Einzelansicht“ und wähle die Person im Dropdown „Person auswählen“.",
@@ -256,6 +334,16 @@
       "module": "wish",
       "ui": "WishList",
       "status": "draft",
+      "prerequisites": [
+        {
+          "text": "Mitarbeiter anlegen",
+          "capabilityId": "staff.create"
+        },
+        {
+          "text": "Mindestens ein Dienst ist in der Konfiguration angelegt — sonst gibt es keinen Dienst-Tab.",
+          "capabilityId": "workplace.create"
+        }
+      ],
       "steps": [
         "Öffne **Wunschkiste**.",
         "Wähle den Dienst-Tab, zum Beispiel Vordergrund oder Hintergrund.",
@@ -276,6 +364,12 @@
       "module": "wish",
       "ui": "WishList",
       "status": "draft",
+      "prerequisites": [
+        {
+          "text": "Für den Tag ist ein Wunsch eingetragen, der noch auf „Ausstehend“ steht.",
+          "capabilityId": "wish.create"
+        }
+      ],
       "steps": [
         "Öffne **Wunschkiste**.",
         "Wähle den Mitarbeiter und klicke den betroffenen Tag an.",
@@ -295,6 +389,12 @@
       "module": "wish",
       "ui": "WishList",
       "status": "draft",
+      "prerequisites": [
+        {
+          "text": "Für den Tag ist ein Wunsch eingetragen, der noch auf „Ausstehend“ steht.",
+          "capabilityId": "wish.create"
+        }
+      ],
       "steps": [
         "Öffne **Wunschkiste**.",
         "Wähle den Mitarbeiter und klicke den betroffenen Tag an.",
@@ -314,6 +414,7 @@
       "module": "staff",
       "ui": "Staff",
       "status": "draft",
+      "prerequisites": [],
       "steps": [
         "Öffne **Team**.",
         "Klicke {{button:Teammitglied hinzufügen}}.",
@@ -333,6 +434,12 @@
       "module": "staff",
       "ui": "Staff",
       "status": "draft",
+      "prerequisites": [
+        {
+          "text": "Mitarbeiter anlegen",
+          "capabilityId": "staff.create"
+        }
+      ],
       "steps": [
         "Öffne **Team**.",
         "Bleib im Tab {{tab:Mitarbeiterliste}} — die Mitarbeiter stehen dort als Karten untereinander.",
@@ -353,6 +460,16 @@
       "module": "staff",
       "ui": "Staff",
       "status": "draft",
+      "prerequisites": [
+        {
+          "text": "Mitarbeiter anlegen",
+          "capabilityId": "staff.create"
+        },
+        {
+          "text": "In der Zentrale ist ein Mitarbeiter angelegt, dem du zuordnen kannst.",
+          "capabilityId": null
+        }
+      ],
       "steps": [
         "Öffne **Team**.",
         "Bleib im Tab {{tab:Mitarbeiterliste}} — die Mitarbeiter stehen dort als Karten untereinander.",
@@ -374,6 +491,16 @@
       "module": "staff",
       "ui": "Staff",
       "status": "draft",
+      "prerequisites": [
+        {
+          "text": "Mitarbeiter anlegen",
+          "capabilityId": "staff.create"
+        },
+        {
+          "text": "Die Qualifikation verlangt einen Nachweis — sonst erscheint das Upload-Feld gar nicht.",
+          "capabilityId": "qualification.update"
+        }
+      ],
       "steps": [
         "Öffne **Team**.",
         "Bleib im Tab {{tab:Mitarbeiterliste}} — die Mitarbeiter stehen dort als Karten untereinander.",
@@ -396,6 +523,7 @@
       "module": "staff",
       "ui": "Staff",
       "status": "draft",
+      "prerequisites": [],
       "steps": [
         "Öffne **Team**.",
         "Wähle den Tab {{tab:Qualifikationen}} — eine Zelle mit gelbem Warndreieck heißt: Nachweis fehlt oder ist abgelaufen.",
@@ -415,6 +543,7 @@
       "module": "schedule",
       "ui": "Schedule",
       "status": "draft",
+      "prerequisites": [],
       "steps": [
         "Öffne **Wochenplan**.",
         "Öffne {{menu:Exportieren/Drucken}} in der Werkzeugleiste.",
@@ -435,6 +564,7 @@
       "module": "schedule",
       "ui": "ServiceStaffing",
       "status": "draft",
+      "prerequisites": [],
       "steps": [
         "Öffne **Dienstbesetzung**.",
         "Wähle Monat und Jahr.",
@@ -454,6 +584,7 @@
       "module": "schedule",
       "ui": "Schedule",
       "status": "draft",
+      "prerequisites": [],
       "steps": [
         "Öffne **Wochenplan**.",
         "Klicke das Zahnrad {{icon:Settings}} in der Werkzeugleiste — der Dialog heißt „Konfiguration: Arbeitsplätze & Dienste“.",
@@ -475,6 +606,12 @@
       "module": "schedule",
       "ui": "Schedule",
       "status": "draft",
+      "prerequisites": [
+        {
+          "text": "Arbeitsplatz anlegen",
+          "capabilityId": "workplace.create"
+        }
+      ],
       "steps": [
         "Öffne **Wochenplan**.",
         "Klicke das Zahnrad {{icon:Settings}} in der Werkzeugleiste — der Dialog heißt „Konfiguration: Arbeitsplätze & Dienste“.",
@@ -497,6 +634,16 @@
       "module": "schedule",
       "ui": "Schedule",
       "status": "draft",
+      "prerequisites": [
+        {
+          "text": "Arbeitsplatz anlegen",
+          "capabilityId": "workplace.create"
+        },
+        {
+          "text": "Mitarbeiter anlegen",
+          "capabilityId": "staff.create"
+        }
+      ],
       "steps": [
         "Öffne **Wochenplan**.",
         "Klicke in der Werkzeugleiste auf den Knopf mit dem Namen „Auto-Fill“ — während der Berechnung heißt er „Berechne…“.",
@@ -517,6 +664,7 @@
       "module": "schedule",
       "ui": "Schedule",
       "status": "draft",
+      "prerequisites": [],
       "steps": [
         "Öffne **Wochenplan**.",
         "Klicke in der Werkzeugleiste auf den Knopf „Auto-Fill“ und wähle „Vorschläge generieren“.",
@@ -538,6 +686,7 @@
       "module": "schedule",
       "ui": "Schedule",
       "status": "draft",
+      "prerequisites": [],
       "steps": [
         "Öffne **Wochenplan**.",
         "Klicke den Pfeil nach links in der Werkzeugleiste — oder drücke Strg+Z."
@@ -557,6 +706,7 @@
       "module": "schedule",
       "ui": "Schedule",
       "status": "draft",
+      "prerequisites": [],
       "steps": [
         "Öffne **Wochenplan**.",
         "Rechtsklick auf die Zelle, die gesperrt werden soll.",
@@ -578,6 +728,7 @@
       "module": "schedule",
       "ui": "Schedule",
       "status": "draft",
+      "prerequisites": [],
       "steps": [
         "Öffne **Wochenplan**.",
         "Rechtsklick auf die gesperrte Zelle.",
@@ -598,6 +749,7 @@
       "module": "schedule",
       "ui": "Schedule",
       "status": "draft",
+      "prerequisites": [],
       "steps": [
         "Öffne **Wochenplan**.",
         "Rechtsklick auf die Zelle.",
@@ -619,6 +771,7 @@
       "module": "schedule",
       "ui": "Schedule",
       "status": "draft",
+      "prerequisites": [],
       "steps": [
         "Öffne **Wochenplan**.",
         "Fahre über die Tageszelle, bis das Papierkorb-Symbol erscheint.",
@@ -639,6 +792,7 @@
       "module": "schedule",
       "ui": "Schedule",
       "status": "draft",
+      "prerequisites": [],
       "steps": [
         "Öffne **Wochenplan**.",
         "Fahre über den Zeilenkopf, bis das Papierkorb-Symbol erscheint.",
@@ -659,6 +813,7 @@
       "module": "schedule",
       "ui": "Schedule",
       "status": "draft",
+      "prerequisites": [],
       "steps": [
         "Öffne **Wochenplan**.",
         "Klicke in der Werkzeugleiste auf {{button:Leeren}}.",
@@ -679,6 +834,7 @@
       "module": "schedule",
       "ui": "Schedule",
       "status": "draft",
+      "prerequisites": [],
       "steps": [
         "Öffne **Wochenplan**.",
         "Gehe zur Zeile „Sonstiges“ — nur dort sind Zellen frei beschreibbar.",
@@ -699,6 +855,7 @@
       "module": "schedule",
       "ui": "Schedule",
       "status": "draft",
+      "prerequisites": [],
       "steps": [
         "Öffne **Wochenplan**.",
         "Klicke in der Werkzeugleiste auf {{button:Regelprüfung}}."
@@ -719,6 +876,7 @@
       "module": "schedule",
       "ui": "Schedule",
       "status": "draft",
+      "prerequisites": [],
       "steps": [
         "Öffne **Wochenplan**.",
         "Nutze oben rechts die Umschaltung mit den Symbolen für Monat, Woche und Tag."
@@ -738,6 +896,7 @@
       "module": "schedule",
       "ui": "Schedule",
       "status": "draft",
+      "prerequisites": [],
       "steps": [
         "Öffne **Wochenplan**.",
         "Öffne das Menü „Ansicht anpassen“ in der Werkzeugleiste.",
@@ -759,6 +918,12 @@
       "module": "schedule",
       "ui": "Schedule",
       "status": "draft",
+      "prerequisites": [
+        {
+          "text": "Arbeitsplatz anlegen",
+          "capabilityId": "workplace.create"
+        }
+      ],
       "steps": [
         "Öffne **Wochenplan**.",
         "Klicke in der Werkzeugleiste auf das Paletten-Symbol {{icon:Palette}} („Farben anpassen“).",
@@ -781,6 +946,7 @@
       "module": "schedule",
       "ui": "Schedule",
       "status": "draft",
+      "prerequisites": [],
       "steps": [
         "Öffne **Wochenplan**.",
         "Klicke in der Werkzeugleiste auf das Zahnrad {{icon:Settings2}} — der Dialog heißt „Panel-Konfiguration“.",
@@ -801,6 +967,7 @@
       "module": "rotation",
       "ui": "Training",
       "status": "draft",
+      "prerequisites": [],
       "steps": [
         "Öffne **Rotationsplaner**.",
         "Lege eine neue Rotation mit Name, Arbeitsplätzen und Mitgliedern an."
@@ -819,6 +986,12 @@
       "module": "vacation",
       "ui": "Vacation",
       "status": "draft",
+      "prerequisites": [
+        {
+          "text": "Mitarbeiter anlegen",
+          "capabilityId": "staff.create"
+        }
+      ],
       "steps": [
         "Öffne **Abwesenheiten**.",
         "Wähle den Mitarbeiter und das Jahr.",
@@ -839,6 +1012,7 @@
       "module": "auth",
       "ui": "AuthLogin",
       "status": "draft",
+      "prerequisites": [],
       "steps": [
         "Öffne die **Anmeldung**.",
         "Gib E-Mail-Adresse und Passwort ein.",
@@ -858,6 +1032,7 @@
       "module": "auth",
       "ui": "Home",
       "status": "draft",
+      "prerequisites": [],
       "steps": [
         "Klicke unten in der Seitenleiste auf „Abmelden“."
       ],
@@ -875,6 +1050,7 @@
       "module": "auth",
       "ui": "Home",
       "status": "draft",
+      "prerequisites": [],
       "steps": [
         "Klicke oben rechts auf deinen Namen — das Menü klappt auf.",
         "Wähle darin „Einstellungen“ — der Dialog **Einstellungen** öffnet sich.",
@@ -895,6 +1071,7 @@
       "module": "auth",
       "ui": "Home",
       "status": "draft",
+      "prerequisites": [],
       "steps": [
         "Klicke oben rechts auf deinen Namen — das Menü klappt auf.",
         "Wähle darin „Einstellungen“ — der Dialog **Einstellungen** öffnet sich.",
@@ -916,6 +1093,7 @@
       "module": "privacy",
       "ui": "Home",
       "status": "draft",
+      "prerequisites": [],
       "steps": [
         "Klicke oben rechts auf deinen Namen.",
         "Öffne „Persönliche Daten“.",
@@ -935,6 +1113,7 @@
       "module": "admin",
       "ui": "Admin",
       "status": "draft",
+      "prerequisites": [],
       "steps": [
         "Öffne **Adminbereich**.",
         "Wähle den Tab „Benutzer & Rollen“."
@@ -953,6 +1132,7 @@
       "module": "admin",
       "ui": "Admin",
       "status": "draft",
+      "prerequisites": [],
       "steps": [
         "Öffne **Adminbereich**.",
         "Wähle den Tab „Benutzer & Rollen“.",
@@ -972,6 +1152,7 @@
       "module": "admin",
       "ui": "Admin",
       "status": "draft",
+      "prerequisites": [],
       "steps": [
         "Öffne **Adminbereich**.",
         "Wähle den Tab „Datenbank“.",
@@ -991,6 +1172,7 @@
       "module": "admin",
       "ui": "Admin",
       "status": "draft",
+      "prerequisites": [],
       "steps": [
         "Öffne **Adminbereich**.",
         "Wähle den Tab „Datenbank“.",
@@ -1010,6 +1192,7 @@
       "module": "admin",
       "ui": "Admin",
       "status": "draft",
+      "prerequisites": [],
       "steps": [
         "Öffne **Adminbereich**.",
         "Wähle den Tab „Datenbank“.",
@@ -1029,6 +1212,7 @@
       "module": "admin",
       "ui": "Admin",
       "status": "draft",
+      "prerequisites": [],
       "steps": [
         "Öffne **Adminbereich**.",
         "Wähle den Tab „Einstellungen“.",
@@ -1048,6 +1232,12 @@
       "module": "staff",
       "ui": "Staff",
       "status": "draft",
+      "prerequisites": [
+        {
+          "text": "Mitarbeiter anlegen",
+          "capabilityId": "staff.create"
+        }
+      ],
       "steps": [
         "Öffne **Team**.",
         "Bleib im Tab {{tab:Mitarbeiterliste}} — die Mitarbeiter stehen dort als Karten untereinander.",
@@ -1069,6 +1259,12 @@
       "module": "staff",
       "ui": "Staff",
       "status": "draft",
+      "prerequisites": [
+        {
+          "text": "Mindestens eine Qualifikation verlangt einen Nachweis — sonst gibt es nichts zu erinnern.",
+          "capabilityId": "qualification.update"
+        }
+      ],
       "steps": [
         "Öffne **Team**.",
         "Wähle den Tab {{tab:Qualifikationen}}.",
@@ -1089,6 +1285,7 @@
       "module": "vacation",
       "ui": "Vacation",
       "status": "draft",
+      "prerequisites": [],
       "steps": [
         "Öffne **Abwesenheiten**.",
         "Wähle oben rechts in der Umschaltung „Einzelansicht“ und wähle die Person im Dropdown „Person auswählen“.",
@@ -1109,6 +1306,7 @@
       "module": "vacation",
       "ui": "Vacation",
       "status": "draft",
+      "prerequisites": [],
       "steps": [
         "Öffne **Abwesenheiten**.",
         "Wähle oben rechts in der Umschaltung „Einzelansicht“ und wähle die Person im Dropdown „Person auswählen“.",
@@ -1130,6 +1328,7 @@
       "module": "groups",
       "ui": "Admin",
       "status": "draft",
+      "prerequisites": [],
       "steps": [
         "Öffne **Adminbereich**.",
         "Wähle den Tab „Verbünde“.",
@@ -1149,6 +1348,16 @@
       "module": "groups",
       "ui": "ServiceStaffing",
       "status": "draft",
+      "prerequisites": [
+        {
+          "text": "Verbund anlegen",
+          "capabilityId": "group.create"
+        },
+        {
+          "text": "Gemeinsamen Arbeitsplatz anlegen",
+          "capabilityId": "group.shared_workplace_create"
+        }
+      ],
       "steps": [
         "Öffne **Dienstbesetzung**.",
         "Klicke eine Zelle in einer Gruppen-Spalte an.",
@@ -1168,6 +1377,7 @@
       "module": "workplace",
       "ui": "Admin",
       "status": "draft",
+      "prerequisites": [],
       "steps": [
         "Öffne **Adminbereich**.",
         "Wähle den Tab „Arbeitsplatz-Links“.",
@@ -1187,6 +1397,16 @@
       "module": "staff",
       "ui": "Staff",
       "status": "draft",
+      "prerequisites": [
+        {
+          "text": "Mitarbeiter anlegen",
+          "capabilityId": "staff.create"
+        },
+        {
+          "text": "Der Mitarbeiter ist bereits mit der Zentrale verknüpft — sonst gibt es nichts zu trennen.",
+          "capabilityId": "staff.link_central"
+        }
+      ],
       "steps": [
         "Öffne **Team**.",
         "Bleib im Tab {{tab:Mitarbeiterliste}} — die Mitarbeiter stehen dort als Karten untereinander.",
@@ -1208,6 +1428,7 @@
       "module": "schedule",
       "ui": "StaffPlan",
       "status": "draft",
+      "prerequisites": [],
       "steps": [
         "Öffne **Mitarbeiterplan**.",
         "Öffne das Menü „Exportieren/Drucken“.",
@@ -1227,6 +1448,7 @@
       "module": "schedule",
       "ui": "Schedule",
       "status": "draft",
+      "prerequisites": [],
       "steps": [
         "Öffne **Wochenplan** — Feiertage und Schulferien erscheinen automatisch als markierte Tage."
       ],
@@ -1244,6 +1466,7 @@
       "module": "absence",
       "ui": null,
       "status": "draft",
+      "prerequisites": [],
       "steps": [
         "Nach der Anmeldung erscheint bei Konflikten das Fenster **Konfliktauflösung**, das alle Fälle zentraler Abwesenheit trotz Einteilung auflistet."
       ],
@@ -1261,6 +1484,7 @@
       "module": "absence",
       "ui": null,
       "status": "draft",
+      "prerequisites": [],
       "steps": [
         "Im Fenster **Konfliktauflösung** klicke „Beibehalten“, um die Einteilung trotz zentraler Abwesenheit zu behalten."
       ],
@@ -1278,6 +1502,7 @@
       "module": "notifications",
       "ui": "Home",
       "status": "draft",
+      "prerequisites": [],
       "steps": [
         "Klicke oben rechts auf deinen Namen — das Menü klappt auf.",
         "Wähle darin „Einstellungen“ — der Dialog **Einstellungen** öffnet sich.",
@@ -1297,6 +1522,7 @@
       "module": "notifications",
       "ui": "Home",
       "status": "draft",
+      "prerequisites": [],
       "steps": [
         "Klicke oben rechts auf deinen Namen — das Menü klappt auf.",
         "Wähle darin „Einstellungen“ — der Dialog **Einstellungen** öffnet sich.",
@@ -1317,6 +1543,7 @@
       "module": "notifications",
       "ui": "Home",
       "status": "draft",
+      "prerequisites": [],
       "steps": [
         "Klicke oben rechts auf deinen Namen — das Menü klappt auf.",
         "Wähle darin „Einstellungen“ — der Dialog **Einstellungen** öffnet sich.",
@@ -1337,6 +1564,7 @@
       "module": "groups",
       "ui": "Admin",
       "status": "draft",
+      "prerequisites": [],
       "steps": [
         "Öffne **Adminbereich**.",
         "Wähle den Tab {{tab:Verbünde}}.",
@@ -1357,6 +1585,7 @@
       "module": "groups",
       "ui": "Admin",
       "status": "draft",
+      "prerequisites": [],
       "steps": [
         "Öffne **Adminbereich**.",
         "Wähle den Tab {{tab:Verbünde}}.",
@@ -1376,6 +1605,7 @@
       "module": "groups",
       "ui": "WishList",
       "status": "draft",
+      "prerequisites": [],
       "steps": [
         "Öffne **Wunschkiste**.",
         "Wähle einen Verbunddienst-Tab.",
@@ -1395,6 +1625,7 @@
       "module": "groups",
       "ui": "WishList",
       "status": "draft",
+      "prerequisites": [],
       "steps": [
         "Öffne **Wunschkiste**.",
         "Wähle den Mitarbeiter und klicke den Verbund-Wunsch an.",
@@ -1414,6 +1645,7 @@
       "module": "rotation",
       "ui": "Admin",
       "status": "draft",
+      "prerequisites": [],
       "steps": [
         "Öffne **Adminbereich**.",
         "Wähle den Tab {{tab:Verbünde}} und wähle einen Rotationsverbund.",
@@ -1433,6 +1665,7 @@
       "module": "rotation",
       "ui": "Admin",
       "status": "draft",
+      "prerequisites": [],
       "steps": [
         "Öffne **Adminbereich**.",
         "Wähle den Tab {{tab:Verbünde}} und wähle einen Rotationsverbund.",
@@ -1452,6 +1685,7 @@
       "module": "vacation",
       "ui": "Vacation",
       "status": "draft",
+      "prerequisites": [],
       "steps": [
         "Öffne **Abwesenheiten** — zentrale (Tisoware-)Abwesenheiten erscheinen im Plan mit Kennzeichnung."
       ],
@@ -1469,6 +1703,7 @@
       "module": "staff",
       "ui": "Staff",
       "status": "draft",
+      "prerequisites": [],
       "steps": [
         "Öffne **Team**.",
         "Wähle den Tab {{tab:Mitarbeiterliste}}."
@@ -1487,6 +1722,12 @@
       "module": "staff",
       "ui": "Staff",
       "status": "draft",
+      "prerequisites": [
+        {
+          "text": "Mitarbeiter anlegen",
+          "capabilityId": "staff.create"
+        }
+      ],
       "steps": [
         "Öffne **Team**.",
         "Bleib im Tab {{tab:Mitarbeiterliste}} — die Mitarbeiter stehen dort als Karten untereinander.",
@@ -1507,6 +1748,12 @@
       "module": "staff",
       "ui": "Staff",
       "status": "draft",
+      "prerequisites": [
+        {
+          "text": "Mitarbeiter anlegen",
+          "capabilityId": "staff.create"
+        }
+      ],
       "steps": [
         "Öffne **Team**.",
         "Bleib im Tab {{tab:Mitarbeiterliste}} — die Mitarbeiter stehen dort als Karten untereinander.",
@@ -1529,6 +1776,12 @@
       "module": "staff",
       "ui": "Staff",
       "status": "draft",
+      "prerequisites": [
+        {
+          "text": "Mitarbeiter anlegen",
+          "capabilityId": "staff.create"
+        }
+      ],
       "steps": [
         "Öffne **Team**.",
         "Bleib im Tab {{tab:Mitarbeiterliste}} — die Mitarbeiter stehen dort als Karten untereinander.",
@@ -1550,6 +1803,7 @@
       "module": "admin",
       "ui": "Admin",
       "status": "draft",
+      "prerequisites": [],
       "steps": [
         "Öffne **Adminbereich**.",
         "Wähle den Tab {{tab:Benutzer & Rollen}}.",
@@ -1570,6 +1824,7 @@
       "module": "auth",
       "ui": "Home",
       "status": "draft",
+      "prerequisites": [],
       "steps": [
         "Klicke oben rechts auf deinen Namen — das Menü klappt auf.",
         "Wähle darin „Einstellungen“ — der Dialog **Einstellungen** öffnet sich.",
@@ -1589,6 +1844,7 @@
       "module": "auth",
       "ui": "Home",
       "status": "draft",
+      "prerequisites": [],
       "steps": [],
       "note": null
     },
@@ -1604,6 +1860,7 @@
       "module": "auth",
       "ui": "Home",
       "status": "draft",
+      "prerequisites": [],
       "steps": [
         "Klicke oben rechts auf deinen Namen — das Menü klappt auf.",
         "Wähle darin „Persönliche Daten“."
@@ -1622,6 +1879,7 @@
       "module": "auth",
       "ui": "Home",
       "status": "draft",
+      "prerequisites": [],
       "steps": [
         "Klicke oben rechts auf deinen Namen — das Menü klappt auf.",
         "Wähle darin „Persönliche Daten“ und ändere die Angaben."
@@ -1640,6 +1898,7 @@
       "module": "privacy",
       "ui": "Home",
       "status": "draft",
+      "prerequisites": [],
       "steps": [
         "Klicke oben rechts auf deinen Namen.",
         "Wähle „Persönliche Daten“ — dort kannst du deine gespeicherten Daten einsehen."
@@ -1658,6 +1917,7 @@
       "module": "auth",
       "ui": "Home",
       "status": "draft",
+      "prerequisites": [],
       "steps": [
         "Klicke oben rechts auf deinen Namen — das Menü klappt auf.",
         "Wähle darin „Einstellungen“ — der Dialog **Einstellungen** öffnet sich.",
@@ -1678,6 +1938,7 @@
       "module": "admin",
       "ui": "Admin",
       "status": "draft",
+      "prerequisites": [],
       "steps": [
         "Öffne **Adminbereich**.",
         "Wähle den Tab {{tab:Benutzer & Rollen}}.",
@@ -1698,6 +1959,7 @@
       "module": "admin",
       "ui": "Admin",
       "status": "draft",
+      "prerequisites": [],
       "steps": [
         "Öffne **Adminbereich**.",
         "Wähle den Tab {{tab:Benutzer & Rollen}}.",
@@ -1717,6 +1979,7 @@
       "module": "admin",
       "ui": "Admin",
       "status": "draft",
+      "prerequisites": [],
       "steps": [
         "Öffne **Adminbereich**.",
         "Wähle den Tab {{tab:Einstellungen}}."
@@ -1735,6 +1998,7 @@
       "module": "admin",
       "ui": "Admin",
       "status": "draft",
+      "prerequisites": [],
       "steps": [
         "Öffne **Adminbereich**.",
         "Wähle den Tab {{tab:Datenbank}} — die Größen- und Nutzungsstatistik ist dort sichtbar."
@@ -1753,6 +2017,7 @@
       "module": "admin",
       "ui": "Admin",
       "status": "draft",
+      "prerequisites": [],
       "steps": [
         "Öffne **Adminbereich**.",
         "Wähle den Tab {{tab:Logs}}."
@@ -1771,6 +2036,7 @@
       "module": "vacation",
       "ui": "Vacation",
       "status": "draft",
+      "prerequisites": [],
       "steps": [
         "Öffne **Abwesenheiten**.",
         "Wähle oben rechts in der Umschaltung „Einzelansicht“ und wähle die Person im Dropdown „Person auswählen“.",
@@ -1790,6 +2056,7 @@
       "module": "vacation",
       "ui": "Vacation",
       "status": "draft",
+      "prerequisites": [],
       "steps": [
         "Öffne **Abwesenheiten**.",
         "Wähle oben rechts in der Umschaltung „Einzelansicht“ und wähle die Person im Dropdown „Person auswählen“.",
@@ -1809,6 +2076,7 @@
       "module": "vacation",
       "ui": "Vacation",
       "status": "draft",
+      "prerequisites": [],
       "steps": [
         "Öffne **Abwesenheiten**.",
         "Wähle oben rechts in der Umschaltung „Einzelansicht“ und wähle die Person im Dropdown „Person auswählen“.",
@@ -1829,6 +2097,7 @@
       "module": "vacation",
       "ui": "Vacation",
       "status": "draft",
+      "prerequisites": [],
       "steps": [
         "Öffne **Abwesenheiten**.",
         "Wähle oben rechts in der Umschaltung „Einzelansicht“ und wähle die Person im Dropdown „Person auswählen“.",
@@ -1848,6 +2117,7 @@
       "module": "staff",
       "ui": "ServiceStaffing",
       "status": "draft",
+      "prerequisites": [],
       "steps": [],
       "note": null
     },
@@ -1863,6 +2133,7 @@
       "module": "staff",
       "ui": "ServiceStaffing",
       "status": "draft",
+      "prerequisites": [],
       "steps": [],
       "note": null
     },
@@ -1878,6 +2149,16 @@
       "module": "staff",
       "ui": "Staff",
       "status": "draft",
+      "prerequisites": [
+        {
+          "text": "Mitarbeiter anlegen",
+          "capabilityId": "staff.create"
+        },
+        {
+          "text": "Für den Mitarbeiter ist bereits ein Zertifikat hochgeladen.",
+          "capabilityId": "certificate.upload"
+        }
+      ],
       "steps": [
         "Öffne **Team**.",
         "Bleib im Tab {{tab:Mitarbeiterliste}} — die Mitarbeiter stehen dort als Karten untereinander.",
@@ -1899,6 +2180,16 @@
       "module": "staff",
       "ui": "Staff",
       "status": "draft",
+      "prerequisites": [
+        {
+          "text": "Mitarbeiter anlegen",
+          "capabilityId": "staff.create"
+        },
+        {
+          "text": "Für den Mitarbeiter ist bereits ein Zertifikat hochgeladen.",
+          "capabilityId": "certificate.upload"
+        }
+      ],
       "steps": [
         "Öffne **Team**.",
         "Bleib im Tab {{tab:Mitarbeiterliste}} — die Mitarbeiter stehen dort als Karten untereinander.",
@@ -1920,6 +2211,16 @@
       "module": "staff",
       "ui": "Staff",
       "status": "draft",
+      "prerequisites": [
+        {
+          "text": "Mitarbeiter anlegen",
+          "capabilityId": "staff.create"
+        },
+        {
+          "text": "Für den Mitarbeiter ist bereits ein Zertifikat hochgeladen.",
+          "capabilityId": "certificate.upload"
+        }
+      ],
       "steps": [
         "Öffne **Team**.",
         "Bleib im Tab {{tab:Mitarbeiterliste}} — die Mitarbeiter stehen dort als Karten untereinander.",
@@ -1942,6 +2243,7 @@
       "module": "groups",
       "ui": "Admin",
       "status": "draft",
+      "prerequisites": [],
       "steps": [
         "Öffne **Adminbereich**.",
         "Wähle den Tab {{tab:Verbünde}} — links siehst du alle Dienst- und Rotationsverbünde."
@@ -1960,6 +2262,7 @@
       "module": "groups",
       "ui": "ServiceStaffing",
       "status": "draft",
+      "prerequisites": [],
       "steps": [
         "Öffne **Dienstbesetzung**.",
         "Klicke einen Verbund-Dienst an.",
@@ -1979,6 +2282,7 @@
       "module": "groups",
       "ui": "WishList",
       "status": "draft",
+      "prerequisites": [],
       "steps": [
         "Öffne **Wunschkiste** — Verbund-Wünsche erscheinen in den Verbunddienst-Tabs."
       ],
@@ -1996,6 +2300,7 @@
       "module": "rotation",
       "ui": "Admin",
       "status": "draft",
+      "prerequisites": [],
       "steps": [
         "Öffne **Adminbereich**.",
         "Wähle den Tab {{tab:Verbünde}} — Rotationsverbünde tragen das Badge „Rotation“."
@@ -2014,6 +2319,7 @@
       "module": "rotation",
       "ui": "Admin",
       "status": "draft",
+      "prerequisites": [],
       "steps": [
         "Öffne **Adminbereich**.",
         "Wähle den Tab {{tab:Verbünde}}.",
@@ -2033,6 +2339,7 @@
       "module": "workplace",
       "ui": "Admin",
       "status": "draft",
+      "prerequisites": [],
       "steps": [
         "Öffne **Adminbereich**.",
         "Wähle den Tab {{tab:Arbeitsplatz-Links}}."
@@ -2051,6 +2358,7 @@
       "module": "absence",
       "ui": "MyDashboard",
       "status": "draft",
+      "prerequisites": [],
       "steps": [
         "Öffne **Mein Dashboard**.",
         "Unter den Abwesenheitsanträgen siehst du die Anträge des Mandanten."
@@ -2069,6 +2377,7 @@
       "module": "absence",
       "ui": "MyDashboard",
       "status": "draft",
+      "prerequisites": [],
       "steps": [
         "Öffne **Mein Dashboard**.",
         "Klicke den Antrag an, um ihn als gesehen zu markieren."
@@ -2087,6 +2396,7 @@
       "module": "groups",
       "ui": "Admin",
       "status": "draft",
+      "prerequisites": [],
       "steps": [
         "Öffne **Adminbereich**.",
         "Wähle den Tab {{tab:Verbünde}} und wähle einen Dienst-Verbund.",
@@ -2106,6 +2416,7 @@
       "module": "groups",
       "ui": "Admin",
       "status": "draft",
+      "prerequisites": [],
       "steps": [
         "Öffne **Adminbereich**.",
         "Wähle den Tab {{tab:Verbünde}} und wähle einen Dienst-Verbund.",
@@ -2125,6 +2436,7 @@
       "module": "groups",
       "ui": "Admin",
       "status": "draft",
+      "prerequisites": [],
       "steps": [
         "Öffne **Adminbereich**.",
         "Wähle den Tab {{tab:Verbünde}} und wähle einen Dienst-Verbund.",
@@ -2144,6 +2456,7 @@
       "module": "groups",
       "ui": "Admin",
       "status": "draft",
+      "prerequisites": [],
       "steps": [
         "Öffne **Adminbereich**.",
         "Wähle den Tab {{tab:Verbünde}} und wähle einen Dienst-Verbund.",
@@ -2163,6 +2476,7 @@
       "module": "groups",
       "ui": "Admin",
       "status": "draft",
+      "prerequisites": [],
       "steps": [
         "Öffne **Adminbereich**.",
         "Wähle den Tab {{tab:Verbünde}} und wähle einen Dienst-Verbund.",
@@ -2182,6 +2496,7 @@
       "module": "groups",
       "ui": "Admin",
       "status": "draft",
+      "prerequisites": [],
       "steps": [
         "Öffne **Adminbereich**.",
         "Wähle den Tab {{tab:Verbünde}} und wähle einen Dienst-Verbund.",
@@ -2201,6 +2516,7 @@
       "module": "groups",
       "ui": "Admin",
       "status": "draft",
+      "prerequisites": [],
       "steps": [
         "Öffne **Adminbereich**.",
         "Wähle den Tab {{tab:Verbünde}} und wähle einen Dienst-Verbund.",
@@ -2220,6 +2536,7 @@
       "module": "groups",
       "ui": null,
       "status": "draft",
+      "prerequisites": [],
       "steps": [],
       "note": null
     },
@@ -2235,6 +2552,7 @@
       "module": "groups",
       "ui": "Admin",
       "status": "draft",
+      "prerequisites": [],
       "steps": [
         "Öffne **Adminbereich**.",
         "Wähle den Tab {{tab:Verbünde}} und wähle einen Dienst-Verbund.",
@@ -2254,6 +2572,7 @@
       "module": "groups",
       "ui": null,
       "status": "draft",
+      "prerequisites": [],
       "steps": [
         "Öffne **Dienstbesetzung**.",
         "Klicke einen Verbund-Dienst an.",
@@ -2273,6 +2592,7 @@
       "module": "groups",
       "ui": "Admin",
       "status": "draft",
+      "prerequisites": [],
       "steps": [
         "Öffne **Adminbereich**.",
         "Wähle den Tab {{tab:Verbünde}} und wähle einen Dienst-Verbund.",
@@ -2292,6 +2612,12 @@
       "module": "groups",
       "ui": "ServiceStaffing",
       "status": "draft",
+      "prerequisites": [
+        {
+          "text": "Verbund anlegen",
+          "capabilityId": "group.create"
+        }
+      ],
       "steps": [
         "Öffne **Dienstbesetzung** — die geteilten Dienste des Verbunds sind dort sichtbar."
       ],
@@ -2309,6 +2635,7 @@
       "module": "groups",
       "ui": "ServiceStaffing",
       "status": "draft",
+      "prerequisites": [],
       "steps": [
         "Öffne **Dienstbesetzung** — Verbund-Dienste erscheinen als eigene Spalten."
       ],
@@ -2326,6 +2653,7 @@
       "module": "groups",
       "ui": "ServiceStaffing",
       "status": "draft",
+      "prerequisites": [],
       "steps": [
         "Öffne **Dienstbesetzung**.",
         "Klicke eine Verbund-Zelle an.",
@@ -2345,6 +2673,7 @@
       "module": "groups",
       "ui": "ServiceStaffing",
       "status": "draft",
+      "prerequisites": [],
       "steps": [
         "Öffne **Dienstbesetzung**.",
         "Klicke die Verbund-Zelle an.",
@@ -2364,6 +2693,7 @@
       "module": "groups",
       "ui": "WishList",
       "status": "draft",
+      "prerequisites": [],
       "steps": [
         "Öffne **Wunschkiste**.",
         "Wähle den Verbund-Wunsch und lösche ihn."
@@ -2382,6 +2712,7 @@
       "module": "rotation",
       "ui": "Admin",
       "status": "draft",
+      "prerequisites": [],
       "steps": [
         "Öffne **Adminbereich**.",
         "Wähle den Tab {{tab:Verbünde}}.",
@@ -2401,6 +2732,7 @@
       "module": "rotation",
       "ui": "Admin",
       "status": "draft",
+      "prerequisites": [],
       "steps": [
         "Öffne **Adminbereich**.",
         "Wähle den Tab {{tab:Verbünde}} und wähle einen Rotationsverbund.",
@@ -2420,6 +2752,7 @@
       "module": "rotation",
       "ui": "Admin",
       "status": "draft",
+      "prerequisites": [],
       "steps": [
         "Öffne **Adminbereich**.",
         "Wähle den Tab {{tab:Verbünde}} und wähle einen Rotationsverbund.",
@@ -2439,6 +2772,7 @@
       "module": "rotation",
       "ui": "Admin",
       "status": "draft",
+      "prerequisites": [],
       "steps": [
         "Öffne **Adminbereich**.",
         "Wähle den Tab {{tab:Verbünde}} und wähle einen Rotationsverbund.",
@@ -2458,6 +2792,7 @@
       "module": "rotation",
       "ui": "Admin",
       "status": "draft",
+      "prerequisites": [],
       "steps": [
         "Öffne **Adminbereich**.",
         "Wähle den Tab {{tab:Verbünde}} und wähle einen Rotationsverbund.",
@@ -2477,6 +2812,7 @@
       "module": "rotation",
       "ui": "Admin",
       "status": "draft",
+      "prerequisites": [],
       "steps": [
         "Öffne **Adminbereich**.",
         "Wähle den Tab {{tab:Verbünde}} und wähle einen Rotationsverbund.",
@@ -2496,6 +2832,12 @@
       "module": "rotation",
       "ui": "Schedule",
       "status": "draft",
+      "prerequisites": [
+        {
+          "text": "Rotation anlegen",
+          "capabilityId": "rotation.define"
+        }
+      ],
       "steps": [
         "Öffne **Wochenplan**.",
         "Klicke auf die Zelle des Rotationsplatzes.",
@@ -2515,6 +2857,7 @@
       "module": "rotation",
       "ui": "Schedule",
       "status": "draft",
+      "prerequisites": [],
       "steps": [
         "Öffne **Wochenplan** — bestehende Bedarfsanmeldungen erscheinen an den Rotationszellen."
       ],
@@ -2532,6 +2875,7 @@
       "module": "rotation",
       "ui": "Schedule",
       "status": "draft",
+      "prerequisites": [],
       "steps": [
         "Öffne **Wochenplan**.",
         "Klicke auf die Zelle mit bestehendem Bedarf.",
@@ -2551,6 +2895,7 @@
       "module": "rotation",
       "ui": "Schedule",
       "status": "draft",
+      "prerequisites": [],
       "steps": [
         "Öffne **Wochenplan** — Rotationsplätze und Springer-Einsätze des Verbunds erscheinen in den Rotationsspalten."
       ],
@@ -2568,6 +2913,7 @@
       "module": "rotation",
       "ui": "Schedule",
       "status": "draft",
+      "prerequisites": [],
       "steps": [],
       "note": null
     },
@@ -2583,6 +2929,16 @@
       "module": "rotation",
       "ui": "Schedule",
       "status": "draft",
+      "prerequisites": [
+        {
+          "text": "Rotation anlegen",
+          "capabilityId": "rotation.define"
+        },
+        {
+          "text": "Mitarbeiter anlegen",
+          "capabilityId": "staff.create"
+        }
+      ],
       "steps": [
         "Öffne **Wochenplan**.",
         "Klicke die Zelle des Rotationsplatzes an und öffne den Dialog „Springer einteilen“.",
@@ -2602,6 +2958,7 @@
       "module": "rotation",
       "ui": "Schedule",
       "status": "draft",
+      "prerequisites": [],
       "steps": [
         "Öffne **Wochenplan**.",
         "Klicke die bestehende Springer-Einteilung an.",
@@ -2621,6 +2978,7 @@
       "module": "rotation",
       "ui": "Schedule",
       "status": "draft",
+      "prerequisites": [],
       "steps": [
         "Öffne **Wochenplan**.",
         "Klicke die bestehende Springer-Einteilung an.",
@@ -2640,6 +2998,7 @@
       "module": "workplace",
       "ui": "Admin",
       "status": "draft",
+      "prerequisites": [],
       "steps": [
         "Öffne **Adminbereich**.",
         "Wähle den Tab {{tab:Arbeitsplatz-Links}}.",
@@ -2659,6 +3018,7 @@
       "module": "workplace",
       "ui": "Admin",
       "status": "draft",
+      "prerequisites": [],
       "steps": [
         "Öffne **Adminbereich**.",
         "Wähle den Tab {{tab:Arbeitsplatz-Links}}.",
@@ -2678,6 +3038,7 @@
       "module": "workplace",
       "ui": "Admin",
       "status": "draft",
+      "prerequisites": [],
       "steps": [
         "Öffne **Adminbereich**.",
         "Wähle den Tab {{tab:Arbeitsplatz-Links}}.",
@@ -2697,6 +3058,7 @@
       "module": "workplace",
       "ui": "Admin",
       "status": "draft",
+      "prerequisites": [],
       "steps": [
         "Öffne **Adminbereich**.",
         "Wähle den Tab {{tab:Arbeitsplatz-Links}}.",
@@ -2716,6 +3078,7 @@
       "module": "workplace",
       "ui": "Admin",
       "status": "draft",
+      "prerequisites": [],
       "steps": [
         "Öffne **Adminbereich**.",
         "Wähle den Tab {{tab:Arbeitsplatz-Links}}.",
@@ -2735,6 +3098,7 @@
       "module": "workplace",
       "ui": "Schedule",
       "status": "draft",
+      "prerequisites": [],
       "steps": [
         "Öffne **Wochenplan** — die Besetzung verknüpfter Partner-Arbeitsplätze erscheint in den Partner-Spalten."
       ],
@@ -2752,6 +3116,7 @@
       "module": "auth",
       "ui": "Home",
       "status": "draft",
+      "prerequisites": [],
       "steps": [],
       "note": null
     },
@@ -2767,6 +3132,7 @@
       "module": "auth",
       "ui": "Home",
       "status": "draft",
+      "prerequisites": [],
       "steps": [
         "Melde dich an.",
         "Im Dialog **Mandanten-Auswahl** siehst du alle Mandanten, auf die dein Konto Zugriff hat.",
@@ -2786,6 +3152,7 @@
       "module": "auth",
       "ui": "Home",
       "status": "draft",
+      "prerequisites": [],
       "steps": [
         "Melde dich an.",
         "Wähle im Dialog **Mandanten-Auswahl** den gewünschten Mandanten aus."
@@ -2804,6 +3171,7 @@
       "module": "auth",
       "ui": "Home",
       "status": "draft",
+      "prerequisites": [],
       "steps": [],
       "note": null
     },
@@ -2819,6 +3187,7 @@
       "module": "auth",
       "ui": "AuthLogin",
       "status": "draft",
+      "prerequisites": [],
       "steps": [
         "Melde dich mit E-Mail-Adresse und Passwort an.",
         "Gib den 6-stelligen Code aus deiner Authenticator-App ein.",
@@ -2838,6 +3207,7 @@
       "module": "auth",
       "ui": "AuthLogin",
       "status": "draft",
+      "prerequisites": [],
       "steps": [
         "Melde dich mit E-Mail-Adresse und Passwort an.",
         "Wähle im Schritt **Zwei-Faktor-Authentifizierung** die Option „E-Mail-Code“.",
@@ -2857,6 +3227,7 @@
       "module": "auth",
       "ui": "Home",
       "status": "draft",
+      "prerequisites": [],
       "steps": [
         "Klicke oben rechts auf deinen Namen — das Menü klappt auf.",
         "Wähle darin „Einstellungen“ — der Dialog **Einstellungen** öffnet sich.",
@@ -2878,6 +3249,7 @@
       "module": "auth",
       "ui": "Home",
       "status": "draft",
+      "prerequisites": [],
       "steps": [
         "Melde dich mit dem vorläufigen Passwort an.",
         "Im Dialog **Passwort ändern erforderlich** vergib ein neues Passwort und bestätige es.",
@@ -2897,6 +3269,7 @@
       "module": "admin",
       "ui": "Admin",
       "status": "draft",
+      "prerequisites": [],
       "steps": [
         "Öffne **Adminbereich**.",
         "Wähle den Tab {{tab:Datenbank}} — die gespeicherten DB-Tokens sind dort gelistet."
@@ -2915,6 +3288,7 @@
       "module": "admin",
       "ui": "Admin",
       "status": "draft",
+      "prerequisites": [],
       "steps": [
         "Öffne **Adminbereich**.",
         "Wähle den Tab {{tab:Datenbank}}.",
@@ -2934,6 +3308,7 @@
       "module": "admin",
       "ui": "Admin",
       "status": "draft",
+      "prerequisites": [],
       "steps": [
         "Öffne **Adminbereich**.",
         "Wähle den Tab {{tab:Datenbank}}.",
@@ -2953,6 +3328,7 @@
       "module": "admin",
       "ui": "Admin",
       "status": "draft",
+      "prerequisites": [],
       "steps": [
         "Öffne **Adminbereich**.",
         "Wähle den Tab {{tab:Datenbank}}.",
@@ -2972,6 +3348,7 @@
       "module": "admin",
       "ui": "Admin",
       "status": "draft",
+      "prerequisites": [],
       "steps": [
         "Öffne **Adminbereich**.",
         "Wähle den Tab {{tab:Datenbank}}.",
@@ -2991,6 +3368,7 @@
       "module": "admin",
       "ui": "Admin",
       "status": "draft",
+      "prerequisites": [],
       "steps": [
         "Öffne **Adminbereich**.",
         "Wähle den Tab {{tab:Datenbank}}.",
@@ -3010,6 +3388,7 @@
       "module": "admin",
       "ui": "Admin",
       "status": "draft",
+      "prerequisites": [],
       "steps": [
         "Öffne **Adminbereich**.",
         "Wähle den Tab {{tab:Datenbank}} — der Migrationsstatus ist dort sichtbar."
@@ -3028,6 +3407,7 @@
       "module": "admin",
       "ui": "Schedule",
       "status": "draft",
+      "prerequisites": [],
       "steps": [
         "Öffne **Wochenplan**.",
         "Klicke das Zahnrad {{icon:Settings}} in der Werkzeugleiste — der Dialog heißt „Konfiguration: Arbeitsplätze & Dienste“.",
@@ -3048,6 +3428,7 @@
       "module": "admin",
       "ui": "Admin",
       "status": "draft",
+      "prerequisites": [],
       "steps": [
         "Öffne **Adminbereich**.",
         "Wähle den Tab {{tab:Logs}}.",

@@ -6,7 +6,7 @@
  */
 
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { screen, waitFor } from '@testing-library/react';
+import { screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 
 import AssistantWidget from '@/components/assistant/AssistantWidget';
@@ -40,6 +40,7 @@ const MATCHED: AssistantAnswer = {
         status: 'draft',
         steps: ['Öffne **Wochenplan**.', 'Ziehe einen Mitarbeiter in die Zelle.'],
         note: 'Dienstwünsche werden automatisch genehmigt.',
+        prerequisites: [],
     },
     suggestions: [],
     source: 'llm',
@@ -60,6 +61,7 @@ const NOT_MATCHED: AssistantAnswer = {
             status: 'draft',
             steps: [],
             note: null,
+            prerequisites: [],
         },
     ],
     source: 'none',
@@ -67,8 +69,7 @@ const NOT_MATCHED: AssistantAnswer = {
 };
 
 /** A capability whose steps cite controls, to prove the chips render. */
-const WITH_CONTROLS: AssistantAnswer = {
-    matched: true,
+const WITH_CONTROLS: AssistantAnswer = {    matched: true,
     capability: {
         id: 'staff.create',
         label: 'Mitarbeiter anlegen',
@@ -82,6 +83,30 @@ const WITH_CONTROLS: AssistantAnswer = {
             'Klicke {{button:Teammitglied hinzufügen}}.',
             'Klicke das Zahnrad {{icon:Settings}}.',
         ],
+        note: null,
+        prerequisites: [],
+    },
+    suggestions: [],
+    source: 'llm',
+    catalogVersion: 1,
+};
+
+/** The reported case: the steps work only once an employee and a duty exist. */
+const ASSIGNABLE: AssistantAnswer = {
+    matched: true,
+    capability: {
+        id: 'shift.assign',
+        label: 'Dienst eintragen',
+        aliases: ['Dienst eintragen'],
+        summary: 'Place a doctor into a position on a date.',
+        module: 'schedule',
+        ui: 'Schedule',
+        status: 'draft',
+        prerequisites: [
+            { text: 'Mitarbeiter anlegen', capabilityId: 'staff.create' },
+            { text: 'Arbeitsplatz anlegen', capabilityId: 'workplace.create' },
+        ],
+        steps: ['Öffne **Wochenplan**.', 'Ziehe einen Mitarbeiter in die Zelle.'],
         note: null,
     },
     suggestions: [],
@@ -213,6 +238,26 @@ describe('AssistantWidget', () => {
         expect(steps.join(' ')).not.toContain('Settings');
         // A mapped icon draws a glyph; an unmapped one renders a visible "?".
         expect(steps.join(' ')).not.toContain('?');
+    });
+
+    it('names what must exist first, and asks about it when clicked', async () => {
+        mocks.askAssistant.mockResolvedValue(ASSIGNABLE);
+        await openPanel();
+        await ask('Wie trage ich einen Dienst ein?');
+
+        // The prerequisite is a separate block, not step 0: a reader who is
+        // already set up must not be told to create an employee every time.
+        expect(await screen.findByText('Das muss vorher existieren')).toBeInTheDocument();
+        const steps = within(screen.getByRole('list', { name: 'Schritte' }))
+            .getAllByRole('listitem').map((item) => item.textContent);
+        expect(steps).toEqual(['Öffne Wochenplan.', 'Ziehe einen Mitarbeiter in die Zelle.']);
+
+        // Linked prerequisites are a question the user can hand back, so the
+        // next answer does not depend on them phrasing it themselves.
+        mocks.askAssistant.mockResolvedValue(MATCHED);
+        await userEvent.click(screen.getByRole('button', { name: 'Mitarbeiter anlegen' }));
+
+        expect(mocks.askAssistant).toHaveBeenLastCalledWith('Wie geht „Mitarbeiter anlegen“?');
     });
 
     it('reports a wrong answer with the question and the answer already filled in', async () => {

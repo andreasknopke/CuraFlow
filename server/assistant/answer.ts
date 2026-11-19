@@ -20,6 +20,12 @@
 
 import navigatorJson from '../catalog/generated/catalog.navigator.json' with { type: 'json' };
 
+export interface NavigatorPrerequisite {
+    text: string;
+    /** The capability that creates it, or null for data with no function of its own. */
+    capabilityId: string | null;
+}
+
 export interface NavigatorCapability {
     id: string;
     label: string;
@@ -29,6 +35,8 @@ export interface NavigatorCapability {
     module: string;
     ui: string | null;
     status: string;
+    /** Setup a first-time user is missing. Not sent to the model. */
+    prerequisites: NavigatorPrerequisite[];
     steps: string[];
     note: string | null;
 }
