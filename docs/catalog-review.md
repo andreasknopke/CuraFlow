@@ -642,7 +642,7 @@ Prüfen: `[ ]` Seite richtig · `[ ]` Schritte richtig · `[ ]` Aliase passend �
 **Antwort:**
 
 1. Öffne Wochenplan.
-2. Klicke in der Werkzeugleiste auf Auto-Fill.
+2. Klicke in der Werkzeugleiste auf den Knopf mit dem Namen „Auto-Fill“ — während der Berechnung heißt er „Berechne…“.
 3. Wähle im Menü „Vorschläge generieren“, ob alle Kategorien oder nur eine gefüllt werden sollen.
 
 > Es wird nichts gespeichert, bevor du die Vorschläge übernimmst.
@@ -662,9 +662,10 @@ Prüfen: `[ ]` Seite richtig · `[ ]` Schritte richtig · `[ ]` Aliase passend �
 
 **Antwort:**
 
-1. Lass dir über Auto-Fill Vorschläge generieren.
-2. In der Leiste erscheint die Anzahl der Vorschläge.
-3. Klicke [ Button „Alle übernehmen" ] oder [ Button „Verwerfen" ].
+1. Öffne Wochenplan.
+2. Klicke in der Werkzeugleiste auf den Knopf „Auto-Fill“ und wähle „Vorschläge generieren“.
+3. In der Leiste erscheint die Anzahl der Vorschläge.
+4. Klicke [ Button „Alle übernehmen" ] oder [ Button „Verwerfen" ].
 
 > Solange die Vorschau läuft, sind Ansichtswechsel und weitere Planung gesperrt.
 
@@ -1469,7 +1470,7 @@ Prüfen: `[ ]` Seite richtig · `[ ]` Schritte richtig · `[ ]` Aliase passend �
 
 **Antwort:**
 
-1. Öffne Dashboard.
+1. Öffne Mein Dashboard.
 2. Unter den Abwesenheitsanträgen siehst du die Anträge des Mandanten.
 
 **Frage zum Testen:** „Abwesenheitsanträge anzeigen?"
@@ -1487,7 +1488,7 @@ Prüfen: `[ ]` Seite richtig · `[ ]` Schritte richtig · `[ ]` Aliase passend �
 
 **Antwort:**
 
-1. Öffne Dashboard.
+1. Öffne Mein Dashboard.
 2. Klicke den Antrag an, um ihn als gesehen zu markieren.
 
 **Frage zum Testen:** „Antrag als gesehen markieren?"

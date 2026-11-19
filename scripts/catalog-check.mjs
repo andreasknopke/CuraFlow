@@ -25,6 +25,7 @@ import { spawnSync } from 'node:child_process';
 
 import { buildSpecs } from './catalog-e2e.mjs';
 import {
+    declaredHeadings,
     declaredIconUsages,
     declaredIcons,
     declaredPages,
@@ -35,6 +36,7 @@ import {
     loadGuide,
     loadJsonSchema,
     loadValidator,
+    pageLabelReader,
     renderableIcons,
     repoRoot,
     toCatalogJson,
@@ -50,13 +52,40 @@ import {
 const failures = [];
 const checks = [];
 
+/**
+ * Records one gate.
+ *
+ * A gate may be async — reading headings needs the TypeScript parser, which is
+ * a dynamic import. The placeholder keeps the report in declaration order while
+ * the promise is outstanding, and `pending` is awaited before anything is
+ * printed or the exit code is decided.
+ */
+const pending = [];
+
 function check(name, fn) {
-    try {
-        const detail = fn();
-        checks.push({ name, ok: true, detail });
-    } catch (error) {
+    const record = (detail) => checks.push({ name, ok: true, detail });
+    const fail = (error) => {
         checks.push({ name, ok: false, detail: error.message });
         failures.push(`${name}: ${error.message}`);
+    };
+
+    try {
+        const detail = fn();
+        if (detail && typeof detail.then === 'function') {
+            const slot = { name, ok: false, detail: '…' };
+            checks.push(slot);
+            pending.push(detail.then(
+                (value) => { slot.ok = true; slot.detail = value; },
+                (error) => {
+                    slot.detail = error.message;
+                    failures.push(`${name}: ${error.message}`);
+                },
+            ));
+            return;
+        }
+        record(detail);
+    } catch (error) {
+        fail(error);
     }
 }
 
@@ -516,6 +545,66 @@ check('guide: every quoted label occurs in the frontend', () => {
     return `${checked} quoted label(s) found in src/`;
 });
 
+/**
+ * A name in `**…**` is a claim about the screen.
+ *
+ * The guide bold-marks a page or a section — rule 4 in `guide.ts`: "`**…**`
+ * marks a page or section name. It is emphasis, not a control." So `**Team**`
+ * must be what the sidebar calls the page, and `**Zertifikate**` must be text
+ * a heading actually renders. A reader reported "es gibt keinen Bereich
+ * Zertifikate" for a step that bolded a name reachable only from another
+ * dialog; the wording looked like a place on the page it was not on.
+ *
+ * Three outcomes, each with a different fix:
+ *
+ * - a page label — correct by definition, including the `*` the review sheet
+ *   appends to a renameable section name;
+ * - a heading found in `src/` — a real section, wherever it sits;
+ * - neither — and then a `TabsTrigger` with that text means the name is a
+ *   control on some page, so the step must cite `{{tab:…}}` instead of writing
+ *   it in bold. That is how the "Bereich Zertifikate" mix-up happened: the
+ *   word was bolded as if it were a place, and the reader looked for it on the
+ *   page they were already on.
+ *
+ * A name that is both a heading and a tab label is accepted as a heading: this
+ * gate cannot know which page the step is on, and "Zertifikate" is a section in
+ * the employee dialog and a tab elsewhere. Rejecting those would fail honest
+ * steps.
+ */
+check('guide: every bold section name is a page, a tab or a heading', async () => {
+    const headings = await declaredHeadings();
+    const labels = pageLabelReader();
+    const pageNames = new Set(
+        [...pages].map((key) => labels(key)).filter(Boolean).map((name) => name.replace(/\*$/, '')),
+    );
+
+    const problems = [];
+    let checked = 0;
+
+    for (const [id, entry] of Object.entries(guide)) {
+        for (const step of entry.steps) {
+            for (const m of step.matchAll(/\*\*([^*]{2,60})\*\*/g)) {
+                const name = m[1].trim();
+                checked += 1;
+
+                if (pageNames.has(name) || headings.has(name)) continue;
+
+                problems.push(uiLabels.byElement.tab.has(name)
+                    ? `${id}: "${name}" is a tab label and no heading — cite {{tab:${name}}}`
+                    : `${id}: "**${name}**" is no page, tab or heading in src/`);
+            }
+        }
+    }
+
+    if (problems.length) {
+        throw new Error(
+            `${problems.join('; ')} — a bold name must be a page label, text a heading renders, `
+            + 'or a {{tab:…}} citation when it is a control',
+        );
+    }
+    return `${checked} bold name(s) verified`;
+});
+
 check('status: verified capabilities have a verifiedAt commit', () => {
     const bad = catalog.capabilities.filter((c) => c.status === 'verified' && !c.verifiedAt);
     if (bad.length) throw new Error(`verified without verifiedAt: ${bad.map((c) => c.id).join(', ')}`);
@@ -642,6 +731,11 @@ check('route: the baseline only ratchets down', () => {
 });
 
 /* ── Report ──────────────────────────────────────────────────────────────── */
+
+// A gate that had to parse the frontend is still running at this point; the
+// report and the exit code must wait for it, or an async failure would print a
+// green run and exit 0.
+await Promise.all(pending);
 
 // `--json` emits the same checks as machine-readable output for
 // `catalog:diagnose` and CI. Nothing else changes: identical facts, identical

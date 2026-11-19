@@ -271,14 +271,18 @@ export const guide: Record<string, GuideEntry> = {
     'schedule.autofill': {
         steps: [
             'Öffne **Wochenplan**.',
-            'Klicke in der Werkzeugleiste auf **Auto-Fill**.',
+            // The label is a `{isGenerating ? 'Berechne…' : 'Auto-Fill'}`
+            // expression, so it cannot be a {{button:…}} chip; the AST label
+            // collector ignores runtime text on purpose.
+            'Klicke in der Werkzeugleiste auf den Knopf mit dem Namen „Auto-Fill“ — während der Berechnung heißt er „Berechne…“.',
             'Wähle im Menü „Vorschläge generieren“, ob alle Kategorien oder nur eine gefüllt werden sollen.',
         ],
         note: 'Es wird nichts gespeichert, bevor du die Vorschläge übernimmst.',
     },
     'schedule.preview_confirm': {
         steps: [
-            'Lass dir über **Auto-Fill** Vorschläge generieren.',
+            'Öffne **Wochenplan**.',
+            'Klicke in der Werkzeugleiste auf den Knopf „Auto-Fill“ und wähle „Vorschläge generieren“.',
             'In der Leiste erscheint die Anzahl der Vorschläge.',
             'Klicke {{button:Alle übernehmen}} oder {{button:Verwerfen}}.',
         ],
@@ -1161,13 +1165,13 @@ export const guide: Record<string, GuideEntry> = {
 
     'absence_request.list': {
         steps: [
-            'Öffne **Dashboard**.',
+            'Öffne **Mein Dashboard**.',
             'Unter den Abwesenheitsanträgen siehst du die Anträge des Mandanten.',
         ],
     },
     'absence_request.mark_viewed': {
         steps: [
-            'Öffne **Dashboard**.',
+            'Öffne **Mein Dashboard**.',
             'Klicke den Antrag an, um ihn als gesehen zu markieren.',
         ],
     },

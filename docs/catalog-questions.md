@@ -169,12 +169,12 @@ Ohne Seitenanker (4): `absence.conflict_scan`, `absence.conflict_acknowledge`, `
 - [ ] `schedule.autofill` · Seite `Schedule`
   - Frage: „Auto-Fill"
   - Auch: „Vorschläge generieren"
-  - Erwartet: Öffne Wochenplan. → Klicke in der Werkzeugleiste auf Auto-Fill. → Wähle im Menü „Vorschläge generieren“, ob alle Kategorien oder nur eine gefüllt werden sollen.
+  - Erwartet: Öffne Wochenplan. → Klicke in der Werkzeugleiste auf den Knopf mit dem Namen „Auto-Fill“ — während der Berechnung heißt er „Berechne…“. → Wähle im Menü „Vorschläge generieren“, ob alle Kategorien oder nur eine gefüllt werden sollen.
   - Hinweis: Es wird nichts gespeichert, bevor du die Vorschläge übernimmst.
 - [ ] `schedule.preview_confirm` · Seite `Schedule`
   - Frage: „Vorschläge übernehmen"
   - Auch: „Vorschläge verwerfen"
-  - Erwartet: Lass dir über Auto-Fill Vorschläge generieren. → In der Leiste erscheint die Anzahl der Vorschläge. → Klicke [ Button „Alle übernehmen" ] oder [ Button „Verwerfen" ].
+  - Erwartet: Öffne Wochenplan. → Klicke in der Werkzeugleiste auf den Knopf „Auto-Fill“ und wähle „Vorschläge generieren“. → In der Leiste erscheint die Anzahl der Vorschläge. → Klicke [ Button „Alle übernehmen" ] oder [ Button „Verwerfen" ].
   - Hinweis: Solange die Vorschau läuft, sind Ansichtswechsel und weitere Planung gesperrt.
 - [ ] `schedule.undo` · Seite `Schedule`
   - Frage: „Rückgängig"
@@ -361,11 +361,11 @@ Ohne Seitenanker (4): `absence.conflict_scan`, `absence.conflict_acknowledge`, `
 - [ ] `absence_request.list` · Seite `MyDashboard`
   - Frage: „Abwesenheitsanträge anzeigen"
   - Auch: „Eingegangene Abwesenheitsanträge"
-  - Erwartet: Öffne Dashboard. → Unter den Abwesenheitsanträgen siehst du die Anträge des Mandanten.
+  - Erwartet: Öffne Mein Dashboard. → Unter den Abwesenheitsanträgen siehst du die Anträge des Mandanten.
 - [ ] `absence_request.mark_viewed` · Seite `MyDashboard`
   - Frage: „Antrag als gesehen markieren"
   - Auch: „Antrag gelesen"
-  - Erwartet: Öffne Dashboard. → Klicke den Antrag an, um ihn als gesehen zu markieren.
+  - Erwartet: Öffne Mein Dashboard. → Klicke den Antrag an, um ihn als gesehen zu markieren.
 
 ## `wish` (3)
 

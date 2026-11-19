@@ -214,6 +214,119 @@ export async function declaredUiLabels() {
     return { byElement, textNodes, literals };
 }
 
+/**
+ * Section names the guide may put in `**…**`.
+ *
+ * A guide step says "scrolle zu **Zertifikate**", and that is a claim about the
+ * screen: a heading with that text is there. The first version of the guide
+ * claimed a "Bereich Zertifikate" on the Team page, which nothing renders — the
+ * word exists, but in the employee dialog, behind the pencil.
+ *
+ * Two kinds of heading are collected, because this codebase uses both: semantic
+ * ones (`DialogTitle`, `CardTitle`, `h1`–`h4`) and visual ones — a `div` with
+ * `font-semibold`/`uppercase`/`tracking-*` and a short text, which is how the
+ * "Zertifikate" label above a list is built. Collecting only semantic headings
+ * would reject a name that is genuinely on screen.
+ *
+ * Runtime-assembled text is excluded for the same reason as elsewhere: a name
+ * a `{…}` expression produces cannot be verified, so the guide must not bold it.
+ */
+export async function declaredHeadings() {
+    const ts = await import('typescript');
+    const headings = new Set();
+    const SEMANTIC = new Set([
+        'h1', 'h2', 'h3', 'h4', 'DialogTitle', 'AlertDialogTitle', 'CardTitle',
+    ]);
+    /**
+     * Classes that make a plain element read as a heading.
+     *
+     * Most section labels in this app are not `<h2>` — they are a `div` with
+     * `font-semibold uppercase tracking-wider`, or a `<Label className="text-base">`
+     * above a bordered box. Treating only semantic headings as headings would
+     * reject names that are genuinely on screen.
+     */
+    const VISUAL_CLASS = /font-(?:semibold|bold)|uppercase|tracking-(?:wide|wider)|text-(?:base|lg|xl|2xl|3xl)/;
+    /** Elements that are controls, never headings, whatever their classes say. */
+    const NEVER_HEADING = new Set(['Button', 'TabsTrigger', 'button', 'Input', 'Badge']);
+
+    const files = [];
+    const walk = (dir) => {
+        for (const entry of fs.readdirSync(path.join(repoRoot, dir), { withFileTypes: true })) {
+            const rel = path.join(dir, entry.name);
+            if (entry.isDirectory()) walk(rel);
+            else if (/\.tsx$/.test(entry.name)) files.push(rel);
+        }
+    };
+    walk('src');
+
+    for (const file of files) {
+        // The assistant renders the guide itself; its steps would otherwise
+        // satisfy the gate for every name they invent.
+        if (file.startsWith(path.join('src', 'components', 'assistant'))) continue;
+
+        const sourceFile = ts.createSourceFile(
+            file, readText(file), ts.ScriptTarget.Latest, true, ts.ScriptKind.TSX,
+        );
+
+        const collectText = (current) => {
+            let text = '';
+            for (const child of current.children ?? []) {
+                if (ts.isJsxText(child)) text += ` ${child.getText(sourceFile)}`;
+                else if (ts.isJsxElement(child) || ts.isJsxFragment?.(child)) text += ` ${collectText(child)}`;
+            }
+            return text;
+        };
+
+        const visit = (node) => {
+            if (ts.isJsxElement(node) || ts.isJsxSelfClosingElement?.(node)) {
+                const opening = ts.isJsxElement(node) ? node.openingElement : node;
+                const tagName = opening.tagName.getText(sourceFile);
+                const className = opening.attributes.properties
+                    .filter((attr) => ts.isJsxAttribute(attr) && attr.name.getText(sourceFile) === 'className')
+                    .map((attr) => {
+                        const initializer = attr.initializer;
+                        if (!initializer) return '';
+                        // `className="…"` is a literal; `className={…}` is not,
+                        // but the class list is usually still spelled out inside
+                        // it as a string literal, so read the raw text.
+                        return initializer.getText(sourceFile);
+                    })
+                    .join(' ');
+
+                const isHeading = SEMANTIC.has(tagName)
+                    || (VISUAL_CLASS.test(className) && !NEVER_HEADING.has(tagName));
+
+                if (isHeading && ts.isJsxElement(node)) {
+                    // Both the whole text and each literal segment: a dialog
+                    // title with a live counter ("Konfliktauflösung {n} von {m}")
+                    // reads as "Konfliktauflösung von" once the expressions are
+                    // dropped, and the guide names the title, not the counter.
+                    const whole = collectText(node).replace(/\s+/g, ' ').trim();
+                    if (whole && whole.length <= 60) headings.add(whole);
+
+                    const addSegments = (current) => {
+                        for (const child of current.children ?? []) {
+                            if (ts.isJsxText(child)) {
+                                const text = child.getText(sourceFile).replace(/\s+/g, ' ').trim();
+                                if (text.length >= 3 && text.length <= 60) headings.add(text);
+                            } else if (ts.isJsxElement(child) || ts.isJsxFragment?.(child)) {
+                                addSegments(child);
+                            }
+                        }
+                    };
+                    addSegments(node);
+                }
+            }
+
+            ts.forEachChild(node, visit);
+        };
+
+        visit(sourceFile);
+    }
+
+    return headings;
+}
+
 /** Icon names lucide-react exports, read from its type declarations. */
 export function declaredIcons() {
     const icons = new Set();
@@ -446,7 +559,13 @@ export function toMarkdown({ version, capabilities }) {
  * so the same text is parsed. A page whose label cannot be read falls back to its
  * key — visibly wrong in review rather than silently plausible.
  */
-function pageLabelReader() {
+/**
+ * Page labels as the sidebar shows them, keyed by page key.
+ *
+ * Exported because the guide gate needs the same names: a bold `**Team**` is a
+ * page, and a page label is legitimately bold even when no heading repeats it.
+ */
+export function pageLabelReader() {
     const source = readText('src/hooks/usePageLabel.ts');
 
     const fixed = {};
