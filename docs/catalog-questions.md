@@ -12,7 +12,7 @@ direkt in die Kästchen, `npm run catalog:questions` überschreibt es nicht.
 
 **160 Einträge** in 12 Modulen, 9 bereits abgehakt.
 
-Ohne Schritte (5): `staff.notify`, `staff.send_email`, `group.shared_workplace_quotas`, `auth.verify_session`, `auth.my_groups` — hier ist die richtige Antwort „dazu habe ich keine Anleitung".
+Ohne Schritte (7): `auth.disable_2fa`, `staff.notify`, `staff.send_email`, `group.shared_workplace_quotas`, `rotation.assignment_release`, `auth.verify_session`, `auth.my_groups` — hier ist die richtige Antwort „dazu habe ich keine Anleitung".
 
 Ohne Seitenanker (4): `absence.conflict_scan`, `absence.conflict_acknowledge`, `group.shared_workplace_quotas`, `group.eligible_staff`.
 
@@ -70,28 +70,29 @@ Ohne Seitenanker (4): `absence.conflict_scan`, `absence.conflict_acknowledge`, `
 - [x] `staff.link_central` · Seite `Staff`
   - Frage: „Mitarbeiter verknüpfen"
   - Auch: „Zentrale Verknüpfung herstellen"
-  - Erwartet: Öffne Team. → Öffne den Mitarbeiter zur Bearbeitung. → Ordne ihm den zentralen Mitarbeiter zu und speichere.
+  - Erwartet: Öffne Team. → Bleib im Tab [ Tab „Mitarbeiterliste" ] — die Mitarbeiter stehen dort als Karten untereinander. → Klicke rechts in der Karte des Mitarbeiters auf den kleinen Stift [ Symbol Pencil ] — sein Tooltip lautet „Teammitglied bearbeiten“. → Scrolle im Dialog zum Abschnitt Zentrale Verknüpfung und wähle im Dropdown den zentralen Mitarbeiter. → Klicke unten im Dialog auf „Speichern“.
 - [x] `certificate.upload` · Seite `Staff`
   - Frage: „Zertifikat hochladen"
   - Auch: „Qualifikationsnachweis hochladen"
-  - Erwartet: Öffne Team. → Öffne den Mitarbeiter und scrolle zu Zertifikate. → Lade die Datei hoch und bestätige die erkannten Angaben.
+  - Erwartet: Öffne Team. → Bleib im Tab [ Tab „Mitarbeiterliste" ] — die Mitarbeiter stehen dort als Karten untereinander. → Klicke rechts in der Karte des Mitarbeiters auf den kleinen Stift [ Symbol Pencil ] — sein Tooltip lautet „Teammitglied bearbeiten“. → Scrolle im Dialog zum Abschnitt Zertifikate. → Klicke auf „Datei wählen“ oder ziehe die Datei in das Feld. → Bestätige die erkannten Angaben und klicke auf „Hochladen“.
 - [ ] `certificate.expiring` · Seite `Staff`
   - Frage: „Ablaufende Zertifikate"
   - Auch: „Qualifikationen laufen ab"
-  - Erwartet: Öffne Team. → Öffne den Bereich Zertifikate — bald ablaufende Zertifikate sind dort markiert.
+  - Erwartet: Öffne Team. → Wähle den Tab [ Tab „Qualifikationen" ] — eine Zelle mit gelbem Warndreieck heißt: Nachweis fehlt oder ist abgelaufen. → Für das genaue Datum: zurück zum Tab [ Tab „Mitarbeiterliste" ] und in der Karte des Mitarbeiters auf den Stift [ Symbol Pencil ] mit dem Tooltip „Teammitglied bearbeiten“ — im Abschnitt Zertifikate steht je Nachweis ein Badge wie „Läuft in 30 Tagen ab“.
 - [ ] `certificate.analyze` · Seite `Staff`
   - Frage: „Zertifikat analysieren"
   - Auch: „Laufzeit erkennen"
-  - Erwartet: Öffne Team. → Öffne den Mitarbeiter und scrolle zu Zertifikate. → Lade das Zertifikat hoch; die Laufzeit wird automatisch erkannt.
+  - Erwartet: Öffne Team. → Bleib im Tab [ Tab „Mitarbeiterliste" ] — die Mitarbeiter stehen dort als Karten untereinander. → Klicke rechts in der Karte des Mitarbeiters auf den kleinen Stift [ Symbol Pencil ] — sein Tooltip lautet „Teammitglied bearbeiten“. → Scrolle im Dialog zum Abschnitt Zertifikate. → Lade das Zertifikat hoch; die Laufzeit wird automatisch erkannt.
 - [ ] `certificate.remind` · Seite `Staff`
   - Frage: „Zertifikats-Erinnerung senden"
   - Auch: „Ablauf erinnern"
-  - Erwartet: Öffne Team. → Öffne den Bereich Zertifikate. → Sende die Erinnerungen für bald ablaufende Zertifikate.
+  - Erwartet: Öffne Team. → Wähle den Tab [ Tab „Qualifikationen" ]. → Klicke oben rechts in der Karte „Qualifikations-Matrix“ auf „Zertifikats-Erinnerung“ — der Dialog „Zertifikats-Erinnerungen senden“ öffnet sich. → Wähle die Mitarbeiter aus und klicke „Erinnerung senden“.
   - Hinweis: Ohne konfigurierten Mailversand antwortet der Server mit einem Fehler.
 - [ ] `staff.unlink_central` · Seite `Staff`
   - Frage: „Verknüpfung aufheben"
   - Auch: „Mitarbeiter-Verknüpfung lösen"
-  - Erwartet: Öffne Team. → Öffne den Mitarbeiter. → Hebe die zentrale Verknüpfung auf.
+  - Erwartet: Öffne Team. → Bleib im Tab [ Tab „Mitarbeiterliste" ] — die Mitarbeiter stehen dort als Karten untereinander. → Klicke rechts in der Karte des Mitarbeiters auf den kleinen Stift [ Symbol Pencil ] — sein Tooltip lautet „Teammitglied bearbeiten“. → Scrolle im Dialog zum Abschnitt Zentrale Verknüpfung und klicke rechts daneben auf „Trennen“. → Klicke unten im Dialog auf „Speichern“ — erst damit ist die Verknüpfung wirklich gelöst.
+  - Hinweis: „Trennen“ leert nur das Feld; ohne Speichern bleibt die Verknüpfung bestehen.
 - [ ] `staff.list` · Seite `Staff`
   - Frage: „Mitarbeiterliste"
   - Auch: „Mitarbeiter anzeigen"
@@ -99,16 +100,16 @@ Ohne Seitenanker (4): `absence.conflict_scan`, `absence.conflict_acknowledge`, `
 - [ ] `staff.central_employees` · Seite `Staff`
   - Frage: „Zentrale Mitarbeiter durchsuchen"
   - Auch: „Zentrale Mitarbeiterliste anzeigen"
-  - Erwartet: Öffne Team. → Öffne den Mitarbeiter zur Bearbeitung — im Verknüpfungsfeld kannst du das zentrale Mitarbeiterverzeichnis durchsuchen.
+  - Erwartet: Öffne Team. → Bleib im Tab [ Tab „Mitarbeiterliste" ] — die Mitarbeiter stehen dort als Karten untereinander. → Klicke rechts in der Karte des Mitarbeiters auf den kleinen Stift [ Symbol Pencil ] — sein Tooltip lautet „Teammitglied bearbeiten“. → Scrolle im Dialog zum Abschnitt Zentrale Verknüpfung — das Dropdown durchsucht das zentrale Mitarbeiterverzeichnis.
 - [ ] `certificate.check` · Seite `Staff`
   - Frage: „Zertifikat prüfen"
   - Auch: „Nachweis validieren"
-  - Erwartet: Öffne Team. → Öffne den Mitarbeiter und scrolle zu Zertifikate. → Wähle die Datei über „Datei wählen“ — die KI-Prüfung startet automatisch und gibt den Upload erst frei, wenn ein passendes Zertifikat erkannt wurde. → Klicke auf „Hochladen“, nachdem die Prüfung den Upload freigegeben hat.
+  - Erwartet: Öffne Team. → Bleib im Tab [ Tab „Mitarbeiterliste" ] — die Mitarbeiter stehen dort als Karten untereinander. → Klicke rechts in der Karte des Mitarbeiters auf den kleinen Stift [ Symbol Pencil ] — sein Tooltip lautet „Teammitglied bearbeiten“. → Scrolle im Dialog zum Abschnitt Zertifikate. → Wähle die Datei über „Datei wählen“ — die KI-Prüfung startet automatisch und gibt den Upload erst frei, wenn ein passendes Zertifikat erkannt wurde. → Klicke auf „Hochladen“, nachdem die Prüfung den Upload freigegeben hat.
   - Hinweis: Erkennt die Prüfung kein passendes Zertifikat, bleibt „Hochladen“ gesperrt; über das Funken-Symbol startest du die Prüfung erneut.
 - [ ] `certificate.list` · Seite `Staff`
   - Frage: „Zertifikate anzeigen"
   - Auch: „Nachweise auflisten"
-  - Erwartet: Öffne Team. → Öffne den Mitarbeiter und gehe zu Zertifikate — dort sind alle Zertifikate gelistet.
+  - Erwartet: Öffne Team. → Bleib im Tab [ Tab „Mitarbeiterliste" ] — die Mitarbeiter stehen dort als Karten untereinander. → Klicke rechts in der Karte des Mitarbeiters auf den kleinen Stift [ Symbol Pencil ] — sein Tooltip lautet „Teammitglied bearbeiten“. → Scrolle im Dialog zum Abschnitt Zertifikate. → Dort sind alle Nachweise des Mitarbeiters gelistet.
 - [ ] `staff.notify` · Seite `ServiceStaffing`
   - Frage: „Mitarbeiter benachrichtigen"
   - Auch: „Mitteilung senden"
@@ -120,15 +121,15 @@ Ohne Seitenanker (4): `absence.conflict_scan`, `absence.conflict_acknowledge`, `
 - [ ] `certificate.download` · Seite `Staff`
   - Frage: „Zertifikat herunterladen"
   - Auch: „Nachweis öffnen"
-  - Erwartet: Öffne Team. → Öffne den Mitarbeiter und gehe zu Zertifikate. → Klicke beim Zertifikat auf [ Button „Ansehen" ] und lade die Datei im Dialog herunter.
+  - Erwartet: Öffne Team. → Bleib im Tab [ Tab „Mitarbeiterliste" ] — die Mitarbeiter stehen dort als Karten untereinander. → Klicke rechts in der Karte des Mitarbeiters auf den kleinen Stift [ Symbol Pencil ] — sein Tooltip lautet „Teammitglied bearbeiten“. → Scrolle im Dialog zum Abschnitt Zertifikate. → Klicke beim Zertifikat auf das Augen-Symbol mit dem Titel „Anzeigen“ und lade die Datei im Dialog herunter.
 - [ ] `certificate.delete` · Seite `Staff`
   - Frage: „Zertifikat löschen"
   - Auch: „Nachweis entfernen"
-  - Erwartet: Öffne Team. → Öffne den Mitarbeiter und gehe zu Zertifikate. → Klicke beim Zertifikat auf das Löschen-Symbol und bestätige im Dialog „Zertifikat löschen?“.
+  - Erwartet: Öffne Team. → Bleib im Tab [ Tab „Mitarbeiterliste" ] — die Mitarbeiter stehen dort als Karten untereinander. → Klicke rechts in der Karte des Mitarbeiters auf den kleinen Stift [ Symbol Pencil ] — sein Tooltip lautet „Teammitglied bearbeiten“. → Scrolle im Dialog zum Abschnitt Zertifikate. → Klicke beim Zertifikat auf das Papierkorb-Symbol und bestätige im Dialog „Zertifikat löschen?“ mit „Löschen“.
 - [ ] `certificate.update` · Seite `Staff`
   - Frage: „Zertifikat bearbeiten"
   - Auch: „Nachweis anpassen"
-  - Erwartet: Öffne Team. → Öffne den Mitarbeiter und gehe zu Zertifikate. → Klicke beim Zertifikat das Kalender-Symbol mit dem Titel „Daten bearbeiten“. → Passe Ausstellungsdatum, Ablaufdatum oder Notiz an und klicke [ Button „Speichern" ].
+  - Erwartet: Öffne Team. → Bleib im Tab [ Tab „Mitarbeiterliste" ] — die Mitarbeiter stehen dort als Karten untereinander. → Klicke rechts in der Karte des Mitarbeiters auf den kleinen Stift [ Symbol Pencil ] — sein Tooltip lautet „Teammitglied bearbeiten“. → Scrolle im Dialog zum Abschnitt Zertifikate. → Klicke beim Zertifikat das Kalender-Symbol mit dem Titel „Daten bearbeiten“. → Passe Ausstellungsdatum, Ablaufdatum oder Notiz an und klicke auf „Speichern“.
 
 ## `schedule` (24)
 
@@ -317,7 +318,7 @@ Ohne Seitenanker (4): `absence.conflict_scan`, `absence.conflict_acknowledge`, `
 - [ ] `rotation.assignment_release` · Seite `Schedule`
   - Frage: „Springer freigeben"
   - Auch: „Einsatz freimelden"
-  - Erwartet: Öffne Wochenplan. → Öffne den Springer-Einsatz und melde ihn frei.
+  - Erwartet: keine Anleitung hinterlegt
 - [ ] `rotation.assignment_create` · Seite `Schedule`
   - Frage: „Springer einteilen"
   - Auch: „Rotationseinsatz vergeben"
@@ -346,7 +347,8 @@ Ohne Seitenanker (4): `absence.conflict_scan`, `absence.conflict_acknowledge`, `
 - [ ] `absence.approve` · Seite `Vacation`
   - Frage: „Abwesenheit genehmigen"
   - Auch: „Krankmeldung genehmigen"
-  - Erwartet: Öffne Abwesenheiten. → Öffne den Antrag in der Einzelansicht. → Klicke [ Button „Genehmigen" ] oder [ Button „Ablehnen" ].
+  - Erwartet: Öffne Abwesenheiten. → Wähle oben rechts in der Umschaltung „Einzelansicht“ und wähle die Person im Dropdown „Person auswählen“. → Klicke den Tag mit dem offenen Antrag an — es öffnet sich der Dialog „Antrag bearbeiten“. → Klicke dort auf „Genehmigen“ (trägt die Abwesenheit ein) oder „Ablehnen“.
+  - Hinweis: Der Tag bleibt ohne offenen Antrag normal klickbar — dort wird eine Abwesenheit eingetragen, statt einen Antrag zu entscheiden.
 - [ ] `absence.conflict_scan` · Seite keine Seite
   - Frage: „Abwesenheitskonflikte anzeigen"
   - Auch: „Abwesenheitskonflikte scannen"
@@ -391,13 +393,13 @@ Ohne Seitenanker (4): `absence.conflict_scan`, `absence.conflict_acknowledge`, `
 - [ ] `vacation.carry_over` · Seite `Vacation`
   - Frage: „Urlaub übertragen"
   - Auch: „Resturlaub übertragen"
-  - Erwartet: Öffne Abwesenheiten. → Wähle den Mitarbeiter und das Jahr. → Übertrage den Resturlaub in das Folgejahr.
-  - Hinweis: Übertragener Schichturlaub verfällt am 31.03. des Folgejahres.
+  - Erwartet: Öffne Abwesenheiten. → Wähle oben rechts in der Umschaltung „Einzelansicht“ und wähle die Person im Dropdown „Person auswählen“. → Öffne unter dem Kalender den Kasten für Schichturlaub und klicke auf „Rest ins Folgejahr (<Jahr>) übertragen“. → Bestätige im Dialog „Schichturlaub ins Folgejahr übertragen?“ mit „N Tag(e) übertragen“.
+  - Hinweis: Übertragen wird nur Schichturlaub; regulärer Urlaub bleibt unberührt. Übertragener Schichturlaub verfällt am 31.03. des Folgejahres.
 - [ ] `vacation.record_shift_days` · Seite `Vacation`
   - Frage: „Schichturlaub eintragen"
   - Auch: „Schichttag markieren"
-  - Erwartet: Öffne Abwesenheiten. → Wähle den Mitarbeiter und klicke den Tag an. → Markiere ihn als „Schichturlaub“.
-  - Hinweis: Schichturlaub verbraucht den Schichturlaubs-Anspruch statt der normalen Urlaubstage.
+  - Erwartet: Öffne Abwesenheiten. → Wähle oben rechts in der Umschaltung „Einzelansicht“ und wähle die Person im Dropdown „Person auswählen“. → Wähle in der Status-Reihe über dem Kalender „Schichturlaub“. → Klicke die Tage an, die als Schichturlaub zählen sollen.
+  - Hinweis: Gespeichert wird die Abwesenheit „Urlaub“ mit einer zusätzlichen Schichturlaub-Markierung. Ist das reguläre Urlaubskontingent erschöpft, springt der Plan automatisch auf Schichturlaub und sagt es dir.
 - [ ] `vacation.central_absences` · Seite `Vacation`
   - Frage: „Zentrale Abwesenheiten anzeigen"
   - Auch: „Abwesenheiten einsehen"
@@ -405,20 +407,21 @@ Ohne Seitenanker (4): `absence.conflict_scan`, `absence.conflict_acknowledge`, `
 - [ ] `vacation.read_central_entitlement` · Seite `Vacation`
   - Frage: „Jahresurlaubsanspruch anzeigen"
   - Auch: „Zentralen Urlaubsanspruch einsehen"
-  - Erwartet: Öffne Abwesenheiten. → Wähle den Mitarbeiter — der Jahresurlaubsanspruch steht in der Übersicht.
+  - Erwartet: Öffne Abwesenheiten. → Wähle oben rechts in der Umschaltung „Einzelansicht“ und wähle die Person im Dropdown „Person auswählen“. → Der Jahresurlaubsanspruch steht unter dem Kalender im Urlaubskonto.
 - [ ] `vacation.read_entitlement` · Seite `Vacation`
   - Frage: „Schichturlaubsanspruch anzeigen"
   - Auch: „Urlaubskonto einsehen"
-  - Erwartet: Öffne Abwesenheiten. → Wähle den Mitarbeiter — der Schichturlaubsanspruch steht in der Übersicht.
+  - Erwartet: Öffne Abwesenheiten. → Wähle oben rechts in der Umschaltung „Einzelansicht“ und wähle die Person im Dropdown „Person auswählen“. → Der Schichturlaubsanspruch steht unter dem Kalender im Schichturlaub-Kasten.
 - [ ] `vacation.remove_shift_day` · Seite `Vacation`
   - Frage: „Schichturlaubstag entfernen"
   - Auch: „Schichttag austragen"
-  - Erwartet: Öffne Abwesenheiten. → Wähle den Mitarbeiter und klicke den als „Schichturlaub“ markierten Tag erneut an, um die Markierung zu entfernen.
+  - Erwartet: Öffne Abwesenheiten. → Wähle oben rechts in der Umschaltung „Einzelansicht“ und wähle die Person im Dropdown „Person auswählen“. → Wähle in der Status-Reihe „Schichturlaub“ und klicke den markierten Tag erneut an. → Bei vergangenen Tagen fragt ein Bestätigungsdialog „Schichturlaub-Markierung entfernen?“ nach — bestätige ihn.
+  - Hinweis: Der Tag bleibt als Urlaub stehen; nur die Schichturlaub-Markierung fällt weg.
 - [ ] `vacation.tisoware_refresh` · Seite `Vacation`
   - Frage: „Tisoware-Abgleich anstoßen"
   - Auch: „Abwesenheiten aktualisieren"
-  - Erwartet: Öffne Abwesenheiten. → Wähle den Mitarbeiter und starte die Aktualisierung, um zentrale Abwesenheiten von Tisoware neu zu laden.
-  - Hinweis: Der nächtliche Import bleibt das Sicherheitsnetz; die Aktualisierung lädt nur bei Erfolg neu.
+  - Erwartet: Öffne Abwesenheiten. → Wähle oben rechts in der Umschaltung „Einzelansicht“ und wähle die Person im Dropdown „Person auswählen“. → Es gibt keinen eigenen Knopf dafür: die zentralen Abwesenheiten werden bei genau diesem Wechsel automatisch neu geladen.
+  - Hinweis: Im Tab „Jahresübersicht“ wird dasselbe für alle Mitarbeiter des Mandanten ausgelöst. Der nächtliche Import bleibt das Sicherheitsnetz.
 
 ## `auth` (17)
 
@@ -447,7 +450,7 @@ Ohne Seitenanker (4): `absence.conflict_scan`, `absence.conflict_acknowledge`, `
 - [ ] `auth.disable_2fa` · Seite `Home`
   - Frage: „Zwei-Faktor deaktivieren"
   - Auch: „2FA deaktivieren"
-  - Erwartet: Klicke oben rechts auf deinen Namen. → Öffne die Zwei-Faktor-Einstellungen und deaktiviere sie.
+  - Erwartet: keine Anleitung hinterlegt
 - [ ] `auth.view_profile` · Seite `Home`
   - Frage: „Eigenes Profil anzeigen"
   - Auch: „Mein Profil"

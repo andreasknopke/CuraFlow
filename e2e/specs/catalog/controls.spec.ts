@@ -5,7 +5,7 @@
  * capability claims. A renamed button, a moved tab or a removed symbol fails
  * here, which is the failure a changed label is supposed to cause.
  *
- * 64 capabilities, 97 controls, 11 pages.
+ * 73 capabilities, 117 controls, 11 pages.
  *
  * A failure on a control that only exists inside a dialog is not a bug in
  * this file: the guide is then missing the step that opens the dialog.
@@ -631,6 +631,72 @@ test.describe('Staff', () => {
     await expect(page.getByRole('button', { name: 'Speichern' }).first()).toBeVisible();
   });
 
+  test('staff.link_central — Mitarbeiter verknüpfen', async ({ page }) => {
+    await page.goto('/staff');
+    await expect(page.getByTestId('app-shell')).toBeVisible();
+    await expect(page).not.toHaveURL(/\/authlogin/);
+
+    // {{tab:Mitarbeiterliste}}
+    await expect(page.getByRole('tab', { name: 'Mitarbeiterliste' }).first()).toBeVisible();
+    // {{icon:Pencil}}
+    await expect(page.locator('svg.lucide-pencil').first()).toBeVisible();
+  });
+
+  test('certificate.upload — Zertifikat hochladen', async ({ page }) => {
+    await page.goto('/staff');
+    await expect(page.getByTestId('app-shell')).toBeVisible();
+    await expect(page).not.toHaveURL(/\/authlogin/);
+
+    // {{tab:Mitarbeiterliste}}
+    await expect(page.getByRole('tab', { name: 'Mitarbeiterliste' }).first()).toBeVisible();
+    // {{icon:Pencil}}
+    await expect(page.locator('svg.lucide-pencil').first()).toBeVisible();
+  });
+
+  test('certificate.expiring — Ablaufende Zertifikate', async ({ page }) => {
+    await page.goto('/staff');
+    await expect(page.getByTestId('app-shell')).toBeVisible();
+    await expect(page).not.toHaveURL(/\/authlogin/);
+
+    // {{tab:Qualifikationen}}
+    await expect(page.getByRole('tab', { name: 'Qualifikationen' }).first()).toBeVisible();
+    // {{tab:Mitarbeiterliste}}
+    await expect(page.getByRole('tab', { name: 'Mitarbeiterliste' }).first()).toBeVisible();
+    // {{icon:Pencil}}
+    await expect(page.locator('svg.lucide-pencil').first()).toBeVisible();
+  });
+
+  test('certificate.analyze — Zertifikat analysieren', async ({ page }) => {
+    await page.goto('/staff');
+    await expect(page.getByTestId('app-shell')).toBeVisible();
+    await expect(page).not.toHaveURL(/\/authlogin/);
+
+    // {{tab:Mitarbeiterliste}}
+    await expect(page.getByRole('tab', { name: 'Mitarbeiterliste' }).first()).toBeVisible();
+    // {{icon:Pencil}}
+    await expect(page.locator('svg.lucide-pencil').first()).toBeVisible();
+  });
+
+  test('certificate.remind — Zertifikats-Erinnerung senden', async ({ page }) => {
+    await page.goto('/staff');
+    await expect(page.getByTestId('app-shell')).toBeVisible();
+    await expect(page).not.toHaveURL(/\/authlogin/);
+
+    // {{tab:Qualifikationen}}
+    await expect(page.getByRole('tab', { name: 'Qualifikationen' }).first()).toBeVisible();
+  });
+
+  test('staff.unlink_central — Verknüpfung aufheben', async ({ page }) => {
+    await page.goto('/staff');
+    await expect(page.getByTestId('app-shell')).toBeVisible();
+    await expect(page).not.toHaveURL(/\/authlogin/);
+
+    // {{tab:Mitarbeiterliste}}
+    await expect(page.getByRole('tab', { name: 'Mitarbeiterliste' }).first()).toBeVisible();
+    // {{icon:Pencil}}
+    await expect(page.locator('svg.lucide-pencil').first()).toBeVisible();
+  });
+
   test('staff.list — Mitarbeiterliste', async ({ page }) => {
     await page.goto('/staff');
     await expect(page.getByTestId('app-shell')).toBeVisible();
@@ -640,13 +706,59 @@ test.describe('Staff', () => {
     await expect(page.getByRole('tab', { name: 'Mitarbeiterliste' }).first()).toBeVisible();
   });
 
+  test('staff.central_employees — Zentrale Mitarbeiter durchsuchen', async ({ page }) => {
+    await page.goto('/staff');
+    await expect(page.getByTestId('app-shell')).toBeVisible();
+    await expect(page).not.toHaveURL(/\/authlogin/);
+
+    // {{tab:Mitarbeiterliste}}
+    await expect(page.getByRole('tab', { name: 'Mitarbeiterliste' }).first()).toBeVisible();
+    // {{icon:Pencil}}
+    await expect(page.locator('svg.lucide-pencil').first()).toBeVisible();
+  });
+
+  test('certificate.check — Zertifikat prüfen', async ({ page }) => {
+    await page.goto('/staff');
+    await expect(page.getByTestId('app-shell')).toBeVisible();
+    await expect(page).not.toHaveURL(/\/authlogin/);
+
+    // {{tab:Mitarbeiterliste}}
+    await expect(page.getByRole('tab', { name: 'Mitarbeiterliste' }).first()).toBeVisible();
+    // {{icon:Pencil}}
+    await expect(page.locator('svg.lucide-pencil').first()).toBeVisible();
+  });
+
+  test('certificate.list — Zertifikate anzeigen', async ({ page }) => {
+    await page.goto('/staff');
+    await expect(page.getByTestId('app-shell')).toBeVisible();
+    await expect(page).not.toHaveURL(/\/authlogin/);
+
+    // {{tab:Mitarbeiterliste}}
+    await expect(page.getByRole('tab', { name: 'Mitarbeiterliste' }).first()).toBeVisible();
+    // {{icon:Pencil}}
+    await expect(page.locator('svg.lucide-pencil').first()).toBeVisible();
+  });
+
   test('certificate.download — Zertifikat herunterladen', async ({ page }) => {
     await page.goto('/staff');
     await expect(page.getByTestId('app-shell')).toBeVisible();
     await expect(page).not.toHaveURL(/\/authlogin/);
 
-    // {{button:Ansehen}}
-    await expect(page.getByRole('button', { name: 'Ansehen' }).first()).toBeVisible();
+    // {{tab:Mitarbeiterliste}}
+    await expect(page.getByRole('tab', { name: 'Mitarbeiterliste' }).first()).toBeVisible();
+    // {{icon:Pencil}}
+    await expect(page.locator('svg.lucide-pencil').first()).toBeVisible();
+  });
+
+  test('certificate.delete — Zertifikat löschen', async ({ page }) => {
+    await page.goto('/staff');
+    await expect(page.getByTestId('app-shell')).toBeVisible();
+    await expect(page).not.toHaveURL(/\/authlogin/);
+
+    // {{tab:Mitarbeiterliste}}
+    await expect(page.getByRole('tab', { name: 'Mitarbeiterliste' }).first()).toBeVisible();
+    // {{icon:Pencil}}
+    await expect(page.locator('svg.lucide-pencil').first()).toBeVisible();
   });
 
   test('certificate.update — Zertifikat bearbeiten', async ({ page }) => {
@@ -654,21 +766,9 @@ test.describe('Staff', () => {
     await expect(page.getByTestId('app-shell')).toBeVisible();
     await expect(page).not.toHaveURL(/\/authlogin/);
 
-    // {{button:Speichern}}
-    await expect(page.getByRole('button', { name: 'Speichern' }).first()).toBeVisible();
-  });
-});
-
-test.describe('Vacation', () => {
-  // /vacation
-  test('absence.approve — Abwesenheit genehmigen', async ({ page }) => {
-    await page.goto('/vacation');
-    await expect(page.getByTestId('app-shell')).toBeVisible();
-    await expect(page).not.toHaveURL(/\/authlogin/);
-
-    // {{button:Genehmigen}}
-    await expect(page.getByRole('button', { name: 'Genehmigen' }).first()).toBeVisible();
-    // {{button:Ablehnen}}
-    await expect(page.getByRole('button', { name: 'Ablehnen' }).first()).toBeVisible();
+    // {{tab:Mitarbeiterliste}}
+    await expect(page.getByRole('tab', { name: 'Mitarbeiterliste' }).first()).toBeVisible();
+    // {{icon:Pencil}}
+    await expect(page.locator('svg.lucide-pencil').first()).toBeVisible();
   });
 });

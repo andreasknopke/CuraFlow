@@ -238,10 +238,11 @@
       "status": "draft",
       "steps": [
         "Öffne **Abwesenheiten**.",
-        "Öffne den Antrag in der Einzelansicht.",
-        "Klicke {{button:Genehmigen}} oder {{button:Ablehnen}}."
+        "Wähle oben rechts in der Umschaltung „Einzelansicht“ und wähle die Person im Dropdown „Person auswählen“.",
+        "Klicke den Tag mit dem offenen Antrag an — es öffnet sich der Dialog „Antrag bearbeiten“.",
+        "Klicke dort auf „Genehmigen“ (trägt die Abwesenheit ein) oder „Ablehnen“."
       ],
-      "note": null
+      "note": "Der Tag bleibt ohne offenen Antrag normal klickbar — dort wird eine Abwesenheit eingetragen, statt einen Antrag zu entscheiden."
     },
     {
       "id": "wish.create",
@@ -354,8 +355,10 @@
       "status": "draft",
       "steps": [
         "Öffne **Team**.",
-        "Öffne den Mitarbeiter zur Bearbeitung.",
-        "Ordne ihm den zentralen Mitarbeiter zu und speichere."
+        "Bleib im Tab {{tab:Mitarbeiterliste}} — die Mitarbeiter stehen dort als Karten untereinander.",
+        "Klicke rechts in der Karte des Mitarbeiters auf den kleinen Stift {{icon:Pencil}} — sein Tooltip lautet „Teammitglied bearbeiten“.",
+        "Scrolle im Dialog zum Abschnitt **Zentrale Verknüpfung** und wähle im Dropdown den zentralen Mitarbeiter.",
+        "Klicke unten im Dialog auf „Speichern“."
       ],
       "note": null
     },
@@ -373,8 +376,11 @@
       "status": "draft",
       "steps": [
         "Öffne **Team**.",
-        "Öffne den Mitarbeiter und scrolle zu **Zertifikate**.",
-        "Lade die Datei hoch und bestätige die erkannten Angaben."
+        "Bleib im Tab {{tab:Mitarbeiterliste}} — die Mitarbeiter stehen dort als Karten untereinander.",
+        "Klicke rechts in der Karte des Mitarbeiters auf den kleinen Stift {{icon:Pencil}} — sein Tooltip lautet „Teammitglied bearbeiten“.",
+        "Scrolle im Dialog zum Abschnitt **Zertifikate**.",
+        "Klicke auf „Datei wählen“ oder ziehe die Datei in das Feld.",
+        "Bestätige die erkannten Angaben und klicke auf „Hochladen“."
       ],
       "note": null
     },
@@ -392,7 +398,8 @@
       "status": "draft",
       "steps": [
         "Öffne **Team**.",
-        "Öffne den Bereich **Zertifikate** — bald ablaufende Zertifikate sind dort markiert."
+        "Wähle den Tab {{tab:Qualifikationen}} — eine Zelle mit gelbem Warndreieck heißt: Nachweis fehlt oder ist abgelaufen.",
+        "Für das genaue Datum: zurück zum Tab {{tab:Mitarbeiterliste}} und in der Karte des Mitarbeiters auf den Stift {{icon:Pencil}} mit dem Tooltip „Teammitglied bearbeiten“ — im Abschnitt **Zertifikate** steht je Nachweis ein Badge wie „Läuft in 30 Tagen ab“."
       ],
       "note": null
     },
@@ -1039,7 +1046,9 @@
       "status": "draft",
       "steps": [
         "Öffne **Team**.",
-        "Öffne den Mitarbeiter und scrolle zu **Zertifikate**.",
+        "Bleib im Tab {{tab:Mitarbeiterliste}} — die Mitarbeiter stehen dort als Karten untereinander.",
+        "Klicke rechts in der Karte des Mitarbeiters auf den kleinen Stift {{icon:Pencil}} — sein Tooltip lautet „Teammitglied bearbeiten“.",
+        "Scrolle im Dialog zum Abschnitt **Zertifikate**.",
         "Lade das Zertifikat hoch; die Laufzeit wird automatisch erkannt."
       ],
       "note": null
@@ -1058,8 +1067,9 @@
       "status": "draft",
       "steps": [
         "Öffne **Team**.",
-        "Öffne den Bereich **Zertifikate**.",
-        "Sende die Erinnerungen für bald ablaufende Zertifikate."
+        "Wähle den Tab {{tab:Qualifikationen}}.",
+        "Klicke oben rechts in der Karte „Qualifikations-Matrix“ auf „Zertifikats-Erinnerung“ — der Dialog „Zertifikats-Erinnerungen senden“ öffnet sich.",
+        "Wähle die Mitarbeiter aus und klicke „Erinnerung senden“."
       ],
       "note": "Ohne konfigurierten Mailversand antwortet der Server mit einem Fehler."
     },
@@ -1077,10 +1087,11 @@
       "status": "draft",
       "steps": [
         "Öffne **Abwesenheiten**.",
-        "Wähle den Mitarbeiter und das Jahr.",
-        "Übertrage den Resturlaub in das Folgejahr."
+        "Wähle oben rechts in der Umschaltung „Einzelansicht“ und wähle die Person im Dropdown „Person auswählen“.",
+        "Öffne unter dem Kalender den Kasten für Schichturlaub und klicke auf „Rest ins Folgejahr (<Jahr>) übertragen“.",
+        "Bestätige im Dialog „Schichturlaub ins Folgejahr übertragen?“ mit „N Tag(e) übertragen“."
       ],
-      "note": "Übertragener Schichturlaub verfällt am 31.03. des Folgejahres."
+      "note": "Übertragen wird nur Schichturlaub; regulärer Urlaub bleibt unberührt. Übertragener Schichturlaub verfällt am 31.03. des Folgejahres."
     },
     {
       "id": "vacation.record_shift_days",
@@ -1096,10 +1107,11 @@
       "status": "draft",
       "steps": [
         "Öffne **Abwesenheiten**.",
-        "Wähle den Mitarbeiter und klicke den Tag an.",
-        "Markiere ihn als „Schichturlaub“."
+        "Wähle oben rechts in der Umschaltung „Einzelansicht“ und wähle die Person im Dropdown „Person auswählen“.",
+        "Wähle in der Status-Reihe über dem Kalender „Schichturlaub“.",
+        "Klicke die Tage an, die als Schichturlaub zählen sollen."
       ],
-      "note": "Schichturlaub verbraucht den Schichturlaubs-Anspruch statt der normalen Urlaubstage."
+      "note": "Gespeichert wird die Abwesenheit „Urlaub“ mit einer zusätzlichen Schichturlaub-Markierung. Ist das reguläre Urlaubskontingent erschöpft, springt der Plan automatisch auf Schichturlaub und sagt es dir."
     },
     {
       "id": "group.create",
@@ -1173,10 +1185,12 @@
       "status": "draft",
       "steps": [
         "Öffne **Team**.",
-        "Öffne den Mitarbeiter.",
-        "Hebe die zentrale Verknüpfung auf."
+        "Bleib im Tab {{tab:Mitarbeiterliste}} — die Mitarbeiter stehen dort als Karten untereinander.",
+        "Klicke rechts in der Karte des Mitarbeiters auf den kleinen Stift {{icon:Pencil}} — sein Tooltip lautet „Teammitglied bearbeiten“.",
+        "Scrolle im Dialog zum Abschnitt **Zentrale Verknüpfung** und klicke rechts daneben auf „Trennen“.",
+        "Klicke unten im Dialog auf „Speichern“ — erst damit ist die Verknüpfung wirklich gelöst."
       ],
-      "note": null
+      "note": "„Trennen“ leert nur das Feld; ohne Speichern bleibt die Verknüpfung bestehen."
     },
     {
       "id": "schedule.export_staff_plan",
@@ -1468,7 +1482,9 @@
       "status": "draft",
       "steps": [
         "Öffne **Team**.",
-        "Öffne den Mitarbeiter zur Bearbeitung — im Verknüpfungsfeld kannst du das zentrale Mitarbeiterverzeichnis durchsuchen."
+        "Bleib im Tab {{tab:Mitarbeiterliste}} — die Mitarbeiter stehen dort als Karten untereinander.",
+        "Klicke rechts in der Karte des Mitarbeiters auf den kleinen Stift {{icon:Pencil}} — sein Tooltip lautet „Teammitglied bearbeiten“.",
+        "Scrolle im Dialog zum Abschnitt **Zentrale Verknüpfung** — das Dropdown durchsucht das zentrale Mitarbeiterverzeichnis."
       ],
       "note": null
     },
@@ -1486,7 +1502,9 @@
       "status": "draft",
       "steps": [
         "Öffne **Team**.",
-        "Öffne den Mitarbeiter und scrolle zu **Zertifikate**.",
+        "Bleib im Tab {{tab:Mitarbeiterliste}} — die Mitarbeiter stehen dort als Karten untereinander.",
+        "Klicke rechts in der Karte des Mitarbeiters auf den kleinen Stift {{icon:Pencil}} — sein Tooltip lautet „Teammitglied bearbeiten“.",
+        "Scrolle im Dialog zum Abschnitt **Zertifikate**.",
         "Wähle die Datei über „Datei wählen“ — die KI-Prüfung startet automatisch und gibt den Upload erst frei, wenn ein passendes Zertifikat erkannt wurde.",
         "Klicke auf „Hochladen“, nachdem die Prüfung den Upload freigegeben hat."
       ],
@@ -1506,7 +1524,10 @@
       "status": "draft",
       "steps": [
         "Öffne **Team**.",
-        "Öffne den Mitarbeiter und gehe zu **Zertifikate** — dort sind alle Zertifikate gelistet."
+        "Bleib im Tab {{tab:Mitarbeiterliste}} — die Mitarbeiter stehen dort als Karten untereinander.",
+        "Klicke rechts in der Karte des Mitarbeiters auf den kleinen Stift {{icon:Pencil}} — sein Tooltip lautet „Teammitglied bearbeiten“.",
+        "Scrolle im Dialog zum Abschnitt **Zertifikate**.",
+        "Dort sind alle Nachweise des Mitarbeiters gelistet."
       ],
       "note": null
     },
@@ -1560,10 +1581,7 @@
       "module": "auth",
       "ui": "Home",
       "status": "draft",
-      "steps": [
-        "Klicke oben rechts auf deinen Namen.",
-        "Öffne die Zwei-Faktor-Einstellungen und deaktiviere sie."
-      ],
+      "steps": [],
       "note": null
     },
     {
@@ -1746,7 +1764,8 @@
       "status": "draft",
       "steps": [
         "Öffne **Abwesenheiten**.",
-        "Wähle den Mitarbeiter — der Jahresurlaubsanspruch steht in der Übersicht."
+        "Wähle oben rechts in der Umschaltung „Einzelansicht“ und wähle die Person im Dropdown „Person auswählen“.",
+        "Der Jahresurlaubsanspruch steht unter dem Kalender im Urlaubskonto."
       ],
       "note": null
     },
@@ -1764,7 +1783,8 @@
       "status": "draft",
       "steps": [
         "Öffne **Abwesenheiten**.",
-        "Wähle den Mitarbeiter — der Schichturlaubsanspruch steht in der Übersicht."
+        "Wähle oben rechts in der Umschaltung „Einzelansicht“ und wähle die Person im Dropdown „Person auswählen“.",
+        "Der Schichturlaubsanspruch steht unter dem Kalender im Schichturlaub-Kasten."
       ],
       "note": null
     },
@@ -1782,9 +1802,11 @@
       "status": "draft",
       "steps": [
         "Öffne **Abwesenheiten**.",
-        "Wähle den Mitarbeiter und klicke den als „Schichturlaub“ markierten Tag erneut an, um die Markierung zu entfernen."
+        "Wähle oben rechts in der Umschaltung „Einzelansicht“ und wähle die Person im Dropdown „Person auswählen“.",
+        "Wähle in der Status-Reihe „Schichturlaub“ und klicke den markierten Tag erneut an.",
+        "Bei vergangenen Tagen fragt ein Bestätigungsdialog „Schichturlaub-Markierung entfernen?“ nach — bestätige ihn."
       ],
-      "note": null
+      "note": "Der Tag bleibt als Urlaub stehen; nur die Schichturlaub-Markierung fällt weg."
     },
     {
       "id": "vacation.tisoware_refresh",
@@ -1800,9 +1822,10 @@
       "status": "draft",
       "steps": [
         "Öffne **Abwesenheiten**.",
-        "Wähle den Mitarbeiter und starte die Aktualisierung, um zentrale Abwesenheiten von Tisoware neu zu laden."
+        "Wähle oben rechts in der Umschaltung „Einzelansicht“ und wähle die Person im Dropdown „Person auswählen“.",
+        "Es gibt keinen eigenen Knopf dafür: die zentralen Abwesenheiten werden bei genau diesem Wechsel automatisch neu geladen."
       ],
-      "note": "Der nächtliche Import bleibt das Sicherheitsnetz; die Aktualisierung lädt nur bei Erfolg neu."
+      "note": "Im Tab „Jahresübersicht“ wird dasselbe für alle Mitarbeiter des Mandanten ausgelöst. Der nächtliche Import bleibt das Sicherheitsnetz."
     },
     {
       "id": "staff.notify",
@@ -1848,8 +1871,10 @@
       "status": "draft",
       "steps": [
         "Öffne **Team**.",
-        "Öffne den Mitarbeiter und gehe zu **Zertifikate**.",
-        "Klicke beim Zertifikat auf {{button:Ansehen}} und lade die Datei im Dialog herunter."
+        "Bleib im Tab {{tab:Mitarbeiterliste}} — die Mitarbeiter stehen dort als Karten untereinander.",
+        "Klicke rechts in der Karte des Mitarbeiters auf den kleinen Stift {{icon:Pencil}} — sein Tooltip lautet „Teammitglied bearbeiten“.",
+        "Scrolle im Dialog zum Abschnitt **Zertifikate**.",
+        "Klicke beim Zertifikat auf das Augen-Symbol mit dem Titel „Anzeigen“ und lade die Datei im Dialog herunter."
       ],
       "note": null
     },
@@ -1867,8 +1892,10 @@
       "status": "draft",
       "steps": [
         "Öffne **Team**.",
-        "Öffne den Mitarbeiter und gehe zu **Zertifikate**.",
-        "Klicke beim Zertifikat auf das Löschen-Symbol und bestätige im Dialog „Zertifikat löschen?“."
+        "Bleib im Tab {{tab:Mitarbeiterliste}} — die Mitarbeiter stehen dort als Karten untereinander.",
+        "Klicke rechts in der Karte des Mitarbeiters auf den kleinen Stift {{icon:Pencil}} — sein Tooltip lautet „Teammitglied bearbeiten“.",
+        "Scrolle im Dialog zum Abschnitt **Zertifikate**.",
+        "Klicke beim Zertifikat auf das Papierkorb-Symbol und bestätige im Dialog „Zertifikat löschen?“ mit „Löschen“."
       ],
       "note": null
     },
@@ -1886,9 +1913,11 @@
       "status": "draft",
       "steps": [
         "Öffne **Team**.",
-        "Öffne den Mitarbeiter und gehe zu **Zertifikate**.",
+        "Bleib im Tab {{tab:Mitarbeiterliste}} — die Mitarbeiter stehen dort als Karten untereinander.",
+        "Klicke rechts in der Karte des Mitarbeiters auf den kleinen Stift {{icon:Pencil}} — sein Tooltip lautet „Teammitglied bearbeiten“.",
+        "Scrolle im Dialog zum Abschnitt **Zertifikate**.",
         "Klicke beim Zertifikat das Kalender-Symbol mit dem Titel „Daten bearbeiten“.",
-        "Passe Ausstellungsdatum, Ablaufdatum oder Notiz an und klicke {{button:Speichern}}."
+        "Passe Ausstellungsdatum, Ablaufdatum oder Notiz an und klicke auf „Speichern“."
       ],
       "note": null
     },
@@ -2530,10 +2559,7 @@
       "module": "rotation",
       "ui": "Schedule",
       "status": "draft",
-      "steps": [
-        "Öffne **Wochenplan**.",
-        "Öffne den Springer-Einsatz und melde ihn frei."
-      ],
+      "steps": [],
       "note": null
     },
     {

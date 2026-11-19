@@ -36,6 +36,30 @@ export interface GuideEntry {
     note?: string;
 }
 
+/**
+ * The way from the sidebar into one employee's edit dialog.
+ *
+ * Written once because it appears in every entry that starts there, and because
+ * the earlier version said "Öffne den Mitarbeiter" — which no control does. The
+ * card is not clickable; the pencil on it is. A user who reads three steps and
+ * lands nowhere is worse served than one who reads four that name the symbol.
+ *
+ * Rule for every guide entry: a step that says "öffne" something names the
+ * control that opens it — a page is the one exception, because the sidebar link
+ * is the page's name.
+ */
+const OPEN_EMPLOYEE = [
+    'Öffne **Team**.',
+    'Bleib im Tab {{tab:Mitarbeiterliste}} — die Mitarbeiter stehen dort als Karten untereinander.',
+    'Klicke rechts in der Karte des Mitarbeiters auf den kleinen Stift {{icon:Pencil}} — sein Tooltip lautet „Teammitglied bearbeiten“.',
+];
+
+/** Continues `OPEN_EMPLOYEE` into the certificate section of the same dialog. */
+const IN_EMPLOYEE_CERTIFICATES = [
+    ...OPEN_EMPLOYEE,
+    'Scrolle im Dialog zum Abschnitt **Zertifikate**.',
+];
+
 export const guide: Record<string, GuideEntry> = {
     'shift.assign': {
         steps: [
@@ -162,15 +186,14 @@ export const guide: Record<string, GuideEntry> = {
     },
     'certificate.upload': {
         steps: [
-            'Öffne **Team**.',
-            'Öffne den Mitarbeiter und scrolle zu **Zertifikate**.',
-            'Lade die Datei hoch und bestätige die erkannten Angaben.',
+            ...IN_EMPLOYEE_CERTIFICATES,
+            'Klicke auf „Datei wählen“ oder ziehe die Datei in das Feld.',
+            'Bestätige die erkannten Angaben und klicke auf „Hochladen“.',
         ],
     },
     'certificate.check': {
         steps: [
-            'Öffne **Team**.',
-            'Öffne den Mitarbeiter und scrolle zu **Zertifikate**.',
+            ...IN_EMPLOYEE_CERTIFICATES,
             'Wähle die Datei über „Datei wählen“ — die KI-Prüfung startet automatisch und gibt den Upload erst frei, wenn ein passendes Zertifikat erkannt wurde.',
             'Klicke auf „Hochladen“, nachdem die Prüfung den Upload freigegeben hat.',
         ],
@@ -504,16 +527,16 @@ export const guide: Record<string, GuideEntry> = {
 
     'certificate.analyze': {
         steps: [
-            'Öffne **Team**.',
-            'Öffne den Mitarbeiter und scrolle zu **Zertifikate**.',
+            ...IN_EMPLOYEE_CERTIFICATES,
             'Lade das Zertifikat hoch; die Laufzeit wird automatisch erkannt.',
         ],
     },
     'certificate.remind': {
         steps: [
             'Öffne **Team**.',
-            'Öffne den Bereich **Zertifikate**.',
-            'Sende die Erinnerungen für bald ablaufende Zertifikate.',
+            'Wähle den Tab {{tab:Qualifikationen}}.',
+            'Klicke oben rechts in der Karte „Qualifikations-Matrix“ auf „Zertifikats-Erinnerung“ — der Dialog „Zertifikats-Erinnerungen senden“ öffnet sich.',
+            'Wähle die Mitarbeiter aus und klicke „Erinnerung senden“.',
         ],
         note: 'Ohne konfigurierten Mailversand antwortet der Server mit einem Fehler.',
     },
@@ -523,18 +546,20 @@ export const guide: Record<string, GuideEntry> = {
     'vacation.carry_over': {
         steps: [
             'Öffne **Abwesenheiten**.',
-            'Wähle den Mitarbeiter und das Jahr.',
-            'Übertrage den Resturlaub in das Folgejahr.',
+            'Wähle oben rechts in der Umschaltung „Einzelansicht“ und wähle die Person im Dropdown „Person auswählen“.',
+            'Öffne unter dem Kalender den Kasten für Schichturlaub und klicke auf „Rest ins Folgejahr (<Jahr>) übertragen“.',
+            'Bestätige im Dialog „Schichturlaub ins Folgejahr übertragen?“ mit „N Tag(e) übertragen“.',
         ],
-        note: 'Übertragener Schichturlaub verfällt am 31.03. des Folgejahres.',
+        note: 'Übertragen wird nur Schichturlaub; regulärer Urlaub bleibt unberührt. Übertragener Schichturlaub verfällt am 31.03. des Folgejahres.',
     },
     'vacation.record_shift_days': {
         steps: [
             'Öffne **Abwesenheiten**.',
-            'Wähle den Mitarbeiter und klicke den Tag an.',
-            'Markiere ihn als „Schichturlaub“.',
+            'Wähle oben rechts in der Umschaltung „Einzelansicht“ und wähle die Person im Dropdown „Person auswählen“.',
+            'Wähle in der Status-Reihe über dem Kalender „Schichturlaub“.',
+            'Klicke die Tage an, die als Schichturlaub zählen sollen.',
         ],
-        note: 'Schichturlaub verbraucht den Schichturlaubs-Anspruch statt der normalen Urlaubstage.',
+        note: 'Gespeichert wird die Abwesenheit „Urlaub“ mit einer zusätzlichen Schichturlaub-Markierung. Ist das reguläre Urlaubskontingent erschöpft, springt der Plan automatisch auf Schichturlaub und sagt es dir.',
     },
 
     /* ── Verbünde & Arbeitsplatz-Links ────────────────────────────────────── */
@@ -559,13 +584,6 @@ export const guide: Record<string, GuideEntry> = {
             'Öffne **Adminbereich**.',
             'Wähle den Tab „Arbeitsplatz-Links“.',
             'Verknüpfe Arbeitsplätze zweier Mandanten miteinander.',
-        ],
-    },
-    'staff.unlink_central': {
-        steps: [
-            'Öffne **Team**.',
-            'Öffne den Mitarbeiter.',
-            'Hebe die zentrale Verknüpfung auf.',
         ],
     },
     'schedule.export_staff_plan': {
@@ -904,15 +922,23 @@ export const guide: Record<string, GuideEntry> = {
     },
     'staff.link_central': {
         steps: [
-            'Öffne **Team**.',
-            'Öffne den Mitarbeiter zur Bearbeitung.',
-            'Ordne ihm den zentralen Mitarbeiter zu und speichere.',
+            ...OPEN_EMPLOYEE,
+            'Scrolle im Dialog zum Abschnitt **Zentrale Verknüpfung** und wähle im Dropdown den zentralen Mitarbeiter.',
+            'Klicke unten im Dialog auf „Speichern“.',
         ],
+    },
+    'staff.unlink_central': {
+        steps: [
+            ...OPEN_EMPLOYEE,
+            'Scrolle im Dialog zum Abschnitt **Zentrale Verknüpfung** und klicke rechts daneben auf „Trennen“.',
+            'Klicke unten im Dialog auf „Speichern“ — erst damit ist die Verknüpfung wirklich gelöst.',
+        ],
+        note: '„Trennen“ leert nur das Feld; ohne Speichern bleibt die Verknüpfung bestehen.',
     },
     'staff.central_employees': {
         steps: [
-            'Öffne **Team**.',
-            'Öffne den Mitarbeiter zur Bearbeitung — im Verknüpfungsfeld kannst du das zentrale Mitarbeiterverzeichnis durchsuchen.',
+            ...OPEN_EMPLOYEE,
+            'Scrolle im Dialog zum Abschnitt **Zentrale Verknüpfung** — das Dropdown durchsucht das zentrale Mitarbeiterverzeichnis.',
         ],
     },
     // No entry for staff.notify and staff.send_email: the routes exist, but no
@@ -920,28 +946,37 @@ export const guide: Record<string, GuideEntry> = {
     // path would be invented, which rule 2 forbids.
     'certificate.list': {
         steps: [
-            'Öffne **Team**.',
-            'Öffne den Mitarbeiter und gehe zu **Zertifikate** — dort sind alle Zertifikate gelistet.',
+            ...IN_EMPLOYEE_CERTIFICATES,
+            'Dort sind alle Nachweise des Mitarbeiters gelistet.',
         ],
     },
     'certificate.download': {
         steps: [
-            'Öffne **Team**.',
-            'Öffne den Mitarbeiter und gehe zu **Zertifikate**.',
-            'Klicke beim Zertifikat auf {{button:Ansehen}} und lade die Datei im Dialog herunter.',
+            ...IN_EMPLOYEE_CERTIFICATES,
+            'Klicke beim Zertifikat auf das Augen-Symbol mit dem Titel „Anzeigen“ und lade die Datei im Dialog herunter.',
         ],
     },
     'certificate.delete': {
         steps: [
-            'Öffne **Team**.',
-            'Öffne den Mitarbeiter und gehe zu **Zertifikate**.',
-            'Klicke beim Zertifikat auf das Löschen-Symbol und bestätige im Dialog „Zertifikat löschen?“.',
+            ...IN_EMPLOYEE_CERTIFICATES,
+            'Klicke beim Zertifikat auf das Papierkorb-Symbol und bestätige im Dialog „Zertifikat löschen?“ mit „Löschen“.',
+        ],
+    },
+    'certificate.update': {
+        steps: [
+            ...IN_EMPLOYEE_CERTIFICATES,
+            'Klicke beim Zertifikat das Kalender-Symbol mit dem Titel „Daten bearbeiten“.',
+            'Passe Ausstellungsdatum, Ablaufdatum oder Notiz an und klicke auf „Speichern“.',
         ],
     },
     'certificate.expiring': {
         steps: [
             'Öffne **Team**.',
-            'Öffne den Bereich **Zertifikate** — bald ablaufende Zertifikate sind dort markiert.',
+            'Wähle den Tab {{tab:Qualifikationen}} — eine Zelle mit gelbem Warndreieck heißt: Nachweis fehlt oder ist abgelaufen.',
+            // The icon and its tooltip belong to the same step: the gate checks
+            // that the quoted phrase occurs where <Pencil> is rendered, and the
+            // expiry badge lives in another component.
+            'Für das genaue Datum: zurück zum Tab {{tab:Mitarbeiterliste}} und in der Karte des Mitarbeiters auf den Stift {{icon:Pencil}} mit dem Tooltip „Teammitglied bearbeiten“ — im Abschnitt **Zertifikate** steht je Nachweis ein Badge wie „Läuft in 30 Tagen ab“.',
         ],
     },
 
@@ -950,27 +985,34 @@ export const guide: Record<string, GuideEntry> = {
     'absence.approve': {
         steps: [
             'Öffne **Abwesenheiten**.',
-            'Öffne den Antrag in der Einzelansicht.',
-            'Klicke {{button:Genehmigen}} oder {{button:Ablehnen}}.',
+            'Wähle oben rechts in der Umschaltung „Einzelansicht“ und wähle die Person im Dropdown „Person auswählen“.',
+            'Klicke den Tag mit dem offenen Antrag an — es öffnet sich der Dialog „Antrag bearbeiten“.',
+            'Klicke dort auf „Genehmigen“ (trägt die Abwesenheit ein) oder „Ablehnen“.',
         ],
+        note: 'Der Tag bleibt ohne offenen Antrag normal klickbar — dort wird eine Abwesenheit eingetragen, statt einen Antrag zu entscheiden.',
     },
     'vacation.read_central_entitlement': {
         steps: [
             'Öffne **Abwesenheiten**.',
-            'Wähle den Mitarbeiter — der Jahresurlaubsanspruch steht in der Übersicht.',
+            'Wähle oben rechts in der Umschaltung „Einzelansicht“ und wähle die Person im Dropdown „Person auswählen“.',
+            'Der Jahresurlaubsanspruch steht unter dem Kalender im Urlaubskonto.',
         ],
     },
     'vacation.read_entitlement': {
         steps: [
             'Öffne **Abwesenheiten**.',
-            'Wähle den Mitarbeiter — der Schichturlaubsanspruch steht in der Übersicht.',
+            'Wähle oben rechts in der Umschaltung „Einzelansicht“ und wähle die Person im Dropdown „Person auswählen“.',
+            'Der Schichturlaubsanspruch steht unter dem Kalender im Schichturlaub-Kasten.',
         ],
     },
     'vacation.remove_shift_day': {
         steps: [
             'Öffne **Abwesenheiten**.',
-            'Wähle den Mitarbeiter und klicke den als „Schichturlaub“ markierten Tag erneut an, um die Markierung zu entfernen.',
+            'Wähle oben rechts in der Umschaltung „Einzelansicht“ und wähle die Person im Dropdown „Person auswählen“.',
+            'Wähle in der Status-Reihe „Schichturlaub“ und klicke den markierten Tag erneut an.',
+            'Bei vergangenen Tagen fragt ein Bestätigungsdialog „Schichturlaub-Markierung entfernen?“ nach — bestätige ihn.',
         ],
+        note: 'Der Tag bleibt als Urlaub stehen; nur die Schichturlaub-Markierung fällt weg.',
     },
     'vacation.central_absences': {
         steps: [
@@ -980,9 +1022,10 @@ export const guide: Record<string, GuideEntry> = {
     'vacation.tisoware_refresh': {
         steps: [
             'Öffne **Abwesenheiten**.',
-            'Wähle den Mitarbeiter und starte die Aktualisierung, um zentrale Abwesenheiten von Tisoware neu zu laden.',
+            'Wähle oben rechts in der Umschaltung „Einzelansicht“ und wähle die Person im Dropdown „Person auswählen“.',
+            'Es gibt keinen eigenen Knopf dafür: die zentralen Abwesenheiten werden bei genau diesem Wechsel automatisch neu geladen.',
         ],
-        note: 'Der nächtliche Import bleibt das Sicherheitsnetz; die Aktualisierung lädt nur bei Erfolg neu.',
+        note: 'Im Tab „Jahresübersicht“ wird dasselbe für alle Mitarbeiter des Mandanten ausgelöst. Der nächtliche Import bleibt das Sicherheitsnetz.',
     },
     'absence.conflict_scan': {
         steps: [
@@ -1094,12 +1137,10 @@ export const guide: Record<string, GuideEntry> = {
             'Öffne **Wochenplan** — Rotationsplätze und Springer-Einsätze des Verbunds erscheinen in den Rotationsspalten.',
         ],
     },
-    'rotation.assignment_release': {
-        steps: [
-            'Öffne **Wochenplan**.',
-            'Öffne den Springer-Einsatz und melde ihn frei.',
-        ],
-    },
+    // No entry for rotation.assignment_release: the release route exists, but
+    // nothing under src/ calls it — RotationAssignmentDialog offers edit and
+    // delete only. "Öffne den Springer-Einsatz und melde ihn frei" described a
+    // control that is not there.
     'holiday.list': {
         steps: [
             'Öffne **Wochenplan** — Feiertage und Schulferien erscheinen automatisch als markierte Tage.',
@@ -1156,12 +1197,9 @@ export const guide: Record<string, GuideEntry> = {
             'Klicke beim Gerät auf {{button:Gerät entfernen}}.',
         ],
     },
-    'auth.disable_2fa': {
-        steps: [
-            'Klicke oben rechts auf deinen Namen.',
-            'Öffne die Zwei-Faktor-Einstellungen und deaktiviere sie.',
-        ],
-    },
+    // No entry for auth.disable_2fa: `api.disableTwoFactor` has no caller under
+    // src/ — the account menu offers enrolment, not removal. The server also
+    // refuses it for super-admins, so there is no screen to describe.
     'push.config': {
         steps: [
             'Klicke oben rechts auf deinen Namen.',
@@ -1205,17 +1243,6 @@ export const guide: Record<string, GuideEntry> = {
             'Öffne **Wochenplan**.',
             'Klicke die bestehende Springer-Einteilung an.',
             'Klicke im Dialog auf {{button:Löschen}}.',
-        ],
-    },
-
-    /* ── Zertifikate (Bearbeiten) ─────────────────────────────────────────── */
-
-    'certificate.update': {
-        steps: [
-            'Öffne **Team**.',
-            'Öffne den Mitarbeiter und gehe zu **Zertifikate**.',
-            'Klicke beim Zertifikat das Kalender-Symbol mit dem Titel „Daten bearbeiten“.',
-            'Passe Ausstellungsdatum, Ablaufdatum oder Notiz an und klicke {{button:Speichern}}.',
         ],
     },
 };

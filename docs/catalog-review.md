@@ -189,8 +189,10 @@ Prüfen: `[ ]` Seite richtig · `[ ]` Schritte richtig · `[ ]` Aliase passend �
 **Antwort:**
 
 1. Öffne Team.
-2. Öffne den Mitarbeiter zur Bearbeitung.
-3. Ordne ihm den zentralen Mitarbeiter zu und speichere.
+2. Bleib im Tab [ Tab „Mitarbeiterliste" ] — die Mitarbeiter stehen dort als Karten untereinander.
+3. Klicke rechts in der Karte des Mitarbeiters auf den kleinen Stift [ Symbol Pencil ] — sein Tooltip lautet „Teammitglied bearbeiten“.
+4. Scrolle im Dialog zum Abschnitt Zentrale Verknüpfung und wähle im Dropdown den zentralen Mitarbeiter.
+5. Klicke unten im Dialog auf „Speichern“.
 
 **Frage zum Testen:** „Mitarbeiter verknüpfen?"
 
@@ -208,8 +210,11 @@ Prüfen: `[ ]` Seite richtig · `[ ]` Schritte richtig · `[ ]` Aliase passend �
 **Antwort:**
 
 1. Öffne Team.
-2. Öffne den Mitarbeiter und scrolle zu Zertifikate.
-3. Lade die Datei hoch und bestätige die erkannten Angaben.
+2. Bleib im Tab [ Tab „Mitarbeiterliste" ] — die Mitarbeiter stehen dort als Karten untereinander.
+3. Klicke rechts in der Karte des Mitarbeiters auf den kleinen Stift [ Symbol Pencil ] — sein Tooltip lautet „Teammitglied bearbeiten“.
+4. Scrolle im Dialog zum Abschnitt Zertifikate.
+5. Klicke auf „Datei wählen“ oder ziehe die Datei in das Feld.
+6. Bestätige die erkannten Angaben und klicke auf „Hochladen“.
 
 **Frage zum Testen:** „Zertifikat hochladen?"
 
@@ -227,7 +232,8 @@ Prüfen: `[ ]` Seite richtig · `[ ]` Schritte richtig · `[ ]` Aliase passend �
 **Antwort:**
 
 1. Öffne Team.
-2. Öffne den Bereich Zertifikate — bald ablaufende Zertifikate sind dort markiert.
+2. Wähle den Tab [ Tab „Qualifikationen" ] — eine Zelle mit gelbem Warndreieck heißt: Nachweis fehlt oder ist abgelaufen.
+3. Für das genaue Datum: zurück zum Tab [ Tab „Mitarbeiterliste" ] und in der Karte des Mitarbeiters auf den Stift [ Symbol Pencil ] mit dem Tooltip „Teammitglied bearbeiten“ — im Abschnitt Zertifikate steht je Nachweis ein Badge wie „Läuft in 30 Tagen ab“.
 
 **Frage zum Testen:** „Ablaufende Zertifikate?"
 
@@ -245,8 +251,10 @@ Prüfen: `[ ]` Seite richtig · `[ ]` Schritte richtig · `[ ]` Aliase passend �
 **Antwort:**
 
 1. Öffne Team.
-2. Öffne den Mitarbeiter und scrolle zu Zertifikate.
-3. Lade das Zertifikat hoch; die Laufzeit wird automatisch erkannt.
+2. Bleib im Tab [ Tab „Mitarbeiterliste" ] — die Mitarbeiter stehen dort als Karten untereinander.
+3. Klicke rechts in der Karte des Mitarbeiters auf den kleinen Stift [ Symbol Pencil ] — sein Tooltip lautet „Teammitglied bearbeiten“.
+4. Scrolle im Dialog zum Abschnitt Zertifikate.
+5. Lade das Zertifikat hoch; die Laufzeit wird automatisch erkannt.
 
 **Frage zum Testen:** „Zertifikat analysieren?"
 
@@ -264,8 +272,9 @@ Prüfen: `[ ]` Seite richtig · `[ ]` Schritte richtig · `[ ]` Aliase passend �
 **Antwort:**
 
 1. Öffne Team.
-2. Öffne den Bereich Zertifikate.
-3. Sende die Erinnerungen für bald ablaufende Zertifikate.
+2. Wähle den Tab [ Tab „Qualifikationen" ].
+3. Klicke oben rechts in der Karte „Qualifikations-Matrix“ auf „Zertifikats-Erinnerung“ — der Dialog „Zertifikats-Erinnerungen senden“ öffnet sich.
+4. Wähle die Mitarbeiter aus und klicke „Erinnerung senden“.
 
 > Ohne konfigurierten Mailversand antwortet der Server mit einem Fehler.
 
@@ -285,8 +294,12 @@ Prüfen: `[ ]` Seite richtig · `[ ]` Schritte richtig · `[ ]` Aliase passend �
 **Antwort:**
 
 1. Öffne Team.
-2. Öffne den Mitarbeiter.
-3. Hebe die zentrale Verknüpfung auf.
+2. Bleib im Tab [ Tab „Mitarbeiterliste" ] — die Mitarbeiter stehen dort als Karten untereinander.
+3. Klicke rechts in der Karte des Mitarbeiters auf den kleinen Stift [ Symbol Pencil ] — sein Tooltip lautet „Teammitglied bearbeiten“.
+4. Scrolle im Dialog zum Abschnitt Zentrale Verknüpfung und klicke rechts daneben auf „Trennen“.
+5. Klicke unten im Dialog auf „Speichern“ — erst damit ist die Verknüpfung wirklich gelöst.
+
+> „Trennen“ leert nur das Feld; ohne Speichern bleibt die Verknüpfung bestehen.
 
 **Frage zum Testen:** „Verknüpfung aufheben?"
 
@@ -322,7 +335,9 @@ Prüfen: `[ ]` Seite richtig · `[ ]` Schritte richtig · `[ ]` Aliase passend �
 **Antwort:**
 
 1. Öffne Team.
-2. Öffne den Mitarbeiter zur Bearbeitung — im Verknüpfungsfeld kannst du das zentrale Mitarbeiterverzeichnis durchsuchen.
+2. Bleib im Tab [ Tab „Mitarbeiterliste" ] — die Mitarbeiter stehen dort als Karten untereinander.
+3. Klicke rechts in der Karte des Mitarbeiters auf den kleinen Stift [ Symbol Pencil ] — sein Tooltip lautet „Teammitglied bearbeiten“.
+4. Scrolle im Dialog zum Abschnitt Zentrale Verknüpfung — das Dropdown durchsucht das zentrale Mitarbeiterverzeichnis.
 
 **Frage zum Testen:** „Zentrale Mitarbeiter durchsuchen?"
 
@@ -340,9 +355,11 @@ Prüfen: `[ ]` Seite richtig · `[ ]` Schritte richtig · `[ ]` Aliase passend �
 **Antwort:**
 
 1. Öffne Team.
-2. Öffne den Mitarbeiter und scrolle zu Zertifikate.
-3. Wähle die Datei über „Datei wählen“ — die KI-Prüfung startet automatisch und gibt den Upload erst frei, wenn ein passendes Zertifikat erkannt wurde.
-4. Klicke auf „Hochladen“, nachdem die Prüfung den Upload freigegeben hat.
+2. Bleib im Tab [ Tab „Mitarbeiterliste" ] — die Mitarbeiter stehen dort als Karten untereinander.
+3. Klicke rechts in der Karte des Mitarbeiters auf den kleinen Stift [ Symbol Pencil ] — sein Tooltip lautet „Teammitglied bearbeiten“.
+4. Scrolle im Dialog zum Abschnitt Zertifikate.
+5. Wähle die Datei über „Datei wählen“ — die KI-Prüfung startet automatisch und gibt den Upload erst frei, wenn ein passendes Zertifikat erkannt wurde.
+6. Klicke auf „Hochladen“, nachdem die Prüfung den Upload freigegeben hat.
 
 > Erkennt die Prüfung kein passendes Zertifikat, bleibt „Hochladen“ gesperrt; über das Funken-Symbol startest du die Prüfung erneut.
 
@@ -362,7 +379,10 @@ Prüfen: `[ ]` Seite richtig · `[ ]` Schritte richtig · `[ ]` Aliase passend �
 **Antwort:**
 
 1. Öffne Team.
-2. Öffne den Mitarbeiter und gehe zu Zertifikate — dort sind alle Zertifikate gelistet.
+2. Bleib im Tab [ Tab „Mitarbeiterliste" ] — die Mitarbeiter stehen dort als Karten untereinander.
+3. Klicke rechts in der Karte des Mitarbeiters auf den kleinen Stift [ Symbol Pencil ] — sein Tooltip lautet „Teammitglied bearbeiten“.
+4. Scrolle im Dialog zum Abschnitt Zertifikate.
+5. Dort sind alle Nachweise des Mitarbeiters gelistet.
 
 **Frage zum Testen:** „Zertifikate anzeigen?"
 
@@ -410,8 +430,10 @@ Prüfen: `[ ]` Seite richtig · `[ ]` Schritte richtig · `[ ]` Aliase passend �
 **Antwort:**
 
 1. Öffne Team.
-2. Öffne den Mitarbeiter und gehe zu Zertifikate.
-3. Klicke beim Zertifikat auf [ Button „Ansehen" ] und lade die Datei im Dialog herunter.
+2. Bleib im Tab [ Tab „Mitarbeiterliste" ] — die Mitarbeiter stehen dort als Karten untereinander.
+3. Klicke rechts in der Karte des Mitarbeiters auf den kleinen Stift [ Symbol Pencil ] — sein Tooltip lautet „Teammitglied bearbeiten“.
+4. Scrolle im Dialog zum Abschnitt Zertifikate.
+5. Klicke beim Zertifikat auf das Augen-Symbol mit dem Titel „Anzeigen“ und lade die Datei im Dialog herunter.
 
 **Frage zum Testen:** „Zertifikat herunterladen?"
 
@@ -429,8 +451,10 @@ Prüfen: `[ ]` Seite richtig · `[ ]` Schritte richtig · `[ ]` Aliase passend �
 **Antwort:**
 
 1. Öffne Team.
-2. Öffne den Mitarbeiter und gehe zu Zertifikate.
-3. Klicke beim Zertifikat auf das Löschen-Symbol und bestätige im Dialog „Zertifikat löschen?“.
+2. Bleib im Tab [ Tab „Mitarbeiterliste" ] — die Mitarbeiter stehen dort als Karten untereinander.
+3. Klicke rechts in der Karte des Mitarbeiters auf den kleinen Stift [ Symbol Pencil ] — sein Tooltip lautet „Teammitglied bearbeiten“.
+4. Scrolle im Dialog zum Abschnitt Zertifikate.
+5. Klicke beim Zertifikat auf das Papierkorb-Symbol und bestätige im Dialog „Zertifikat löschen?“ mit „Löschen“.
 
 **Frage zum Testen:** „Zertifikat löschen?"
 
@@ -448,9 +472,11 @@ Prüfen: `[ ]` Seite richtig · `[ ]` Schritte richtig · `[ ]` Aliase passend �
 **Antwort:**
 
 1. Öffne Team.
-2. Öffne den Mitarbeiter und gehe zu Zertifikate.
-3. Klicke beim Zertifikat das Kalender-Symbol mit dem Titel „Daten bearbeiten“.
-4. Passe Ausstellungsdatum, Ablaufdatum oder Notiz an und klicke [ Button „Speichern" ].
+2. Bleib im Tab [ Tab „Mitarbeiterliste" ] — die Mitarbeiter stehen dort als Karten untereinander.
+3. Klicke rechts in der Karte des Mitarbeiters auf den kleinen Stift [ Symbol Pencil ] — sein Tooltip lautet „Teammitglied bearbeiten“.
+4. Scrolle im Dialog zum Abschnitt Zertifikate.
+5. Klicke beim Zertifikat das Kalender-Symbol mit dem Titel „Daten bearbeiten“.
+6. Passe Ausstellungsdatum, Ablaufdatum oder Notiz an und klicke auf „Speichern“.
 
 **Frage zum Testen:** „Zertifikat bearbeiten?"
 
@@ -1265,10 +1291,7 @@ Prüfen: `[ ]` Seite richtig · `[ ]` Schritte richtig · `[ ]` Aliase passend �
 
 **Auch genannt:** Springer freigeben · Einsatz freimelden · Rotationseinsatz zurückgeben
 
-**Antwort:**
-
-1. Öffne Wochenplan.
-2. Öffne den Springer-Einsatz und melde ihn frei.
+**Antwort:** keine Schritte hinterlegt.
 
 **Frage zum Testen:** „Springer freigeben?"
 
@@ -1389,8 +1412,11 @@ Prüfen: `[ ]` Seite richtig · `[ ]` Schritte richtig · `[ ]` Aliase passend �
 **Antwort:**
 
 1. Öffne Abwesenheiten.
-2. Öffne den Antrag in der Einzelansicht.
-3. Klicke [ Button „Genehmigen" ] oder [ Button „Ablehnen" ].
+2. Wähle oben rechts in der Umschaltung „Einzelansicht“ und wähle die Person im Dropdown „Person auswählen“.
+3. Klicke den Tag mit dem offenen Antrag an — es öffnet sich der Dialog „Antrag bearbeiten“.
+4. Klicke dort auf „Genehmigen“ (trägt die Abwesenheit ein) oder „Ablehnen“.
+
+> Der Tag bleibt ohne offenen Antrag normal klickbar — dort wird eine Abwesenheit eingetragen, statt einen Antrag zu entscheiden.
 
 **Frage zum Testen:** „Abwesenheit genehmigen?"
 
@@ -1569,10 +1595,11 @@ Prüfen: `[ ]` Seite richtig · `[ ]` Schritte richtig · `[ ]` Aliase passend �
 **Antwort:**
 
 1. Öffne Abwesenheiten.
-2. Wähle den Mitarbeiter und das Jahr.
-3. Übertrage den Resturlaub in das Folgejahr.
+2. Wähle oben rechts in der Umschaltung „Einzelansicht“ und wähle die Person im Dropdown „Person auswählen“.
+3. Öffne unter dem Kalender den Kasten für Schichturlaub und klicke auf „Rest ins Folgejahr (<Jahr>) übertragen“.
+4. Bestätige im Dialog „Schichturlaub ins Folgejahr übertragen?“ mit „N Tag(e) übertragen“.
 
-> Übertragener Schichturlaub verfällt am 31.03. des Folgejahres.
+> Übertragen wird nur Schichturlaub; regulärer Urlaub bleibt unberührt. Übertragener Schichturlaub verfällt am 31.03. des Folgejahres.
 
 **Frage zum Testen:** „Urlaub übertragen?"
 
@@ -1590,10 +1617,11 @@ Prüfen: `[ ]` Seite richtig · `[ ]` Schritte richtig · `[ ]` Aliase passend �
 **Antwort:**
 
 1. Öffne Abwesenheiten.
-2. Wähle den Mitarbeiter und klicke den Tag an.
-3. Markiere ihn als „Schichturlaub“.
+2. Wähle oben rechts in der Umschaltung „Einzelansicht“ und wähle die Person im Dropdown „Person auswählen“.
+3. Wähle in der Status-Reihe über dem Kalender „Schichturlaub“.
+4. Klicke die Tage an, die als Schichturlaub zählen sollen.
 
-> Schichturlaub verbraucht den Schichturlaubs-Anspruch statt der normalen Urlaubstage.
+> Gespeichert wird die Abwesenheit „Urlaub“ mit einer zusätzlichen Schichturlaub-Markierung. Ist das reguläre Urlaubskontingent erschöpft, springt der Plan automatisch auf Schichturlaub und sagt es dir.
 
 **Frage zum Testen:** „Schichturlaub eintragen?"
 
@@ -1628,7 +1656,8 @@ Prüfen: `[ ]` Seite richtig · `[ ]` Schritte richtig · `[ ]` Aliase passend �
 **Antwort:**
 
 1. Öffne Abwesenheiten.
-2. Wähle den Mitarbeiter — der Jahresurlaubsanspruch steht in der Übersicht.
+2. Wähle oben rechts in der Umschaltung „Einzelansicht“ und wähle die Person im Dropdown „Person auswählen“.
+3. Der Jahresurlaubsanspruch steht unter dem Kalender im Urlaubskonto.
 
 **Frage zum Testen:** „Jahresurlaubsanspruch anzeigen?"
 
@@ -1646,7 +1675,8 @@ Prüfen: `[ ]` Seite richtig · `[ ]` Schritte richtig · `[ ]` Aliase passend �
 **Antwort:**
 
 1. Öffne Abwesenheiten.
-2. Wähle den Mitarbeiter — der Schichturlaubsanspruch steht in der Übersicht.
+2. Wähle oben rechts in der Umschaltung „Einzelansicht“ und wähle die Person im Dropdown „Person auswählen“.
+3. Der Schichturlaubsanspruch steht unter dem Kalender im Schichturlaub-Kasten.
 
 **Frage zum Testen:** „Schichturlaubsanspruch anzeigen?"
 
@@ -1664,7 +1694,11 @@ Prüfen: `[ ]` Seite richtig · `[ ]` Schritte richtig · `[ ]` Aliase passend �
 **Antwort:**
 
 1. Öffne Abwesenheiten.
-2. Wähle den Mitarbeiter und klicke den als „Schichturlaub“ markierten Tag erneut an, um die Markierung zu entfernen.
+2. Wähle oben rechts in der Umschaltung „Einzelansicht“ und wähle die Person im Dropdown „Person auswählen“.
+3. Wähle in der Status-Reihe „Schichturlaub“ und klicke den markierten Tag erneut an.
+4. Bei vergangenen Tagen fragt ein Bestätigungsdialog „Schichturlaub-Markierung entfernen?“ nach — bestätige ihn.
+
+> Der Tag bleibt als Urlaub stehen; nur die Schichturlaub-Markierung fällt weg.
 
 **Frage zum Testen:** „Schichturlaubstag entfernen?"
 
@@ -1682,9 +1716,10 @@ Prüfen: `[ ]` Seite richtig · `[ ]` Schritte richtig · `[ ]` Aliase passend �
 **Antwort:**
 
 1. Öffne Abwesenheiten.
-2. Wähle den Mitarbeiter und starte die Aktualisierung, um zentrale Abwesenheiten von Tisoware neu zu laden.
+2. Wähle oben rechts in der Umschaltung „Einzelansicht“ und wähle die Person im Dropdown „Person auswählen“.
+3. Es gibt keinen eigenen Knopf dafür: die zentralen Abwesenheiten werden bei genau diesem Wechsel automatisch neu geladen.
 
-> Der nächtliche Import bleibt das Sicherheitsnetz; die Aktualisierung lädt nur bei Erfolg neu.
+> Im Tab „Jahresübersicht“ wird dasselbe für alle Mitarbeiter des Mandanten ausgelöst. Der nächtliche Import bleibt das Sicherheitsnetz.
 
 **Frage zum Testen:** „Tisoware-Abgleich anstoßen?"
 
@@ -1799,10 +1834,7 @@ Prüfen: `[ ]` Seite richtig · `[ ]` Schritte richtig · `[ ]` Aliase passend �
 
 **Auch genannt:** Zwei-Faktor deaktivieren · 2FA deaktivieren · Zwei-Faktor-Authentifizierung ausschalten
 
-**Antwort:**
-
-1. Klicke oben rechts auf deinen Namen.
-2. Öffne die Zwei-Faktor-Einstellungen und deaktiviere sie.
+**Antwort:** keine Schritte hinterlegt.
 
 **Frage zum Testen:** „Zwei-Faktor deaktivieren?"
 

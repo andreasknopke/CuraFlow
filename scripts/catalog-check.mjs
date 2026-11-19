@@ -329,6 +329,38 @@ check('guide: every guide entry names a real capability', () => {
 });
 
 /**
+ * A step that opens something must say what opens it.
+ *
+ * "Öffne den Mitarbeiter" was wrong twice over: the card is not clickable, and
+ * the answer left the user on a list with no next step. Every entry that starts
+ * in the employee dialog now names the pencil instead. The rule is cheap to
+ * check and impossible to satisfy by guessing: a step beginning with "Öffne"
+ * must name a page in **bold**, a control in a `{{…}}` marker, or a quoted
+ * label. Anything else is an instruction to "open" a thing that has no opener.
+ */
+check('guide: a step that opens something says what opens it', () => {
+    const NAMES_SOMETHING = /\*\*[^*]+\*\*|\{\{\s*(button|tab|menu|icon)\s*:|„[^“”]{2,}/;
+    const offenders = [];
+
+    for (const [id, entry] of Object.entries(guide)) {
+        for (const step of entry.steps) {
+            if (!/^Öffne\s/i.test(step)) continue;
+            if (NAMES_SOMETHING.test(step)) continue;
+            offenders.push(`${id}: "${step}"`);
+        }
+    }
+
+    if (offenders.length) {
+        throw new Error(
+            `${offenders.join('; ')} — a step that says "Öffne" must name the page in **bold**, `
+            + 'a {{button:…}}/{{tab:…}}/{{menu:…}}/{{icon:…}} control, or quote the label '
+            + 'that opens it',
+        );
+    }
+    return 'every opening step names its opener';
+});
+
+/**
  * A guide step that names a control must name the one that is on screen.
  *
  * The first version of the guide said „Klicke auf Hinzufügen“ for a button that
