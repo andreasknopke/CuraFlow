@@ -187,15 +187,15 @@ export const guide: Record<string, GuideEntry> = {
     'certificate.upload': {
         steps: [
             ...IN_EMPLOYEE_CERTIFICATES,
-            'Klicke auf „Datei wählen“ oder ziehe die Datei in das Feld.',
-            'Bestätige die erkannten Angaben und klicke auf „Hochladen“.',
+            'Klicke auf {{button:Datei wählen}} oder ziehe die Datei in das Feld.',
+            'Bestätige die erkannten Angaben und klicke auf {{button:Hochladen}}.',
         ],
     },
     'certificate.check': {
         steps: [
             ...IN_EMPLOYEE_CERTIFICATES,
-            'Wähle die Datei über „Datei wählen“ — die KI-Prüfung startet automatisch und gibt den Upload erst frei, wenn ein passendes Zertifikat erkannt wurde.',
-            'Klicke auf „Hochladen“, nachdem die Prüfung den Upload freigegeben hat.',
+            'Klicke auf {{button:Datei wählen}} — die KI-Prüfung startet automatisch und gibt den Upload erst frei, wenn ein passendes Zertifikat erkannt wurde.',
+            'Klicke auf {{button:Hochladen}}, nachdem die Prüfung den Upload freigegeben hat.',
         ],
         note: 'Erkennt die Prüfung kein passendes Zertifikat, bleibt „Hochladen“ gesperrt; über das Funken-Symbol startest du die Prüfung erneut.',
     },
@@ -437,10 +437,12 @@ export const guide: Record<string, GuideEntry> = {
     },
     'auth.change_password': {
         steps: [
-            'Klicke oben rechts auf deinen Namen.',
-            'Wähle „Passwort ändern“.',
-            'Gib das aktuelle und das neue Passwort ein und speichere.',
+            'Klicke oben rechts auf deinen Namen — das Menü klappt auf.',
+            'Wähle darin „Einstellungen“ — der Dialog **Einstellungen** öffnet sich.',
+            'Klicke im Dialog auf {{button:Passwort ändern}}.',
+            'Trage im Dialog „Passwort ändern“ das aktuelle und das neue Passwort ein und bestätige.',
         ],
+        note: 'Das neue Passwort braucht mindestens 12 Zeichen mit Groß-/Kleinbuchstaben, einer Zahl und einem Sonderzeichen.',
     },
     'auth.force_change_password': {
         steps: [
@@ -452,16 +454,19 @@ export const guide: Record<string, GuideEntry> = {
     },
     'auth.setup_2fa': {
         steps: [
-            'Klicke oben rechts auf deinen Namen.',
-            'Wähle „Zwei-Faktor einrichten“.',
-            'Folge der Einrichtung und bestätige den E-Mail-Code.',
+            'Klicke oben rechts auf deinen Namen — das Menü klappt auf.',
+            'Wähle darin „Einstellungen“ — der Dialog **Einstellungen** öffnet sich.',
+            'Klicke im Dialog auf {{button:Zwei-Faktor einrichten}}.',
+            'Klicke auf „Einrichtung starten“, hinterlege den Schlüssel in deiner Authenticator-App und gib den 6-stelligen Code ein.',
+            'Klicke auf „Aktivieren“.',
         ],
         note: 'Nach der Einrichtung verlangt jede Anmeldung einen zusätzlichen Code.',
     },
     'auth.confirm_2fa_setup': {
         steps: [
-            'Klicke oben rechts auf deinen Namen und wähle „Einstellungen“.',
-            'Wähle „Zwei-Faktor einrichten“.',
+            'Klicke oben rechts auf deinen Namen — das Menü klappt auf.',
+            'Wähle darin „Einstellungen“ — der Dialog **Einstellungen** öffnet sich.',
+            'Klicke im Dialog auf {{button:Zwei-Faktor einrichten}}.',
             'Klicke auf „Einrichtung starten“, hinterlege den Schlüssel in deiner Authenticator-App und gib den 6-stelligen Code ein.',
             'Klicke auf „Aktivieren“.',
         ],
@@ -535,8 +540,8 @@ export const guide: Record<string, GuideEntry> = {
         steps: [
             'Öffne **Team**.',
             'Wähle den Tab {{tab:Qualifikationen}}.',
-            'Klicke oben rechts in der Karte „Qualifikations-Matrix“ auf „Zertifikats-Erinnerung“ — der Dialog „Zertifikats-Erinnerungen senden“ öffnet sich.',
-            'Wähle die Mitarbeiter aus und klicke „Erinnerung senden“.',
+            'Klicke oben rechts in der Karte **Qualifikations-Matrix** auf {{button:Zertifikats-Erinnerung}}.',
+            'Im Dialog wähle die Mitarbeiter aus und klicke auf {{button:Erinnerung senden}}.',
         ],
         note: 'Ohne konfigurierten Mailversand antwortet der Server mit einem Fehler.',
     },
@@ -924,14 +929,14 @@ export const guide: Record<string, GuideEntry> = {
         steps: [
             ...OPEN_EMPLOYEE,
             'Scrolle im Dialog zum Abschnitt **Zentrale Verknüpfung** und wähle im Dropdown den zentralen Mitarbeiter.',
-            'Klicke unten im Dialog auf „Speichern“.',
+            'Klicke unten im Dialog auf {{button:Speichern}}.',
         ],
     },
     'staff.unlink_central': {
         steps: [
             ...OPEN_EMPLOYEE,
-            'Scrolle im Dialog zum Abschnitt **Zentrale Verknüpfung** und klicke rechts daneben auf „Trennen“.',
-            'Klicke unten im Dialog auf „Speichern“ — erst damit ist die Verknüpfung wirklich gelöst.',
+            'Scrolle im Dialog zum Abschnitt **Zentrale Verknüpfung** und klicke rechts daneben auf {{button:Trennen}}.',
+            'Klicke unten im Dialog auf {{button:Speichern}} — erst damit ist die Verknüpfung wirklich gelöst.',
         ],
         note: '„Trennen“ leert nur das Feld; ohne Speichern bleibt die Verknüpfung bestehen.',
     },
@@ -966,7 +971,7 @@ export const guide: Record<string, GuideEntry> = {
         steps: [
             ...IN_EMPLOYEE_CERTIFICATES,
             'Klicke beim Zertifikat das Kalender-Symbol mit dem Titel „Daten bearbeiten“.',
-            'Passe Ausstellungsdatum, Ablaufdatum oder Notiz an und klicke auf „Speichern“.',
+            'Passe Ausstellungsdatum, Ablaufdatum oder Notiz an und klicke auf {{button:Speichern}}.',
         ],
     },
     'certificate.expiring': {
@@ -1168,14 +1173,14 @@ export const guide: Record<string, GuideEntry> = {
     },
     'auth.view_profile': {
         steps: [
-            'Klicke oben rechts auf deinen Namen.',
-            'Wähle „Persönliche Daten“.',
+            'Klicke oben rechts auf deinen Namen — das Menü klappt auf.',
+            'Wähle darin „Persönliche Daten“.',
         ],
     },
     'auth.update_profile': {
         steps: [
-            'Klicke oben rechts auf deinen Namen.',
-            'Wähle „Persönliche Daten“ und ändere die Angaben.',
+            'Klicke oben rechts auf deinen Namen — das Menü klappt auf.',
+            'Wähle darin „Persönliche Daten“ und ändere die Angaben.',
         ],
     },
     'auth.read_personal_data': {
@@ -1186,14 +1191,16 @@ export const guide: Record<string, GuideEntry> = {
     },
     'auth.trusted_devices': {
         steps: [
-            'Klicke oben rechts auf deinen Namen.',
-            'Wähle „Vertraute Geräte“.',
+            'Klicke oben rechts auf deinen Namen — das Menü klappt auf.',
+            'Wähle darin „Einstellungen“ — der Dialog **Einstellungen** öffnet sich.',
+            'Klicke im Dialog auf {{button:Vertraute Geräte}}.',
         ],
     },
     'auth.remove_trusted_device': {
         steps: [
-            'Klicke oben rechts auf deinen Namen.',
-            'Wähle „Vertraute Geräte“.',
+            'Klicke oben rechts auf deinen Namen — das Menü klappt auf.',
+            'Wähle darin „Einstellungen“ — der Dialog **Einstellungen** öffnet sich.',
+            'Klicke im Dialog auf {{button:Vertraute Geräte}}.',
             'Klicke beim Gerät auf {{button:Gerät entfernen}}.',
         ],
     },
@@ -1202,22 +1209,25 @@ export const guide: Record<string, GuideEntry> = {
     // refuses it for super-admins, so there is no screen to describe.
     'push.config': {
         steps: [
-            'Klicke oben rechts auf deinen Namen.',
-            'Wähle „Benachrichtigungen“ — dort siehst du den Push-Status.',
+            'Klicke oben rechts auf deinen Namen — das Menü klappt auf.',
+            'Wähle darin „Einstellungen“ — der Dialog **Einstellungen** öffnet sich.',
+            'Klicke im Dialog auf {{button:Benachrichtigungen}} — dort steht der Push-Status.',
         ],
     },
     'push.subscribe': {
         steps: [
-            'Klicke oben rechts auf deinen Namen.',
-            'Wähle „Benachrichtigungen“.',
-            'Aktiviere „Push auf diesem Gerät“.',
+            'Klicke oben rechts auf deinen Namen — das Menü klappt auf.',
+            'Wähle darin „Einstellungen“ — der Dialog **Einstellungen** öffnet sich.',
+            'Klicke im Dialog auf {{button:Benachrichtigungen}}.',
+            'Aktiviere im Dialog „Push auf diesem Gerät“.',
         ],
     },
     'push.unsubscribe': {
         steps: [
-            'Klicke oben rechts auf deinen Namen.',
-            'Wähle „Benachrichtigungen“.',
-            'Deaktiviere „Push auf diesem Gerät“.',
+            'Klicke oben rechts auf deinen Namen — das Menü klappt auf.',
+            'Wähle darin „Einstellungen“ — der Dialog **Einstellungen** öffnet sich.',
+            'Klicke im Dialog auf {{button:Benachrichtigungen}}.',
+            'Deaktiviere im Dialog „Push auf diesem Gerät“.',
         ],
     },
 

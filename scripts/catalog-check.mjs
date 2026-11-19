@@ -454,6 +454,68 @@ check('ui: every control named in a guide step exists on screen', () => {
     return `${cited} control(s) verified against the frontend`;
 });
 
+/**
+ * A label the guide quotes must exist somewhere in the frontend.
+ *
+ * ``Wähle „Vertraute Geräte“`` read as a menu item; it is a `<Button>` inside
+ * the settings dialog, which the guide never mentioned. A reader following that
+ * instruction opens the account menu and finds nothing. Spelling the label
+ * against the source catches the mistyped and the invented ones; the element a
+ * label belongs to is what the `{{…}}` markers are for, so a step that names a
+ * real control should cite it rather than quote it.
+ *
+ * Four quotes are assembled at runtime and therefore have no literal to find.
+ * They are listed rather than silently allowed, so adding a fifth is a decision
+ * someone has to make: `{cond ? 'A' : 'B'}`, `${name} senden`, `${n} Tag(e)`
+ * and `${date}: …?` cannot be quoted from source by construction.
+ */
+const RUNTIME_ASSEMBLED_QUOTES = new Set([
+    'certificate.expiring: Läuft in 30 Tagen ab',
+    'schedule.email_roster: Dienste senden',
+    'vacation.carry_over: N Tag(e) übertragen',
+    'vacation.remove_shift_day: Schichturlaub-Markierung entfernen?',
+]);
+
+check('guide: every quoted label occurs in the frontend', () => {
+    const sources = [];
+    const walk = (dir) => {
+        for (const entry of fs.readdirSync(path.join(repoRoot, dir), { withFileTypes: true })) {
+            const rel = path.join(dir, entry.name);
+            if (entry.isDirectory()) walk(rel);
+            else if (/\.(tsx|ts)$/.test(entry.name)) sources.push(fs.readFileSync(path.join(repoRoot, rel), 'utf8'));
+        }
+    };
+    walk('src');
+    const haystack = sources.join('\n');
+
+    const missing = [];
+    let checked = 0;
+    for (const [id, entry] of Object.entries(guide)) {
+        for (const step of entry.steps) {
+            for (const m of step.matchAll(/„([^“”]{2,60})["“”]/g)) {
+                const phrase = m[1].trim();
+                if (RUNTIME_ASSEMBLED_QUOTES.has(`${id}: ${phrase}`)) continue;
+                checked += 1;
+                // A quote may describe an assembled label with its variable
+                // part spelled out, so compare the literal segments only.
+                const segments = phrase.split(/<[^>]+>|…/).map((part) => part.trim()).filter((part) => part.length >= 3);
+                if (segments.length === 0) continue;
+                if (!segments.every((segment) => haystack.includes(segment))) {
+                    missing.push(`${id}: „${phrase}“`);
+                }
+            }
+        }
+    }
+
+    if (missing.length) {
+        throw new Error(
+            `${missing.join('; ')} — a quoted label must be text the frontend can show. `
+            + 'If it is assembled at runtime, add it to RUNTIME_ASSEMBLED_QUOTES with a reason',
+        );
+    }
+    return `${checked} quoted label(s) found in src/`;
+});
+
 check('status: verified capabilities have a verifiedAt commit', () => {
     const bad = catalog.capabilities.filter((c) => c.status === 'verified' && !c.verifiedAt);
     if (bad.length) throw new Error(`verified without verifiedAt: ${bad.map((c) => c.id).join(', ')}`);

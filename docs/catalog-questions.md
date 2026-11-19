@@ -70,11 +70,11 @@ Ohne Seitenanker (4): `absence.conflict_scan`, `absence.conflict_acknowledge`, `
 - [x] `staff.link_central` · Seite `Staff`
   - Frage: „Mitarbeiter verknüpfen"
   - Auch: „Zentrale Verknüpfung herstellen"
-  - Erwartet: Öffne Team. → Bleib im Tab [ Tab „Mitarbeiterliste" ] — die Mitarbeiter stehen dort als Karten untereinander. → Klicke rechts in der Karte des Mitarbeiters auf den kleinen Stift [ Symbol Pencil ] — sein Tooltip lautet „Teammitglied bearbeiten“. → Scrolle im Dialog zum Abschnitt Zentrale Verknüpfung und wähle im Dropdown den zentralen Mitarbeiter. → Klicke unten im Dialog auf „Speichern“.
+  - Erwartet: Öffne Team. → Bleib im Tab [ Tab „Mitarbeiterliste" ] — die Mitarbeiter stehen dort als Karten untereinander. → Klicke rechts in der Karte des Mitarbeiters auf den kleinen Stift [ Symbol Pencil ] — sein Tooltip lautet „Teammitglied bearbeiten“. → Scrolle im Dialog zum Abschnitt Zentrale Verknüpfung und wähle im Dropdown den zentralen Mitarbeiter. → Klicke unten im Dialog auf [ Button „Speichern" ].
 - [x] `certificate.upload` · Seite `Staff`
   - Frage: „Zertifikat hochladen"
   - Auch: „Qualifikationsnachweis hochladen"
-  - Erwartet: Öffne Team. → Bleib im Tab [ Tab „Mitarbeiterliste" ] — die Mitarbeiter stehen dort als Karten untereinander. → Klicke rechts in der Karte des Mitarbeiters auf den kleinen Stift [ Symbol Pencil ] — sein Tooltip lautet „Teammitglied bearbeiten“. → Scrolle im Dialog zum Abschnitt Zertifikate. → Klicke auf „Datei wählen“ oder ziehe die Datei in das Feld. → Bestätige die erkannten Angaben und klicke auf „Hochladen“.
+  - Erwartet: Öffne Team. → Bleib im Tab [ Tab „Mitarbeiterliste" ] — die Mitarbeiter stehen dort als Karten untereinander. → Klicke rechts in der Karte des Mitarbeiters auf den kleinen Stift [ Symbol Pencil ] — sein Tooltip lautet „Teammitglied bearbeiten“. → Scrolle im Dialog zum Abschnitt Zertifikate. → Klicke auf [ Button „Datei wählen" ] oder ziehe die Datei in das Feld. → Bestätige die erkannten Angaben und klicke auf [ Button „Hochladen" ].
 - [ ] `certificate.expiring` · Seite `Staff`
   - Frage: „Ablaufende Zertifikate"
   - Auch: „Qualifikationen laufen ab"
@@ -86,12 +86,12 @@ Ohne Seitenanker (4): `absence.conflict_scan`, `absence.conflict_acknowledge`, `
 - [ ] `certificate.remind` · Seite `Staff`
   - Frage: „Zertifikats-Erinnerung senden"
   - Auch: „Ablauf erinnern"
-  - Erwartet: Öffne Team. → Wähle den Tab [ Tab „Qualifikationen" ]. → Klicke oben rechts in der Karte „Qualifikations-Matrix“ auf „Zertifikats-Erinnerung“ — der Dialog „Zertifikats-Erinnerungen senden“ öffnet sich. → Wähle die Mitarbeiter aus und klicke „Erinnerung senden“.
+  - Erwartet: Öffne Team. → Wähle den Tab [ Tab „Qualifikationen" ]. → Klicke oben rechts in der Karte Qualifikations-Matrix auf [ Button „Zertifikats-Erinnerung" ]. → Im Dialog wähle die Mitarbeiter aus und klicke auf [ Button „Erinnerung senden" ].
   - Hinweis: Ohne konfigurierten Mailversand antwortet der Server mit einem Fehler.
 - [ ] `staff.unlink_central` · Seite `Staff`
   - Frage: „Verknüpfung aufheben"
   - Auch: „Mitarbeiter-Verknüpfung lösen"
-  - Erwartet: Öffne Team. → Bleib im Tab [ Tab „Mitarbeiterliste" ] — die Mitarbeiter stehen dort als Karten untereinander. → Klicke rechts in der Karte des Mitarbeiters auf den kleinen Stift [ Symbol Pencil ] — sein Tooltip lautet „Teammitglied bearbeiten“. → Scrolle im Dialog zum Abschnitt Zentrale Verknüpfung und klicke rechts daneben auf „Trennen“. → Klicke unten im Dialog auf „Speichern“ — erst damit ist die Verknüpfung wirklich gelöst.
+  - Erwartet: Öffne Team. → Bleib im Tab [ Tab „Mitarbeiterliste" ] — die Mitarbeiter stehen dort als Karten untereinander. → Klicke rechts in der Karte des Mitarbeiters auf den kleinen Stift [ Symbol Pencil ] — sein Tooltip lautet „Teammitglied bearbeiten“. → Scrolle im Dialog zum Abschnitt Zentrale Verknüpfung und klicke rechts daneben auf [ Button „Trennen" ]. → Klicke unten im Dialog auf [ Button „Speichern" ] — erst damit ist die Verknüpfung wirklich gelöst.
   - Hinweis: „Trennen“ leert nur das Feld; ohne Speichern bleibt die Verknüpfung bestehen.
 - [ ] `staff.list` · Seite `Staff`
   - Frage: „Mitarbeiterliste"
@@ -104,7 +104,7 @@ Ohne Seitenanker (4): `absence.conflict_scan`, `absence.conflict_acknowledge`, `
 - [ ] `certificate.check` · Seite `Staff`
   - Frage: „Zertifikat prüfen"
   - Auch: „Nachweis validieren"
-  - Erwartet: Öffne Team. → Bleib im Tab [ Tab „Mitarbeiterliste" ] — die Mitarbeiter stehen dort als Karten untereinander. → Klicke rechts in der Karte des Mitarbeiters auf den kleinen Stift [ Symbol Pencil ] — sein Tooltip lautet „Teammitglied bearbeiten“. → Scrolle im Dialog zum Abschnitt Zertifikate. → Wähle die Datei über „Datei wählen“ — die KI-Prüfung startet automatisch und gibt den Upload erst frei, wenn ein passendes Zertifikat erkannt wurde. → Klicke auf „Hochladen“, nachdem die Prüfung den Upload freigegeben hat.
+  - Erwartet: Öffne Team. → Bleib im Tab [ Tab „Mitarbeiterliste" ] — die Mitarbeiter stehen dort als Karten untereinander. → Klicke rechts in der Karte des Mitarbeiters auf den kleinen Stift [ Symbol Pencil ] — sein Tooltip lautet „Teammitglied bearbeiten“. → Scrolle im Dialog zum Abschnitt Zertifikate. → Klicke auf [ Button „Datei wählen" ] — die KI-Prüfung startet automatisch und gibt den Upload erst frei, wenn ein passendes Zertifikat erkannt wurde. → Klicke auf [ Button „Hochladen" ], nachdem die Prüfung den Upload freigegeben hat.
   - Hinweis: Erkennt die Prüfung kein passendes Zertifikat, bleibt „Hochladen“ gesperrt; über das Funken-Symbol startest du die Prüfung erneut.
 - [ ] `certificate.list` · Seite `Staff`
   - Frage: „Zertifikate anzeigen"
@@ -129,7 +129,7 @@ Ohne Seitenanker (4): `absence.conflict_scan`, `absence.conflict_acknowledge`, `
 - [ ] `certificate.update` · Seite `Staff`
   - Frage: „Zertifikat bearbeiten"
   - Auch: „Nachweis anpassen"
-  - Erwartet: Öffne Team. → Bleib im Tab [ Tab „Mitarbeiterliste" ] — die Mitarbeiter stehen dort als Karten untereinander. → Klicke rechts in der Karte des Mitarbeiters auf den kleinen Stift [ Symbol Pencil ] — sein Tooltip lautet „Teammitglied bearbeiten“. → Scrolle im Dialog zum Abschnitt Zertifikate. → Klicke beim Zertifikat das Kalender-Symbol mit dem Titel „Daten bearbeiten“. → Passe Ausstellungsdatum, Ablaufdatum oder Notiz an und klicke auf „Speichern“.
+  - Erwartet: Öffne Team. → Bleib im Tab [ Tab „Mitarbeiterliste" ] — die Mitarbeiter stehen dort als Karten untereinander. → Klicke rechts in der Karte des Mitarbeiters auf den kleinen Stift [ Symbol Pencil ] — sein Tooltip lautet „Teammitglied bearbeiten“. → Scrolle im Dialog zum Abschnitt Zertifikate. → Klicke beim Zertifikat das Kalender-Symbol mit dem Titel „Daten bearbeiten“. → Passe Ausstellungsdatum, Ablaufdatum oder Notiz an und klicke auf [ Button „Speichern" ].
 
 ## `schedule` (24)
 
@@ -437,16 +437,17 @@ Ohne Seitenanker (4): `absence.conflict_scan`, `absence.conflict_acknowledge`, `
 - [ ] `auth.change_password` · Seite `Home`
   - Frage: „Passwort ändern"
   - Auch: „Passwort wechseln"
-  - Erwartet: Klicke oben rechts auf deinen Namen. → Wähle „Passwort ändern“. → Gib das aktuelle und das neue Passwort ein und speichere.
+  - Erwartet: Klicke oben rechts auf deinen Namen — das Menü klappt auf. → Wähle darin „Einstellungen“ — der Dialog Einstellungen öffnet sich. → Klicke im Dialog auf [ Button „Passwort ändern" ]. → Trage im Dialog „Passwort ändern“ das aktuelle und das neue Passwort ein und bestätige.
+  - Hinweis: Das neue Passwort braucht mindestens 12 Zeichen mit Groß-/Kleinbuchstaben, einer Zahl und einem Sonderzeichen.
 - [ ] `auth.setup_2fa` · Seite `Home`
   - Frage: „Zwei-Faktor einrichten"
   - Auch: „2FA aktivieren"
-  - Erwartet: Klicke oben rechts auf deinen Namen. → Wähle „Zwei-Faktor einrichten“. → Folge der Einrichtung und bestätige den E-Mail-Code.
+  - Erwartet: Klicke oben rechts auf deinen Namen — das Menü klappt auf. → Wähle darin „Einstellungen“ — der Dialog Einstellungen öffnet sich. → Klicke im Dialog auf [ Button „Zwei-Faktor einrichten" ]. → Klicke auf „Einrichtung starten“, hinterlege den Schlüssel in deiner Authenticator-App und gib den 6-stelligen Code ein. → Klicke auf „Aktivieren“.
   - Hinweis: Nach der Einrichtung verlangt jede Anmeldung einen zusätzlichen Code.
 - [ ] `auth.trusted_devices` · Seite `Home`
   - Frage: „Vertrauenswürdige Geräte"
   - Auch: „Geräte anzeigen"
-  - Erwartet: Klicke oben rechts auf deinen Namen. → Wähle „Vertraute Geräte“.
+  - Erwartet: Klicke oben rechts auf deinen Namen — das Menü klappt auf. → Wähle darin „Einstellungen“ — der Dialog Einstellungen öffnet sich. → Klicke im Dialog auf [ Button „Vertraute Geräte" ].
 - [ ] `auth.disable_2fa` · Seite `Home`
   - Frage: „Zwei-Faktor deaktivieren"
   - Auch: „2FA deaktivieren"
@@ -454,15 +455,15 @@ Ohne Seitenanker (4): `absence.conflict_scan`, `absence.conflict_acknowledge`, `
 - [ ] `auth.view_profile` · Seite `Home`
   - Frage: „Eigenes Profil anzeigen"
   - Auch: „Mein Profil"
-  - Erwartet: Klicke oben rechts auf deinen Namen. → Wähle „Persönliche Daten“.
+  - Erwartet: Klicke oben rechts auf deinen Namen — das Menü klappt auf. → Wähle darin „Persönliche Daten“.
 - [ ] `auth.update_profile` · Seite `Home`
   - Frage: „Eigenes Profil bearbeiten"
   - Auch: „Profil ändern"
-  - Erwartet: Klicke oben rechts auf deinen Namen. → Wähle „Persönliche Daten“ und ändere die Angaben.
+  - Erwartet: Klicke oben rechts auf deinen Namen — das Menü klappt auf. → Wähle darin „Persönliche Daten“ und ändere die Angaben.
 - [ ] `auth.remove_trusted_device` · Seite `Home`
   - Frage: „Gerät entfernen"
   - Auch: „Vertrauenswürdiges Gerät löschen"
-  - Erwartet: Klicke oben rechts auf deinen Namen. → Wähle „Vertraute Geräte“. → Klicke beim Gerät auf [ Button „Gerät entfernen" ].
+  - Erwartet: Klicke oben rechts auf deinen Namen — das Menü klappt auf. → Wähle darin „Einstellungen“ — der Dialog Einstellungen öffnet sich. → Klicke im Dialog auf [ Button „Vertraute Geräte" ]. → Klicke beim Gerät auf [ Button „Gerät entfernen" ].
 - [ ] `auth.verify_session` · Seite `Home`
   - Frage: „Sitzung prüfen"
   - Auch: „Anmeldung verifizieren"
@@ -493,7 +494,7 @@ Ohne Seitenanker (4): `absence.conflict_scan`, `absence.conflict_acknowledge`, `
 - [ ] `auth.confirm_2fa_setup` · Seite `Home`
   - Frage: „2FA-Einrichtung abschließen"
   - Auch: „Authenticator bestätigen"
-  - Erwartet: Klicke oben rechts auf deinen Namen und wähle „Einstellungen“. → Wähle „Zwei-Faktor einrichten“. → Klicke auf „Einrichtung starten“, hinterlege den Schlüssel in deiner Authenticator-App und gib den 6-stelligen Code ein. → Klicke auf „Aktivieren“.
+  - Erwartet: Klicke oben rechts auf deinen Namen — das Menü klappt auf. → Wähle darin „Einstellungen“ — der Dialog Einstellungen öffnet sich. → Klicke im Dialog auf [ Button „Zwei-Faktor einrichten" ]. → Klicke auf „Einrichtung starten“, hinterlege den Schlüssel in deiner Authenticator-App und gib den 6-stelligen Code ein. → Klicke auf „Aktivieren“.
   - Hinweis: Erst nach dieser Bestätigung ist die Zwei-Faktor-Authentifizierung aktiv.
 - [ ] `auth.force_change_password` · Seite `Home`
   - Frage: „Passwortwechsel erzwingen"
@@ -752,15 +753,15 @@ Ohne Seitenanker (4): `absence.conflict_scan`, `absence.conflict_acknowledge`, `
 - [ ] `push.config` · Seite `Home`
   - Frage: „Benachrichtigungskonfiguration"
   - Auch: „Push-Einstellungen prüfen"
-  - Erwartet: Klicke oben rechts auf deinen Namen. → Wähle „Benachrichtigungen“ — dort siehst du den Push-Status.
+  - Erwartet: Klicke oben rechts auf deinen Namen — das Menü klappt auf. → Wähle darin „Einstellungen“ — der Dialog Einstellungen öffnet sich. → Klicke im Dialog auf [ Button „Benachrichtigungen" ] — dort steht der Push-Status.
 - [ ] `push.subscribe` · Seite `Home`
   - Frage: „Push aktivieren"
   - Auch: „Benachrichtigungen aktivieren"
-  - Erwartet: Klicke oben rechts auf deinen Namen. → Wähle „Benachrichtigungen“. → Aktiviere „Push auf diesem Gerät“.
+  - Erwartet: Klicke oben rechts auf deinen Namen — das Menü klappt auf. → Wähle darin „Einstellungen“ — der Dialog Einstellungen öffnet sich. → Klicke im Dialog auf [ Button „Benachrichtigungen" ]. → Aktiviere im Dialog „Push auf diesem Gerät“.
 - [ ] `push.unsubscribe` · Seite `Home`
   - Frage: „Push deaktivieren"
   - Auch: „Benachrichtigungen deaktivieren"
-  - Erwartet: Klicke oben rechts auf deinen Namen. → Wähle „Benachrichtigungen“. → Deaktiviere „Push auf diesem Gerät“.
+  - Erwartet: Klicke oben rechts auf deinen Namen — das Menü klappt auf. → Wähle darin „Einstellungen“ — der Dialog Einstellungen öffnet sich. → Klicke im Dialog auf [ Button „Benachrichtigungen" ]. → Deaktiviere im Dialog „Push auf diesem Gerät“.
 
 ---
 

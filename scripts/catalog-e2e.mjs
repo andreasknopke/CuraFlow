@@ -53,9 +53,17 @@ function q(value) {
 
 function controlsOf(capability) {
     const controls = [];
+    // A step that names a dialog is talking about a control inside it, and that
+    // control is not on screen until someone opens the dialog. The flag carries
+    // forward: once a path says "scrolle im Dialog", every later control in
+    // that path is inside it. Those labels are still gated by `catalog:check`
+    // (each must be the text of a real `<Button>` somewhere), but the browser
+    // cannot see them from the page.
+    let inDialog = false;
     for (const step of capability.steps ?? []) {
+        if (/\bDialog\b/i.test(step)) inDialog = true;
         for (const match of step.matchAll(MARKER)) {
-            controls.push({ kind: match[1], value: match[2].trim() });
+            controls.push({ kind: match[1], value: match[2].trim(), inDialog });
         }
     }
     return controls;
@@ -70,7 +78,25 @@ function renderControlTest(capability, controls) {
         '',
     ];
 
+    // A tab hides its panel until it is selected, so a control that lives in
+    // that panel is invisible on page load. Select every cited tab first —
+    // switching a tab writes no data — so the assertion that follows is about
+    // the control and not about Radix unmounting inactive content.
+    for (const tab of [...new Set(controls.filter((c) => c.kind === 'tab').map((c) => c.value))]) {
+        lines.push(`    // {{tab:${tab}}}`);
+        lines.push(`    await page.getByRole('tab', { name: ${q(tab)} }).first().click();`);
+    }
+
     for (const control of controls) {
+        if (control.kind === 'tab') continue; // asserted above
+
+        if (control.inDialog) {
+            // Documented gap rather than a silent skip: the step already says
+            // which dialog holds it, so a reviewer follows one hop by hand.
+            lines.push(`    // {{${control.kind}:${control.value}}} — im Dialog, hier nicht sichtbar`);
+            continue;
+        }
+
         if (control.kind === 'icon') {
             // lucide puts `lucide-<kebab-name>` on the rendered <svg>. Class
             // matching is by whole token, so `lucide-settings` does not match
@@ -80,9 +106,10 @@ function renderControlTest(capability, controls) {
             continue;
         }
 
-        const role = control.kind === 'tab' ? 'tab' : 'button';
+        // A menu label is usually a `label` prop inside its trigger, so the
+        // button is what the browser can find by accessible name.
         lines.push(`    // {{${control.kind}:${control.value}}}`);
-        lines.push(`    await expect(page.getByRole('${role}', { name: ${q(control.value)} }).first()).toBeVisible();`);
+        lines.push(`    await expect(page.getByRole('button', { name: ${q(control.value)} }).first()).toBeVisible();`);
     }
 
     lines.push('  });');

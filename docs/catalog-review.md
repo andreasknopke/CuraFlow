@@ -192,7 +192,7 @@ Prüfen: `[ ]` Seite richtig · `[ ]` Schritte richtig · `[ ]` Aliase passend �
 2. Bleib im Tab [ Tab „Mitarbeiterliste" ] — die Mitarbeiter stehen dort als Karten untereinander.
 3. Klicke rechts in der Karte des Mitarbeiters auf den kleinen Stift [ Symbol Pencil ] — sein Tooltip lautet „Teammitglied bearbeiten“.
 4. Scrolle im Dialog zum Abschnitt Zentrale Verknüpfung und wähle im Dropdown den zentralen Mitarbeiter.
-5. Klicke unten im Dialog auf „Speichern“.
+5. Klicke unten im Dialog auf [ Button „Speichern" ].
 
 **Frage zum Testen:** „Mitarbeiter verknüpfen?"
 
@@ -213,8 +213,8 @@ Prüfen: `[ ]` Seite richtig · `[ ]` Schritte richtig · `[ ]` Aliase passend �
 2. Bleib im Tab [ Tab „Mitarbeiterliste" ] — die Mitarbeiter stehen dort als Karten untereinander.
 3. Klicke rechts in der Karte des Mitarbeiters auf den kleinen Stift [ Symbol Pencil ] — sein Tooltip lautet „Teammitglied bearbeiten“.
 4. Scrolle im Dialog zum Abschnitt Zertifikate.
-5. Klicke auf „Datei wählen“ oder ziehe die Datei in das Feld.
-6. Bestätige die erkannten Angaben und klicke auf „Hochladen“.
+5. Klicke auf [ Button „Datei wählen" ] oder ziehe die Datei in das Feld.
+6. Bestätige die erkannten Angaben und klicke auf [ Button „Hochladen" ].
 
 **Frage zum Testen:** „Zertifikat hochladen?"
 
@@ -273,8 +273,8 @@ Prüfen: `[ ]` Seite richtig · `[ ]` Schritte richtig · `[ ]` Aliase passend �
 
 1. Öffne Team.
 2. Wähle den Tab [ Tab „Qualifikationen" ].
-3. Klicke oben rechts in der Karte „Qualifikations-Matrix“ auf „Zertifikats-Erinnerung“ — der Dialog „Zertifikats-Erinnerungen senden“ öffnet sich.
-4. Wähle die Mitarbeiter aus und klicke „Erinnerung senden“.
+3. Klicke oben rechts in der Karte Qualifikations-Matrix auf [ Button „Zertifikats-Erinnerung" ].
+4. Im Dialog wähle die Mitarbeiter aus und klicke auf [ Button „Erinnerung senden" ].
 
 > Ohne konfigurierten Mailversand antwortet der Server mit einem Fehler.
 
@@ -296,8 +296,8 @@ Prüfen: `[ ]` Seite richtig · `[ ]` Schritte richtig · `[ ]` Aliase passend �
 1. Öffne Team.
 2. Bleib im Tab [ Tab „Mitarbeiterliste" ] — die Mitarbeiter stehen dort als Karten untereinander.
 3. Klicke rechts in der Karte des Mitarbeiters auf den kleinen Stift [ Symbol Pencil ] — sein Tooltip lautet „Teammitglied bearbeiten“.
-4. Scrolle im Dialog zum Abschnitt Zentrale Verknüpfung und klicke rechts daneben auf „Trennen“.
-5. Klicke unten im Dialog auf „Speichern“ — erst damit ist die Verknüpfung wirklich gelöst.
+4. Scrolle im Dialog zum Abschnitt Zentrale Verknüpfung und klicke rechts daneben auf [ Button „Trennen" ].
+5. Klicke unten im Dialog auf [ Button „Speichern" ] — erst damit ist die Verknüpfung wirklich gelöst.
 
 > „Trennen“ leert nur das Feld; ohne Speichern bleibt die Verknüpfung bestehen.
 
@@ -358,8 +358,8 @@ Prüfen: `[ ]` Seite richtig · `[ ]` Schritte richtig · `[ ]` Aliase passend �
 2. Bleib im Tab [ Tab „Mitarbeiterliste" ] — die Mitarbeiter stehen dort als Karten untereinander.
 3. Klicke rechts in der Karte des Mitarbeiters auf den kleinen Stift [ Symbol Pencil ] — sein Tooltip lautet „Teammitglied bearbeiten“.
 4. Scrolle im Dialog zum Abschnitt Zertifikate.
-5. Wähle die Datei über „Datei wählen“ — die KI-Prüfung startet automatisch und gibt den Upload erst frei, wenn ein passendes Zertifikat erkannt wurde.
-6. Klicke auf „Hochladen“, nachdem die Prüfung den Upload freigegeben hat.
+5. Klicke auf [ Button „Datei wählen" ] — die KI-Prüfung startet automatisch und gibt den Upload erst frei, wenn ein passendes Zertifikat erkannt wurde.
+6. Klicke auf [ Button „Hochladen" ], nachdem die Prüfung den Upload freigegeben hat.
 
 > Erkennt die Prüfung kein passendes Zertifikat, bleibt „Hochladen“ gesperrt; über das Funken-Symbol startest du die Prüfung erneut.
 
@@ -476,7 +476,7 @@ Prüfen: `[ ]` Seite richtig · `[ ]` Schritte richtig · `[ ]` Aliase passend �
 3. Klicke rechts in der Karte des Mitarbeiters auf den kleinen Stift [ Symbol Pencil ] — sein Tooltip lautet „Teammitglied bearbeiten“.
 4. Scrolle im Dialog zum Abschnitt Zertifikate.
 5. Klicke beim Zertifikat das Kalender-Symbol mit dem Titel „Daten bearbeiten“.
-6. Passe Ausstellungsdatum, Ablaufdatum oder Notiz an und klicke auf „Speichern“.
+6. Passe Ausstellungsdatum, Ablaufdatum oder Notiz an und klicke auf [ Button „Speichern" ].
 
 **Frage zum Testen:** „Zertifikat bearbeiten?"
 
@@ -1778,9 +1778,12 @@ Prüfen: `[ ]` Seite richtig · `[ ]` Schritte richtig · `[ ]` Aliase passend �
 
 **Antwort:**
 
-1. Klicke oben rechts auf deinen Namen.
-2. Wähle „Passwort ändern“.
-3. Gib das aktuelle und das neue Passwort ein und speichere.
+1. Klicke oben rechts auf deinen Namen — das Menü klappt auf.
+2. Wähle darin „Einstellungen“ — der Dialog Einstellungen öffnet sich.
+3. Klicke im Dialog auf [ Button „Passwort ändern" ].
+4. Trage im Dialog „Passwort ändern“ das aktuelle und das neue Passwort ein und bestätige.
+
+> Das neue Passwort braucht mindestens 12 Zeichen mit Groß-/Kleinbuchstaben, einer Zahl und einem Sonderzeichen.
 
 **Frage zum Testen:** „Passwort ändern?"
 
@@ -1797,9 +1800,11 @@ Prüfen: `[ ]` Seite richtig · `[ ]` Schritte richtig · `[ ]` Aliase passend �
 
 **Antwort:**
 
-1. Klicke oben rechts auf deinen Namen.
-2. Wähle „Zwei-Faktor einrichten“.
-3. Folge der Einrichtung und bestätige den E-Mail-Code.
+1. Klicke oben rechts auf deinen Namen — das Menü klappt auf.
+2. Wähle darin „Einstellungen“ — der Dialog Einstellungen öffnet sich.
+3. Klicke im Dialog auf [ Button „Zwei-Faktor einrichten" ].
+4. Klicke auf „Einrichtung starten“, hinterlege den Schlüssel in deiner Authenticator-App und gib den 6-stelligen Code ein.
+5. Klicke auf „Aktivieren“.
 
 > Nach der Einrichtung verlangt jede Anmeldung einen zusätzlichen Code.
 
@@ -1818,8 +1823,9 @@ Prüfen: `[ ]` Seite richtig · `[ ]` Schritte richtig · `[ ]` Aliase passend �
 
 **Antwort:**
 
-1. Klicke oben rechts auf deinen Namen.
-2. Wähle „Vertraute Geräte“.
+1. Klicke oben rechts auf deinen Namen — das Menü klappt auf.
+2. Wähle darin „Einstellungen“ — der Dialog Einstellungen öffnet sich.
+3. Klicke im Dialog auf [ Button „Vertraute Geräte" ].
 
 **Frage zum Testen:** „Vertrauenswürdige Geräte?"
 
@@ -1851,8 +1857,8 @@ Prüfen: `[ ]` Seite richtig · `[ ]` Schritte richtig · `[ ]` Aliase passend �
 
 **Antwort:**
 
-1. Klicke oben rechts auf deinen Namen.
-2. Wähle „Persönliche Daten“.
+1. Klicke oben rechts auf deinen Namen — das Menü klappt auf.
+2. Wähle darin „Persönliche Daten“.
 
 **Frage zum Testen:** „Eigenes Profil anzeigen?"
 
@@ -1869,8 +1875,8 @@ Prüfen: `[ ]` Seite richtig · `[ ]` Schritte richtig · `[ ]` Aliase passend �
 
 **Antwort:**
 
-1. Klicke oben rechts auf deinen Namen.
-2. Wähle „Persönliche Daten“ und ändere die Angaben.
+1. Klicke oben rechts auf deinen Namen — das Menü klappt auf.
+2. Wähle darin „Persönliche Daten“ und ändere die Angaben.
 
 **Frage zum Testen:** „Eigenes Profil bearbeiten?"
 
@@ -1887,9 +1893,10 @@ Prüfen: `[ ]` Seite richtig · `[ ]` Schritte richtig · `[ ]` Aliase passend �
 
 **Antwort:**
 
-1. Klicke oben rechts auf deinen Namen.
-2. Wähle „Vertraute Geräte“.
-3. Klicke beim Gerät auf [ Button „Gerät entfernen" ].
+1. Klicke oben rechts auf deinen Namen — das Menü klappt auf.
+2. Wähle darin „Einstellungen“ — der Dialog Einstellungen öffnet sich.
+3. Klicke im Dialog auf [ Button „Vertraute Geräte" ].
+4. Klicke beim Gerät auf [ Button „Gerät entfernen" ].
 
 **Frage zum Testen:** „Gerät entfernen?"
 
@@ -2017,10 +2024,11 @@ Prüfen: `[ ]` Seite richtig · `[ ]` Schritte richtig · `[ ]` Aliase passend �
 
 **Antwort:**
 
-1. Klicke oben rechts auf deinen Namen und wähle „Einstellungen“.
-2. Wähle „Zwei-Faktor einrichten“.
-3. Klicke auf „Einrichtung starten“, hinterlege den Schlüssel in deiner Authenticator-App und gib den 6-stelligen Code ein.
-4. Klicke auf „Aktivieren“.
+1. Klicke oben rechts auf deinen Namen — das Menü klappt auf.
+2. Wähle darin „Einstellungen“ — der Dialog Einstellungen öffnet sich.
+3. Klicke im Dialog auf [ Button „Zwei-Faktor einrichten" ].
+4. Klicke auf „Einrichtung starten“, hinterlege den Schlüssel in deiner Authenticator-App und gib den 6-stelligen Code ein.
+5. Klicke auf „Aktivieren“.
 
 > Erst nach dieser Bestätigung ist die Zwei-Faktor-Authentifizierung aktiv.
 
@@ -3146,8 +3154,9 @@ Prüfen: `[ ]` Seite richtig · `[ ]` Schritte richtig · `[ ]` Aliase passend �
 
 **Antwort:**
 
-1. Klicke oben rechts auf deinen Namen.
-2. Wähle „Benachrichtigungen“ — dort siehst du den Push-Status.
+1. Klicke oben rechts auf deinen Namen — das Menü klappt auf.
+2. Wähle darin „Einstellungen“ — der Dialog Einstellungen öffnet sich.
+3. Klicke im Dialog auf [ Button „Benachrichtigungen" ] — dort steht der Push-Status.
 
 **Frage zum Testen:** „Benachrichtigungskonfiguration?"
 
@@ -3164,9 +3173,10 @@ Prüfen: `[ ]` Seite richtig · `[ ]` Schritte richtig · `[ ]` Aliase passend �
 
 **Antwort:**
 
-1. Klicke oben rechts auf deinen Namen.
-2. Wähle „Benachrichtigungen“.
-3. Aktiviere „Push auf diesem Gerät“.
+1. Klicke oben rechts auf deinen Namen — das Menü klappt auf.
+2. Wähle darin „Einstellungen“ — der Dialog Einstellungen öffnet sich.
+3. Klicke im Dialog auf [ Button „Benachrichtigungen" ].
+4. Aktiviere im Dialog „Push auf diesem Gerät“.
 
 **Frage zum Testen:** „Push aktivieren?"
 
@@ -3183,9 +3193,10 @@ Prüfen: `[ ]` Seite richtig · `[ ]` Schritte richtig · `[ ]` Aliase passend �
 
 **Antwort:**
 
-1. Klicke oben rechts auf deinen Namen.
-2. Wähle „Benachrichtigungen“.
-3. Deaktiviere „Push auf diesem Gerät“.
+1. Klicke oben rechts auf deinen Namen — das Menü klappt auf.
+2. Wähle darin „Einstellungen“ — der Dialog Einstellungen öffnet sich.
+3. Klicke im Dialog auf [ Button „Benachrichtigungen" ].
+4. Deaktiviere im Dialog „Push auf diesem Gerät“.
 
 **Frage zum Testen:** „Push deaktivieren?"
 
