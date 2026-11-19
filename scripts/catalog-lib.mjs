@@ -632,6 +632,21 @@ export function toReviewSheet({ version, capabilities }, guide = {}) {
 }
 
 /**
+ * Capability ids the reader has already ticked off in the probe list.
+ *
+ * The sheet is regenerated from the catalog, but the ticks are the one part of
+ * it that only a person produces. They have to survive regeneration, otherwise
+ * running `catalog:questions` after every catalog change throws away the work —
+ * and the artifact gate would fight the reader instead of serving them.
+ */
+export function readCheckedIds(text) {
+    const checked = new Set();
+    if (!text) return checked;
+    for (const m of text.matchAll(/^\s*- \[[xX]\] `([^`]+)`/gm)) checked.add(m[1]);
+    return checked;
+}
+
+/**
  * The manual probe list: one question per capability, plus what the catalog
  * would answer.
  *
@@ -644,7 +659,7 @@ export function toReviewSheet({ version, capabilities }, guide = {}) {
  * the right entry" to the same run. The expected answer is the navigator
  * projection, so a mismatch is a catalogue bug, not a wording preference.
  */
-export function toVerificationQuestions({ version, capabilities }, guide = {}) {
+export function toVerificationQuestions({ version, capabilities }, guide = {}, checked = new Set()) {
     const navigator = toNavigatorProjection({ version, capabilities }, guide);
     const modules = [...new Set(navigator.capabilities.map((c) => c.module))];
 
@@ -661,7 +676,11 @@ export function toVerificationQuestions({ version, capabilities }, guide = {}) {
     out.push('richtigen Eintrag landet. „Erwartet" ist die Antwort, die der Katalog hergibt;');
     out.push('weicht der Assistent davon ab, ist der Katalog falsch, nicht die Frage.');
     out.push('');
-    out.push(`**${navigator.capabilities.length} Einträge** in ${modules.length} Modulen.`);
+    out.push('Abgehakte Einträge (`[x]`) bleiben beim Neuerzeugen erhalten — setz dein Kreuz');
+    out.push('direkt in die Kästchen, `npm run catalog:questions` überschreibt es nicht.');
+    out.push('');
+    out.push(`**${navigator.capabilities.length} Einträge** in ${modules.length} Modulen, `
+        + `${checked.size} bereits abgehakt.`);
     out.push('');
     out.push(`Ohne Schritte (${noSteps.length}): ${noSteps.map((c) => `\`${c.id}\``).join(', ')} —`
         + ' hier ist die richtige Antwort „dazu habe ich keine Anleitung".');
@@ -683,7 +702,7 @@ export function toVerificationQuestions({ version, capabilities }, guide = {}) {
 
         for (const cap of inModule) {
             const page = cap.ui ? `\`${cap.ui}\`` : 'keine Seite';
-            out.push(`- [ ] \`${cap.id}\` · Seite ${page}`);
+            out.push(`- [${checked.has(cap.id) ? 'x' : ' '}] \`${cap.id}\` · Seite ${page}`);
             out.push(`  - Frage: „${cap.aliases[0]}"`);
             const second = cap.aliases[1];
             if (second) out.push(`  - Auch: „${second}"`);

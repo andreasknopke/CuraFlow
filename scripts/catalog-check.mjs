@@ -44,6 +44,7 @@ import {
     toNavigatorProjection,
     toReviewSheet,
     toVerificationQuestions,
+    readCheckedIds,
 } from './catalog-lib.mjs';
 
 const failures = [];
@@ -147,8 +148,10 @@ check('artifact: generated files match committed files', () => {
     const reviewHave = fs.existsSync(REVIEW_SHEET) ? fs.readFileSync(REVIEW_SHEET, 'utf8') : null;
     if (reviewHave !== reviewWant) stale.push('docs/catalog-review.md');
 
-    const questionsWant = `${toVerificationQuestions(catalog, guide)}\n`;
     const questionsHave = fs.existsSync(QUESTIONS_SHEET) ? fs.readFileSync(QUESTIONS_SHEET, 'utf8') : null;
+    // The ticks are the reader's, not the catalog's, so the expected text has to
+    // carry them too — otherwise keeping a tick would fail this gate.
+    const questionsWant = `${toVerificationQuestions(catalog, guide, readCheckedIds(questionsHave))}\n`;
     if (questionsHave !== questionsWant) stale.push('docs/catalog-questions.md');
 
     if (stale.length) {

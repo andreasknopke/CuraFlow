@@ -7,7 +7,10 @@ erste Alias — damit prüfst du in einem Durchgang mit, ob die Alltagssprache b
 richtigen Eintrag landet. „Erwartet" ist die Antwort, die der Katalog hergibt;
 weicht der Assistent davon ab, ist der Katalog falsch, nicht die Frage.
 
-**160 Einträge** in 12 Modulen.
+Abgehakte Einträge (`[x]`) bleiben beim Neuerzeugen erhalten — setz dein Kreuz
+direkt in die Kästchen, `npm run catalog:questions` überschreibt es nicht.
+
+**160 Einträge** in 12 Modulen, 9 bereits abgehakt.
 
 Ohne Schritte (5): `staff.notify`, `staff.send_email`, `group.shared_workplace_quotas`, `auth.verify_session`, `auth.my_groups` — hier ist die richtige Antwort „dazu habe ich keine Anleitung".
 
@@ -30,45 +33,45 @@ Ohne Seitenanker (4): `absence.conflict_scan`, `absence.conflict_acknowledge`, `
 
 ## `staff` (22)
 
-- [ ] `staff.qualify` · Seite `Staff`
+- [x] `staff.qualify` · Seite `Staff`
   - Frage: „Qualifikation erteilen"
   - Auch: „Qualifikation zuweisen"
   - Erwartet: Öffne Team. → Gehe zur [ Tab „Qualifikationen" ]. → Klicke in die Zelle aus Mitarbeiter und Qualifikation — ein Klick setzt sie, ein weiterer entfernt sie.
   - Hinweis: Neue Qualifikationen selbst legst du über den Qualifikations-Manager oben rechts an.
-- [ ] `qualification.list` · Seite `Staff`
+- [x] `qualification.list` · Seite `Staff`
   - Frage: „Qualifikations-Manager finden"
   - Auch: „Qualifikationen verwalten"
   - Erwartet: Öffne Team. → Klicke oben rechts in der Kopfzeile auf das Symbol mit dem Tooltip „Qualifikationen verwalten“ — es steht links neben „Teammitglied hinzufügen“. → Der Dialog Qualifikationen verwalten listet alle Qualifikationen des Mandanten, nach Kategorien gruppiert.
   - Hinweis: Nicht zu verwechseln mit dem Tab „Qualifikationen“ darunter — der zeigt die Matrix, wer welche Qualifikation hat.
-- [ ] `qualification.create` · Seite `Staff`
+- [x] `qualification.create` · Seite `Staff`
   - Frage: „Neue Qualifikation anlegen"
   - Auch: „Qualifikation erstellen"
   - Erwartet: Öffne Team. → Klicke oben rechts auf das Symbol mit dem Tooltip „Qualifikationen verwalten“. → Klicke im Dialog auf „Neue Qualifikation hinzufügen“. → Trage Name, Kürzel, optional Beschreibung, Kategorie und Badge-Farbe ein und speichere.
   - Hinweis: Bleibt das Kürzel leer, werden die ersten drei Buchstaben des Namens in Großbuchstaben verwendet.
-- [ ] `qualification.update` · Seite `Staff`
+- [x] `qualification.update` · Seite `Staff`
   - Frage: „Qualifikation bearbeiten"
   - Auch: „Zertifikatspflicht festlegen"
   - Erwartet: Öffne Team. → Klicke oben rechts auf das Symbol mit dem Tooltip „Qualifikationen verwalten“. → Klicke beim Eintrag auf das Stift-Symbol, um „Qualifikation bearbeiten“ zu öffnen. → Schalte „Zertifikat erforderlich“ ein und wähle das Nachweis-Modell: „Einzelnachweis“ oder „Grundnachweis + Verlängerung“. → Trage die Gültigkeit in Monaten ein und speichere.
   - Hinweis: Bei „Grundnachweis + Verlängerung“ kommen ein zweites Gültigkeitsfeld und die beiden Bezeichnungen für Grundnachweis und Verlängerung dazu. Danach muss jeder Mitarbeiter mit dieser Qualifikation einen Nachweis hochladen.
-- [ ] `qualification.delete` · Seite `Staff`
+- [x] `qualification.delete` · Seite `Staff`
   - Frage: „Qualifikation löschen"
   - Auch: „Qualifikation entfernen"
   - Erwartet: Öffne Team. → Klicke oben rechts auf das Symbol mit dem Tooltip „Qualifikationen verwalten“. → Klicke beim Eintrag auf das Papierkorb-Symbol und bestätige „Qualifikation löschen?“ mit „Löschen“.
   - Hinweis: Die Zuordnungen zu Mitarbeitern und Arbeitsplätzen werden mitgelöscht.
-- [ ] `staff.create` · Seite `Staff`
+- [x] `staff.create` · Seite `Staff`
   - Frage: „Mitarbeiter anlegen"
   - Auch: „Mitarbeiter hinzufügen"
   - Erwartet: Öffne Team. → Klicke [ Button „Teammitglied hinzufügen" ]. → Fülle Name, Kürzel, Rolle und E-Mail aus und speichere.
-- [ ] `staff.update` · Seite `Staff`
+- [x] `staff.update` · Seite `Staff`
   - Frage: „Mitarbeiter bearbeiten"
   - Auch: „Mitarbeiterdaten ändern"
   - Erwartet: Öffne Team. → Bleib im Tab [ Tab „Mitarbeiterliste" ] — die Mitarbeiter stehen dort als Karten untereinander. → Klicke rechts in der Karte des Mitarbeiters auf den kleinen Stift [ Symbol Pencil ] — sein Tooltip lautet „Teammitglied bearbeiten“. → Ändere die Felder im Dialog und klicke auf [ Button „Speichern" ].
   - Hinweis: Qualifikationen ändern sich nicht in diesem Dialog, sondern im Tab „Qualifikationen“ oder über den Stift im Abschnitt Zertifikate.
-- [ ] `staff.link_central` · Seite `Staff`
+- [x] `staff.link_central` · Seite `Staff`
   - Frage: „Mitarbeiter verknüpfen"
   - Auch: „Zentrale Verknüpfung herstellen"
   - Erwartet: Öffne Team. → Öffne den Mitarbeiter zur Bearbeitung. → Ordne ihm den zentralen Mitarbeiter zu und speichere.
-- [ ] `certificate.upload` · Seite `Staff`
+- [x] `certificate.upload` · Seite `Staff`
   - Frage: „Zertifikat hochladen"
   - Auch: „Qualifikationsnachweis hochladen"
   - Erwartet: Öffne Team. → Öffne den Mitarbeiter und scrolle zu Zertifikate. → Lade die Datei hoch und bestätige die erkannten Angaben.
