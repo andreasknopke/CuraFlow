@@ -501,6 +501,71 @@ export const guide: Record<string, GuideEntry> = {
         ],
         note: 'Die Einstellung gilt nur für deinen Browser, nicht für das ganze Team.',
     },
+    'schedule.doctor_sort': {
+        steps: [
+            'Öffne **Wochenplan**.',
+            'Klicke in der Werkzeugleiste auf das Augen-Symbol {{icon:Eye}} mit dem Tooltip „Ansicht anpassen“.',
+            'Öffne das Untermenü „Mitarbeiter sortieren“ und wähle „Teamsortierung“, „Name (A-Z)“, „Nachname (A-Z)“ oder „Individuell (eigene Reihenfolge)“.',
+        ],
+        // Worth stating: the mode is stored on the user, not on the tenant.
+        note: 'Bei „Nachname (A-Z)“ zeigt die Liste den Namen als „Nachname, Vorname“. Die Sortierung gilt für dein Konto, nicht für das ganze Team.',
+    },
+    'staff.doctor_sort': {
+        steps: [
+            'Öffne **Team**.',
+            'Klicke oben rechts auf das Augen-Symbol {{icon:Eye}} mit dem Tooltip „Ansicht anpassen“.',
+            'Wähle unter „Mitarbeiter sortieren“ zwischen „Teamsortierung“, „Name (A-Z)“, „Nachname (A-Z)“ und „Individuell (eigene Reihenfolge)“.',
+        ],
+        note: 'Bei „Nachname (A-Z)“ zeigt die Liste den Namen als „Nachname, Vorname“. Die Sortierung gilt für dein Konto, nicht für das ganze Team.',
+    },
+    'staff_plan.doctor_sort': {
+        steps: [
+            'Öffne **Mitarbeiterplan**.',
+            'Klicke oben rechts auf das Augen-Symbol {{icon:Eye}} mit dem Tooltip „Ansicht anpassen“.',
+            'Wähle unter „Mitarbeiter sortieren“ zwischen „Teamsortierung“, „Name (A-Z)“, „Nachname (A-Z)“ und „Individuell (eigene Reihenfolge)“.',
+        ],
+        note: 'Bei „Nachname (A-Z)“ zeigt der Zeilenkopf den Namen als „Nachname, Vorname“ — auch im PDF-Export. Die Sortierung gilt für dein Konto, nicht für das ganze Team.',
+    },
+    'service_staffing.doctor_sort': {
+        steps: [
+            'Öffne **Dienstbesetzung**.',
+            'Klicke oben rechts auf das Augen-Symbol {{icon:Eye}} mit dem Tooltip „Ansicht anpassen“.',
+            'Wähle unter „Mitarbeiter sortieren“ zwischen „Teamsortierung“, „Name (A-Z)“, „Nachname (A-Z)“ und „Individuell (eigene Reihenfolge)“.',
+        ],
+        note: 'Die Sortierung gilt für dein Konto, nicht für das ganze Team.',
+    },
+    'staff_plan.view_options': {
+        steps: [
+            'Öffne **Mitarbeiterplan**.',
+            'Klicke oben rechts auf das Augen-Symbol {{icon:Eye}} mit dem Tooltip „Ansicht anpassen“.',
+            'Unter „Auswahl in den Zellen“ schaltest du die Rotationen zu den Diensten dazu.',
+        ],
+        note: 'Darüber steht „Mitarbeiter sortieren“ — das ist eine eigene Einstellung, nicht Teil der Zellauswahl.',
+    },
+    'service_staffing.view_options': {
+        steps: [
+            'Öffne **Dienstbesetzung**.',
+            'Klicke oben rechts auf das Augen-Symbol {{icon:Eye}} mit dem Tooltip „Ansicht anpassen“.',
+            'Wähle „Arbeitszeiten anzeigen“ oder „Namensdarstellung“ und dann die gewünschte Variante.',
+        ],
+        note: 'Beide Einstellungen gelten nur für deinen Browser, nicht für das ganze Team.',
+    },
+    'service_staffing.workplace_config': {
+        steps: [
+            'Öffne **Dienstbesetzung**.',
+            'Klicke in der Werkzeugleiste auf das Zahnrad {{icon:Settings}} — der Dialog heißt „Konfiguration: Arbeitsplätze & Dienste“ und steht auf dem Tab „Dienste“.',
+            'Klicke unten in der Liste auf {{button:Neu anlegen}} und trage Name, Kürzel und die Tage ein.',
+        ],
+        note: 'Derselbe Dialog steckt auch hinter dem Zahnrad in Wochenplan und Mitarbeiterplan — die Dienste sind mandantenweit dieselben.',
+    },
+    'service_staffing.colors': {
+        steps: [
+            'Öffne **Dienstbesetzung**.',
+            'Klicke in der Werkzeugleiste auf das Paletten-Symbol {{icon:Palette}} mit dem Tooltip „Farben anpassen“.',
+            'Wähle für jeden Eintrag eine Farbe — die Änderung wird sofort gespeichert.',
+        ],
+        note: 'Die Farben gelten für den ganzen Mandanten und sind dieselben wie im Wochenplan.',
+    },
     'schedule.colors': {
         steps: [
             'Öffne **Wochenplan**.',

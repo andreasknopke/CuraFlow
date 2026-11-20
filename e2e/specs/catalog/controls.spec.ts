@@ -5,7 +5,7 @@
  * capability claims. A renamed button, a moved tab or a removed symbol fails
  * here, which is the failure a changed label is supposed to cause.
  *
- * 88 capabilities, 144 controls, 11 pages.
+ * 96 capabilities, 153 controls, 11 pages.
  *
  * A failure on a control that only exists inside a dialog is not a bug in
  * this file: the guide is then missing the step that opens the dialog.
@@ -586,6 +586,15 @@ test.describe('Schedule', () => {
     await expect(page.locator('svg.lucide-eye').first()).toBeVisible();
   });
 
+  test('schedule.doctor_sort — Sortierung im Wochenplan ändern', async ({ page }) => {
+    await page.goto('/schedule');
+    await expect(page.getByTestId('app-shell')).toBeVisible();
+    await expect(page).not.toHaveURL(/\/authlogin/);
+
+    // {{icon:Eye}}
+    await expect(page.locator('svg.lucide-eye').first()).toBeVisible();
+  });
+
   test('schedule.colors — Farben anpassen', async ({ page }) => {
     await page.goto('/schedule');
     await expect(page.getByTestId('app-shell')).toBeVisible();
@@ -659,6 +668,45 @@ test.describe('Schedule', () => {
     await expect(page).not.toHaveURL(/\/authlogin/);
 
     // {{icon:Settings}} — im Dialog, hier nicht sichtbar
+  });
+});
+
+test.describe('ServiceStaffing', () => {
+  // /servicestaffing
+  test('service_staffing.doctor_sort — Sortierung in der Dienstbesetzung ändern', async ({ page }) => {
+    await page.goto('/servicestaffing');
+    await expect(page.getByTestId('app-shell')).toBeVisible();
+    await expect(page).not.toHaveURL(/\/authlogin/);
+
+    // {{icon:Eye}}
+    await expect(page.locator('svg.lucide-eye').first()).toBeVisible();
+  });
+
+  test('service_staffing.view_options — Ansicht anpassen in der Dienstbesetzung', async ({ page }) => {
+    await page.goto('/servicestaffing');
+    await expect(page.getByTestId('app-shell')).toBeVisible();
+    await expect(page).not.toHaveURL(/\/authlogin/);
+
+    // {{icon:Eye}}
+    await expect(page.locator('svg.lucide-eye').first()).toBeVisible();
+  });
+
+  test('service_staffing.workplace_config — Dienst anlegen in der Dienstbesetzung', async ({ page }) => {
+    await page.goto('/servicestaffing');
+    await expect(page.getByTestId('app-shell')).toBeVisible();
+    await expect(page).not.toHaveURL(/\/authlogin/);
+
+    // {{icon:Settings}} — im Dialog, hier nicht sichtbar
+    // {{button:Neu anlegen}} — im Dialog, hier nicht sichtbar
+  });
+
+  test('service_staffing.colors — Farben anpassen in der Dienstbesetzung', async ({ page }) => {
+    await page.goto('/servicestaffing');
+    await expect(page.getByTestId('app-shell')).toBeVisible();
+    await expect(page).not.toHaveURL(/\/authlogin/);
+
+    // {{icon:Palette}}
+    await expect(page.locator('svg.lucide-palette').first()).toBeVisible();
   });
 });
 
@@ -777,6 +825,15 @@ test.describe('Staff', () => {
     await expect(page.locator('svg.lucide-pencil').first()).toBeVisible();
   });
 
+  test('staff.doctor_sort — Sortierung im Team ändern', async ({ page }) => {
+    await page.goto('/staff');
+    await expect(page.getByTestId('app-shell')).toBeVisible();
+    await expect(page).not.toHaveURL(/\/authlogin/);
+
+    // {{icon:Eye}}
+    await expect(page.locator('svg.lucide-eye').first()).toBeVisible();
+  });
+
   test('certificate.analyze — Zertifikat analysieren', async ({ page }) => {
     await page.goto('/staff');
     await expect(page.getByTestId('app-shell')).toBeVisible();
@@ -889,6 +946,27 @@ test.describe('Staff', () => {
     // {{icon:Pencil}}
     await expect(page.locator('svg.lucide-pencil').first()).toBeVisible();
     // {{button:Speichern}} — im Dialog, hier nicht sichtbar
+  });
+});
+
+test.describe('StaffPlan', () => {
+  // /staffplan
+  test('staff_plan.doctor_sort — Sortierung im Mitarbeiterplan ändern', async ({ page }) => {
+    await page.goto('/staffplan');
+    await expect(page.getByTestId('app-shell')).toBeVisible();
+    await expect(page).not.toHaveURL(/\/authlogin/);
+
+    // {{icon:Eye}}
+    await expect(page.locator('svg.lucide-eye').first()).toBeVisible();
+  });
+
+  test('staff_plan.view_options — Ansicht anpassen im Mitarbeiterplan', async ({ page }) => {
+    await page.goto('/staffplan');
+    await expect(page.getByTestId('app-shell')).toBeVisible();
+    await expect(page).not.toHaveURL(/\/authlogin/);
+
+    // {{icon:Eye}}
+    await expect(page.locator('svg.lucide-eye').first()).toBeVisible();
   });
 });
 

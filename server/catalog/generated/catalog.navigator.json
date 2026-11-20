@@ -12,6 +12,7 @@
       "summary": "Record that a doctor holds a qualification for a position.",
       "module": "staff",
       "ui": "Staff",
+      "pageLabel": "Team",
       "status": "draft",
       "prerequisites": [
         {
@@ -42,6 +43,7 @@
       "summary": "Open the qualification manager and browse the qualifications defined for the tenant.",
       "module": "staff",
       "ui": "Staff",
+      "pageLabel": "Team",
       "status": "draft",
       "prerequisites": [],
       "steps": [
@@ -63,6 +65,7 @@
       "summary": "Define a new qualification with name, short label, category and badge colour.",
       "module": "staff",
       "ui": "Staff",
+      "pageLabel": "Team",
       "status": "draft",
       "prerequisites": [],
       "steps": [
@@ -88,6 +91,7 @@
       "summary": "Edit a qualification, including whether it requires a certificate and how long that certificate is valid.",
       "module": "staff",
       "ui": "Staff",
+      "pageLabel": "Team",
       "status": "draft",
       "prerequisites": [
         {
@@ -115,6 +119,7 @@
       "summary": "Delete a qualification together with its assignments to employees and workplaces.",
       "module": "staff",
       "ui": "Staff",
+      "pageLabel": "Team",
       "status": "draft",
       "prerequisites": [
         {
@@ -142,6 +147,7 @@
       "summary": "Place a doctor into a position on a date.",
       "module": "schedule",
       "ui": "Schedule",
+      "pageLabel": "Wochenplan",
       "status": "verified",
       "prerequisites": [
         {
@@ -171,6 +177,7 @@
       "summary": "Move a doctor's existing shift from one date to another.",
       "module": "schedule",
       "ui": "Schedule",
+      "pageLabel": "Wochenplan",
       "status": "draft",
       "prerequisites": [
         {
@@ -199,6 +206,7 @@
       "summary": "Remove a doctor's shift from a date.",
       "module": "schedule",
       "ui": "Schedule",
+      "pageLabel": "Wochenplan",
       "status": "draft",
       "prerequisites": [
         {
@@ -224,6 +232,7 @@
       "summary": "Apply a recurring rotation, placing the doctor into a position.",
       "module": "rotation",
       "ui": "Training",
+      "pageLabel": "Rotationsplaner",
       "status": "draft",
       "prerequisites": [
         {
@@ -256,6 +265,7 @@
       "summary": "Record that a doctor is absent on a date.",
       "module": "absence",
       "ui": "Vacation",
+      "pageLabel": "Abwesenheiten",
       "status": "draft",
       "prerequisites": [
         {
@@ -281,6 +291,7 @@
       "summary": "Clear a recorded absence for a doctor on a date.",
       "module": "absence",
       "ui": "Vacation",
+      "pageLabel": "Abwesenheiten",
       "status": "draft",
       "prerequisites": [
         {
@@ -307,6 +318,7 @@
       "summary": "Approve or reject an absence request.",
       "module": "absence",
       "ui": "Vacation",
+      "pageLabel": "Abwesenheiten",
       "status": "draft",
       "prerequisites": [
         {
@@ -333,6 +345,7 @@
       "summary": "Record a doctor's wish for a date.",
       "module": "wish",
       "ui": "WishList",
+      "pageLabel": "Wunschkiste",
       "status": "draft",
       "prerequisites": [
         {
@@ -363,6 +376,7 @@
       "summary": "Approve a doctor's wish for a date.",
       "module": "wish",
       "ui": "WishList",
+      "pageLabel": "Wunschkiste",
       "status": "draft",
       "prerequisites": [
         {
@@ -388,6 +402,7 @@
       "summary": "Discard a doctor's wish for a date.",
       "module": "wish",
       "ui": "WishList",
+      "pageLabel": "Wunschkiste",
       "status": "draft",
       "prerequisites": [
         {
@@ -413,6 +428,7 @@
       "summary": "Create a new employee record.",
       "module": "staff",
       "ui": "Staff",
+      "pageLabel": "Team",
       "status": "draft",
       "prerequisites": [],
       "steps": [
@@ -433,6 +449,7 @@
       "summary": "Change an employee's stored details.",
       "module": "staff",
       "ui": "Staff",
+      "pageLabel": "Team",
       "status": "draft",
       "prerequisites": [
         {
@@ -461,6 +478,7 @@
       "summary": "Define the team roles (Funktionen) and which permissions each one carries.",
       "module": "staff",
       "ui": "Staff",
+      "pageLabel": "Team",
       "status": "draft",
       "prerequisites": [],
       "steps": [
@@ -481,6 +499,7 @@
       "summary": "Link a local employee to their central employee record.",
       "module": "staff",
       "ui": "Staff",
+      "pageLabel": "Team",
       "status": "draft",
       "prerequisites": [
         {
@@ -512,6 +531,7 @@
       "summary": "Upload a qualification certificate for an employee.",
       "module": "staff",
       "ui": "Staff",
+      "pageLabel": "Team",
       "status": "draft",
       "prerequisites": [
         {
@@ -544,6 +564,7 @@
       "summary": "List qualification certificates that expire soon.",
       "module": "staff",
       "ui": "Staff",
+      "pageLabel": "Team",
       "status": "draft",
       "prerequisites": [],
       "steps": [
@@ -564,6 +585,7 @@
       "summary": "Export the duty roster as a file.",
       "module": "schedule",
       "ui": "Schedule",
+      "pageLabel": "Wochenplan",
       "status": "draft",
       "prerequisites": [],
       "steps": [
@@ -585,6 +607,7 @@
       "summary": "Email each employee their assigned duties for a month.",
       "module": "schedule",
       "ui": "ServiceStaffing",
+      "pageLabel": "Dienstbesetzung",
       "status": "draft",
       "prerequisites": [],
       "steps": [
@@ -609,6 +632,7 @@
       "summary": "Create a workplace that shifts can be assigned to.",
       "module": "schedule",
       "ui": "Schedule",
+      "pageLabel": "Wochenplan",
       "status": "draft",
       "prerequisites": [],
       "steps": [
@@ -632,6 +656,7 @@
       "summary": "Edit a workplace or duty, including the short name the staff plan shows.",
       "module": "schedule",
       "ui": "Schedule",
+      "pageLabel": "Wochenplan",
       "status": "draft",
       "prerequisites": [
         {
@@ -660,6 +685,7 @@
       "summary": "Generate filling suggestions for the open duties of a period.",
       "module": "schedule",
       "ui": "Schedule",
+      "pageLabel": "Wochenplan",
       "status": "draft",
       "prerequisites": [
         {
@@ -690,6 +716,7 @@
       "summary": "Accept or discard the generated filling suggestions.",
       "module": "schedule",
       "ui": "Schedule",
+      "pageLabel": "Wochenplan",
       "status": "draft",
       "prerequisites": [],
       "steps": [
@@ -712,6 +739,7 @@
       "summary": "Undo the last change to the board.",
       "module": "schedule",
       "ui": "Schedule",
+      "pageLabel": "Wochenplan",
       "status": "draft",
       "prerequisites": [],
       "steps": [
@@ -732,6 +760,7 @@
       "summary": "Lock a cell so no one can be planned into it, with a reason.",
       "module": "schedule",
       "ui": "Schedule",
+      "pageLabel": "Wochenplan",
       "status": "draft",
       "prerequisites": [],
       "steps": [
@@ -754,6 +783,7 @@
       "summary": "Remove a lock from a cell.",
       "module": "schedule",
       "ui": "Schedule",
+      "pageLabel": "Wochenplan",
       "status": "draft",
       "prerequisites": [],
       "steps": [
@@ -775,6 +805,7 @@
       "summary": "Attach a short informational note to a cell.",
       "module": "schedule",
       "ui": "Schedule",
+      "pageLabel": "Wochenplan",
       "status": "draft",
       "prerequisites": [],
       "steps": [
@@ -797,6 +828,7 @@
       "summary": "Remove every entry of one day in a row.",
       "module": "schedule",
       "ui": "Schedule",
+      "pageLabel": "Wochenplan",
       "status": "draft",
       "prerequisites": [],
       "steps": [
@@ -818,6 +850,7 @@
       "summary": "Remove every entry of one row across the visible period.",
       "module": "schedule",
       "ui": "Schedule",
+      "pageLabel": "Wochenplan",
       "status": "draft",
       "prerequisites": [],
       "steps": [
@@ -839,6 +872,7 @@
       "summary": "Remove every entry of the displayed week.",
       "module": "schedule",
       "ui": "Schedule",
+      "pageLabel": "Wochenplan",
       "status": "draft",
       "prerequisites": [],
       "steps": [
@@ -860,6 +894,7 @@
       "summary": "Write a free-text note into a cell of the \"Sonstiges\" row.",
       "module": "schedule",
       "ui": "Schedule",
+      "pageLabel": "Wochenplan",
       "status": "draft",
       "prerequisites": [],
       "steps": [
@@ -881,6 +916,7 @@
       "summary": "Check the visible period against the validation rules.",
       "module": "schedule",
       "ui": "Schedule",
+      "pageLabel": "Wochenplan",
       "status": "draft",
       "prerequisites": [],
       "steps": [
@@ -902,6 +938,7 @@
       "summary": "Switch the board between day, week and month view.",
       "module": "schedule",
       "ui": "Schedule",
+      "pageLabel": "Wochenplan",
       "status": "draft",
       "prerequisites": [],
       "steps": [
@@ -918,11 +955,12 @@
         "Arbeitszeit anzeigen",
         "Uhrzeit im Plan anzeigen",
         "Zeitfenster anzeigen",
-        "Ansicht anpassen"
+        "Ansicht anpassen im Wochenplan"
       ],
       "summary": "Choose whether a plan cell shows no time, the exact time or the timeslot name.",
       "module": "schedule",
       "ui": "Schedule",
+      "pageLabel": "Wochenplan",
       "status": "draft",
       "prerequisites": [],
       "steps": [
@@ -931,6 +969,177 @@
         "Wähle unter „Zeitkonten-Information“ zwischen „Aus“, „Genaue Zeit“ und „Zeitfenster“."
       ],
       "note": "Die Einstellung gilt nur für deinen Browser, nicht für das ganze Team."
+    },
+    {
+      "id": "schedule.doctor_sort",
+      "label": "Sortierung im Wochenplan ändern",
+      "aliases": [
+        "Sortierung im Wochenplan ändern",
+        "Mitarbeiter im Wochenplan sortieren",
+        "Wochenplan nach Nachname sortieren"
+      ],
+      "summary": "Order the staff list of the Wochenplan by team order, name or surname.",
+      "module": "schedule",
+      "ui": "Schedule",
+      "pageLabel": "Wochenplan",
+      "status": "draft",
+      "prerequisites": [],
+      "steps": [
+        "Öffne **Wochenplan**.",
+        "Klicke in der Werkzeugleiste auf das Augen-Symbol {{icon:Eye}} mit dem Tooltip „Ansicht anpassen“.",
+        "Öffne das Untermenü „Mitarbeiter sortieren“ und wähle „Teamsortierung“, „Name (A-Z)“, „Nachname (A-Z)“ oder „Individuell (eigene Reihenfolge)“."
+      ],
+      "note": "Bei „Nachname (A-Z)“ zeigt die Liste den Namen als „Nachname, Vorname“. Die Sortierung gilt für dein Konto, nicht für das ganze Team."
+    },
+    {
+      "id": "staff.doctor_sort",
+      "label": "Sortierung im Team ändern",
+      "aliases": [
+        "Sortierung im Team ändern",
+        "Mitarbeiter im Team sortieren",
+        "Team nach Nachname sortieren",
+        "Reihenfolge der Mitarbeiter im Team ändern",
+        "Ansicht anpassen im Team"
+      ],
+      "summary": "Order the employee list of the Team page by team order, name or surname.",
+      "module": "staff",
+      "ui": "Staff",
+      "pageLabel": "Team",
+      "status": "draft",
+      "prerequisites": [],
+      "steps": [
+        "Öffne **Team**.",
+        "Klicke oben rechts auf das Augen-Symbol {{icon:Eye}} mit dem Tooltip „Ansicht anpassen“.",
+        "Wähle unter „Mitarbeiter sortieren“ zwischen „Teamsortierung“, „Name (A-Z)“, „Nachname (A-Z)“ und „Individuell (eigene Reihenfolge)“."
+      ],
+      "note": "Bei „Nachname (A-Z)“ zeigt die Liste den Namen als „Nachname, Vorname“. Die Sortierung gilt für dein Konto, nicht für das ganze Team."
+    },
+    {
+      "id": "staff_plan.doctor_sort",
+      "label": "Sortierung im Mitarbeiterplan ändern",
+      "aliases": [
+        "Sortierung im Mitarbeiterplan ändern",
+        "Mitarbeiter im Mitarbeiterplan sortieren",
+        "Mitarbeiterplan nach Nachname sortieren"
+      ],
+      "summary": "Order the employee rows of the Mitarbeiterplan by team order, name or surname.",
+      "module": "schedule",
+      "ui": "StaffPlan",
+      "pageLabel": "Mitarbeiterplan",
+      "status": "draft",
+      "prerequisites": [],
+      "steps": [
+        "Öffne **Mitarbeiterplan**.",
+        "Klicke oben rechts auf das Augen-Symbol {{icon:Eye}} mit dem Tooltip „Ansicht anpassen“.",
+        "Wähle unter „Mitarbeiter sortieren“ zwischen „Teamsortierung“, „Name (A-Z)“, „Nachname (A-Z)“ und „Individuell (eigene Reihenfolge)“."
+      ],
+      "note": "Bei „Nachname (A-Z)“ zeigt der Zeilenkopf den Namen als „Nachname, Vorname“ — auch im PDF-Export. Die Sortierung gilt für dein Konto, nicht für das ganze Team."
+    },
+    {
+      "id": "service_staffing.doctor_sort",
+      "label": "Sortierung in der Dienstbesetzung ändern",
+      "aliases": [
+        "Sortierung in der Dienstbesetzung ändern",
+        "Mitarbeiter in der Dienstbesetzung sortieren",
+        "Dienstbesetzung nach Nachname sortieren"
+      ],
+      "summary": "Order the employee list of the Dienstbesetzung by team order, name or surname.",
+      "module": "schedule",
+      "ui": "ServiceStaffing",
+      "pageLabel": "Dienstbesetzung",
+      "status": "draft",
+      "prerequisites": [],
+      "steps": [
+        "Öffne **Dienstbesetzung**.",
+        "Klicke oben rechts auf das Augen-Symbol {{icon:Eye}} mit dem Tooltip „Ansicht anpassen“.",
+        "Wähle unter „Mitarbeiter sortieren“ zwischen „Teamsortierung“, „Name (A-Z)“, „Nachname (A-Z)“ und „Individuell (eigene Reihenfolge)“."
+      ],
+      "note": "Die Sortierung gilt für dein Konto, nicht für das ganze Team."
+    },
+    {
+      "id": "staff_plan.view_options",
+      "label": "Ansicht anpassen im Mitarbeiterplan",
+      "aliases": [
+        "Ansicht anpassen im Mitarbeiterplan",
+        "Einstellungen im Mitarbeiterplan",
+        "Rotationen im Mitarbeiterplan anzeigen"
+      ],
+      "summary": "Choose which entries the Mitarbeiterplan cells offer, such as rotations next to services.",
+      "module": "schedule",
+      "ui": "StaffPlan",
+      "pageLabel": "Mitarbeiterplan",
+      "status": "draft",
+      "prerequisites": [],
+      "steps": [
+        "Öffne **Mitarbeiterplan**.",
+        "Klicke oben rechts auf das Augen-Symbol {{icon:Eye}} mit dem Tooltip „Ansicht anpassen“.",
+        "Unter „Auswahl in den Zellen“ schaltest du die Rotationen zu den Diensten dazu."
+      ],
+      "note": "Darüber steht „Mitarbeiter sortieren“ — das ist eine eigene Einstellung, nicht Teil der Zellauswahl."
+    },
+    {
+      "id": "service_staffing.view_options",
+      "label": "Ansicht anpassen in der Dienstbesetzung",
+      "aliases": [
+        "Ansicht anpassen in der Dienstbesetzung",
+        "Namensdarstellung in der Dienstbesetzung",
+        "Arbeitszeiten in der Dienstbesetzung anzeigen"
+      ],
+      "summary": "Choose how the Dienstbesetzung shows working times and names.",
+      "module": "schedule",
+      "ui": "ServiceStaffing",
+      "pageLabel": "Dienstbesetzung",
+      "status": "draft",
+      "prerequisites": [],
+      "steps": [
+        "Öffne **Dienstbesetzung**.",
+        "Klicke oben rechts auf das Augen-Symbol {{icon:Eye}} mit dem Tooltip „Ansicht anpassen“.",
+        "Wähle „Arbeitszeiten anzeigen“ oder „Namensdarstellung“ und dann die gewünschte Variante."
+      ],
+      "note": "Beide Einstellungen gelten nur für deinen Browser, nicht für das ganze Team."
+    },
+    {
+      "id": "service_staffing.workplace_config",
+      "label": "Dienst anlegen in der Dienstbesetzung",
+      "aliases": [
+        "Dienst anlegen in der Dienstbesetzung",
+        "Arbeitsplatz anlegen in der Dienstbesetzung",
+        "Dienste konfigurieren in der Dienstbesetzung",
+        "Zahnrad in der Dienstbesetzung"
+      ],
+      "summary": "Create and edit duties and workplaces from the Dienstbesetzung toolbar.",
+      "module": "schedule",
+      "ui": "ServiceStaffing",
+      "pageLabel": "Dienstbesetzung",
+      "status": "draft",
+      "prerequisites": [],
+      "steps": [
+        "Öffne **Dienstbesetzung**.",
+        "Klicke in der Werkzeugleiste auf das Zahnrad {{icon:Settings}} — der Dialog heißt „Konfiguration: Arbeitsplätze & Dienste“ und steht auf dem Tab „Dienste“.",
+        "Klicke unten in der Liste auf {{button:Neu anlegen}} und trage Name, Kürzel und die Tage ein."
+      ],
+      "note": "Derselbe Dialog steckt auch hinter dem Zahnrad in Wochenplan und Mitarbeiterplan — die Dienste sind mandantenweit dieselben."
+    },
+    {
+      "id": "service_staffing.colors",
+      "label": "Farben anpassen in der Dienstbesetzung",
+      "aliases": [
+        "Farben anpassen in der Dienstbesetzung",
+        "Farbeinstellungen in der Dienstbesetzung",
+        "Farben in der Dienstbesetzung ändern"
+      ],
+      "summary": "Recolour roles and duties from the Dienstbesetzung toolbar.",
+      "module": "schedule",
+      "ui": "ServiceStaffing",
+      "pageLabel": "Dienstbesetzung",
+      "status": "draft",
+      "prerequisites": [],
+      "steps": [
+        "Öffne **Dienstbesetzung**.",
+        "Klicke in der Werkzeugleiste auf das Paletten-Symbol {{icon:Palette}} mit dem Tooltip „Farben anpassen“.",
+        "Wähle für jeden Eintrag eine Farbe — die Änderung wird sofort gespeichert."
+      ],
+      "note": "Die Farben gelten für den ganzen Mandanten und sind dieselben wie im Wochenplan."
     },
     {
       "id": "schedule.colors",
@@ -945,6 +1154,7 @@
       "summary": "Recolour roles, workplaces, rotations, absences and sections for the whole tenant.",
       "module": "schedule",
       "ui": "Schedule",
+      "pageLabel": "Wochenplan",
       "status": "draft",
       "prerequisites": [
         {
@@ -973,6 +1183,7 @@
       "summary": "Rename, reorder and show or hide the panel sections of the board.",
       "module": "schedule",
       "ui": "Schedule",
+      "pageLabel": "Wochenplan",
       "status": "draft",
       "prerequisites": [],
       "steps": [
@@ -994,6 +1205,7 @@
       "summary": "Define a rotation group with its workplaces and members.",
       "module": "rotation",
       "ui": "Training",
+      "pageLabel": "Rotationsplaner",
       "status": "draft",
       "prerequisites": [],
       "steps": [
@@ -1014,6 +1226,7 @@
       "summary": "Open the general settings of the absences page, including conflict rules and display options.",
       "module": "vacation",
       "ui": "Vacation",
+      "pageLabel": "Abwesenheiten",
       "status": "draft",
       "prerequisites": [],
       "steps": [
@@ -1034,6 +1247,7 @@
       "summary": "Set the vacation entitlement of an employee for a year.",
       "module": "vacation",
       "ui": "Vacation",
+      "pageLabel": "Abwesenheiten",
       "status": "draft",
       "prerequisites": [
         {
@@ -1060,6 +1274,7 @@
       "summary": "Sign in with email address and password.",
       "module": "auth",
       "ui": "AuthLogin",
+      "pageLabel": "Anmeldung",
       "status": "draft",
       "prerequisites": [],
       "steps": [
@@ -1080,6 +1295,7 @@
       "summary": "End the current session and return to the login screen.",
       "module": "auth",
       "ui": "Home",
+      "pageLabel": "Start",
       "status": "draft",
       "prerequisites": [],
       "steps": [
@@ -1098,6 +1314,7 @@
       "summary": "Change your own account password.",
       "module": "auth",
       "ui": "Home",
+      "pageLabel": "Start",
       "status": "draft",
       "prerequisites": [],
       "steps": [
@@ -1119,6 +1336,7 @@
       "summary": "Enable two-factor authentication for your account.",
       "module": "auth",
       "ui": "Home",
+      "pageLabel": "Start",
       "status": "draft",
       "prerequisites": [],
       "steps": [
@@ -1141,6 +1359,7 @@
       "summary": "Report incorrect personal data to the current tenant's administrators.",
       "module": "privacy",
       "ui": "Home",
+      "pageLabel": "Start",
       "status": "draft",
       "prerequisites": [],
       "steps": [
@@ -1161,6 +1380,7 @@
       "summary": "List the application users and their roles.",
       "module": "admin",
       "ui": "Admin",
+      "pageLabel": "Adminbereich",
       "status": "draft",
       "prerequisites": [],
       "steps": [
@@ -1180,6 +1400,7 @@
       "summary": "Reset another user's password.",
       "module": "admin",
       "ui": "Admin",
+      "pageLabel": "Adminbereich",
       "status": "draft",
       "prerequisites": [],
       "steps": [
@@ -1200,6 +1421,7 @@
       "summary": "Create a backup of the database.",
       "module": "admin",
       "ui": "Admin",
+      "pageLabel": "Adminbereich",
       "status": "draft",
       "prerequisites": [],
       "steps": [
@@ -1220,6 +1442,7 @@
       "summary": "Apply pending database migrations.",
       "module": "admin",
       "ui": "Admin",
+      "pageLabel": "Adminbereich",
       "status": "draft",
       "prerequisites": [],
       "steps": [
@@ -1240,6 +1463,7 @@
       "summary": "Create an access token for a tenant database.",
       "module": "admin",
       "ui": "Admin",
+      "pageLabel": "Adminbereich",
       "status": "draft",
       "prerequisites": [],
       "steps": [
@@ -1260,6 +1484,7 @@
       "summary": "Change central system settings.",
       "module": "admin",
       "ui": "Admin",
+      "pageLabel": "Adminbereich",
       "status": "draft",
       "prerequisites": [],
       "steps": [
@@ -1280,6 +1505,7 @@
       "summary": "Extract the validity period and metadata from an uploaded certificate.",
       "module": "staff",
       "ui": "Staff",
+      "pageLabel": "Team",
       "status": "draft",
       "prerequisites": [
         {
@@ -1307,6 +1533,7 @@
       "summary": "Send expiry reminders for certificates that run out soon.",
       "module": "staff",
       "ui": "Staff",
+      "pageLabel": "Team",
       "status": "draft",
       "prerequisites": [
         {
@@ -1333,6 +1560,7 @@
       "summary": "Carry leftover vacation days over into the next year.",
       "module": "vacation",
       "ui": "Vacation",
+      "pageLabel": "Abwesenheiten",
       "status": "draft",
       "prerequisites": [],
       "steps": [
@@ -1354,6 +1582,7 @@
       "summary": "Mark a day as shift vacation, consuming shift-vacation entitlement.",
       "module": "vacation",
       "ui": "Vacation",
+      "pageLabel": "Abwesenheiten",
       "status": "draft",
       "prerequisites": [],
       "steps": [
@@ -1376,6 +1605,7 @@
       "summary": "Create a cross-department pool (Verbund) of tenants.",
       "module": "groups",
       "ui": "Admin",
+      "pageLabel": "Adminbereich",
       "status": "draft",
       "prerequisites": [],
       "steps": [
@@ -1396,6 +1626,7 @@
       "summary": "Assign a pool shift to an employee across tenants.",
       "module": "groups",
       "ui": "ServiceStaffing",
+      "pageLabel": "Dienstbesetzung",
       "status": "draft",
       "prerequisites": [
         {
@@ -1425,6 +1656,7 @@
       "summary": "Link a workplace between two tenants so they share one position.",
       "module": "workplace",
       "ui": "Admin",
+      "pageLabel": "Adminbereich",
       "status": "draft",
       "prerequisites": [],
       "steps": [
@@ -1445,6 +1677,7 @@
       "summary": "Unlink a local employee from their central employee record.",
       "module": "staff",
       "ui": "Staff",
+      "pageLabel": "Team",
       "status": "draft",
       "prerequisites": [
         {
@@ -1471,11 +1704,14 @@
       "aliases": [
         "Mitarbeiterplan exportieren",
         "Personalplan herunterladen",
-        "Mitarbeiterplan als Datei"
+        "Mitarbeiterplan als Datei",
+        "Exportieren und Drucken im Mitarbeiterplan",
+        "Mitarbeiterplan drucken"
       ],
       "summary": "Export the staff plan (Mitarbeiterplan) as a file.",
       "module": "schedule",
       "ui": "StaffPlan",
+      "pageLabel": "Mitarbeiterplan",
       "status": "draft",
       "prerequisites": [],
       "steps": [
@@ -1498,6 +1734,7 @@
       "summary": "Choose whether the staff plan's columns span a day, a week or a month.",
       "module": "schedule",
       "ui": "StaffPlan",
+      "pageLabel": "Mitarbeiterplan",
       "status": "draft",
       "prerequisites": [
         {
@@ -1523,6 +1760,7 @@
       "summary": "List the public and school holidays of a year.",
       "module": "schedule",
       "ui": "Schedule",
+      "pageLabel": "Wochenplan",
       "status": "draft",
       "prerequisites": [],
       "steps": [
@@ -1541,6 +1779,7 @@
       "summary": "List hard conflicts between a central absence and an existing assignment.",
       "module": "absence",
       "ui": null,
+      "pageLabel": null,
       "status": "draft",
       "prerequisites": [],
       "steps": [
@@ -1559,6 +1798,7 @@
       "summary": "Keep an assignment despite the conflicting central absence.",
       "module": "absence",
       "ui": null,
+      "pageLabel": null,
       "status": "draft",
       "prerequisites": [],
       "steps": [
@@ -1577,6 +1817,7 @@
       "summary": "Read whether web push is configured and whether the account is staff-linked.",
       "module": "notifications",
       "ui": "Home",
+      "pageLabel": "Start",
       "status": "draft",
       "prerequisites": [],
       "steps": [
@@ -1597,6 +1838,7 @@
       "summary": "Register this device to receive web push notifications.",
       "module": "notifications",
       "ui": "Home",
+      "pageLabel": "Start",
       "status": "draft",
       "prerequisites": [],
       "steps": [
@@ -1618,6 +1860,7 @@
       "summary": "Remove this device from web push notifications.",
       "module": "notifications",
       "ui": "Home",
+      "pageLabel": "Start",
       "status": "draft",
       "prerequisites": [],
       "steps": [
@@ -1639,6 +1882,7 @@
       "summary": "Rename or reconfigure a cross-department pool (Verbund).",
       "module": "groups",
       "ui": "Admin",
+      "pageLabel": "Adminbereich",
       "status": "draft",
       "prerequisites": [],
       "steps": [
@@ -1660,6 +1904,7 @@
       "summary": "Delete a cross-department pool (Verbund).",
       "module": "groups",
       "ui": "Admin",
+      "pageLabel": "Adminbereich",
       "status": "draft",
       "prerequisites": [],
       "steps": [
@@ -1680,6 +1925,7 @@
       "summary": "Record a wish for a cross-tenant pool service.",
       "module": "groups",
       "ui": "WishList",
+      "pageLabel": "Wunschkiste",
       "status": "draft",
       "prerequisites": [],
       "steps": [
@@ -1700,6 +1946,7 @@
       "summary": "Approve or reject a cross-tenant pool wish.",
       "module": "groups",
       "ui": "WishList",
+      "pageLabel": "Wunschkiste",
       "status": "draft",
       "prerequisites": [],
       "steps": [
@@ -1720,6 +1967,7 @@
       "summary": "Add a tenant to a rotation group.",
       "module": "rotation",
       "ui": "Admin",
+      "pageLabel": "Adminbereich",
       "status": "draft",
       "prerequisites": [],
       "steps": [
@@ -1740,6 +1988,7 @@
       "summary": "Remove a tenant from a rotation group.",
       "module": "rotation",
       "ui": "Admin",
+      "pageLabel": "Adminbereich",
       "status": "draft",
       "prerequisites": [],
       "steps": [
@@ -1760,6 +2009,7 @@
       "summary": "Read the central absence rows of an employee for a year.",
       "module": "vacation",
       "ui": "Vacation",
+      "pageLabel": "Abwesenheiten",
       "status": "draft",
       "prerequisites": [],
       "steps": [
@@ -1778,6 +2028,7 @@
       "summary": "List every employee of the current tenant.",
       "module": "staff",
       "ui": "Staff",
+      "pageLabel": "Team",
       "status": "draft",
       "prerequisites": [],
       "steps": [
@@ -1797,6 +2048,7 @@
       "summary": "Browse the central employee directory to link a local employee.",
       "module": "staff",
       "ui": "Staff",
+      "pageLabel": "Team",
       "status": "draft",
       "prerequisites": [
         {
@@ -1823,6 +2075,7 @@
       "summary": "Validate a certificate file before it is uploaded.",
       "module": "staff",
       "ui": "Staff",
+      "pageLabel": "Team",
       "status": "draft",
       "prerequisites": [
         {
@@ -1851,6 +2104,7 @@
       "summary": "List the qualification certificates of the current tenant.",
       "module": "staff",
       "ui": "Staff",
+      "pageLabel": "Team",
       "status": "draft",
       "prerequisites": [
         {
@@ -1878,6 +2132,7 @@
       "summary": "Create a new application user.",
       "module": "admin",
       "ui": "Admin",
+      "pageLabel": "Adminbereich",
       "status": "draft",
       "prerequisites": [],
       "steps": [
@@ -1899,6 +2154,7 @@
       "summary": "List the devices trusted for the current account.",
       "module": "auth",
       "ui": "Home",
+      "pageLabel": "Start",
       "status": "draft",
       "prerequisites": [],
       "steps": [
@@ -1919,6 +2175,7 @@
       "summary": "Turn off two-factor authentication for your account.",
       "module": "auth",
       "ui": "Home",
+      "pageLabel": "Start",
       "status": "draft",
       "prerequisites": [],
       "steps": [],
@@ -1935,6 +2192,7 @@
       "summary": "Read your own account profile.",
       "module": "auth",
       "ui": "Home",
+      "pageLabel": "Start",
       "status": "draft",
       "prerequisites": [],
       "steps": [
@@ -1954,6 +2212,7 @@
       "summary": "Change your own account profile.",
       "module": "auth",
       "ui": "Home",
+      "pageLabel": "Start",
       "status": "draft",
       "prerequisites": [],
       "steps": [
@@ -1973,6 +2232,7 @@
       "summary": "Export the personal data stored about you.",
       "module": "privacy",
       "ui": "Home",
+      "pageLabel": "Start",
       "status": "draft",
       "prerequisites": [],
       "steps": [
@@ -1992,6 +2252,7 @@
       "summary": "Remove a device trusted for your account.",
       "module": "auth",
       "ui": "Home",
+      "pageLabel": "Start",
       "status": "draft",
       "prerequisites": [],
       "steps": [
@@ -2013,6 +2274,7 @@
       "summary": "Change another user's details or role.",
       "module": "admin",
       "ui": "Admin",
+      "pageLabel": "Adminbereich",
       "status": "draft",
       "prerequisites": [],
       "steps": [
@@ -2034,6 +2296,7 @@
       "summary": "Delete an application user.",
       "module": "admin",
       "ui": "Admin",
+      "pageLabel": "Adminbereich",
       "status": "draft",
       "prerequisites": [],
       "steps": [
@@ -2054,6 +2317,7 @@
       "summary": "Read the central system settings.",
       "module": "admin",
       "ui": "Admin",
+      "pageLabel": "Adminbereich",
       "status": "draft",
       "prerequisites": [],
       "steps": [
@@ -2073,6 +2337,7 @@
       "summary": "Read the size and usage statistics of the database.",
       "module": "admin",
       "ui": "Admin",
+      "pageLabel": "Adminbereich",
       "status": "draft",
       "prerequisites": [],
       "steps": [
@@ -2092,6 +2357,7 @@
       "summary": "Read the master-database audit log.",
       "module": "admin",
       "ui": "Admin",
+      "pageLabel": "Adminbereich",
       "status": "draft",
       "prerequisites": [],
       "steps": [
@@ -2111,6 +2377,7 @@
       "summary": "Read the central annual vacation entitlement of every linked employee of the tenant.",
       "module": "vacation",
       "ui": "Vacation",
+      "pageLabel": "Abwesenheiten",
       "status": "draft",
       "prerequisites": [],
       "steps": [
@@ -2131,6 +2398,7 @@
       "summary": "Read the shift-vacation entitlement of an employee for a year.",
       "module": "vacation",
       "ui": "Vacation",
+      "pageLabel": "Abwesenheiten",
       "status": "draft",
       "prerequisites": [],
       "steps": [
@@ -2151,6 +2419,7 @@
       "summary": "Clear a marked shift-vacation day.",
       "module": "vacation",
       "ui": "Vacation",
+      "pageLabel": "Abwesenheiten",
       "status": "draft",
       "prerequisites": [],
       "steps": [
@@ -2172,6 +2441,7 @@
       "summary": "Trigger an on-demand refresh of central absences from Tisoware.",
       "module": "vacation",
       "ui": "Vacation",
+      "pageLabel": "Abwesenheiten",
       "status": "draft",
       "prerequisites": [],
       "steps": [
@@ -2192,6 +2462,7 @@
       "summary": "Send a notification to selected employees.",
       "module": "staff",
       "ui": "ServiceStaffing",
+      "pageLabel": "Dienstbesetzung",
       "status": "draft",
       "prerequisites": [],
       "steps": [],
@@ -2208,6 +2479,7 @@
       "summary": "Send a free-form email to a recipient.",
       "module": "staff",
       "ui": "ServiceStaffing",
+      "pageLabel": "Dienstbesetzung",
       "status": "draft",
       "prerequisites": [],
       "steps": [],
@@ -2224,6 +2496,7 @@
       "summary": "Download an uploaded qualification certificate.",
       "module": "staff",
       "ui": "Staff",
+      "pageLabel": "Team",
       "status": "draft",
       "prerequisites": [
         {
@@ -2255,6 +2528,7 @@
       "summary": "Delete an uploaded qualification certificate.",
       "module": "staff",
       "ui": "Staff",
+      "pageLabel": "Team",
       "status": "draft",
       "prerequisites": [
         {
@@ -2286,6 +2560,7 @@
       "summary": "Change the dates, note or evidence role of an uploaded certificate.",
       "module": "staff",
       "ui": "Staff",
+      "pageLabel": "Team",
       "status": "draft",
       "prerequisites": [
         {
@@ -2318,6 +2593,7 @@
       "summary": "List the cross-department pools (Verbünde) you can access.",
       "module": "groups",
       "ui": "Admin",
+      "pageLabel": "Adminbereich",
       "status": "draft",
       "prerequisites": [],
       "steps": [
@@ -2337,6 +2613,7 @@
       "summary": "List central absences across all tenants of your pools.",
       "module": "groups",
       "ui": "ServiceStaffing",
+      "pageLabel": "Dienstbesetzung",
       "status": "draft",
       "prerequisites": [],
       "steps": [
@@ -2357,6 +2634,7 @@
       "summary": "List the cross-tenant pool wishes.",
       "module": "groups",
       "ui": "WishList",
+      "pageLabel": "Wunschkiste",
       "status": "draft",
       "prerequisites": [],
       "steps": [
@@ -2375,6 +2653,7 @@
       "summary": "List the rotation groups you can access.",
       "module": "rotation",
       "ui": "Admin",
+      "pageLabel": "Adminbereich",
       "status": "draft",
       "prerequisites": [],
       "steps": [
@@ -2394,6 +2673,7 @@
       "summary": "Delete a rotation group.",
       "module": "rotation",
       "ui": "Admin",
+      "pageLabel": "Adminbereich",
       "status": "draft",
       "prerequisites": [],
       "steps": [
@@ -2414,6 +2694,7 @@
       "summary": "List the workplace links between tenants.",
       "module": "workplace",
       "ui": "Admin",
+      "pageLabel": "Adminbereich",
       "status": "draft",
       "prerequisites": [],
       "steps": [
@@ -2433,6 +2714,7 @@
       "summary": "List absence requests for the current tenant.",
       "module": "absence",
       "ui": "MyDashboard",
+      "pageLabel": "Mein Dashboard",
       "status": "draft",
       "prerequisites": [],
       "steps": [
@@ -2452,6 +2734,7 @@
       "summary": "Mark an absence request as viewed.",
       "module": "absence",
       "ui": "MyDashboard",
+      "pageLabel": "Mein Dashboard",
       "status": "draft",
       "prerequisites": [],
       "steps": [
@@ -2471,6 +2754,7 @@
       "summary": "List the tenants of a pool group together with their role.",
       "module": "groups",
       "ui": "Admin",
+      "pageLabel": "Adminbereich",
       "status": "draft",
       "prerequisites": [],
       "steps": [
@@ -2491,6 +2775,7 @@
       "summary": "Add a tenant to a pool group as member or observer.",
       "module": "groups",
       "ui": "Admin",
+      "pageLabel": "Adminbereich",
       "status": "draft",
       "prerequisites": [],
       "steps": [
@@ -2511,6 +2796,7 @@
       "summary": "Remove a tenant from a pool group.",
       "module": "groups",
       "ui": "Admin",
+      "pageLabel": "Adminbereich",
       "status": "draft",
       "prerequisites": [],
       "steps": [
@@ -2531,6 +2817,7 @@
       "summary": "Create a shared workplace inside a pool group.",
       "module": "groups",
       "ui": "Admin",
+      "pageLabel": "Adminbereich",
       "status": "draft",
       "prerequisites": [],
       "steps": [
@@ -2551,6 +2838,7 @@
       "summary": "Rename or reconfigure a shared workplace of a pool group.",
       "module": "groups",
       "ui": "Admin",
+      "pageLabel": "Adminbereich",
       "status": "draft",
       "prerequisites": [],
       "steps": [
@@ -2571,6 +2859,7 @@
       "summary": "Delete a shared workplace from a pool group.",
       "module": "groups",
       "ui": "Admin",
+      "pageLabel": "Adminbereich",
       "status": "draft",
       "prerequisites": [],
       "steps": [
@@ -2591,6 +2880,7 @@
       "summary": "Require or exclude qualification names on a shared workplace.",
       "module": "groups",
       "ui": "Admin",
+      "pageLabel": "Adminbereich",
       "status": "draft",
       "prerequisites": [],
       "steps": [
@@ -2611,6 +2901,7 @@
       "summary": "Read and replace the staffing quotas of a shared workplace.",
       "module": "groups",
       "ui": null,
+      "pageLabel": null,
       "status": "draft",
       "prerequisites": [],
       "steps": [],
@@ -2627,6 +2918,7 @@
       "summary": "Manage the timeslots a shared workplace offers.",
       "module": "groups",
       "ui": "Admin",
+      "pageLabel": "Adminbereich",
       "status": "draft",
       "prerequisites": [],
       "steps": [
@@ -2647,6 +2939,7 @@
       "summary": "List the group employees whose qualifications satisfy a shared workplace.",
       "module": "groups",
       "ui": null,
+      "pageLabel": null,
       "status": "draft",
       "prerequisites": [],
       "steps": [
@@ -2667,6 +2960,7 @@
       "summary": "List the qualification names used across the tenants of a pool group.",
       "module": "groups",
       "ui": "Admin",
+      "pageLabel": "Adminbereich",
       "status": "draft",
       "prerequisites": [],
       "steps": [
@@ -2687,6 +2981,7 @@
       "summary": "Read the pool shifts a group shares for a date range.",
       "module": "groups",
       "ui": "ServiceStaffing",
+      "pageLabel": "Dienstbesetzung",
       "status": "draft",
       "prerequisites": [
         {
@@ -2710,6 +3005,7 @@
       "summary": "Read the shared shift entries that belong on the active tenant schedule.",
       "module": "groups",
       "ui": "ServiceStaffing",
+      "pageLabel": "Dienstbesetzung",
       "status": "draft",
       "prerequisites": [],
       "steps": [
@@ -2728,6 +3024,7 @@
       "summary": "Change a pool shift in a group, such as its timeslot or note.",
       "module": "groups",
       "ui": "ServiceStaffing",
+      "pageLabel": "Dienstbesetzung",
       "status": "draft",
       "prerequisites": [],
       "steps": [
@@ -2748,6 +3045,7 @@
       "summary": "Delete a pool shift from a group.",
       "module": "groups",
       "ui": "ServiceStaffing",
+      "pageLabel": "Dienstbesetzung",
       "status": "draft",
       "prerequisites": [],
       "steps": [
@@ -2768,6 +3066,7 @@
       "summary": "Delete a cross-tenant wish of the group.",
       "module": "groups",
       "ui": "WishList",
+      "pageLabel": "Wunschkiste",
       "status": "draft",
       "prerequisites": [],
       "steps": [
@@ -2787,6 +3086,7 @@
       "summary": "Rename or reconfigure a rotation group.",
       "module": "rotation",
       "ui": "Admin",
+      "pageLabel": "Adminbereich",
       "status": "draft",
       "prerequisites": [],
       "steps": [
@@ -2807,6 +3107,7 @@
       "summary": "List the rotation workplaces of a group.",
       "module": "rotation",
       "ui": "Admin",
+      "pageLabel": "Adminbereich",
       "status": "draft",
       "prerequisites": [],
       "steps": [
@@ -2827,6 +3128,7 @@
       "summary": "Add a rotation workplace to a group.",
       "module": "rotation",
       "ui": "Admin",
+      "pageLabel": "Adminbereich",
       "status": "draft",
       "prerequisites": [],
       "steps": [
@@ -2847,6 +3149,7 @@
       "summary": "Rename a rotation workplace or point it at another ward tenant.",
       "module": "rotation",
       "ui": "Admin",
+      "pageLabel": "Adminbereich",
       "status": "draft",
       "prerequisites": [],
       "steps": [
@@ -2867,6 +3170,7 @@
       "summary": "Delete a rotation workplace from a group.",
       "module": "rotation",
       "ui": "Admin",
+      "pageLabel": "Adminbereich",
       "status": "draft",
       "prerequisites": [],
       "steps": [
@@ -2887,6 +3191,7 @@
       "summary": "Manage the Früh-, Mittel- and Spätdienst timeslots of a rotation workplace.",
       "module": "rotation",
       "ui": "Admin",
+      "pageLabel": "Adminbereich",
       "status": "draft",
       "prerequisites": [],
       "steps": [
@@ -2907,6 +3212,7 @@
       "summary": "Request a Springer for a rotation workplace on a date.",
       "module": "rotation",
       "ui": "Schedule",
+      "pageLabel": "Wochenplan",
       "status": "draft",
       "prerequisites": [
         {
@@ -2932,6 +3238,7 @@
       "summary": "List rotation demands for a date range and status.",
       "module": "rotation",
       "ui": "Schedule",
+      "pageLabel": "Wochenplan",
       "status": "draft",
       "prerequisites": [],
       "steps": [
@@ -2950,6 +3257,7 @@
       "summary": "Cancel or reject a rotation demand.",
       "module": "rotation",
       "ui": "Schedule",
+      "pageLabel": "Wochenplan",
       "status": "draft",
       "prerequisites": [],
       "steps": [
@@ -2970,6 +3278,7 @@
       "summary": "Read the rotation workplaces, assignments and demands visible to the active tenant.",
       "module": "rotation",
       "ui": "Schedule",
+      "pageLabel": "Wochenplan",
       "status": "draft",
       "prerequisites": [],
       "steps": [
@@ -2988,6 +3297,7 @@
       "summary": "Release a Springer assignment from the ward side so the pool stops offering it.",
       "module": "rotation",
       "ui": "Schedule",
+      "pageLabel": "Wochenplan",
       "status": "draft",
       "prerequisites": [],
       "steps": [],
@@ -3004,6 +3314,7 @@
       "summary": "Assign a Springer to a rotation workplace on a date.",
       "module": "rotation",
       "ui": "Schedule",
+      "pageLabel": "Wochenplan",
       "status": "draft",
       "prerequisites": [
         {
@@ -3033,6 +3344,7 @@
       "summary": "Change a Springer assignment, such as its timeslot, note or time window.",
       "module": "rotation",
       "ui": "Schedule",
+      "pageLabel": "Wochenplan",
       "status": "draft",
       "prerequisites": [],
       "steps": [
@@ -3053,6 +3365,7 @@
       "summary": "Remove a Springer assignment from a rotation workplace.",
       "module": "rotation",
       "ui": "Schedule",
+      "pageLabel": "Wochenplan",
       "status": "draft",
       "prerequisites": [],
       "steps": [
@@ -3073,6 +3386,7 @@
       "summary": "Change a workplace link between two tenant workplaces.",
       "module": "workplace",
       "ui": "Admin",
+      "pageLabel": "Adminbereich",
       "status": "draft",
       "prerequisites": [],
       "steps": [
@@ -3093,6 +3407,7 @@
       "summary": "Delete a workplace link.",
       "module": "workplace",
       "ui": "Admin",
+      "pageLabel": "Adminbereich",
       "status": "draft",
       "prerequisites": [],
       "steps": [
@@ -3113,6 +3428,7 @@
       "summary": "Add a tenant workplace as a participating side of a link.",
       "module": "workplace",
       "ui": "Admin",
+      "pageLabel": "Adminbereich",
       "status": "draft",
       "prerequisites": [],
       "steps": [
@@ -3133,6 +3449,7 @@
       "summary": "Remove a workplace from a link.",
       "module": "workplace",
       "ui": "Admin",
+      "pageLabel": "Adminbereich",
       "status": "draft",
       "prerequisites": [],
       "steps": [
@@ -3153,6 +3470,7 @@
       "summary": "List the workplaces of a tenant for the link dropdown.",
       "module": "workplace",
       "ui": "Admin",
+      "pageLabel": "Adminbereich",
       "status": "draft",
       "prerequisites": [],
       "steps": [
@@ -3173,6 +3491,7 @@
       "summary": "Read the staffing of linked partner workplaces for a date range.",
       "module": "workplace",
       "ui": "Schedule",
+      "pageLabel": "Wochenplan",
       "status": "draft",
       "prerequisites": [],
       "steps": [
@@ -3191,6 +3510,7 @@
       "summary": "Check whether the current session token is still valid.",
       "module": "auth",
       "ui": "Home",
+      "pageLabel": "Start",
       "status": "draft",
       "prerequisites": [],
       "steps": [],
@@ -3207,6 +3527,7 @@
       "summary": "List the tenants the current user may access.",
       "module": "auth",
       "ui": "Home",
+      "pageLabel": "Start",
       "status": "draft",
       "prerequisites": [],
       "steps": [
@@ -3227,6 +3548,7 @@
       "summary": "Activate one of the user tenants and receive a tenant token.",
       "module": "auth",
       "ui": "Home",
+      "pageLabel": "Start",
       "status": "draft",
       "prerequisites": [],
       "steps": [
@@ -3246,6 +3568,7 @@
       "summary": "List the pool groups the current user may view.",
       "module": "auth",
       "ui": "Home",
+      "pageLabel": "Start",
       "status": "draft",
       "prerequisites": [],
       "steps": [],
@@ -3262,6 +3585,7 @@
       "summary": "Exchange a pending two-factor token plus a valid second factor for a session.",
       "module": "auth",
       "ui": "AuthLogin",
+      "pageLabel": "Anmeldung",
       "status": "draft",
       "prerequisites": [],
       "steps": [
@@ -3282,6 +3606,7 @@
       "summary": "Send a one-time login code to the user email address.",
       "module": "auth",
       "ui": "AuthLogin",
+      "pageLabel": "Anmeldung",
       "status": "draft",
       "prerequisites": [],
       "steps": [
@@ -3302,6 +3627,7 @@
       "summary": "Confirm the scanned TOTP secret and switch two-factor authentication on.",
       "module": "auth",
       "ui": "Home",
+      "pageLabel": "Start",
       "status": "draft",
       "prerequisites": [],
       "steps": [
@@ -3324,6 +3650,7 @@
       "summary": "Set a new password when the account is flagged as must-change.",
       "module": "auth",
       "ui": "Home",
+      "pageLabel": "Start",
       "status": "draft",
       "prerequisites": [],
       "steps": [
@@ -3344,6 +3671,7 @@
       "summary": "Read the stored tenant database tokens, including the active one.",
       "module": "admin",
       "ui": "Admin",
+      "pageLabel": "Adminbereich",
       "status": "draft",
       "prerequisites": [],
       "steps": [
@@ -3363,6 +3691,7 @@
       "summary": "Update the connection details stored in a database token.",
       "module": "admin",
       "ui": "Admin",
+      "pageLabel": "Adminbereich",
       "status": "draft",
       "prerequisites": [],
       "steps": [
@@ -3383,6 +3712,7 @@
       "summary": "Delete a stored database token.",
       "module": "admin",
       "ui": "Admin",
+      "pageLabel": "Adminbereich",
       "status": "draft",
       "prerequisites": [],
       "steps": [
@@ -3403,6 +3733,7 @@
       "summary": "Switch the application to a stored database token, or back to the default database.",
       "module": "admin",
       "ui": "Admin",
+      "pageLabel": "Adminbereich",
       "status": "draft",
       "prerequisites": [],
       "steps": [
@@ -3423,6 +3754,7 @@
       "summary": "Test a database token connection and whether its database exists and is empty.",
       "module": "admin",
       "ui": "Admin",
+      "pageLabel": "Adminbereich",
       "status": "draft",
       "prerequisites": [],
       "steps": [
@@ -3443,6 +3775,7 @@
       "summary": "Create the database behind a database token.",
       "module": "admin",
       "ui": "Admin",
+      "pageLabel": "Adminbereich",
       "status": "draft",
       "prerequisites": [],
       "steps": [
@@ -3463,6 +3796,7 @@
       "summary": "Read the pending and applied migrations of the master and the active tenant database.",
       "module": "admin",
       "ui": "Admin",
+      "pageLabel": "Adminbereich",
       "status": "draft",
       "prerequisites": [],
       "steps": [
@@ -3482,6 +3816,7 @@
       "summary": "Rename a workplace or position across the shifts and rotations of the active tenant.",
       "module": "admin",
       "ui": "Schedule",
+      "pageLabel": "Wochenplan",
       "status": "draft",
       "prerequisites": [],
       "steps": [
@@ -3503,6 +3838,7 @@
       "summary": "Resolve the opaque ids of the audit log to employee names, super-admins only.",
       "module": "admin",
       "ui": "Admin",
+      "pageLabel": "Adminbereich",
       "status": "draft",
       "prerequisites": [],
       "steps": [

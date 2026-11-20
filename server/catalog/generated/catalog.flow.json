@@ -524,12 +524,119 @@
         "Arbeitszeit anzeigen",
         "Uhrzeit im Plan anzeigen",
         "Zeitfenster anzeigen",
-        "Ansicht anpassen"
+        "Ansicht anpassen im Wochenplan"
       ],
       "module": "schedule",
       "status": "draft",
       "tenantScope": "tenant",
       "summary": "Choose whether a plan cell shows no time, the exact time or the timeslot name."
+    },
+    {
+      "id": "schedule.doctor_sort",
+      "label": "Sortierung im Wochenplan ändern",
+      "aliases": [
+        "Sortierung im Wochenplan ändern",
+        "Mitarbeiter im Wochenplan sortieren",
+        "Wochenplan nach Nachname sortieren"
+      ],
+      "module": "schedule",
+      "status": "draft",
+      "tenantScope": "tenant",
+      "summary": "Order the staff list of the Wochenplan by team order, name or surname."
+    },
+    {
+      "id": "staff.doctor_sort",
+      "label": "Sortierung im Team ändern",
+      "aliases": [
+        "Sortierung im Team ändern",
+        "Mitarbeiter im Team sortieren",
+        "Team nach Nachname sortieren",
+        "Reihenfolge der Mitarbeiter im Team ändern",
+        "Ansicht anpassen im Team"
+      ],
+      "module": "staff",
+      "status": "draft",
+      "tenantScope": "tenant",
+      "summary": "Order the employee list of the Team page by team order, name or surname."
+    },
+    {
+      "id": "staff_plan.doctor_sort",
+      "label": "Sortierung im Mitarbeiterplan ändern",
+      "aliases": [
+        "Sortierung im Mitarbeiterplan ändern",
+        "Mitarbeiter im Mitarbeiterplan sortieren",
+        "Mitarbeiterplan nach Nachname sortieren"
+      ],
+      "module": "schedule",
+      "status": "draft",
+      "tenantScope": "tenant",
+      "summary": "Order the employee rows of the Mitarbeiterplan by team order, name or surname."
+    },
+    {
+      "id": "service_staffing.doctor_sort",
+      "label": "Sortierung in der Dienstbesetzung ändern",
+      "aliases": [
+        "Sortierung in der Dienstbesetzung ändern",
+        "Mitarbeiter in der Dienstbesetzung sortieren",
+        "Dienstbesetzung nach Nachname sortieren"
+      ],
+      "module": "schedule",
+      "status": "draft",
+      "tenantScope": "tenant",
+      "summary": "Order the employee list of the Dienstbesetzung by team order, name or surname."
+    },
+    {
+      "id": "staff_plan.view_options",
+      "label": "Ansicht anpassen im Mitarbeiterplan",
+      "aliases": [
+        "Ansicht anpassen im Mitarbeiterplan",
+        "Einstellungen im Mitarbeiterplan",
+        "Rotationen im Mitarbeiterplan anzeigen"
+      ],
+      "module": "schedule",
+      "status": "draft",
+      "tenantScope": "tenant",
+      "summary": "Choose which entries the Mitarbeiterplan cells offer, such as rotations next to services."
+    },
+    {
+      "id": "service_staffing.view_options",
+      "label": "Ansicht anpassen in der Dienstbesetzung",
+      "aliases": [
+        "Ansicht anpassen in der Dienstbesetzung",
+        "Namensdarstellung in der Dienstbesetzung",
+        "Arbeitszeiten in der Dienstbesetzung anzeigen"
+      ],
+      "module": "schedule",
+      "status": "draft",
+      "tenantScope": "tenant",
+      "summary": "Choose how the Dienstbesetzung shows working times and names."
+    },
+    {
+      "id": "service_staffing.workplace_config",
+      "label": "Dienst anlegen in der Dienstbesetzung",
+      "aliases": [
+        "Dienst anlegen in der Dienstbesetzung",
+        "Arbeitsplatz anlegen in der Dienstbesetzung",
+        "Dienste konfigurieren in der Dienstbesetzung",
+        "Zahnrad in der Dienstbesetzung"
+      ],
+      "module": "schedule",
+      "status": "draft",
+      "tenantScope": "tenant",
+      "summary": "Create and edit duties and workplaces from the Dienstbesetzung toolbar."
+    },
+    {
+      "id": "service_staffing.colors",
+      "label": "Farben anpassen in der Dienstbesetzung",
+      "aliases": [
+        "Farben anpassen in der Dienstbesetzung",
+        "Farbeinstellungen in der Dienstbesetzung",
+        "Farben in der Dienstbesetzung ändern"
+      ],
+      "module": "schedule",
+      "status": "draft",
+      "tenantScope": "tenant",
+      "summary": "Recolour roles and duties from the Dienstbesetzung toolbar."
     },
     {
       "id": "schedule.colors",
@@ -856,7 +963,9 @@
       "aliases": [
         "Mitarbeiterplan exportieren",
         "Personalplan herunterladen",
-        "Mitarbeiterplan als Datei"
+        "Mitarbeiterplan als Datei",
+        "Exportieren und Drucken im Mitarbeiterplan",
+        "Mitarbeiterplan drucken"
       ],
       "module": "schedule",
       "status": "draft",

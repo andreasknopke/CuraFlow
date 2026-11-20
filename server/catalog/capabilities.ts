@@ -1123,9 +1123,11 @@ export const capabilities: Capability[] = [
         id: 'schedule.time_display',
         ui: 'Schedule',
         summary: 'Choose whether a plan cell shows no time, the exact time or the timeslot name.',
-        // "Ansicht anpassen" is the tooltip of the eye menu this entry sends the
-        // reader to; without it the phrasing produced only suggestions.
-        aliases: ['Zeitkonten-Information', 'Arbeitszeit anzeigen', 'Uhrzeit im Plan anzeigen', 'Zeitfenster anzeigen', 'Ansicht anpassen'],
+        // No bare "Ansicht anpassen": the eye menu exists on four pages, so that
+        // phrasing alone cannot pick one. Each page's entry names its page
+        // instead; a bare question stays ambiguous and is answered with
+        // suggestions rather than a guess.
+        aliases: ['Zeitkonten-Information', 'Arbeitszeit anzeigen', 'Uhrzeit im Plan anzeigen', 'Zeitfenster anzeigen', 'Ansicht anpassen im Wochenplan'],
         module: 'schedule',
         status: 'draft',
         tenantScope: 'tenant',
@@ -1134,6 +1136,159 @@ export const capabilities: Capability[] = [
         effects: [],
         endpoints: ['POST /api/db'],
         dispatch: 'entity ShiftEntry, action list',
+    },
+    {
+        id: 'schedule.doctor_sort',
+        ui: 'Schedule',
+        summary: 'Order the staff list of the Wochenplan by team order, name or surname.',
+        // The same menu exists on four pages. Every alias here names this page,
+        // because the control name alone belongs to all four.
+        aliases: [
+            'Sortierung im Wochenplan ändern',
+            'Mitarbeiter im Wochenplan sortieren',
+            'Wochenplan nach Nachname sortieren',
+        ],
+        module: 'schedule',
+        status: 'draft',
+        tenantScope: 'tenant',
+        params: ['mode'],
+        preconditions: [],
+        effects: [],
+        endpoints: ['PATCH /api/auth/me'],
+    },
+    {
+        id: 'staff.doctor_sort',
+        ui: 'Staff',
+        summary: 'Order the employee list of the Team page by team order, name or surname.',
+        aliases: [
+            'Sortierung im Team ändern',
+            'Mitarbeiter im Team sortieren',
+            'Team nach Nachname sortieren',
+            'Reihenfolge der Mitarbeiter im Team ändern',
+            // On Team the eye menu holds nothing but the sort section, so the
+            // menu's own name is a correct way to ask for it here.
+            'Ansicht anpassen im Team',
+        ],
+        module: 'staff',
+        status: 'draft',
+        tenantScope: 'tenant',
+        params: ['mode'],
+        preconditions: [],
+        effects: [],
+        endpoints: ['PATCH /api/auth/me'],
+    },
+    {
+        id: 'staff_plan.doctor_sort',
+        ui: 'StaffPlan',
+        summary: 'Order the employee rows of the Mitarbeiterplan by team order, name or surname.',
+        aliases: [
+            'Sortierung im Mitarbeiterplan ändern',
+            'Mitarbeiter im Mitarbeiterplan sortieren',
+            'Mitarbeiterplan nach Nachname sortieren',
+        ],
+        module: 'schedule',
+        status: 'draft',
+        tenantScope: 'tenant',
+        params: ['mode'],
+        preconditions: [],
+        effects: [],
+        endpoints: ['PATCH /api/auth/me'],
+    },
+    {
+        id: 'service_staffing.doctor_sort',
+        ui: 'ServiceStaffing',
+        summary: 'Order the employee list of the Dienstbesetzung by team order, name or surname.',
+        aliases: [
+            'Sortierung in der Dienstbesetzung ändern',
+            'Mitarbeiter in der Dienstbesetzung sortieren',
+            'Dienstbesetzung nach Nachname sortieren',
+        ],
+        module: 'schedule',
+        status: 'draft',
+        tenantScope: 'tenant',
+        params: ['mode'],
+        preconditions: [],
+        effects: [],
+        endpoints: ['PATCH /api/auth/me'],
+    },
+    {
+        id: 'staff_plan.view_options',
+        ui: 'StaffPlan',
+        summary: 'Choose which entries the Mitarbeiterplan cells offer, such as rotations next to services.',
+        aliases: [
+            'Ansicht anpassen im Mitarbeiterplan',
+            'Einstellungen im Mitarbeiterplan',
+            'Rotationen im Mitarbeiterplan anzeigen',
+        ],
+        module: 'schedule',
+        status: 'draft',
+        tenantScope: 'tenant',
+        params: ['option'],
+        preconditions: [],
+        effects: [],
+        endpoints: ['PATCH /api/auth/me'],
+    },
+    {
+        id: 'service_staffing.view_options',
+        ui: 'ServiceStaffing',
+        summary: 'Choose how the Dienstbesetzung shows working times and names.',
+        aliases: [
+            'Ansicht anpassen in der Dienstbesetzung',
+            'Namensdarstellung in der Dienstbesetzung',
+            'Arbeitszeiten in der Dienstbesetzung anzeigen',
+        ],
+        module: 'schedule',
+        status: 'draft',
+        tenantScope: 'tenant',
+        params: ['option'],
+        preconditions: [],
+        effects: [],
+        endpoints: ['PATCH /api/auth/me'],
+    },
+    {
+        id: 'service_staffing.workplace_config',
+        ui: 'ServiceStaffing',
+        summary: 'Create and edit duties and workplaces from the Dienstbesetzung toolbar.',
+        // The same dialog sits behind the gear on the Wochenplan and the
+        // Mitarbeiterplan, so the page has to be part of the wording. A user
+        // who asks "Wie lege ich einen Dienst in der Dienstbesetzung an?" was
+        // told there is no such function.
+        aliases: [
+            'Dienst anlegen in der Dienstbesetzung',
+            'Arbeitsplatz anlegen in der Dienstbesetzung',
+            'Dienste konfigurieren in der Dienstbesetzung',
+            'Zahnrad in der Dienstbesetzung',
+        ],
+        module: 'schedule',
+        status: 'draft',
+        tenantScope: 'tenant',
+        params: ['workplace'],
+        preconditions: [],
+        effects: [],
+        endpoints: ['POST /api/db'],
+        dispatch: 'entity Workplace, action create',
+    },
+    {
+        id: 'service_staffing.colors',
+        ui: 'ServiceStaffing',
+        summary: 'Recolour roles and duties from the Dienstbesetzung toolbar.',
+        // Same dialog as `schedule.colors` behind the palette, so the page has
+        // to be in the wording — otherwise the Dienstbesetzung question was
+        // answered with the view options, which is a different menu.
+        aliases: [
+            'Farben anpassen in der Dienstbesetzung',
+            'Farbeinstellungen in der Dienstbesetzung',
+            'Farben in der Dienstbesetzung ändern',
+        ],
+        module: 'schedule',
+        status: 'draft',
+        tenantScope: 'tenant',
+        requiredPermission: 'can_edit_schedule',
+        params: ['category', 'name', 'color'],
+        preconditions: [],
+        effects: [],
+        endpoints: ['POST /api/db'],
+        dispatch: 'entity SystemSetting, action update',
     },
     {
         id: 'schedule.colors',
@@ -1596,7 +1751,15 @@ export const capabilities: Capability[] = [
         id: 'schedule.export_staff_plan',
         ui: 'StaffPlan',
         summary: 'Export the staff plan (Mitarbeiterplan) as a file.',
-        aliases: ['Mitarbeiterplan exportieren', 'Personalplan herunterladen', 'Mitarbeiterplan als Datei'],
+        aliases: [
+            'Mitarbeiterplan exportieren',
+            'Personalplan herunterladen',
+            'Mitarbeiterplan als Datei',
+            // The menu is called „Exportieren/Drucken“ on both plan pages, so the
+            // page has to be named for the right entry to win.
+            'Exportieren und Drucken im Mitarbeiterplan',
+            'Mitarbeiterplan drucken',
+        ],
         module: 'schedule',
         status: 'draft',
         tenantScope: 'tenant',

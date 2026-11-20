@@ -34,6 +34,17 @@ export interface NavigatorCapability {
     summary: string;
     module: string;
     ui: string | null;
+    /**
+     * The page label as the sidebar shows it ("Wochenplan", "Team", …), or null
+     * when no page shows the capability.
+     *
+     * Load-bearing, not decoration: the same control exists on several pages
+     * under the same name, so the name alone cannot decide. "Ansicht anpassen"
+     * is a dropdown on the Wochenplan, on the Mitarbeiterplan, on Team and in
+     * the Dienstbesetzung — a question that names the page has to be answered
+     * from that page's entry.
+     */
+    pageLabel: string | null;
     status: string;
     /** Setup a first-time user is missing. Not sent to the model. */
     prerequisites: NavigatorPrerequisite[];
@@ -118,16 +129,42 @@ function meaningfulTokens(text: string): string[] {
  * "tragen"/"trage", "ändern"/"ändere". Strip the usual endings rather than
  * truncating blindly, which turned "ändere" into the prefix of "ändern" and
  * let a generic verb match unrelated words.
+ *
+ * One extra rule for the verbs whose stem ends in a liquid: German inserts an
+ * `e` in the first person ("wechseln" → ich "wechsle", "ändern" → ich "ändere").
+ * Stripping only the ending leaves "wechsel" against "wechsl", which do not
+ * meet, so "Wie wechsle ich die Ansicht?" missed the entry whose alias says
+ * "Ansicht wechseln". Dropping that inserted `e` makes the two agree.
  */
 const INFLECTIONS = ['en', 'er', 'em', 'es', 'e', 'n', 's'];
 
 export function stem(token: string): string {
+    // Verbs in -eln/-ern take only `n` in the infinitive: "wechseln" is
+    // "wechsel" + n, and the first person is "wechsle". Stripping `en` there
+    // would leave "wechse", which meets neither spelling.
+    if (/(?:el|er)n$/.test(token) && token.length - 1 >= 4) {
+        return withoutInsertedE(token.slice(0, -1));
+    }
+
     for (const ending of INFLECTIONS) {
         if (token.length - ending.length >= 4 && token.endsWith(ending)) {
-            return token.slice(0, -ending.length);
+            return withoutInsertedE(token.slice(0, -ending.length));
         }
     }
-    return token;
+    return withoutInsertedE(token);
+}
+
+/**
+ * Drops the `e` German inserts before a final liquid in the first person.
+ *
+ * "wechseln" → "wechsel" → "wechsl", and "wechsle" → "wechsl", so both spellings
+ * of the same verb meet. The `e` is the second-to-last character, not the last:
+ * removing the final letter would drop the `l`/`r` the word is built on.
+ * Only applied when something is left to compare.
+ */
+function withoutInsertedE(base: string): string {
+    if (base.length <= 4 || !/e[lrmn]$/.test(base)) return base;
+    return `${base.slice(0, -2)}${base.slice(-1)}`;
 }
 
 /**
@@ -249,9 +286,90 @@ interface Ranked {
     strongHits: number;
 }
 
-function rankByAlias(question: string): Ranked[] {
+const pageLabelCache = new Map<string, Set<string>>();
+
+/** Content tokens of one page label, e.g. "Mein Dashboard" → {"dashboard"}. */
+function pageLabelTokens(capability: NavigatorCapability): Set<string> {
+    const cached = pageLabelCache.get(capability.ui ?? '');
+    if (cached) return cached;
+
+    const tokens = new Set(meaningfulTokens(capability.pageLabel ?? ''));
+    if (capability.ui) pageLabelCache.set(capability.ui, tokens);
+    return tokens;
+}
+
+/**
+ * The pages a question names, as page keys.
+ *
+ * A question like "Sortierung im Team ändern" names a place, and that is
+ * stronger evidence than any shared verb: the same control exists on several
+ * pages under the same name, so the place is the only thing that decides which
+ * one is meant. Without this, "Ansicht anpassen" answered with the Wochenplan
+ * entry for every page — a user asking about Team was sent across the app.
+ *
+ * Matching is by whole word or stem, never by containment: `team` must not
+ * match inside a longer word, and the page labels are short enough that
+ * containment would produce false places ("plan" inside "Dienstplan").
+ *
+ * A label's content tokens are OR-ed, so "Dashboard" alone names "Mein
+ * Dashboard". Stop words ("mein") carry no signal and are dropped by
+ * `meaningfulTokens`.
+ */
+export function namedPageKeys(question: string): Set<string> {
     const tokens = meaningfulTokens(question);
+    const keys = new Set<string>();
+    if (tokens.length === 0) return keys;
+
+    for (const capability of CAPABILITIES) {
+        if (!capability.ui) continue;
+        const labelTokens = pageLabelTokens(capability);
+        if (labelTokens.size === 0) continue;
+        if (tokens.some((token) => exactMatch(token, labelTokens))) keys.add(capability.ui);
+    }
+    return keys;
+}
+
+/**
+ * The part of a question that can discriminate between entries.
+ *
+ * A page name is a filter, not evidence: every candidate on that page carries
+ * it, so scoring it inflates them all equally — and worse, gives a *strong* hit
+ * to whichever entry happens to spell the page name in an alias ("Team nach
+ * Nachname sortieren"), which beat the real answer for "Wie lege ich einen
+ * Mitarbeiter im Team an?".
+ *
+ * Returns null when the question names no page, so the caller can keep the
+ * ordinary scoring path untouched.
+ */
+function discriminatingTokens(question: string): string[] | null {
+    const pages = namedPageKeys(question);
+    if (pages.size === 0) return null;
+
+    const pageTokens = new Set<string>();
+    for (const capability of CAPABILITIES) {
+        if (!capability.ui || !pages.has(capability.ui)) continue;
+        for (const token of pageLabelTokens(capability)) pageTokens.add(token);
+    }
+
+    return meaningfulTokens(question)
+        .filter((token) => ![...pageTokens].some((pageToken) => exactMatch(token, new Set([pageToken]))));
+}
+
+function rankByAlias(question: string): Ranked[] {
+    // Inside a named page the page word has already done its work, so only the
+    // remaining words may score.
+    const scoped = discriminatingTokens(question);
+    // A question that names nothing *but* the page ("Wo finde ich die
+    // Wunschkiste?") would lose all its words here. Falling back to the page
+    // word keeps such a question answerable by what the page itself is called.
+    const tokens = scoped && scoped.length > 0 ? scoped : meaningfulTokens(question);
     if (tokens.length === 0) return [];
+
+    // When the question names a page, only that page's entries are candidates.
+    // A near-miss on another page is not a weaker answer, it is a wrong one:
+    // the user asked about Team and would be told about the Wochenplan.
+    const pool = candidatesFor(question);
+    if (pool.length === 0) return [];
 
     // Words that describe the catalog rather than one entry are dropped from
     // the score: they inflate every candidate equally and drown the signal.
@@ -265,7 +383,7 @@ function rankByAlias(question: string): Ranked[] {
         }),
     );
 
-    return CAPABILITIES
+    return pool
         .map((capability) => ({
             capability,
             ...scoreCapability(capability, tokens, genericTokens),
@@ -293,7 +411,13 @@ const LABEL_TIEBREAK_MIN_SCORE = 0.75;
 export function bestAliasMatch(question: string): NavigatorCapability | null {
     const ranked = rankByAlias(question);
     const best = ranked[0];
-    if (!best || best.score < MATCH_THRESHOLD || best.contentHits === 0) return null;
+    // Inside a named page the ratio is measured against the remaining words, so
+    // a single content hit out of three is stronger evidence than it looks: the
+    // page already narrowed the field. "Wie kann ich den ganzen Monat im
+    // Mitarbeiterplan sehen?" hits one of three leftover words and is correct.
+    const pageNamed = namedPageKeys(question).size > 0;
+    if (!best || best.contentHits === 0) return null;
+    if (pageNamed ? best.score <= 0 : best.score < MATCH_THRESHOLD) return null;
 
     const tied = ranked.filter(
         (entry) => entry.score === best.score && entry.capability.id !== best.capability.id,
@@ -307,6 +431,22 @@ export function bestAliasMatch(question: string): NavigatorCapability | null {
     // Dienst"); only the first matched exactly. A unique winner here is not a
     // matter of taste, so it needs no score floor.
     const candidates = [best, ...tied];
+
+    // More informative words wins before word-form quality does. Naming the page
+    // makes every entry on that page match it, so "Wie lege ich einen
+    // Mitarbeiter im Team an?" ties two entries on two shared words — but only
+    // one of them matched an informative word ("legen"), the other matched only
+    // "mitarbeiter", which describes the whole catalog. The entry that survived
+    // the generic-word filter carries the real evidence.
+    const topContent = Math.max(...candidates.map((entry) => entry.contentHits));
+    const contentWinners = candidates.filter((entry) => entry.contentHits === topContent);
+    if (contentWinners.length === 1) return contentWinners[0].capability;
+
+    // Then: which candidate matched by whole word rather than by being
+    // contained in a longer one? "Wie kann ich jemanden krankschreiben?" ties at
+    // 0.50 between recording an absence (alias "krankschreiben") and the
+    // conflict list ("Krank trotz Dienst"); only the first matched exactly. A
+    // unique winner here is not a matter of taste, so it needs no score floor.
     const topStrong = Math.max(...candidates.map((entry) => entry.strongHits));
     const strongWinners = candidates.filter((entry) => entry.strongHits === topStrong);
     if (topStrong > 0 && strongWinners.length === 1) return strongWinners[0].capability;
@@ -367,13 +507,36 @@ function llmConfig(): LlmConfig | null {
     return { baseUrl: baseUrl.replace(/\/$/, ''), model, apiKey: apiKey || null };
 }
 
+/**
+ * The entries a question may be answered from.
+ *
+ * When the question names a page, that page decides — the same control exists
+ * on several pages, so a candidate from elsewhere is a wrong answer, not a
+ * weaker one. Shared by the alias ranker, the model prompt and the closed-world
+ * check, so the three can never disagree about what was on offer.
+ */
+function candidatesFor(question: string): NavigatorCapability[] {
+    const pages = namedPageKeys(question);
+    if (pages.size === 0) return CAPABILITIES;
+    return CAPABILITIES.filter((capability) => capability.ui !== null && pages.has(capability.ui));
+}
+
 function buildPrompt(question: string): { system: string; user: string } {
+    // When the question names a page, the model must choose from that page only.
+    // Handing it the whole catalog would let it return the same-named control
+    // from a different page — the model was never the problem here, the list was.
+    const candidates = candidatesFor(question);
+
     // The summary is included because the aliases alone describe how a user
     // phrases a function, not what it does. "Wie lange gilt ein Zertifikat?"
     // shares only the word "Zertifikat" with five capabilities, and the one
     // that decides the validity period says so only in its summary.
-    const list = CAPABILITIES
-        .map((c) => `- ${c.id} | ${c.label} | ${c.module} | ${c.summary} | ${c.aliases.join(' / ')}`)
+    //
+    // The page label is included for the same reason the resolver needs it: the
+    // same control exists on several pages, so "which screen am I on" is part
+    // of identifying the function.
+    const list = candidates
+        .map((c) => `- ${c.id} | ${c.label} | ${c.module} | ${c.pageLabel ?? '-'} | ${c.summary} | ${c.aliases.join(' / ')}`)
         .join('\n');
 
     return {
@@ -389,8 +552,10 @@ function buildPrompt(question: string): { system: string; user: string } {
             '- Use null when no function plausibly answers the question. null is a valid',
             '  and expected answer, not a failure.',
             '- Choose by what the user wants to accomplish, not by shared words alone.',
+            '- The page column names the screen. The same control exists on several pages;',
+            '  when the question names a page, only that page is offered here.',
             '',
-            'Each line is: id | label | module | what the function does | other names.',
+            'Each line is: id | label | module | page | what the function does | other names.',
             '',
             'Available functions:',
             list,
@@ -557,9 +722,10 @@ export async function askModel(question: string): Promise<ModelOutcome> {
         const parsed = extractId(body);
         if (!parsed.id) return { kind: 'unparsable', detail: parsed.detail };
 
-        // Closed-world check: an id outside the list is not a match, it is an
-        // invention, and treating it as one would be the whole failure mode.
-        if (!CAPABILITIES.some((c) => c.id === parsed.id)) {
+        // Closed-world check: an id outside the offered list is not a match, it
+        // is an invention, and treating it as one would be the whole failure
+        // mode. The list here is the restricted one the prompt showed.
+        if (!candidatesFor(question).some((c) => c.id === parsed.id)) {
             return { kind: 'unknown-id', id: parsed.id };
         }
         return { kind: 'ok', id: parsed.id };

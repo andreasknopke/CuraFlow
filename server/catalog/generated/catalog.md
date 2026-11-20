@@ -584,8 +584,105 @@ Generated from `server/catalog/capabilities.ts`. Do not edit.
 - **Module:** schedule
 - **UI:** `/Schedule`
 - **Tenant scope:** tenant
-- **Also called:** Zeitkonten-Information, Arbeitszeit anzeigen, Uhrzeit im Plan anzeigen, Zeitfenster anzeigen, Ansicht anpassen
+- **Also called:** Zeitkonten-Information, Arbeitszeit anzeigen, Uhrzeit im Plan anzeigen, Zeitfenster anzeigen, Ansicht anpassen im Wochenplan
 - **Params:** `mode`
+- **Endpoints:** `POST /api/db`
+
+**Effects:** 
+
+## `schedule.doctor_sort` — Order the staff list of the Wochenplan by team order, name or surname.
+
+- **Status:** draft
+- **Module:** schedule
+- **UI:** `/Schedule`
+- **Tenant scope:** tenant
+- **Also called:** Sortierung im Wochenplan ändern, Mitarbeiter im Wochenplan sortieren, Wochenplan nach Nachname sortieren
+- **Params:** `mode`
+- **Endpoints:** `PATCH /api/auth/me`
+
+**Effects:** 
+
+## `staff.doctor_sort` — Order the employee list of the Team page by team order, name or surname.
+
+- **Status:** draft
+- **Module:** staff
+- **UI:** `/Staff`
+- **Tenant scope:** tenant
+- **Also called:** Sortierung im Team ändern, Mitarbeiter im Team sortieren, Team nach Nachname sortieren, Reihenfolge der Mitarbeiter im Team ändern, Ansicht anpassen im Team
+- **Params:** `mode`
+- **Endpoints:** `PATCH /api/auth/me`
+
+**Effects:** 
+
+## `staff_plan.doctor_sort` — Order the employee rows of the Mitarbeiterplan by team order, name or surname.
+
+- **Status:** draft
+- **Module:** schedule
+- **UI:** `/StaffPlan`
+- **Tenant scope:** tenant
+- **Also called:** Sortierung im Mitarbeiterplan ändern, Mitarbeiter im Mitarbeiterplan sortieren, Mitarbeiterplan nach Nachname sortieren
+- **Params:** `mode`
+- **Endpoints:** `PATCH /api/auth/me`
+
+**Effects:** 
+
+## `service_staffing.doctor_sort` — Order the employee list of the Dienstbesetzung by team order, name or surname.
+
+- **Status:** draft
+- **Module:** schedule
+- **UI:** `/ServiceStaffing`
+- **Tenant scope:** tenant
+- **Also called:** Sortierung in der Dienstbesetzung ändern, Mitarbeiter in der Dienstbesetzung sortieren, Dienstbesetzung nach Nachname sortieren
+- **Params:** `mode`
+- **Endpoints:** `PATCH /api/auth/me`
+
+**Effects:** 
+
+## `staff_plan.view_options` — Choose which entries the Mitarbeiterplan cells offer, such as rotations next to services.
+
+- **Status:** draft
+- **Module:** schedule
+- **UI:** `/StaffPlan`
+- **Tenant scope:** tenant
+- **Also called:** Ansicht anpassen im Mitarbeiterplan, Einstellungen im Mitarbeiterplan, Rotationen im Mitarbeiterplan anzeigen
+- **Params:** `option`
+- **Endpoints:** `PATCH /api/auth/me`
+
+**Effects:** 
+
+## `service_staffing.view_options` — Choose how the Dienstbesetzung shows working times and names.
+
+- **Status:** draft
+- **Module:** schedule
+- **UI:** `/ServiceStaffing`
+- **Tenant scope:** tenant
+- **Also called:** Ansicht anpassen in der Dienstbesetzung, Namensdarstellung in der Dienstbesetzung, Arbeitszeiten in der Dienstbesetzung anzeigen
+- **Params:** `option`
+- **Endpoints:** `PATCH /api/auth/me`
+
+**Effects:** 
+
+## `service_staffing.workplace_config` — Create and edit duties and workplaces from the Dienstbesetzung toolbar.
+
+- **Status:** draft
+- **Module:** schedule
+- **UI:** `/ServiceStaffing`
+- **Tenant scope:** tenant
+- **Also called:** Dienst anlegen in der Dienstbesetzung, Arbeitsplatz anlegen in der Dienstbesetzung, Dienste konfigurieren in der Dienstbesetzung, Zahnrad in der Dienstbesetzung
+- **Params:** `workplace`
+- **Endpoints:** `POST /api/db`
+
+**Effects:** 
+
+## `service_staffing.colors` — Recolour roles and duties from the Dienstbesetzung toolbar.
+
+- **Status:** draft
+- **Module:** schedule
+- **UI:** `/ServiceStaffing`
+- **Tenant scope:** tenant
+- **Permission:** `can_edit_schedule`
+- **Also called:** Farben anpassen in der Dienstbesetzung, Farbeinstellungen in der Dienstbesetzung, Farben in der Dienstbesetzung ändern
+- **Params:** `category`, `name`, `color`
 - **Endpoints:** `POST /api/db`
 
 **Effects:** 
@@ -919,7 +1016,7 @@ Generated from `server/catalog/capabilities.ts`. Do not edit.
 - **Module:** schedule
 - **UI:** `/StaffPlan`
 - **Tenant scope:** tenant
-- **Also called:** Mitarbeiterplan exportieren, Personalplan herunterladen, Mitarbeiterplan als Datei
+- **Also called:** Mitarbeiterplan exportieren, Personalplan herunterladen, Mitarbeiterplan als Datei, Exportieren und Drucken im Mitarbeiterplan, Mitarbeiterplan drucken
 - **Params:** `fromDate`, `toDate`
 - **Endpoints:** `POST /api/schedule/export-staff-plan`
 

@@ -9,7 +9,22 @@
 
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
-import { askAssistant, aliasScore, bestAliasMatch, probeModel } from '../assistant/answer.js';
+import navigatorJson from '../catalog/generated/catalog.navigator.json' with { type: 'json' };
+import { askAssistant, aliasScore, bestAliasMatch, namedPageKeys, probeModel } from '../assistant/answer.js';
+
+const nav = navigatorJson as {
+    capabilities: Array<{ id: string; ui: string | null; pageLabel: string | null; aliases: string[] }>;
+};
+const CAPABILITIES = nav.capabilities;
+
+/** One entry per page key, with the label the sidebar shows. */
+const PAGES: Array<{ ui: string; label: string }> = [
+    ...new Map(
+        CAPABILITIES
+            .filter((c) => c.ui && c.pageLabel)
+            .map((c) => [c.ui as string, { ui: c.ui as string, label: c.pageLabel as string }]),
+    ).values(),
+];
 
 function llmReply(id: string | null): Response {
     return {
@@ -150,7 +165,23 @@ describe('alias fallback never names the wrong function', () => {
         ['Wie kann ich den ganzen Monat im Mitarbeiterplan sehen?', 'schedule.staff_plan_period'],
         ['Wo sehe ich im Mitarbeiterplan einen Monat?', 'schedule.staff_plan_period'],
         ['Wie wechsle ich im Mitarbeiterplan die Ansicht?', 'schedule.staff_plan_period'],
-        ['wie geht Ansicht anpassen', 'schedule.time_display'],
+        // The eye menu called "Ansicht anpassen" exists on four pages, so the
+        // bare name cannot pick one. Refusing and offering all four is the
+        // honest answer; naming the page is what makes it answerable.
+        ['wie geht Ansicht anpassen', null],
+        ['Ansicht anpassen im Team', 'staff.doctor_sort'],
+        ['Ansicht anpassen im Mitarbeiterplan', 'staff_plan.view_options'],
+        ['Ansicht anpassen in der Dienstbesetzung', 'service_staffing.view_options'],
+        ['Ansicht anpassen im Wochenplan', 'schedule.time_display'],
+        // The same sort menu exists on four pages; the page word decides which
+        // entry answers, and the page must never be ignored.
+        ['Wie kann ich die Sortierung im Team ändern?', 'staff.doctor_sort'],
+        ['Wie sortiere ich die Mitarbeiter im Wochenplan?', 'schedule.doctor_sort'],
+        ['Sortierung im Mitarbeiterplan ändern', 'staff_plan.doctor_sort'],
+        ['Mitarbeiter in der Dienstbesetzung sortieren', 'service_staffing.doctor_sort'],
+        // Naming the page must not hijack an unrelated intent inside that page:
+        // "anlegen" outranks the entry that merely spells the page name.
+        ['Wie lege ich einen Mitarbeiter im Team an?', 'staff.create'],
         // The bare word names no page, and both screens have a month view. The
         // widget offers both as suggestions instead of picking one.
         ['Monatsansicht', null],
@@ -208,12 +239,14 @@ describe('the model picks, the catalog answers', () => {
         expect(answer.capability?.steps[0]).not.toContain('Mitarbeiter anlegen');
 
         // Choosing which function the question is about does not need it: the
-        // prompt line per capability keeps its five fields.
+        // prompt line per capability keeps its fields, one of which is now the
+        // page — that is what lets the model tell the same-named control on two
+        // screens apart.
         const system = JSON.parse(
             (fetchMock.mock.calls[0] as unknown as [string, { body: string }])[1].body,
         ).messages[0].content as string;
         const line = system.split('\n').find((row) => row.startsWith('- shift.assign'));
-        expect(line?.split(' | ')).toHaveLength(5);
+        expect(line?.split(' | ')).toHaveLength(6);
     });
 
     it('treats an id outside the list as no model opinion', async () => {
@@ -647,5 +680,60 @@ describe('the token budget is not what breaks parsing', () => {
         const body = JSON.parse((fetchMock.mock.calls[0] as unknown as [string, { body: string }])[1].body);
         // 40 truncated answers that begin with a short preamble.
         expect(body.max_tokens).toBeGreaterThanOrEqual(128);
+    });
+});
+
+/**
+ * The same control exists on several pages under the same name.
+ *
+ * "Ansicht anpassen" is an eye in the toolbar of the Wochenplan, the
+ * Mitarbeiterplan, Team and the Dienstbesetzung. A user asking about one of them
+ * was answered with another — and the catalog cannot know which screen a reader
+ * is on, so the question has to say it. Once it does, the page must never be
+ * ignored: a near-miss on a different page is a wrong answer, not a weaker one.
+ */
+describe('a named page decides the answer', () => {
+    it('never answers from a page the question did not name', () => {
+        const failures: string[] = [];
+
+        for (const capability of CAPABILITIES) {
+            if (!capability.ui || !capability.pageLabel) continue;
+
+            for (const other of PAGES) {
+                // The capability's own name, asked on somebody else's page.
+                const question = `${capability.aliases[0]} im ${other.label}`;
+                const answer = bestAliasMatch(question);
+                if (!answer) continue;
+
+                // Some aliases carry a page word themselves ("Sortierung im Team
+                // ändern"), so the question can legitimately name two pages. The
+                // rule is therefore not "the other page wins" but the weaker,
+                // true one: whatever is answered lies on a page that was named.
+                const named = namedPageKeys(question);
+                if (!answer.ui || !named.has(answer.ui)) {
+                    failures.push(`${question} -> ${answer.id} (${answer.ui ?? 'no page'})`);
+                }
+            }
+        }
+
+        expect(failures).toEqual([]);
+    });
+
+    it('answers on the named page when that page has an entry for it', () => {
+        // Every page that shows the eye menu must have its own entry, otherwise
+        // the question is answered with "no function found" on a page that
+        // visibly has the control.
+        const eyeMenuPages = ['Team', 'Wochenplan', 'Mitarbeiterplan', 'Dienstbesetzung'];
+
+        for (const label of eyeMenuPages) {
+            const answer = bestAliasMatch(`Ansicht anpassen im ${label}`);
+            expect(answer, `Ansicht anpassen im ${label}`).not.toBeNull();
+            expect(answer?.pageLabel, `Ansicht anpassen im ${label}`).toBe(label);
+        }
+
+        for (const label of eyeMenuPages) {
+            const answer = bestAliasMatch(`Mitarbeiter sortieren im ${label}`);
+            expect(answer?.pageLabel, `Mitarbeiter sortieren im ${label}`).toBe(label);
+        }
     });
 });

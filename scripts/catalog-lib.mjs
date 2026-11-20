@@ -507,6 +507,8 @@ function resolvePrerequisites(entry, byId) {
 
 export function toNavigatorProjection({ version, capabilities }, guide = {}) {
     const byId = new Map(capabilities.map((c) => [c.id, c]));
+    // One reader, used for every entry — it parses `usePageLabel.ts` once.
+    const pageLabel = pageLabelReader();
 
     return {
         catalogVersion: version,
@@ -521,6 +523,15 @@ export function toNavigatorProjection({ version, capabilities }, guide = {}) {
             summary: c.summary,
             module: c.module,
             ui: c.ui ?? null,
+            // The page label as the sidebar shows it. The resolver needs it to
+            // tell "Ansicht anpassen" on the Wochenplan from the same control
+            // on Team: the control name is identical, the page distinguishes
+            // them. Emitted per capability so the resolver does not have to
+            // parse the frontend at runtime.
+            // The trailing `*` marks a tenant-renameable section name on the
+            // review sheet; it is documentation, not part of the label a reader
+            // types. Stripped here so the resolver never matches on it.
+            pageLabel: c.ui ? (pageLabel(c.ui) ?? '').replace(/\*$/, '') || null : null,
             status: c.status,
             prerequisites: resolvePrerequisites(guide[c.id], byId),
             steps: guide[c.id]?.steps ?? [],

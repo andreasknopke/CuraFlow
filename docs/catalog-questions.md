@@ -10,7 +10,7 @@ weicht der Assistent davon ab, ist der Katalog falsch, nicht die Frage.
 Abgehakte Einträge (`[x]`) bleiben beim Neuerzeugen erhalten — setz dein Kreuz
 direkt in die Kästchen, `npm run catalog:questions` überschreibt es nicht.
 
-**163 Einträge** in 12 Modulen, 45 bereits abgehakt.
+**171 Einträge** in 12 Modulen, 46 bereits abgehakt.
 
 Ohne Schritte (7): `auth.disable_2fa`, `staff.notify`, `staff.send_email`, `group.shared_workplace_quotas`, `rotation.assignment_release`, `auth.verify_session`, `auth.my_groups` — hier ist die richtige Antwort „dazu habe ich keine Anleitung".
 
@@ -18,8 +18,8 @@ Ohne Seitenanker (4): `absence.conflict_scan`, `absence.conflict_acknowledge`, `
 
 | Modul | Einträge |
 |---|---|
-| `staff` | 23 |
-| `schedule` | 25 |
+| `staff` | 24 |
+| `schedule` | 32 |
 | `rotation` | 20 |
 | `absence` | 7 |
 | `wish` | 3 |
@@ -31,7 +31,7 @@ Ohne Seitenanker (4): `absence.conflict_scan`, `absence.conflict_acknowledge`, `
 | `workplace` | 8 |
 | `notifications` | 3 |
 
-## `staff` (23)
+## `staff` (24)
 
 - [x] `staff.qualify` · Seite `Staff`
   - Frage: „Qualifikation erteilen"
@@ -90,6 +90,11 @@ Ohne Seitenanker (4): `absence.conflict_scan`, `absence.conflict_acknowledge`, `
   - Frage: „Ablaufende Zertifikate"
   - Auch: „Qualifikationen laufen ab"
   - Erwartet: Öffne Team. → Wähle den Tab [ Tab „Qualifikationen" ] — eine Zelle mit gelbem Warndreieck heißt: Nachweis fehlt oder ist abgelaufen. → Für das genaue Datum: zurück zum Tab [ Tab „Mitarbeiterliste" ] und in der Karte des Mitarbeiters auf den Stift [ Symbol Pencil ] mit dem Tooltip „Teammitglied bearbeiten“ — im Abschnitt Zertifikate steht je Nachweis ein Badge wie „Läuft in 30 Tagen ab“.
+- [ ] `staff.doctor_sort` · Seite `Staff`
+  - Frage: „Sortierung im Team ändern"
+  - Auch: „Mitarbeiter im Team sortieren"
+  - Erwartet: Öffne Team. → Klicke oben rechts auf das Augen-Symbol [ Symbol Eye ] mit dem Tooltip „Ansicht anpassen“. → Wähle unter „Mitarbeiter sortieren“ zwischen „Teamsortierung“, „Name (A-Z)“, „Nachname (A-Z)“ und „Individuell (eigene Reihenfolge)“.
+  - Hinweis: Bei „Nachname (A-Z)“ zeigt die Liste den Namen als „Nachname, Vorname“. Die Sortierung gilt für dein Konto, nicht für das ganze Team.
 - [x] `certificate.analyze` · Seite `Staff`
   - Frage: „Zertifikat analysieren"
   - Auch: „Laufzeit erkennen"
@@ -151,7 +156,7 @@ Ohne Seitenanker (4): `absence.conflict_scan`, `absence.conflict_acknowledge`, `
   - Erwartet: Öffne Team. → Bleib im Tab [ Tab „Mitarbeiterliste" ] — die Mitarbeiter stehen dort als Karten untereinander. → Klicke rechts in der Karte des Mitarbeiters auf den kleinen Stift [ Symbol Pencil ] — sein Tooltip lautet „Teammitglied bearbeiten“. → Scrolle im Dialog zum Abschnitt Zertifikate. → Klicke beim Zertifikat das Kalender-Symbol mit dem Titel „Daten bearbeiten“. → Passe Ausstellungsdatum, Ablaufdatum oder Notiz an und klicke auf [ Button „Speichern" ].
   - Voraussetzung: Mitarbeiter anlegen · Für den Mitarbeiter ist bereits ein Zertifikat hochgeladen.
 
-## `schedule` (25)
+## `schedule` (32)
 
 - [x] `shift.assign` · Seite `Schedule`
   - Frage: „Dienst eintragen"
@@ -255,6 +260,41 @@ Ohne Seitenanker (4): `absence.conflict_scan`, `absence.conflict_acknowledge`, `
   - Auch: „Arbeitszeit anzeigen"
   - Erwartet: Öffne Wochenplan. → Klicke in der Werkzeugleiste auf das Augen-Symbol [ Symbol Eye ] mit dem Tooltip „Ansicht anpassen“. → Wähle unter „Zeitkonten-Information“ zwischen „Aus“, „Genaue Zeit“ und „Zeitfenster“.
   - Hinweis: Die Einstellung gilt nur für deinen Browser, nicht für das ganze Team.
+- [ ] `schedule.doctor_sort` · Seite `Schedule`
+  - Frage: „Sortierung im Wochenplan ändern"
+  - Auch: „Mitarbeiter im Wochenplan sortieren"
+  - Erwartet: Öffne Wochenplan. → Klicke in der Werkzeugleiste auf das Augen-Symbol [ Symbol Eye ] mit dem Tooltip „Ansicht anpassen“. → Öffne das Untermenü „Mitarbeiter sortieren“ und wähle „Teamsortierung“, „Name (A-Z)“, „Nachname (A-Z)“ oder „Individuell (eigene Reihenfolge)“.
+  - Hinweis: Bei „Nachname (A-Z)“ zeigt die Liste den Namen als „Nachname, Vorname“. Die Sortierung gilt für dein Konto, nicht für das ganze Team.
+- [ ] `staff_plan.doctor_sort` · Seite `StaffPlan`
+  - Frage: „Sortierung im Mitarbeiterplan ändern"
+  - Auch: „Mitarbeiter im Mitarbeiterplan sortieren"
+  - Erwartet: Öffne Mitarbeiterplan. → Klicke oben rechts auf das Augen-Symbol [ Symbol Eye ] mit dem Tooltip „Ansicht anpassen“. → Wähle unter „Mitarbeiter sortieren“ zwischen „Teamsortierung“, „Name (A-Z)“, „Nachname (A-Z)“ und „Individuell (eigene Reihenfolge)“.
+  - Hinweis: Bei „Nachname (A-Z)“ zeigt der Zeilenkopf den Namen als „Nachname, Vorname“ — auch im PDF-Export. Die Sortierung gilt für dein Konto, nicht für das ganze Team.
+- [ ] `service_staffing.doctor_sort` · Seite `ServiceStaffing`
+  - Frage: „Sortierung in der Dienstbesetzung ändern"
+  - Auch: „Mitarbeiter in der Dienstbesetzung sortieren"
+  - Erwartet: Öffne Dienstbesetzung. → Klicke oben rechts auf das Augen-Symbol [ Symbol Eye ] mit dem Tooltip „Ansicht anpassen“. → Wähle unter „Mitarbeiter sortieren“ zwischen „Teamsortierung“, „Name (A-Z)“, „Nachname (A-Z)“ und „Individuell (eigene Reihenfolge)“.
+  - Hinweis: Die Sortierung gilt für dein Konto, nicht für das ganze Team.
+- [ ] `staff_plan.view_options` · Seite `StaffPlan`
+  - Frage: „Ansicht anpassen im Mitarbeiterplan"
+  - Auch: „Einstellungen im Mitarbeiterplan"
+  - Erwartet: Öffne Mitarbeiterplan. → Klicke oben rechts auf das Augen-Symbol [ Symbol Eye ] mit dem Tooltip „Ansicht anpassen“. → Unter „Auswahl in den Zellen“ schaltest du die Rotationen zu den Diensten dazu.
+  - Hinweis: Darüber steht „Mitarbeiter sortieren“ — das ist eine eigene Einstellung, nicht Teil der Zellauswahl.
+- [ ] `service_staffing.view_options` · Seite `ServiceStaffing`
+  - Frage: „Ansicht anpassen in der Dienstbesetzung"
+  - Auch: „Namensdarstellung in der Dienstbesetzung"
+  - Erwartet: Öffne Dienstbesetzung. → Klicke oben rechts auf das Augen-Symbol [ Symbol Eye ] mit dem Tooltip „Ansicht anpassen“. → Wähle „Arbeitszeiten anzeigen“ oder „Namensdarstellung“ und dann die gewünschte Variante.
+  - Hinweis: Beide Einstellungen gelten nur für deinen Browser, nicht für das ganze Team.
+- [ ] `service_staffing.workplace_config` · Seite `ServiceStaffing`
+  - Frage: „Dienst anlegen in der Dienstbesetzung"
+  - Auch: „Arbeitsplatz anlegen in der Dienstbesetzung"
+  - Erwartet: Öffne Dienstbesetzung. → Klicke in der Werkzeugleiste auf das Zahnrad [ Symbol Settings ] — der Dialog heißt „Konfiguration: Arbeitsplätze & Dienste“ und steht auf dem Tab „Dienste“. → Klicke unten in der Liste auf [ Button „Neu anlegen" ] und trage Name, Kürzel und die Tage ein.
+  - Hinweis: Derselbe Dialog steckt auch hinter dem Zahnrad in Wochenplan und Mitarbeiterplan — die Dienste sind mandantenweit dieselben.
+- [ ] `service_staffing.colors` · Seite `ServiceStaffing`
+  - Frage: „Farben anpassen in der Dienstbesetzung"
+  - Auch: „Farbeinstellungen in der Dienstbesetzung"
+  - Erwartet: Öffne Dienstbesetzung. → Klicke in der Werkzeugleiste auf das Paletten-Symbol [ Symbol Palette ] mit dem Tooltip „Farben anpassen“. → Wähle für jeden Eintrag eine Farbe — die Änderung wird sofort gespeichert.
+  - Hinweis: Die Farben gelten für den ganzen Mandanten und sind dieselben wie im Wochenplan.
 - [x] `schedule.colors` · Seite `Schedule`
   - Frage: „Farben anpassen"
   - Auch: „Farbeinstellungen"
@@ -270,7 +310,7 @@ Ohne Seitenanker (4): `absence.conflict_scan`, `absence.conflict_acknowledge`, `
   - Frage: „Mitarbeiterplan exportieren"
   - Auch: „Personalplan herunterladen"
   - Erwartet: Öffne Mitarbeiterplan. → Öffne das Menü „Exportieren/Drucken“. → Wähle Zeitraum und Format und starte den Export.
-- [ ] `schedule.staff_plan_period` · Seite `StaffPlan`
+- [x] `schedule.staff_plan_period` · Seite `StaffPlan`
   - Frage: „Mitarbeiterplan Ansicht wechseln"
   - Auch: „Zeitraum im Mitarbeiterplan wechseln"
   - Erwartet: Öffne Mitarbeiterplan. → Klicke oben rechts in der Gruppe „Zeitraum“ auf den Knopf „Monat“ — links daneben stehen „Tag“ und „Woche“. → Blättere mit den Pfeilen neben dem Zeitraum oder springe über „Dieser Monat“ zurück zum aktuellen Monat.
@@ -857,128 +897,136 @@ Zum Einfügen in den Assistenten, eine Frage pro Zeile.
 36. Regelprüfung?
 37. Ansicht wechseln?
 38. Zeitkonten-Information?
-39. Farben anpassen?
-40. Panel-Konfiguration?
-41. Rotation anlegen?
-42. Einstellungen der Abwesenheiten?
-43. Urlaubsanspruch setzen?
-44. Anmelden?
-45. Abmelden?
-46. Passwort ändern?
-47. Zwei-Faktor einrichten?
-48. Datenfehler melden?
-49. Benutzer verwalten?
-50. Passwort zurücksetzen?
-51. Backup erstellen?
-52. Migrationen ausführen?
-53. DB-Token erstellen?
-54. Einstellungen ändern?
-55. Zertifikat analysieren?
-56. Zertifikats-Erinnerung senden?
-57. Urlaub übertragen?
-58. Schichturlaub eintragen?
-59. Verbund anlegen?
-60. Pool-Dienst eintragen?
-61. Arbeitsplatz verknüpfen?
-62. Verknüpfung aufheben?
-63. Mitarbeiterplan exportieren?
-64. Mitarbeiterplan Ansicht wechseln?
-65. Feiertage anzeigen?
-66. Abwesenheitskonflikte anzeigen?
-67. Konflikt beibehalten?
-68. Benachrichtigungskonfiguration?
-69. Push aktivieren?
-70. Push deaktivieren?
-71. Verbund bearbeiten?
-72. Verbund löschen?
-73. Verbund-Wunsch eintragen?
-74. Verbund-Wunsch genehmigen?
-75. Rotationsteilnehmer hinzufügen?
-76. Rotationsteilnehmer entfernen?
-77. Zentrale Abwesenheiten anzeigen?
-78. Mitarbeiterliste?
-79. Zentrale Mitarbeiter durchsuchen?
-80. Zertifikat prüfen?
-81. Zertifikate anzeigen?
-82. Benutzer anlegen?
-83. Vertrauenswürdige Geräte?
-84. Zwei-Faktor deaktivieren?
-85. Eigenes Profil anzeigen?
-86. Eigenes Profil bearbeiten?
-87. Eigene Daten einsehen?
-88. Gerät entfernen?
-89. Benutzer bearbeiten?
-90. Benutzer löschen?
-91. Einstellungen anzeigen?
-92. Datenbank-Statistik?
-93. Protokolle anzeigen?
-94. Jahresurlaubsanspruch anzeigen?
-95. Schichturlaubsanspruch anzeigen?
-96. Schichturlaubstag entfernen?
-97. Tisoware-Abgleich anstoßen?
-98. Mitarbeiter benachrichtigen?
-99. E-Mail senden?
-100. Zertifikat herunterladen?
-101. Zertifikat löschen?
-102. Zertifikat bearbeiten?
-103. Verbünde anzeigen?
-104. Verbund-Abwesenheiten anzeigen?
-105. Verbund-Wünsche anzeigen?
-106. Rotationen anzeigen?
-107. Rotation löschen?
-108. Arbeitsplatz-Links anzeigen?
-109. Abwesenheitsanträge anzeigen?
-110. Antrag als gesehen markieren?
-111. Verbund-Mitglieder anzeigen?
-112. Mandant zum Verbund hinzufügen?
-113. Mandant aus Verbund entfernen?
-114. Gemeinsamen Arbeitsplatz anlegen?
-115. Gemeinsamen Arbeitsplatz ändern?
-116. Gemeinsamen Arbeitsplatz löschen?
-117. Qualifikationen für Arbeitsplatz festlegen?
-118. Stellenplan für Arbeitsplatz pflegen?
-119. Zeitfenster im Verbund pflegen?
-120. Geeignete Mitarbeiter anzeigen?
-121. Qualifikationsnamen des Verbunds?
-122. Verbund-Dienstplan anzeigen?
-123. Geteilte Dienste anzeigen?
-124. Pool-Dienst ändern?
-125. Pool-Dienst löschen?
-126. Zentralen Wunsch löschen?
-127. Rotation ändern?
-128. Rotationsplätze anzeigen?
-129. Rotationsplatz anlegen?
-130. Rotationsplatz ändern?
-131. Rotationsplatz löschen?
-132. Rotationsdienste pflegen?
-133. Springer anfordern?
-134. Bedarfsanmeldungen anzeigen?
-135. Bedarfsanmeldung zurückziehen?
-136. Sichtbare Rotationen anzeigen?
-137. Springer freigeben?
-138. Springer einteilen?
-139. Springer umplanen?
-140. Springer entfernen?
-141. Arbeitsplatz-Link ändern?
-142. Arbeitsplatz-Link löschen?
-143. Arbeitsplatz als Link-Seite hinzufügen?
-144. Arbeitsplatz aus Link entfernen?
-145. Arbeitsplätze eines Mandanten anzeigen?
-146. Partner-Besetzung anzeigen?
-147. Sitzung prüfen?
-148. Meine Mandanten anzeigen?
-149. Mandant aktivieren?
-150. Meine Verbünde anzeigen?
-151. Zweiten Faktor bestätigen?
-152. Einmalcode per E-Mail senden?
-153. 2FA-Einrichtung abschließen?
-154. Passwortwechsel erzwingen?
-155. Datenbank-Token anzeigen?
-156. Datenbank-Token ändern?
-157. Datenbank-Token löschen?
-158. Token aktivieren?
-159. Datenbank-Verbindung testen?
-160. Datenbank anlegen?
-161. Migrationsstatus anzeigen?
-162. Arbeitsplatz umbenennen?
-163. Namen in Logs auflösen?
+39. Sortierung im Wochenplan ändern?
+40. Sortierung im Team ändern?
+41. Sortierung im Mitarbeiterplan ändern?
+42. Sortierung in der Dienstbesetzung ändern?
+43. Ansicht anpassen im Mitarbeiterplan?
+44. Ansicht anpassen in der Dienstbesetzung?
+45. Dienst anlegen in der Dienstbesetzung?
+46. Farben anpassen in der Dienstbesetzung?
+47. Farben anpassen?
+48. Panel-Konfiguration?
+49. Rotation anlegen?
+50. Einstellungen der Abwesenheiten?
+51. Urlaubsanspruch setzen?
+52. Anmelden?
+53. Abmelden?
+54. Passwort ändern?
+55. Zwei-Faktor einrichten?
+56. Datenfehler melden?
+57. Benutzer verwalten?
+58. Passwort zurücksetzen?
+59. Backup erstellen?
+60. Migrationen ausführen?
+61. DB-Token erstellen?
+62. Einstellungen ändern?
+63. Zertifikat analysieren?
+64. Zertifikats-Erinnerung senden?
+65. Urlaub übertragen?
+66. Schichturlaub eintragen?
+67. Verbund anlegen?
+68. Pool-Dienst eintragen?
+69. Arbeitsplatz verknüpfen?
+70. Verknüpfung aufheben?
+71. Mitarbeiterplan exportieren?
+72. Mitarbeiterplan Ansicht wechseln?
+73. Feiertage anzeigen?
+74. Abwesenheitskonflikte anzeigen?
+75. Konflikt beibehalten?
+76. Benachrichtigungskonfiguration?
+77. Push aktivieren?
+78. Push deaktivieren?
+79. Verbund bearbeiten?
+80. Verbund löschen?
+81. Verbund-Wunsch eintragen?
+82. Verbund-Wunsch genehmigen?
+83. Rotationsteilnehmer hinzufügen?
+84. Rotationsteilnehmer entfernen?
+85. Zentrale Abwesenheiten anzeigen?
+86. Mitarbeiterliste?
+87. Zentrale Mitarbeiter durchsuchen?
+88. Zertifikat prüfen?
+89. Zertifikate anzeigen?
+90. Benutzer anlegen?
+91. Vertrauenswürdige Geräte?
+92. Zwei-Faktor deaktivieren?
+93. Eigenes Profil anzeigen?
+94. Eigenes Profil bearbeiten?
+95. Eigene Daten einsehen?
+96. Gerät entfernen?
+97. Benutzer bearbeiten?
+98. Benutzer löschen?
+99. Einstellungen anzeigen?
+100. Datenbank-Statistik?
+101. Protokolle anzeigen?
+102. Jahresurlaubsanspruch anzeigen?
+103. Schichturlaubsanspruch anzeigen?
+104. Schichturlaubstag entfernen?
+105. Tisoware-Abgleich anstoßen?
+106. Mitarbeiter benachrichtigen?
+107. E-Mail senden?
+108. Zertifikat herunterladen?
+109. Zertifikat löschen?
+110. Zertifikat bearbeiten?
+111. Verbünde anzeigen?
+112. Verbund-Abwesenheiten anzeigen?
+113. Verbund-Wünsche anzeigen?
+114. Rotationen anzeigen?
+115. Rotation löschen?
+116. Arbeitsplatz-Links anzeigen?
+117. Abwesenheitsanträge anzeigen?
+118. Antrag als gesehen markieren?
+119. Verbund-Mitglieder anzeigen?
+120. Mandant zum Verbund hinzufügen?
+121. Mandant aus Verbund entfernen?
+122. Gemeinsamen Arbeitsplatz anlegen?
+123. Gemeinsamen Arbeitsplatz ändern?
+124. Gemeinsamen Arbeitsplatz löschen?
+125. Qualifikationen für Arbeitsplatz festlegen?
+126. Stellenplan für Arbeitsplatz pflegen?
+127. Zeitfenster im Verbund pflegen?
+128. Geeignete Mitarbeiter anzeigen?
+129. Qualifikationsnamen des Verbunds?
+130. Verbund-Dienstplan anzeigen?
+131. Geteilte Dienste anzeigen?
+132. Pool-Dienst ändern?
+133. Pool-Dienst löschen?
+134. Zentralen Wunsch löschen?
+135. Rotation ändern?
+136. Rotationsplätze anzeigen?
+137. Rotationsplatz anlegen?
+138. Rotationsplatz ändern?
+139. Rotationsplatz löschen?
+140. Rotationsdienste pflegen?
+141. Springer anfordern?
+142. Bedarfsanmeldungen anzeigen?
+143. Bedarfsanmeldung zurückziehen?
+144. Sichtbare Rotationen anzeigen?
+145. Springer freigeben?
+146. Springer einteilen?
+147. Springer umplanen?
+148. Springer entfernen?
+149. Arbeitsplatz-Link ändern?
+150. Arbeitsplatz-Link löschen?
+151. Arbeitsplatz als Link-Seite hinzufügen?
+152. Arbeitsplatz aus Link entfernen?
+153. Arbeitsplätze eines Mandanten anzeigen?
+154. Partner-Besetzung anzeigen?
+155. Sitzung prüfen?
+156. Meine Mandanten anzeigen?
+157. Mandant aktivieren?
+158. Meine Verbünde anzeigen?
+159. Zweiten Faktor bestätigen?
+160. Einmalcode per E-Mail senden?
+161. 2FA-Einrichtung abschließen?
+162. Passwortwechsel erzwingen?
+163. Datenbank-Token anzeigen?
+164. Datenbank-Token ändern?
+165. Datenbank-Token löschen?
+166. Token aktivieren?
+167. Datenbank-Verbindung testen?
+168. Datenbank anlegen?
+169. Migrationsstatus anzeigen?
+170. Arbeitsplatz umbenennen?
+171. Namen in Logs auflösen?

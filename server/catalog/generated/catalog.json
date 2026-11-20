@@ -1630,7 +1630,7 @@
         "Arbeitszeit anzeigen",
         "Uhrzeit im Plan anzeigen",
         "Zeitfenster anzeigen",
-        "Ansicht anpassen"
+        "Ansicht anpassen im Wochenplan"
       ],
       "module": "schedule",
       "status": "draft",
@@ -1648,6 +1648,219 @@
         "POST /api/db"
       ],
       "dispatch": "entity ShiftEntry, action list",
+      "unmodelledRules": []
+    },
+    {
+      "id": "schedule.doctor_sort",
+      "summary": "Order the staff list of the Wochenplan by team order, name or surname.",
+      "aliases": [
+        "Sortierung im Wochenplan ändern",
+        "Mitarbeiter im Wochenplan sortieren",
+        "Wochenplan nach Nachname sortieren"
+      ],
+      "module": "schedule",
+      "status": "draft",
+      "verifiedAt": null,
+      "verifiedRules": [],
+      "tenantScope": "tenant",
+      "requiredPermission": null,
+      "ui": "Schedule",
+      "params": [
+        "mode"
+      ],
+      "preconditions": [],
+      "effects": [],
+      "endpoints": [
+        "PATCH /api/auth/me"
+      ],
+      "dispatch": null,
+      "unmodelledRules": []
+    },
+    {
+      "id": "staff.doctor_sort",
+      "summary": "Order the employee list of the Team page by team order, name or surname.",
+      "aliases": [
+        "Sortierung im Team ändern",
+        "Mitarbeiter im Team sortieren",
+        "Team nach Nachname sortieren",
+        "Reihenfolge der Mitarbeiter im Team ändern",
+        "Ansicht anpassen im Team"
+      ],
+      "module": "staff",
+      "status": "draft",
+      "verifiedAt": null,
+      "verifiedRules": [],
+      "tenantScope": "tenant",
+      "requiredPermission": null,
+      "ui": "Staff",
+      "params": [
+        "mode"
+      ],
+      "preconditions": [],
+      "effects": [],
+      "endpoints": [
+        "PATCH /api/auth/me"
+      ],
+      "dispatch": null,
+      "unmodelledRules": []
+    },
+    {
+      "id": "staff_plan.doctor_sort",
+      "summary": "Order the employee rows of the Mitarbeiterplan by team order, name or surname.",
+      "aliases": [
+        "Sortierung im Mitarbeiterplan ändern",
+        "Mitarbeiter im Mitarbeiterplan sortieren",
+        "Mitarbeiterplan nach Nachname sortieren"
+      ],
+      "module": "schedule",
+      "status": "draft",
+      "verifiedAt": null,
+      "verifiedRules": [],
+      "tenantScope": "tenant",
+      "requiredPermission": null,
+      "ui": "StaffPlan",
+      "params": [
+        "mode"
+      ],
+      "preconditions": [],
+      "effects": [],
+      "endpoints": [
+        "PATCH /api/auth/me"
+      ],
+      "dispatch": null,
+      "unmodelledRules": []
+    },
+    {
+      "id": "service_staffing.doctor_sort",
+      "summary": "Order the employee list of the Dienstbesetzung by team order, name or surname.",
+      "aliases": [
+        "Sortierung in der Dienstbesetzung ändern",
+        "Mitarbeiter in der Dienstbesetzung sortieren",
+        "Dienstbesetzung nach Nachname sortieren"
+      ],
+      "module": "schedule",
+      "status": "draft",
+      "verifiedAt": null,
+      "verifiedRules": [],
+      "tenantScope": "tenant",
+      "requiredPermission": null,
+      "ui": "ServiceStaffing",
+      "params": [
+        "mode"
+      ],
+      "preconditions": [],
+      "effects": [],
+      "endpoints": [
+        "PATCH /api/auth/me"
+      ],
+      "dispatch": null,
+      "unmodelledRules": []
+    },
+    {
+      "id": "staff_plan.view_options",
+      "summary": "Choose which entries the Mitarbeiterplan cells offer, such as rotations next to services.",
+      "aliases": [
+        "Ansicht anpassen im Mitarbeiterplan",
+        "Einstellungen im Mitarbeiterplan",
+        "Rotationen im Mitarbeiterplan anzeigen"
+      ],
+      "module": "schedule",
+      "status": "draft",
+      "verifiedAt": null,
+      "verifiedRules": [],
+      "tenantScope": "tenant",
+      "requiredPermission": null,
+      "ui": "StaffPlan",
+      "params": [
+        "option"
+      ],
+      "preconditions": [],
+      "effects": [],
+      "endpoints": [
+        "PATCH /api/auth/me"
+      ],
+      "dispatch": null,
+      "unmodelledRules": []
+    },
+    {
+      "id": "service_staffing.view_options",
+      "summary": "Choose how the Dienstbesetzung shows working times and names.",
+      "aliases": [
+        "Ansicht anpassen in der Dienstbesetzung",
+        "Namensdarstellung in der Dienstbesetzung",
+        "Arbeitszeiten in der Dienstbesetzung anzeigen"
+      ],
+      "module": "schedule",
+      "status": "draft",
+      "verifiedAt": null,
+      "verifiedRules": [],
+      "tenantScope": "tenant",
+      "requiredPermission": null,
+      "ui": "ServiceStaffing",
+      "params": [
+        "option"
+      ],
+      "preconditions": [],
+      "effects": [],
+      "endpoints": [
+        "PATCH /api/auth/me"
+      ],
+      "dispatch": null,
+      "unmodelledRules": []
+    },
+    {
+      "id": "service_staffing.workplace_config",
+      "summary": "Create and edit duties and workplaces from the Dienstbesetzung toolbar.",
+      "aliases": [
+        "Dienst anlegen in der Dienstbesetzung",
+        "Arbeitsplatz anlegen in der Dienstbesetzung",
+        "Dienste konfigurieren in der Dienstbesetzung",
+        "Zahnrad in der Dienstbesetzung"
+      ],
+      "module": "schedule",
+      "status": "draft",
+      "verifiedAt": null,
+      "verifiedRules": [],
+      "tenantScope": "tenant",
+      "requiredPermission": null,
+      "ui": "ServiceStaffing",
+      "params": [
+        "workplace"
+      ],
+      "preconditions": [],
+      "effects": [],
+      "endpoints": [
+        "POST /api/db"
+      ],
+      "dispatch": "entity Workplace, action create",
+      "unmodelledRules": []
+    },
+    {
+      "id": "service_staffing.colors",
+      "summary": "Recolour roles and duties from the Dienstbesetzung toolbar.",
+      "aliases": [
+        "Farben anpassen in der Dienstbesetzung",
+        "Farbeinstellungen in der Dienstbesetzung",
+        "Farben in der Dienstbesetzung ändern"
+      ],
+      "module": "schedule",
+      "status": "draft",
+      "verifiedAt": null,
+      "verifiedRules": [],
+      "tenantScope": "tenant",
+      "requiredPermission": "can_edit_schedule",
+      "ui": "ServiceStaffing",
+      "params": [
+        "category",
+        "name",
+        "color"
+      ],
+      "preconditions": [],
+      "effects": [],
+      "endpoints": [
+        "POST /api/db"
+      ],
+      "dispatch": "entity SystemSetting, action update",
       "unmodelledRules": []
     },
     {
@@ -2403,7 +2616,9 @@
       "aliases": [
         "Mitarbeiterplan exportieren",
         "Personalplan herunterladen",
-        "Mitarbeiterplan als Datei"
+        "Mitarbeiterplan als Datei",
+        "Exportieren und Drucken im Mitarbeiterplan",
+        "Mitarbeiterplan drucken"
       ],
       "module": "schedule",
       "status": "draft",
