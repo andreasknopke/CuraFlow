@@ -218,12 +218,13 @@ Ohne Seitenanker (4): `absence.conflict_scan`, `absence.conflict_acknowledge`, `
 - [ ] `schedule.clear_day` · Seite `Schedule`
   - Frage: „Tag leeren"
   - Auch: „Tag freiräumen"
-  - Erwartet: Öffne Wochenplan. → Fahre über die Tageszelle, bis das Papierkorb-Symbol erscheint. → Klicke es an — es leert diesen Tag in dieser Zeile.
-  - Hinweis: Der Tag wird in der aktuellen Zeile geleert, nicht im ganzen Plan.
+  - Erwartet: Öffne Wochenplan. → Fahre über die Tagesüberschrift der Spalte, bis rechts ein kleines Papierkorb-Symbol mit dem Tooltip „Tag leeren“ erscheint. → Klicke es an und bestätige die Rückfrage.
+  - Hinweis: Das räumt den ganzen Tag über alle Zeilen hinweg — also die gesamte Spalte, nicht einen einzelnen Eintrag und nicht eine Zeile. Abwesenheiten (Frei, Krank, Urlaub, Schichturlaub, Dienstreise) bleiben erhalten. Für einen einzelnen Eintrag nimm den Mitarbeiterplan oder die Dienstbesetzung.
 - [ ] `schedule.clear_row` · Seite `Schedule`
   - Frage: „Zeile leeren"
   - Auch: „Arbeitsplatz leeren"
-  - Erwartet: Öffne Wochenplan. → Fahre über den Zeilenkopf, bis das Papierkorb-Symbol erscheint. → Klicke es an — es leert die ganze Zeile im sichtbaren Zeitraum.
+  - Erwartet: Öffne Wochenplan. → Fahre über den Zeilenkopf links, bis neben Filter und Auge das Papierkorb-Symbol mit dem Tooltip „Zeile leeren“ erscheint. → Klicke es an und bestätige die Rückfrage.
+  - Hinweis: Das leert diese Position für die ganze angezeigte Woche — in der Wochenansicht also sieben Tage, nicht nur den anvisierten Tag.
 - [ ] `schedule.clear_week` · Seite `Schedule`
   - Frage: „Woche leeren"
   - Auch: „Wochenplan leeren"

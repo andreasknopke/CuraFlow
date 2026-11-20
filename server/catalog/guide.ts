@@ -418,17 +418,23 @@ export const guide: Record<string, GuideEntry> = {
     'schedule.clear_day': {
         steps: [
             'Öffne **Wochenplan**.',
-            'Fahre über die Tageszelle, bis das Papierkorb-Symbol erscheint.',
-            'Klicke es an — es leert diesen Tag in dieser Zeile.',
+            // The trash sits in the day HEADER, not in a data cell, and it is
+            // only rendered once that day already holds an entry. Hovering a row
+            // shows a different trash — the one that clears the whole week.
+            'Fahre über die Tagesüberschrift der Spalte, bis rechts ein kleines Papierkorb-Symbol mit dem Tooltip „Tag leeren“ erscheint.',
+            'Klicke es an und bestätige die Rückfrage.',
         ],
-        note: 'Der Tag wird in der aktuellen Zeile geleert, nicht im ganzen Plan.',
+        note: 'Das räumt den ganzen Tag über alle Zeilen hinweg — also die gesamte Spalte, nicht einen einzelnen Eintrag und nicht eine Zeile. Abwesenheiten (Frei, Krank, Urlaub, Schichturlaub, Dienstreise) bleiben erhalten. Für einen einzelnen Eintrag nimm den **Mitarbeiterplan** oder die **Dienstbesetzung**.',
     },
     'schedule.clear_row': {
         steps: [
             'Öffne **Wochenplan**.',
-            'Fahre über den Zeilenkopf, bis das Papierkorb-Symbol erscheint.',
-            'Klicke es an — es leert die ganze Zeile im sichtbaren Zeitraum.',
+            'Fahre über den Zeilenkopf links, bis neben Filter und Auge das Papierkorb-Symbol mit dem Tooltip „Zeile leeren“ erscheint.',
+            'Klicke es an und bestätige die Rückfrage.',
         ],
+        // Wording matters here: in the weekly view the row spans seven days, so
+        // "clear this day" and "clear this row" are different amounts of work.
+        note: 'Das leert diese Position für die **ganze angezeigte Woche** — in der Wochenansicht also sieben Tage, nicht nur den anvisierten Tag.',
     },
     'schedule.clear_week': {
         steps: [

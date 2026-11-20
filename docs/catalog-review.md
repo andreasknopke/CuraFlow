@@ -858,10 +858,10 @@ Prüfen: `[ ]` Seite richtig · `[ ]` Schritte richtig · `[ ]` Aliase passend �
 **Antwort:**
 
 1. Öffne Wochenplan.
-2. Fahre über die Tageszelle, bis das Papierkorb-Symbol erscheint.
-3. Klicke es an — es leert diesen Tag in dieser Zeile.
+2. Fahre über die Tagesüberschrift der Spalte, bis rechts ein kleines Papierkorb-Symbol mit dem Tooltip „Tag leeren“ erscheint.
+3. Klicke es an und bestätige die Rückfrage.
 
-> Der Tag wird in der aktuellen Zeile geleert, nicht im ganzen Plan.
+> Das räumt den ganzen Tag über alle Zeilen hinweg — also die gesamte Spalte, nicht einen einzelnen Eintrag und nicht eine Zeile. Abwesenheiten (Frei, Krank, Urlaub, Schichturlaub, Dienstreise) bleiben erhalten. Für einen einzelnen Eintrag nimm den Mitarbeiterplan oder die Dienstbesetzung.
 
 **Frage zum Testen:** „Tag leeren?"
 
@@ -879,8 +879,10 @@ Prüfen: `[ ]` Seite richtig · `[ ]` Schritte richtig · `[ ]` Aliase passend �
 **Antwort:**
 
 1. Öffne Wochenplan.
-2. Fahre über den Zeilenkopf, bis das Papierkorb-Symbol erscheint.
-3. Klicke es an — es leert die ganze Zeile im sichtbaren Zeitraum.
+2. Fahre über den Zeilenkopf links, bis neben Filter und Auge das Papierkorb-Symbol mit dem Tooltip „Zeile leeren“ erscheint.
+3. Klicke es an und bestätige die Rückfrage.
+
+> Das leert diese Position für die ganze angezeigte Woche — in der Wochenansicht also sieben Tage, nicht nur den anvisierten Tag.
 
 **Frage zum Testen:** „Zeile leeren?"
 
