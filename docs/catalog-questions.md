@@ -10,7 +10,7 @@ weicht der Assistent davon ab, ist der Katalog falsch, nicht die Frage.
 Abgehakte Einträge (`[x]`) bleiben beim Neuerzeugen erhalten — setz dein Kreuz
 direkt in die Kästchen, `npm run catalog:questions` überschreibt es nicht.
 
-**163 Einträge** in 12 Modulen, 9 bereits abgehakt.
+**163 Einträge** in 12 Modulen, 45 bereits abgehakt.
 
 Ohne Schritte (7): `auth.disable_2fa`, `staff.notify`, `staff.send_email`, `group.shared_workplace_quotas`, `rotation.assignment_release`, `auth.verify_session`, `auth.my_groups` — hier ist die richtige Antwort „dazu habe ich keine Anleitung".
 
@@ -86,43 +86,43 @@ Ohne Seitenanker (4): `absence.conflict_scan`, `absence.conflict_acknowledge`, `
   - Auch: „Qualifikationsnachweis hochladen"
   - Erwartet: Öffne Team. → Bleib im Tab [ Tab „Mitarbeiterliste" ] — die Mitarbeiter stehen dort als Karten untereinander. → Klicke rechts in der Karte des Mitarbeiters auf den kleinen Stift [ Symbol Pencil ] — sein Tooltip lautet „Teammitglied bearbeiten“. → Scrolle im Dialog zum Abschnitt Zertifikate. → Klicke auf [ Button „Datei wählen" ] oder ziehe die Datei in das Feld. → Bestätige die erkannten Angaben und klicke auf [ Button „Hochladen" ].
   - Voraussetzung: Mitarbeiter anlegen · Die Qualifikation verlangt einen Nachweis — sonst erscheint das Upload-Feld gar nicht.
-- [ ] `certificate.expiring` · Seite `Staff`
+- [x] `certificate.expiring` · Seite `Staff`
   - Frage: „Ablaufende Zertifikate"
   - Auch: „Qualifikationen laufen ab"
   - Erwartet: Öffne Team. → Wähle den Tab [ Tab „Qualifikationen" ] — eine Zelle mit gelbem Warndreieck heißt: Nachweis fehlt oder ist abgelaufen. → Für das genaue Datum: zurück zum Tab [ Tab „Mitarbeiterliste" ] und in der Karte des Mitarbeiters auf den Stift [ Symbol Pencil ] mit dem Tooltip „Teammitglied bearbeiten“ — im Abschnitt Zertifikate steht je Nachweis ein Badge wie „Läuft in 30 Tagen ab“.
-- [ ] `certificate.analyze` · Seite `Staff`
+- [x] `certificate.analyze` · Seite `Staff`
   - Frage: „Zertifikat analysieren"
   - Auch: „Laufzeit erkennen"
   - Erwartet: Öffne Team. → Bleib im Tab [ Tab „Mitarbeiterliste" ] — die Mitarbeiter stehen dort als Karten untereinander. → Klicke rechts in der Karte des Mitarbeiters auf den kleinen Stift [ Symbol Pencil ] — sein Tooltip lautet „Teammitglied bearbeiten“. → Scrolle im Dialog zum Abschnitt Zertifikate. → Lade das Zertifikat hoch; die Laufzeit wird automatisch erkannt.
   - Voraussetzung: Mitarbeiter anlegen
-- [ ] `certificate.remind` · Seite `Staff`
+- [x] `certificate.remind` · Seite `Staff`
   - Frage: „Zertifikats-Erinnerung senden"
   - Auch: „Ablauf erinnern"
   - Erwartet: Öffne Team. → Wähle den Tab [ Tab „Qualifikationen" ]. → Klicke oben rechts in der Karte Qualifikations-Matrix auf [ Button „Zertifikats-Erinnerung" ]. → Im Dialog wähle die Mitarbeiter aus und klicke auf [ Button „Erinnerung senden" ].
   - Voraussetzung: Mindestens eine Qualifikation verlangt einen Nachweis — sonst gibt es nichts zu erinnern.
   - Hinweis: Ohne konfigurierten Mailversand antwortet der Server mit einem Fehler.
-- [ ] `staff.unlink_central` · Seite `Staff`
+- [x] `staff.unlink_central` · Seite `Staff`
   - Frage: „Verknüpfung aufheben"
   - Auch: „Mitarbeiter-Verknüpfung lösen"
   - Erwartet: Öffne Team. → Bleib im Tab [ Tab „Mitarbeiterliste" ] — die Mitarbeiter stehen dort als Karten untereinander. → Klicke rechts in der Karte des Mitarbeiters auf den kleinen Stift [ Symbol Pencil ] — sein Tooltip lautet „Teammitglied bearbeiten“. → Scrolle im Dialog zum Abschnitt Zentrale Verknüpfung und klicke rechts daneben auf [ Button „Trennen" ]. → Klicke unten im Dialog auf [ Button „Speichern" ] — erst damit ist die Verknüpfung wirklich gelöst.
   - Voraussetzung: Mitarbeiter anlegen · Der Mitarbeiter ist bereits mit der Zentrale verknüpft — sonst gibt es nichts zu trennen.
   - Hinweis: „Trennen“ leert nur das Feld; ohne Speichern bleibt die Verknüpfung bestehen.
-- [ ] `staff.list` · Seite `Staff`
+- [x] `staff.list` · Seite `Staff`
   - Frage: „Mitarbeiterliste"
   - Auch: „Mitarbeiter anzeigen"
   - Erwartet: Öffne Team. → Wähle den Tab [ Tab „Mitarbeiterliste" ].
-- [ ] `staff.central_employees` · Seite `Staff`
+- [x] `staff.central_employees` · Seite `Staff`
   - Frage: „Zentrale Mitarbeiter durchsuchen"
   - Auch: „Zentrale Mitarbeiterliste anzeigen"
   - Erwartet: Öffne Team. → Bleib im Tab [ Tab „Mitarbeiterliste" ] — die Mitarbeiter stehen dort als Karten untereinander. → Klicke rechts in der Karte des Mitarbeiters auf den kleinen Stift [ Symbol Pencil ] — sein Tooltip lautet „Teammitglied bearbeiten“. → Scrolle im Dialog zum Abschnitt Zentrale Verknüpfung — das Dropdown durchsucht das zentrale Mitarbeiterverzeichnis.
   - Voraussetzung: Mitarbeiter anlegen
-- [ ] `certificate.check` · Seite `Staff`
+- [x] `certificate.check` · Seite `Staff`
   - Frage: „Zertifikat prüfen"
   - Auch: „Nachweis validieren"
   - Erwartet: Öffne Team. → Bleib im Tab [ Tab „Mitarbeiterliste" ] — die Mitarbeiter stehen dort als Karten untereinander. → Klicke rechts in der Karte des Mitarbeiters auf den kleinen Stift [ Symbol Pencil ] — sein Tooltip lautet „Teammitglied bearbeiten“. → Scrolle im Dialog zum Abschnitt Zertifikate. → Klicke auf [ Button „Datei wählen" ] — die KI-Prüfung startet automatisch und gibt den Upload erst frei, wenn ein passendes Zertifikat erkannt wurde. → Klicke auf [ Button „Hochladen" ], nachdem die Prüfung den Upload freigegeben hat.
   - Voraussetzung: Mitarbeiter anlegen
   - Hinweis: Erkennt die Prüfung kein passendes Zertifikat, bleibt „Hochladen“ gesperrt; über das Funken-Symbol startest du die Prüfung erneut.
-- [ ] `certificate.list` · Seite `Staff`
+- [x] `certificate.list` · Seite `Staff`
   - Frage: „Zertifikate anzeigen"
   - Auch: „Nachweise auflisten"
   - Erwartet: Öffne Team. → Bleib im Tab [ Tab „Mitarbeiterliste" ] — die Mitarbeiter stehen dort als Karten untereinander. → Klicke rechts in der Karte des Mitarbeiters auf den kleinen Stift [ Symbol Pencil ] — sein Tooltip lautet „Teammitglied bearbeiten“. → Scrolle im Dialog zum Abschnitt Zertifikate. → Dort sind alle Nachweise des Mitarbeiters gelistet.
@@ -135,17 +135,17 @@ Ohne Seitenanker (4): `absence.conflict_scan`, `absence.conflict_acknowledge`, `
   - Frage: „E-Mail senden"
   - Auch: „Nachricht versenden"
   - Erwartet: keine Anleitung hinterlegt
-- [ ] `certificate.download` · Seite `Staff`
+- [x] `certificate.download` · Seite `Staff`
   - Frage: „Zertifikat herunterladen"
   - Auch: „Nachweis öffnen"
   - Erwartet: Öffne Team. → Bleib im Tab [ Tab „Mitarbeiterliste" ] — die Mitarbeiter stehen dort als Karten untereinander. → Klicke rechts in der Karte des Mitarbeiters auf den kleinen Stift [ Symbol Pencil ] — sein Tooltip lautet „Teammitglied bearbeiten“. → Scrolle im Dialog zum Abschnitt Zertifikate. → Klicke beim Zertifikat auf das Augen-Symbol mit dem Titel „Anzeigen“ und lade die Datei im Dialog herunter.
   - Voraussetzung: Mitarbeiter anlegen · Für den Mitarbeiter ist bereits ein Zertifikat hochgeladen.
-- [ ] `certificate.delete` · Seite `Staff`
+- [x] `certificate.delete` · Seite `Staff`
   - Frage: „Zertifikat löschen"
   - Auch: „Nachweis entfernen"
   - Erwartet: Öffne Team. → Bleib im Tab [ Tab „Mitarbeiterliste" ] — die Mitarbeiter stehen dort als Karten untereinander. → Klicke rechts in der Karte des Mitarbeiters auf den kleinen Stift [ Symbol Pencil ] — sein Tooltip lautet „Teammitglied bearbeiten“. → Scrolle im Dialog zum Abschnitt Zertifikate. → Klicke beim Zertifikat auf das Papierkorb-Symbol und bestätige im Dialog „Zertifikat löschen?“ mit „Löschen“.
   - Voraussetzung: Mitarbeiter anlegen · Für den Mitarbeiter ist bereits ein Zertifikat hochgeladen.
-- [ ] `certificate.update` · Seite `Staff`
+- [x] `certificate.update` · Seite `Staff`
   - Frage: „Zertifikat bearbeiten"
   - Auch: „Nachweis anpassen"
   - Erwartet: Öffne Team. → Bleib im Tab [ Tab „Mitarbeiterliste" ] — die Mitarbeiter stehen dort als Karten untereinander. → Klicke rechts in der Karte des Mitarbeiters auf den kleinen Stift [ Symbol Pencil ] — sein Tooltip lautet „Teammitglied bearbeiten“. → Scrolle im Dialog zum Abschnitt Zertifikate. → Klicke beim Zertifikat das Kalender-Symbol mit dem Titel „Daten bearbeiten“. → Passe Ausstellungsdatum, Ablaufdatum oder Notiz an und klicke auf [ Button „Speichern" ].
@@ -153,120 +153,120 @@ Ohne Seitenanker (4): `absence.conflict_scan`, `absence.conflict_acknowledge`, `
 
 ## `schedule` (25)
 
-- [ ] `shift.assign` · Seite `Schedule`
+- [x] `shift.assign` · Seite `Schedule`
   - Frage: „Dienst eintragen"
   - Auch: „Mitarbeiter einteilen"
   - Erwartet: Öffne Wochenplan. → Ziehe einen Mitarbeiter aus der Seitenleiste in die gewünschte Zelle. → Alternativ in Dienstbesetzung: auf die Zelle klicken und die Person im Dropdown wählen.
   - Voraussetzung: Mitarbeiter anlegen · Arbeitsplatz anlegen
   - Hinweis: Besteht für den Tag ein Dienstwunsch, wird er bei der Zuweisung automatisch genehmigt.
-- [ ] `shift.move` · Seite `Schedule`
+- [x] `shift.move` · Seite `Schedule`
   - Frage: „Dienst verschieben"
   - Auch: „Dienst umbuchen"
   - Erwartet: Öffne Wochenplan. → Ziehe den bestehenden Eintrag auf den neuen Tag oder Arbeitsplatz.
   - Voraussetzung: Mitarbeiter anlegen · Arbeitsplatz anlegen
-- [ ] `shift.delete` · Seite `Schedule`
+- [x] `shift.delete` · Seite `Schedule`
   - Frage: „Dienst löschen"
   - Auch: „Dienst entfernen"
   - Erwartet: Öffne Mitarbeiterplan. → Klicke den Eintrag in der Zelle, um die Dienstauswahl zu öffnen. → Klicke in der Auswahl auf „Entfernen“ — nur dieser eine Eintrag wird entfernt.
   - Voraussetzung: In der Zeile steht bereits ein Eintrag, den du entfernen kannst.
   - Hinweis: Im Wochenplan gibt es keinen Einzeleintrag: „Tag leeren“ und „Zeile leeren“ entfernen mehrere Einträge. In der Dienstbesetzung entfernt auch das × neben einem Eintrag nur diesen.
-- [ ] `schedule.export` · Seite `Schedule`
+- [x] `schedule.export` · Seite `Schedule`
   - Frage: „Dienstplan exportieren"
   - Auch: „Plan herunterladen"
   - Erwartet: Öffne Wochenplan. → Öffne [ Menü „Exportieren/Drucken" ] in der Werkzeugleiste. → Wähle Zeitraum und Format und starte den Export.
-- [ ] `schedule.email_roster` · Seite `ServiceStaffing`
+- [x] `schedule.email_roster` · Seite `ServiceStaffing`
   - Frage: „Dienstplan versenden"
   - Auch: „Dienstplan per E-Mail senden"
   - Erwartet: Öffne Dienstbesetzung. → Wähle Monat und Jahr. → Klicke oben rechts auf den Senden-Button — er heißt „<Abschnitt> senden“, zum Beispiel „Dienste senden“.
   - Hinweis: Jede Person erhält eine eigene Mail mit ihren Diensten; ohne konfigurierten Mailversand antwortet der Server mit 503.
-- [ ] `workplace.create` · Seite `Schedule`
+- [x] `workplace.create` · Seite `Schedule`
   - Frage: „Arbeitsplatz anlegen"
   - Auch: „Dienst anlegen"
   - Erwartet: Öffne Wochenplan. → Klicke das Zahnrad [ Symbol Settings ] in der Werkzeugleiste — der Dialog heißt „Konfiguration: Arbeitsplätze & Dienste“. → Wähle oben den Tab für den Bereich, zum Beispiel „Rotationen“, „Demonstrationen & Konsile“ oder „Dienste“. → Klicke unten in der Liste auf [ Button „Neu anlegen" ] und trage Name, Kürzel und die Tage ein.
   - Hinweis: Derselbe Dialog steckt auch hinter dem Zahnrad in Dienstbesetzung und Mitarbeiterplan.
-- [ ] `workplace.update` · Seite `Schedule`
+- [x] `workplace.update` · Seite `Schedule`
   - Frage: „Kürzel ändern"
   - Auch: „Kürzel festlegen"
   - Erwartet: Öffne Wochenplan. → Klicke das Zahnrad [ Symbol Settings ] in der Werkzeugleiste — der Dialog heißt „Konfiguration: Arbeitsplätze & Dienste“. → Wähle oben den Tab des Dienstes, zum Beispiel „Dienste“. → Fahre mit der Maus über den Eintrag und klicke das Zahnrad in der Zeile — sein Titel lautet „<Name> bearbeiten“. → Ändere das Feld „Kürzel“ und klicke auf „Speichern“.
   - Voraussetzung: Arbeitsplatz anlegen
   - Hinweis: Das Kürzel hat 1–4 Zeichen und wirkt nur im Mitarbeiterplan; bleibt das Feld leer, wird es automatisch aus der Bezeichnung abgeleitet.
-- [ ] `schedule.autofill` · Seite `Schedule`
+- [x] `schedule.autofill` · Seite `Schedule`
   - Frage: „Auto-Fill"
   - Auch: „Vorschläge generieren"
   - Erwartet: Öffne Wochenplan. → Klicke in der Werkzeugleiste auf den Knopf mit dem Namen „Auto-Fill“ — während der Berechnung heißt er „Berechne…“. → Wähle im Menü „Vorschläge generieren“, ob alle Kategorien oder nur eine gefüllt werden sollen.
   - Voraussetzung: Arbeitsplatz anlegen · Mitarbeiter anlegen
   - Hinweis: Es wird nichts gespeichert, bevor du die Vorschläge übernimmst.
-- [ ] `schedule.preview_confirm` · Seite `Schedule`
+- [x] `schedule.preview_confirm` · Seite `Schedule`
   - Frage: „Vorschläge übernehmen"
   - Auch: „Vorschläge verwerfen"
   - Erwartet: Öffne Wochenplan. → Klicke in der Werkzeugleiste auf den Knopf „Auto-Fill“ und wähle „Vorschläge generieren“. → In der Leiste erscheint die Anzahl der Vorschläge. → Klicke [ Button „Alle übernehmen" ] oder [ Button „Verwerfen" ].
   - Hinweis: Solange die Vorschau läuft, sind Ansichtswechsel und weitere Planung gesperrt.
-- [ ] `schedule.undo` · Seite `Schedule`
+- [x] `schedule.undo` · Seite `Schedule`
   - Frage: „Rückgängig"
   - Auch: „Letzte Änderung zurücknehmen"
   - Erwartet: Öffne Wochenplan. → Klicke in der Werkzeugleiste auf den Pfeil-nach-links-Knopf [ Symbol Undo ] mit dem Tooltip „Rückgängig (Ctrl+Z)“ — oder drücke Strg+Z.
   - Hinweis: Rückgängig gilt nur für die laufende Sitzung; nach dem Neuladen ist der Verlauf leer.
-- [ ] `schedule.block_cell` · Seite `Schedule`
+- [x] `schedule.block_cell` · Seite `Schedule`
   - Frage: „Zelle sperren"
   - Auch: „Arbeitsplatz sperren"
   - Erwartet: Öffne Wochenplan. → Rechtsklick auf die Zelle, die gesperrt werden soll. → Trage eine Begründung ein, zum Beispiel „Wartung“. → Klicke auf „Zelle sperren“.
   - Hinweis: Eine gesperrte Zelle zeigt ein Schloss und nimmt keine Einteilung an.
-- [ ] `schedule.unblock_cell` · Seite `Schedule`
+- [x] `schedule.unblock_cell` · Seite `Schedule`
   - Frage: „Sperrung aufheben"
   - Auch: „Zelle entsperren"
   - Erwartet: Öffne Wochenplan. → Rechtsklick auf die gesperrte Zelle. → Klicke auf „Sperrung aufheben“.
-- [ ] `schedule.info_add` · Seite `Schedule`
+- [x] `schedule.info_add` · Seite `Schedule`
   - Frage: „Info hinterlegen"
   - Auch: „Zellinfo eintragen"
   - Erwartet: Öffne Wochenplan. → Rechtsklick auf die Zelle. → Trage unter „Info“ den Text ein, zum Beispiel „Wartung ab 8:00“. → Klicke auf „Info hinterlegen“.
   - Hinweis: Eine Info erscheint als blaues „i“ und blockiert nichts.
-- [ ] `schedule.clear_day` · Seite `Schedule`
+- [x] `schedule.clear_day` · Seite `Schedule`
   - Frage: „Tag leeren"
   - Auch: „Tag freiräumen"
   - Erwartet: Öffne Wochenplan. → Fahre über die Tagesüberschrift der Spalte, bis rechts ein kleines Papierkorb-Symbol mit dem Tooltip „Tag leeren“ erscheint. → Klicke es an und bestätige die Rückfrage.
   - Hinweis: Das räumt den ganzen Tag über alle Zeilen hinweg — also die gesamte Spalte, nicht einen einzelnen Eintrag und nicht eine Zeile. Abwesenheiten (Frei, Krank, Urlaub, Schichturlaub, Dienstreise) bleiben erhalten. Für einen einzelnen Eintrag nimm den Mitarbeiterplan oder die Dienstbesetzung.
-- [ ] `schedule.clear_row` · Seite `Schedule`
+- [x] `schedule.clear_row` · Seite `Schedule`
   - Frage: „Zeile leeren"
   - Auch: „Arbeitsplatz leeren"
   - Erwartet: Öffne Wochenplan. → Fahre über den Zeilenkopf links, bis neben Filter und Auge das Papierkorb-Symbol mit dem Tooltip „Zeile leeren“ erscheint. → Klicke es an und bestätige die Rückfrage.
   - Hinweis: Das leert diese Position für die ganze angezeigte Woche — in der Wochenansicht also sieben Tage, nicht nur den anvisierten Tag.
-- [ ] `schedule.clear_week` · Seite `Schedule`
+- [x] `schedule.clear_week` · Seite `Schedule`
   - Frage: „Woche leeren"
   - Auch: „Wochenplan leeren"
   - Erwartet: Öffne Wochenplan. → Klicke in der Werkzeugleiste auf [ Button „Leeren" ]. → Bestätige die Rückfrage.
   - Hinweis: Das entfernt alle Einträge der angezeigten Woche — nicht nur einer Zeile.
-- [ ] `schedule.note` · Seite `Schedule`
+- [x] `schedule.note` · Seite `Schedule`
   - Frage: „Notiz erfassen"
   - Auch: „Freitext eintragen"
   - Erwartet: Öffne Wochenplan. → Gehe zur Zeile „Sonstiges“ — nur dort sind Zellen frei beschreibbar. → Klicke in die Zelle und tippe den Text.
   - Hinweis: Der Text wird beim Verlassen der Zelle gespeichert.
-- [ ] `schedule.conflict_check` · Seite `Schedule`
+- [x] `schedule.conflict_check` · Seite `Schedule`
   - Frage: „Regelprüfung"
   - Auch: „Regelkonformität prüfen"
   - Erwartet: Öffne Wochenplan. → Klicke in der Werkzeugleiste auf [ Button „Regelprüfung" ].
   - Hinweis: Gefundene Konflikte erscheinen als Liste; die Zahl neben dem Knopf zeigt, wie viele es sind.
-- [ ] `schedule.view_switch` · Seite `Schedule`
+- [x] `schedule.view_switch` · Seite `Schedule`
   - Frage: „Ansicht wechseln"
   - Auch: „Tagesansicht"
   - Erwartet: Öffne Wochenplan. → Nutze oben rechts die Umschaltung mit den Symbolen für Monat, Woche und Tag.
   - Hinweis: Der Wechsel springt auf den Anfang des gewählten Zeitraums.
-- [ ] `schedule.time_display` · Seite `Schedule`
+- [x] `schedule.time_display` · Seite `Schedule`
   - Frage: „Zeitkonten-Information"
   - Auch: „Arbeitszeit anzeigen"
   - Erwartet: Öffne Wochenplan. → Klicke in der Werkzeugleiste auf das Augen-Symbol [ Symbol Eye ] mit dem Tooltip „Ansicht anpassen“. → Wähle unter „Zeitkonten-Information“ zwischen „Aus“, „Genaue Zeit“ und „Zeitfenster“.
   - Hinweis: Die Einstellung gilt nur für deinen Browser, nicht für das ganze Team.
-- [ ] `schedule.colors` · Seite `Schedule`
+- [x] `schedule.colors` · Seite `Schedule`
   - Frage: „Farben anpassen"
   - Auch: „Farbeinstellungen"
   - Erwartet: Öffne Wochenplan. → Klicke in der Werkzeugleiste auf das Paletten-Symbol [ Symbol Palette ] („Farben anpassen“). → Wähle oben den Bereich — [ Tab „Funktionen" ], [ Tab „Arbeitsplätze" ], [ Tab „Rotationen" ], [ Tab „Abwesenheiten" ] oder [ Tab „Bereiche" ]. → Wähle für jeden Eintrag eine Farbe. Die Änderung wird sofort gespeichert.
   - Voraussetzung: Arbeitsplatz anlegen
   - Hinweis: Die Farben gelten für den ganzen Mandanten — alle sehen den Plan so. Zurücksetzen stellt die Standardfarbe je Eintrag wieder her.
-- [ ] `schedule.sections` · Seite `Schedule`
+- [x] `schedule.sections` · Seite `Schedule`
   - Frage: „Panel-Konfiguration"
   - Auch: „Bereiche anpassen"
   - Erwartet: Öffne Wochenplan. → Klicke in der Werkzeugleiste auf das Zahnrad [ Symbol Settings2 ] — der Dialog heißt „Panel-Konfiguration“. → Ziehe die Bereiche in die gewünschte Reihenfolge. → Blende Bereiche aus, die du nicht brauchst.
   - Hinweis: Ein umbenannter Bereich heißt danach überall so — auch in der Seitenleiste und in den Antworten des Assistenten.
-- [ ] `schedule.export_staff_plan` · Seite `StaffPlan`
+- [x] `schedule.export_staff_plan` · Seite `StaffPlan`
   - Frage: „Mitarbeiterplan exportieren"
   - Auch: „Personalplan herunterladen"
   - Erwartet: Öffne Mitarbeiterplan. → Öffne das Menü „Exportieren/Drucken“. → Wähle Zeitraum und Format und starte den Export.
@@ -276,14 +276,14 @@ Ohne Seitenanker (4): `absence.conflict_scan`, `absence.conflict_acknowledge`, `
   - Erwartet: Öffne Mitarbeiterplan. → Klicke oben rechts in der Gruppe „Zeitraum“ auf den Knopf „Monat“ — links daneben stehen „Tag“ und „Woche“. → Blättere mit den Pfeilen neben dem Zeitraum oder springe über „Dieser Monat“ zurück zum aktuellen Monat.
   - Voraussetzung: Mitarbeiter anlegen
   - Hinweis: Die Spalten werden dadurch schmaler und die Einträge auf Kürzel zusammengefasst; gespeichert wird nichts. Für den Monat als Datei nimm „Exportieren/Drucken“.
-- [ ] `holiday.list` · Seite `Schedule`
+- [x] `holiday.list` · Seite `Schedule`
   - Frage: „Feiertage anzeigen"
   - Auch: „Ferien anzeigen"
   - Erwartet: Öffne Wochenplan — Feiertage und Schulferien erscheinen automatisch als markierte Tage.
 
 ## `rotation` (20)
 
-- [ ] `rotation.apply` · Seite `Training`
+- [x] `rotation.apply` · Seite `Training`
   - Frage: „Rotation anwenden"
   - Auch: „Rotation eintragen"
   - Erwartet: Öffne Rotationsplaner. → Trage die Rotation im Kalender ein: Starttag, dann Endtag. → Übertrage sie über den Transfer-Button in den Wochenplan.
