@@ -449,8 +449,9 @@ describe('StaffPlanPage', () => {
     await user.click(screen.getByTestId('staff-plan-view-settings'));
     await user.click(await screen.findByRole('menuitemradio', { name: 'Nachname (A-Z)' }));
 
-    // Kern sorts before Meyer, so the row order flips.
-    expect(rowNames()).toEqual(['Bruno Kern', 'Anna Meyer']);
+    // Kern sorts before Meyer, so the row order flips — and the label follows
+    // the sort: the word on screen is the word the row was ordered by.
+    expect(rowNames()).toEqual(['Kern, Bruno', 'Meyer, Anna']);
     expect(updateMe).toHaveBeenCalledWith({ schedule_doctor_sort_mode: 'lastName' });
     expect(container).toBeTruthy();
   });
@@ -459,9 +460,9 @@ describe('StaffPlanPage', () => {
     localStorage.setItem('radioplan_doctorSortMode', JSON.stringify('lastName'));
 
     await renderPage();
-    await screen.findByText('Anna Meyer');
+    await screen.findByText('Kern, Bruno');
 
-    expect(rowNames()).toEqual(['Bruno Kern', 'Anna Meyer']);
+    expect(rowNames()).toEqual(['Kern, Bruno', 'Meyer, Anna']);
   });
 
   it('applies the planner\'s own order on first render', async () => {

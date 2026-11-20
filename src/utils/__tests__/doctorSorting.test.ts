@@ -4,6 +4,8 @@
 import { describe, it, expect } from 'vitest';
 import {
   CUSTOM_DOCTOR_ORDER_STORAGE_KEY,
+  doctorListName,
+  lastNameOf,
   moveItem,
   readCustomDoctorOrder,
   readDoctorSortMode,
@@ -206,6 +208,52 @@ describe('splitDoctorName', () => {
   it('handles empty and whitespace-only names', () => {
     expect(splitDoctorName('')).toEqual({ lastName: '' });
     expect(splitDoctorName('   ')).toEqual({ lastName: '' });
+  });
+});
+
+describe('doctorListName', () => {
+  it('leaves the name alone unless sorting by last name', () => {
+    // Under fullName the stored string is exactly what the sort used, and under
+    // order the list claims no order at all.
+    expect(doctorListName('Sandra Müller', 'fullName')).toBe('Sandra Müller');
+    expect(doctorListName('Sandra Müller', 'order')).toBe('Sandra Müller');
+    expect(doctorListName('Müller, Sandra', 'custom')).toBe('Müller, Sandra');
+  });
+
+  it('puts the last name first when sorting by last name', () => {
+    expect(doctorListName('Sandra Müller', 'lastName')).toBe('Müller, Sandra');
+  });
+
+  it('keeps a single-word name as it is', () => {
+    expect(doctorListName('Cher', 'lastName')).toBe('Cher');
+    expect(doctorListName('  Müller  ', 'lastName')).toBe('Müller');
+  });
+
+  it('returns an existing comma form untouched', () => {
+    // The stored spelling is already the target form; rewriting it could only
+    // change spacing or wording the reader knows.
+    expect(doctorListName('Müller, Sandra', 'lastName')).toBe('Müller, Sandra');
+    expect(doctorListName('von der Berg, Jan', 'lastName')).toBe('von der Berg, Jan');
+  });
+
+  it('keeps middle names and particles instead of dropping them', () => {
+    expect(doctorListName('Jan Patrick Roesner', 'lastName')).toBe('Roesner, Jan Patrick');
+    expect(doctorListName('Anna-Lena von Muster', 'lastName')).toBe('Muster, Anna-Lena von');
+  });
+
+  it('handles missing names', () => {
+    expect(doctorListName('', 'lastName')).toBe('');
+    expect(doctorListName(null, 'lastName')).toBe('');
+    expect(doctorListName(undefined, 'lastName')).toBe('');
+  });
+
+  it('displays the word the sort placed the entry under', () => {
+    // The invariant behind the whole feature: sorted by surname, the first word
+    // on screen must be that surname.
+    for (const name of ['Sandra Müller', 'Müller, Sandra', 'Cher', 'Jan Patrick Roesner']) {
+      const label = doctorListName(name, 'lastName');
+      expect(label.split(',')[0].trim()).toBe(lastNameOf(name));
+    }
   });
 });
 

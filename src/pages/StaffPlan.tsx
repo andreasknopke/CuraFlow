@@ -75,7 +75,7 @@ import {
   useAllWorkplaceQualifications,
   useQualifications,
 } from '@/hooks/useQualifications';
-import { sortDoctorsForDisplay } from '@/utils/doctorSorting';
+import { doctorListName, sortDoctorsForDisplay } from '@/utils/doctorSorting';
 import { downloadExcelFile } from '@/utils/excelDownload';
 import {
   STAFF_PLAN_CHIP_LABEL_OPTIONS,
@@ -685,7 +685,7 @@ export default function StaffPlanPage() {
    */
   const handleExportPdf = () => {
     const pdfRows = rows.map((doctor) => ({
-      label: doctor.name,
+      label: doctorListName(doctor.name, doctorSortMode),
       cells: days.map((day) => {
         const entries = shiftsByCell.get(cellKey(doctor.id, format(day, 'yyyy-MM-dd'))) ?? [];
         return entries.map((entry) => exportLabelFor(entry.position)).join('\n');
@@ -941,7 +941,7 @@ export default function StaffPlanPage() {
                   className="table-pin-left border-r border-slate-200 bg-surface px-3 py-1.5 text-left font-medium text-slate-800 group-hover:bg-slate-50"
                 >
                   <span className="flex min-w-0 flex-col leading-tight">
-                    <span className="truncate">{doctor.name}</span>
+                    <span className="truncate">{doctorListName(doctor.name, doctorSortMode)}</span>
                     {doctor.initials && (
                       <span className="text-[10px] font-normal text-slate-400">{doctor.initials}</span>
                     )}

@@ -71,7 +71,7 @@ import { useConflictScan } from '@/components/validation/useConflictScan';
 // trackDbChange removed - MySQL mode doesn't use auto-backup
 import { useHolidays } from '@/components/useHolidays';
 import { getAvailabilityBlockingDoctorIdsByDate, getDoctorEffectiveFte, isDoctorAvailable } from './staffingUtils';
-import { sortDoctorsForDisplay } from '@/utils/doctorSorting';
+import { doctorListName, sortDoctorsForDisplay } from '@/utils/doctorSorting';
 import { useDoctorSortMode } from '@/hooks/useDoctorSortMode';
 import { useViewStateBridge } from '@/hooks/useViewState';
 import { useClampedMenuPosition } from '@/hooks/useClampedMenuPosition';
@@ -4359,6 +4359,7 @@ export default function ScheduleBoard() {
                                         style={getRoleColor(doctor.role)}
                                         compactLabel={getDoctorChipLabel(doctor)}
                                         isCompactMode={isMonthView}
+                                        displayName={doctorListName(doctor.name, doctorSortMode)}
                                         isDragDisabled={isReadOnly}
                                         isBeingDragged={draggingDoctorId === doctor.id}
                                         workTimeModel={doctor.work_time_model_id ? workTimeModelMap.get(doctor.work_time_model_id) : null}
