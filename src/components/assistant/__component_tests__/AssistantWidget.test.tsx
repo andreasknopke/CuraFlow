@@ -196,7 +196,11 @@ const CLARIFY: AssistantAnswer = {
     catalogVersion: 1,
 };
 
-async function openPanel(onReportAnswer?: (prefill: { title: string; description: string }) => void) {    renderWithProviders(<AssistantWidget onReportAnswer={onReportAnswer} />);
+async function openPanel(
+    onReportAnswer?: (prefill: { title: string; description: string }) => void,
+    { route = '/' }: { route?: string } = {},
+) {
+    renderWithProviders(<AssistantWidget onReportAnswer={onReportAnswer} />, { route });
     await userEvent.click(screen.getByTestId('assistant-launcher'));
 }
 
@@ -419,6 +423,45 @@ describe('AssistantWidget', () => {
         // again without typing the question a second time.
         await userEvent.click(screen.getByTestId('assistant-clarify-back'));
         expect(screen.getByText('Wo willst du die Rotation ändern?')).toBeInTheDocument();
+    });
+
+    it('marks the page the reader is standing on, without choosing for them', async () => {
+        mocks.askAssistant.mockResolvedValue(CLARIFY);
+        await openPanel(undefined, { route: '/training' });
+        await ask('Rotation ändern');
+
+        // Standing in the Rotationsplaner says nothing about intent — the reader
+        // may be asking about the Wochenplan. So the page is marked, not picked:
+        // no answer is shown until they choose.
+        expect(await screen.findByText('Wo willst du die Rotation ändern?')).toBeInTheDocument();
+        expect(screen.queryByRole('list', { name: 'Schritte' })).not.toBeInTheDocument();
+
+        const here = screen.getByText('hier');
+        expect(here.closest('button')).toBe(screen.getByTestId('assistant-clarify-rotation.apply'));
+
+        // ... and it is first, so the reader does not scan the list for it.
+        const options = screen.getAllByTestId(/^assistant-clarify-rotation\./);
+        expect(options[0]).toBe(screen.getByTestId('assistant-clarify-rotation.apply'));
+    });
+
+    it('marks the Wochenplan on the root route, which renders it', async () => {
+        mocks.askAssistant.mockResolvedValue(CLARIFY);
+        // The default route is the main page, and the main page is the
+        // Wochenplan — the case of a reader who never navigated away.
+        await openPanel(undefined, { route: '/' });
+        await ask('Rotation ändern');
+
+        const here = await screen.findByText('hier');
+        expect(here.closest('button')).toBe(screen.getByTestId('assistant-clarify-rotation.assignment_edit'));
+    });
+
+    it('marks nothing when the reader stands on a page that is not offered', async () => {
+        mocks.askAssistant.mockResolvedValue(CLARIFY);
+        await openPanel(undefined, { route: '/staff' });
+        await ask('Rotation ändern');
+
+        expect(await screen.findByText('Wo willst du die Rotation ändern?')).toBeInTheDocument();
+        expect(screen.queryByText('hier')).not.toBeInTheDocument();
     });
 
     it('does not offer a report button without a report destination', async () => {

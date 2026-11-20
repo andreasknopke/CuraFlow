@@ -8,7 +8,7 @@
  */
 
 import { useState } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { useLocation, useNavigate } from 'react-router-dom';
 import { Bot, Loader2, ArrowRight, SearchX, Send, Award, Eye, Palette, Pencil, Plus, Settings, Settings2, Undo, MapPin } from 'lucide-react';
 
 import { api } from '@/api/client';
@@ -211,14 +211,27 @@ function CapabilityAnswer({
  * entry, the Springer-Einsatz or the Verbund depending on where you stand — any
  * single answer is wrong two times out of three. The options come from the
  * catalog, so the panel can only offer places that really have steps.
+ *
+ * The page the reader is standing on is marked and moved to the top. It is not
+ * preselected or auto-answered: standing in the Wochenplan does not mean the
+ * Springer-Einsatz is what they mean — they may be planning and asking about the
+ * calendar. The mark only saves the reader from scanning a list for their own
+ * page, which is the one they can rule out immediately.
  */
 function ClarifyAnswer({
     clarify,
+    currentPath,
     onPick,
 }: {
     clarify: AssistantClarifyRequest;
+    /** `location.pathname`, lowercased. */
+    currentPath: string;
     onPick: (capability: AssistantCapability) => void;
 }) {
+    const hereFirst = [...clarify.options].sort(
+        (a, b) => Number(isCurrentPage(b, currentPath)) - Number(isCurrentPage(a, currentPath)),
+    );
+
     return (
         <div className="space-y-2 rounded-lg border border-slate-200 bg-white p-4">
             <p className="flex items-center gap-2 text-sm font-medium text-slate-900">
@@ -226,7 +239,7 @@ function ClarifyAnswer({
                 {clarify.question}
             </p>
             <div className="space-y-2">
-                {clarify.options.map((option) => (
+                {hereFirst.map((option) => (
                     <button
                         key={option.capability.id}
                         type="button"
@@ -234,7 +247,12 @@ function ClarifyAnswer({
                         data-testid={`assistant-clarify-${option.capability.id}`}
                         className="block w-full rounded-md border border-slate-200 px-3 py-2 text-left hover:bg-slate-50"
                     >
-                        <span className="text-sm font-medium text-slate-800">{option.pageLabel}</span>
+                        <span className="flex items-center gap-2 text-sm font-medium text-slate-800">
+                            {option.pageLabel}
+                            {isCurrentPage(option, currentPath) && (
+                                <Badge variant="outline" className="text-[10px] font-normal">hier</Badge>
+                            )}
+                        </span>
                         <span className="block text-xs text-slate-500">{option.hint}</span>
                     </button>
                 ))}
@@ -243,8 +261,32 @@ function ClarifyAnswer({
     );
 }
 
+/**
+ * Is the reader standing on this option's page?
+ *
+ * Route and page key are related by `createPageUrl`, so neither a page registry
+ * nor a server field is needed. Importing `pages.config` here would pull every
+ * page into the widget and close a cycle (Layout → widget → pages → Layout).
+ */
+function isCurrentPage(option: { ui: string }, currentPath: string): boolean {
+    return withMainPage(currentPath) === createPageUrl(option.ui).toLowerCase();
+}
+
+/**
+ * The root route renders the main page, and the main page is the Wochenplan
+ * (`pages.config.ts`). Without this, a reader who never navigated away — the most
+ * common case — would see no mark at all. `Layout.tsx` resolves the embedded
+ * schedule view the same way.
+ */
+const MAIN_PAGE_PATH = createPageUrl('Schedule').toLowerCase();
+
+function withMainPage(currentPath: string): string {
+    return currentPath === '/' ? MAIN_PAGE_PATH : currentPath;
+}
+
 export default function AssistantWidget({ hidden = false, onReportAnswer }: AssistantWidgetProps) {
     const navigate = useNavigate();
+    const location = useLocation();
     const pageLabel = usePageLabel();
     const [open, setOpen] = useState(false);
     const [question, setQuestion] = useState('');
@@ -381,7 +423,11 @@ export default function AssistantWidget({ hidden = false, onReportAnswer }: Assi
                     )}
 
                     {!error && !picked && answer?.clarify && (
-                        <ClarifyAnswer clarify={answer.clarify} onPick={setPicked} />
+                        <ClarifyAnswer
+                            clarify={answer.clarify}
+                            currentPath={location.pathname.toLowerCase()}
+                            onPick={setPicked}
+                        />
                     )}
 
                     {!error && !picked && answer && !answer.matched && !answer.clarify && (
