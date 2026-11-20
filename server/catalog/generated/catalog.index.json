@@ -952,6 +952,22 @@
       "requiredPermission": null
     },
     {
+      "id": "schedule.staff_plan_period",
+      "summary": "Choose whether the staff plan's columns span a day, a week or a month.",
+      "aliases": [
+        "Zeitraum im Mitarbeiterplan wechseln",
+        "Monat im Mitarbeiterplan anzeigen",
+        "Mitarbeiterplan Monatsansicht",
+        "Mitarbeiterplan Tag Woche Monat"
+      ],
+      "module": "schedule",
+      "status": "draft",
+      "endpoints": [
+        "POST /api/db"
+      ],
+      "requiredPermission": null
+    },
+    {
       "id": "holiday.list",
       "summary": "List the public and school holidays of a year.",
       "aliases": [

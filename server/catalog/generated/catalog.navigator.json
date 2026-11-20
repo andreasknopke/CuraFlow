@@ -1437,6 +1437,32 @@
       "note": null
     },
     {
+      "id": "schedule.staff_plan_period",
+      "label": "Zeitraum im Mitarbeiterplan wechseln",
+      "aliases": [
+        "Zeitraum im Mitarbeiterplan wechseln",
+        "Monat im Mitarbeiterplan anzeigen",
+        "Mitarbeiterplan Monatsansicht",
+        "Mitarbeiterplan Tag Woche Monat"
+      ],
+      "summary": "Choose whether the staff plan's columns span a day, a week or a month.",
+      "module": "schedule",
+      "ui": "StaffPlan",
+      "status": "draft",
+      "prerequisites": [
+        {
+          "text": "Mitarbeiter anlegen",
+          "capabilityId": "staff.create"
+        }
+      ],
+      "steps": [
+        "Öffne **Mitarbeiterplan**.",
+        "Klicke oben rechts in der Gruppe „Zeitraum“ auf den Knopf „Monat“ — links daneben stehen „Tag“ und „Woche“.",
+        "Blättere mit den Pfeilen neben dem Zeitraum oder springe über „Dieser Monat“ zurück zum aktuellen Monat."
+      ],
+      "note": "Die Spalten werden dadurch schmaler und die Einträge auf Kürzel zusammengefasst; gespeichert wird nichts. Für den Monat als Datei nimm „Exportieren/Drucken“."
+    },
+    {
       "id": "holiday.list",
       "label": "Feiertage anzeigen",
       "aliases": [

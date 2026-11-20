@@ -714,6 +714,18 @@ export const guide: Record<string, GuideEntry> = {
             'Wähle Zeitraum und Format und starte den Export.',
         ],
     },
+    'schedule.staff_plan_period': {
+        steps: [
+            'Öffne **Mitarbeiterplan**.',
+            // The drei Knöpfe sind Text-Buttons, keine Symbole — anders als die
+            // Umschaltung im Wochenplan, mit der die Frage früher verwechselt
+            // wurde. Nach dem Klick steht der Monat in der Kopfzeile.
+            'Klicke oben rechts in der Gruppe „Zeitraum“ auf den Knopf „Monat“ — links daneben stehen „Tag“ und „Woche“.',
+            'Blättere mit den Pfeilen neben dem Zeitraum oder springe über „Dieser Monat“ zurück zum aktuellen Monat.',
+        ],
+        note: 'Die Spalten werden dadurch schmaler und die Einträge auf Kürzel zusammengefasst; gespeichert wird nichts. Für den Monat als Datei nimm „Exportieren/Drucken“.',
+        prerequisites: [{ capability: 'staff.create' }],
+    },
 
     /* ── Benutzer & Rollen ────────────────────────────────────────────────── */
 

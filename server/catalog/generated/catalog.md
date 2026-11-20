@@ -902,6 +902,18 @@ Generated from `server/catalog/capabilities.ts`. Do not edit.
 
 **Effects:** 
 
+## `schedule.staff_plan_period` — Choose whether the staff plan's columns span a day, a week or a month.
+
+- **Status:** draft
+- **Module:** schedule
+- **UI:** `/StaffPlan`
+- **Tenant scope:** tenant
+- **Also called:** Zeitraum im Mitarbeiterplan wechseln, Monat im Mitarbeiterplan anzeigen, Mitarbeiterplan Monatsansicht, Mitarbeiterplan Tag Woche Monat
+- **Params:** `granularity`
+- **Endpoints:** `POST /api/db`
+
+**Effects:** 
+
 ## `holiday.list` — List the public and school holidays of a year.
 
 - **Status:** draft

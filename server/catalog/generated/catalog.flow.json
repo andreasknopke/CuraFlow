@@ -830,6 +830,20 @@
       "summary": "Export the staff plan (Mitarbeiterplan) as a file."
     },
     {
+      "id": "schedule.staff_plan_period",
+      "label": "Zeitraum im Mitarbeiterplan wechseln",
+      "aliases": [
+        "Zeitraum im Mitarbeiterplan wechseln",
+        "Monat im Mitarbeiterplan anzeigen",
+        "Mitarbeiterplan Monatsansicht",
+        "Mitarbeiterplan Tag Woche Monat"
+      ],
+      "module": "schedule",
+      "status": "draft",
+      "tenantScope": "tenant",
+      "summary": "Choose whether the staff plan's columns span a day, a week or a month."
+    },
+    {
       "id": "holiday.list",
       "label": "Feiertage anzeigen",
       "aliases": [

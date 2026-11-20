@@ -1553,6 +1553,29 @@ export const capabilities: Capability[] = [
         effects: [],
         endpoints: ['POST /api/schedule/export-staff-plan'],
     },
+    {
+        id: 'schedule.staff_plan_period',
+        ui: 'StaffPlan',
+        summary: "Choose whether the staff plan's columns span a day, a week or a month.",
+        // "Monatsansicht" alone belongs to the Wochenplan, so every alias names
+        // the page. Without that, "ganzen Monat sehen" reached the Wochenplan
+        // entry and the answer pointed at the wrong screen.
+        aliases: [
+            'Zeitraum im Mitarbeiterplan wechseln',
+            'Monat im Mitarbeiterplan anzeigen',
+            'Mitarbeiterplan Monatsansicht',
+            'Mitarbeiterplan Tag Woche Monat',
+        ],
+        module: 'schedule',
+        status: 'draft',
+        tenantScope: 'tenant',
+        params: ['granularity'],
+        preconditions: [],
+        effects: [],
+        // A client-side column span; nothing is written.
+        endpoints: ['POST /api/db'],
+        dispatch: 'entity ShiftEntry, action list',
+    },
 
     /* ── Holidays ────────────────────────────────────────────────────────── */
 

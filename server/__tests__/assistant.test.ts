@@ -142,6 +142,16 @@ describe('alias fallback never names the wrong function', () => {
         // "Passwort ändern" moved from the not-in-catalog block into the
         // catalog; the alias path resolved it as soon as it existed.
         ['Wie ändere ich mein Passwort?', 'auth.change_password'],
+
+        // The Wochenplan and the Mitarbeiterplan both offer day/week/month, so
+        // the page has to be part of the question — otherwise the answer sends
+        // the reader to the wrong screen. Reported from use, where the model
+        // picked the Wochenplan entry because "Monatsansicht" matched it.
+        ['Wie kann ich den ganzen Monat im Mitarbeiterplan sehen?', 'schedule.staff_plan_period'],
+        ['Wo sehe ich im Mitarbeiterplan einen Monat?', 'schedule.staff_plan_period'],
+        ['Wie wechsle ich im Mitarbeiterplan die Ansicht?', 'schedule.staff_plan_period'],
+        // Without the page, the Wochenplan's own switch is still the answer.
+        ['Monatsansicht', 'schedule.view_switch'],
     ];
 
     for (const [question, id] of expected) {

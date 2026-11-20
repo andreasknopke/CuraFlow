@@ -2374,6 +2374,33 @@
       "unmodelledRules": []
     },
     {
+      "id": "schedule.staff_plan_period",
+      "summary": "Choose whether the staff plan's columns span a day, a week or a month.",
+      "aliases": [
+        "Zeitraum im Mitarbeiterplan wechseln",
+        "Monat im Mitarbeiterplan anzeigen",
+        "Mitarbeiterplan Monatsansicht",
+        "Mitarbeiterplan Tag Woche Monat"
+      ],
+      "module": "schedule",
+      "status": "draft",
+      "verifiedAt": null,
+      "verifiedRules": [],
+      "tenantScope": "tenant",
+      "requiredPermission": null,
+      "ui": "StaffPlan",
+      "params": [
+        "granularity"
+      ],
+      "preconditions": [],
+      "effects": [],
+      "endpoints": [
+        "POST /api/db"
+      ],
+      "dispatch": "entity ShiftEntry, action list",
+      "unmodelledRules": []
+    },
+    {
       "id": "holiday.list",
       "summary": "List the public and school holidays of a year.",
       "aliases": [
