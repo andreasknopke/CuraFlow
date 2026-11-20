@@ -217,6 +217,20 @@ describe('alias fallback never names the wrong function', () => {
         // Pool shifts could be entered, changed and deleted, but not created.
         ['Wie lege ich einen Pool-Dienst an?', 'group.pool_shift_create'],
         ['Wie exportiere ich die Dienstbesetzung?', 'service_staffing.export'],
+        // Two different things are called "Rotation": the group (a Verbund) and
+        // the row inside it. The button and dialog in the group both say
+        // "Rotation anlegen", so the bare wording answers with the row; the
+        // group needs its own compound or the two tie and nothing is answered.
+        ['Wie lege ich eine Rotation an?', 'rotation.workplace_create'],
+        ['Rotation anlegen', 'rotation.workplace_create'],
+        ['Wie lege ich einen Rotationsplatz an?', 'rotation.workplace_create'],
+        ['Wie erstelle ich einen Rotationsverbund?', 'rotation.define'],
+        ['Wie definiere ich einen Turnus?', 'rotation.define'],
+        // The Rotationsplaner only paints a rotation into the calendar; the
+        // group is created in the Adminbereich. Anchored wrongly, this question
+        // found no entry on the page it names.
+        ['Wie plane ich eine Rotation im Rotationsplaner?', 'rotation.apply'],
+        ['Wie trage ich eine Rotation ein?', 'rotation.apply'],
     ];
 
     for (const [question, id] of expected) {

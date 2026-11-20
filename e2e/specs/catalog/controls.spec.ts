@@ -5,7 +5,7 @@
  * capability claims. A renamed button, a moved tab or a removed symbol fails
  * here, which is the failure a changed label is supposed to cause.
  *
- * 102 capabilities, 164 controls, 11 pages.
+ * 103 capabilities, 168 controls, 11 pages.
  *
  * A failure on a control that only exists inside a dialog is not a bug in
  * this file: the guide is then missing the step that opens the dialog.
@@ -18,6 +18,18 @@ test.use({ storageState: storageStatePaths.admin });
 
 test.describe('Admin', () => {
   // /admin
+  test('rotation.define — Rotationsverbund anlegen', async ({ page }) => {
+    await page.goto('/admin');
+    await expect(page.getByTestId('app-shell')).toBeVisible();
+    await expect(page).not.toHaveURL(/\/authlogin/);
+
+    // {{tab:Verbünde}}
+    await page.getByRole('tab', { name: 'Verbünde' }).first().click();
+    // {{button:Verbund anlegen}}
+    await expect(page.getByRole('button', { name: 'Verbund anlegen' }).first()).toBeVisible();
+    // {{button:Speichern}} — im Dialog, hier nicht sichtbar
+  });
+
   test('group.edit — Verbund bearbeiten', async ({ page }) => {
     await page.goto('/admin');
     await expect(page.getByTestId('app-shell')).toBeVisible();
@@ -277,7 +289,7 @@ test.describe('Admin', () => {
     await page.getByRole('tab', { name: 'Verbünde' }).first().click();
   });
 
-  test('rotation.workplace_create — Rotationsplatz anlegen', async ({ page }) => {
+  test('rotation.workplace_create — Rotation anlegen', async ({ page }) => {
     await page.goto('/admin');
     await expect(page.getByTestId('app-shell')).toBeVisible();
     await expect(page).not.toHaveURL(/\/authlogin/);
@@ -286,6 +298,7 @@ test.describe('Admin', () => {
     await page.getByRole('tab', { name: 'Verbünde' }).first().click();
     // {{button:Rotation anlegen}}
     await expect(page.getByRole('button', { name: 'Rotation anlegen' }).first()).toBeVisible();
+    // {{button:Speichern}} — im Dialog, hier nicht sichtbar
   });
 
   test('rotation.workplace_edit — Rotationsplatz ändern', async ({ page }) => {

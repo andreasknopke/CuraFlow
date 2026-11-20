@@ -763,14 +763,14 @@ Generated from `server/catalog/capabilities.ts`. Do not edit.
 
 **Effects:** 
 
-## `rotation.define` — Define a rotation group with its workplaces and members.
+## `rotation.define` — Create a rotation group (Rotationsverbund) that a pool of staff rotates through.
 
 - **Status:** draft
 - **Module:** rotation
-- **UI:** `/Training`
+- **UI:** `/Admin`
 - **Tenant scope:** cross-tenant
 - **Permission:** `can_manage_groups`
-- **Also called:** Rotation anlegen, Turnus definieren, Rotationsgruppe erstellen
+- **Also called:** Rotationsverbund anlegen, Rotationsverbund erstellen, Rotationsgruppe erstellen, Turnus definieren
 - **Params:** `rotation`
 - **Endpoints:** `POST /api/rotations`
 
@@ -1962,13 +1962,13 @@ Generated from `server/catalog/capabilities.ts`. Do not edit.
 
 **Effects:** 
 
-## `rotation.workplace_create` — Add a rotation workplace to a group.
+## `rotation.workplace_create` — Add a rotation workplace (a station row such as "Gyn 1") to a rotation group.
 
 - **Status:** draft
 - **Module:** rotation
 - **UI:** `/Admin`
 - **Tenant scope:** cross-tenant
-- **Also called:** Rotationsplatz anlegen, Rotation hinzufügen, Rotationszeile erstellen
+- **Also called:** Rotation anlegen, Rotationsplatz anlegen, Rotationszeile erstellen
 - **Params:** `group`, `workplace`
 - **Endpoints:** `POST /api/rotations/:groupId/workplaces`
 

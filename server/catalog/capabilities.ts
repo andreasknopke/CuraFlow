@@ -1411,9 +1411,16 @@ export const capabilities: Capability[] = [
 
     {
         id: 'rotation.define',
-        ui: 'Training',
-        summary: 'Define a rotation group with its workplaces and members.',
-        aliases: ['Rotation anlegen', 'Turnus definieren', 'Rotationsgruppe erstellen'],
+        // The group is created in the Adminbereich, not in the Rotationsplaner:
+        // that page only paints a rotation into the calendar (rotation.apply).
+        // Anchored on Training, the guide told readers to create a rotation on a
+        // screen that has no such control.
+        ui: 'Admin',
+        summary: 'Create a rotation group (Rotationsverbund) that a pool of staff rotates through.',
+        // The bare "Rotation anlegen" belongs to rotation.workplace_create — that
+        // is the literal button and dialog title inside a group. This entry needs
+        // the compound, otherwise both claimed the same words.
+        aliases: ['Rotationsverbund anlegen', 'Rotationsverbund erstellen', 'Rotationsgruppe erstellen', 'Turnus definieren'],
         module: 'rotation',
         status: 'draft',
         tenantScope: 'cross-tenant',
@@ -2982,8 +2989,12 @@ export const capabilities: Capability[] = [
     {
         id: 'rotation.workplace_create',
         ui: 'Admin',
-        summary: 'Add a rotation workplace to a group.',
-        aliases: ['Rotationsplatz anlegen', 'Rotation hinzufügen', 'Rotationszeile erstellen'],
+        summary: 'Add a rotation workplace (a station row such as "Gyn 1") to a rotation group.',
+        // The button and the dialog both say "Rotation anlegen", so this entry
+        // owns that literal. "Rotation hinzufügen" was dropped: it is not on
+        // screen anywhere and it stole "Wie füge ich eine Rotation hinzu?" from
+        // the member list.
+        aliases: ['Rotation anlegen', 'Rotationsplatz anlegen', 'Rotationszeile erstellen'],
         module: 'rotation',
         status: 'draft',
         tenantScope: 'cross-tenant',

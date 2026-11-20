@@ -1398,7 +1398,7 @@ Prüfen: `[ ]` Seite richtig · `[ ]` Schritte richtig · `[ ]` Aliase passend �
 
 **Voraussetzung:**
 
-- Rotation anlegen
+- Rotationsverbund anlegen
 - Mitarbeiter anlegen
 
 > Beim Transfer wird geprüft, ob die Person abwesend ist oder Konflikte entstehen.
@@ -1407,21 +1407,27 @@ Prüfen: `[ ]` Seite richtig · `[ ]` Schritte richtig · `[ ]` Aliase passend �
 
 Prüfen: `[ ]` Seite richtig · `[ ]` Schritte richtig · `[ ]` Aliase passend · `[ ]` Berechtigung richtig
 
-### 62. Rotation anlegen
+### 62. Rotationsverbund anlegen
 
 `rotation.define` · Status **draft** · Mandant `cross-tenant`
 
-**Seite:** Rotationsplaner* (`Training`)  
+**Seite:** Adminbereich (`Admin`)  
 **Berechtigung:** `can_manage_groups` — serverseitig geprüft
 
-**Auch genannt:** Rotation anlegen · Turnus definieren · Rotationsgruppe erstellen
+**Auch genannt:** Rotationsverbund anlegen · Rotationsverbund erstellen · Rotationsgruppe erstellen · Turnus definieren
 
 **Antwort:**
 
-1. Öffne Rotationsplaner.
-2. Lege eine neue Rotation mit Name, Arbeitsplätzen und Mitgliedern an.
+1. Öffne Adminbereich.
+2. Wähle den Tab [ Tab „Verbünde" ].
+3. Klicke oben rechts auf [ Button „Verbund anlegen" ].
+4. Im Dialog „Verbund anlegen“ wählst du unter „Verbund-Typ“ die Karte „Rotationsverbund“ — darunter steht „Springerpool rotiert durch mehrere Stationen“.
+5. Trage unter „Name“ den Namen des Verbunds ein, „Beschreibung“ ist freiwillig, und lass den Schalter „Aktiv“ eingeschaltet — sonst erscheint der Verbund in keiner Auswahl.
+6. Klicke [ Button „Speichern" ].
 
-**Frage zum Testen:** „Rotation anlegen?"
+> Der Verbund ist danach leer. Die Reihenfolge steht auch im Infokasten „Aufbau eines Rotationsverbunds“: erst den Springerpool-Mandanten mit Rolle „Springerpool“ hinzufügen (genau einer), dann die Stations-Mandanten mit Rolle „Station“, dann pro Station die Rotationen anlegen, zuletzt je Rotation die Zeitfenster.
+
+**Frage zum Testen:** „Rotationsverbund anlegen?"
 
 Prüfen: `[ ]` Seite richtig · `[ ]` Schritte richtig · `[ ]` Aliase passend · `[ ]` Berechtigung richtig
 
@@ -1538,22 +1544,32 @@ Prüfen: `[ ]` Seite richtig · `[ ]` Schritte richtig · `[ ]` Aliase passend �
 
 Prüfen: `[ ]` Seite richtig · `[ ]` Schritte richtig · `[ ]` Aliase passend · `[ ]` Berechtigung richtig
 
-### 69. Rotationsplatz anlegen
+### 69. Rotation anlegen
 
 `rotation.workplace_create` · Status **draft** · Mandant `cross-tenant`
 
 **Seite:** Adminbereich (`Admin`)  
 **Berechtigung:** — nicht geprüft
 
-**Auch genannt:** Rotationsplatz anlegen · Rotation hinzufügen · Rotationszeile erstellen
+**Auch genannt:** Rotation anlegen · Rotationsplatz anlegen · Rotationszeile erstellen
 
 **Antwort:**
 
 1. Öffne Adminbereich.
-2. Wähle den Tab [ Tab „Verbünde" ] und wähle einen Rotationsverbund.
-3. Klicke unter „Rotationen“ auf [ Button „Rotation anlegen" ].
+2. Wähle den Tab [ Tab „Verbünde" ] und wähle links den Rotationsverbund.
+3. Klicke im Abschnitt „Rotationen“ auf [ Button „Rotation anlegen" ].
+4. Trage im Dialog „Rotation anlegen“ unter „Name“ den Namen der Arbeitsplatzzeile ein, zum Beispiel „Gyn 1“.
+5. Wähle unter „Station (Mandant)“, zu welcher Station die Rotation gehört, und entscheide über „Zeitfenster aktivieren“ und „Aktiv“.
+6. Klicke [ Button „Speichern" ].
 
-**Frage zum Testen:** „Rotationsplatz anlegen?"
+**Voraussetzung:**
+
+- Rotationsverbund anlegen
+- Rotationsteilnehmer hinzufügen
+
+> Das Stations-Feld bietet nur Mandanten mit Rolle „Station“ an und bleibt sonst auf „Keine Stations-Mandanten — zuerst hinzufügen“ stehen. Zeitfenster legst du erst nach dem Speichern an, über [ Button „Zeitfenster" ] in der Zeile.
+
+**Frage zum Testen:** „Rotation anlegen?"
 
 Prüfen: `[ ]` Seite richtig · `[ ]` Schritte richtig · `[ ]` Aliase passend · `[ ]` Berechtigung richtig
 
@@ -1631,7 +1647,7 @@ Prüfen: `[ ]` Seite richtig · `[ ]` Schritte richtig · `[ ]` Aliase passend �
 
 **Voraussetzung:**
 
-- Rotation anlegen
+- Rotationsverbund anlegen
 
 **Frage zum Testen:** „Springer anfordern?"
 
@@ -1722,7 +1738,7 @@ Prüfen: `[ ]` Seite richtig · `[ ]` Schritte richtig · `[ ]` Aliase passend �
 
 **Voraussetzung:**
 
-- Rotation anlegen
+- Rotationsverbund anlegen
 - Mitarbeiter anlegen
 
 > Besteht ein offener Bedarf, wird er bei der Einteilung automatisch erfüllt.

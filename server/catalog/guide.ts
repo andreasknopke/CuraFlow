@@ -344,9 +344,14 @@ export const guide: Record<string, GuideEntry> = {
     },
     'rotation.define': {
         steps: [
-            'Öffne **Rotationsplaner**.',
-            'Lege eine neue Rotation mit Name, Arbeitsplätzen und Mitgliedern an.',
+            'Öffne **Adminbereich**.',
+            'Wähle den Tab {{tab:Verbünde}}.',
+            'Klicke oben rechts auf {{button:Verbund anlegen}}.',
+            'Im Dialog „Verbund anlegen“ wählst du unter „Verbund-Typ“ die Karte „Rotationsverbund“ — darunter steht „Springerpool rotiert durch mehrere Stationen“.',
+            'Trage unter „Name“ den Namen des Verbunds ein, „Beschreibung“ ist freiwillig, und lass den Schalter „Aktiv“ eingeschaltet — sonst erscheint der Verbund in keiner Auswahl.',
+            'Klicke {{button:Speichern}}.',
         ],
+        note: 'Der Verbund ist danach leer. Die Reihenfolge steht auch im Infokasten „Aufbau eines Rotationsverbunds“: erst den Springerpool-Mandanten mit Rolle „Springerpool“ hinzufügen (genau einer), dann die Stations-Mandanten mit Rolle „Station“, dann pro Station die Rotationen anlegen, zuletzt je Rotation die Zeitfenster.',
     },
     'vacation.entitlement.set': {
         steps: [
@@ -1017,8 +1022,16 @@ export const guide: Record<string, GuideEntry> = {
     'rotation.workplace_create': {
         steps: [
             'Öffne **Adminbereich**.',
-            'Wähle den Tab {{tab:Verbünde}} und wähle einen Rotationsverbund.',
-            'Klicke unter „Rotationen“ auf {{button:Rotation anlegen}}.',
+            'Wähle den Tab {{tab:Verbünde}} und wähle links den Rotationsverbund.',
+            'Klicke im Abschnitt „Rotationen“ auf {{button:Rotation anlegen}}.',
+            'Trage im Dialog „Rotation anlegen“ unter „Name“ den Namen der Arbeitsplatzzeile ein, zum Beispiel „Gyn 1“.',
+            'Wähle unter „Station (Mandant)“, zu welcher Station die Rotation gehört, und entscheide über „Zeitfenster aktivieren“ und „Aktiv“.',
+            'Klicke {{button:Speichern}}.',
+        ],
+        note: 'Das Stations-Feld bietet nur Mandanten mit Rolle „Station“ an und bleibt sonst auf „Keine Stations-Mandanten — zuerst hinzufügen“ stehen. Zeitfenster legst du erst nach dem Speichern an, über {{button:Zeitfenster}} in der Zeile.',
+        prerequisites: [
+            { capability: 'rotation.define' },
+            { capability: 'rotation.add_member' },
         ],
     },
     'rotation.workplace_edit': {

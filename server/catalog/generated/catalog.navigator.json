@@ -236,7 +236,7 @@
       "status": "draft",
       "prerequisites": [
         {
-          "text": "Rotation anlegen",
+          "text": "Rotationsverbund anlegen",
           "capabilityId": "rotation.define"
         },
         {
@@ -1290,23 +1290,28 @@
     },
     {
       "id": "rotation.define",
-      "label": "Rotation anlegen",
+      "label": "Rotationsverbund anlegen",
       "aliases": [
-        "Rotation anlegen",
-        "Turnus definieren",
-        "Rotationsgruppe erstellen"
+        "Rotationsverbund anlegen",
+        "Rotationsverbund erstellen",
+        "Rotationsgruppe erstellen",
+        "Turnus definieren"
       ],
-      "summary": "Define a rotation group with its workplaces and members.",
+      "summary": "Create a rotation group (Rotationsverbund) that a pool of staff rotates through.",
       "module": "rotation",
-      "ui": "Training",
-      "pageLabel": "Rotationsplaner",
+      "ui": "Admin",
+      "pageLabel": "Adminbereich",
       "status": "draft",
       "prerequisites": [],
       "steps": [
-        "Öffne **Rotationsplaner**.",
-        "Lege eine neue Rotation mit Name, Arbeitsplätzen und Mitgliedern an."
+        "Öffne **Adminbereich**.",
+        "Wähle den Tab {{tab:Verbünde}}.",
+        "Klicke oben rechts auf {{button:Verbund anlegen}}.",
+        "Im Dialog „Verbund anlegen“ wählst du unter „Verbund-Typ“ die Karte „Rotationsverbund“ — darunter steht „Springerpool rotiert durch mehrere Stationen“.",
+        "Trage unter „Name“ den Namen des Verbunds ein, „Beschreibung“ ist freiwillig, und lass den Schalter „Aktiv“ eingeschaltet — sonst erscheint der Verbund in keiner Auswahl.",
+        "Klicke {{button:Speichern}}."
       ],
-      "note": null
+      "note": "Der Verbund ist danach leer. Die Reihenfolge steht auch im Infokasten „Aufbau eines Rotationsverbunds“: erst den Springerpool-Mandanten mit Rolle „Springerpool“ hinzufügen (genau einer), dann die Stations-Mandanten mit Rolle „Station“, dann pro Station die Rotationen anlegen, zuletzt je Rotation die Zeitfenster."
     },
     {
       "id": "vacation.settings",
@@ -3329,24 +3334,36 @@
     },
     {
       "id": "rotation.workplace_create",
-      "label": "Rotationsplatz anlegen",
+      "label": "Rotation anlegen",
       "aliases": [
+        "Rotation anlegen",
         "Rotationsplatz anlegen",
-        "Rotation hinzufügen",
         "Rotationszeile erstellen"
       ],
-      "summary": "Add a rotation workplace to a group.",
+      "summary": "Add a rotation workplace (a station row such as \"Gyn 1\") to a rotation group.",
       "module": "rotation",
       "ui": "Admin",
       "pageLabel": "Adminbereich",
       "status": "draft",
-      "prerequisites": [],
+      "prerequisites": [
+        {
+          "text": "Rotationsverbund anlegen",
+          "capabilityId": "rotation.define"
+        },
+        {
+          "text": "Rotationsteilnehmer hinzufügen",
+          "capabilityId": "rotation.add_member"
+        }
+      ],
       "steps": [
         "Öffne **Adminbereich**.",
-        "Wähle den Tab {{tab:Verbünde}} und wähle einen Rotationsverbund.",
-        "Klicke unter „Rotationen“ auf {{button:Rotation anlegen}}."
+        "Wähle den Tab {{tab:Verbünde}} und wähle links den Rotationsverbund.",
+        "Klicke im Abschnitt „Rotationen“ auf {{button:Rotation anlegen}}.",
+        "Trage im Dialog „Rotation anlegen“ unter „Name“ den Namen der Arbeitsplatzzeile ein, zum Beispiel „Gyn 1“.",
+        "Wähle unter „Station (Mandant)“, zu welcher Station die Rotation gehört, und entscheide über „Zeitfenster aktivieren“ und „Aktiv“.",
+        "Klicke {{button:Speichern}}."
       ],
-      "note": null
+      "note": "Das Stations-Feld bietet nur Mandanten mit Rolle „Station“ an und bleibt sonst auf „Keine Stations-Mandanten — zuerst hinzufügen“ stehen. Zeitfenster legst du erst nach dem Speichern an, über {{button:Zeitfenster}} in der Zeile."
     },
     {
       "id": "rotation.workplace_edit",
@@ -3426,7 +3443,7 @@
       "status": "draft",
       "prerequisites": [
         {
-          "text": "Rotation anlegen",
+          "text": "Rotationsverbund anlegen",
           "capabilityId": "rotation.define"
         }
       ],
@@ -3528,7 +3545,7 @@
       "status": "draft",
       "prerequisites": [
         {
-          "text": "Rotation anlegen",
+          "text": "Rotationsverbund anlegen",
           "capabilityId": "rotation.define"
         },
         {

@@ -254,11 +254,29 @@ interface ScoreDetail {
  * How many capabilities a token matches at all. A word that matches most of the
  * catalog ("mitarbeiter", "dienst") says nothing about which function is meant,
  * and measuring that replaces guessing at a list of words to ignore.
+ *
+ * Not `matchesToken`: that would also count an entry as a match when the
+ * *question* word merely contains a word from the entry. "Rotationsverbund"
+ * contains "rotation" and "verbund", so it measured 45 of 180 entries — more
+ * than "rotation" itself — and the most specific word in "Wie erstelle ich
+ * einen Rotationsverbund?" was thrown away as noise, leaving the question
+ * unanswerable. Only the other direction counts: a hay word that contains the
+ * question token ("krank" ⊂ "krankschreiben") still separates those entries.
  */
 function documentFrequency(token: string): number {
+    const base = stem(token);
     let count = 0;
     for (const capability of CAPABILITIES) {
-        if (matchesToken(token, hayTokensOf(capability))) count += 1;
+        for (const word of hayTokensOf(capability)) {
+            if (word === token || stem(word) === base) {
+                count += 1;
+                break;
+            }
+            if (token.length >= 4 && word.includes(token)) {
+                count += 1;
+                break;
+            }
+        }
     }
     return count;
 }
@@ -567,6 +585,15 @@ export function bestAliasMatch(question: string): NavigatorCapability | null {
 
     const tokens = meaningfulTokens(question);
 
+    // The label rungs below compare single words, so they need the same joined
+    // spellings the scorer used: "Wie lege ich eine Rotation an?" must be able to
+    // meet the label "Rotation anlegen", otherwise every label looks half
+    // covered and the tie survives to the end.
+    const compounds = compoundsByToken(question);
+    const matchesLabelWord = (token: string, word: string) =>
+        matchesToken(token, new Set([word]))
+        || (compounds.get(token) ?? []).some((form) => exactMatch(form, new Set([word])));
+
     // A question that names a function *without* its scope qualifier means the
     // unqualified one. "Wie lege ich einen Arbeitsplatz an?" ties between
     // "Arbeitsplatz anlegen" and the Verbund variants "Gemeinsamen Arbeitsplatz
@@ -576,15 +603,28 @@ export function bestAliasMatch(question: string): NavigatorCapability | null {
     const fullyNamed = candidates.filter((entry) => {
         const label = hayTokensOfLabel(entry.capability);
         if (label.size === 0) return false;
-        return [...label].every((word) => tokens.some((token) => matchesToken(token, new Set([word]))));
+        return [...label].every((word) => tokens.some((token) => matchesLabelWord(token, word)));
     });
     if (fullyNamed.length === 1) return fullyNamed[0].capability;
 
     const labelMatch = candidates.filter((entry) => {
         const label = hayTokensOfLabel(entry.capability);
-        return tokens.some((token) => matchesToken(token, label));
+        return tokens.some((token) => [...label].some((word) => matchesLabelWord(token, word)));
     });
-    return labelMatch.length === 1 ? labelMatch[0].capability : null;
+    if (labelMatch.length === 1) return labelMatch[0].capability;
+
+    // Two labels can both be covered when one of them was only reached by
+    // containment: "Rotation anlegen" is hit by "Rotationsverbund" (the group's
+    // label starts with the same word), "Rotation anlegen" is also its own label.
+    // Whichever label is built from the question's *exact* words is the one the
+    // user is naming — a shared prefix is the wider subject, not this function.
+    const strongNamed = labelMatch.filter((entry) => {
+        const label = hayTokensOfLabel(entry.capability);
+        return [...label].every((word) =>
+            tokens.some((token) => exactMatch(token, new Set([word]))
+                || (compounds.get(token) ?? []).some((form) => exactMatch(form, new Set([word])))));
+    });
+    return strongNamed.length === 1 ? strongNamed[0].capability : null;
 }
 
 const labelCache = new Map<string, Set<string>>();

@@ -727,16 +727,17 @@
     },
     {
       "id": "rotation.define",
-      "label": "Rotation anlegen",
+      "label": "Rotationsverbund anlegen",
       "aliases": [
-        "Rotation anlegen",
-        "Turnus definieren",
-        "Rotationsgruppe erstellen"
+        "Rotationsverbund anlegen",
+        "Rotationsverbund erstellen",
+        "Rotationsgruppe erstellen",
+        "Turnus definieren"
       ],
       "module": "rotation",
       "status": "draft",
       "tenantScope": "cross-tenant",
-      "summary": "Define a rotation group with its workplaces and members."
+      "summary": "Create a rotation group (Rotationsverbund) that a pool of staff rotates through."
     },
     {
       "id": "vacation.settings",
@@ -1947,16 +1948,16 @@
     },
     {
       "id": "rotation.workplace_create",
-      "label": "Rotationsplatz anlegen",
+      "label": "Rotation anlegen",
       "aliases": [
+        "Rotation anlegen",
         "Rotationsplatz anlegen",
-        "Rotation hinzufügen",
         "Rotationszeile erstellen"
       ],
       "module": "rotation",
       "status": "draft",
       "tenantScope": "cross-tenant",
-      "summary": "Add a rotation workplace to a group."
+      "summary": "Add a rotation workplace (a station row such as \"Gyn 1\") to a rotation group."
     },
     {
       "id": "rotation.workplace_edit",

@@ -831,11 +831,12 @@
     },
     {
       "id": "rotation.define",
-      "summary": "Define a rotation group with its workplaces and members.",
+      "summary": "Create a rotation group (Rotationsverbund) that a pool of staff rotates through.",
       "aliases": [
-        "Rotation anlegen",
-        "Turnus definieren",
-        "Rotationsgruppe erstellen"
+        "Rotationsverbund anlegen",
+        "Rotationsverbund erstellen",
+        "Rotationsgruppe erstellen",
+        "Turnus definieren"
       ],
       "module": "rotation",
       "status": "draft",
@@ -2242,10 +2243,10 @@
     },
     {
       "id": "rotation.workplace_create",
-      "summary": "Add a rotation workplace to a group.",
+      "summary": "Add a rotation workplace (a station row such as \"Gyn 1\") to a rotation group.",
       "aliases": [
+        "Rotation anlegen",
         "Rotationsplatz anlegen",
-        "Rotation hinzufügen",
         "Rotationszeile erstellen"
       ],
       "module": "rotation",

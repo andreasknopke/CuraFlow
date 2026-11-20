@@ -349,12 +349,13 @@ Ohne Seitenanker (4): `absence.conflict_scan`, `absence.conflict_acknowledge`, `
   - Frage: „Rotation anwenden"
   - Auch: „Rotation eintragen"
   - Erwartet: Öffne Rotationsplaner. → Trage die Rotation im Kalender ein: Starttag, dann Endtag. → Übertrage sie über den Transfer-Button in den Wochenplan.
-  - Voraussetzung: Rotation anlegen · Mitarbeiter anlegen
+  - Voraussetzung: Rotationsverbund anlegen · Mitarbeiter anlegen
   - Hinweis: Beim Transfer wird geprüft, ob die Person abwesend ist oder Konflikte entstehen.
-- [ ] `rotation.define` · Seite `Training`
-  - Frage: „Rotation anlegen"
-  - Auch: „Turnus definieren"
-  - Erwartet: Öffne Rotationsplaner. → Lege eine neue Rotation mit Name, Arbeitsplätzen und Mitgliedern an.
+- [ ] `rotation.define` · Seite `Admin`
+  - Frage: „Rotationsverbund anlegen"
+  - Auch: „Rotationsverbund erstellen"
+  - Erwartet: Öffne Adminbereich. → Wähle den Tab [ Tab „Verbünde" ]. → Klicke oben rechts auf [ Button „Verbund anlegen" ]. → Im Dialog „Verbund anlegen“ wählst du unter „Verbund-Typ“ die Karte „Rotationsverbund“ — darunter steht „Springerpool rotiert durch mehrere Stationen“. → Trage unter „Name“ den Namen des Verbunds ein, „Beschreibung“ ist freiwillig, und lass den Schalter „Aktiv“ eingeschaltet — sonst erscheint der Verbund in keiner Auswahl. → Klicke [ Button „Speichern" ].
+  - Hinweis: Der Verbund ist danach leer. Die Reihenfolge steht auch im Infokasten „Aufbau eines Rotationsverbunds“: erst den Springerpool-Mandanten mit Rolle „Springerpool“ hinzufügen (genau einer), dann die Stations-Mandanten mit Rolle „Station“, dann pro Station die Rotationen anlegen, zuletzt je Rotation die Zeitfenster.
 - [ ] `rotation.add_member` · Seite `Admin`
   - Frage: „Rotationsteilnehmer hinzufügen"
   - Auch: „Mandanten zur Rotation hinzufügen"
@@ -380,9 +381,11 @@ Ohne Seitenanker (4): `absence.conflict_scan`, `absence.conflict_acknowledge`, `
   - Auch: „Rotationszeilen auflisten"
   - Erwartet: Öffne Adminbereich. → Wähle den Tab [ Tab „Verbünde" ] und wähle einen Rotationsverbund. → Unter „Rotationen“ siehst du die Rotationsplätze.
 - [ ] `rotation.workplace_create` · Seite `Admin`
-  - Frage: „Rotationsplatz anlegen"
-  - Auch: „Rotation hinzufügen"
-  - Erwartet: Öffne Adminbereich. → Wähle den Tab [ Tab „Verbünde" ] und wähle einen Rotationsverbund. → Klicke unter „Rotationen“ auf [ Button „Rotation anlegen" ].
+  - Frage: „Rotation anlegen"
+  - Auch: „Rotationsplatz anlegen"
+  - Erwartet: Öffne Adminbereich. → Wähle den Tab [ Tab „Verbünde" ] und wähle links den Rotationsverbund. → Klicke im Abschnitt „Rotationen“ auf [ Button „Rotation anlegen" ]. → Trage im Dialog „Rotation anlegen“ unter „Name“ den Namen der Arbeitsplatzzeile ein, zum Beispiel „Gyn 1“. → Wähle unter „Station (Mandant)“, zu welcher Station die Rotation gehört, und entscheide über „Zeitfenster aktivieren“ und „Aktiv“. → Klicke [ Button „Speichern" ].
+  - Voraussetzung: Rotationsverbund anlegen · Rotationsteilnehmer hinzufügen
+  - Hinweis: Das Stations-Feld bietet nur Mandanten mit Rolle „Station“ an und bleibt sonst auf „Keine Stations-Mandanten — zuerst hinzufügen“ stehen. Zeitfenster legst du erst nach dem Speichern an, über [ Button „Zeitfenster" ] in der Zeile.
 - [ ] `rotation.workplace_edit` · Seite `Admin`
   - Frage: „Rotationsplatz ändern"
   - Auch: „Rotation bearbeiten"
@@ -399,7 +402,7 @@ Ohne Seitenanker (4): `absence.conflict_scan`, `absence.conflict_acknowledge`, `
   - Frage: „Springer anfordern"
   - Auch: „Bedarfsanmeldung stellen"
   - Erwartet: Öffne Wochenplan. → Klicke auf die Zelle des Rotationsplatzes. → Klicke im Dialog auf [ Button „Bedarf anmelden" ] und bestätige.
-  - Voraussetzung: Rotation anlegen
+  - Voraussetzung: Rotationsverbund anlegen
 - [ ] `rotation.demand_list` · Seite `Schedule`
   - Frage: „Bedarfsanmeldungen anzeigen"
   - Auch: „Springer-Anfragen auflisten"
@@ -420,7 +423,7 @@ Ohne Seitenanker (4): `absence.conflict_scan`, `absence.conflict_acknowledge`, `
   - Frage: „Springer einteilen"
   - Auch: „Rotationseinsatz vergeben"
   - Erwartet: Öffne Wochenplan. → Klicke die Zelle des Rotationsplatzes an und öffne den Dialog „Springer einteilen“. → Wähle den Mitarbeiter und klicke [ Button „Speichern" ].
-  - Voraussetzung: Rotation anlegen · Mitarbeiter anlegen
+  - Voraussetzung: Rotationsverbund anlegen · Mitarbeiter anlegen
   - Hinweis: Besteht ein offener Bedarf, wird er bei der Einteilung automatisch erfüllt.
 - [ ] `rotation.assignment_edit` · Seite `Schedule`
   - Frage: „Springer umplanen"
@@ -961,7 +964,7 @@ Zum Einfügen in den Assistenten, eine Frage pro Zeile.
 50. Farben anpassen im Mitarbeiterplan?
 51. Farben anpassen?
 52. Panel-Konfiguration?
-53. Rotation anlegen?
+53. Rotationsverbund anlegen?
 54. Einstellungen der Abwesenheiten?
 55. Urlaubsanspruch setzen?
 56. Anmelden?
@@ -1054,7 +1057,7 @@ Zum Einfügen in den Assistenten, eine Frage pro Zeile.
 143. Zentralen Wunsch löschen?
 144. Rotation ändern?
 145. Rotationsplätze anzeigen?
-146. Rotationsplatz anlegen?
+146. Rotation anlegen?
 147. Rotationsplatz ändern?
 148. Rotationsplatz löschen?
 149. Rotationsdienste pflegen?
