@@ -10,7 +10,8 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import navigatorJson from '../catalog/generated/catalog.navigator.json' with { type: 'json' };
-import { askAssistant, aliasScore, bestAliasMatch, namedPageKeys, probeModel } from '../assistant/answer.js';
+import { ambiguities } from '../catalog/ambiguities.js';
+import { askAssistant, aliasScore, bestAliasMatch, clarifyOptions, namedPageKeys, probeModel } from '../assistant/answer.js';
 
 const nav = navigatorJson as {
     capabilities: Array<{ id: string; ui: string | null; pageLabel: string | null; aliases: string[] }>;
@@ -248,6 +249,78 @@ describe('alias fallback never names the wrong function', () => {
             'wish.approve',
             'wish.deny',
         ]);
+    });
+});
+
+/**
+ * Some phrasings name a thing this app has several places for. Answering any of
+ * them sounds certain and is wrong two times out of three, so the assistant asks
+ * which place is meant — and the places come from the catalog, never from prose.
+ */
+describe('a phrasing with several places is asked back', () => {
+    const AMBIGUOUS = [
+        'Rotation ändern',
+        'Wie kann ich eine Rotation ändern?',
+        'Wo ändere ich die Rotation?',
+        'Rotation bearbeiten',
+    ];
+
+    it('asks which place instead of picking one', () => {
+        for (const question of AMBIGUOUS) {
+            const clarify = clarifyOptions(question);
+            expect(clarify, question).not.toBeNull();
+            expect(clarify?.options.map((option) => option.pageLabel), question).toEqual([
+                'Rotationsplaner',
+                'Wochenplan',
+                'Adminbereich',
+            ]);
+        }
+    });
+
+    it('offers only places that can answer, with a hint to choose by', () => {
+        for (const ambiguity of ambiguities) {
+            expect(ambiguity.options.length).toBeGreaterThanOrEqual(2);
+            // The gate cannot see this: an option whose entry has no steps leaves
+            // the reader on "keine Schritte hinterlegt" after they answered.
+            for (const option of ambiguity.options) {
+                const capability = CAPABILITIES.find((c) => c.id === option.capability);
+                expect(capability, option.capability).toBeDefined();
+                expect(capability?.steps.length, option.capability).toBeGreaterThan(0);
+                expect(capability?.pageLabel, option.capability).toBeTruthy();
+                expect(option.hint.trim().length).toBeGreaterThan(0);
+            }
+        }
+    });
+
+    it('does not spend a model call on a question it answers itself', async () => {
+        vi.stubEnv('LLM_CHAT_BASE_URL', 'http://llm.local/v1');
+        vi.stubEnv('LLM_CHAT_MODEL', 'test-model');
+        const fetchMock = vi.fn(async () => llmReply('rotation.edit'));
+        vi.stubGlobal('fetch', fetchMock);
+
+        const answer = await askAssistant('Rotation ändern');
+
+        expect(answer.matched).toBe(false);
+        expect(answer.clarify?.options).toHaveLength(3);
+        expect(answer.source).toBe('none');
+        // The model has no information about where the reader stands, so asking
+        // it first would only add latency to a wrong answer.
+        expect(fetchMock).not.toHaveBeenCalled();
+    });
+
+    it('leaves a page-named question alone', async () => {
+        // The reader already said where they are; asking again would ignore that.
+        expect(clarifyOptions('Rotation im Rotationsplaner bearbeiten')).toBeNull();
+        expect(bestAliasMatch('Rotation im Rotationsplaner bearbeiten')?.id).toBe('rotation.apply');
+    });
+
+    it('leaves a phrase with one obvious answer alone', () => {
+        // Same shape — a noun the catalog uses everywhere plus a common verb —
+        // but only one place means it. That difference is domain knowledge and
+        // must not be inferred, which is why the list is authored.
+        expect(clarifyOptions('Wie trage ich einen Dienst ein?')).toBeNull();
+        expect(clarifyOptions('Rotation anlegen')).toBeNull();
+        expect(clarifyOptions('Wie trage ich eine Rotation ein?')).toBeNull();
     });
 });
 

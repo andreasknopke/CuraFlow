@@ -2963,7 +2963,13 @@ export const capabilities: Capability[] = [
         id: 'rotation.edit',
         ui: 'Admin',
         summary: 'Rename or reconfigure a rotation group.',
-        aliases: ['Rotation ändern', 'Rotationsgruppe bearbeiten', 'Rotation umbenennen'],
+        // NOT the bare "Rotation ändern": a rotation can be changed in three
+        // places (calendar in the Rotationsplaner, Springer-Einsatz in the
+        // Wochenplan, the group or its rows in the Adminbereich), so the phrase
+        // names no function. Claiming it made the assistant send every such
+        // question to the Adminbereich — the one place a user means least often.
+        // `clarifyOptions` now asks back instead; this entry needs the compound.
+        aliases: ['Rotationsverbund umbenennen', 'Rotationsgruppe bearbeiten', 'Rotation umbenennen'],
         module: 'rotation',
         status: 'draft',
         tenantScope: 'cross-tenant',
@@ -3007,7 +3013,10 @@ export const capabilities: Capability[] = [
         id: 'rotation.workplace_edit',
         ui: 'Admin',
         summary: 'Rename a rotation workplace or point it at another ward tenant.',
-        aliases: ['Rotationsplatz ändern', 'Rotation bearbeiten', 'Zielmandant der Rotation setzen'],
+        // Not "Rotation bearbeiten": that phrasing is declared ambiguous in
+        // `ambiguities.ts`, and a catalog that both claims the phrase and asks
+        // which place is meant would resolve by code order, not by data.
+        aliases: ['Rotationsplatz ändern', 'Rotationszeile bearbeiten', 'Zielmandant der Rotation setzen'],
         module: 'rotation',
         status: 'draft',
         tenantScope: 'cross-tenant',

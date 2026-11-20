@@ -3292,9 +3292,9 @@
     },
     {
       "id": "rotation.edit",
-      "label": "Rotation ändern",
+      "label": "Rotationsverbund umbenennen",
       "aliases": [
-        "Rotation ändern",
+        "Rotationsverbund umbenennen",
         "Rotationsgruppe bearbeiten",
         "Rotation umbenennen"
       ],
@@ -3370,7 +3370,7 @@
       "label": "Rotationsplatz ändern",
       "aliases": [
         "Rotationsplatz ändern",
-        "Rotation bearbeiten",
+        "Rotationszeile bearbeiten",
         "Zielmandant der Rotation setzen"
       ],
       "summary": "Rename a rotation workplace or point it at another ward tenant.",

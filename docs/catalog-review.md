@@ -1506,14 +1506,14 @@ Prüfen: `[ ]` Seite richtig · `[ ]` Schritte richtig · `[ ]` Aliase passend �
 
 Prüfen: `[ ]` Seite richtig · `[ ]` Schritte richtig · `[ ]` Aliase passend · `[ ]` Berechtigung richtig
 
-### 67. Rotation ändern
+### 67. Rotationsverbund umbenennen
 
 `rotation.edit` · Status **draft** · Mandant `cross-tenant`
 
 **Seite:** Adminbereich (`Admin`)  
 **Berechtigung:** `can_manage_groups` — serverseitig geprüft
 
-**Auch genannt:** Rotation ändern · Rotationsgruppe bearbeiten · Rotation umbenennen
+**Auch genannt:** Rotationsverbund umbenennen · Rotationsgruppe bearbeiten · Rotation umbenennen
 
 **Antwort:**
 
@@ -1521,7 +1521,7 @@ Prüfen: `[ ]` Seite richtig · `[ ]` Schritte richtig · `[ ]` Aliase passend �
 2. Wähle den Tab [ Tab „Verbünde" ].
 3. Wähle den Rotationsverbund und klicke [ Button „Bearbeiten" ].
 
-**Frage zum Testen:** „Rotation ändern?"
+**Frage zum Testen:** „Rotationsverbund umbenennen?"
 
 Prüfen: `[ ]` Seite richtig · `[ ]` Schritte richtig · `[ ]` Aliase passend · `[ ]` Berechtigung richtig
 
@@ -1580,7 +1580,7 @@ Prüfen: `[ ]` Seite richtig · `[ ]` Schritte richtig · `[ ]` Aliase passend �
 **Seite:** Adminbereich (`Admin`)  
 **Berechtigung:** — nicht geprüft
 
-**Auch genannt:** Rotationsplatz ändern · Rotation bearbeiten · Zielmandant der Rotation setzen
+**Auch genannt:** Rotationsplatz ändern · Rotationszeile bearbeiten · Zielmandant der Rotation setzen
 
 **Antwort:**
 

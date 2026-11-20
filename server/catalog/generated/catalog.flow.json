@@ -1922,9 +1922,9 @@
     },
     {
       "id": "rotation.edit",
-      "label": "Rotation ändern",
+      "label": "Rotationsverbund umbenennen",
       "aliases": [
-        "Rotation ändern",
+        "Rotationsverbund umbenennen",
         "Rotationsgruppe bearbeiten",
         "Rotation umbenennen"
       ],
@@ -1964,7 +1964,7 @@
       "label": "Rotationsplatz ändern",
       "aliases": [
         "Rotationsplatz ändern",
-        "Rotation bearbeiten",
+        "Rotationszeile bearbeiten",
         "Zielmandant der Rotation setzen"
       ],
       "module": "rotation",

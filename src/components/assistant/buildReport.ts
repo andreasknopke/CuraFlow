@@ -78,9 +78,13 @@ export function buildAnswerReport(
     const asked = question.trim();
     const shortQuestion = asked.length > TITLE_MAX ? `${asked.slice(0, TITLE_MAX - 1)}…` : asked;
 
-    const title = answer.matched && answer.capability
-        ? `Falsche Assistenten-Antwort zu „${shortQuestion}“`
-        : `Assistent findet „${shortQuestion}“ nicht, obwohl es die Funktion gibt`;
+    const title = answer.clarify
+        // A counter-question is not a "not found": the reporter is telling us
+        // the offered places were the wrong ones, and the title has to say so.
+        ? `Assistent hat bei „${shortQuestion}“ die falschen Orte angeboten`
+        : answer.matched && answer.capability
+            ? `Falsche Assistenten-Antwort zu „${shortQuestion}“`
+            : `Assistent findet „${shortQuestion}“ nicht, obwohl es die Funktion gibt`;
 
     const lines = [
         'Der Hilfe-Assistent hat eine falsche Antwort gegeben.',
@@ -92,6 +96,18 @@ export function buildAnswerReport(
 
     if (answer.matched && answer.capability) {
         lines.push(describeCapability(answer.capability));
+    } else if (answer.clarify) {
+        // The reporter saw a question, not an answer, so an answer description
+        // here would describe something they never saw.
+        lines.push(
+            'Ergebnis: Rückfrage statt Antwort.',
+            '',
+            `Gefragt wurde: ${answer.clarify.question}`,
+            'Angeboten wurden:',
+            ...answer.clarify.options.map((option) => `  - ${option.pageLabel}: ${option.hint} (${option.capability.id})`),
+            '',
+            'Der richtige Ort ist: (bitte ergänzen)',
+        );
     } else {
         lines.push('Ergebnis: keine Funktion gefunden.');
         const suggestions = answer.suggestions.map((s) => `  - ${s.label} (${s.id})`);

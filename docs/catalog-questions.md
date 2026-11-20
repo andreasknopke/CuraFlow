@@ -10,7 +10,7 @@ weicht der Assistent davon ab, ist der Katalog falsch, nicht die Frage.
 Abgehakte Einträge (`[x]`) bleiben beim Neuerzeugen erhalten — setz dein Kreuz
 direkt in die Kästchen, `npm run catalog:questions` überschreibt es nicht.
 
-**180 Einträge** in 13 Modulen, 53 bereits abgehakt.
+**180 Einträge** in 13 Modulen, 58 bereits abgehakt.
 
 Ohne Schritte (7): `auth.disable_2fa`, `staff.notify`, `staff.send_email`, `group.shared_workplace_quotas`, `rotation.assignment_release`, `auth.verify_session`, `auth.my_groups` — hier ist die richtige Antwort „dazu habe ich keine Anleitung".
 
@@ -351,29 +351,29 @@ Ohne Seitenanker (4): `absence.conflict_scan`, `absence.conflict_acknowledge`, `
   - Erwartet: Öffne Rotationsplaner. → Trage die Rotation im Kalender ein: Starttag, dann Endtag. → Übertrage sie über den Transfer-Button in den Wochenplan.
   - Voraussetzung: Rotationsverbund anlegen · Mitarbeiter anlegen
   - Hinweis: Beim Transfer wird geprüft, ob die Person abwesend ist oder Konflikte entstehen.
-- [ ] `rotation.define` · Seite `Admin`
+- [x] `rotation.define` · Seite `Admin`
   - Frage: „Rotationsverbund anlegen"
   - Auch: „Rotationsverbund erstellen"
   - Erwartet: Öffne Adminbereich. → Wähle den Tab [ Tab „Verbünde" ]. → Klicke oben rechts auf [ Button „Verbund anlegen" ]. → Im Dialog „Verbund anlegen“ wählst du unter „Verbund-Typ“ die Karte „Rotationsverbund“ — darunter steht „Springerpool rotiert durch mehrere Stationen“. → Trage unter „Name“ den Namen des Verbunds ein, „Beschreibung“ ist freiwillig, und lass den Schalter „Aktiv“ eingeschaltet — sonst erscheint der Verbund in keiner Auswahl. → Klicke [ Button „Speichern" ].
   - Hinweis: Der Verbund ist danach leer. Die Reihenfolge steht auch im Infokasten „Aufbau eines Rotationsverbunds“: erst den Springerpool-Mandanten mit Rolle „Springerpool“ hinzufügen (genau einer), dann die Stations-Mandanten mit Rolle „Station“, dann pro Station die Rotationen anlegen, zuletzt je Rotation die Zeitfenster.
-- [ ] `rotation.add_member` · Seite `Admin`
+- [x] `rotation.add_member` · Seite `Admin`
   - Frage: „Rotationsteilnehmer hinzufügen"
   - Auch: „Mandanten zur Rotation hinzufügen"
   - Erwartet: Öffne Adminbereich. → Wähle den Tab [ Tab „Verbünde" ] und wähle einen Rotationsverbund. → Wähle den Mandanten und seine Rolle (Springerpool oder Station) und klicke [ Button „Mandant hinzufügen" ].
-- [ ] `rotation.remove_member` · Seite `Admin`
+- [x] `rotation.remove_member` · Seite `Admin`
   - Frage: „Rotationsteilnehmer entfernen"
   - Auch: „Mandanten aus Rotation entfernen"
   - Erwartet: Öffne Adminbereich. → Wähle den Tab [ Tab „Verbünde" ] und wähle einen Rotationsverbund. → Klicke in der Mitgliederzeile auf [ Button „Entfernen" ].
-- [ ] `rotation.list` · Seite `Admin`
+- [x] `rotation.list` · Seite `Admin`
   - Frage: „Rotationen anzeigen"
   - Auch: „Turnusse anzeigen"
   - Erwartet: Öffne Adminbereich. → Wähle den Tab [ Tab „Verbünde" ] — Rotationsverbünde tragen das Badge „Rotation“.
-- [ ] `rotation.delete` · Seite `Admin`
+- [x] `rotation.delete` · Seite `Admin`
   - Frage: „Rotation löschen"
   - Auch: „Turnus entfernen"
   - Erwartet: Öffne Adminbereich. → Wähle den Tab [ Tab „Verbünde" ]. → Wähle den Rotationsverbund und klicke [ Button „Löschen" ].
 - [ ] `rotation.edit` · Seite `Admin`
-  - Frage: „Rotation ändern"
+  - Frage: „Rotationsverbund umbenennen"
   - Auch: „Rotationsgruppe bearbeiten"
   - Erwartet: Öffne Adminbereich. → Wähle den Tab [ Tab „Verbünde" ]. → Wähle den Rotationsverbund und klicke [ Button „Bearbeiten" ].
 - [ ] `rotation.workplace_list` · Seite `Admin`
@@ -388,7 +388,7 @@ Ohne Seitenanker (4): `absence.conflict_scan`, `absence.conflict_acknowledge`, `
   - Hinweis: Das Stations-Feld bietet nur Mandanten mit Rolle „Station“ an und bleibt sonst auf „Keine Stations-Mandanten — zuerst hinzufügen“ stehen. Zeitfenster legst du erst nach dem Speichern an, über [ Button „Zeitfenster" ] in der Zeile.
 - [ ] `rotation.workplace_edit` · Seite `Admin`
   - Frage: „Rotationsplatz ändern"
-  - Auch: „Rotation bearbeiten"
+  - Auch: „Rotationszeile bearbeiten"
   - Erwartet: Öffne Adminbereich. → Wähle den Tab [ Tab „Verbünde" ] und wähle einen Rotationsverbund. → Klicke in der Zeile der Rotation auf [ Button „Bearbeiten" ].
 - [ ] `rotation.workplace_delete` · Seite `Admin`
   - Frage: „Rotationsplatz löschen"
@@ -908,6 +908,17 @@ Ohne Seitenanker (4): `absence.conflict_scan`, `absence.conflict_acknowledge`, `
 
 ---
 
+## Rückfragen statt Antworten
+
+Diese Formulierungen nennen eine Sache, die es an mehreren Stellen gibt.
+Erwartet ist keine Antwort, sondern eine Rückfrage mit genau diesen Orten.
+
+- Wo willst du die Rotation ändern?
+  - Frage: „Rotation ändern" · „Rotation bearbeiten" · „Rotation anpassen" · „Rotation umplanen"
+  - Erwartet: Rotationsplaner (Termine im Kalender eintragen oder verschieben) · Wochenplan (Springer-Einsatz umplanen) · Adminbereich (Im Verbund: Name und Beschreibung ändern)
+
+---
+
 ## Alle Fragen am Stück
 
 Zum Einfügen in den Assistenten, eine Frage pro Zeile.
@@ -1055,7 +1066,7 @@ Zum Einfügen in den Assistenten, eine Frage pro Zeile.
 141. Pool-Dienst ändern?
 142. Pool-Dienst löschen?
 143. Zentralen Wunsch löschen?
-144. Rotation ändern?
+144. Rotationsverbund umbenennen?
 145. Rotationsplätze anzeigen?
 146. Rotation anlegen?
 147. Rotationsplatz ändern?

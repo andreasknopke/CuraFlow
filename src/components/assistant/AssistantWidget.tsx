@@ -9,14 +9,14 @@
 
 import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { Bot, Loader2, ArrowRight, SearchX, Send, Award, Eye, Palette, Pencil, Plus, Settings, Settings2, Undo } from 'lucide-react';
+import { Bot, Loader2, ArrowRight, SearchX, Send, Award, Eye, Palette, Pencil, Plus, Settings, Settings2, Undo, MapPin } from 'lucide-react';
 
 import { api } from '@/api/client';
 import { createPageUrl } from '@/utils';
 import { usePageLabel } from '@/hooks/usePageLabel';
 import { splitStep, type UiRef } from '@/components/assistant/uiRefs';
 import { buildAnswerReport, type ReportPrefill } from '@/components/assistant/buildReport';
-import type { AssistantAnswer, AssistantCapability } from '@/types';
+import type { AssistantAnswer, AssistantCapability, AssistantClarifyRequest } from '@/types';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Badge } from '@/components/ui/badge';
@@ -204,12 +204,55 @@ function CapabilityAnswer({
     );
 }
 
+/**
+ * Asks back instead of guessing.
+ *
+ * When one phrasing fits several places — "Rotation ändern" means the calendar
+ * entry, the Springer-Einsatz or the Verbund depending on where you stand — any
+ * single answer is wrong two times out of three. The options come from the
+ * catalog, so the panel can only offer places that really have steps.
+ */
+function ClarifyAnswer({
+    clarify,
+    onPick,
+}: {
+    clarify: AssistantClarifyRequest;
+    onPick: (capability: AssistantCapability) => void;
+}) {
+    return (
+        <div className="space-y-2 rounded-lg border border-slate-200 bg-white p-4">
+            <p className="flex items-center gap-2 text-sm font-medium text-slate-900">
+                <MapPin className="h-4 w-4 text-indigo-600" />
+                {clarify.question}
+            </p>
+            <div className="space-y-2">
+                {clarify.options.map((option) => (
+                    <button
+                        key={option.capability.id}
+                        type="button"
+                        onClick={() => { onPick(option.capability); }}
+                        data-testid={`assistant-clarify-${option.capability.id}`}
+                        className="block w-full rounded-md border border-slate-200 px-3 py-2 text-left hover:bg-slate-50"
+                    >
+                        <span className="text-sm font-medium text-slate-800">{option.pageLabel}</span>
+                        <span className="block text-xs text-slate-500">{option.hint}</span>
+                    </button>
+                ))}
+            </div>
+        </div>
+    );
+}
+
 export default function AssistantWidget({ hidden = false, onReportAnswer }: AssistantWidgetProps) {
     const navigate = useNavigate();
     const pageLabel = usePageLabel();
     const [open, setOpen] = useState(false);
     const [question, setQuestion] = useState('');
     const [answer, setAnswer] = useState<AssistantAnswer | null>(null);
+    // The place the reader picked from a counter-question. Kept apart from
+    // `answer` because the counter-question is still the answer to the question
+    // that was asked — going back must not require asking again.
+    const [picked, setPicked] = useState<AssistantCapability | null>(null);
     const [isLoading, setIsLoading] = useState(false);
     const [error, setError] = useState<string | null>(null);
 
@@ -232,6 +275,7 @@ export default function AssistantWidget({ hidden = false, onReportAnswer }: Assi
 
         setIsLoading(true);
         setError(null);
+        setPicked(null);
         try {
             setAnswer(await api.askAssistant(trimmed));
             setQuestion(trimmed);
@@ -299,7 +343,34 @@ export default function AssistantWidget({ hidden = false, onReportAnswer }: Assi
                 <div className="flex-1 overflow-y-auto" aria-live="polite">
                     {error && <p className="text-sm text-red-600">{error}</p>}
 
-                    {!error && answer?.matched && answer.capability && (
+                    {/* A picked place wins over the counter-question: it is the
+                        answer to the follow-up the reader just answered. */}
+                    {!error && picked && (
+                        <div className="space-y-2">
+                            <CapabilityAnswer
+                                capability={picked}
+                                pageLabel={pageLabel(picked.ui)}
+                                onNavigate={() => { goTo(picked.ui ?? ''); }}
+                                onReport={onReportAnswer ? report : undefined}
+                                onAskPrerequisite={(text) => { void runQuestion(text); }}
+                            />
+                            {/* The choice can be the wrong one — that is the
+                                price of asking. Getting back must not mean
+                                typing the question again. */}
+                            {answer?.clarify && (
+                                <button
+                                    type="button"
+                                    onClick={() => { setPicked(null); }}
+                                    data-testid="assistant-clarify-back"
+                                    className="text-xs text-slate-500 underline-offset-2 hover:text-slate-700 hover:underline"
+                                >
+                                    Andere Stelle wählen
+                                </button>
+                            )}
+                        </div>
+                    )}
+
+                    {!error && !picked && answer?.matched && answer.capability && (
                         <CapabilityAnswer
                             capability={answer.capability}
                             pageLabel={pageLabel(answer.capability.ui)}
@@ -309,7 +380,11 @@ export default function AssistantWidget({ hidden = false, onReportAnswer }: Assi
                         />
                     )}
 
-                    {!error && answer && !answer.matched && (
+                    {!error && !picked && answer?.clarify && (
+                        <ClarifyAnswer clarify={answer.clarify} onPick={setPicked} />
+                    )}
+
+                    {!error && !picked && answer && !answer.matched && !answer.clarify && (
                         <div className="space-y-3">
                             <p className="flex items-center gap-2 text-sm text-slate-600">
                                 <SearchX className="h-4 w-4" />

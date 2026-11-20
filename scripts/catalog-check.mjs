@@ -32,6 +32,7 @@ import {
     declaredRoutes,
     declaredUiLabels,
     generatedDir,
+    loadAmbiguities,
     loadCatalog,
     loadGuide,
     loadJsonSchema,
@@ -131,6 +132,7 @@ const permissionKeys = new Set(
 
 const catalog = await loadCatalog();
 const guide = await loadGuide();
+const ambiguities = await loadAmbiguities();
 const routes = declaredRoutes();
 const pages = declaredPages();
 const uiLabels = await declaredUiLabels();
@@ -180,7 +182,7 @@ check('artifact: generated files match committed files', () => {
     const questionsHave = fs.existsSync(QUESTIONS_SHEET) ? fs.readFileSync(QUESTIONS_SHEET, 'utf8') : null;
     // The ticks are the reader's, not the catalog's, so the expected text has to
     // carry them too — otherwise keeping a tick would fail this gate.
-    const questionsWant = `${toVerificationQuestions(catalog, guide, readCheckedIds(questionsHave))}\n`;
+    const questionsWant = `${toVerificationQuestions(catalog, guide, readCheckedIds(questionsHave), ambiguities)}\n`;
     if (questionsHave !== questionsWant) stale.push('docs/catalog-questions.md');
 
     if (stale.length) {
@@ -403,6 +405,84 @@ check('guide: every prerequisite names a real capability', () => {
         throw new Error(`${problems.join('; ')} — a prerequisite must name a real, other capability`);
     }
     return `${links} linked, ${texts} free-text prerequisite(s)`;
+});
+
+/**
+ * A declared counter-question must be answerable and worth asking.
+ *
+ * The assistant asks "wo willst du das ändern?" for a phrasing the catalog
+ * cannot pin to one place. That is only honest when the places are real, differ,
+ * and each one can actually complete the answer:
+ *
+ * - an option names a capability that exists, has a page, and has guide steps —
+ *   otherwise picking it lands on "keine Schritte hinterlegt";
+ * - two options are on *different* pages, else the question has one answer and
+ *   asking is a detour;
+ * - the phrase has at least two content words — a bare noun ("Rotation") would
+ *   hijack every question that mentions it;
+ * - no capability claims the phrase as an alias. If one did, the catalog would
+ *   say both "this is the answer" and "ask which one", and which of the two wins
+ *   would depend on code order rather than on the data.
+ */
+check('ambiguity: every counter-question offers real, distinct places', async () => {
+    const byId = new Map(catalog.capabilities.map((c) => [c.id, c]));
+    const norm = (text) => text
+        .toLowerCase()
+        .replace(/[äöüßéèá]/g, (ch) => ({ 'ä': 'a', 'ö': 'o', 'ü': 'u', 'ß': 'ss', 'é': 'e', 'è': 'e', 'á': 'a' }[ch] ?? ch))
+        .replace(/[^a-z0-9]+/g, ' ')
+        .trim();
+    const contentWords = (text) => norm(text).split(' ').filter((w) => w.length >= 3);
+
+    const problems = [];
+    let asked = 0;
+
+    for (const ambiguity of ambiguities) {
+        const label = ambiguity.phrases[0] ?? '(ohne Phrase)';
+
+        for (const phrase of ambiguity.phrases ?? []) {
+            asked += 1;
+            if (contentWords(phrase).length < 2) {
+                problems.push(`${label}: phrase "${phrase}" is a single word`);
+            }
+            const claimed = catalog.capabilities.find((c) => (c.aliases ?? []).some((a) => norm(a) === norm(phrase)));
+            if (claimed) {
+                problems.push(`"${phrase}" is an alias of ${claimed.id} as well as a declared ambiguity`);
+            }
+        }
+
+        if (!ambiguity.question?.trim()) problems.push(`${label}: no counter-question text`);
+
+        const options = ambiguity.options ?? [];
+        if (options.length < 2) problems.push(`${label}: fewer than two options`);
+
+        const seen = new Set();
+        for (const option of options) {
+            const capability = byId.get(option.capability);
+            if (!capability) {
+                problems.push(`${label}: option "${option.capability}" is no capability`);
+                continue;
+            }
+            if (seen.has(option.capability)) problems.push(`${label}: ${option.capability} offered twice`);
+            seen.add(option.capability);
+            if (!capability.ui) problems.push(`${label}: ${option.capability} has no page to offer`);
+            if ((guide[option.capability]?.steps ?? []).length === 0) {
+                problems.push(`${label}: ${option.capability} has no steps, so picking it answers nothing`);
+            }
+            if (!option.hint?.trim()) problems.push(`${label}: ${option.capability} has no hint to choose by`);
+        }
+
+        const pages = new Set(
+            options.map((option) => byId.get(option.capability)?.ui).filter(Boolean),
+        );
+        if (options.length >= 2 && pages.size < 2) {
+            problems.push(`${label}: all options are on the same page (${[...pages].join(', ')})`);
+        }
+    }
+
+    if (problems.length) {
+        throw new Error(`${problems.join('; ')} — a counter-question must offer real, different places`);
+    }
+    return `${ambiguities.length} phrasing(s), ${asked} phrase(s), all options answerable`;
 });
 
 /**

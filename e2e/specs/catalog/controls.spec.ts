@@ -269,7 +269,7 @@ test.describe('Admin', () => {
     // {{button:Qualifikationen}} — im Dialog, hier nicht sichtbar
   });
 
-  test('rotation.edit — Rotation ändern', async ({ page }) => {
+  test('rotation.edit — Rotationsverbund umbenennen', async ({ page }) => {
     await page.goto('/admin');
     await expect(page.getByTestId('app-shell')).toBeVisible();
     await expect(page).not.toHaveURL(/\/authlogin/);

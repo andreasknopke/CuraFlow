@@ -45,7 +45,31 @@ export interface AssistantAnswer {
     matched: boolean;
     capability: AssistantCapability | null;
     suggestions: AssistantCapability[];
+    /**
+     * Set when the question names something this app has several places for.
+     *
+     * `matched` is false — there is no single answer — but the assistant did
+     * understand the question, so the panel asks back instead of claiming it
+     * found nothing.
+     */
+    clarify: AssistantClarifyRequest | null;
     source: 'llm' | 'alias' | 'none';
     /** Catalog the answer came from; quoted in a bug report so it is reproducible. */
     catalogVersion: number;
+}
+
+export interface AssistantClarifyOption {
+    /** Page key, so the panel can show where the reader already stands. */
+    ui: string;
+    /** Page as the sidebar shows it. */
+    pageLabel: string;
+    /** The answer that follows once this place is picked. */
+    capability: AssistantCapability;
+    /** One line on what happens there — the choice has to be possible up front. */
+    hint: string;
+}
+
+export interface AssistantClarifyRequest {
+    question: string;
+    options: AssistantClarifyOption[];
 }

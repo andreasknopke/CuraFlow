@@ -1944,7 +1944,7 @@ Generated from `server/catalog/capabilities.ts`. Do not edit.
 - **UI:** `/Admin`
 - **Tenant scope:** cross-tenant
 - **Permission:** `can_manage_groups`
-- **Also called:** Rotation ändern, Rotationsgruppe bearbeiten, Rotation umbenennen
+- **Also called:** Rotationsverbund umbenennen, Rotationsgruppe bearbeiten, Rotation umbenennen
 - **Params:** `group`
 - **Endpoints:** `PATCH /api/rotations/:groupId`
 
@@ -1980,7 +1980,7 @@ Generated from `server/catalog/capabilities.ts`. Do not edit.
 - **Module:** rotation
 - **UI:** `/Admin`
 - **Tenant scope:** cross-tenant
-- **Also called:** Rotationsplatz ändern, Rotation bearbeiten, Zielmandant der Rotation setzen
+- **Also called:** Rotationsplatz ändern, Rotationszeile bearbeiten, Zielmandant der Rotation setzen
 - **Params:** `group`, `workplace`
 - **Endpoints:** `PATCH /api/rotations/:groupId/workplaces/:workplaceId`
 

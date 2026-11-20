@@ -33,6 +33,7 @@ const MATCHED: AssistantAnswer = {
     matched: true,
     capability: CAPABILITY,
     suggestions: [],
+    clarify: null,
     source: 'llm',
     catalogVersion: 3,
 };
@@ -41,6 +42,7 @@ const NOT_MATCHED: AssistantAnswer = {
     matched: false,
     capability: null,
     suggestions: [{ ...CAPABILITY, id: 'wish.create', label: 'Wunsch eintragen' }],
+    clarify: null,
     source: 'none',
     catalogVersion: 3,
 };

@@ -19,6 +19,7 @@
  */
 
 import navigatorJson from '../catalog/generated/catalog.navigator.json' with { type: 'json' };
+import { ambiguities } from '../catalog/ambiguities.js';
 
 export interface NavigatorPrerequisite {
     text: string;
@@ -57,6 +58,14 @@ export interface AssistantAnswer {
     matched: boolean;
     capability: NavigatorCapability | null;
     suggestions: NavigatorCapability[];
+    /**
+     * Set when the question names a thing this app has several places for.
+     *
+     * Not a failure: `matched` is false because there is no single answer, but
+     * the assistant did understand the question — so the UI asks back instead of
+     * claiming it found nothing.
+     */
+    clarify: ClarifyRequest | null;
     /** Which mechanism produced the match, for support and for tests. */
     source: 'llm' | 'alias' | 'none';
     /**
@@ -64,6 +73,23 @@ export interface AssistantAnswer {
      * says which catalog produced it, and the catalog changes on every deploy.
      */
     catalogVersion: number;
+}
+
+export interface ClarifyOption {
+    /** Page key, so the widget can highlight where the reader stands. */
+    ui: string;
+    /** Page as the sidebar shows it. */
+    pageLabel: string;
+    /** The entry that will answer once this option is picked. */
+    capability: NavigatorCapability;
+    /** One line on what happens there. */
+    hint: string;
+}
+
+/** A counter-question with the places the thing can be changed. */
+export interface ClarifyRequest {
+    question: string;
+    options: ClarifyOption[];
 }
 
 const NAVIGATOR = navigatorJson as { catalogVersion?: number; capabilities: NavigatorCapability[] };
@@ -638,6 +664,53 @@ function hayTokensOfLabel(capability: NavigatorCapability): Set<string> {
     return tokens;
 }
 
+/**
+ * The counter-question, when the phrasing names a thing rather than a place.
+ *
+ * Only the authored list can decide this. The matcher cannot: "Rotation ändern"
+ * and "Dienst eintragen" look the same to it — a noun the catalog uses
+ * everywhere plus a verb it uses everywhere — yet the first has three places
+ * that mean different things and the second has one obvious answer. That
+ * difference is domain knowledge, so it lives in `ambiguities.ts` and this
+ * function only resolves the declared places against the catalog.
+ *
+ * A question that names a page is never asked back: the reader already said
+ * where they are, and the page-scoped path answers from there.
+ */
+export function clarifyOptions(question: string): ClarifyRequest | null {
+    if (namedPageKeys(question).size > 0) return null;
+
+    const tokens = meaningfulTokens(question);
+    if (tokens.length === 0) return null;
+
+    const asked = (phrase: string): boolean => {
+        const words = meaningfulTokens(phrase);
+        if (words.length === 0) return false;
+        // Stem comparison, never containment: "Rotationsverbund" must not count
+        // as "Rotation", or the compound reintroduces the ambiguity it resolves.
+        return words.every((word) => tokens.some((token) => exactMatch(token, new Set([word]))));
+    };
+
+    const ambiguity = ambiguities.find((entry) => entry.phrases.some(asked));
+    if (!ambiguity) return null;
+
+    const options: ClarifyOption[] = [];
+    for (const option of ambiguity.options) {
+        const capability = CAPABILITIES.find((c) => c.id === option.capability);
+        // A declared place without a page cannot be offered: the widget has no
+        // button to put it behind.
+        if (!capability?.ui || !capability.pageLabel) continue;
+        options.push({
+            ui: capability.ui,
+            pageLabel: capability.pageLabel,
+            capability,
+            hint: option.hint,
+        });
+    }
+
+    return options.length >= 2 ? { question: ambiguity.question, options } : null;
+}
+
 
 interface LlmConfig {
     baseUrl: string;
@@ -981,8 +1054,20 @@ export async function askAssistant(question: string): Promise<AssistantAnswer> {
     const trimmed = question.trim();
     if (trimmed.length === 0 || CAPABILITIES.length === 0) {
         return {
-            matched: false, capability: null, suggestions: [], source: 'none',
+            matched: false, capability: null, suggestions: [], clarify: null, source: 'none',
             catalogVersion: CATALOG_VERSION,
+        };
+    }
+
+    // A phrasing this app has several places for is answered with a
+    // counter-question *before* the model is asked. The model has no information
+    // the catalog does not have, so it would pick one of the places and be
+    // confidently wrong — and it would cost a round trip to get there.
+    const clarify = clarifyOptions(trimmed);
+    if (clarify) {
+        return {
+            matched: false, capability: null, suggestions: [], clarify,
+            source: 'none', catalogVersion: CATALOG_VERSION,
         };
     }
 
@@ -993,7 +1078,10 @@ export async function askAssistant(question: string): Promise<AssistantAnswer> {
     if (outcome.kind === 'ok') {
         const capability = byId(outcome.id);
         if (capability) {
-            return { matched: true, capability, suggestions, source: 'llm', catalogVersion: CATALOG_VERSION };
+            return {
+                matched: true, capability, suggestions, clarify: null,
+                source: 'llm', catalogVersion: CATALOG_VERSION,
+            };
         }
     }
 
@@ -1001,8 +1089,14 @@ export async function askAssistant(question: string): Promise<AssistantAnswer> {
     // fits. `source` stays 'alias' so the caller can tell the two paths apart.
     const matched = bestAliasMatch(trimmed);
     if (matched) {
-        return { matched: true, capability: matched, suggestions, source: 'alias', catalogVersion: CATALOG_VERSION };
+        return {
+            matched: true, capability: matched, suggestions, clarify: null,
+            source: 'alias', catalogVersion: CATALOG_VERSION,
+        };
     }
 
-    return { matched: false, capability: null, suggestions, source: 'none', catalogVersion: CATALOG_VERSION };
+    return {
+        matched: false, capability: null, suggestions, clarify: null,
+        source: 'none', catalogVersion: CATALOG_VERSION,
+    };
 }

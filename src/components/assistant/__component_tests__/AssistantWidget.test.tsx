@@ -43,6 +43,7 @@ const MATCHED: AssistantAnswer = {
         prerequisites: [],
     },
     suggestions: [],
+    clarify: null,
     source: 'llm',
     catalogVersion: 1,
 };
@@ -64,6 +65,7 @@ const NOT_MATCHED: AssistantAnswer = {
             prerequisites: [],
         },
     ],
+    clarify: null,
     source: 'none',
     catalogVersion: 1,
 };
@@ -88,6 +90,7 @@ const WITH_CONTROLS: AssistantAnswer = {
         prerequisites: [],
     },
     suggestions: [],
+    clarify: null,
     source: 'llm',
     catalogVersion: 1,
 };
@@ -111,6 +114,7 @@ const ASSIGNABLE: AssistantAnswer = {
         note: null,
     },
     suggestions: [],
+    clarify: null,
     source: 'llm',
     catalogVersion: 1,
 };
@@ -136,12 +140,63 @@ const SYMBOL_ONLY: AssistantAnswer = {
         prerequisites: [],
     },
     suggestions: [],
+    clarify: null,
     source: 'llm',
     catalogVersion: 1,
 };
 
-async function openPanel(onReportAnswer?: (prefill: { title: string; description: string }) => void) {
-    renderWithProviders(<AssistantWidget onReportAnswer={onReportAnswer} />);
+/**
+ * The reported case: "Rotation ändern" fits three places, and the Adminbereich
+ * won — the one a planner means least often.
+ */
+const CLARIFY: AssistantAnswer = {
+    matched: false,
+    capability: null,
+    suggestions: [],
+    clarify: {
+        question: 'Wo willst du die Rotation ändern?',
+        options: [
+            {
+                ui: 'Training',
+                pageLabel: 'Rotationsplaner',
+                hint: 'Termine im Kalender eintragen oder verschieben',
+                capability: {
+                    id: 'rotation.apply',
+                    label: 'Rotation anwenden',
+                    aliases: ['Rotation anwenden'],
+                    summary: 'Paint a rotation into the calendar.',
+                    module: 'rotation',
+                    ui: 'Training',
+                    status: 'draft',
+                    steps: ['Öffne **Rotationsplaner**.', 'Klicke Start- und Endtag an.'],
+                    note: null,
+                    prerequisites: [],
+                },
+            },
+            {
+                ui: 'Schedule',
+                pageLabel: 'Wochenplan',
+                hint: 'Springer-Einsatz umplanen',
+                capability: {
+                    id: 'rotation.assignment_edit',
+                    label: 'Springer umplanen',
+                    aliases: ['Springer umplanen'],
+                    summary: 'Move a pool assignment to another slot.',
+                    module: 'rotation',
+                    ui: 'Schedule',
+                    status: 'draft',
+                    steps: ['Öffne **Wochenplan**.', 'Klicke die bestehende Einteilung an.'],
+                    note: null,
+                    prerequisites: [],
+                },
+            },
+        ],
+    },
+    source: 'none',
+    catalogVersion: 1,
+};
+
+async function openPanel(onReportAnswer?: (prefill: { title: string; description: string }) => void) {    renderWithProviders(<AssistantWidget onReportAnswer={onReportAnswer} />);
     await userEvent.click(screen.getByTestId('assistant-launcher'));
 }
 
@@ -328,6 +383,42 @@ describe('AssistantWidget', () => {
 
         const [prefill] = onReport.mock.calls[0];
         expect(prefill.description).toContain('keine Funktion gefunden');
+    });
+
+    it('asks which place instead of claiming it found nothing', async () => {
+        mocks.askAssistant.mockResolvedValue(CLARIFY);
+        await openPanel();
+        await ask('Rotation ändern');
+
+        expect(await screen.findByText('Wo willst du die Rotation ändern?')).toBeInTheDocument();
+        // The places are buttons, each labelled with the page as the sidebar
+        // shows it plus what happens there — choosing must be possible without
+        // reading an answer first.
+        expect(screen.getByTestId('assistant-clarify-rotation.apply')).toHaveTextContent('Rotationsplaner');
+        expect(screen.getByTestId('assistant-clarify-rotation.apply'))
+            .toHaveTextContent('Termine im Kalender eintragen oder verschieben');
+        expect(screen.getByTestId('assistant-clarify-rotation.assignment_edit')).toHaveTextContent('Wochenplan');
+        expect(screen.queryByText('Dazu habe ich keine Funktion gefunden.')).not.toBeInTheDocument();
+    });
+
+    it('answers from the place that was picked', async () => {
+        mocks.askAssistant.mockResolvedValue(CLARIFY);
+        await openPanel();
+        await ask('Rotation ändern');
+
+        await userEvent.click(await screen.findByTestId('assistant-clarify-rotation.assignment_edit'));
+
+        const steps = within(await screen.findByRole('list', { name: 'Schritte' }))
+            .getAllByRole('listitem').map((item) => item.textContent);
+        expect(steps).toEqual(['Öffne Wochenplan.', 'Klicke die bestehende Einteilung an.']);
+        expect(screen.getByRole('button', { name: /Zu Wochenplan/ })).toBeInTheDocument();
+        // Picking is not a new question: the server is asked once.
+        expect(mocks.askAssistant).toHaveBeenCalledTimes(1);
+
+        // The choice can be wrong, so the counter-question has to be reachable
+        // again without typing the question a second time.
+        await userEvent.click(screen.getByTestId('assistant-clarify-back'));
+        expect(screen.getByText('Wo willst du die Rotation ändern?')).toBeInTheDocument();
     });
 
     it('does not offer a report button without a report destination', async () => {

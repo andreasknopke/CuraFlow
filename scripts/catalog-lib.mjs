@@ -93,6 +93,16 @@ export async function loadGuide() {
 }
 
 /**
+ * Phrasings that name a thing this app has several places for, so the assistant
+ * asks which one instead of picking (`server/assistant/answer.ts`).
+ */
+export async function loadAmbiguities() {
+    const modulePath = path.join(catalogDir, 'ambiguities.ts');
+    const mod = await import(`${pathToFileURL(modulePath).href}?v=${Date.now()}`);
+    return mod.ambiguities;
+}
+
+/**
  * Page keys declared in `src/pages.config.ts`, i.e. the routes a UI anchor may
  * name. Read as text for the same reason the routers are: the frontend is a
  * separate compilation unit (ADR-0001).
@@ -832,7 +842,7 @@ export function readCheckedIds(text) {
  * the right entry" to the same run. The expected answer is the navigator
  * projection, so a mismatch is a catalogue bug, not a wording preference.
  */
-export function toVerificationQuestions({ version, capabilities }, guide = {}, checked = new Set()) {
+export function toVerificationQuestions({ version, capabilities }, guide = {}, checked = new Set(), ambiguities = []) {
     const navigator = toNavigatorProjection({ version, capabilities }, guide);
     const modules = [...new Set(navigator.capabilities.map((c) => c.module))];
 
@@ -893,6 +903,26 @@ export function toVerificationQuestions({ version, capabilities }, guide = {}, c
         out.push('');
     }
 
+    out.push('---');
+    out.push('');
+    out.push('## Rückfragen statt Antworten');
+    out.push('');
+    out.push('Diese Formulierungen nennen eine Sache, die es an mehreren Stellen gibt.');
+    out.push('Erwartet ist keine Antwort, sondern eine Rückfrage mit genau diesen Orten.');
+    out.push('');
+    if (ambiguities.length === 0) {
+        out.push('_keine deklariert_');
+    }
+    for (const ambiguity of ambiguities) {
+        out.push(`- ${ambiguity.question}`);
+        out.push(`  - Frage: ${ambiguity.phrases.map((phrase) => `„${phrase}"`).join(' · ')}`);
+        out.push(`  - Erwartet: ${ambiguity.options.map((option) => {
+            const capability = navigator.capabilities.find((c) => c.id === option.capability);
+            return `${capability?.pageLabel ?? option.capability} (${option.hint})`;
+        }).join(' · ')}`);
+    }
+
+    out.push('');
     out.push('---');
     out.push('');
     out.push('## Alle Fragen am Stück');

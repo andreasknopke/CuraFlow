@@ -17,6 +17,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 
 import {
+    loadAmbiguities,
     loadCatalog,
     loadGuide,
     readCheckedIds,
@@ -28,10 +29,11 @@ const OUT = path.join(repoRoot, 'docs', 'catalog-questions.md');
 
 const catalog = await loadCatalog();
 const guide = await loadGuide();
+const ambiguities = await loadAmbiguities();
 
 const previous = fs.existsSync(OUT) ? fs.readFileSync(OUT, 'utf8') : '';
 const checked = readCheckedIds(previous);
-const sheet = toVerificationQuestions(catalog, guide, checked);
+const sheet = toVerificationQuestions(catalog, guide, checked, ambiguities);
 
 const known = new Set(catalog.capabilities.map((c) => c.id));
 const orphans = [...checked].filter((id) => !known.has(id));

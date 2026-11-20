@@ -2215,7 +2215,7 @@
       "id": "rotation.edit",
       "summary": "Rename or reconfigure a rotation group.",
       "aliases": [
-        "Rotation ändern",
+        "Rotationsverbund umbenennen",
         "Rotationsgruppe bearbeiten",
         "Rotation umbenennen"
       ],
@@ -2261,7 +2261,7 @@
       "summary": "Rename a rotation workplace or point it at another ward tenant.",
       "aliases": [
         "Rotationsplatz ändern",
-        "Rotation bearbeiten",
+        "Rotationszeile bearbeiten",
         "Zielmandant der Rotation setzen"
       ],
       "module": "rotation",
