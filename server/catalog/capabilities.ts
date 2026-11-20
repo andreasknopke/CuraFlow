@@ -600,7 +600,8 @@ export const capabilities: Capability[] = [
         id: 'staff.create',
         ui: 'Staff',
         summary: 'Create a new employee record.',
-        aliases: ['Mitarbeiter anlegen', 'Mitarbeiter hinzufügen', 'Neuen Mitarbeiter erfassen'],
+        // 'Teammitglied' is the word the Team page prints on its own button.
+        aliases: ['Mitarbeiter anlegen', 'Mitarbeiter hinzufügen', 'Neuen Mitarbeiter erfassen', 'Teammitglied hinzufügen'],
         module: 'staff',
         status: 'draft',
         tenantScope: 'tenant',
@@ -622,10 +623,26 @@ export const capabilities: Capability[] = [
         dispatch: 'entity Doctor, action create',
     },
     {
+        id: 'staff.bulk_login',
+        ui: 'Staff',
+        summary: 'Create user accounts for employees that have an email address but no login yet.',
+        // Without this entry "Wie lege ich einen Login an?" answered with
+        // auth.login — i.e. with the login screen, the opposite of the question.
+        aliases: ['Logins anlegen', 'Login anlegen', 'Zugänge für Mitarbeiter anlegen', 'Teammitglied einladen'],
+        module: 'auth',
+        status: 'draft',
+        tenantScope: 'tenant',
+        requiredPermission: 'can_manage_users',
+        params: ['doctor', 'password'],
+        preconditions: [],
+        effects: [],
+        endpoints: ['POST /api/auth/register'],
+    },
+    {
         id: 'staff.update',
         ui: 'Staff',
         summary: "Change an employee's stored details.",
-        aliases: ['Mitarbeiter bearbeiten', 'Mitarbeiterdaten ändern', 'Stammdaten pflegen'],
+        aliases: ['Mitarbeiter bearbeiten', 'Mitarbeiterdaten ändern', 'Stammdaten pflegen', 'Teammitglied bearbeiten'],
         module: 'staff',
         status: 'draft',
         tenantScope: 'tenant',
@@ -1280,6 +1297,71 @@ export const capabilities: Capability[] = [
             'Farbeinstellungen in der Dienstbesetzung',
             'Farben in der Dienstbesetzung ändern',
         ],
+        module: 'schedule',
+        status: 'draft',
+        tenantScope: 'tenant',
+        requiredPermission: 'can_edit_schedule',
+        params: ['category', 'name', 'color'],
+        preconditions: [],
+        effects: [],
+        endpoints: ['POST /api/db'],
+        dispatch: 'entity SystemSetting, action update',
+    },
+    {
+        id: 'service_staffing.export',
+        ui: 'ServiceStaffing',
+        summary: 'Export or print the Dienstbesetzung for the shown month.',
+        // The same ExportPrintMenu sits on all three plan pages. Without this
+        // entry, "Wie exportiere ich die Dienstbesetzung?" found nothing at all —
+        // the page's other entries are about configuration, not output.
+        aliases: [
+            'Dienstbesetzung exportieren',
+            'Dienstbesetzung drucken',
+            'Exportieren in der Dienstbesetzung',
+            'Dienstbesetzung als Datei',
+        ],
+        module: 'schedule',
+        status: 'draft',
+        tenantScope: 'tenant',
+        params: ['fromDate', 'toDate'],
+        preconditions: [],
+        effects: [],
+        endpoints: ['POST /api/schedule/export'],
+    },
+    {
+        id: 'staff_plan.workplace_config',
+        ui: 'StaffPlan',
+        summary: 'Create and edit duties and workplaces from the Mitarbeiterplan toolbar.',
+        // The Mitarbeiterplan renders the same gear as the Wochenplan, only with
+        // the "Dienste" tab preselected. Without its own entry, "Dienst anlegen
+        // im Mitarbeiterplan" found nothing — the page's only other entry is
+        // about the period switch.
+        aliases: [
+            'Dienst anlegen im Mitarbeiterplan',
+            'Arbeitsplatz anlegen im Mitarbeiterplan',
+            'Dienste konfigurieren im Mitarbeiterplan',
+            'Zahnrad im Mitarbeiterplan',
+        ],
+        module: 'schedule',
+        status: 'draft',
+        tenantScope: 'tenant',
+        params: ['workplace'],
+        preconditions: [],
+        effects: [],
+        endpoints: ['POST /api/db'],
+        dispatch: 'entity Workplace, action create',
+    },
+    {
+        id: 'staff_plan.colors',
+        ui: 'StaffPlan',
+        summary: 'Recolour roles and duties from the Mitarbeiterplan toolbar.',
+        aliases: [
+            'Farben anpassen im Mitarbeiterplan',
+            'Farbeinstellungen im Mitarbeiterplan',
+            'Farben im Mitarbeiterplan ändern',
+        ],
+        // Without this entry the question landed on the view options: the only
+        // entry on the page that mentioned colours at all.
         module: 'schedule',
         status: 'draft',
         tenantScope: 'tenant',
@@ -2521,6 +2603,111 @@ export const capabilities: Capability[] = [
         effects: [],
         endpoints: ['PATCH /api/absence-requests/:id/viewed'],
     },
+    {
+        id: 'dashboard.wish_decision',
+        ui: 'MyDashboard',
+        summary: 'Decide a pending wish from the task list: enter it, note it or reject it.',
+        // Same state change as wish.approve/wish.deny, but the control lives on
+        // another page — so it needs its own entry, otherwise the page filter
+        // hides the WishList entries and the dashboard answers nothing.
+        aliases: [
+            'Wunsch im Dashboard entscheiden',
+            'Wunsch im Dashboard eintragen',
+            'Wunsch merken im Dashboard',
+            'Wunsch im Dashboard ablehnen',
+            'Alle Wünsche eines Mitarbeiters entscheiden',
+            'Storno-Anfrage ablehnen',
+            'Dienst am gewünschten Tag eintragen',
+        ],
+        module: 'wish',
+        status: 'draft',
+        tenantScope: 'tenant',
+        requiredPermission: 'can_approve_wishes',
+        params: ['doctor', 'date'],
+        preconditions: [
+            {
+                kind: 'structural',
+                op: 'requires',
+                fact: 'wish',
+                args: { doctor: 'doctor', date: 'date' },
+                gloss: 'A wish is recorded for that date.',
+            },
+        ],
+        effects: [],
+        endpoints: ['POST /api/db'],
+        dispatch: 'entity WishRequest, action update',
+    },
+    {
+        id: 'dashboard.wish_delete',
+        ui: 'MyDashboard',
+        summary: 'Delete a wish from the dashboard without notifying the employee.',
+        aliases: [
+            'Wunsch im Dashboard löschen',
+            'Ohne Benachrichtigung löschen',
+            'Storno-Anfrage bestätigen',
+        ],
+        module: 'wish',
+        status: 'draft',
+        tenantScope: 'tenant',
+        requiredPermission: 'can_approve_wishes',
+        params: ['doctor', 'date'],
+        preconditions: [
+            {
+                kind: 'structural',
+                op: 'requires',
+                fact: 'wish',
+                args: { doctor: 'doctor', date: 'date' },
+                gloss: 'A wish is recorded for that date.',
+            },
+        ],
+        effects: [],
+        endpoints: ['POST /api/db'],
+        dispatch: 'entity WishRequest, action delete',
+    },
+    {
+        id: 'dashboard.notifications_ack',
+        ui: 'MyDashboard',
+        summary: 'Acknowledge plan changes, one at a time or all at once.',
+        aliases: [
+            'Benachrichtigungen im Dashboard abhaken',
+            'Alles abhaken',
+            'Planänderungen abhaken',
+        ],
+        module: 'notification',
+        status: 'draft',
+        tenantScope: 'tenant',
+        params: ['notification'],
+        preconditions: [],
+        effects: [],
+        endpoints: ['POST /api/db'],
+        dispatch: 'entity ShiftNotification, action update',
+    },
+    {
+        id: 'dashboard.email_alerts',
+        ui: 'MyDashboard',
+        summary: 'Switch the notification emails for the selected employee on or off.',
+        aliases: [
+            'E-Mail Alerts im Dashboard',
+            'E-Mail Benachrichtigungen einschalten',
+            'Benachrichtigungs-E-Mails abschalten',
+        ],
+        module: 'staff',
+        status: 'draft',
+        tenantScope: 'tenant',
+        params: ['doctor'],
+        preconditions: [
+            {
+                kind: 'structural',
+                op: 'requires',
+                fact: 'doctor',
+                args: { doctor: 'doctor' },
+                gloss: 'The employee has an email address on record.',
+            },
+        ],
+        effects: [],
+        endpoints: ['POST /api/db'],
+        dispatch: 'entity Doctor, action update',
+    },
 
     /* ── Tenant groups (continued) ───────────────────────────────────────── */
 
@@ -2703,6 +2890,22 @@ export const capabilities: Capability[] = [
         preconditions: [],
         effects: [],
         endpoints: ['GET /api/groups/visible-shifts'],
+    },
+    {
+        id: 'group.pool_shift_create',
+        ui: 'ServiceStaffing',
+        summary: 'Create a pool shift for one day and workplace in a group.',
+        // The dashed plus in the cell. Without it the catalog only described
+        // entering, changing and deleting pool shifts — never creating one.
+        aliases: ['Pool-Dienst anlegen', 'Geteilten Dienst anlegen', 'Verbund-Dienst erstellen'],
+        module: 'groups',
+        status: 'draft',
+        tenantScope: 'cross-tenant',
+        requiredPermission: 'can_assign_pool_shifts',
+        params: ['group', 'date', 'workplace'],
+        preconditions: [],
+        effects: [],
+        endpoints: ['POST /api/groups/:groupId/shifts'],
     },
     {
         id: 'group.pool_shift_edit',

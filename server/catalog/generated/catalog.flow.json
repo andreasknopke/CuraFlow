@@ -214,7 +214,8 @@
       "aliases": [
         "Mitarbeiter anlegen",
         "Mitarbeiter hinzufügen",
-        "Neuen Mitarbeiter erfassen"
+        "Neuen Mitarbeiter erfassen",
+        "Teammitglied hinzufügen"
       ],
       "module": "staff",
       "status": "draft",
@@ -222,12 +223,27 @@
       "summary": "Create a new employee record."
     },
     {
+      "id": "staff.bulk_login",
+      "label": "Logins anlegen",
+      "aliases": [
+        "Logins anlegen",
+        "Login anlegen",
+        "Zugänge für Mitarbeiter anlegen",
+        "Teammitglied einladen"
+      ],
+      "module": "auth",
+      "status": "draft",
+      "tenantScope": "tenant",
+      "summary": "Create user accounts for employees that have an email address but no login yet."
+    },
+    {
       "id": "staff.update",
       "label": "Mitarbeiter bearbeiten",
       "aliases": [
         "Mitarbeiter bearbeiten",
         "Mitarbeiterdaten ändern",
-        "Stammdaten pflegen"
+        "Stammdaten pflegen",
+        "Teammitglied bearbeiten"
       ],
       "module": "staff",
       "status": "draft",
@@ -637,6 +653,47 @@
       "status": "draft",
       "tenantScope": "tenant",
       "summary": "Recolour roles and duties from the Dienstbesetzung toolbar."
+    },
+    {
+      "id": "service_staffing.export",
+      "label": "Dienstbesetzung exportieren",
+      "aliases": [
+        "Dienstbesetzung exportieren",
+        "Dienstbesetzung drucken",
+        "Exportieren in der Dienstbesetzung",
+        "Dienstbesetzung als Datei"
+      ],
+      "module": "schedule",
+      "status": "draft",
+      "tenantScope": "tenant",
+      "summary": "Export or print the Dienstbesetzung for the shown month."
+    },
+    {
+      "id": "staff_plan.workplace_config",
+      "label": "Dienst anlegen im Mitarbeiterplan",
+      "aliases": [
+        "Dienst anlegen im Mitarbeiterplan",
+        "Arbeitsplatz anlegen im Mitarbeiterplan",
+        "Dienste konfigurieren im Mitarbeiterplan",
+        "Zahnrad im Mitarbeiterplan"
+      ],
+      "module": "schedule",
+      "status": "draft",
+      "tenantScope": "tenant",
+      "summary": "Create and edit duties and workplaces from the Mitarbeiterplan toolbar."
+    },
+    {
+      "id": "staff_plan.colors",
+      "label": "Farben anpassen im Mitarbeiterplan",
+      "aliases": [
+        "Farben anpassen im Mitarbeiterplan",
+        "Farbeinstellungen im Mitarbeiterplan",
+        "Farben im Mitarbeiterplan ändern"
+      ],
+      "module": "schedule",
+      "status": "draft",
+      "tenantScope": "tenant",
+      "summary": "Recolour roles and duties from the Mitarbeiterplan toolbar."
     },
     {
       "id": "schedule.colors",
@@ -1586,6 +1643,62 @@
       "summary": "Mark an absence request as viewed."
     },
     {
+      "id": "dashboard.wish_decision",
+      "label": "Wunsch im Dashboard entscheiden",
+      "aliases": [
+        "Wunsch im Dashboard entscheiden",
+        "Wunsch im Dashboard eintragen",
+        "Wunsch merken im Dashboard",
+        "Wunsch im Dashboard ablehnen",
+        "Alle Wünsche eines Mitarbeiters entscheiden",
+        "Storno-Anfrage ablehnen",
+        "Dienst am gewünschten Tag eintragen"
+      ],
+      "module": "wish",
+      "status": "draft",
+      "tenantScope": "tenant",
+      "summary": "Decide a pending wish from the task list: enter it, note it or reject it."
+    },
+    {
+      "id": "dashboard.wish_delete",
+      "label": "Wunsch im Dashboard löschen",
+      "aliases": [
+        "Wunsch im Dashboard löschen",
+        "Ohne Benachrichtigung löschen",
+        "Storno-Anfrage bestätigen"
+      ],
+      "module": "wish",
+      "status": "draft",
+      "tenantScope": "tenant",
+      "summary": "Delete a wish from the dashboard without notifying the employee."
+    },
+    {
+      "id": "dashboard.notifications_ack",
+      "label": "Benachrichtigungen im Dashboard abhaken",
+      "aliases": [
+        "Benachrichtigungen im Dashboard abhaken",
+        "Alles abhaken",
+        "Planänderungen abhaken"
+      ],
+      "module": "notification",
+      "status": "draft",
+      "tenantScope": "tenant",
+      "summary": "Acknowledge plan changes, one at a time or all at once."
+    },
+    {
+      "id": "dashboard.email_alerts",
+      "label": "E-Mail Alerts im Dashboard",
+      "aliases": [
+        "E-Mail Alerts im Dashboard",
+        "E-Mail Benachrichtigungen einschalten",
+        "Benachrichtigungs-E-Mails abschalten"
+      ],
+      "module": "staff",
+      "status": "draft",
+      "tenantScope": "tenant",
+      "summary": "Switch the notification emails for the selected employee on or off."
+    },
+    {
       "id": "group.members_list",
       "label": "Verbund-Mitglieder anzeigen",
       "aliases": [
@@ -1753,6 +1866,19 @@
       "status": "draft",
       "tenantScope": "cross-tenant",
       "summary": "Read the shared shift entries that belong on the active tenant schedule."
+    },
+    {
+      "id": "group.pool_shift_create",
+      "label": "Pool-Dienst anlegen",
+      "aliases": [
+        "Pool-Dienst anlegen",
+        "Geteilten Dienst anlegen",
+        "Verbund-Dienst erstellen"
+      ],
+      "module": "groups",
+      "status": "draft",
+      "tenantScope": "cross-tenant",
+      "summary": "Create a pool shift for one day and workplace in a group."
     },
     {
       "id": "group.pool_shift_edit",

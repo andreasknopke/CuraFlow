@@ -107,7 +107,7 @@ export const guide: Record<string, GuideEntry> = {
             'Ziehe einen Mitarbeiter aus der Seitenleiste in die gewünschte Zelle.',
             'Alternativ in **Dienstbesetzung**: auf die Zelle klicken und die Person im Dropdown wählen.',
         ],
-        note: 'Besteht für den Tag ein Dienstwunsch, wird er bei der Zuweisung automatisch genehmigt.',
+        note: 'Hat der Dienst mehrere Zeitfenster, fragt ein Dialog direkt nach dem Ziehen, welches gilt. Meldet die Prüfung ein Problem, kommt vor dem Speichern eine Rückfrage zum Überschreiben. Besteht für den Tag ein Dienstwunsch, wird er bei der Zuweisung automatisch genehmigt.',
         prerequisites: [
             { capability: 'staff.create' },
             { capability: 'workplace.create' },
@@ -250,6 +250,17 @@ export const guide: Record<string, GuideEntry> = {
             'Öffne **Team**.',
             'Klicke {{button:Teammitglied hinzufügen}}.',
             'Fülle Name, Kürzel, Rolle und E-Mail aus und speichere.',
+        ],
+    },
+    'staff.bulk_login': {
+        steps: [
+            'Öffne **Team**.',
+            'Klicke oben auf {{button:Logins anlegen}}.',
+            'Wähle im Dialog die Personen mit hinterlegter E-Mail-Adresse, vergib ein Passwort und starte das Anlegen.',
+        ],
+        note: 'Angeboten werden nur Personen, die eine E-Mail-Adresse haben und noch keinen Zugang besitzen. Das Passwort gilt für alle in diesem Durchlauf angelegten Konten.',
+        prerequisites: [
+            { capability: 'staff.update' },
         ],
     },
     'staff.update': {
@@ -561,6 +572,30 @@ export const guide: Record<string, GuideEntry> = {
     'service_staffing.colors': {
         steps: [
             'Öffne **Dienstbesetzung**.',
+            'Klicke in der Werkzeugleiste auf das Paletten-Symbol {{icon:Palette}} mit dem Tooltip „Farben anpassen“.',
+            'Wähle für jeden Eintrag eine Farbe — die Änderung wird sofort gespeichert.',
+        ],
+        note: 'Die Farben gelten für den ganzen Mandanten und sind dieselben wie im Wochenplan.',
+    },
+    'staff_plan.workplace_config': {
+        steps: [
+            'Öffne **Mitarbeiterplan**.',
+            'Klicke in der Werkzeugleiste auf das Zahnrad {{icon:Settings}} — der Dialog heißt „Konfiguration: Arbeitsplätze & Dienste“ und steht direkt auf dem Tab „Dienste“.',
+            'Klicke unten in der Liste auf {{button:Neu anlegen}} und trage Name, Kürzel und die Tage ein.',
+        ],
+        note: 'Es ist derselbe Dialog wie im Wochenplan — die Dienste sind mandantenweit dieselben, hier fehlt nur der Umweg über einen anderen Tab.',
+    },
+    'service_staffing.export': {
+        steps: [
+            'Öffne **Dienstbesetzung**.',
+            'Klicke in der Werkzeugleiste auf {{menu:Exportieren/Drucken}}.',
+            'Wähle Zeitraum und Format und starte den Export.',
+        ],
+        note: 'Exportiert wird der Monat, den du oben ausgewählt hast.',
+    },
+    'staff_plan.colors': {
+        steps: [
+            'Öffne **Mitarbeiterplan**.',
             'Klicke in der Werkzeugleiste auf das Paletten-Symbol {{icon:Palette}} mit dem Tooltip „Farben anpassen“.',
             'Wähle für jeden Eintrag eine Farbe — die Änderung wird sofort gespeichert.',
         ],
@@ -1349,6 +1384,16 @@ export const guide: Record<string, GuideEntry> = {
         ],
         note: 'Wer an dem Tag abwesend oder bereits eingeteilt ist, fehlt zusätzlich in der Liste.',
     },
+    'group.pool_shift_create': {
+        steps: [
+            'Öffne **Dienstbesetzung**.',
+            'Fahre in der gewünschten Zelle über die Dienstliste — rechts erscheint ein gestricheltes Plus.',
+            'Klicke dieses Plus, wähle im Dialog „Pool-Dienst bearbeiten“ Person und Zeitfenster und speichere.',
+        ],
+        prerequisites: [
+            { capability: 'group.shared_workplace_create' },
+        ],
+    },
     'group.pool_shift_edit': {
         steps: [
             'Öffne **Dienstbesetzung**.',
@@ -1420,6 +1465,37 @@ export const guide: Record<string, GuideEntry> = {
         steps: [
             'Öffne **Mein Dashboard**.',
             'Klicke den Antrag an, um ihn als gesehen zu markieren.',
+        ],
+    },
+    'dashboard.wish_decision': {
+        steps: [
+            'Öffne **Mein Dashboard** und scrolle zu **Meine Aufgaben**.',
+            'Klicke beim Wunsch auf {{button:Eintragen}}, {{button:Merken}} oder {{button:Ablehnen}}.',
+            'Für alle Wünsche einer Person nutzt du {{button:Alle eintragen}} bzw. {{button:Alle ablehnen}} am Kartenkopf.',
+        ],
+        note: '„Eintragen“ gibt es nur bei positiven Wünschen — ein Vermeidungswunsch landet nicht im Plan, dafür gibt es „Merken“ und „Ablehnen“. Bei einer Storno-Anfrage heißen die Knöpfe „OK“ und „Behalten“.',
+    },
+    'dashboard.wish_delete': {
+        steps: [
+            'Öffne **Mein Dashboard** und scrolle zu **Meine Aufgaben**.',
+            'Klicke beim Wunsch auf den Knopf mit dem Tooltip „Ohne Benachrichtigung löschen“ und bestätige die Rückfrage.',
+        ],
+        note: 'Der Wunsch verschwindet, ohne dass die Person eine Nachricht bekommt. „OK“ bei einer Storno-Anfrage macht dasselbe.',
+    },
+    'dashboard.notifications_ack': {
+        steps: [
+            'Öffne **Mein Dashboard** und scrolle zu **Planänderungen**.',
+            'Klicke bei einer Änderung auf den Haken — oder oben auf {{button:Alles abhaken}}.',
+        ],
+    },
+    'dashboard.email_alerts': {
+        steps: [
+            'Öffne **Mein Dashboard**.',
+            'Schalte oben rechts den Schalter „E-Mail Alerts“ um.',
+        ],
+        note: 'Der Schalter ist ausgegraut, solange in den Stammdaten keine E-Mail-Adresse hinterlegt ist.',
+        prerequisites: [
+            { capability: 'staff.update' },
         ],
     },
     'auth.view_profile': {

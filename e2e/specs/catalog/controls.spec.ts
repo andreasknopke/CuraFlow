@@ -5,7 +5,7 @@
  * capability claims. A renamed button, a moved tab or a removed symbol fails
  * here, which is the failure a changed label is supposed to cause.
  *
- * 96 capabilities, 153 controls, 11 pages.
+ * 102 capabilities, 164 controls, 11 pages.
  *
  * A failure on a control that only exists inside a dialog is not a bug in
  * this file: the guide is then missing the step that opens the dialog.
@@ -511,6 +511,35 @@ test.describe('Home', () => {
   });
 });
 
+test.describe('MyDashboard', () => {
+  // /mydashboard
+  test('dashboard.wish_decision — Wunsch im Dashboard entscheiden', async ({ page }) => {
+    await page.goto('/mydashboard');
+    await expect(page.getByTestId('app-shell')).toBeVisible();
+    await expect(page).not.toHaveURL(/\/authlogin/);
+
+    // {{button:Eintragen}}
+    await expect(page.getByRole('button', { name: 'Eintragen' }).first()).toBeVisible();
+    // {{button:Merken}}
+    await expect(page.getByRole('button', { name: 'Merken' }).first()).toBeVisible();
+    // {{button:Ablehnen}}
+    await expect(page.getByRole('button', { name: 'Ablehnen' }).first()).toBeVisible();
+    // {{button:Alle eintragen}}
+    await expect(page.getByRole('button', { name: 'Alle eintragen' }).first()).toBeVisible();
+    // {{button:Alle ablehnen}}
+    await expect(page.getByRole('button', { name: 'Alle ablehnen' }).first()).toBeVisible();
+  });
+
+  test('dashboard.notifications_ack — Benachrichtigungen im Dashboard abhaken', async ({ page }) => {
+    await page.goto('/mydashboard');
+    await expect(page.getByTestId('app-shell')).toBeVisible();
+    await expect(page).not.toHaveURL(/\/authlogin/);
+
+    // {{button:Alles abhaken}}
+    await expect(page.getByRole('button', { name: 'Alles abhaken' }).first()).toBeVisible();
+  });
+});
+
 test.describe('Schedule', () => {
   // /schedule
   test('schedule.export — Dienstplan exportieren', async ({ page }) => {
@@ -708,6 +737,15 @@ test.describe('ServiceStaffing', () => {
     // {{icon:Palette}}
     await expect(page.locator('svg.lucide-palette').first()).toBeVisible();
   });
+
+  test('service_staffing.export — Dienstbesetzung exportieren', async ({ page }) => {
+    await page.goto('/servicestaffing');
+    await expect(page.getByTestId('app-shell')).toBeVisible();
+    await expect(page).not.toHaveURL(/\/authlogin/);
+
+    // {{menu:Exportieren/Drucken}}
+    await expect(page.getByRole('button', { name: 'Exportieren/Drucken' }).first()).toBeVisible();
+  });
 });
 
 test.describe('Staff', () => {
@@ -764,6 +802,15 @@ test.describe('Staff', () => {
 
     // {{button:Teammitglied hinzufügen}}
     await expect(page.getByRole('button', { name: 'Teammitglied hinzufügen' }).first()).toBeVisible();
+  });
+
+  test('staff.bulk_login — Logins anlegen', async ({ page }) => {
+    await page.goto('/staff');
+    await expect(page.getByTestId('app-shell')).toBeVisible();
+    await expect(page).not.toHaveURL(/\/authlogin/);
+
+    // {{button:Logins anlegen}}
+    await expect(page.getByRole('button', { name: 'Logins anlegen' }).first()).toBeVisible();
   });
 
   test('staff.update — Mitarbeiter bearbeiten', async ({ page }) => {
@@ -967,6 +1014,24 @@ test.describe('StaffPlan', () => {
 
     // {{icon:Eye}}
     await expect(page.locator('svg.lucide-eye').first()).toBeVisible();
+  });
+
+  test('staff_plan.workplace_config — Dienst anlegen im Mitarbeiterplan', async ({ page }) => {
+    await page.goto('/staffplan');
+    await expect(page.getByTestId('app-shell')).toBeVisible();
+    await expect(page).not.toHaveURL(/\/authlogin/);
+
+    // {{icon:Settings}} — im Dialog, hier nicht sichtbar
+    // {{button:Neu anlegen}} — im Dialog, hier nicht sichtbar
+  });
+
+  test('staff_plan.colors — Farben anpassen im Mitarbeiterplan', async ({ page }) => {
+    await page.goto('/staffplan');
+    await expect(page.getByTestId('app-shell')).toBeVisible();
+    await expect(page).not.toHaveURL(/\/authlogin/);
+
+    // {{icon:Palette}}
+    await expect(page.locator('svg.lucide-palette').first()).toBeVisible();
   });
 });
 

@@ -164,7 +164,7 @@
         "Ziehe einen Mitarbeiter aus der Seitenleiste in die gewünschte Zelle.",
         "Alternativ in **Dienstbesetzung**: auf die Zelle klicken und die Person im Dropdown wählen."
       ],
-      "note": "Besteht für den Tag ein Dienstwunsch, wird er bei der Zuweisung automatisch genehmigt."
+      "note": "Hat der Dienst mehrere Zeitfenster, fragt ein Dialog direkt nach dem Ziehen, welches gilt. Meldet die Prüfung ein Problem, kommt vor dem Speichern eine Rückfrage zum Überschreiben. Besteht für den Tag ein Dienstwunsch, wird er bei der Zuweisung automatisch genehmigt."
     },
     {
       "id": "shift.move",
@@ -423,7 +423,8 @@
       "aliases": [
         "Mitarbeiter anlegen",
         "Mitarbeiter hinzufügen",
-        "Neuen Mitarbeiter erfassen"
+        "Neuen Mitarbeiter erfassen",
+        "Teammitglied hinzufügen"
       ],
       "summary": "Create a new employee record.",
       "module": "staff",
@@ -439,12 +440,40 @@
       "note": null
     },
     {
+      "id": "staff.bulk_login",
+      "label": "Logins anlegen",
+      "aliases": [
+        "Logins anlegen",
+        "Login anlegen",
+        "Zugänge für Mitarbeiter anlegen",
+        "Teammitglied einladen"
+      ],
+      "summary": "Create user accounts for employees that have an email address but no login yet.",
+      "module": "auth",
+      "ui": "Staff",
+      "pageLabel": "Team",
+      "status": "draft",
+      "prerequisites": [
+        {
+          "text": "Mitarbeiter bearbeiten",
+          "capabilityId": "staff.update"
+        }
+      ],
+      "steps": [
+        "Öffne **Team**.",
+        "Klicke oben auf {{button:Logins anlegen}}.",
+        "Wähle im Dialog die Personen mit hinterlegter E-Mail-Adresse, vergib ein Passwort und starte das Anlegen."
+      ],
+      "note": "Angeboten werden nur Personen, die eine E-Mail-Adresse haben und noch keinen Zugang besitzen. Das Passwort gilt für alle in diesem Durchlauf angelegten Konten."
+    },
+    {
       "id": "staff.update",
       "label": "Mitarbeiter bearbeiten",
       "aliases": [
         "Mitarbeiter bearbeiten",
         "Mitarbeiterdaten ändern",
-        "Stammdaten pflegen"
+        "Stammdaten pflegen",
+        "Teammitglied bearbeiten"
       ],
       "summary": "Change an employee's stored details.",
       "module": "staff",
@@ -1136,6 +1165,71 @@
       "prerequisites": [],
       "steps": [
         "Öffne **Dienstbesetzung**.",
+        "Klicke in der Werkzeugleiste auf das Paletten-Symbol {{icon:Palette}} mit dem Tooltip „Farben anpassen“.",
+        "Wähle für jeden Eintrag eine Farbe — die Änderung wird sofort gespeichert."
+      ],
+      "note": "Die Farben gelten für den ganzen Mandanten und sind dieselben wie im Wochenplan."
+    },
+    {
+      "id": "service_staffing.export",
+      "label": "Dienstbesetzung exportieren",
+      "aliases": [
+        "Dienstbesetzung exportieren",
+        "Dienstbesetzung drucken",
+        "Exportieren in der Dienstbesetzung",
+        "Dienstbesetzung als Datei"
+      ],
+      "summary": "Export or print the Dienstbesetzung for the shown month.",
+      "module": "schedule",
+      "ui": "ServiceStaffing",
+      "pageLabel": "Dienstbesetzung",
+      "status": "draft",
+      "prerequisites": [],
+      "steps": [
+        "Öffne **Dienstbesetzung**.",
+        "Klicke in der Werkzeugleiste auf {{menu:Exportieren/Drucken}}.",
+        "Wähle Zeitraum und Format und starte den Export."
+      ],
+      "note": "Exportiert wird der Monat, den du oben ausgewählt hast."
+    },
+    {
+      "id": "staff_plan.workplace_config",
+      "label": "Dienst anlegen im Mitarbeiterplan",
+      "aliases": [
+        "Dienst anlegen im Mitarbeiterplan",
+        "Arbeitsplatz anlegen im Mitarbeiterplan",
+        "Dienste konfigurieren im Mitarbeiterplan",
+        "Zahnrad im Mitarbeiterplan"
+      ],
+      "summary": "Create and edit duties and workplaces from the Mitarbeiterplan toolbar.",
+      "module": "schedule",
+      "ui": "StaffPlan",
+      "pageLabel": "Mitarbeiterplan",
+      "status": "draft",
+      "prerequisites": [],
+      "steps": [
+        "Öffne **Mitarbeiterplan**.",
+        "Klicke in der Werkzeugleiste auf das Zahnrad {{icon:Settings}} — der Dialog heißt „Konfiguration: Arbeitsplätze & Dienste“ und steht direkt auf dem Tab „Dienste“.",
+        "Klicke unten in der Liste auf {{button:Neu anlegen}} und trage Name, Kürzel und die Tage ein."
+      ],
+      "note": "Es ist derselbe Dialog wie im Wochenplan — die Dienste sind mandantenweit dieselben, hier fehlt nur der Umweg über einen anderen Tab."
+    },
+    {
+      "id": "staff_plan.colors",
+      "label": "Farben anpassen im Mitarbeiterplan",
+      "aliases": [
+        "Farben anpassen im Mitarbeiterplan",
+        "Farbeinstellungen im Mitarbeiterplan",
+        "Farben im Mitarbeiterplan ändern"
+      ],
+      "summary": "Recolour roles and duties from the Mitarbeiterplan toolbar.",
+      "module": "schedule",
+      "ui": "StaffPlan",
+      "pageLabel": "Mitarbeiterplan",
+      "status": "draft",
+      "prerequisites": [],
+      "steps": [
+        "Öffne **Mitarbeiterplan**.",
         "Klicke in der Werkzeugleiste auf das Paletten-Symbol {{icon:Palette}} mit dem Tooltip „Farben anpassen“.",
         "Wähle für jeden Eintrag eine Farbe — die Änderung wird sofort gespeichert."
       ],
@@ -2744,6 +2838,96 @@
       "note": null
     },
     {
+      "id": "dashboard.wish_decision",
+      "label": "Wunsch im Dashboard entscheiden",
+      "aliases": [
+        "Wunsch im Dashboard entscheiden",
+        "Wunsch im Dashboard eintragen",
+        "Wunsch merken im Dashboard",
+        "Wunsch im Dashboard ablehnen",
+        "Alle Wünsche eines Mitarbeiters entscheiden",
+        "Storno-Anfrage ablehnen",
+        "Dienst am gewünschten Tag eintragen"
+      ],
+      "summary": "Decide a pending wish from the task list: enter it, note it or reject it.",
+      "module": "wish",
+      "ui": "MyDashboard",
+      "pageLabel": "Mein Dashboard",
+      "status": "draft",
+      "prerequisites": [],
+      "steps": [
+        "Öffne **Mein Dashboard** und scrolle zu **Meine Aufgaben**.",
+        "Klicke beim Wunsch auf {{button:Eintragen}}, {{button:Merken}} oder {{button:Ablehnen}}.",
+        "Für alle Wünsche einer Person nutzt du {{button:Alle eintragen}} bzw. {{button:Alle ablehnen}} am Kartenkopf."
+      ],
+      "note": "„Eintragen“ gibt es nur bei positiven Wünschen — ein Vermeidungswunsch landet nicht im Plan, dafür gibt es „Merken“ und „Ablehnen“. Bei einer Storno-Anfrage heißen die Knöpfe „OK“ und „Behalten“."
+    },
+    {
+      "id": "dashboard.wish_delete",
+      "label": "Wunsch im Dashboard löschen",
+      "aliases": [
+        "Wunsch im Dashboard löschen",
+        "Ohne Benachrichtigung löschen",
+        "Storno-Anfrage bestätigen"
+      ],
+      "summary": "Delete a wish from the dashboard without notifying the employee.",
+      "module": "wish",
+      "ui": "MyDashboard",
+      "pageLabel": "Mein Dashboard",
+      "status": "draft",
+      "prerequisites": [],
+      "steps": [
+        "Öffne **Mein Dashboard** und scrolle zu **Meine Aufgaben**.",
+        "Klicke beim Wunsch auf den Knopf mit dem Tooltip „Ohne Benachrichtigung löschen“ und bestätige die Rückfrage."
+      ],
+      "note": "Der Wunsch verschwindet, ohne dass die Person eine Nachricht bekommt. „OK“ bei einer Storno-Anfrage macht dasselbe."
+    },
+    {
+      "id": "dashboard.notifications_ack",
+      "label": "Benachrichtigungen im Dashboard abhaken",
+      "aliases": [
+        "Benachrichtigungen im Dashboard abhaken",
+        "Alles abhaken",
+        "Planänderungen abhaken"
+      ],
+      "summary": "Acknowledge plan changes, one at a time or all at once.",
+      "module": "notification",
+      "ui": "MyDashboard",
+      "pageLabel": "Mein Dashboard",
+      "status": "draft",
+      "prerequisites": [],
+      "steps": [
+        "Öffne **Mein Dashboard** und scrolle zu **Planänderungen**.",
+        "Klicke bei einer Änderung auf den Haken — oder oben auf {{button:Alles abhaken}}."
+      ],
+      "note": null
+    },
+    {
+      "id": "dashboard.email_alerts",
+      "label": "E-Mail Alerts im Dashboard",
+      "aliases": [
+        "E-Mail Alerts im Dashboard",
+        "E-Mail Benachrichtigungen einschalten",
+        "Benachrichtigungs-E-Mails abschalten"
+      ],
+      "summary": "Switch the notification emails for the selected employee on or off.",
+      "module": "staff",
+      "ui": "MyDashboard",
+      "pageLabel": "Mein Dashboard",
+      "status": "draft",
+      "prerequisites": [
+        {
+          "text": "Mitarbeiter bearbeiten",
+          "capabilityId": "staff.update"
+        }
+      ],
+      "steps": [
+        "Öffne **Mein Dashboard**.",
+        "Schalte oben rechts den Schalter „E-Mail Alerts“ um."
+      ],
+      "note": "Der Schalter ist ausgegraut, solange in den Stammdaten keine E-Mail-Adresse hinterlegt ist."
+    },
+    {
       "id": "group.members_list",
       "label": "Verbund-Mitglieder anzeigen",
       "aliases": [
@@ -3010,6 +3194,32 @@
       "prerequisites": [],
       "steps": [
         "Öffne **Dienstbesetzung** — Verbund-Dienste erscheinen als eigene Spalten."
+      ],
+      "note": null
+    },
+    {
+      "id": "group.pool_shift_create",
+      "label": "Pool-Dienst anlegen",
+      "aliases": [
+        "Pool-Dienst anlegen",
+        "Geteilten Dienst anlegen",
+        "Verbund-Dienst erstellen"
+      ],
+      "summary": "Create a pool shift for one day and workplace in a group.",
+      "module": "groups",
+      "ui": "ServiceStaffing",
+      "pageLabel": "Dienstbesetzung",
+      "status": "draft",
+      "prerequisites": [
+        {
+          "text": "Gemeinsamen Arbeitsplatz anlegen",
+          "capabilityId": "group.shared_workplace_create"
+        }
+      ],
+      "steps": [
+        "Öffne **Dienstbesetzung**.",
+        "Fahre in der gewünschten Zelle über die Dienstliste — rechts erscheint ein gestricheltes Plus.",
+        "Klicke dieses Plus, wähle im Dialog „Pool-Dienst bearbeiten“ Person und Zeitfenster und speichere."
       ],
       "note": null
     },

@@ -244,7 +244,8 @@
       "aliases": [
         "Mitarbeiter anlegen",
         "Mitarbeiter hinzufügen",
-        "Neuen Mitarbeiter erfassen"
+        "Neuen Mitarbeiter erfassen",
+        "Teammitglied hinzufügen"
       ],
       "module": "staff",
       "status": "draft",
@@ -254,12 +255,29 @@
       "requiredPermission": "can_manage_master_data"
     },
     {
+      "id": "staff.bulk_login",
+      "summary": "Create user accounts for employees that have an email address but no login yet.",
+      "aliases": [
+        "Logins anlegen",
+        "Login anlegen",
+        "Zugänge für Mitarbeiter anlegen",
+        "Teammitglied einladen"
+      ],
+      "module": "auth",
+      "status": "draft",
+      "endpoints": [
+        "POST /api/auth/register"
+      ],
+      "requiredPermission": "can_manage_users"
+    },
+    {
       "id": "staff.update",
       "summary": "Change an employee's stored details.",
       "aliases": [
         "Mitarbeiter bearbeiten",
         "Mitarbeiterdaten ändern",
-        "Stammdaten pflegen"
+        "Stammdaten pflegen",
+        "Teammitglied bearbeiten"
       ],
       "module": "staff",
       "status": "draft",
@@ -722,6 +740,53 @@
         "Farben anpassen in der Dienstbesetzung",
         "Farbeinstellungen in der Dienstbesetzung",
         "Farben in der Dienstbesetzung ändern"
+      ],
+      "module": "schedule",
+      "status": "draft",
+      "endpoints": [
+        "POST /api/db"
+      ],
+      "requiredPermission": "can_edit_schedule"
+    },
+    {
+      "id": "service_staffing.export",
+      "summary": "Export or print the Dienstbesetzung for the shown month.",
+      "aliases": [
+        "Dienstbesetzung exportieren",
+        "Dienstbesetzung drucken",
+        "Exportieren in der Dienstbesetzung",
+        "Dienstbesetzung als Datei"
+      ],
+      "module": "schedule",
+      "status": "draft",
+      "endpoints": [
+        "POST /api/schedule/export"
+      ],
+      "requiredPermission": null
+    },
+    {
+      "id": "staff_plan.workplace_config",
+      "summary": "Create and edit duties and workplaces from the Mitarbeiterplan toolbar.",
+      "aliases": [
+        "Dienst anlegen im Mitarbeiterplan",
+        "Arbeitsplatz anlegen im Mitarbeiterplan",
+        "Dienste konfigurieren im Mitarbeiterplan",
+        "Zahnrad im Mitarbeiterplan"
+      ],
+      "module": "schedule",
+      "status": "draft",
+      "endpoints": [
+        "POST /api/db"
+      ],
+      "requiredPermission": null
+    },
+    {
+      "id": "staff_plan.colors",
+      "summary": "Recolour roles and duties from the Mitarbeiterplan toolbar.",
+      "aliases": [
+        "Farben anpassen im Mitarbeiterplan",
+        "Farbeinstellungen im Mitarbeiterplan",
+        "Farben im Mitarbeiterplan ändern"
       ],
       "module": "schedule",
       "status": "draft",
@@ -1822,6 +1887,70 @@
       "requiredPermission": null
     },
     {
+      "id": "dashboard.wish_decision",
+      "summary": "Decide a pending wish from the task list: enter it, note it or reject it.",
+      "aliases": [
+        "Wunsch im Dashboard entscheiden",
+        "Wunsch im Dashboard eintragen",
+        "Wunsch merken im Dashboard",
+        "Wunsch im Dashboard ablehnen",
+        "Alle Wünsche eines Mitarbeiters entscheiden",
+        "Storno-Anfrage ablehnen",
+        "Dienst am gewünschten Tag eintragen"
+      ],
+      "module": "wish",
+      "status": "draft",
+      "endpoints": [
+        "POST /api/db"
+      ],
+      "requiredPermission": "can_approve_wishes"
+    },
+    {
+      "id": "dashboard.wish_delete",
+      "summary": "Delete a wish from the dashboard without notifying the employee.",
+      "aliases": [
+        "Wunsch im Dashboard löschen",
+        "Ohne Benachrichtigung löschen",
+        "Storno-Anfrage bestätigen"
+      ],
+      "module": "wish",
+      "status": "draft",
+      "endpoints": [
+        "POST /api/db"
+      ],
+      "requiredPermission": "can_approve_wishes"
+    },
+    {
+      "id": "dashboard.notifications_ack",
+      "summary": "Acknowledge plan changes, one at a time or all at once.",
+      "aliases": [
+        "Benachrichtigungen im Dashboard abhaken",
+        "Alles abhaken",
+        "Planänderungen abhaken"
+      ],
+      "module": "notification",
+      "status": "draft",
+      "endpoints": [
+        "POST /api/db"
+      ],
+      "requiredPermission": null
+    },
+    {
+      "id": "dashboard.email_alerts",
+      "summary": "Switch the notification emails for the selected employee on or off.",
+      "aliases": [
+        "E-Mail Alerts im Dashboard",
+        "E-Mail Benachrichtigungen einschalten",
+        "Benachrichtigungs-E-Mails abschalten"
+      ],
+      "module": "staff",
+      "status": "draft",
+      "endpoints": [
+        "POST /api/db"
+      ],
+      "requiredPermission": null
+    },
+    {
       "id": "group.members_list",
       "summary": "List the tenants of a pool group together with their role.",
       "aliases": [
@@ -2020,6 +2149,21 @@
         "GET /api/groups/visible-shifts"
       ],
       "requiredPermission": null
+    },
+    {
+      "id": "group.pool_shift_create",
+      "summary": "Create a pool shift for one day and workplace in a group.",
+      "aliases": [
+        "Pool-Dienst anlegen",
+        "Geteilten Dienst anlegen",
+        "Verbund-Dienst erstellen"
+      ],
+      "module": "groups",
+      "status": "draft",
+      "endpoints": [
+        "POST /api/groups/:groupId/shifts"
+      ],
+      "requiredPermission": "can_assign_pool_shifts"
     },
     {
       "id": "group.pool_shift_edit",

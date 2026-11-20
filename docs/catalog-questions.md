@@ -10,7 +10,7 @@ weicht der Assistent davon ab, ist der Katalog falsch, nicht die Frage.
 Abgehakte Einträge (`[x]`) bleiben beim Neuerzeugen erhalten — setz dein Kreuz
 direkt in die Kästchen, `npm run catalog:questions` überschreibt es nicht.
 
-**171 Einträge** in 12 Modulen, 46 bereits abgehakt.
+**180 Einträge** in 13 Modulen, 53 bereits abgehakt.
 
 Ohne Schritte (7): `auth.disable_2fa`, `staff.notify`, `staff.send_email`, `group.shared_workplace_quotas`, `rotation.assignment_release`, `auth.verify_session`, `auth.my_groups` — hier ist die richtige Antwort „dazu habe ich keine Anleitung".
 
@@ -18,20 +18,21 @@ Ohne Seitenanker (4): `absence.conflict_scan`, `absence.conflict_acknowledge`, `
 
 | Modul | Einträge |
 |---|---|
-| `staff` | 24 |
-| `schedule` | 32 |
+| `staff` | 25 |
+| `schedule` | 35 |
 | `rotation` | 20 |
 | `absence` | 7 |
-| `wish` | 3 |
+| `wish` | 5 |
+| `auth` | 18 |
 | `vacation` | 9 |
-| `auth` | 17 |
 | `privacy` | 2 |
 | `admin` | 21 |
-| `groups` | 25 |
+| `groups` | 26 |
 | `workplace` | 8 |
 | `notifications` | 3 |
+| `notification` | 1 |
 
-## `staff` (24)
+## `staff` (25)
 
 - [x] `staff.qualify` · Seite `Staff`
   - Frage: „Qualifikation erteilen"
@@ -155,15 +156,21 @@ Ohne Seitenanker (4): `absence.conflict_scan`, `absence.conflict_acknowledge`, `
   - Auch: „Nachweis anpassen"
   - Erwartet: Öffne Team. → Bleib im Tab [ Tab „Mitarbeiterliste" ] — die Mitarbeiter stehen dort als Karten untereinander. → Klicke rechts in der Karte des Mitarbeiters auf den kleinen Stift [ Symbol Pencil ] — sein Tooltip lautet „Teammitglied bearbeiten“. → Scrolle im Dialog zum Abschnitt Zertifikate. → Klicke beim Zertifikat das Kalender-Symbol mit dem Titel „Daten bearbeiten“. → Passe Ausstellungsdatum, Ablaufdatum oder Notiz an und klicke auf [ Button „Speichern" ].
   - Voraussetzung: Mitarbeiter anlegen · Für den Mitarbeiter ist bereits ein Zertifikat hochgeladen.
+- [ ] `dashboard.email_alerts` · Seite `MyDashboard`
+  - Frage: „E-Mail Alerts im Dashboard"
+  - Auch: „E-Mail Benachrichtigungen einschalten"
+  - Erwartet: Öffne Mein Dashboard. → Schalte oben rechts den Schalter „E-Mail Alerts“ um.
+  - Voraussetzung: Mitarbeiter bearbeiten
+  - Hinweis: Der Schalter ist ausgegraut, solange in den Stammdaten keine E-Mail-Adresse hinterlegt ist.
 
-## `schedule` (32)
+## `schedule` (35)
 
 - [x] `shift.assign` · Seite `Schedule`
   - Frage: „Dienst eintragen"
   - Auch: „Mitarbeiter einteilen"
   - Erwartet: Öffne Wochenplan. → Ziehe einen Mitarbeiter aus der Seitenleiste in die gewünschte Zelle. → Alternativ in Dienstbesetzung: auf die Zelle klicken und die Person im Dropdown wählen.
   - Voraussetzung: Mitarbeiter anlegen · Arbeitsplatz anlegen
-  - Hinweis: Besteht für den Tag ein Dienstwunsch, wird er bei der Zuweisung automatisch genehmigt.
+  - Hinweis: Hat der Dienst mehrere Zeitfenster, fragt ein Dialog direkt nach dem Ziehen, welches gilt. Meldet die Prüfung ein Problem, kommt vor dem Speichern eine Rückfrage zum Überschreiben. Besteht für den Tag ein Dienstwunsch, wird er bei der Zuweisung automatisch genehmigt.
 - [x] `shift.move` · Seite `Schedule`
   - Frage: „Dienst verschieben"
   - Auch: „Dienst umbuchen"
@@ -260,40 +267,55 @@ Ohne Seitenanker (4): `absence.conflict_scan`, `absence.conflict_acknowledge`, `
   - Auch: „Arbeitszeit anzeigen"
   - Erwartet: Öffne Wochenplan. → Klicke in der Werkzeugleiste auf das Augen-Symbol [ Symbol Eye ] mit dem Tooltip „Ansicht anpassen“. → Wähle unter „Zeitkonten-Information“ zwischen „Aus“, „Genaue Zeit“ und „Zeitfenster“.
   - Hinweis: Die Einstellung gilt nur für deinen Browser, nicht für das ganze Team.
-- [ ] `schedule.doctor_sort` · Seite `Schedule`
+- [x] `schedule.doctor_sort` · Seite `Schedule`
   - Frage: „Sortierung im Wochenplan ändern"
   - Auch: „Mitarbeiter im Wochenplan sortieren"
   - Erwartet: Öffne Wochenplan. → Klicke in der Werkzeugleiste auf das Augen-Symbol [ Symbol Eye ] mit dem Tooltip „Ansicht anpassen“. → Öffne das Untermenü „Mitarbeiter sortieren“ und wähle „Teamsortierung“, „Name (A-Z)“, „Nachname (A-Z)“ oder „Individuell (eigene Reihenfolge)“.
   - Hinweis: Bei „Nachname (A-Z)“ zeigt die Liste den Namen als „Nachname, Vorname“. Die Sortierung gilt für dein Konto, nicht für das ganze Team.
-- [ ] `staff_plan.doctor_sort` · Seite `StaffPlan`
+- [x] `staff_plan.doctor_sort` · Seite `StaffPlan`
   - Frage: „Sortierung im Mitarbeiterplan ändern"
   - Auch: „Mitarbeiter im Mitarbeiterplan sortieren"
   - Erwartet: Öffne Mitarbeiterplan. → Klicke oben rechts auf das Augen-Symbol [ Symbol Eye ] mit dem Tooltip „Ansicht anpassen“. → Wähle unter „Mitarbeiter sortieren“ zwischen „Teamsortierung“, „Name (A-Z)“, „Nachname (A-Z)“ und „Individuell (eigene Reihenfolge)“.
   - Hinweis: Bei „Nachname (A-Z)“ zeigt der Zeilenkopf den Namen als „Nachname, Vorname“ — auch im PDF-Export. Die Sortierung gilt für dein Konto, nicht für das ganze Team.
-- [ ] `service_staffing.doctor_sort` · Seite `ServiceStaffing`
+- [x] `service_staffing.doctor_sort` · Seite `ServiceStaffing`
   - Frage: „Sortierung in der Dienstbesetzung ändern"
   - Auch: „Mitarbeiter in der Dienstbesetzung sortieren"
   - Erwartet: Öffne Dienstbesetzung. → Klicke oben rechts auf das Augen-Symbol [ Symbol Eye ] mit dem Tooltip „Ansicht anpassen“. → Wähle unter „Mitarbeiter sortieren“ zwischen „Teamsortierung“, „Name (A-Z)“, „Nachname (A-Z)“ und „Individuell (eigene Reihenfolge)“.
   - Hinweis: Die Sortierung gilt für dein Konto, nicht für das ganze Team.
-- [ ] `staff_plan.view_options` · Seite `StaffPlan`
+- [x] `staff_plan.view_options` · Seite `StaffPlan`
   - Frage: „Ansicht anpassen im Mitarbeiterplan"
   - Auch: „Einstellungen im Mitarbeiterplan"
   - Erwartet: Öffne Mitarbeiterplan. → Klicke oben rechts auf das Augen-Symbol [ Symbol Eye ] mit dem Tooltip „Ansicht anpassen“. → Unter „Auswahl in den Zellen“ schaltest du die Rotationen zu den Diensten dazu.
   - Hinweis: Darüber steht „Mitarbeiter sortieren“ — das ist eine eigene Einstellung, nicht Teil der Zellauswahl.
-- [ ] `service_staffing.view_options` · Seite `ServiceStaffing`
+- [x] `service_staffing.view_options` · Seite `ServiceStaffing`
   - Frage: „Ansicht anpassen in der Dienstbesetzung"
   - Auch: „Namensdarstellung in der Dienstbesetzung"
   - Erwartet: Öffne Dienstbesetzung. → Klicke oben rechts auf das Augen-Symbol [ Symbol Eye ] mit dem Tooltip „Ansicht anpassen“. → Wähle „Arbeitszeiten anzeigen“ oder „Namensdarstellung“ und dann die gewünschte Variante.
   - Hinweis: Beide Einstellungen gelten nur für deinen Browser, nicht für das ganze Team.
-- [ ] `service_staffing.workplace_config` · Seite `ServiceStaffing`
+- [x] `service_staffing.workplace_config` · Seite `ServiceStaffing`
   - Frage: „Dienst anlegen in der Dienstbesetzung"
   - Auch: „Arbeitsplatz anlegen in der Dienstbesetzung"
   - Erwartet: Öffne Dienstbesetzung. → Klicke in der Werkzeugleiste auf das Zahnrad [ Symbol Settings ] — der Dialog heißt „Konfiguration: Arbeitsplätze & Dienste“ und steht auf dem Tab „Dienste“. → Klicke unten in der Liste auf [ Button „Neu anlegen" ] und trage Name, Kürzel und die Tage ein.
   - Hinweis: Derselbe Dialog steckt auch hinter dem Zahnrad in Wochenplan und Mitarbeiterplan — die Dienste sind mandantenweit dieselben.
-- [ ] `service_staffing.colors` · Seite `ServiceStaffing`
+- [x] `service_staffing.colors` · Seite `ServiceStaffing`
   - Frage: „Farben anpassen in der Dienstbesetzung"
   - Auch: „Farbeinstellungen in der Dienstbesetzung"
   - Erwartet: Öffne Dienstbesetzung. → Klicke in der Werkzeugleiste auf das Paletten-Symbol [ Symbol Palette ] mit dem Tooltip „Farben anpassen“. → Wähle für jeden Eintrag eine Farbe — die Änderung wird sofort gespeichert.
+  - Hinweis: Die Farben gelten für den ganzen Mandanten und sind dieselben wie im Wochenplan.
+- [ ] `service_staffing.export` · Seite `ServiceStaffing`
+  - Frage: „Dienstbesetzung exportieren"
+  - Auch: „Dienstbesetzung drucken"
+  - Erwartet: Öffne Dienstbesetzung. → Klicke in der Werkzeugleiste auf [ Menü „Exportieren/Drucken" ]. → Wähle Zeitraum und Format und starte den Export.
+  - Hinweis: Exportiert wird der Monat, den du oben ausgewählt hast.
+- [ ] `staff_plan.workplace_config` · Seite `StaffPlan`
+  - Frage: „Dienst anlegen im Mitarbeiterplan"
+  - Auch: „Arbeitsplatz anlegen im Mitarbeiterplan"
+  - Erwartet: Öffne Mitarbeiterplan. → Klicke in der Werkzeugleiste auf das Zahnrad [ Symbol Settings ] — der Dialog heißt „Konfiguration: Arbeitsplätze & Dienste“ und steht direkt auf dem Tab „Dienste“. → Klicke unten in der Liste auf [ Button „Neu anlegen" ] und trage Name, Kürzel und die Tage ein.
+  - Hinweis: Es ist derselbe Dialog wie im Wochenplan — die Dienste sind mandantenweit dieselben, hier fehlt nur der Umweg über einen anderen Tab.
+- [ ] `staff_plan.colors` · Seite `StaffPlan`
+  - Frage: „Farben anpassen im Mitarbeiterplan"
+  - Auch: „Farbeinstellungen im Mitarbeiterplan"
+  - Erwartet: Öffne Mitarbeiterplan. → Klicke in der Werkzeugleiste auf das Paletten-Symbol [ Symbol Palette ] mit dem Tooltip „Farben anpassen“. → Wähle für jeden Eintrag eine Farbe — die Änderung wird sofort gespeichert.
   - Hinweis: Die Farben gelten für den ganzen Mandanten und sind dieselben wie im Wochenplan.
 - [x] `schedule.colors` · Seite `Schedule`
   - Frage: „Farben anpassen"
@@ -446,7 +468,7 @@ Ohne Seitenanker (4): `absence.conflict_scan`, `absence.conflict_acknowledge`, `
   - Auch: „Antrag gelesen"
   - Erwartet: Öffne Mein Dashboard. → Klicke den Antrag an, um ihn als gesehen zu markieren.
 
-## `wish` (3)
+## `wish` (5)
 
 - [ ] `wish.create` · Seite `WishList`
   - Frage: „Wunsch eintragen"
@@ -465,54 +487,25 @@ Ohne Seitenanker (4): `absence.conflict_scan`, `absence.conflict_acknowledge`, `
   - Auch: „Wunsch verwerfen"
   - Erwartet: Öffne Wunschkiste. → Wähle den Mitarbeiter und klicke den betroffenen Tag an. → Setze im Dialog den Status auf „Abgelehnt“ und speichere.
   - Voraussetzung: Für den Tag ist ein Wunsch eingetragen, der noch auf „Ausstehend“ steht.
+- [ ] `dashboard.wish_decision` · Seite `MyDashboard`
+  - Frage: „Wunsch im Dashboard entscheiden"
+  - Auch: „Wunsch im Dashboard eintragen"
+  - Erwartet: Öffne Mein Dashboard und scrolle zu Meine Aufgaben. → Klicke beim Wunsch auf [ Button „Eintragen" ], [ Button „Merken" ] oder [ Button „Ablehnen" ]. → Für alle Wünsche einer Person nutzt du [ Button „Alle eintragen" ] bzw. [ Button „Alle ablehnen" ] am Kartenkopf.
+  - Hinweis: „Eintragen“ gibt es nur bei positiven Wünschen — ein Vermeidungswunsch landet nicht im Plan, dafür gibt es „Merken“ und „Ablehnen“. Bei einer Storno-Anfrage heißen die Knöpfe „OK“ und „Behalten“.
+- [ ] `dashboard.wish_delete` · Seite `MyDashboard`
+  - Frage: „Wunsch im Dashboard löschen"
+  - Auch: „Ohne Benachrichtigung löschen"
+  - Erwartet: Öffne Mein Dashboard und scrolle zu Meine Aufgaben. → Klicke beim Wunsch auf den Knopf mit dem Tooltip „Ohne Benachrichtigung löschen“ und bestätige die Rückfrage.
+  - Hinweis: Der Wunsch verschwindet, ohne dass die Person eine Nachricht bekommt. „OK“ bei einer Storno-Anfrage macht dasselbe.
 
-## `vacation` (9)
+## `auth` (18)
 
-- [ ] `vacation.settings` · Seite `Vacation`
-  - Frage: „Einstellungen der Abwesenheiten"
-  - Auch: „Allgemeine Einstellungen"
-  - Erwartet: Öffne Abwesenheiten. → Klicke in der Kopfzeile auf das Zahnrad-Symbol [ Symbol Settings ] mit dem Tooltip „Einstellungen“. → Im Dialog „Allgemeine Einstellungen“ findest du die Tabs „Allgemein“ und „Konfliktregeln“ — Schulferien, anzuzeigende Abwesenheitstypen, Darstellung der Jahresübersicht und die Grenzwerte für Verfügbarkeit.
-  - Hinweis: Die Änderungen gelten für den ganzen Mandanten, nicht nur für deinen Browser.
-- [ ] `vacation.entitlement.set` · Seite `Vacation`
-  - Frage: „Urlaubsanspruch setzen"
-  - Auch: „Urlaubstage festlegen"
-  - Erwartet: Öffne Abwesenheiten. → Wähle den Mitarbeiter und das Jahr. → Trage den Urlaubsanspruch ein und speichere.
-  - Voraussetzung: Mitarbeiter anlegen
-- [ ] `vacation.carry_over` · Seite `Vacation`
-  - Frage: „Urlaub übertragen"
-  - Auch: „Resturlaub übertragen"
-  - Erwartet: Öffne Abwesenheiten. → Wähle oben rechts in der Umschaltung „Einzelansicht“ und wähle die Person im Dropdown „Person auswählen“. → Öffne unter dem Kalender den Kasten für Schichturlaub und klicke auf „Rest ins Folgejahr (<Jahr>) übertragen“. → Bestätige im Dialog „Schichturlaub ins Folgejahr übertragen?“ mit „N Tag(e) übertragen“.
-  - Hinweis: Übertragen wird nur Schichturlaub; regulärer Urlaub bleibt unberührt. Übertragener Schichturlaub verfällt am 31.03. des Folgejahres.
-- [ ] `vacation.record_shift_days` · Seite `Vacation`
-  - Frage: „Schichturlaub eintragen"
-  - Auch: „Schichttag markieren"
-  - Erwartet: Öffne Abwesenheiten. → Wähle oben rechts in der Umschaltung „Einzelansicht“ und wähle die Person im Dropdown „Person auswählen“. → Wähle in der Status-Reihe über dem Kalender „Schichturlaub“. → Klicke die Tage an, die als Schichturlaub zählen sollen.
-  - Hinweis: Gespeichert wird die Abwesenheit „Urlaub“ mit einer zusätzlichen Schichturlaub-Markierung. Ist das reguläre Urlaubskontingent erschöpft, springt der Plan automatisch auf Schichturlaub und sagt es dir.
-- [ ] `vacation.central_absences` · Seite `Vacation`
-  - Frage: „Zentrale Abwesenheiten anzeigen"
-  - Auch: „Abwesenheiten einsehen"
-  - Erwartet: Öffne Abwesenheiten — zentrale (Tisoware-)Abwesenheiten erscheinen im Plan mit Kennzeichnung.
-- [ ] `vacation.read_central_entitlement` · Seite `Vacation`
-  - Frage: „Jahresurlaubsanspruch anzeigen"
-  - Auch: „Zentralen Urlaubsanspruch einsehen"
-  - Erwartet: Öffne Abwesenheiten. → Wähle oben rechts in der Umschaltung „Einzelansicht“ und wähle die Person im Dropdown „Person auswählen“. → Der Jahresurlaubsanspruch steht unter dem Kalender im Urlaubskonto.
-- [ ] `vacation.read_entitlement` · Seite `Vacation`
-  - Frage: „Schichturlaubsanspruch anzeigen"
-  - Auch: „Urlaubskonto einsehen"
-  - Erwartet: Öffne Abwesenheiten. → Wähle oben rechts in der Umschaltung „Einzelansicht“ und wähle die Person im Dropdown „Person auswählen“. → Der Schichturlaubsanspruch steht unter dem Kalender im Schichturlaub-Kasten.
-- [ ] `vacation.remove_shift_day` · Seite `Vacation`
-  - Frage: „Schichturlaubstag entfernen"
-  - Auch: „Schichttag austragen"
-  - Erwartet: Öffne Abwesenheiten. → Wähle oben rechts in der Umschaltung „Einzelansicht“ und wähle die Person im Dropdown „Person auswählen“. → Wähle in der Status-Reihe „Schichturlaub“ und klicke den markierten Tag erneut an. → Bei vergangenen Tagen fragt ein Bestätigungsdialog „Schichturlaub-Markierung entfernen?“ nach — bestätige ihn.
-  - Hinweis: Der Tag bleibt als Urlaub stehen; nur die Schichturlaub-Markierung fällt weg.
-- [ ] `vacation.tisoware_refresh` · Seite `Vacation`
-  - Frage: „Tisoware-Abgleich anstoßen"
-  - Auch: „Abwesenheiten aktualisieren"
-  - Erwartet: Öffne Abwesenheiten. → Wähle oben rechts in der Umschaltung „Einzelansicht“ und wähle die Person im Dropdown „Person auswählen“. → Es gibt keinen eigenen Knopf dafür: die zentralen Abwesenheiten werden bei genau diesem Wechsel automatisch neu geladen.
-  - Hinweis: Im Tab „Jahresübersicht“ wird dasselbe für alle Mitarbeiter des Mandanten ausgelöst. Der nächtliche Import bleibt das Sicherheitsnetz.
-
-## `auth` (17)
-
+- [ ] `staff.bulk_login` · Seite `Staff`
+  - Frage: „Logins anlegen"
+  - Auch: „Login anlegen"
+  - Erwartet: Öffne Team. → Klicke oben auf [ Button „Logins anlegen" ]. → Wähle im Dialog die Personen mit hinterlegter E-Mail-Adresse, vergib ein Passwort und starte das Anlegen.
+  - Voraussetzung: Mitarbeiter bearbeiten
+  - Hinweis: Angeboten werden nur Personen, die eine E-Mail-Adresse haben und noch keinen Zugang besitzen. Das Passwort gilt für alle in diesem Durchlauf angelegten Konten.
 - [ ] `auth.login` · Seite `AuthLogin`
   - Frage: „Anmelden"
   - Auch: „Einloggen"
@@ -589,6 +582,51 @@ Ohne Seitenanker (4): `absence.conflict_scan`, `absence.conflict_acknowledge`, `
   - Auch: „Neues Passwort setzen"
   - Erwartet: Melde dich mit dem vorläufigen Passwort an. → Im Dialog Passwort ändern erforderlich vergib ein neues Passwort und bestätige es. → Klicke auf „Passwort ändern“.
   - Hinweis: Mindestens 12 Zeichen mit Groß- und Kleinbuchstaben, einer Zahl und einem Sonderzeichen.
+
+## `vacation` (9)
+
+- [ ] `vacation.settings` · Seite `Vacation`
+  - Frage: „Einstellungen der Abwesenheiten"
+  - Auch: „Allgemeine Einstellungen"
+  - Erwartet: Öffne Abwesenheiten. → Klicke in der Kopfzeile auf das Zahnrad-Symbol [ Symbol Settings ] mit dem Tooltip „Einstellungen“. → Im Dialog „Allgemeine Einstellungen“ findest du die Tabs „Allgemein“ und „Konfliktregeln“ — Schulferien, anzuzeigende Abwesenheitstypen, Darstellung der Jahresübersicht und die Grenzwerte für Verfügbarkeit.
+  - Hinweis: Die Änderungen gelten für den ganzen Mandanten, nicht nur für deinen Browser.
+- [ ] `vacation.entitlement.set` · Seite `Vacation`
+  - Frage: „Urlaubsanspruch setzen"
+  - Auch: „Urlaubstage festlegen"
+  - Erwartet: Öffne Abwesenheiten. → Wähle den Mitarbeiter und das Jahr. → Trage den Urlaubsanspruch ein und speichere.
+  - Voraussetzung: Mitarbeiter anlegen
+- [ ] `vacation.carry_over` · Seite `Vacation`
+  - Frage: „Urlaub übertragen"
+  - Auch: „Resturlaub übertragen"
+  - Erwartet: Öffne Abwesenheiten. → Wähle oben rechts in der Umschaltung „Einzelansicht“ und wähle die Person im Dropdown „Person auswählen“. → Öffne unter dem Kalender den Kasten für Schichturlaub und klicke auf „Rest ins Folgejahr (<Jahr>) übertragen“. → Bestätige im Dialog „Schichturlaub ins Folgejahr übertragen?“ mit „N Tag(e) übertragen“.
+  - Hinweis: Übertragen wird nur Schichturlaub; regulärer Urlaub bleibt unberührt. Übertragener Schichturlaub verfällt am 31.03. des Folgejahres.
+- [ ] `vacation.record_shift_days` · Seite `Vacation`
+  - Frage: „Schichturlaub eintragen"
+  - Auch: „Schichttag markieren"
+  - Erwartet: Öffne Abwesenheiten. → Wähle oben rechts in der Umschaltung „Einzelansicht“ und wähle die Person im Dropdown „Person auswählen“. → Wähle in der Status-Reihe über dem Kalender „Schichturlaub“. → Klicke die Tage an, die als Schichturlaub zählen sollen.
+  - Hinweis: Gespeichert wird die Abwesenheit „Urlaub“ mit einer zusätzlichen Schichturlaub-Markierung. Ist das reguläre Urlaubskontingent erschöpft, springt der Plan automatisch auf Schichturlaub und sagt es dir.
+- [ ] `vacation.central_absences` · Seite `Vacation`
+  - Frage: „Zentrale Abwesenheiten anzeigen"
+  - Auch: „Abwesenheiten einsehen"
+  - Erwartet: Öffne Abwesenheiten — zentrale (Tisoware-)Abwesenheiten erscheinen im Plan mit Kennzeichnung.
+- [ ] `vacation.read_central_entitlement` · Seite `Vacation`
+  - Frage: „Jahresurlaubsanspruch anzeigen"
+  - Auch: „Zentralen Urlaubsanspruch einsehen"
+  - Erwartet: Öffne Abwesenheiten. → Wähle oben rechts in der Umschaltung „Einzelansicht“ und wähle die Person im Dropdown „Person auswählen“. → Der Jahresurlaubsanspruch steht unter dem Kalender im Urlaubskonto.
+- [ ] `vacation.read_entitlement` · Seite `Vacation`
+  - Frage: „Schichturlaubsanspruch anzeigen"
+  - Auch: „Urlaubskonto einsehen"
+  - Erwartet: Öffne Abwesenheiten. → Wähle oben rechts in der Umschaltung „Einzelansicht“ und wähle die Person im Dropdown „Person auswählen“. → Der Schichturlaubsanspruch steht unter dem Kalender im Schichturlaub-Kasten.
+- [ ] `vacation.remove_shift_day` · Seite `Vacation`
+  - Frage: „Schichturlaubstag entfernen"
+  - Auch: „Schichttag austragen"
+  - Erwartet: Öffne Abwesenheiten. → Wähle oben rechts in der Umschaltung „Einzelansicht“ und wähle die Person im Dropdown „Person auswählen“. → Wähle in der Status-Reihe „Schichturlaub“ und klicke den markierten Tag erneut an. → Bei vergangenen Tagen fragt ein Bestätigungsdialog „Schichturlaub-Markierung entfernen?“ nach — bestätige ihn.
+  - Hinweis: Der Tag bleibt als Urlaub stehen; nur die Schichturlaub-Markierung fällt weg.
+- [ ] `vacation.tisoware_refresh` · Seite `Vacation`
+  - Frage: „Tisoware-Abgleich anstoßen"
+  - Auch: „Abwesenheiten aktualisieren"
+  - Erwartet: Öffne Abwesenheiten. → Wähle oben rechts in der Umschaltung „Einzelansicht“ und wähle die Person im Dropdown „Person auswählen“. → Es gibt keinen eigenen Knopf dafür: die zentralen Abwesenheiten werden bei genau diesem Wechsel automatisch neu geladen.
+  - Hinweis: Im Tab „Jahresübersicht“ wird dasselbe für alle Mitarbeiter des Mandanten ausgelöst. Der nächtliche Import bleibt das Sicherheitsnetz.
 
 ## `privacy` (2)
 
@@ -693,7 +731,7 @@ Ohne Seitenanker (4): `absence.conflict_scan`, `absence.conflict_acknowledge`, `
   - Erwartet: Öffne Adminbereich. → Wähle den Tab [ Tab „Logs" ]. → Öffne bei einem Eintrag „Details“ — der Block „Aufgelöst“ zeigt E-Mail und Namen statt der internen IDs.
   - Hinweis: Nur Super-Admins erhalten Namen; alle anderen sehen in den Details weiterhin die IDs.
 
-## `groups` (25)
+## `groups` (26)
 
 - [ ] `group.create` · Seite `Admin`
   - Frage: „Verbund anlegen"
@@ -790,6 +828,11 @@ Ohne Seitenanker (4): `absence.conflict_scan`, `absence.conflict_acknowledge`, `
   - Frage: „Geteilte Dienste anzeigen"
   - Auch: „Pool-Dienste im Plan"
   - Erwartet: Öffne Dienstbesetzung — Verbund-Dienste erscheinen als eigene Spalten.
+- [ ] `group.pool_shift_create` · Seite `ServiceStaffing`
+  - Frage: „Pool-Dienst anlegen"
+  - Auch: „Geteilten Dienst anlegen"
+  - Erwartet: Öffne Dienstbesetzung. → Fahre in der gewünschten Zelle über die Dienstliste — rechts erscheint ein gestricheltes Plus. → Klicke dieses Plus, wähle im Dialog „Pool-Dienst bearbeiten“ Person und Zeitfenster und speichere.
+  - Voraussetzung: Gemeinsamen Arbeitsplatz anlegen
 - [ ] `group.pool_shift_edit` · Seite `ServiceStaffing`
   - Frage: „Pool-Dienst ändern"
   - Auch: „Geteilten Dienst umtragen"
@@ -853,6 +896,13 @@ Ohne Seitenanker (4): `absence.conflict_scan`, `absence.conflict_acknowledge`, `
   - Auch: „Benachrichtigungen deaktivieren"
   - Erwartet: Klicke oben rechts auf deinen Namen — das Menü klappt auf. → Wähle darin „Einstellungen“ — der Dialog Einstellungen öffnet sich. → Klicke im Dialog auf [ Button „Benachrichtigungen" ]. → Deaktiviere im Dialog „Push auf diesem Gerät“.
 
+## `notification` (1)
+
+- [ ] `dashboard.notifications_ack` · Seite `MyDashboard`
+  - Frage: „Benachrichtigungen im Dashboard abhaken"
+  - Auch: „Alles abhaken"
+  - Erwartet: Öffne Mein Dashboard und scrolle zu Planänderungen. → Klicke bei einer Änderung auf den Haken — oder oben auf [ Button „Alles abhaken" ].
+
 ---
 
 ## Alle Fragen am Stück
@@ -875,158 +925,167 @@ Zum Einfügen in den Assistenten, eine Frage pro Zeile.
 14. Wunsch genehmigen?
 15. Wunsch ablehnen?
 16. Mitarbeiter anlegen?
-17. Mitarbeiter bearbeiten?
-18. Funktionen verwalten?
-19. Mitarbeiter verknüpfen?
-20. Zertifikat hochladen?
-21. Ablaufende Zertifikate?
-22. Dienstplan exportieren?
-23. Dienstplan versenden?
-24. Arbeitsplatz anlegen?
-25. Kürzel ändern?
-26. Auto-Fill?
-27. Vorschläge übernehmen?
-28. Rückgängig?
-29. Zelle sperren?
-30. Sperrung aufheben?
-31. Info hinterlegen?
-32. Tag leeren?
-33. Zeile leeren?
-34. Woche leeren?
-35. Notiz erfassen?
-36. Regelprüfung?
-37. Ansicht wechseln?
-38. Zeitkonten-Information?
-39. Sortierung im Wochenplan ändern?
-40. Sortierung im Team ändern?
-41. Sortierung im Mitarbeiterplan ändern?
-42. Sortierung in der Dienstbesetzung ändern?
-43. Ansicht anpassen im Mitarbeiterplan?
-44. Ansicht anpassen in der Dienstbesetzung?
-45. Dienst anlegen in der Dienstbesetzung?
-46. Farben anpassen in der Dienstbesetzung?
-47. Farben anpassen?
-48. Panel-Konfiguration?
-49. Rotation anlegen?
-50. Einstellungen der Abwesenheiten?
-51. Urlaubsanspruch setzen?
-52. Anmelden?
-53. Abmelden?
-54. Passwort ändern?
-55. Zwei-Faktor einrichten?
-56. Datenfehler melden?
-57. Benutzer verwalten?
-58. Passwort zurücksetzen?
-59. Backup erstellen?
-60. Migrationen ausführen?
-61. DB-Token erstellen?
-62. Einstellungen ändern?
-63. Zertifikat analysieren?
-64. Zertifikats-Erinnerung senden?
-65. Urlaub übertragen?
-66. Schichturlaub eintragen?
-67. Verbund anlegen?
-68. Pool-Dienst eintragen?
-69. Arbeitsplatz verknüpfen?
-70. Verknüpfung aufheben?
-71. Mitarbeiterplan exportieren?
-72. Mitarbeiterplan Ansicht wechseln?
-73. Feiertage anzeigen?
-74. Abwesenheitskonflikte anzeigen?
-75. Konflikt beibehalten?
-76. Benachrichtigungskonfiguration?
-77. Push aktivieren?
-78. Push deaktivieren?
-79. Verbund bearbeiten?
-80. Verbund löschen?
-81. Verbund-Wunsch eintragen?
-82. Verbund-Wunsch genehmigen?
-83. Rotationsteilnehmer hinzufügen?
-84. Rotationsteilnehmer entfernen?
-85. Zentrale Abwesenheiten anzeigen?
-86. Mitarbeiterliste?
-87. Zentrale Mitarbeiter durchsuchen?
-88. Zertifikat prüfen?
-89. Zertifikate anzeigen?
-90. Benutzer anlegen?
-91. Vertrauenswürdige Geräte?
-92. Zwei-Faktor deaktivieren?
-93. Eigenes Profil anzeigen?
-94. Eigenes Profil bearbeiten?
-95. Eigene Daten einsehen?
-96. Gerät entfernen?
-97. Benutzer bearbeiten?
-98. Benutzer löschen?
-99. Einstellungen anzeigen?
-100. Datenbank-Statistik?
-101. Protokolle anzeigen?
-102. Jahresurlaubsanspruch anzeigen?
-103. Schichturlaubsanspruch anzeigen?
-104. Schichturlaubstag entfernen?
-105. Tisoware-Abgleich anstoßen?
-106. Mitarbeiter benachrichtigen?
-107. E-Mail senden?
-108. Zertifikat herunterladen?
-109. Zertifikat löschen?
-110. Zertifikat bearbeiten?
-111. Verbünde anzeigen?
-112. Verbund-Abwesenheiten anzeigen?
-113. Verbund-Wünsche anzeigen?
-114. Rotationen anzeigen?
-115. Rotation löschen?
-116. Arbeitsplatz-Links anzeigen?
-117. Abwesenheitsanträge anzeigen?
-118. Antrag als gesehen markieren?
-119. Verbund-Mitglieder anzeigen?
-120. Mandant zum Verbund hinzufügen?
-121. Mandant aus Verbund entfernen?
-122. Gemeinsamen Arbeitsplatz anlegen?
-123. Gemeinsamen Arbeitsplatz ändern?
-124. Gemeinsamen Arbeitsplatz löschen?
-125. Qualifikationen für Arbeitsplatz festlegen?
-126. Stellenplan für Arbeitsplatz pflegen?
-127. Zeitfenster im Verbund pflegen?
-128. Geeignete Mitarbeiter anzeigen?
-129. Qualifikationsnamen des Verbunds?
-130. Verbund-Dienstplan anzeigen?
-131. Geteilte Dienste anzeigen?
-132. Pool-Dienst ändern?
-133. Pool-Dienst löschen?
-134. Zentralen Wunsch löschen?
-135. Rotation ändern?
-136. Rotationsplätze anzeigen?
-137. Rotationsplatz anlegen?
-138. Rotationsplatz ändern?
-139. Rotationsplatz löschen?
-140. Rotationsdienste pflegen?
-141. Springer anfordern?
-142. Bedarfsanmeldungen anzeigen?
-143. Bedarfsanmeldung zurückziehen?
-144. Sichtbare Rotationen anzeigen?
-145. Springer freigeben?
-146. Springer einteilen?
-147. Springer umplanen?
-148. Springer entfernen?
-149. Arbeitsplatz-Link ändern?
-150. Arbeitsplatz-Link löschen?
-151. Arbeitsplatz als Link-Seite hinzufügen?
-152. Arbeitsplatz aus Link entfernen?
-153. Arbeitsplätze eines Mandanten anzeigen?
-154. Partner-Besetzung anzeigen?
-155. Sitzung prüfen?
-156. Meine Mandanten anzeigen?
-157. Mandant aktivieren?
-158. Meine Verbünde anzeigen?
-159. Zweiten Faktor bestätigen?
-160. Einmalcode per E-Mail senden?
-161. 2FA-Einrichtung abschließen?
-162. Passwortwechsel erzwingen?
-163. Datenbank-Token anzeigen?
-164. Datenbank-Token ändern?
-165. Datenbank-Token löschen?
-166. Token aktivieren?
-167. Datenbank-Verbindung testen?
-168. Datenbank anlegen?
-169. Migrationsstatus anzeigen?
-170. Arbeitsplatz umbenennen?
-171. Namen in Logs auflösen?
+17. Logins anlegen?
+18. Mitarbeiter bearbeiten?
+19. Funktionen verwalten?
+20. Mitarbeiter verknüpfen?
+21. Zertifikat hochladen?
+22. Ablaufende Zertifikate?
+23. Dienstplan exportieren?
+24. Dienstplan versenden?
+25. Arbeitsplatz anlegen?
+26. Kürzel ändern?
+27. Auto-Fill?
+28. Vorschläge übernehmen?
+29. Rückgängig?
+30. Zelle sperren?
+31. Sperrung aufheben?
+32. Info hinterlegen?
+33. Tag leeren?
+34. Zeile leeren?
+35. Woche leeren?
+36. Notiz erfassen?
+37. Regelprüfung?
+38. Ansicht wechseln?
+39. Zeitkonten-Information?
+40. Sortierung im Wochenplan ändern?
+41. Sortierung im Team ändern?
+42. Sortierung im Mitarbeiterplan ändern?
+43. Sortierung in der Dienstbesetzung ändern?
+44. Ansicht anpassen im Mitarbeiterplan?
+45. Ansicht anpassen in der Dienstbesetzung?
+46. Dienst anlegen in der Dienstbesetzung?
+47. Farben anpassen in der Dienstbesetzung?
+48. Dienstbesetzung exportieren?
+49. Dienst anlegen im Mitarbeiterplan?
+50. Farben anpassen im Mitarbeiterplan?
+51. Farben anpassen?
+52. Panel-Konfiguration?
+53. Rotation anlegen?
+54. Einstellungen der Abwesenheiten?
+55. Urlaubsanspruch setzen?
+56. Anmelden?
+57. Abmelden?
+58. Passwort ändern?
+59. Zwei-Faktor einrichten?
+60. Datenfehler melden?
+61. Benutzer verwalten?
+62. Passwort zurücksetzen?
+63. Backup erstellen?
+64. Migrationen ausführen?
+65. DB-Token erstellen?
+66. Einstellungen ändern?
+67. Zertifikat analysieren?
+68. Zertifikats-Erinnerung senden?
+69. Urlaub übertragen?
+70. Schichturlaub eintragen?
+71. Verbund anlegen?
+72. Pool-Dienst eintragen?
+73. Arbeitsplatz verknüpfen?
+74. Verknüpfung aufheben?
+75. Mitarbeiterplan exportieren?
+76. Mitarbeiterplan Ansicht wechseln?
+77. Feiertage anzeigen?
+78. Abwesenheitskonflikte anzeigen?
+79. Konflikt beibehalten?
+80. Benachrichtigungskonfiguration?
+81. Push aktivieren?
+82. Push deaktivieren?
+83. Verbund bearbeiten?
+84. Verbund löschen?
+85. Verbund-Wunsch eintragen?
+86. Verbund-Wunsch genehmigen?
+87. Rotationsteilnehmer hinzufügen?
+88. Rotationsteilnehmer entfernen?
+89. Zentrale Abwesenheiten anzeigen?
+90. Mitarbeiterliste?
+91. Zentrale Mitarbeiter durchsuchen?
+92. Zertifikat prüfen?
+93. Zertifikate anzeigen?
+94. Benutzer anlegen?
+95. Vertrauenswürdige Geräte?
+96. Zwei-Faktor deaktivieren?
+97. Eigenes Profil anzeigen?
+98. Eigenes Profil bearbeiten?
+99. Eigene Daten einsehen?
+100. Gerät entfernen?
+101. Benutzer bearbeiten?
+102. Benutzer löschen?
+103. Einstellungen anzeigen?
+104. Datenbank-Statistik?
+105. Protokolle anzeigen?
+106. Jahresurlaubsanspruch anzeigen?
+107. Schichturlaubsanspruch anzeigen?
+108. Schichturlaubstag entfernen?
+109. Tisoware-Abgleich anstoßen?
+110. Mitarbeiter benachrichtigen?
+111. E-Mail senden?
+112. Zertifikat herunterladen?
+113. Zertifikat löschen?
+114. Zertifikat bearbeiten?
+115. Verbünde anzeigen?
+116. Verbund-Abwesenheiten anzeigen?
+117. Verbund-Wünsche anzeigen?
+118. Rotationen anzeigen?
+119. Rotation löschen?
+120. Arbeitsplatz-Links anzeigen?
+121. Abwesenheitsanträge anzeigen?
+122. Antrag als gesehen markieren?
+123. Wunsch im Dashboard entscheiden?
+124. Wunsch im Dashboard löschen?
+125. Benachrichtigungen im Dashboard abhaken?
+126. E-Mail Alerts im Dashboard?
+127. Verbund-Mitglieder anzeigen?
+128. Mandant zum Verbund hinzufügen?
+129. Mandant aus Verbund entfernen?
+130. Gemeinsamen Arbeitsplatz anlegen?
+131. Gemeinsamen Arbeitsplatz ändern?
+132. Gemeinsamen Arbeitsplatz löschen?
+133. Qualifikationen für Arbeitsplatz festlegen?
+134. Stellenplan für Arbeitsplatz pflegen?
+135. Zeitfenster im Verbund pflegen?
+136. Geeignete Mitarbeiter anzeigen?
+137. Qualifikationsnamen des Verbunds?
+138. Verbund-Dienstplan anzeigen?
+139. Geteilte Dienste anzeigen?
+140. Pool-Dienst anlegen?
+141. Pool-Dienst ändern?
+142. Pool-Dienst löschen?
+143. Zentralen Wunsch löschen?
+144. Rotation ändern?
+145. Rotationsplätze anzeigen?
+146. Rotationsplatz anlegen?
+147. Rotationsplatz ändern?
+148. Rotationsplatz löschen?
+149. Rotationsdienste pflegen?
+150. Springer anfordern?
+151. Bedarfsanmeldungen anzeigen?
+152. Bedarfsanmeldung zurückziehen?
+153. Sichtbare Rotationen anzeigen?
+154. Springer freigeben?
+155. Springer einteilen?
+156. Springer umplanen?
+157. Springer entfernen?
+158. Arbeitsplatz-Link ändern?
+159. Arbeitsplatz-Link löschen?
+160. Arbeitsplatz als Link-Seite hinzufügen?
+161. Arbeitsplatz aus Link entfernen?
+162. Arbeitsplätze eines Mandanten anzeigen?
+163. Partner-Besetzung anzeigen?
+164. Sitzung prüfen?
+165. Meine Mandanten anzeigen?
+166. Mandant aktivieren?
+167. Meine Verbünde anzeigen?
+168. Zweiten Faktor bestätigen?
+169. Einmalcode per E-Mail senden?
+170. 2FA-Einrichtung abschließen?
+171. Passwortwechsel erzwingen?
+172. Datenbank-Token anzeigen?
+173. Datenbank-Token ändern?
+174. Datenbank-Token löschen?
+175. Token aktivieren?
+176. Datenbank-Verbindung testen?
+177. Datenbank anlegen?
+178. Migrationsstatus anzeigen?
+179. Arbeitsplatz umbenennen?
+180. Namen in Logs auflösen?

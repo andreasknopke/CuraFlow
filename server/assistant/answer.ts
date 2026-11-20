@@ -124,6 +124,51 @@ function meaningfulTokens(text: string): string[] {
         .filter((token) => token.length >= 3 && !STOPWORDS.has(token));
 }
 
+function rawTokens(text: string): string[] {
+    return normalize(text).split(' ').filter((token) => token.length > 0);
+}
+
+/**
+ * Particles that German verbs split off and leave at the end of the clause.
+ *
+ * Written without umlauts because `normalize` has already replaced them.
+ */
+const SEPARABLE_PARTICLES = new Set([
+    'an', 'ab', 'auf', 'aus', 'ein', 'mit', 'vor', 'zu', 'weg', 'los', 'fest',
+    'nach', 'um', 'bei', 'her', 'hin', 'zuruck', 'wieder',
+]);
+
+/**
+ * The joined spellings of a question's verbs.
+ *
+ * German splits separable verbs: "melde ich mich an", "logge ich mich ein",
+ * "trage ich einen Dienst ein". The particle is a stop word and stands apart
+ * from the verb, so neither half meets the alias spelling "Anmelden" /
+ * "Einloggen" — and "Wie melde ich mich an?" was answered with the data-error
+ * report ("Datenfehler melden"), which shares only the bare verb.
+ *
+ * Both orders are offered and the matcher decides: the synonym question has no
+ * reliable way to tell "an|melden" from "melden an", and a joined form only
+ * counts when it meets a word an entry actually uses.
+ */
+function compoundsByToken(text: string): Map<string, string[]> {
+    const tokens = rawTokens(text);
+    const particles = tokens.filter((token) => SEPARABLE_PARTICLES.has(token));
+    const compounds = new Map<string, string[]>();
+
+    if (particles.length === 0) return compounds;
+
+    for (const token of tokens) {
+        if (STOPWORDS.has(token) || token.length < 3) continue;
+        const forms: string[] = [];
+        for (const particle of particles) {
+            forms.push(`${token}${particle}`, `${particle}${token}`);
+        }
+        compounds.set(token, forms);
+    }
+    return compounds;
+}
+
 /**
  * German inflection changes the tail, rarely the stem: "Dienst"/"Dienste",
  * "tragen"/"trage", "ändern"/"ändere". Strip the usual endings rather than
@@ -201,6 +246,8 @@ interface ScoreDetail {
     contentHits: number;
     /** Matches by whole word or stem, not merely by containment. */
     strongHits: number;
+    /** Matches that only exist because a split verb was joined. */
+    compoundHits: number;
 }
 
 /**
@@ -255,22 +302,33 @@ function scoreCapability(
     capability: NavigatorCapability,
     tokens: string[],
     genericTokens: Set<string>,
+    compounds: Map<string, string[]> = new Map(),
 ): ScoreDetail {
-    if (tokens.length === 0) return { score: 0, contentHits: 0, strongHits: 0 };
+    if (tokens.length === 0) return { score: 0, contentHits: 0, strongHits: 0, compoundHits: 0 };
 
     const hayTokens = hayTokensOf(capability);
     let hits = 0;
     let contentHits = 0;
     let strongHits = 0;
+    let compoundHits = 0;
 
     for (const token of tokens) {
-        if (!matchesToken(token, hayTokens)) continue;
+        const strong = exactMatch(token, hayTokens);
+        const exact = strong || matchesToken(token, hayTokens);
+        // Only a fallback: an entry that already spells the split half strongly
+        // must not collect a second hit for the joined spelling.
+        const joined = strong
+            ? false
+            : (compounds.get(token) ?? []).some((form) => exactMatch(form, hayTokens));
+        if (!exact && !joined) continue;
+
         hits += 1;
-        if (exactMatch(token, hayTokens)) strongHits += 1;
+        if (joined) compoundHits += 1;
+        if (strong) strongHits += 1;
         if (!genericTokens.has(token)) contentHits += 1;
     }
 
-    return { score: hits / tokens.length, contentHits, strongHits };
+    return { score: hits / tokens.length, contentHits, strongHits, compoundHits };
 }
 
 /** Raw overlap for one capability; exported for tests and for ranking. */
@@ -284,6 +342,7 @@ interface Ranked {
     score: number;
     contentHits: number;
     strongHits: number;
+    compoundHits: number;
 }
 
 const pageLabelCache = new Map<string, Set<string>>();
@@ -386,10 +445,41 @@ function rankByAlias(question: string): Ranked[] {
     return pool
         .map((capability) => ({
             capability,
-            ...scoreCapability(capability, tokens, genericTokens),
+            ...scoreCapability(capability, tokens, genericTokens, compoundsByToken(question)),
         }))
         .filter((entry) => entry.score > 0)
         .sort((a, b) => b.score - a.score);
+}
+
+/**
+ * The entry whose alias the question repeats word for word.
+ *
+ * Aliases are written by hand for the phrasings users type, so an exact repeat
+ * is the strongest evidence the catalog can hold — stronger than any count of
+ * shared words. "Dienst anlegen in der Dienstbesetzung" matched both the
+ * workplace configuration and "Pool-Dienst anlegen" on every content word; only
+ * the first spells the whole question.
+ *
+ * Stop words are dropped before comparing, so "Wie lege ich einen Dienst an?"
+ * still meets "Dienst anlegen" once the verb is joined.
+ */
+function exactPhraseMatch(
+    question: string,
+    pool: NavigatorCapability[],
+): NavigatorCapability | null {
+    const asked = meaningfulTokens(question);
+    if (asked.length === 0) return null;
+
+    // A lone noun is not a sentence. "Monatsansicht" is spelled in one page's
+    // alias, but both plan pages offer a month view — the exact phrase proves
+    // nothing there, and the widget must offer both instead of picking one.
+    if (asked.length === 1 && namedPageKeys(question).size === 0) return null;
+
+    const phrase = asked.join(' ');
+    const matches = pool.filter((capability) =>
+        capability.aliases.some((alias) => meaningfulTokens(alias).join(' ') === phrase),
+    );
+    return matches.length === 1 ? matches[0] : null;
 }
 
 /**
@@ -409,8 +499,12 @@ function rankByAlias(question: string): Ranked[] {
 const LABEL_TIEBREAK_MIN_SCORE = 0.75;
 
 export function bestAliasMatch(question: string): NavigatorCapability | null {
+    const phrase = exactPhraseMatch(question, candidatesFor(question));
+    if (phrase) return phrase;
+
     const ranked = rankByAlias(question);
     const best = ranked[0];
+
     // Inside a named page the ratio is measured against the remaining words, so
     // a single content hit out of three is stronger evidence than it looks: the
     // page already narrowed the field. "Wie kann ich den ganzen Monat im
@@ -442,6 +536,20 @@ export function bestAliasMatch(question: string): NavigatorCapability | null {
     const contentWinners = candidates.filter((entry) => entry.contentHits === topContent);
     if (contentWinners.length === 1) return contentWinners[0].capability;
 
+    // Then: which candidate needed the split verb to be joined? "Wie melde ich
+    // mich an?" is one content word, so a dozen entries match it by containment
+    // — but only some spell the joined form ("Anmelden", "Benachrichtigungen
+    // anmelden"). The rest are dropped rather than decided on a later rung: an
+    // entry that matches the verb's *particle* too is not a weaker answer than
+    // one that matched the bare verb, it is a different one.
+    const topCompound = Math.max(...candidates.map((entry) => entry.compoundHits));
+    const compoundWinners = candidates.filter((entry) => entry.compoundHits === topCompound);
+    if (topCompound > 0) {
+        if (compoundWinners.length === 1) return compoundWinners[0].capability;
+        candidates.length = 0;
+        candidates.push(...compoundWinners);
+    }
+
     // Then: which candidate matched by whole word rather than by being
     // contained in a longer one? "Wie kann ich jemanden krankschreiben?" ties at
     // 0.50 between recording an absence (alias "krankschreiben") and the
@@ -465,14 +573,14 @@ export function bestAliasMatch(question: string): NavigatorCapability | null {
     // anlegen" / "Arbeitsplatz als Link-Seite hinzufügen", because the shared
     // words are all it has. Only the unqualified label is fully covered by the
     // question's words; the others need a word the user did not say.
-    const fullyNamed = [best, ...tied].filter((entry) => {
+    const fullyNamed = candidates.filter((entry) => {
         const label = hayTokensOfLabel(entry.capability);
         if (label.size === 0) return false;
         return [...label].every((word) => tokens.some((token) => matchesToken(token, new Set([word]))));
     });
     if (fullyNamed.length === 1) return fullyNamed[0].capability;
 
-    const labelMatch = [best, ...tied].filter((entry) => {
+    const labelMatch = candidates.filter((entry) => {
         const label = hayTokensOfLabel(entry.capability);
         return tokens.some((token) => matchesToken(token, label));
     });

@@ -257,7 +257,7 @@ Generated from `server/catalog/capabilities.ts`. Do not edit.
 - **UI:** `/Staff`
 - **Tenant scope:** tenant
 - **Permission:** `can_manage_master_data`
-- **Also called:** Mitarbeiter anlegen, Mitarbeiter hinzufügen, Neuen Mitarbeiter erfassen
+- **Also called:** Mitarbeiter anlegen, Mitarbeiter hinzufügen, Neuen Mitarbeiter erfassen, Teammitglied hinzufügen
 - **Params:** `doctor`
 - **Endpoints:** `POST /api/db`
 
@@ -266,6 +266,19 @@ Generated from `server/catalog/capabilities.ts`. Do not edit.
 
 **Effects:** add doctor(doctor)
 
+## `staff.bulk_login` — Create user accounts for employees that have an email address but no login yet.
+
+- **Status:** draft
+- **Module:** auth
+- **UI:** `/Staff`
+- **Tenant scope:** tenant
+- **Permission:** `can_manage_users`
+- **Also called:** Logins anlegen, Login anlegen, Zugänge für Mitarbeiter anlegen, Teammitglied einladen
+- **Params:** `doctor`, `password`
+- **Endpoints:** `POST /api/auth/register`
+
+**Effects:** 
+
 ## `staff.update` — Change an employee's stored details.
 
 - **Status:** draft
@@ -273,7 +286,7 @@ Generated from `server/catalog/capabilities.ts`. Do not edit.
 - **UI:** `/Staff`
 - **Tenant scope:** tenant
 - **Permission:** `can_manage_master_data`
-- **Also called:** Mitarbeiter bearbeiten, Mitarbeiterdaten ändern, Stammdaten pflegen
+- **Also called:** Mitarbeiter bearbeiten, Mitarbeiterdaten ändern, Stammdaten pflegen, Teammitglied bearbeiten
 - **Params:** `doctor`
 - **Endpoints:** `POST /api/db`
 
@@ -682,6 +695,43 @@ Generated from `server/catalog/capabilities.ts`. Do not edit.
 - **Tenant scope:** tenant
 - **Permission:** `can_edit_schedule`
 - **Also called:** Farben anpassen in der Dienstbesetzung, Farbeinstellungen in der Dienstbesetzung, Farben in der Dienstbesetzung ändern
+- **Params:** `category`, `name`, `color`
+- **Endpoints:** `POST /api/db`
+
+**Effects:** 
+
+## `service_staffing.export` — Export or print the Dienstbesetzung for the shown month.
+
+- **Status:** draft
+- **Module:** schedule
+- **UI:** `/ServiceStaffing`
+- **Tenant scope:** tenant
+- **Also called:** Dienstbesetzung exportieren, Dienstbesetzung drucken, Exportieren in der Dienstbesetzung, Dienstbesetzung als Datei
+- **Params:** `fromDate`, `toDate`
+- **Endpoints:** `POST /api/schedule/export`
+
+**Effects:** 
+
+## `staff_plan.workplace_config` — Create and edit duties and workplaces from the Mitarbeiterplan toolbar.
+
+- **Status:** draft
+- **Module:** schedule
+- **UI:** `/StaffPlan`
+- **Tenant scope:** tenant
+- **Also called:** Dienst anlegen im Mitarbeiterplan, Arbeitsplatz anlegen im Mitarbeiterplan, Dienste konfigurieren im Mitarbeiterplan, Zahnrad im Mitarbeiterplan
+- **Params:** `workplace`
+- **Endpoints:** `POST /api/db`
+
+**Effects:** 
+
+## `staff_plan.colors` — Recolour roles and duties from the Mitarbeiterplan toolbar.
+
+- **Status:** draft
+- **Module:** schedule
+- **UI:** `/StaffPlan`
+- **Tenant scope:** tenant
+- **Permission:** `can_edit_schedule`
+- **Also called:** Farben anpassen im Mitarbeiterplan, Farbeinstellungen im Mitarbeiterplan, Farben im Mitarbeiterplan ändern
 - **Params:** `category`, `name`, `color`
 - **Endpoints:** `POST /api/db`
 
@@ -1620,6 +1670,65 @@ Generated from `server/catalog/capabilities.ts`. Do not edit.
 
 **Effects:** 
 
+## `dashboard.wish_decision` — Decide a pending wish from the task list: enter it, note it or reject it.
+
+- **Status:** draft
+- **Module:** wish
+- **UI:** `/MyDashboard`
+- **Tenant scope:** tenant
+- **Permission:** `can_approve_wishes`
+- **Also called:** Wunsch im Dashboard entscheiden, Wunsch im Dashboard eintragen, Wunsch merken im Dashboard, Wunsch im Dashboard ablehnen, Alle Wünsche eines Mitarbeiters entscheiden, Storno-Anfrage ablehnen, Dienst am gewünschten Tag eintragen
+- **Params:** `doctor`, `date`
+- **Endpoints:** `POST /api/db`
+
+**Requires (structural):**
+- A wish is recorded for that date.
+
+**Effects:** 
+
+## `dashboard.wish_delete` — Delete a wish from the dashboard without notifying the employee.
+
+- **Status:** draft
+- **Module:** wish
+- **UI:** `/MyDashboard`
+- **Tenant scope:** tenant
+- **Permission:** `can_approve_wishes`
+- **Also called:** Wunsch im Dashboard löschen, Ohne Benachrichtigung löschen, Storno-Anfrage bestätigen
+- **Params:** `doctor`, `date`
+- **Endpoints:** `POST /api/db`
+
+**Requires (structural):**
+- A wish is recorded for that date.
+
+**Effects:** 
+
+## `dashboard.notifications_ack` — Acknowledge plan changes, one at a time or all at once.
+
+- **Status:** draft
+- **Module:** notification
+- **UI:** `/MyDashboard`
+- **Tenant scope:** tenant
+- **Also called:** Benachrichtigungen im Dashboard abhaken, Alles abhaken, Planänderungen abhaken
+- **Params:** `notification`
+- **Endpoints:** `POST /api/db`
+
+**Effects:** 
+
+## `dashboard.email_alerts` — Switch the notification emails for the selected employee on or off.
+
+- **Status:** draft
+- **Module:** staff
+- **UI:** `/MyDashboard`
+- **Tenant scope:** tenant
+- **Also called:** E-Mail Alerts im Dashboard, E-Mail Benachrichtigungen einschalten, Benachrichtigungs-E-Mails abschalten
+- **Params:** `doctor`
+- **Endpoints:** `POST /api/db`
+
+**Requires (structural):**
+- The employee has an email address on record.
+
+**Effects:** 
+
 ## `group.members_list` — List the tenants of a pool group together with their role.
 
 - **Status:** draft
@@ -1773,6 +1882,19 @@ Generated from `server/catalog/capabilities.ts`. Do not edit.
 - **Also called:** Geteilte Dienste anzeigen, Pool-Dienste im Plan, Verbund-Dienste einblenden
 - **Params:** `from`, `to`
 - **Endpoints:** `GET /api/groups/visible-shifts`
+
+**Effects:** 
+
+## `group.pool_shift_create` — Create a pool shift for one day and workplace in a group.
+
+- **Status:** draft
+- **Module:** groups
+- **UI:** `/ServiceStaffing`
+- **Tenant scope:** cross-tenant
+- **Permission:** `can_assign_pool_shifts`
+- **Also called:** Pool-Dienst anlegen, Geteilten Dienst anlegen, Verbund-Dienst erstellen
+- **Params:** `group`, `date`, `workplace`
+- **Endpoints:** `POST /api/groups/:groupId/shifts`
 
 **Effects:** 
 

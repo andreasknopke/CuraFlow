@@ -26,6 +26,16 @@ const PAGES: Array<{ ui: string; label: string }> = [
     ).values(),
 ];
 
+/**
+ * "im Wochenplan", but "in der Dienstbesetzung" — the German case matters,
+ * because the aliases were written the way a user would say the page.
+ */
+function pagePreposition(label: string): string {
+    if (label === 'Dienstbesetzung' || label === 'Wunschkiste') return `in der ${label}`;
+    if (label === 'Abwesenheiten') return `bei den ${label}`;
+    return `im ${label}`;
+}
+
 function llmReply(id: string | null): Response {
     return {
         ok: true,
@@ -185,6 +195,28 @@ describe('alias fallback never names the wrong function', () => {
         // The bare word names no page, and both screens have a month view. The
         // widget offers both as suggestions instead of picking one.
         ['Monatsansicht', null],
+        // The Team page calls its employees "Teammitglied", its own button says
+        // so — the aliases have to carry the same word.
+        ['Wie füge ich ein Teammitglied hinzu?', 'staff.create'],
+        ['Wie bearbeite ich ein Teammitglied im Team?', 'staff.update'],
+        // Creating logins is not logging in. Before the entry existed this was
+        // answered with auth.login — the login screen — which is the opposite of
+        // what was asked.
+        ['Wie lege ich einen Login an?', 'staff.bulk_login'],
+        ['Wie lege ich Logins für das Team an?', 'staff.bulk_login'],
+        // German splits separable verbs: the particle lands at the end of the
+        // clause and the two halves meet no joined spelling unaided.
+        ['Wie melde ich mich an?', 'auth.login'],
+        ['Wie logge ich mich ein?', 'auth.login'],
+        // The dashboard's task list decides wishes, but that control lives on a
+        // different page than the Wunschkiste, so it needs its own entry.
+        ['Wie trage ich einen Wunsch im Dashboard ein?', 'dashboard.wish_decision'],
+        ['Wie lehne ich einen Wunsch im Dashboard ab?', 'dashboard.wish_decision'],
+        ['Wie trage ich einen Dienst am gewünschten Tag ein?', 'dashboard.wish_decision'],
+        ['Wie hake ich Benachrichtigungen im Dashboard ab?', 'dashboard.notifications_ack'],
+        // Pool shifts could be entered, changed and deleted, but not created.
+        ['Wie lege ich einen Pool-Dienst an?', 'group.pool_shift_create'],
+        ['Wie exportiere ich die Dienstbesetzung?', 'service_staffing.export'],
     ];
 
     for (const [question, id] of expected) {
@@ -735,5 +767,31 @@ describe('a named page decides the answer', () => {
             const answer = bestAliasMatch(`Mitarbeiter sortieren im ${label}`);
             expect(answer?.pageLabel, `Mitarbeiter sortieren im ${label}`).toBe(label);
         }
+    });
+
+    it('answers for every page a shared dialog sits on', () => {
+        // One component, several pages: the export menu, the workplace dialog
+        // and the colour dialog are the same code on every plan page. Each of
+        // them was missing on at least one page, and a missing entry here means
+        // "no function found" on a page where the button is visible.
+        const shared = [
+            { phrase: 'Exportieren', pages: ['Wochenplan', 'Mitarbeiterplan', 'Dienstbesetzung'] },
+            { phrase: 'Dienst anlegen', pages: ['Wochenplan', 'Mitarbeiterplan', 'Dienstbesetzung'] },
+            { phrase: 'Arbeitsplatz konfigurieren', pages: ['Wochenplan', 'Mitarbeiterplan', 'Dienstbesetzung'] },
+            { phrase: 'Farben anpassen', pages: ['Wochenplan', 'Mitarbeiterplan', 'Dienstbesetzung'] },
+        ];
+
+        const failures: string[] = [];
+        for (const { phrase, pages } of shared) {
+            for (const page of pages) {
+                const question = `${phrase} ${pagePreposition(page)}`;
+                const answer = bestAliasMatch(question);
+                if (answer?.pageLabel !== page) {
+                    failures.push(`${question} -> ${answer?.id ?? 'nichts'} (${answer?.pageLabel ?? '-'})`);
+                }
+            }
+        }
+
+        expect(failures).toEqual([]);
     });
 });
