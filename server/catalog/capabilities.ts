@@ -647,6 +647,27 @@ export const capabilities: Capability[] = [
         dispatch: 'entity Doctor, action update',
     },
     {
+        id: 'staff.role_settings',
+        ui: 'Staff',
+        summary: 'Define the team roles (Funktionen) and which permissions each one carries.',
+        aliases: [
+            'Funktionen verwalten',
+            'Team-Funktionen verwalten',
+            'Rollen verwalten',
+            'Rolle anlegen',
+            'Berechtigungen je Rolle festlegen',
+        ],
+        module: 'staff',
+        status: 'draft',
+        tenantScope: 'tenant',
+        requiredPermission: 'can_manage_master_data',
+        params: ['role'],
+        preconditions: [],
+        effects: [],
+        endpoints: ['POST /api/db'],
+        dispatch: 'entity TeamRole, action update',
+    },
+    {
         id: 'staff.link_central',
         ui: 'Staff',
         summary: 'Link a local employee to their central employee record.',
@@ -768,7 +789,26 @@ export const capabilities: Capability[] = [
         id: 'workplace.create',
         ui: 'Schedule',
         summary: 'Create a workplace that shifts can be assigned to.',
-        aliases: ['Arbeitsplatz anlegen', 'Dienst anlegen', 'Position erstellen'],
+        // The dialog opens on the section tabs, so someone who wants a rotation
+        // configured asks for the tab they see, not for a workplace.
+        aliases: [
+            'Arbeitsplatz anlegen',
+            'Dienst anlegen',
+            'Position erstellen',
+            // The dialog's trigger tooltip is built from the section names, so
+            // a reader quotes "Demonstrationen & Konsile" or "Dienste" plus
+            // "definieren"/"konfigurieren".
+            //
+            // Deliberately no alias built on the bare word "Rotationen": its
+            // stem is "Rotation", so it made this entry tie with the
+            // Rotationsplaner on "Rotation anlegen" and left that question
+            // unanswered. A question that names "Demonstrationen" still reaches
+            // this entry through the two section names.
+            'Demonstrationen und Konsile definieren',
+            'Demonstrationen und Konsile konfigurieren',
+            'Dienste definieren und konfigurieren',
+            'Dienste konfigurieren',
+        ],
         module: 'schedule',
         status: 'draft',
         tenantScope: 'tenant',
@@ -1083,7 +1123,9 @@ export const capabilities: Capability[] = [
         id: 'schedule.time_display',
         ui: 'Schedule',
         summary: 'Choose whether a plan cell shows no time, the exact time or the timeslot name.',
-        aliases: ['Zeitkonten-Information', 'Arbeitszeit anzeigen', 'Uhrzeit im Plan anzeigen', 'Zeitfenster anzeigen'],
+        // "Ansicht anpassen" is the tooltip of the eye menu this entry sends the
+        // reader to; without it the phrasing produced only suggestions.
+        aliases: ['Zeitkonten-Information', 'Arbeitszeit anzeigen', 'Uhrzeit im Plan anzeigen', 'Zeitfenster anzeigen', 'Ansicht anpassen'],
         module: 'schedule',
         status: 'draft',
         tenantScope: 'tenant',
@@ -1157,6 +1199,26 @@ export const capabilities: Capability[] = [
 
     /* ── Vacation ─────────────────────────────────────────────────────────── */
 
+    {
+        id: 'vacation.settings',
+        ui: 'Vacation',
+        summary: 'Open the general settings of the absences page, including conflict rules and display options.',
+        aliases: [
+            'Einstellungen der Abwesenheiten',
+            'Allgemeine Einstellungen',
+            'Abwesenheits-Einstellungen ändern',
+            'Schulferien anzeigen einstellen',
+        ],
+        module: 'vacation',
+        status: 'draft',
+        tenantScope: 'tenant',
+        requiredPermission: 'can_manage_master_data',
+        params: ['key', 'value'],
+        preconditions: [],
+        effects: [],
+        endpoints: ['POST /api/db'],
+        dispatch: 'entity SystemSetting, action update',
+    },
     {
         id: 'vacation.entitlement.set',
         ui: 'Vacation',
@@ -1561,6 +1623,11 @@ export const capabilities: Capability[] = [
         // the page. Without that, "ganzen Monat sehen" reached the Wochenplan
         // entry and the answer pointed at the wrong screen.
         aliases: [
+            // First because it is the label the answer shows, and because "die
+            // Ansicht" is the word a reader uses for day/week/month. The
+            // Wochenplan's eye menu is also called "Ansicht anpassen", so the
+            // page has to be in the label for the tie to break here.
+            'Mitarbeiterplan Ansicht wechseln',
             'Zeitraum im Mitarbeiterplan wechseln',
             'Monat im Mitarbeiterplan anzeigen',
             'Mitarbeiterplan Monatsansicht',

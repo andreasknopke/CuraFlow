@@ -269,6 +269,23 @@
       "requiredPermission": "can_manage_master_data"
     },
     {
+      "id": "staff.role_settings",
+      "summary": "Define the team roles (Funktionen) and which permissions each one carries.",
+      "aliases": [
+        "Funktionen verwalten",
+        "Team-Funktionen verwalten",
+        "Rollen verwalten",
+        "Rolle anlegen",
+        "Berechtigungen je Rolle festlegen"
+      ],
+      "module": "staff",
+      "status": "draft",
+      "endpoints": [
+        "POST /api/db"
+      ],
+      "requiredPermission": "can_manage_master_data"
+    },
+    {
       "id": "staff.link_central",
       "summary": "Link a local employee to their central employee record.",
       "aliases": [
@@ -350,7 +367,11 @@
       "aliases": [
         "Arbeitsplatz anlegen",
         "Dienst anlegen",
-        "Position erstellen"
+        "Position erstellen",
+        "Demonstrationen und Konsile definieren",
+        "Demonstrationen und Konsile konfigurieren",
+        "Dienste definieren und konfigurieren",
+        "Dienste konfigurieren"
       ],
       "module": "schedule",
       "status": "draft",
@@ -576,7 +597,8 @@
         "Zeitkonten-Information",
         "Arbeitszeit anzeigen",
         "Uhrzeit im Plan anzeigen",
-        "Zeitfenster anzeigen"
+        "Zeitfenster anzeigen",
+        "Ansicht anpassen"
       ],
       "module": "schedule",
       "status": "draft",
@@ -633,6 +655,22 @@
         "POST /api/rotations"
       ],
       "requiredPermission": "can_manage_groups"
+    },
+    {
+      "id": "vacation.settings",
+      "summary": "Open the general settings of the absences page, including conflict rules and display options.",
+      "aliases": [
+        "Einstellungen der Abwesenheiten",
+        "Allgemeine Einstellungen",
+        "Abwesenheits-Einstellungen ändern",
+        "Schulferien anzeigen einstellen"
+      ],
+      "module": "vacation",
+      "status": "draft",
+      "endpoints": [
+        "POST /api/db"
+      ],
+      "requiredPermission": "can_manage_master_data"
     },
     {
       "id": "vacation.entitlement.set",
@@ -955,6 +993,7 @@
       "id": "schedule.staff_plan_period",
       "summary": "Choose whether the staff plan's columns span a day, a week or a month.",
       "aliases": [
+        "Mitarbeiterplan Ansicht wechseln",
         "Zeitraum im Mitarbeiterplan wechseln",
         "Monat im Mitarbeiterplan anzeigen",
         "Mitarbeiterplan Monatsansicht",

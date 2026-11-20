@@ -150,8 +150,10 @@ describe('alias fallback never names the wrong function', () => {
         ['Wie kann ich den ganzen Monat im Mitarbeiterplan sehen?', 'schedule.staff_plan_period'],
         ['Wo sehe ich im Mitarbeiterplan einen Monat?', 'schedule.staff_plan_period'],
         ['Wie wechsle ich im Mitarbeiterplan die Ansicht?', 'schedule.staff_plan_period'],
-        // Without the page, the Wochenplan's own switch is still the answer.
-        ['Monatsansicht', 'schedule.view_switch'],
+        ['wie geht Ansicht anpassen', 'schedule.time_display'],
+        // The bare word names no page, and both screens have a month view. The
+        // widget offers both as suggestions instead of picking one.
+        ['Monatsansicht', null],
     ];
 
     for (const [question, id] of expected) {

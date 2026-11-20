@@ -5,7 +5,7 @@
  * capability claims. A renamed button, a moved tab or a removed symbol fails
  * here, which is the failure a changed label is supposed to cause.
  *
- * 80 capabilities, 135 controls, 11 pages.
+ * 88 capabilities, 144 controls, 11 pages.
  *
  * A failure on a control that only exists inside a dialog is not a bug in
  * this file: the guide is then missing the step that opens the dialog.
@@ -528,6 +528,7 @@ test.describe('Schedule', () => {
     await expect(page).not.toHaveURL(/\/authlogin/);
 
     // {{icon:Settings}} — im Dialog, hier nicht sichtbar
+    // {{button:Neu anlegen}} — im Dialog, hier nicht sichtbar
   });
 
   test('workplace.update — Kürzel ändern', async ({ page }) => {
@@ -549,6 +550,15 @@ test.describe('Schedule', () => {
     await expect(page.getByRole('button', { name: 'Verwerfen' }).first()).toBeVisible();
   });
 
+  test('schedule.undo — Rückgängig', async ({ page }) => {
+    await page.goto('/schedule');
+    await expect(page.getByTestId('app-shell')).toBeVisible();
+    await expect(page).not.toHaveURL(/\/authlogin/);
+
+    // {{icon:Undo}}
+    await expect(page.locator('svg.lucide-undo').first()).toBeVisible();
+  });
+
   test('schedule.clear_week — Woche leeren', async ({ page }) => {
     await page.goto('/schedule');
     await expect(page.getByTestId('app-shell')).toBeVisible();
@@ -565,6 +575,15 @@ test.describe('Schedule', () => {
 
     // {{button:Regelprüfung}}
     await expect(page.getByRole('button', { name: 'Regelprüfung' }).first()).toBeVisible();
+  });
+
+  test('schedule.time_display — Zeitkonten-Information', async ({ page }) => {
+    await page.goto('/schedule');
+    await expect(page.getByTestId('app-shell')).toBeVisible();
+    await expect(page).not.toHaveURL(/\/authlogin/);
+
+    // {{icon:Eye}}
+    await expect(page.locator('svg.lucide-eye').first()).toBeVisible();
   });
 
   test('schedule.colors — Farben anpassen', async ({ page }) => {
@@ -654,6 +673,42 @@ test.describe('Staff', () => {
     await page.getByRole('tab', { name: 'Qualifikationen' }).first().click();
   });
 
+  test('qualification.list — Qualifikations-Manager finden', async ({ page }) => {
+    await page.goto('/staff');
+    await expect(page.getByTestId('app-shell')).toBeVisible();
+    await expect(page).not.toHaveURL(/\/authlogin/);
+
+    // {{icon:Award}}
+    await expect(page.locator('svg.lucide-award').first()).toBeVisible();
+  });
+
+  test('qualification.create — Neue Qualifikation anlegen', async ({ page }) => {
+    await page.goto('/staff');
+    await expect(page.getByTestId('app-shell')).toBeVisible();
+    await expect(page).not.toHaveURL(/\/authlogin/);
+
+    // {{icon:Award}}
+    await expect(page.locator('svg.lucide-award').first()).toBeVisible();
+  });
+
+  test('qualification.update — Qualifikation bearbeiten', async ({ page }) => {
+    await page.goto('/staff');
+    await expect(page.getByTestId('app-shell')).toBeVisible();
+    await expect(page).not.toHaveURL(/\/authlogin/);
+
+    // {{icon:Award}}
+    await expect(page.locator('svg.lucide-award').first()).toBeVisible();
+  });
+
+  test('qualification.delete — Qualifikation löschen', async ({ page }) => {
+    await page.goto('/staff');
+    await expect(page.getByTestId('app-shell')).toBeVisible();
+    await expect(page).not.toHaveURL(/\/authlogin/);
+
+    // {{icon:Award}}
+    await expect(page.locator('svg.lucide-award').first()).toBeVisible();
+  });
+
   test('staff.create — Mitarbeiter anlegen', async ({ page }) => {
     await page.goto('/staff');
     await expect(page.getByTestId('app-shell')).toBeVisible();
@@ -673,6 +728,15 @@ test.describe('Staff', () => {
     // {{icon:Pencil}}
     await expect(page.locator('svg.lucide-pencil').first()).toBeVisible();
     // {{button:Speichern}} — im Dialog, hier nicht sichtbar
+  });
+
+  test('staff.role_settings — Funktionen verwalten', async ({ page }) => {
+    await page.goto('/staff');
+    await expect(page.getByTestId('app-shell')).toBeVisible();
+    await expect(page).not.toHaveURL(/\/authlogin/);
+
+    // {{icon:Settings2}}
+    await expect(page.locator('svg.lucide-settings2').first()).toBeVisible();
   });
 
   test('staff.link_central — Mitarbeiter verknüpfen', async ({ page }) => {
@@ -825,5 +889,17 @@ test.describe('Staff', () => {
     // {{icon:Pencil}}
     await expect(page.locator('svg.lucide-pencil').first()).toBeVisible();
     // {{button:Speichern}} — im Dialog, hier nicht sichtbar
+  });
+});
+
+test.describe('Vacation', () => {
+  // /vacation
+  test('vacation.settings — Einstellungen der Abwesenheiten', async ({ page }) => {
+    await page.goto('/vacation');
+    await expect(page.getByTestId('app-shell')).toBeVisible();
+    await expect(page).not.toHaveURL(/\/authlogin/);
+
+    // {{icon:Settings}}
+    await expect(page.locator('svg.lucide-settings').first()).toBeVisible();
   });
 });

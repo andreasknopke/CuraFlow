@@ -10,7 +10,7 @@ weicht der Assistent davon ab, ist der Katalog falsch, nicht die Frage.
 Abgehakte Einträge (`[x]`) bleiben beim Neuerzeugen erhalten — setz dein Kreuz
 direkt in die Kästchen, `npm run catalog:questions` überschreibt es nicht.
 
-**161 Einträge** in 12 Modulen, 9 bereits abgehakt.
+**163 Einträge** in 12 Modulen, 9 bereits abgehakt.
 
 Ohne Schritte (7): `auth.disable_2fa`, `staff.notify`, `staff.send_email`, `group.shared_workplace_quotas`, `rotation.assignment_release`, `auth.verify_session`, `auth.my_groups` — hier ist die richtige Antwort „dazu habe ich keine Anleitung".
 
@@ -18,12 +18,12 @@ Ohne Seitenanker (4): `absence.conflict_scan`, `absence.conflict_acknowledge`, `
 
 | Modul | Einträge |
 |---|---|
-| `staff` | 22 |
+| `staff` | 23 |
 | `schedule` | 25 |
 | `rotation` | 20 |
 | `absence` | 7 |
 | `wish` | 3 |
-| `vacation` | 8 |
+| `vacation` | 9 |
 | `auth` | 17 |
 | `privacy` | 2 |
 | `admin` | 21 |
@@ -31,7 +31,7 @@ Ohne Seitenanker (4): `absence.conflict_scan`, `absence.conflict_acknowledge`, `
 | `workplace` | 8 |
 | `notifications` | 3 |
 
-## `staff` (22)
+## `staff` (23)
 
 - [x] `staff.qualify` · Seite `Staff`
   - Frage: „Qualifikation erteilen"
@@ -42,23 +42,23 @@ Ohne Seitenanker (4): `absence.conflict_scan`, `absence.conflict_acknowledge`, `
 - [x] `qualification.list` · Seite `Staff`
   - Frage: „Qualifikations-Manager finden"
   - Auch: „Qualifikationen verwalten"
-  - Erwartet: Öffne Team. → Klicke oben rechts in der Kopfzeile auf das Symbol mit dem Tooltip „Qualifikationen verwalten“ — es steht links neben „Teammitglied hinzufügen“. → Der Dialog Qualifikationen verwalten listet alle Qualifikationen des Mandanten, nach Kategorien gruppiert.
+  - Erwartet: Öffne Team. → Klicke oben rechts in der Kopfzeile auf das Symbol [ Symbol Award ] mit dem Tooltip „Qualifikationen verwalten“ — es steht links neben „Teammitglied hinzufügen“. → Der Dialog Qualifikationen verwalten listet alle Qualifikationen des Mandanten, nach Kategorien gruppiert.
   - Hinweis: Nicht zu verwechseln mit dem Tab „Qualifikationen“ darunter — der zeigt die Matrix, wer welche Qualifikation hat.
 - [x] `qualification.create` · Seite `Staff`
   - Frage: „Neue Qualifikation anlegen"
   - Auch: „Qualifikation erstellen"
-  - Erwartet: Öffne Team. → Klicke oben rechts auf das Symbol mit dem Tooltip „Qualifikationen verwalten“. → Klicke im Dialog auf „Neue Qualifikation hinzufügen“. → Trage Name, Kürzel, optional Beschreibung, Kategorie und Badge-Farbe ein und speichere.
+  - Erwartet: Öffne Team. → Klicke oben rechts auf das Symbol [ Symbol Award ] mit dem Tooltip „Qualifikationen verwalten“. → Klicke im Dialog auf „Neue Qualifikation hinzufügen“. → Trage Name, Kürzel, optional Beschreibung, Kategorie und Badge-Farbe ein und speichere.
   - Hinweis: Bleibt das Kürzel leer, werden die ersten drei Buchstaben des Namens in Großbuchstaben verwendet.
 - [x] `qualification.update` · Seite `Staff`
   - Frage: „Qualifikation bearbeiten"
   - Auch: „Zertifikatspflicht festlegen"
-  - Erwartet: Öffne Team. → Klicke oben rechts auf das Symbol mit dem Tooltip „Qualifikationen verwalten“. → Klicke beim Eintrag auf das Stift-Symbol, um „Qualifikation bearbeiten“ zu öffnen. → Schalte „Zertifikat erforderlich“ ein und wähle das Nachweis-Modell: „Einzelnachweis“ oder „Grundnachweis + Verlängerung“. → Trage die Gültigkeit in Monaten ein und speichere.
+  - Erwartet: Öffne Team. → Klicke oben rechts auf das Symbol [ Symbol Award ] mit dem Tooltip „Qualifikationen verwalten“. → Klicke beim Eintrag auf das Stift-Symbol, um „Qualifikation bearbeiten“ zu öffnen. → Schalte „Zertifikat erforderlich“ ein und wähle das Nachweis-Modell: „Einzelnachweis“ oder „Grundnachweis + Verlängerung“. → Trage die Gültigkeit in Monaten ein und speichere.
   - Voraussetzung: Die Qualifikation, um die es geht, ist angelegt.
   - Hinweis: Bei „Grundnachweis + Verlängerung“ kommen ein zweites Gültigkeitsfeld und die beiden Bezeichnungen für Grundnachweis und Verlängerung dazu. Danach muss jeder Mitarbeiter mit dieser Qualifikation einen Nachweis hochladen.
 - [x] `qualification.delete` · Seite `Staff`
   - Frage: „Qualifikation löschen"
   - Auch: „Qualifikation entfernen"
-  - Erwartet: Öffne Team. → Klicke oben rechts auf das Symbol mit dem Tooltip „Qualifikationen verwalten“. → Klicke beim Eintrag auf das Papierkorb-Symbol und bestätige „Qualifikation löschen?“ mit „Löschen“.
+  - Erwartet: Öffne Team. → Klicke oben rechts auf das Symbol [ Symbol Award ] mit dem Tooltip „Qualifikationen verwalten“. → Klicke beim Eintrag auf das Papierkorb-Symbol und bestätige „Qualifikation löschen?“ mit „Löschen“.
   - Voraussetzung: Neue Qualifikation anlegen
   - Hinweis: Die Zuordnungen zu Mitarbeitern und Arbeitsplätzen werden mitgelöscht.
 - [x] `staff.create` · Seite `Staff`
@@ -71,6 +71,11 @@ Ohne Seitenanker (4): `absence.conflict_scan`, `absence.conflict_acknowledge`, `
   - Erwartet: Öffne Team. → Bleib im Tab [ Tab „Mitarbeiterliste" ] — die Mitarbeiter stehen dort als Karten untereinander. → Klicke rechts in der Karte des Mitarbeiters auf den kleinen Stift [ Symbol Pencil ] — sein Tooltip lautet „Teammitglied bearbeiten“. → Ändere die Felder im Dialog und klicke auf [ Button „Speichern" ].
   - Voraussetzung: Mitarbeiter anlegen
   - Hinweis: Qualifikationen ändern sich nicht in diesem Dialog, sondern im Tab „Qualifikationen“ oder über den Stift im Abschnitt Zertifikate.
+- [ ] `staff.role_settings` · Seite `Staff`
+  - Frage: „Funktionen verwalten"
+  - Auch: „Team-Funktionen verwalten"
+  - Erwartet: Öffne Team. → Klicke oben rechts in der Kopfzeile auf das Zahnrad-Symbol [ Symbol Settings2 ] mit dem Tooltip „Funktionen verwalten“. → Lege im Dialog „Team-Funktionen verwalten“ eine Rolle an oder bearbeite eine bestehende — Name, Beschreibung und die Berechtigungen der Rolle.
+  - Hinweis: Die Rollen bestimmen, was ein Teammitglied im Plan darf; die Berechtigungen der Benutzerkonten stehen im Adminbereich unter „Benutzer & Rollen“.
 - [x] `staff.link_central` · Seite `Staff`
   - Frage: „Mitarbeiter verknüpfen"
   - Auch: „Zentrale Verknüpfung herstellen"
@@ -177,7 +182,7 @@ Ohne Seitenanker (4): `absence.conflict_scan`, `absence.conflict_acknowledge`, `
 - [ ] `workplace.create` · Seite `Schedule`
   - Frage: „Arbeitsplatz anlegen"
   - Auch: „Dienst anlegen"
-  - Erwartet: Öffne Wochenplan. → Klicke das Zahnrad [ Symbol Settings ] in der Werkzeugleiste — der Dialog heißt „Konfiguration: Arbeitsplätze & Dienste“. → Lege im passenden Tab einen neuen Eintrag an.
+  - Erwartet: Öffne Wochenplan. → Klicke das Zahnrad [ Symbol Settings ] in der Werkzeugleiste — der Dialog heißt „Konfiguration: Arbeitsplätze & Dienste“. → Wähle oben den Tab für den Bereich, zum Beispiel „Rotationen“, „Demonstrationen & Konsile“ oder „Dienste“. → Klicke unten in der Liste auf [ Button „Neu anlegen" ] und trage Name, Kürzel und die Tage ein.
   - Hinweis: Derselbe Dialog steckt auch hinter dem Zahnrad in Dienstbesetzung und Mitarbeiterplan.
 - [ ] `workplace.update` · Seite `Schedule`
   - Frage: „Kürzel ändern"
@@ -199,7 +204,7 @@ Ohne Seitenanker (4): `absence.conflict_scan`, `absence.conflict_acknowledge`, `
 - [ ] `schedule.undo` · Seite `Schedule`
   - Frage: „Rückgängig"
   - Auch: „Letzte Änderung zurücknehmen"
-  - Erwartet: Öffne Wochenplan. → Klicke den Pfeil nach links in der Werkzeugleiste — oder drücke Strg+Z.
+  - Erwartet: Öffne Wochenplan. → Klicke in der Werkzeugleiste auf den Pfeil-nach-links-Knopf [ Symbol Undo ] mit dem Tooltip „Rückgängig (Ctrl+Z)“ — oder drücke Strg+Z.
   - Hinweis: Rückgängig gilt nur für die laufende Sitzung; nach dem Neuladen ist der Verlauf leer.
 - [ ] `schedule.block_cell` · Seite `Schedule`
   - Frage: „Zelle sperren"
@@ -248,7 +253,7 @@ Ohne Seitenanker (4): `absence.conflict_scan`, `absence.conflict_acknowledge`, `
 - [ ] `schedule.time_display` · Seite `Schedule`
   - Frage: „Zeitkonten-Information"
   - Auch: „Arbeitszeit anzeigen"
-  - Erwartet: Öffne Wochenplan. → Öffne das Menü „Ansicht anpassen“ in der Werkzeugleiste. → Wähle unter „Zeitkonten-Information“ zwischen „Aus“, „Genaue Zeit“ und „Zeitfenster“.
+  - Erwartet: Öffne Wochenplan. → Klicke in der Werkzeugleiste auf das Augen-Symbol [ Symbol Eye ] mit dem Tooltip „Ansicht anpassen“. → Wähle unter „Zeitkonten-Information“ zwischen „Aus“, „Genaue Zeit“ und „Zeitfenster“.
   - Hinweis: Die Einstellung gilt nur für deinen Browser, nicht für das ganze Team.
 - [ ] `schedule.colors` · Seite `Schedule`
   - Frage: „Farben anpassen"
@@ -266,8 +271,8 @@ Ohne Seitenanker (4): `absence.conflict_scan`, `absence.conflict_acknowledge`, `
   - Auch: „Personalplan herunterladen"
   - Erwartet: Öffne Mitarbeiterplan. → Öffne das Menü „Exportieren/Drucken“. → Wähle Zeitraum und Format und starte den Export.
 - [ ] `schedule.staff_plan_period` · Seite `StaffPlan`
-  - Frage: „Zeitraum im Mitarbeiterplan wechseln"
-  - Auch: „Monat im Mitarbeiterplan anzeigen"
+  - Frage: „Mitarbeiterplan Ansicht wechseln"
+  - Auch: „Zeitraum im Mitarbeiterplan wechseln"
   - Erwartet: Öffne Mitarbeiterplan. → Klicke oben rechts in der Gruppe „Zeitraum“ auf den Knopf „Monat“ — links daneben stehen „Tag“ und „Woche“. → Blättere mit den Pfeilen neben dem Zeitraum oder springe über „Dieser Monat“ zurück zum aktuellen Monat.
   - Voraussetzung: Mitarbeiter anlegen
   - Hinweis: Die Spalten werden dadurch schmaler und die Einträge auf Kürzel zusammengefasst; gespeichert wird nichts. Für den Monat als Datei nimm „Exportieren/Drucken“.
@@ -421,8 +426,13 @@ Ohne Seitenanker (4): `absence.conflict_scan`, `absence.conflict_acknowledge`, `
   - Erwartet: Öffne Wunschkiste. → Wähle den Mitarbeiter und klicke den betroffenen Tag an. → Setze im Dialog den Status auf „Abgelehnt“ und speichere.
   - Voraussetzung: Für den Tag ist ein Wunsch eingetragen, der noch auf „Ausstehend“ steht.
 
-## `vacation` (8)
+## `vacation` (9)
 
+- [ ] `vacation.settings` · Seite `Vacation`
+  - Frage: „Einstellungen der Abwesenheiten"
+  - Auch: „Allgemeine Einstellungen"
+  - Erwartet: Öffne Abwesenheiten. → Klicke in der Kopfzeile auf das Zahnrad-Symbol [ Symbol Settings ] mit dem Tooltip „Einstellungen“. → Im Dialog „Allgemeine Einstellungen“ findest du die Tabs „Allgemein“ und „Konfliktregeln“ — Schulferien, anzuzeigende Abwesenheitstypen, Darstellung der Jahresübersicht und die Grenzwerte für Verfügbarkeit.
+  - Hinweis: Die Änderungen gelten für den ganzen Mandanten, nicht nur für deinen Browser.
 - [ ] `vacation.entitlement.set` · Seite `Vacation`
   - Frage: „Urlaubsanspruch setzen"
   - Auch: „Urlaubstage festlegen"
@@ -826,147 +836,149 @@ Zum Einfügen in den Assistenten, eine Frage pro Zeile.
 15. Wunsch ablehnen?
 16. Mitarbeiter anlegen?
 17. Mitarbeiter bearbeiten?
-18. Mitarbeiter verknüpfen?
-19. Zertifikat hochladen?
-20. Ablaufende Zertifikate?
-21. Dienstplan exportieren?
-22. Dienstplan versenden?
-23. Arbeitsplatz anlegen?
-24. Kürzel ändern?
-25. Auto-Fill?
-26. Vorschläge übernehmen?
-27. Rückgängig?
-28. Zelle sperren?
-29. Sperrung aufheben?
-30. Info hinterlegen?
-31. Tag leeren?
-32. Zeile leeren?
-33. Woche leeren?
-34. Notiz erfassen?
-35. Regelprüfung?
-36. Ansicht wechseln?
-37. Zeitkonten-Information?
-38. Farben anpassen?
-39. Panel-Konfiguration?
-40. Rotation anlegen?
-41. Urlaubsanspruch setzen?
-42. Anmelden?
-43. Abmelden?
-44. Passwort ändern?
-45. Zwei-Faktor einrichten?
-46. Datenfehler melden?
-47. Benutzer verwalten?
-48. Passwort zurücksetzen?
-49. Backup erstellen?
-50. Migrationen ausführen?
-51. DB-Token erstellen?
-52. Einstellungen ändern?
-53. Zertifikat analysieren?
-54. Zertifikats-Erinnerung senden?
-55. Urlaub übertragen?
-56. Schichturlaub eintragen?
-57. Verbund anlegen?
-58. Pool-Dienst eintragen?
-59. Arbeitsplatz verknüpfen?
-60. Verknüpfung aufheben?
-61. Mitarbeiterplan exportieren?
-62. Zeitraum im Mitarbeiterplan wechseln?
-63. Feiertage anzeigen?
-64. Abwesenheitskonflikte anzeigen?
-65. Konflikt beibehalten?
-66. Benachrichtigungskonfiguration?
-67. Push aktivieren?
-68. Push deaktivieren?
-69. Verbund bearbeiten?
-70. Verbund löschen?
-71. Verbund-Wunsch eintragen?
-72. Verbund-Wunsch genehmigen?
-73. Rotationsteilnehmer hinzufügen?
-74. Rotationsteilnehmer entfernen?
-75. Zentrale Abwesenheiten anzeigen?
-76. Mitarbeiterliste?
-77. Zentrale Mitarbeiter durchsuchen?
-78. Zertifikat prüfen?
-79. Zertifikate anzeigen?
-80. Benutzer anlegen?
-81. Vertrauenswürdige Geräte?
-82. Zwei-Faktor deaktivieren?
-83. Eigenes Profil anzeigen?
-84. Eigenes Profil bearbeiten?
-85. Eigene Daten einsehen?
-86. Gerät entfernen?
-87. Benutzer bearbeiten?
-88. Benutzer löschen?
-89. Einstellungen anzeigen?
-90. Datenbank-Statistik?
-91. Protokolle anzeigen?
-92. Jahresurlaubsanspruch anzeigen?
-93. Schichturlaubsanspruch anzeigen?
-94. Schichturlaubstag entfernen?
-95. Tisoware-Abgleich anstoßen?
-96. Mitarbeiter benachrichtigen?
-97. E-Mail senden?
-98. Zertifikat herunterladen?
-99. Zertifikat löschen?
-100. Zertifikat bearbeiten?
-101. Verbünde anzeigen?
-102. Verbund-Abwesenheiten anzeigen?
-103. Verbund-Wünsche anzeigen?
-104. Rotationen anzeigen?
-105. Rotation löschen?
-106. Arbeitsplatz-Links anzeigen?
-107. Abwesenheitsanträge anzeigen?
-108. Antrag als gesehen markieren?
-109. Verbund-Mitglieder anzeigen?
-110. Mandant zum Verbund hinzufügen?
-111. Mandant aus Verbund entfernen?
-112. Gemeinsamen Arbeitsplatz anlegen?
-113. Gemeinsamen Arbeitsplatz ändern?
-114. Gemeinsamen Arbeitsplatz löschen?
-115. Qualifikationen für Arbeitsplatz festlegen?
-116. Stellenplan für Arbeitsplatz pflegen?
-117. Zeitfenster im Verbund pflegen?
-118. Geeignete Mitarbeiter anzeigen?
-119. Qualifikationsnamen des Verbunds?
-120. Verbund-Dienstplan anzeigen?
-121. Geteilte Dienste anzeigen?
-122. Pool-Dienst ändern?
-123. Pool-Dienst löschen?
-124. Zentralen Wunsch löschen?
-125. Rotation ändern?
-126. Rotationsplätze anzeigen?
-127. Rotationsplatz anlegen?
-128. Rotationsplatz ändern?
-129. Rotationsplatz löschen?
-130. Rotationsdienste pflegen?
-131. Springer anfordern?
-132. Bedarfsanmeldungen anzeigen?
-133. Bedarfsanmeldung zurückziehen?
-134. Sichtbare Rotationen anzeigen?
-135. Springer freigeben?
-136. Springer einteilen?
-137. Springer umplanen?
-138. Springer entfernen?
-139. Arbeitsplatz-Link ändern?
-140. Arbeitsplatz-Link löschen?
-141. Arbeitsplatz als Link-Seite hinzufügen?
-142. Arbeitsplatz aus Link entfernen?
-143. Arbeitsplätze eines Mandanten anzeigen?
-144. Partner-Besetzung anzeigen?
-145. Sitzung prüfen?
-146. Meine Mandanten anzeigen?
-147. Mandant aktivieren?
-148. Meine Verbünde anzeigen?
-149. Zweiten Faktor bestätigen?
-150. Einmalcode per E-Mail senden?
-151. 2FA-Einrichtung abschließen?
-152. Passwortwechsel erzwingen?
-153. Datenbank-Token anzeigen?
-154. Datenbank-Token ändern?
-155. Datenbank-Token löschen?
-156. Token aktivieren?
-157. Datenbank-Verbindung testen?
-158. Datenbank anlegen?
-159. Migrationsstatus anzeigen?
-160. Arbeitsplatz umbenennen?
-161. Namen in Logs auflösen?
+18. Funktionen verwalten?
+19. Mitarbeiter verknüpfen?
+20. Zertifikat hochladen?
+21. Ablaufende Zertifikate?
+22. Dienstplan exportieren?
+23. Dienstplan versenden?
+24. Arbeitsplatz anlegen?
+25. Kürzel ändern?
+26. Auto-Fill?
+27. Vorschläge übernehmen?
+28. Rückgängig?
+29. Zelle sperren?
+30. Sperrung aufheben?
+31. Info hinterlegen?
+32. Tag leeren?
+33. Zeile leeren?
+34. Woche leeren?
+35. Notiz erfassen?
+36. Regelprüfung?
+37. Ansicht wechseln?
+38. Zeitkonten-Information?
+39. Farben anpassen?
+40. Panel-Konfiguration?
+41. Rotation anlegen?
+42. Einstellungen der Abwesenheiten?
+43. Urlaubsanspruch setzen?
+44. Anmelden?
+45. Abmelden?
+46. Passwort ändern?
+47. Zwei-Faktor einrichten?
+48. Datenfehler melden?
+49. Benutzer verwalten?
+50. Passwort zurücksetzen?
+51. Backup erstellen?
+52. Migrationen ausführen?
+53. DB-Token erstellen?
+54. Einstellungen ändern?
+55. Zertifikat analysieren?
+56. Zertifikats-Erinnerung senden?
+57. Urlaub übertragen?
+58. Schichturlaub eintragen?
+59. Verbund anlegen?
+60. Pool-Dienst eintragen?
+61. Arbeitsplatz verknüpfen?
+62. Verknüpfung aufheben?
+63. Mitarbeiterplan exportieren?
+64. Mitarbeiterplan Ansicht wechseln?
+65. Feiertage anzeigen?
+66. Abwesenheitskonflikte anzeigen?
+67. Konflikt beibehalten?
+68. Benachrichtigungskonfiguration?
+69. Push aktivieren?
+70. Push deaktivieren?
+71. Verbund bearbeiten?
+72. Verbund löschen?
+73. Verbund-Wunsch eintragen?
+74. Verbund-Wunsch genehmigen?
+75. Rotationsteilnehmer hinzufügen?
+76. Rotationsteilnehmer entfernen?
+77. Zentrale Abwesenheiten anzeigen?
+78. Mitarbeiterliste?
+79. Zentrale Mitarbeiter durchsuchen?
+80. Zertifikat prüfen?
+81. Zertifikate anzeigen?
+82. Benutzer anlegen?
+83. Vertrauenswürdige Geräte?
+84. Zwei-Faktor deaktivieren?
+85. Eigenes Profil anzeigen?
+86. Eigenes Profil bearbeiten?
+87. Eigene Daten einsehen?
+88. Gerät entfernen?
+89. Benutzer bearbeiten?
+90. Benutzer löschen?
+91. Einstellungen anzeigen?
+92. Datenbank-Statistik?
+93. Protokolle anzeigen?
+94. Jahresurlaubsanspruch anzeigen?
+95. Schichturlaubsanspruch anzeigen?
+96. Schichturlaubstag entfernen?
+97. Tisoware-Abgleich anstoßen?
+98. Mitarbeiter benachrichtigen?
+99. E-Mail senden?
+100. Zertifikat herunterladen?
+101. Zertifikat löschen?
+102. Zertifikat bearbeiten?
+103. Verbünde anzeigen?
+104. Verbund-Abwesenheiten anzeigen?
+105. Verbund-Wünsche anzeigen?
+106. Rotationen anzeigen?
+107. Rotation löschen?
+108. Arbeitsplatz-Links anzeigen?
+109. Abwesenheitsanträge anzeigen?
+110. Antrag als gesehen markieren?
+111. Verbund-Mitglieder anzeigen?
+112. Mandant zum Verbund hinzufügen?
+113. Mandant aus Verbund entfernen?
+114. Gemeinsamen Arbeitsplatz anlegen?
+115. Gemeinsamen Arbeitsplatz ändern?
+116. Gemeinsamen Arbeitsplatz löschen?
+117. Qualifikationen für Arbeitsplatz festlegen?
+118. Stellenplan für Arbeitsplatz pflegen?
+119. Zeitfenster im Verbund pflegen?
+120. Geeignete Mitarbeiter anzeigen?
+121. Qualifikationsnamen des Verbunds?
+122. Verbund-Dienstplan anzeigen?
+123. Geteilte Dienste anzeigen?
+124. Pool-Dienst ändern?
+125. Pool-Dienst löschen?
+126. Zentralen Wunsch löschen?
+127. Rotation ändern?
+128. Rotationsplätze anzeigen?
+129. Rotationsplatz anlegen?
+130. Rotationsplatz ändern?
+131. Rotationsplatz löschen?
+132. Rotationsdienste pflegen?
+133. Springer anfordern?
+134. Bedarfsanmeldungen anzeigen?
+135. Bedarfsanmeldung zurückziehen?
+136. Sichtbare Rotationen anzeigen?
+137. Springer freigeben?
+138. Springer einteilen?
+139. Springer umplanen?
+140. Springer entfernen?
+141. Arbeitsplatz-Link ändern?
+142. Arbeitsplatz-Link löschen?
+143. Arbeitsplatz als Link-Seite hinzufügen?
+144. Arbeitsplatz aus Link entfernen?
+145. Arbeitsplätze eines Mandanten anzeigen?
+146. Partner-Besetzung anzeigen?
+147. Sitzung prüfen?
+148. Meine Mandanten anzeigen?
+149. Mandant aktivieren?
+150. Meine Verbünde anzeigen?
+151. Zweiten Faktor bestätigen?
+152. Einmalcode per E-Mail senden?
+153. 2FA-Einrichtung abschließen?
+154. Passwortwechsel erzwingen?
+155. Datenbank-Token anzeigen?
+156. Datenbank-Token ändern?
+157. Datenbank-Token löschen?
+158. Token aktivieren?
+159. Datenbank-Verbindung testen?
+160. Datenbank anlegen?
+161. Migrationsstatus anzeigen?
+162. Arbeitsplatz umbenennen?
+163. Namen in Logs auflösen?

@@ -235,6 +235,21 @@
       "summary": "Change an employee's stored details."
     },
     {
+      "id": "staff.role_settings",
+      "label": "Funktionen verwalten",
+      "aliases": [
+        "Funktionen verwalten",
+        "Team-Funktionen verwalten",
+        "Rollen verwalten",
+        "Rolle anlegen",
+        "Berechtigungen je Rolle festlegen"
+      ],
+      "module": "staff",
+      "status": "draft",
+      "tenantScope": "tenant",
+      "summary": "Define the team roles (Funktionen) and which permissions each one carries."
+    },
+    {
       "id": "staff.link_central",
       "label": "Mitarbeiter verknüpfen",
       "aliases": [
@@ -306,7 +321,11 @@
       "aliases": [
         "Arbeitsplatz anlegen",
         "Dienst anlegen",
-        "Position erstellen"
+        "Position erstellen",
+        "Demonstrationen und Konsile definieren",
+        "Demonstrationen und Konsile konfigurieren",
+        "Dienste definieren und konfigurieren",
+        "Dienste konfigurieren"
       ],
       "module": "schedule",
       "status": "draft",
@@ -504,7 +523,8 @@
         "Zeitkonten-Information",
         "Arbeitszeit anzeigen",
         "Uhrzeit im Plan anzeigen",
-        "Zeitfenster anzeigen"
+        "Zeitfenster anzeigen",
+        "Ansicht anpassen"
       ],
       "module": "schedule",
       "status": "draft",
@@ -553,6 +573,20 @@
       "status": "draft",
       "tenantScope": "cross-tenant",
       "summary": "Define a rotation group with its workplaces and members."
+    },
+    {
+      "id": "vacation.settings",
+      "label": "Einstellungen der Abwesenheiten",
+      "aliases": [
+        "Einstellungen der Abwesenheiten",
+        "Allgemeine Einstellungen",
+        "Abwesenheits-Einstellungen ändern",
+        "Schulferien anzeigen einstellen"
+      ],
+      "module": "vacation",
+      "status": "draft",
+      "tenantScope": "tenant",
+      "summary": "Open the general settings of the absences page, including conflict rules and display options."
     },
     {
       "id": "vacation.entitlement.set",
@@ -831,8 +865,9 @@
     },
     {
       "id": "schedule.staff_plan_period",
-      "label": "Zeitraum im Mitarbeiterplan wechseln",
+      "label": "Mitarbeiterplan Ansicht wechseln",
       "aliases": [
+        "Mitarbeiterplan Ansicht wechseln",
         "Zeitraum im Mitarbeiterplan wechseln",
         "Monat im Mitarbeiterplan anzeigen",
         "Mitarbeiterplan Monatsansicht",

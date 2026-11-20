@@ -9,7 +9,7 @@
 
 import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { Bot, Loader2, ArrowRight, SearchX, Send, Settings, Settings2, Palette, Pencil, Plus } from 'lucide-react';
+import { Bot, Loader2, ArrowRight, SearchX, Send, Award, Eye, Palette, Pencil, Plus, Settings, Settings2, Undo } from 'lucide-react';
 
 import { api } from '@/api/client';
 import { createPageUrl } from '@/utils';
@@ -38,11 +38,17 @@ interface AssistantWidgetProps {
  * every referenced name exists here *and* is a real lucide export.
  */
 const ICON_MAP: Record<string, typeof Plus> = {
-    Plus,
+    // Every symbol-only button the guide may send a reader to. A name that is
+    // missing here renders a red "?" instead of the glyph, which is why
+    // `catalog:check` refuses a citation that this map cannot draw.
+    Award,
+    Eye,
+    Palette,
     Pencil,
+    Plus,
     Settings,
     Settings2,
-    Palette,
+    Undo,
 };
 
 /** `**…**` marks a page or section name. */

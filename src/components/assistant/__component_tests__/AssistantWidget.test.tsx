@@ -69,7 +69,8 @@ const NOT_MATCHED: AssistantAnswer = {
 };
 
 /** A capability whose steps cite controls, to prove the chips render. */
-const WITH_CONTROLS: AssistantAnswer = {    matched: true,
+const WITH_CONTROLS: AssistantAnswer = {
+    matched: true,
     capability: {
         id: 'staff.create',
         label: 'Mitarbeiter anlegen',
@@ -108,6 +109,31 @@ const ASSIGNABLE: AssistantAnswer = {
         ],
         steps: ['Öffne **Wochenplan**.', 'Ziehe einen Mitarbeiter in die Zelle.'],
         note: null,
+    },
+    suggestions: [],
+    source: 'llm',
+    catalogVersion: 1,
+};
+
+/** Symbol-only buttons from four different toolbars, all cited as chips. */
+const SYMBOL_ONLY: AssistantAnswer = {
+    matched: true,
+    capability: {
+        id: 'schedule.undo',
+        label: 'Rückgängig',
+        aliases: ['Rückgängig'],
+        summary: 'Undo the last change of the session.',
+        module: 'schedule',
+        ui: 'Schedule',
+        status: 'draft',
+        steps: [
+            'Klicke {{icon:Undo}}.',
+            'Klicke {{icon:Eye}}.',
+            'Klicke {{icon:Award}}.',
+            'Klicke {{icon:Settings2}}.',
+        ],
+        note: null,
+        prerequisites: [],
     },
     suggestions: [],
     source: 'llm',
@@ -238,6 +264,22 @@ describe('AssistantWidget', () => {
         expect(steps.join(' ')).not.toContain('Settings');
         // A mapped icon draws a glyph; an unmapped one renders a visible "?".
         expect(steps.join(' ')).not.toContain('?');
+    });
+
+    it('draws every symbol the guide may cite, not a placeholder', async () => {
+        mocks.askAssistant.mockResolvedValue(SYMBOL_ONLY);
+        await openPanel();
+        await ask('Wie mache ich etwas rückgängig?');
+
+        await screen.findByText('Rückgängig');
+
+        // The chip carries the lucide name as its title, so a reader can match
+        // the glyph. A name missing from ICON_MAP shows "?" instead.
+        for (const name of ['Undo', 'Eye', 'Award', 'Settings2']) {
+            const chip = screen.getByTitle(name);
+            expect(chip.textContent).not.toBe('?');
+            expect(chip.querySelector('svg')).not.toBeNull();
+        }
     });
 
     it('names what must exist first, and asks about it when clicked', async () => {

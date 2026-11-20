@@ -152,7 +152,9 @@ export const guide: Record<string, GuideEntry> = {
     'qualification.list': {
         steps: [
             'Öffne **Team**.',
-            'Klicke oben rechts in der Kopfzeile auf das Symbol mit dem Tooltip „Qualifikationen verwalten“ — es steht links neben „Teammitglied hinzufügen“.',
+            // Symbol-only control: the wording alone leaves the reader scanning
+            // five icons. The chip draws the actual Award glyph.
+            'Klicke oben rechts in der Kopfzeile auf das Symbol {{icon:Award}} mit dem Tooltip „Qualifikationen verwalten“ — es steht links neben „Teammitglied hinzufügen“.',
             'Der Dialog **Qualifikationen verwalten** listet alle Qualifikationen des Mandanten, nach Kategorien gruppiert.',
         ],
         note: 'Nicht zu verwechseln mit dem Tab „Qualifikationen“ darunter — der zeigt die Matrix, wer welche Qualifikation hat.',
@@ -160,7 +162,7 @@ export const guide: Record<string, GuideEntry> = {
     'qualification.create': {
         steps: [
             'Öffne **Team**.',
-            'Klicke oben rechts auf das Symbol mit dem Tooltip „Qualifikationen verwalten“.',
+            'Klicke oben rechts auf das Symbol {{icon:Award}} mit dem Tooltip „Qualifikationen verwalten“.',
             'Klicke im Dialog auf „Neue Qualifikation hinzufügen“.',
             'Trage Name, Kürzel, optional Beschreibung, Kategorie und Badge-Farbe ein und speichere.',
         ],
@@ -169,7 +171,7 @@ export const guide: Record<string, GuideEntry> = {
     'qualification.update': {
         steps: [
             'Öffne **Team**.',
-            'Klicke oben rechts auf das Symbol mit dem Tooltip „Qualifikationen verwalten“.',
+            'Klicke oben rechts auf das Symbol {{icon:Award}} mit dem Tooltip „Qualifikationen verwalten“.',
             'Klicke beim Eintrag auf das Stift-Symbol, um „Qualifikation bearbeiten“ zu öffnen.',
             'Schalte „Zertifikat erforderlich“ ein und wähle das Nachweis-Modell: „Einzelnachweis“ oder „Grundnachweis + Verlängerung“.',
             'Trage die Gültigkeit in Monaten ein und speichere.',
@@ -182,7 +184,7 @@ export const guide: Record<string, GuideEntry> = {
     'qualification.delete': {
         steps: [
             'Öffne **Team**.',
-            'Klicke oben rechts auf das Symbol mit dem Tooltip „Qualifikationen verwalten“.',
+            'Klicke oben rechts auf das Symbol {{icon:Award}} mit dem Tooltip „Qualifikationen verwalten“.',
             'Klicke beim Eintrag auf das Papierkorb-Symbol und bestätige „Qualifikation löschen?“ mit „Löschen“.',
         ],
         note: 'Die Zuordnungen zu Mitarbeitern und Arbeitsplätzen werden mitgelöscht.',
@@ -260,6 +262,25 @@ export const guide: Record<string, GuideEntry> = {
         note: 'Qualifikationen ändern sich nicht in diesem Dialog, sondern im Tab „Qualifikationen“ oder über den Stift im Abschnitt **Zertifikate**.',
         prerequisites: [{ capability: 'staff.create' }],
     },
+    'staff.role_settings': {
+        steps: [
+            'Öffne **Team**.',
+            // Icon-only next to the qualification button: two gears, one Award.
+            // Without the glyph the reader has to hover two candidates.
+            'Klicke oben rechts in der Kopfzeile auf das Zahnrad-Symbol {{icon:Settings2}} mit dem Tooltip „Funktionen verwalten“.',
+            'Lege im Dialog „Team-Funktionen verwalten“ eine Rolle an oder bearbeite eine bestehende — Name, Beschreibung und die Berechtigungen der Rolle.',
+        ],
+        note: 'Die Rollen bestimmen, was ein Teammitglied im Plan darf; die Berechtigungen der Benutzerkonten stehen im **Adminbereich** unter „Benutzer & Rollen“.',
+    },
+    'vacation.settings': {
+        steps: [
+            'Öffne **Abwesenheiten**.',
+            // The gear sits left of the Stellenplan-Sync button, not in a menu.
+            'Klicke in der Kopfzeile auf das Zahnrad-Symbol {{icon:Settings}} mit dem Tooltip „Einstellungen“.',
+            'Im Dialog „Allgemeine Einstellungen“ findest du die Tabs „Allgemein“ und „Konfliktregeln“ — Schulferien, anzuzeigende Abwesenheitstypen, Darstellung der Jahresübersicht und die Grenzwerte für Verfügbarkeit.',
+        ],
+        note: 'Die Änderungen gelten für den ganzen Mandanten, nicht nur für deinen Browser.',
+    },
     'certificate.upload': {
         steps: [
             ...IN_EMPLOYEE_CERTIFICATES,
@@ -333,7 +354,11 @@ export const guide: Record<string, GuideEntry> = {
             // renders `<Settings />`. A nearby-looking lucide name is still the
             // wrong symbol to look for.
             'Klicke das Zahnrad {{icon:Settings}} in der Werkzeugleiste — der Dialog heißt „Konfiguration: Arbeitsplätze & Dienste“.',
-            'Lege im passenden Tab einen neuen Eintrag an.',
+            // The tab labels are per-tenant renamable, so they are quoted rather
+            // than cited as chips: `{getSectionName('Rotationen')}` is a runtime
+            // expression and the label gate cannot see it.
+            'Wähle oben den Tab für den Bereich, zum Beispiel „Rotationen“, „Demonstrationen & Konsile“ oder „Dienste“.',
+            'Klicke unten in der Liste auf {{button:Neu anlegen}} und trage Name, Kürzel und die Tage ein.',
         ],
         note: 'Derselbe Dialog steckt auch hinter dem Zahnrad in Dienstbesetzung und Mitarbeiterplan.',
     },
@@ -386,7 +411,7 @@ export const guide: Record<string, GuideEntry> = {
     'schedule.undo': {
         steps: [
             'Öffne **Wochenplan**.',
-            'Klicke den Pfeil nach links in der Werkzeugleiste — oder drücke Strg+Z.',
+            'Klicke in der Werkzeugleiste auf den Pfeil-nach-links-Knopf {{icon:Undo}} mit dem Tooltip „Rückgängig (Ctrl+Z)“ — oder drücke Strg+Z.',
         ],
         note: 'Rückgängig gilt nur für die laufende Sitzung; nach dem Neuladen ist der Verlauf leer.',
     },
@@ -469,7 +494,9 @@ export const guide: Record<string, GuideEntry> = {
     'schedule.time_display': {
         steps: [
             'Öffne **Wochenplan**.',
-            'Öffne das Menü „Ansicht anpassen“ in der Werkzeugleiste.',
+            // The trigger is an eye, not a gear: three icons sit next to each
+            // other in that toolbar and the tooltip is only visible on hover.
+            'Klicke in der Werkzeugleiste auf das Augen-Symbol {{icon:Eye}} mit dem Tooltip „Ansicht anpassen“.',
             'Wähle unter „Zeitkonten-Information“ zwischen „Aus“, „Genaue Zeit“ und „Zeitfenster“.',
         ],
         note: 'Die Einstellung gilt nur für deinen Browser, nicht für das ganze Team.',

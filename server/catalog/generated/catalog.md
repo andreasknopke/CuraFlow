@@ -282,6 +282,19 @@ Generated from `server/catalog/capabilities.ts`. Do not edit.
 
 **Effects:** add doctor(doctor)
 
+## `staff.role_settings` — Define the team roles (Funktionen) and which permissions each one carries.
+
+- **Status:** draft
+- **Module:** staff
+- **UI:** `/Staff`
+- **Tenant scope:** tenant
+- **Permission:** `can_manage_master_data`
+- **Also called:** Funktionen verwalten, Team-Funktionen verwalten, Rollen verwalten, Rolle anlegen, Berechtigungen je Rolle festlegen
+- **Params:** `role`
+- **Endpoints:** `POST /api/db`
+
+**Effects:** 
+
 ## `staff.link_central` — Link a local employee to their central employee record.
 
 - **Status:** draft
@@ -365,7 +378,7 @@ Generated from `server/catalog/capabilities.ts`. Do not edit.
 - **UI:** `/Schedule`
 - **Tenant scope:** tenant
 - **Permission:** `can_manage_master_data`
-- **Also called:** Arbeitsplatz anlegen, Dienst anlegen, Position erstellen
+- **Also called:** Arbeitsplatz anlegen, Dienst anlegen, Position erstellen, Demonstrationen und Konsile definieren, Demonstrationen und Konsile konfigurieren, Dienste definieren und konfigurieren, Dienste konfigurieren
 - **Params:** `workplace`
 - **Endpoints:** `POST /api/db`
 
@@ -571,7 +584,7 @@ Generated from `server/catalog/capabilities.ts`. Do not edit.
 - **Module:** schedule
 - **UI:** `/Schedule`
 - **Tenant scope:** tenant
-- **Also called:** Zeitkonten-Information, Arbeitszeit anzeigen, Uhrzeit im Plan anzeigen, Zeitfenster anzeigen
+- **Also called:** Zeitkonten-Information, Arbeitszeit anzeigen, Uhrzeit im Plan anzeigen, Zeitfenster anzeigen, Ansicht anpassen
 - **Params:** `mode`
 - **Endpoints:** `POST /api/db`
 
@@ -618,6 +631,19 @@ Generated from `server/catalog/capabilities.ts`. Do not edit.
 - No rotation group with that name exists yet.
 
 **Effects:** add rotation(rotation)
+
+## `vacation.settings` — Open the general settings of the absences page, including conflict rules and display options.
+
+- **Status:** draft
+- **Module:** vacation
+- **UI:** `/Vacation`
+- **Tenant scope:** tenant
+- **Permission:** `can_manage_master_data`
+- **Also called:** Einstellungen der Abwesenheiten, Allgemeine Einstellungen, Abwesenheits-Einstellungen ändern, Schulferien anzeigen einstellen
+- **Params:** `key`, `value`
+- **Endpoints:** `POST /api/db`
+
+**Effects:** 
 
 ## `vacation.entitlement.set` — Set the vacation entitlement of an employee for a year.
 
@@ -908,7 +934,7 @@ Generated from `server/catalog/capabilities.ts`. Do not edit.
 - **Module:** schedule
 - **UI:** `/StaffPlan`
 - **Tenant scope:** tenant
-- **Also called:** Zeitraum im Mitarbeiterplan wechseln, Monat im Mitarbeiterplan anzeigen, Mitarbeiterplan Monatsansicht, Mitarbeiterplan Tag Woche Monat
+- **Also called:** Mitarbeiterplan Ansicht wechseln, Zeitraum im Mitarbeiterplan wechseln, Monat im Mitarbeiterplan anzeigen, Mitarbeiterplan Monatsansicht, Mitarbeiterplan Tag Woche Monat
 - **Params:** `granularity`
 - **Endpoints:** `POST /api/db`
 

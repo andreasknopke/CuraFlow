@@ -46,7 +46,7 @@
       "prerequisites": [],
       "steps": [
         "Öffne **Team**.",
-        "Klicke oben rechts in der Kopfzeile auf das Symbol mit dem Tooltip „Qualifikationen verwalten“ — es steht links neben „Teammitglied hinzufügen“.",
+        "Klicke oben rechts in der Kopfzeile auf das Symbol {{icon:Award}} mit dem Tooltip „Qualifikationen verwalten“ — es steht links neben „Teammitglied hinzufügen“.",
         "Der Dialog **Qualifikationen verwalten** listet alle Qualifikationen des Mandanten, nach Kategorien gruppiert."
       ],
       "note": "Nicht zu verwechseln mit dem Tab „Qualifikationen“ darunter — der zeigt die Matrix, wer welche Qualifikation hat."
@@ -67,7 +67,7 @@
       "prerequisites": [],
       "steps": [
         "Öffne **Team**.",
-        "Klicke oben rechts auf das Symbol mit dem Tooltip „Qualifikationen verwalten“.",
+        "Klicke oben rechts auf das Symbol {{icon:Award}} mit dem Tooltip „Qualifikationen verwalten“.",
         "Klicke im Dialog auf „Neue Qualifikation hinzufügen“.",
         "Trage Name, Kürzel, optional Beschreibung, Kategorie und Badge-Farbe ein und speichere."
       ],
@@ -97,7 +97,7 @@
       ],
       "steps": [
         "Öffne **Team**.",
-        "Klicke oben rechts auf das Symbol mit dem Tooltip „Qualifikationen verwalten“.",
+        "Klicke oben rechts auf das Symbol {{icon:Award}} mit dem Tooltip „Qualifikationen verwalten“.",
         "Klicke beim Eintrag auf das Stift-Symbol, um „Qualifikation bearbeiten“ zu öffnen.",
         "Schalte „Zertifikat erforderlich“ ein und wähle das Nachweis-Modell: „Einzelnachweis“ oder „Grundnachweis + Verlängerung“.",
         "Trage die Gültigkeit in Monaten ein und speichere."
@@ -124,7 +124,7 @@
       ],
       "steps": [
         "Öffne **Team**.",
-        "Klicke oben rechts auf das Symbol mit dem Tooltip „Qualifikationen verwalten“.",
+        "Klicke oben rechts auf das Symbol {{icon:Award}} mit dem Tooltip „Qualifikationen verwalten“.",
         "Klicke beim Eintrag auf das Papierkorb-Symbol und bestätige „Qualifikation löschen?“ mit „Löschen“."
       ],
       "note": "Die Zuordnungen zu Mitarbeitern und Arbeitsplätzen werden mitgelöscht."
@@ -449,6 +449,28 @@
       "note": "Qualifikationen ändern sich nicht in diesem Dialog, sondern im Tab „Qualifikationen“ oder über den Stift im Abschnitt **Zertifikate**."
     },
     {
+      "id": "staff.role_settings",
+      "label": "Funktionen verwalten",
+      "aliases": [
+        "Funktionen verwalten",
+        "Team-Funktionen verwalten",
+        "Rollen verwalten",
+        "Rolle anlegen",
+        "Berechtigungen je Rolle festlegen"
+      ],
+      "summary": "Define the team roles (Funktionen) and which permissions each one carries.",
+      "module": "staff",
+      "ui": "Staff",
+      "status": "draft",
+      "prerequisites": [],
+      "steps": [
+        "Öffne **Team**.",
+        "Klicke oben rechts in der Kopfzeile auf das Zahnrad-Symbol {{icon:Settings2}} mit dem Tooltip „Funktionen verwalten“.",
+        "Lege im Dialog „Team-Funktionen verwalten“ eine Rolle an oder bearbeite eine bestehende — Name, Beschreibung und die Berechtigungen der Rolle."
+      ],
+      "note": "Die Rollen bestimmen, was ein Teammitglied im Plan darf; die Berechtigungen der Benutzerkonten stehen im **Adminbereich** unter „Benutzer & Rollen“."
+    },
+    {
       "id": "staff.link_central",
       "label": "Mitarbeiter verknüpfen",
       "aliases": [
@@ -578,7 +600,11 @@
       "aliases": [
         "Arbeitsplatz anlegen",
         "Dienst anlegen",
-        "Position erstellen"
+        "Position erstellen",
+        "Demonstrationen und Konsile definieren",
+        "Demonstrationen und Konsile konfigurieren",
+        "Dienste definieren und konfigurieren",
+        "Dienste konfigurieren"
       ],
       "summary": "Create a workplace that shifts can be assigned to.",
       "module": "schedule",
@@ -588,7 +614,8 @@
       "steps": [
         "Öffne **Wochenplan**.",
         "Klicke das Zahnrad {{icon:Settings}} in der Werkzeugleiste — der Dialog heißt „Konfiguration: Arbeitsplätze & Dienste“.",
-        "Lege im passenden Tab einen neuen Eintrag an."
+        "Wähle oben den Tab für den Bereich, zum Beispiel „Rotationen“, „Demonstrationen & Konsile“ oder „Dienste“.",
+        "Klicke unten in der Liste auf {{button:Neu anlegen}} und trage Name, Kürzel und die Tage ein."
       ],
       "note": "Derselbe Dialog steckt auch hinter dem Zahnrad in Dienstbesetzung und Mitarbeiterplan."
     },
@@ -689,7 +716,7 @@
       "prerequisites": [],
       "steps": [
         "Öffne **Wochenplan**.",
-        "Klicke den Pfeil nach links in der Werkzeugleiste — oder drücke Strg+Z."
+        "Klicke in der Werkzeugleiste auf den Pfeil-nach-links-Knopf {{icon:Undo}} mit dem Tooltip „Rückgängig (Ctrl+Z)“ — oder drücke Strg+Z."
       ],
       "note": "Rückgängig gilt nur für die laufende Sitzung; nach dem Neuladen ist der Verlauf leer."
     },
@@ -890,7 +917,8 @@
         "Zeitkonten-Information",
         "Arbeitszeit anzeigen",
         "Uhrzeit im Plan anzeigen",
-        "Zeitfenster anzeigen"
+        "Zeitfenster anzeigen",
+        "Ansicht anpassen"
       ],
       "summary": "Choose whether a plan cell shows no time, the exact time or the timeslot name.",
       "module": "schedule",
@@ -899,7 +927,7 @@
       "prerequisites": [],
       "steps": [
         "Öffne **Wochenplan**.",
-        "Öffne das Menü „Ansicht anpassen“ in der Werkzeugleiste.",
+        "Klicke in der Werkzeugleiste auf das Augen-Symbol {{icon:Eye}} mit dem Tooltip „Ansicht anpassen“.",
         "Wähle unter „Zeitkonten-Information“ zwischen „Aus“, „Genaue Zeit“ und „Zeitfenster“."
       ],
       "note": "Die Einstellung gilt nur für deinen Browser, nicht für das ganze Team."
@@ -973,6 +1001,27 @@
         "Lege eine neue Rotation mit Name, Arbeitsplätzen und Mitgliedern an."
       ],
       "note": null
+    },
+    {
+      "id": "vacation.settings",
+      "label": "Einstellungen der Abwesenheiten",
+      "aliases": [
+        "Einstellungen der Abwesenheiten",
+        "Allgemeine Einstellungen",
+        "Abwesenheits-Einstellungen ändern",
+        "Schulferien anzeigen einstellen"
+      ],
+      "summary": "Open the general settings of the absences page, including conflict rules and display options.",
+      "module": "vacation",
+      "ui": "Vacation",
+      "status": "draft",
+      "prerequisites": [],
+      "steps": [
+        "Öffne **Abwesenheiten**.",
+        "Klicke in der Kopfzeile auf das Zahnrad-Symbol {{icon:Settings}} mit dem Tooltip „Einstellungen“.",
+        "Im Dialog „Allgemeine Einstellungen“ findest du die Tabs „Allgemein“ und „Konfliktregeln“ — Schulferien, anzuzeigende Abwesenheitstypen, Darstellung der Jahresübersicht und die Grenzwerte für Verfügbarkeit."
+      ],
+      "note": "Die Änderungen gelten für den ganzen Mandanten, nicht nur für deinen Browser."
     },
     {
       "id": "vacation.entitlement.set",
@@ -1438,8 +1487,9 @@
     },
     {
       "id": "schedule.staff_plan_period",
-      "label": "Zeitraum im Mitarbeiterplan wechseln",
+      "label": "Mitarbeiterplan Ansicht wechseln",
       "aliases": [
+        "Mitarbeiterplan Ansicht wechseln",
         "Zeitraum im Mitarbeiterplan wechseln",
         "Monat im Mitarbeiterplan anzeigen",
         "Mitarbeiterplan Monatsansicht",
