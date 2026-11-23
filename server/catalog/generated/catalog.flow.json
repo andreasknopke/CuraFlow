@@ -726,20 +726,6 @@
       "summary": "Rename, reorder and show or hide the panel sections of the board."
     },
     {
-      "id": "rotation.define",
-      "label": "Rotationsverbund anlegen",
-      "aliases": [
-        "Rotationsverbund anlegen",
-        "Rotationsverbund erstellen",
-        "Rotationsgruppe erstellen",
-        "Turnus definieren"
-      ],
-      "module": "rotation",
-      "status": "draft",
-      "tenantScope": "cross-tenant",
-      "summary": "Create a rotation group (Rotationsverbund) that a pool of staff rotates through."
-    },
-    {
       "id": "vacation.settings",
       "label": "Einstellungen der Abwesenheiten",
       "aliases": [
@@ -968,13 +954,16 @@
       "aliases": [
         "Verbund anlegen",
         "Verbund erstellen",
+        "Rotationsverbund anlegen",
+        "Rotationsverbund erstellen",
+        "Turnus definieren",
         "Gruppe anlegen",
         "Pool erstellen"
       ],
       "module": "groups",
       "status": "draft",
       "tenantScope": "cross-tenant",
-      "summary": "Create a cross-department pool (Verbund) of tenants."
+      "summary": "Create a cross-department pool (Verbund) of tenants, dienst or rotation."
     },
     {
       "id": "group.assign_pool_shift",
@@ -1129,6 +1118,8 @@
       "aliases": [
         "Verbund bearbeiten",
         "Verbund umbenennen",
+        "Rotationsverbund umbenennen",
+        "Rotationsverbund bearbeiten",
         "Gruppe bearbeiten"
       ],
       "module": "groups",
@@ -1142,6 +1133,7 @@
       "aliases": [
         "Verbund löschen",
         "Verbund entfernen",
+        "Rotationsverbund löschen",
         "Gruppe löschen"
       ],
       "module": "groups",
@@ -1174,32 +1166,6 @@
       "status": "draft",
       "tenantScope": "cross-tenant",
       "summary": "Approve or reject a cross-tenant pool wish."
-    },
-    {
-      "id": "rotation.add_member",
-      "label": "Rotationsteilnehmer hinzufügen",
-      "aliases": [
-        "Rotationsteilnehmer hinzufügen",
-        "Mandanten zur Rotation hinzufügen",
-        "Turnus erweitern"
-      ],
-      "module": "rotation",
-      "status": "draft",
-      "tenantScope": "cross-tenant",
-      "summary": "Add a tenant to a rotation group."
-    },
-    {
-      "id": "rotation.remove_member",
-      "label": "Rotationsteilnehmer entfernen",
-      "aliases": [
-        "Rotationsteilnehmer entfernen",
-        "Mandanten aus Rotation entfernen",
-        "Turnus verkleinern"
-      ],
-      "module": "rotation",
-      "status": "draft",
-      "tenantScope": "cross-tenant",
-      "summary": "Remove a tenant from a rotation group."
     },
     {
       "id": "vacation.central_absences",
@@ -1544,6 +1510,9 @@
       "label": "Verbünde anzeigen",
       "aliases": [
         "Verbünde anzeigen",
+        "Rotationen anzeigen",
+        "Rotationsverbünde anzeigen",
+        "Turnusse anzeigen",
         "Gruppen auflisten",
         "Pools anzeigen"
       ],
@@ -1577,32 +1546,6 @@
       "status": "draft",
       "tenantScope": "cross-tenant",
       "summary": "List the cross-tenant pool wishes."
-    },
-    {
-      "id": "rotation.list",
-      "label": "Rotationen anzeigen",
-      "aliases": [
-        "Rotationen anzeigen",
-        "Turnusse anzeigen",
-        "Rotationsgruppen auflisten"
-      ],
-      "module": "rotation",
-      "status": "draft",
-      "tenantScope": "cross-tenant",
-      "summary": "List the rotation groups you can access."
-    },
-    {
-      "id": "rotation.delete",
-      "label": "Rotation löschen",
-      "aliases": [
-        "Rotation löschen",
-        "Turnus entfernen",
-        "Rotationsgruppe löschen"
-      ],
-      "module": "rotation",
-      "status": "draft",
-      "tenantScope": "cross-tenant",
-      "summary": "Delete a rotation group."
     },
     {
       "id": "workplace.links_list",
@@ -1718,6 +1661,8 @@
       "aliases": [
         "Mandant zum Verbund hinzufügen",
         "Verbund erweitern",
+        "Rotationsteilnehmer hinzufügen",
+        "Mandanten zur Rotation hinzufügen",
         "Tenant aufnehmen"
       ],
       "module": "groups",
@@ -1731,6 +1676,8 @@
       "aliases": [
         "Mandant aus Verbund entfernen",
         "Verbund verkleinern",
+        "Rotationsteilnehmer entfernen",
+        "Mandanten aus Rotation entfernen",
         "Tenant austragen"
       ],
       "module": "groups",
@@ -1921,19 +1868,6 @@
       "summary": "Delete a cross-tenant wish of the group."
     },
     {
-      "id": "rotation.edit",
-      "label": "Rotationsverbund umbenennen",
-      "aliases": [
-        "Rotationsverbund umbenennen",
-        "Rotationsgruppe bearbeiten",
-        "Rotation umbenennen"
-      ],
-      "module": "rotation",
-      "status": "draft",
-      "tenantScope": "cross-tenant",
-      "summary": "Rename or reconfigure a rotation group."
-    },
-    {
       "id": "rotation.workplace_list",
       "label": "Rotationsplätze anzeigen",
       "aliases": [
@@ -1948,9 +1882,8 @@
     },
     {
       "id": "rotation.workplace_create",
-      "label": "Rotation anlegen",
+      "label": "Rotationsplatz anlegen",
       "aliases": [
-        "Rotation anlegen",
         "Rotationsplatz anlegen",
         "Rotationszeile erstellen"
       ],
@@ -1977,7 +1910,6 @@
       "label": "Rotationsplatz löschen",
       "aliases": [
         "Rotationsplatz löschen",
-        "Rotation entfernen",
         "Rotationszeile streichen"
       ],
       "module": "rotation",
@@ -2221,9 +2153,9 @@
     },
     {
       "id": "auth.my_groups",
-      "label": "Meine Verbünde anzeigen",
+      "label": "Verbünde des Benutzers",
       "aliases": [
-        "Meine Verbünde anzeigen",
+        "Verbünde des Benutzers",
         "Gruppen des Benutzers",
         "Verbund-Auswahl laden"
       ],

@@ -1407,40 +1407,6 @@ export const capabilities: Capability[] = [
         dispatch: 'entity SystemSetting, action update (section_config)',
     },
 
-    /* ── Rotation ─────────────────────────────────────────────────────────── */
-
-    {
-        id: 'rotation.define',
-        // The group is created in the Adminbereich, not in the Rotationsplaner:
-        // that page only paints a rotation into the calendar (rotation.apply).
-        // Anchored on Training, the guide told readers to create a rotation on a
-        // screen that has no such control.
-        ui: 'Admin',
-        summary: 'Create a rotation group (Rotationsverbund) that a pool of staff rotates through.',
-        // The bare "Rotation anlegen" belongs to rotation.workplace_create — that
-        // is the literal button and dialog title inside a group. This entry needs
-        // the compound, otherwise both claimed the same words.
-        aliases: ['Rotationsverbund anlegen', 'Rotationsverbund erstellen', 'Rotationsgruppe erstellen', 'Turnus definieren'],
-        module: 'rotation',
-        status: 'draft',
-        tenantScope: 'cross-tenant',
-        requiredPermission: 'can_manage_groups',
-        params: ['rotation'],
-        preconditions: [
-            {
-                kind: 'structural',
-                op: 'forbids',
-                fact: 'rotation',
-                args: { rotation: 'rotation' },
-                gloss: 'No rotation group with that name exists yet.',
-            },
-        ],
-        effects: [
-            { op: 'add', fact: 'rotation', args: { rotation: 'rotation' } },
-        ],
-        endpoints: ['POST /api/rotations'],
-    },
-
     /* ── Vacation ─────────────────────────────────────────────────────────── */
 
     {
@@ -1748,8 +1714,13 @@ export const capabilities: Capability[] = [
     {
         id: 'group.create',
         ui: 'Admin',
-        summary: 'Create a cross-department pool (Verbund) of tenants.',
-        aliases: ['Verbund anlegen', 'Verbund erstellen', 'Gruppe anlegen', 'Pool erstellen'],
+        summary: 'Create a cross-department pool (Verbund) of tenants, dienst or rotation.',
+        // One dialog, one button: the type card inside decides whether the
+        // result is a Dienst-Verbund or a Rotationsverbund. The rotation words
+        // belong here rather than in an entry of their own — listing the same
+        // button under both vocabulary sets made the probe sheet ask one
+        // question twice and answer it with two different paths.
+        aliases: ['Verbund anlegen', 'Verbund erstellen', 'Rotationsverbund anlegen', 'Rotationsverbund erstellen', 'Turnus definieren', 'Gruppe anlegen', 'Pool erstellen'],
         module: 'groups',
         status: 'draft',
         tenantScope: 'cross-tenant',
@@ -1757,7 +1728,9 @@ export const capabilities: Capability[] = [
         params: ['group'],
         preconditions: [],
         effects: [],
-        endpoints: ['POST /api/groups'],
+        // Two tables behind one dialog: the type card decides whether the row
+        // lands in `groups` or in `rotation_groups`.
+        endpoints: ['POST /api/groups', 'POST /api/rotations'],
     },
     {
         id: 'group.assign_pool_shift',
@@ -1997,7 +1970,11 @@ export const capabilities: Capability[] = [
         id: 'group.edit',
         ui: 'Admin',
         summary: 'Rename or reconfigure a cross-department pool (Verbund).',
-        aliases: ['Verbund bearbeiten', 'Verbund umbenennen', 'Gruppe bearbeiten'],
+        // The screen calls it a Verbund even when its members are stations and
+        // its workplaces are rotation rows, so a questioner who says "Rotation"
+        // here is using the word the app does not. Kept as an alias because
+        // people do say it — but the label stays the button's word.
+        aliases: ['Verbund bearbeiten', 'Verbund umbenennen', 'Rotationsverbund umbenennen', 'Rotationsverbund bearbeiten', 'Gruppe bearbeiten'],
         module: 'groups',
         status: 'draft',
         tenantScope: 'cross-tenant',
@@ -2005,13 +1982,13 @@ export const capabilities: Capability[] = [
         params: ['group'],
         preconditions: [],
         effects: [],
-        endpoints: ['PATCH /api/groups/:groupId'],
+        endpoints: ['PATCH /api/groups/:groupId', 'PATCH /api/rotations/:groupId'],
     },
     {
         id: 'group.delete',
         ui: 'Admin',
         summary: 'Delete a cross-department pool (Verbund).',
-        aliases: ['Verbund löschen', 'Verbund entfernen', 'Gruppe löschen'],
+        aliases: ['Verbund löschen', 'Verbund entfernen', 'Rotationsverbund löschen', 'Gruppe löschen'],
         module: 'groups',
         status: 'draft',
         tenantScope: 'cross-tenant',
@@ -2019,7 +1996,7 @@ export const capabilities: Capability[] = [
         params: ['group'],
         preconditions: [],
         effects: [],
-        endpoints: ['DELETE /api/groups/:groupId'],
+        endpoints: ['DELETE /api/groups/:groupId', 'DELETE /api/rotations/:groupId'],
     },
     {
         id: 'group.central_wishes_create',
@@ -2047,37 +2024,6 @@ export const capabilities: Capability[] = [
         preconditions: [],
         effects: [],
         endpoints: ['PATCH /api/groups/central-wishes/:id'],
-    },
-
-    /* ── Rotation (continued) ────────────────────────────────────────────── */
-
-    {
-        id: 'rotation.add_member',
-        ui: 'Admin',
-        summary: 'Add a tenant to a rotation group.',
-        aliases: ['Rotationsteilnehmer hinzufügen', 'Mandanten zur Rotation hinzufügen', 'Turnus erweitern'],
-        module: 'rotation',
-        status: 'draft',
-        tenantScope: 'cross-tenant',
-        requiredPermission: 'can_manage_groups',
-        params: ['rotation', 'tenant'],
-        preconditions: [],
-        effects: [],
-        endpoints: ['POST /api/rotations/:groupId/members'],
-    },
-    {
-        id: 'rotation.remove_member',
-        ui: 'Admin',
-        summary: 'Remove a tenant from a rotation group.',
-        aliases: ['Rotationsteilnehmer entfernen', 'Mandanten aus Rotation entfernen', 'Turnus verkleinern'],
-        module: 'rotation',
-        status: 'draft',
-        tenantScope: 'cross-tenant',
-        requiredPermission: 'can_manage_groups',
-        params: ['rotation', 'tenant'],
-        preconditions: [],
-        effects: [],
-        endpoints: ['DELETE /api/rotations/:groupId/members/:tenantId'],
     },
 
     /* ── Vacation (continued) ────────────────────────────────────────────── */
@@ -2486,14 +2432,16 @@ export const capabilities: Capability[] = [
         id: 'group.list',
         ui: 'Admin',
         summary: 'List the cross-department pools (Verbünde) you can access.',
-        aliases: ['Verbünde anzeigen', 'Gruppen auflisten', 'Pools anzeigen'],
+        // One list holds both kinds — the badge on each row says „Dienst“ or
+        // „Rotation“ — so this entry answers for either word.
+        aliases: ['Verbünde anzeigen', 'Rotationen anzeigen', 'Rotationsverbünde anzeigen', 'Turnusse anzeigen', 'Gruppen auflisten', 'Pools anzeigen'],
         module: 'groups',
         status: 'draft',
         tenantScope: 'cross-tenant',
         params: [],
         preconditions: [],
         effects: [],
-        endpoints: ['GET /api/groups'],
+        endpoints: ['GET /api/groups', 'GET /api/rotations'],
     },
     {
         id: 'group.central_absences',
@@ -2520,46 +2468,6 @@ export const capabilities: Capability[] = [
         preconditions: [],
         effects: [],
         endpoints: ['GET /api/groups/central-wishes'],
-    },
-
-    /* ── Rotation (continued) ────────────────────────────────────────────── */
-
-    {
-        id: 'rotation.list',
-        ui: 'Admin',
-        summary: 'List the rotation groups you can access.',
-        aliases: ['Rotationen anzeigen', 'Turnusse anzeigen', 'Rotationsgruppen auflisten'],
-        module: 'rotation',
-        status: 'draft',
-        tenantScope: 'cross-tenant',
-        params: [],
-        preconditions: [],
-        effects: [],
-        endpoints: ['GET /api/rotations'],
-    },
-    {
-        id: 'rotation.delete',
-        ui: 'Admin',
-        summary: 'Delete a rotation group.',
-        aliases: ['Rotation löschen', 'Turnus entfernen', 'Rotationsgruppe löschen'],
-        module: 'rotation',
-        status: 'draft',
-        tenantScope: 'cross-tenant',
-        requiredPermission: 'can_manage_groups',
-        params: ['rotation'],
-        preconditions: [
-            {
-                kind: 'structural',
-                op: 'requires',
-                fact: 'rotation',
-                args: { rotation: 'rotation' },
-                gloss: 'The rotation group exists.',
-            },
-        ],
-        effects: [
-            { op: 'remove', fact: 'rotation', args: { rotation: 'rotation' } },
-        ],
-        endpoints: ['DELETE /api/rotations/:groupId'],
     },
 
     /* ── Workplace links (continued) ─────────────────────────────────────── */
@@ -2729,13 +2637,15 @@ export const capabilities: Capability[] = [
         params: ['group'],
         preconditions: [],
         effects: [],
-        endpoints: ['GET /api/groups/:groupId/members'],
+        endpoints: ['GET /api/groups/:groupId/members', 'GET /api/rotations/:groupId/members'],
     },
     {
         id: 'group.member_add',
         ui: 'Admin',
         summary: 'Add a tenant to a pool group as member or observer.',
-        aliases: ['Mandant zum Verbund hinzufügen', 'Verbund erweitern', 'Tenant aufnehmen'],
+        // The same card renders for both kinds; a rotation group adds its
+        // stations with role „Station“ and its pool with role „Springerpool“.
+        aliases: ['Mandant zum Verbund hinzufügen', 'Verbund erweitern', 'Rotationsteilnehmer hinzufügen', 'Mandanten zur Rotation hinzufügen', 'Tenant aufnehmen'],
         module: 'groups',
         status: 'draft',
         tenantScope: 'cross-tenant',
@@ -2743,13 +2653,13 @@ export const capabilities: Capability[] = [
         params: ['group', 'tenant', 'role'],
         preconditions: [],
         effects: [],
-        endpoints: ['POST /api/groups/:groupId/members'],
+        endpoints: ['POST /api/groups/:groupId/members', 'POST /api/rotations/:groupId/members'],
     },
     {
         id: 'group.member_remove',
         ui: 'Admin',
         summary: 'Remove a tenant from a pool group.',
-        aliases: ['Mandant aus Verbund entfernen', 'Verbund verkleinern', 'Tenant austragen'],
+        aliases: ['Mandant aus Verbund entfernen', 'Verbund verkleinern', 'Rotationsteilnehmer entfernen', 'Mandanten aus Rotation entfernen', 'Tenant austragen'],
         module: 'groups',
         status: 'draft',
         tenantScope: 'cross-tenant',
@@ -2757,7 +2667,7 @@ export const capabilities: Capability[] = [
         params: ['group', 'tenant'],
         preconditions: [],
         effects: [],
-        endpoints: ['DELETE /api/groups/:groupId/members/:tenantId'],
+        endpoints: ['DELETE /api/groups/:groupId/members/:tenantId', 'DELETE /api/rotations/:groupId/members/:tenantId'],
     },
     {
         id: 'group.shared_workplace_create',
@@ -2960,26 +2870,6 @@ export const capabilities: Capability[] = [
     /* ── Rotations (continued) ───────────────────────────────────────────── */
 
     {
-        id: 'rotation.edit',
-        ui: 'Admin',
-        summary: 'Rename or reconfigure a rotation group.',
-        // NOT the bare "Rotation ändern": a rotation can be changed in three
-        // places (calendar in the Rotationsplaner, Springer-Einsatz in the
-        // Wochenplan, the group or its rows in the Adminbereich), so the phrase
-        // names no function. Claiming it made the assistant send every such
-        // question to the Adminbereich — the one place a user means least often.
-        // `clarifyOptions` now asks back instead; this entry needs the compound.
-        aliases: ['Rotationsverbund umbenennen', 'Rotationsgruppe bearbeiten', 'Rotation umbenennen'],
-        module: 'rotation',
-        status: 'draft',
-        tenantScope: 'cross-tenant',
-        requiredPermission: 'can_manage_groups',
-        params: ['group'],
-        preconditions: [],
-        effects: [],
-        endpoints: ['PATCH /api/rotations/:groupId'],
-    },
-    {
         id: 'rotation.workplace_list',
         ui: 'Admin',
         summary: 'List the rotation workplaces of a group.',
@@ -2996,11 +2886,11 @@ export const capabilities: Capability[] = [
         id: 'rotation.workplace_create',
         ui: 'Admin',
         summary: 'Add a rotation workplace (a station row such as "Gyn 1") to a rotation group.',
-        // The button and the dialog both say "Rotation anlegen", so this entry
-        // owns that literal. "Rotation hinzufügen" was dropped: it is not on
-        // screen anywhere and it stole "Wie füge ich eine Rotation hinzu?" from
-        // the member list.
-        aliases: ['Rotation anlegen', 'Rotationsplatz anlegen', 'Rotationszeile erstellen'],
+        // "Rotationsplatz" is what the row is; the button inside the group says
+        // "Rotation anlegen", but that phrasing is declared ambiguous in
+        // `ambiguities.ts` — asking back is cheaper than guessing between the
+        // calendar and the row.
+        aliases: ['Rotationsplatz anlegen', 'Rotationszeile erstellen'],
         module: 'rotation',
         status: 'draft',
         tenantScope: 'cross-tenant',
@@ -3029,7 +2919,7 @@ export const capabilities: Capability[] = [
         id: 'rotation.workplace_delete',
         ui: 'Admin',
         summary: 'Delete a rotation workplace from a group.',
-        aliases: ['Rotationsplatz löschen', 'Rotation entfernen', 'Rotationszeile streichen'],
+        aliases: ['Rotationsplatz löschen', 'Rotationszeile streichen'],
         module: 'rotation',
         status: 'draft',
         tenantScope: 'cross-tenant',
@@ -3292,7 +3182,12 @@ export const capabilities: Capability[] = [
         id: 'auth.my_groups',
         ui: 'Home',
         summary: 'List the pool groups the current user may view.',
-        aliases: ['Meine Verbünde anzeigen', 'Gruppen des Benutzers', 'Verbund-Auswahl laden'],
+        // NOT "Meine Verbünde anzeigen": stop words drop the "meine", which left
+        // exactly the words of the Admin list ("Verbünde anzeigen") and made the
+        // two entries indistinguishable — the alias path refused both. This is a
+        // bootstrap fetch with no screen of its own, so the account wording is
+        // the honest one anyway.
+        aliases: ['Verbünde des Benutzers', 'Gruppen des Benutzers', 'Verbund-Auswahl laden'],
         module: 'auth',
         status: 'draft',
         tenantScope: 'global',

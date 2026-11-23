@@ -338,20 +338,9 @@ export const guide: Record<string, GuideEntry> = {
         ],
         note: 'Beim Transfer wird geprüft, ob die Person abwesend ist oder Konflikte entstehen.',
         prerequisites: [
-            { capability: 'rotation.define' },
+            { capability: 'group.create' },
             { capability: 'staff.create' },
         ],
-    },
-    'rotation.define': {
-        steps: [
-            'Öffne **Adminbereich**.',
-            'Wähle den Tab {{tab:Verbünde}}.',
-            'Klicke oben rechts auf {{button:Verbund anlegen}}.',
-            'Im Dialog „Verbund anlegen“ wählst du unter „Verbund-Typ“ die Karte „Rotationsverbund“ — darunter steht „Springerpool rotiert durch mehrere Stationen“.',
-            'Trage unter „Name“ den Namen des Verbunds ein, „Beschreibung“ ist freiwillig, und lass den Schalter „Aktiv“ eingeschaltet — sonst erscheint der Verbund in keiner Auswahl.',
-            'Klicke {{button:Speichern}}.',
-        ],
-        note: 'Der Verbund ist danach leer. Die Reihenfolge steht auch im Infokasten „Aufbau eines Rotationsverbunds“: erst den Springerpool-Mandanten mit Rolle „Springerpool“ hinzufügen (genau einer), dann die Stations-Mandanten mit Rolle „Station“, dann pro Station die Rotationen anlegen, zuletzt je Rotation die Zeitfenster.',
     },
     'vacation.entitlement.set': {
         steps: [
@@ -816,9 +805,13 @@ export const guide: Record<string, GuideEntry> = {
     'group.create': {
         steps: [
             'Öffne **Adminbereich**.',
-            'Wähle den Tab „Verbünde“.',
-            'Lege einen neuen Verbund mit Name, Arbeitsplätzen und Mitgliedern an.',
+            'Wähle den Tab {{tab:Verbünde}}.',
+            'Klicke oben rechts auf {{button:Verbund anlegen}}.',
+            'Wähle im Dialog „Verbund anlegen“ unter „Verbund-Typ“ die Karte „Dienst-Verbund“ oder „Rotationsverbund“ — darunter steht jeweils, wofür der Verbund gedacht ist.',
+            'Trage unter „Name“ den Namen ein, „Beschreibung“ ist freiwillig, und lass den Schalter „Aktiv“ eingeschaltet — sonst erscheint der Verbund in keiner Auswahl.',
+            'Klicke {{button:Speichern}}.',
         ],
+        note: 'Der Verbund ist danach leer. Beim Rotationsverbund steht die Reihenfolge auch im Infokasten „Aufbau eines Rotationsverbunds“: erst den Springerpool-Mandanten mit Rolle „Springerpool“ hinzufügen (genau einer), dann die Stations-Mandanten mit Rolle „Station“, dann pro Station die Rotationen anlegen, zuletzt je Rotation die Zeitfenster.',
     },
     'group.assign_pool_shift': {
         steps: [
@@ -976,42 +969,12 @@ export const guide: Record<string, GuideEntry> = {
         ],
     },
 
-    /* ── Rotation (Verbund) ───────────────────────────────────────────────── */
+    /* ── Rotation (Arbeitsplatzzeilen im Verbund) ─────────────────────────── */
+    // The Verbund shell itself — anlegen, bearbeiten, löschen, auflisten,
+    // Mandanten — is `group.*`: one button, one dialog, one list, whichever type
+    // the card selects. Only the „Rotationen“ card inside a rotation group is
+    // rotation-specific, and that is where the rotation entries below live.
 
-    'rotation.list': {
-        steps: [
-            'Öffne **Adminbereich**.',
-            'Wähle den Tab {{tab:Verbünde}} — Rotationsverbünde tragen das Badge „Rotation“.',
-        ],
-    },
-    'rotation.edit': {
-        steps: [
-            'Öffne **Adminbereich**.',
-            'Wähle den Tab {{tab:Verbünde}}.',
-            'Wähle den Rotationsverbund und klicke {{button:Bearbeiten}}.',
-        ],
-    },
-    'rotation.delete': {
-        steps: [
-            'Öffne **Adminbereich**.',
-            'Wähle den Tab {{tab:Verbünde}}.',
-            'Wähle den Rotationsverbund und klicke {{button:Löschen}}.',
-        ],
-    },
-    'rotation.add_member': {
-        steps: [
-            'Öffne **Adminbereich**.',
-            'Wähle den Tab {{tab:Verbünde}} und wähle einen Rotationsverbund.',
-            'Wähle den Mandanten und seine Rolle (Springerpool oder Station) und klicke {{button:Mandant hinzufügen}}.',
-        ],
-    },
-    'rotation.remove_member': {
-        steps: [
-            'Öffne **Adminbereich**.',
-            'Wähle den Tab {{tab:Verbünde}} und wähle einen Rotationsverbund.',
-            'Klicke in der Mitgliederzeile auf {{button:Entfernen}}.',
-        ],
-    },
     'rotation.workplace_list': {
         steps: [
             'Öffne **Adminbereich**.',
@@ -1030,8 +993,8 @@ export const guide: Record<string, GuideEntry> = {
         ],
         note: 'Das Stations-Feld bietet nur Mandanten mit Rolle „Station“ an und bleibt sonst auf „Keine Stations-Mandanten — zuerst hinzufügen“ stehen. Zeitfenster legst du erst nach dem Speichern an, über {{button:Zeitfenster}} in der Zeile.',
         prerequisites: [
-            { capability: 'rotation.define' },
-            { capability: 'rotation.add_member' },
+            { capability: 'group.create' },
+            { capability: 'group.member_add' },
         ],
     },
     'rotation.workplace_edit': {
@@ -1431,7 +1394,7 @@ export const guide: Record<string, GuideEntry> = {
             'Klicke im Dialog auf {{button:Bedarf anmelden}} und bestätige.',
         ],
         prerequisites: [
-            { capability: 'rotation.define' },
+            { capability: 'group.create' },
         ],
     },
     'rotation.demand_cancel': {
@@ -1581,7 +1544,7 @@ export const guide: Record<string, GuideEntry> = {
         ],
         note: 'Besteht ein offener Bedarf, wird er bei der Einteilung automatisch erfüllt.',
         prerequisites: [
-            { capability: 'rotation.define' },
+            { capability: 'group.create' },
             { capability: 'staff.create' },
         ],
     },

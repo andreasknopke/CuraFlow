@@ -20,7 +20,6 @@
     "GET /api/groups/:groupId/workplaces",
     "GET /api/push/status",
     "GET /api/rotations/:groupId",
-    "GET /api/rotations/:groupId/members",
     "GET /api/staff/email-status",
     "GET /api/staff/wish-reminder-status",
     "GET /api/staff/work-time-models",

@@ -763,22 +763,6 @@ Generated from `server/catalog/capabilities.ts`. Do not edit.
 
 **Effects:** 
 
-## `rotation.define` — Create a rotation group (Rotationsverbund) that a pool of staff rotates through.
-
-- **Status:** draft
-- **Module:** rotation
-- **UI:** `/Admin`
-- **Tenant scope:** cross-tenant
-- **Permission:** `can_manage_groups`
-- **Also called:** Rotationsverbund anlegen, Rotationsverbund erstellen, Rotationsgruppe erstellen, Turnus definieren
-- **Params:** `rotation`
-- **Endpoints:** `POST /api/rotations`
-
-**Requires (structural):**
-- No rotation group with that name exists yet.
-
-**Effects:** add rotation(rotation)
-
 ## `vacation.settings` — Open the general settings of the absences page, including conflict rules and display options.
 
 - **Status:** draft
@@ -1002,16 +986,16 @@ Generated from `server/catalog/capabilities.ts`. Do not edit.
 
 **Effects:** 
 
-## `group.create` — Create a cross-department pool (Verbund) of tenants.
+## `group.create` — Create a cross-department pool (Verbund) of tenants, dienst or rotation.
 
 - **Status:** draft
 - **Module:** groups
 - **UI:** `/Admin`
 - **Tenant scope:** cross-tenant
 - **Permission:** `can_manage_groups`
-- **Also called:** Verbund anlegen, Verbund erstellen, Gruppe anlegen, Pool erstellen
+- **Also called:** Verbund anlegen, Verbund erstellen, Rotationsverbund anlegen, Rotationsverbund erstellen, Turnus definieren, Gruppe anlegen, Pool erstellen
 - **Params:** `group`
-- **Endpoints:** `POST /api/groups`
+- **Endpoints:** `POST /api/groups`, `POST /api/rotations`
 
 **Effects:** 
 
@@ -1169,9 +1153,9 @@ Generated from `server/catalog/capabilities.ts`. Do not edit.
 - **UI:** `/Admin`
 - **Tenant scope:** cross-tenant
 - **Permission:** `can_manage_groups`
-- **Also called:** Verbund bearbeiten, Verbund umbenennen, Gruppe bearbeiten
+- **Also called:** Verbund bearbeiten, Verbund umbenennen, Rotationsverbund umbenennen, Rotationsverbund bearbeiten, Gruppe bearbeiten
 - **Params:** `group`
-- **Endpoints:** `PATCH /api/groups/:groupId`
+- **Endpoints:** `PATCH /api/groups/:groupId`, `PATCH /api/rotations/:groupId`
 
 **Effects:** 
 
@@ -1182,9 +1166,9 @@ Generated from `server/catalog/capabilities.ts`. Do not edit.
 - **UI:** `/Admin`
 - **Tenant scope:** cross-tenant
 - **Permission:** `can_manage_groups`
-- **Also called:** Verbund löschen, Verbund entfernen, Gruppe löschen
+- **Also called:** Verbund löschen, Verbund entfernen, Rotationsverbund löschen, Gruppe löschen
 - **Params:** `group`
-- **Endpoints:** `DELETE /api/groups/:groupId`
+- **Endpoints:** `DELETE /api/groups/:groupId`, `DELETE /api/rotations/:groupId`
 
 **Effects:** 
 
@@ -1210,32 +1194,6 @@ Generated from `server/catalog/capabilities.ts`. Do not edit.
 - **Also called:** Verbund-Wunsch genehmigen, Pool-Wunsch entscheiden, Zentralen Wunsch bearbeiten
 - **Params:** `wish`
 - **Endpoints:** `PATCH /api/groups/central-wishes/:id`
-
-**Effects:** 
-
-## `rotation.add_member` — Add a tenant to a rotation group.
-
-- **Status:** draft
-- **Module:** rotation
-- **UI:** `/Admin`
-- **Tenant scope:** cross-tenant
-- **Permission:** `can_manage_groups`
-- **Also called:** Rotationsteilnehmer hinzufügen, Mandanten zur Rotation hinzufügen, Turnus erweitern
-- **Params:** `rotation`, `tenant`
-- **Endpoints:** `POST /api/rotations/:groupId/members`
-
-**Effects:** 
-
-## `rotation.remove_member` — Remove a tenant from a rotation group.
-
-- **Status:** draft
-- **Module:** rotation
-- **UI:** `/Admin`
-- **Tenant scope:** cross-tenant
-- **Permission:** `can_manage_groups`
-- **Also called:** Rotationsteilnehmer entfernen, Mandanten aus Rotation entfernen, Turnus verkleinern
-- **Params:** `rotation`, `tenant`
-- **Endpoints:** `DELETE /api/rotations/:groupId/members/:tenantId`
 
 **Effects:** 
 
@@ -1575,9 +1533,9 @@ Generated from `server/catalog/capabilities.ts`. Do not edit.
 - **Module:** groups
 - **UI:** `/Admin`
 - **Tenant scope:** cross-tenant
-- **Also called:** Verbünde anzeigen, Gruppen auflisten, Pools anzeigen
+- **Also called:** Verbünde anzeigen, Rotationen anzeigen, Rotationsverbünde anzeigen, Turnusse anzeigen, Gruppen auflisten, Pools anzeigen
 - **Params:** 
-- **Endpoints:** `GET /api/groups`
+- **Endpoints:** `GET /api/groups`, `GET /api/rotations`
 
 **Effects:** 
 
@@ -1604,34 +1562,6 @@ Generated from `server/catalog/capabilities.ts`. Do not edit.
 - **Endpoints:** `GET /api/groups/central-wishes`
 
 **Effects:** 
-
-## `rotation.list` — List the rotation groups you can access.
-
-- **Status:** draft
-- **Module:** rotation
-- **UI:** `/Admin`
-- **Tenant scope:** cross-tenant
-- **Also called:** Rotationen anzeigen, Turnusse anzeigen, Rotationsgruppen auflisten
-- **Params:** 
-- **Endpoints:** `GET /api/rotations`
-
-**Effects:** 
-
-## `rotation.delete` — Delete a rotation group.
-
-- **Status:** draft
-- **Module:** rotation
-- **UI:** `/Admin`
-- **Tenant scope:** cross-tenant
-- **Permission:** `can_manage_groups`
-- **Also called:** Rotation löschen, Turnus entfernen, Rotationsgruppe löschen
-- **Params:** `rotation`
-- **Endpoints:** `DELETE /api/rotations/:groupId`
-
-**Requires (structural):**
-- The rotation group exists.
-
-**Effects:** remove rotation(rotation)
 
 ## `workplace.links_list` — List the workplace links between tenants.
 
@@ -1737,7 +1667,7 @@ Generated from `server/catalog/capabilities.ts`. Do not edit.
 - **Tenant scope:** cross-tenant
 - **Also called:** Verbund-Mitglieder anzeigen, Mandanten des Verbunds auflisten, Verbund-Teilnehmer einsehen
 - **Params:** `group`
-- **Endpoints:** `GET /api/groups/:groupId/members`
+- **Endpoints:** `GET /api/groups/:groupId/members`, `GET /api/rotations/:groupId/members`
 
 **Effects:** 
 
@@ -1748,9 +1678,9 @@ Generated from `server/catalog/capabilities.ts`. Do not edit.
 - **UI:** `/Admin`
 - **Tenant scope:** cross-tenant
 - **Permission:** `can_manage_groups`
-- **Also called:** Mandant zum Verbund hinzufügen, Verbund erweitern, Tenant aufnehmen
+- **Also called:** Mandant zum Verbund hinzufügen, Verbund erweitern, Rotationsteilnehmer hinzufügen, Mandanten zur Rotation hinzufügen, Tenant aufnehmen
 - **Params:** `group`, `tenant`, `role`
-- **Endpoints:** `POST /api/groups/:groupId/members`
+- **Endpoints:** `POST /api/groups/:groupId/members`, `POST /api/rotations/:groupId/members`
 
 **Effects:** 
 
@@ -1761,9 +1691,9 @@ Generated from `server/catalog/capabilities.ts`. Do not edit.
 - **UI:** `/Admin`
 - **Tenant scope:** cross-tenant
 - **Permission:** `can_manage_groups`
-- **Also called:** Mandant aus Verbund entfernen, Verbund verkleinern, Tenant austragen
+- **Also called:** Mandant aus Verbund entfernen, Verbund verkleinern, Rotationsteilnehmer entfernen, Mandanten aus Rotation entfernen, Tenant austragen
 - **Params:** `group`, `tenant`
-- **Endpoints:** `DELETE /api/groups/:groupId/members/:tenantId`
+- **Endpoints:** `DELETE /api/groups/:groupId/members/:tenantId`, `DELETE /api/rotations/:groupId/members/:tenantId`
 
 **Effects:** 
 
@@ -1937,19 +1867,6 @@ Generated from `server/catalog/capabilities.ts`. Do not edit.
 
 **Effects:** 
 
-## `rotation.edit` — Rename or reconfigure a rotation group.
-
-- **Status:** draft
-- **Module:** rotation
-- **UI:** `/Admin`
-- **Tenant scope:** cross-tenant
-- **Permission:** `can_manage_groups`
-- **Also called:** Rotationsverbund umbenennen, Rotationsgruppe bearbeiten, Rotation umbenennen
-- **Params:** `group`
-- **Endpoints:** `PATCH /api/rotations/:groupId`
-
-**Effects:** 
-
 ## `rotation.workplace_list` — List the rotation workplaces of a group.
 
 - **Status:** draft
@@ -1968,7 +1885,7 @@ Generated from `server/catalog/capabilities.ts`. Do not edit.
 - **Module:** rotation
 - **UI:** `/Admin`
 - **Tenant scope:** cross-tenant
-- **Also called:** Rotation anlegen, Rotationsplatz anlegen, Rotationszeile erstellen
+- **Also called:** Rotationsplatz anlegen, Rotationszeile erstellen
 - **Params:** `group`, `workplace`
 - **Endpoints:** `POST /api/rotations/:groupId/workplaces`
 
@@ -1992,7 +1909,7 @@ Generated from `server/catalog/capabilities.ts`. Do not edit.
 - **Module:** rotation
 - **UI:** `/Admin`
 - **Tenant scope:** cross-tenant
-- **Also called:** Rotationsplatz löschen, Rotation entfernen, Rotationszeile streichen
+- **Also called:** Rotationsplatz löschen, Rotationszeile streichen
 - **Params:** `group`, `workplace`
 - **Endpoints:** `DELETE /api/rotations/:groupId/workplaces/:workplaceId`
 
@@ -2225,7 +2142,7 @@ Generated from `server/catalog/capabilities.ts`. Do not edit.
 - **Module:** auth
 - **UI:** `/Home`
 - **Tenant scope:** global
-- **Also called:** Meine Verbünde anzeigen, Gruppen des Benutzers, Verbund-Auswahl laden
+- **Also called:** Verbünde des Benutzers, Gruppen des Benutzers, Verbund-Auswahl laden
 - **Params:** 
 - **Endpoints:** `GET /api/auth/my-groups`
 

@@ -61,8 +61,47 @@ export const ambiguities: Ambiguity[] = [
                 hint: 'Springer-Einsatz umplanen',
             },
             {
-                capability: 'rotation.edit',
+                capability: 'group.edit',
                 hint: 'Im Verbund: Name und Beschreibung ändern',
+            },
+        ],
+    },
+    {
+        // The navigation word and the Admin word are not the same thing: the
+        // Rotationsplaner paints a rotation into the calendar, the Adminbereich
+        // owns the row a rotation is planned against. A questioner who says
+        // "Rotation anlegen" means one of the two, and only they know which.
+        phrases: ['Rotation anlegen', 'Rotation erstellen'],
+        question: 'Wo willst du die Rotation anlegen?',
+        options: [
+            {
+                capability: 'rotation.apply',
+                hint: 'Termine im Kalender eintragen',
+            },
+            {
+                capability: 'rotation.workplace_create',
+                hint: 'Im Verbund: eine Arbeitsplatzzeile anlegen',
+            },
+        ],
+    },
+    {
+        // Three places can remove something called a rotation, and they remove
+        // different things: calendar entries, a Springer-Einsatz, or the row a
+        // station rotates into. "Rotation löschen" alone cannot tell them apart.
+        phrases: ['Rotation löschen', 'Rotation entfernen'],
+        question: 'Wo willst du die Rotation löschen?',
+        options: [
+            {
+                capability: 'rotation.apply',
+                hint: 'Termine im Kalender austragen, mit dem Knopf „Löschen“',
+            },
+            {
+                capability: 'rotation.assignment_delete',
+                hint: 'Springer-Einsatz im Wochenplan streichen',
+            },
+            {
+                capability: 'rotation.workplace_delete',
+                hint: 'Im Verbund: die Arbeitsplatzzeile löschen',
             },
         ],
     },

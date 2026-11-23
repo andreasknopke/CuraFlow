@@ -10,7 +10,7 @@ weicht der Assistent davon ab, ist der Katalog falsch, nicht die Frage.
 Abgehakte Einträge (`[x]`) bleiben beim Neuerzeugen erhalten — setz dein Kreuz
 direkt in die Kästchen, `npm run catalog:questions` überschreibt es nicht.
 
-**180 Einträge** in 13 Modulen, 60 bereits abgehakt.
+**174 Einträge** in 13 Modulen, 56 bereits abgehakt.
 
 Ohne Schritte (7): `auth.disable_2fa`, `staff.notify`, `staff.send_email`, `group.shared_workplace_quotas`, `rotation.assignment_release`, `auth.verify_session`, `auth.my_groups` — hier ist die richtige Antwort „dazu habe ich keine Anleitung".
 
@@ -24,7 +24,7 @@ jemanden zu einem Knopf, den es für ihn nicht gibt.
 |---|---|
 | `staff` | 25 |
 | `schedule` | 35 |
-| `rotation` | 20 |
+| `rotation` | 14 |
 | `absence` | 7 |
 | `wish` | 5 |
 | `auth` | 18 |
@@ -370,7 +370,7 @@ jemanden zu einem Knopf, den es für ihn nicht gibt.
   - Erwartet: Öffne Mitarbeiterplan. → Klicke in der Werkzeugleiste auf das Zahnrad [ Symbol Settings ] — der Dialog heißt „Konfiguration: Arbeitsplätze & Dienste“ und steht direkt auf dem Tab „Dienste“. → Klicke unten in der Liste auf [ Button „Neu anlegen" ] und trage Name, Kürzel und die Tage ein.
   - Wer darf das: Nur Admins
   - Hinweis: Es ist derselbe Dialog wie im Wochenplan — die Dienste sind mandantenweit dieselben, hier fehlt nur der Umweg über einen anderen Tab.
-- [ ] `staff_plan.colors` · Seite `StaffPlan`
+- [x] `staff_plan.colors` · Seite `StaffPlan`
   - Frage: „Farben anpassen im Mitarbeiterplan"
   - Auch: „Farbeinstellungen im Mitarbeiterplan"
   - Erwartet: Öffne Mitarbeiterplan. → Klicke in der Werkzeugleiste auf das Paletten-Symbol [ Symbol Palette ] mit dem Tooltip „Farben anpassen“. → Wähle für jeden Eintrag eine Farbe — die Änderung wird sofort gespeichert.
@@ -407,57 +407,26 @@ jemanden zu einem Knopf, den es für ihn nicht gibt.
   - Erwartet: Öffne Wochenplan — Feiertage und Schulferien erscheinen automatisch als markierte Tage.
   - Wer darf das: Alle angemeldeten Benutzer
 
-## `rotation` (20)
+## `rotation` (14)
 
 - [x] `rotation.apply` · Seite `Training`
   - Frage: „Rotation anwenden"
   - Auch: „Rotation eintragen"
   - Erwartet: Öffne Rotationsplaner. → Trage die Rotation im Kalender ein: Starttag, dann Endtag. → Übertrage sie über den Transfer-Button in den Wochenplan.
   - Wer darf das: Nur Admins mit der Berechtigung „Verbünde & Rotationen verwalten“
-  - Voraussetzung: Rotationsverbund anlegen · Mitarbeiter anlegen
+  - Voraussetzung: Verbund anlegen · Mitarbeiter anlegen
   - Hinweis: Beim Transfer wird geprüft, ob die Person abwesend ist oder Konflikte entstehen.
-- [x] `rotation.define` · Seite `Admin`
-  - Frage: „Rotationsverbund anlegen"
-  - Auch: „Rotationsverbund erstellen"
-  - Erwartet: Öffne Adminbereich. → Wähle den Tab [ Tab „Verbünde" ]. → Klicke oben rechts auf [ Button „Verbund anlegen" ]. → Im Dialog „Verbund anlegen“ wählst du unter „Verbund-Typ“ die Karte „Rotationsverbund“ — darunter steht „Springerpool rotiert durch mehrere Stationen“. → Trage unter „Name“ den Namen des Verbunds ein, „Beschreibung“ ist freiwillig, und lass den Schalter „Aktiv“ eingeschaltet — sonst erscheint der Verbund in keiner Auswahl. → Klicke [ Button „Speichern" ].
-  - Wer darf das: Nur Admins mit der Berechtigung „Verbünde & Rotationen verwalten“
-  - Hinweis: Der Verbund ist danach leer. Die Reihenfolge steht auch im Infokasten „Aufbau eines Rotationsverbunds“: erst den Springerpool-Mandanten mit Rolle „Springerpool“ hinzufügen (genau einer), dann die Stations-Mandanten mit Rolle „Station“, dann pro Station die Rotationen anlegen, zuletzt je Rotation die Zeitfenster.
-- [x] `rotation.add_member` · Seite `Admin`
-  - Frage: „Rotationsteilnehmer hinzufügen"
-  - Auch: „Mandanten zur Rotation hinzufügen"
-  - Erwartet: Öffne Adminbereich. → Wähle den Tab [ Tab „Verbünde" ] und wähle einen Rotationsverbund. → Wähle den Mandanten und seine Rolle (Springerpool oder Station) und klicke [ Button „Mandant hinzufügen" ].
-  - Wer darf das: Nur Admins mit der Berechtigung „Verbünde & Rotationen verwalten“
-- [x] `rotation.remove_member` · Seite `Admin`
-  - Frage: „Rotationsteilnehmer entfernen"
-  - Auch: „Mandanten aus Rotation entfernen"
-  - Erwartet: Öffne Adminbereich. → Wähle den Tab [ Tab „Verbünde" ] und wähle einen Rotationsverbund. → Klicke in der Mitgliederzeile auf [ Button „Entfernen" ].
-  - Wer darf das: Nur Admins mit der Berechtigung „Verbünde & Rotationen verwalten“
-- [x] `rotation.list` · Seite `Admin`
-  - Frage: „Rotationen anzeigen"
-  - Auch: „Turnusse anzeigen"
-  - Erwartet: Öffne Adminbereich. → Wähle den Tab [ Tab „Verbünde" ] — Rotationsverbünde tragen das Badge „Rotation“.
-  - Wer darf das: Nur Admins
-- [x] `rotation.delete` · Seite `Admin`
-  - Frage: „Rotation löschen"
-  - Auch: „Turnus entfernen"
-  - Erwartet: Öffne Adminbereich. → Wähle den Tab [ Tab „Verbünde" ]. → Wähle den Rotationsverbund und klicke [ Button „Löschen" ].
-  - Wer darf das: Nur Admins mit der Berechtigung „Verbünde & Rotationen verwalten“
-- [ ] `rotation.edit` · Seite `Admin`
-  - Frage: „Rotationsverbund umbenennen"
-  - Auch: „Rotationsgruppe bearbeiten"
-  - Erwartet: Öffne Adminbereich. → Wähle den Tab [ Tab „Verbünde" ]. → Wähle den Rotationsverbund und klicke [ Button „Bearbeiten" ].
-  - Wer darf das: Nur Admins mit der Berechtigung „Verbünde & Rotationen verwalten“
 - [ ] `rotation.workplace_list` · Seite `Admin`
   - Frage: „Rotationsplätze anzeigen"
   - Auch: „Rotationszeilen auflisten"
   - Erwartet: Öffne Adminbereich. → Wähle den Tab [ Tab „Verbünde" ] und wähle einen Rotationsverbund. → Unter „Rotationen“ siehst du die Rotationsplätze.
   - Wer darf das: Nur Admins
 - [ ] `rotation.workplace_create` · Seite `Admin`
-  - Frage: „Rotation anlegen"
-  - Auch: „Rotationsplatz anlegen"
+  - Frage: „Rotationsplatz anlegen"
+  - Auch: „Rotationszeile erstellen"
   - Erwartet: Öffne Adminbereich. → Wähle den Tab [ Tab „Verbünde" ] und wähle links den Rotationsverbund. → Klicke im Abschnitt „Rotationen“ auf [ Button „Rotation anlegen" ]. → Trage im Dialog „Rotation anlegen“ unter „Name“ den Namen der Arbeitsplatzzeile ein, zum Beispiel „Gyn 1“. → Wähle unter „Station (Mandant)“, zu welcher Station die Rotation gehört, und entscheide über „Zeitfenster aktivieren“ und „Aktiv“. → Klicke [ Button „Speichern" ].
   - Wer darf das: Nur Admins
-  - Voraussetzung: Rotationsverbund anlegen · Rotationsteilnehmer hinzufügen
+  - Voraussetzung: Verbund anlegen · Mandant zum Verbund hinzufügen
   - Hinweis: Das Stations-Feld bietet nur Mandanten mit Rolle „Station“ an und bleibt sonst auf „Keine Stations-Mandanten — zuerst hinzufügen“ stehen. Zeitfenster legst du erst nach dem Speichern an, über [ Button „Zeitfenster" ] in der Zeile.
 - [ ] `rotation.workplace_edit` · Seite `Admin`
   - Frage: „Rotationsplatz ändern"
@@ -466,7 +435,7 @@ jemanden zu einem Knopf, den es für ihn nicht gibt.
   - Wer darf das: Nur Admins
 - [ ] `rotation.workplace_delete` · Seite `Admin`
   - Frage: „Rotationsplatz löschen"
-  - Auch: „Rotation entfernen"
+  - Auch: „Rotationszeile streichen"
   - Erwartet: Öffne Adminbereich. → Wähle den Tab [ Tab „Verbünde" ] und wähle einen Rotationsverbund. → Klicke in der Zeile der Rotation auf [ Button „Löschen" ].
   - Wer darf das: Nur Admins
 - [ ] `rotation.workplace_timeslots` · Seite `Admin`
@@ -479,7 +448,7 @@ jemanden zu einem Knopf, den es für ihn nicht gibt.
   - Auch: „Bedarfsanmeldung stellen"
   - Erwartet: Öffne Wochenplan. → Klicke auf die Zelle des Rotationsplatzes. → Klicke im Dialog auf [ Button „Bedarf anmelden" ] und bestätige.
   - Wer darf das: Rotations-Admin des Verbunds oder Admin
-  - Voraussetzung: Rotationsverbund anlegen
+  - Voraussetzung: Verbund anlegen
 - [ ] `rotation.demand_list` · Seite `Schedule`
   - Frage: „Bedarfsanmeldungen anzeigen"
   - Auch: „Springer-Anfragen auflisten"
@@ -505,7 +474,7 @@ jemanden zu einem Knopf, den es für ihn nicht gibt.
   - Auch: „Rotationseinsatz vergeben"
   - Erwartet: Öffne Wochenplan. → Klicke die Zelle des Rotationsplatzes an und öffne den Dialog „Springer einteilen“. → Wähle den Mitarbeiter und klicke [ Button „Speichern" ].
   - Wer darf das: Rotations-Admin des Verbunds oder Admin
-  - Voraussetzung: Rotationsverbund anlegen · Mitarbeiter anlegen
+  - Voraussetzung: Verbund anlegen · Mitarbeiter anlegen
   - Hinweis: Besteht ein offener Bedarf, wird er bei der Einteilung automatisch erfüllt.
 - [ ] `rotation.assignment_edit` · Seite `Schedule`
   - Frage: „Springer umplanen"
@@ -671,7 +640,7 @@ jemanden zu einem Knopf, den es für ihn nicht gibt.
   - Wer darf das: Alle angemeldeten Benutzer
   - Hinweis: Bei genau einem zugeordneten Mandanten wird er automatisch aktiviert; die Auswahl lädt den passenden Datenbank-Token und lädt die Seite neu.
 - [ ] `auth.my_groups` · Seite `Home`
-  - Frage: „Meine Verbünde anzeigen"
+  - Frage: „Verbünde des Benutzers"
   - Auch: „Gruppen des Benutzers"
   - Erwartet: keine Anleitung hinterlegt
   - Wer darf das: Alle angemeldeten Benutzer
@@ -885,8 +854,9 @@ jemanden zu einem Knopf, den es für ihn nicht gibt.
 - [ ] `group.create` · Seite `Admin`
   - Frage: „Verbund anlegen"
   - Auch: „Verbund erstellen"
-  - Erwartet: Öffne Adminbereich. → Wähle den Tab „Verbünde“. → Lege einen neuen Verbund mit Name, Arbeitsplätzen und Mitgliedern an.
+  - Erwartet: Öffne Adminbereich. → Wähle den Tab [ Tab „Verbünde" ]. → Klicke oben rechts auf [ Button „Verbund anlegen" ]. → Wähle im Dialog „Verbund anlegen“ unter „Verbund-Typ“ die Karte „Dienst-Verbund“ oder „Rotationsverbund“ — darunter steht jeweils, wofür der Verbund gedacht ist. → Trage unter „Name“ den Namen ein, „Beschreibung“ ist freiwillig, und lass den Schalter „Aktiv“ eingeschaltet — sonst erscheint der Verbund in keiner Auswahl. → Klicke [ Button „Speichern" ].
   - Wer darf das: Nur Admins mit der Berechtigung „Verbünde & Rotationen verwalten“
+  - Hinweis: Der Verbund ist danach leer. Beim Rotationsverbund steht die Reihenfolge auch im Infokasten „Aufbau eines Rotationsverbunds“: erst den Springerpool-Mandanten mit Rolle „Springerpool“ hinzufügen (genau einer), dann die Stations-Mandanten mit Rolle „Station“, dann pro Station die Rotationen anlegen, zuletzt je Rotation die Zeitfenster.
 - [ ] `group.assign_pool_shift` · Seite `ServiceStaffing`
   - Frage: „Pool-Dienst eintragen"
   - Auch: „Verbund-Dienst zuweisen"
@@ -917,7 +887,7 @@ jemanden zu einem Knopf, den es für ihn nicht gibt.
   - Wer darf das: Nur Admins mit der Berechtigung „Dienstwünsche genehmigen“
 - [ ] `group.list` · Seite `Admin`
   - Frage: „Verbünde anzeigen"
-  - Auch: „Gruppen auflisten"
+  - Auch: „Rotationen anzeigen"
   - Erwartet: Öffne Adminbereich. → Wähle den Tab [ Tab „Verbünde" ] — links siehst du alle Dienst- und Rotationsverbünde.
   - Wer darf das: Nur Admins
 - [ ] `group.central_absences` · Seite `ServiceStaffing`
@@ -1100,6 +1070,12 @@ Erwartet ist keine Antwort, sondern eine Rückfrage mit genau diesen Orten.
 - Wo willst du die Rotation ändern?
   - Frage: „Rotation ändern" · „Rotation bearbeiten" · „Rotation anpassen" · „Rotation umplanen"
   - Erwartet: Rotationsplaner (Termine im Kalender eintragen oder verschieben) · Wochenplan (Springer-Einsatz umplanen) · Adminbereich (Im Verbund: Name und Beschreibung ändern)
+- Wo willst du die Rotation anlegen?
+  - Frage: „Rotation anlegen" · „Rotation erstellen"
+  - Erwartet: Rotationsplaner (Termine im Kalender eintragen) · Adminbereich (Im Verbund: eine Arbeitsplatzzeile anlegen)
+- Wo willst du die Rotation löschen?
+  - Frage: „Rotation löschen" · „Rotation entfernen"
+  - Erwartet: Rotationsplaner (Termine im Kalender austragen, mit dem Knopf „Löschen“) · Wochenplan (Springer-Einsatz im Wochenplan streichen) · Adminbereich (Im Verbund: die Arbeitsplatzzeile löschen)
 
 ---
 
@@ -1159,131 +1135,125 @@ Zum Einfügen in den Assistenten, eine Frage pro Zeile.
 50. Farben anpassen im Mitarbeiterplan?
 51. Farben anpassen?
 52. Panel-Konfiguration?
-53. Rotationsverbund anlegen?
-54. Einstellungen der Abwesenheiten?
-55. Urlaubsanspruch setzen?
-56. Anmelden?
-57. Abmelden?
-58. Passwort ändern?
-59. Zwei-Faktor einrichten?
-60. Datenfehler melden?
-61. Benutzer verwalten?
-62. Passwort zurücksetzen?
-63. Backup erstellen?
-64. Migrationen ausführen?
-65. DB-Token erstellen?
-66. Einstellungen ändern?
-67. Zertifikat analysieren?
-68. Zertifikats-Erinnerung senden?
-69. Urlaub übertragen?
-70. Schichturlaub eintragen?
-71. Verbund anlegen?
-72. Pool-Dienst eintragen?
-73. Arbeitsplatz verknüpfen?
-74. Verknüpfung aufheben?
-75. Mitarbeiterplan exportieren?
-76. Mitarbeiterplan Ansicht wechseln?
-77. Feiertage anzeigen?
-78. Abwesenheitskonflikte anzeigen?
-79. Konflikt beibehalten?
-80. Benachrichtigungskonfiguration?
-81. Push aktivieren?
-82. Push deaktivieren?
-83. Verbund bearbeiten?
-84. Verbund löschen?
-85. Verbund-Wunsch eintragen?
-86. Verbund-Wunsch genehmigen?
-87. Rotationsteilnehmer hinzufügen?
-88. Rotationsteilnehmer entfernen?
-89. Zentrale Abwesenheiten anzeigen?
-90. Mitarbeiterliste?
-91. Zentrale Mitarbeiter durchsuchen?
-92. Zertifikat prüfen?
-93. Zertifikate anzeigen?
-94. Benutzer anlegen?
-95. Vertrauenswürdige Geräte?
-96. Zwei-Faktor deaktivieren?
-97. Eigenes Profil anzeigen?
-98. Eigenes Profil bearbeiten?
-99. Eigene Daten einsehen?
-100. Gerät entfernen?
-101. Benutzer bearbeiten?
-102. Benutzer löschen?
-103. Einstellungen anzeigen?
-104. Datenbank-Statistik?
-105. Protokolle anzeigen?
-106. Jahresurlaubsanspruch anzeigen?
-107. Schichturlaubsanspruch anzeigen?
-108. Schichturlaubstag entfernen?
-109. Tisoware-Abgleich anstoßen?
-110. Mitarbeiter benachrichtigen?
-111. E-Mail senden?
-112. Zertifikat herunterladen?
-113. Zertifikat löschen?
-114. Zertifikat bearbeiten?
-115. Verbünde anzeigen?
-116. Verbund-Abwesenheiten anzeigen?
-117. Verbund-Wünsche anzeigen?
-118. Rotationen anzeigen?
-119. Rotation löschen?
-120. Arbeitsplatz-Links anzeigen?
-121. Abwesenheitsanträge anzeigen?
-122. Antrag als gesehen markieren?
-123. Wunsch im Dashboard entscheiden?
-124. Wunsch im Dashboard löschen?
-125. Benachrichtigungen im Dashboard abhaken?
-126. E-Mail Alerts im Dashboard?
-127. Verbund-Mitglieder anzeigen?
-128. Mandant zum Verbund hinzufügen?
-129. Mandant aus Verbund entfernen?
-130. Gemeinsamen Arbeitsplatz anlegen?
-131. Gemeinsamen Arbeitsplatz ändern?
-132. Gemeinsamen Arbeitsplatz löschen?
-133. Qualifikationen für Arbeitsplatz festlegen?
-134. Stellenplan für Arbeitsplatz pflegen?
-135. Zeitfenster im Verbund pflegen?
-136. Geeignete Mitarbeiter anzeigen?
-137. Qualifikationsnamen des Verbunds?
-138. Verbund-Dienstplan anzeigen?
-139. Geteilte Dienste anzeigen?
-140. Pool-Dienst anlegen?
-141. Pool-Dienst ändern?
-142. Pool-Dienst löschen?
-143. Zentralen Wunsch löschen?
-144. Rotationsverbund umbenennen?
-145. Rotationsplätze anzeigen?
-146. Rotation anlegen?
-147. Rotationsplatz ändern?
-148. Rotationsplatz löschen?
-149. Rotationsdienste pflegen?
-150. Springer anfordern?
-151. Bedarfsanmeldungen anzeigen?
-152. Bedarfsanmeldung zurückziehen?
-153. Sichtbare Rotationen anzeigen?
-154. Springer freigeben?
-155. Springer einteilen?
-156. Springer umplanen?
-157. Springer entfernen?
-158. Arbeitsplatz-Link ändern?
-159. Arbeitsplatz-Link löschen?
-160. Arbeitsplatz als Link-Seite hinzufügen?
-161. Arbeitsplatz aus Link entfernen?
-162. Arbeitsplätze eines Mandanten anzeigen?
-163. Partner-Besetzung anzeigen?
-164. Sitzung prüfen?
-165. Meine Mandanten anzeigen?
-166. Mandant aktivieren?
-167. Meine Verbünde anzeigen?
-168. Zweiten Faktor bestätigen?
-169. Einmalcode per E-Mail senden?
-170. 2FA-Einrichtung abschließen?
-171. Passwortwechsel erzwingen?
-172. Datenbank-Token anzeigen?
-173. Datenbank-Token ändern?
-174. Datenbank-Token löschen?
-175. Token aktivieren?
-176. Datenbank-Verbindung testen?
-177. Datenbank anlegen?
-178. Migrationsstatus anzeigen?
-179. Arbeitsplatz umbenennen?
-180. Namen in Logs auflösen?
+53. Einstellungen der Abwesenheiten?
+54. Urlaubsanspruch setzen?
+55. Anmelden?
+56. Abmelden?
+57. Passwort ändern?
+58. Zwei-Faktor einrichten?
+59. Datenfehler melden?
+60. Benutzer verwalten?
+61. Passwort zurücksetzen?
+62. Backup erstellen?
+63. Migrationen ausführen?
+64. DB-Token erstellen?
+65. Einstellungen ändern?
+66. Zertifikat analysieren?
+67. Zertifikats-Erinnerung senden?
+68. Urlaub übertragen?
+69. Schichturlaub eintragen?
+70. Verbund anlegen?
+71. Pool-Dienst eintragen?
+72. Arbeitsplatz verknüpfen?
+73. Verknüpfung aufheben?
+74. Mitarbeiterplan exportieren?
+75. Mitarbeiterplan Ansicht wechseln?
+76. Feiertage anzeigen?
+77. Abwesenheitskonflikte anzeigen?
+78. Konflikt beibehalten?
+79. Benachrichtigungskonfiguration?
+80. Push aktivieren?
+81. Push deaktivieren?
+82. Verbund bearbeiten?
+83. Verbund löschen?
+84. Verbund-Wunsch eintragen?
+85. Verbund-Wunsch genehmigen?
+86. Zentrale Abwesenheiten anzeigen?
+87. Mitarbeiterliste?
+88. Zentrale Mitarbeiter durchsuchen?
+89. Zertifikat prüfen?
+90. Zertifikate anzeigen?
+91. Benutzer anlegen?
+92. Vertrauenswürdige Geräte?
+93. Zwei-Faktor deaktivieren?
+94. Eigenes Profil anzeigen?
+95. Eigenes Profil bearbeiten?
+96. Eigene Daten einsehen?
+97. Gerät entfernen?
+98. Benutzer bearbeiten?
+99. Benutzer löschen?
+100. Einstellungen anzeigen?
+101. Datenbank-Statistik?
+102. Protokolle anzeigen?
+103. Jahresurlaubsanspruch anzeigen?
+104. Schichturlaubsanspruch anzeigen?
+105. Schichturlaubstag entfernen?
+106. Tisoware-Abgleich anstoßen?
+107. Mitarbeiter benachrichtigen?
+108. E-Mail senden?
+109. Zertifikat herunterladen?
+110. Zertifikat löschen?
+111. Zertifikat bearbeiten?
+112. Verbünde anzeigen?
+113. Verbund-Abwesenheiten anzeigen?
+114. Verbund-Wünsche anzeigen?
+115. Arbeitsplatz-Links anzeigen?
+116. Abwesenheitsanträge anzeigen?
+117. Antrag als gesehen markieren?
+118. Wunsch im Dashboard entscheiden?
+119. Wunsch im Dashboard löschen?
+120. Benachrichtigungen im Dashboard abhaken?
+121. E-Mail Alerts im Dashboard?
+122. Verbund-Mitglieder anzeigen?
+123. Mandant zum Verbund hinzufügen?
+124. Mandant aus Verbund entfernen?
+125. Gemeinsamen Arbeitsplatz anlegen?
+126. Gemeinsamen Arbeitsplatz ändern?
+127. Gemeinsamen Arbeitsplatz löschen?
+128. Qualifikationen für Arbeitsplatz festlegen?
+129. Stellenplan für Arbeitsplatz pflegen?
+130. Zeitfenster im Verbund pflegen?
+131. Geeignete Mitarbeiter anzeigen?
+132. Qualifikationsnamen des Verbunds?
+133. Verbund-Dienstplan anzeigen?
+134. Geteilte Dienste anzeigen?
+135. Pool-Dienst anlegen?
+136. Pool-Dienst ändern?
+137. Pool-Dienst löschen?
+138. Zentralen Wunsch löschen?
+139. Rotationsplätze anzeigen?
+140. Rotationsplatz anlegen?
+141. Rotationsplatz ändern?
+142. Rotationsplatz löschen?
+143. Rotationsdienste pflegen?
+144. Springer anfordern?
+145. Bedarfsanmeldungen anzeigen?
+146. Bedarfsanmeldung zurückziehen?
+147. Sichtbare Rotationen anzeigen?
+148. Springer freigeben?
+149. Springer einteilen?
+150. Springer umplanen?
+151. Springer entfernen?
+152. Arbeitsplatz-Link ändern?
+153. Arbeitsplatz-Link löschen?
+154. Arbeitsplatz als Link-Seite hinzufügen?
+155. Arbeitsplatz aus Link entfernen?
+156. Arbeitsplätze eines Mandanten anzeigen?
+157. Partner-Besetzung anzeigen?
+158. Sitzung prüfen?
+159. Meine Mandanten anzeigen?
+160. Mandant aktivieren?
+161. Verbünde des Benutzers?
+162. Zweiten Faktor bestätigen?
+163. Einmalcode per E-Mail senden?
+164. 2FA-Einrichtung abschließen?
+165. Passwortwechsel erzwingen?
+166. Datenbank-Token anzeigen?
+167. Datenbank-Token ändern?
+168. Datenbank-Token löschen?
+169. Token aktivieren?
+170. Datenbank-Verbindung testen?
+171. Datenbank anlegen?
+172. Migrationsstatus anzeigen?
+173. Arbeitsplatz umbenennen?
+174. Namen in Logs auflösen?

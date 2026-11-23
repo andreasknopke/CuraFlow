@@ -219,15 +219,19 @@ describe('alias fallback never names the wrong function', () => {
         // Pool shifts could be entered, changed and deleted, but not created.
         ['Wie lege ich einen Pool-Dienst an?', 'group.pool_shift_create'],
         ['Wie exportiere ich die Dienstbesetzung?', 'service_staffing.export'],
-        // Two different things are called "Rotation": the group (a Verbund) and
-        // the row inside it. The button and dialog in the group both say
-        // "Rotation anlegen", so the bare wording answers with the row; the
-        // group needs its own compound or the two tie and nothing is answered.
+        // Two different things are called "Rotation": the Verbund and the row
+        // inside it. The Verbund is created with the very button that creates a
+        // Dienst-Verbund, so both vocabularies answer with that entry; the row
+        // keeps the word the screen uses for it.
+        //
+        // "Wie lege ich eine Rotation an?" still lands here, but `askAssistant`
+        // intercepts it earlier: the phrase is declared ambiguous (calendar or
+        // row), so the panel asks instead of sending the reader to the Admin.
         ['Wie lege ich eine Rotation an?', 'rotation.workplace_create'],
-        ['Rotation anlegen', 'rotation.workplace_create'],
-        ['Wie lege ich einen Rotationsplatz an?', 'rotation.workplace_create'],
-        ['Wie erstelle ich einen Rotationsverbund?', 'rotation.define'],
-        ['Wie definiere ich einen Turnus?', 'rotation.define'],
+        ['Rotationsplatz anlegen', 'rotation.workplace_create'],
+        ['Wie erstelle ich einen Rotationsverbund?', 'group.create'],
+        ['Wie definiere ich einen Turnus?', 'group.create'],
+        ['Verbund anlegen', 'group.create'],
         // The Rotationsplaner only paints a rotation into the calendar; the
         // group is created in the Adminbereich. Anchored wrongly, this question
         // found no entry on the page it names.
@@ -288,8 +292,7 @@ describe('every answer says who may use it', () => {
         expect(wrong).toEqual([]);
     });
 
-    it('marks the reported colour setting as admin-only', async () => {
-        const answer = await askAssistant('Farben anpassen');
+    it('marks the reported colour setting as admin-only', async () => {        const answer = await askAssistant('Farben anpassen');
 
         expect(answer.capability?.id).toBe('schedule.colors');
         expect(answer.capability?.audience?.kind).toBe('admin');
@@ -315,6 +318,47 @@ describe('every answer says who may use it', () => {
     });
 });
 
+/**
+ * Every entry must be able to answer its own label.
+ *
+ * The probe sheet asks exactly `aliases[0]`, so an entry that cannot resolve it
+ * is an entry whose own question the panel answers with "keine Funktion
+ * gefunden". Two real defects hid behind this: `auth.my_groups` carried
+ * "Meine Verbünde anzeigen", which loses "meine" to the stop-word list and so
+ * spelled exactly the Admin list's phrase — both became unanswerable.
+ */
+describe('every entry answers the question the probe sheet asks', () => {
+    /**
+     * Phrasings whose every word is catalog-wide ("Verbund", "Abwesenheit"), so
+     * the words cannot discriminate between entries and the panel answers with
+     * the suggestion list instead of picking one. Listed rather than filtered by
+     * a heuristic: the point of the test is that a new such case has to be seen.
+     */
+    const CANNOT_DISCRIMINATE = new Set(['group.central_absences']);
+
+    it('resolves each entry from its first alias', () => {
+        const failures: string[] = [];
+
+        for (const capability of CAPABILITIES) {
+            const question = capability.aliases[0];
+            const answered = bestAliasMatch(question)?.id ?? null;
+            if (answered === capability.id) continue;
+            if (CANNOT_DISCRIMINATE.has(capability.id)) continue;
+            failures.push(`"${question}" (${capability.id}) -> ${answered ?? 'nichts'}`);
+        }
+
+        expect(failures).toEqual([]);
+    });
+
+    it('keeps the allowlist honest', () => {
+        // If one of them starts answering, the entry no longer needs the excuse.
+        for (const id of CANNOT_DISCRIMINATE) {
+            const capability = CAPABILITIES.find((c) => c.id === id);
+            expect(capability, id).toBeDefined();
+        }
+    });
+});
+
 describe('a phrasing with several places is asked back', () => {
     const AMBIGUOUS = [
         'Rotation ändern',
@@ -322,6 +366,30 @@ describe('a phrasing with several places is asked back', () => {
         'Wo ändere ich die Rotation?',
         'Rotation bearbeiten',
     ];
+
+    it('offers the calendar first for "Rotation anlegen"', () => {
+        // Reported: someone who asks about a rotation usually means the
+        // Rotationsplaner in the navigation, or the row a station rotates into —
+        // never the Verbund shell. Both, in that order, and no Admin guess.
+        for (const question of ['Rotation anlegen', 'Wie lege ich eine Rotation an?', 'Rotation erstellen']) {
+            const clarify = clarifyOptions(question);
+            expect(clarify?.options.map((option) => option.pageLabel), question)
+                .toEqual(['Rotationsplaner', 'Adminbereich']);
+            expect(clarify?.options.map((option) => option.capability.id), question)
+                .not.toContain('group.create');
+        }
+    });
+
+    it('separates the three things a "Rotation" can be deleted from', () => {
+        for (const question of ['Rotation löschen', 'Wie lösche ich eine Rotation?', 'Rotation entfernen']) {
+            const clarify = clarifyOptions(question);
+            expect(clarify?.options.map((option) => option.capability.id), question).toEqual([
+                'rotation.apply',
+                'rotation.assignment_delete',
+                'rotation.workplace_delete',
+            ]);
+        }
+    });
 
     it('asks which place instead of picking one', () => {
         for (const question of AMBIGUOUS) {
@@ -377,8 +445,9 @@ describe('a phrasing with several places is asked back', () => {
         // but only one place means it. That difference is domain knowledge and
         // must not be inferred, which is why the list is authored.
         expect(clarifyOptions('Wie trage ich einen Dienst ein?')).toBeNull();
-        expect(clarifyOptions('Rotation anlegen')).toBeNull();
+        expect(clarifyOptions('Rotationsplatz anlegen')).toBeNull();
         expect(clarifyOptions('Wie trage ich eine Rotation ein?')).toBeNull();
+        expect(clarifyOptions('Verbünde anzeigen')).toBeNull();
     });
 });
 

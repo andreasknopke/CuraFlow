@@ -2036,51 +2036,6 @@
       "unmodelledRules": []
     },
     {
-      "id": "rotation.define",
-      "summary": "Create a rotation group (Rotationsverbund) that a pool of staff rotates through.",
-      "aliases": [
-        "Rotationsverbund anlegen",
-        "Rotationsverbund erstellen",
-        "Rotationsgruppe erstellen",
-        "Turnus definieren"
-      ],
-      "module": "rotation",
-      "status": "draft",
-      "verifiedAt": null,
-      "verifiedRules": [],
-      "tenantScope": "cross-tenant",
-      "requiredPermission": "can_manage_groups",
-      "ui": "Admin",
-      "params": [
-        "rotation"
-      ],
-      "preconditions": [
-        {
-          "kind": "structural",
-          "op": "forbids",
-          "fact": "rotation",
-          "args": {
-            "rotation": "rotation"
-          },
-          "gloss": "No rotation group with that name exists yet."
-        }
-      ],
-      "effects": [
-        {
-          "op": "add",
-          "fact": "rotation",
-          "args": {
-            "rotation": "rotation"
-          }
-        }
-      ],
-      "endpoints": [
-        "POST /api/rotations"
-      ],
-      "dispatch": null,
-      "unmodelledRules": []
-    },
-    {
       "id": "vacation.settings",
       "summary": "Open the general settings of the absences page, including conflict rules and display options.",
       "aliases": [
@@ -2570,10 +2525,13 @@
     },
     {
       "id": "group.create",
-      "summary": "Create a cross-department pool (Verbund) of tenants.",
+      "summary": "Create a cross-department pool (Verbund) of tenants, dienst or rotation.",
       "aliases": [
         "Verbund anlegen",
         "Verbund erstellen",
+        "Rotationsverbund anlegen",
+        "Rotationsverbund erstellen",
+        "Turnus definieren",
         "Gruppe anlegen",
         "Pool erstellen"
       ],
@@ -2590,7 +2548,8 @@
       "preconditions": [],
       "effects": [],
       "endpoints": [
-        "POST /api/groups"
+        "POST /api/groups",
+        "POST /api/rotations"
       ],
       "dispatch": null,
       "unmodelledRules": []
@@ -2963,6 +2922,8 @@
       "aliases": [
         "Verbund bearbeiten",
         "Verbund umbenennen",
+        "Rotationsverbund umbenennen",
+        "Rotationsverbund bearbeiten",
         "Gruppe bearbeiten"
       ],
       "module": "groups",
@@ -2978,7 +2939,8 @@
       "preconditions": [],
       "effects": [],
       "endpoints": [
-        "PATCH /api/groups/:groupId"
+        "PATCH /api/groups/:groupId",
+        "PATCH /api/rotations/:groupId"
       ],
       "dispatch": null,
       "unmodelledRules": []
@@ -2989,6 +2951,7 @@
       "aliases": [
         "Verbund löschen",
         "Verbund entfernen",
+        "Rotationsverbund löschen",
         "Gruppe löschen"
       ],
       "module": "groups",
@@ -3004,7 +2967,8 @@
       "preconditions": [],
       "effects": [],
       "endpoints": [
-        "DELETE /api/groups/:groupId"
+        "DELETE /api/groups/:groupId",
+        "DELETE /api/rotations/:groupId"
       ],
       "dispatch": null,
       "unmodelledRules": []
@@ -3059,60 +3023,6 @@
       "effects": [],
       "endpoints": [
         "PATCH /api/groups/central-wishes/:id"
-      ],
-      "dispatch": null,
-      "unmodelledRules": []
-    },
-    {
-      "id": "rotation.add_member",
-      "summary": "Add a tenant to a rotation group.",
-      "aliases": [
-        "Rotationsteilnehmer hinzufügen",
-        "Mandanten zur Rotation hinzufügen",
-        "Turnus erweitern"
-      ],
-      "module": "rotation",
-      "status": "draft",
-      "verifiedAt": null,
-      "verifiedRules": [],
-      "tenantScope": "cross-tenant",
-      "requiredPermission": "can_manage_groups",
-      "ui": "Admin",
-      "params": [
-        "rotation",
-        "tenant"
-      ],
-      "preconditions": [],
-      "effects": [],
-      "endpoints": [
-        "POST /api/rotations/:groupId/members"
-      ],
-      "dispatch": null,
-      "unmodelledRules": []
-    },
-    {
-      "id": "rotation.remove_member",
-      "summary": "Remove a tenant from a rotation group.",
-      "aliases": [
-        "Rotationsteilnehmer entfernen",
-        "Mandanten aus Rotation entfernen",
-        "Turnus verkleinern"
-      ],
-      "module": "rotation",
-      "status": "draft",
-      "verifiedAt": null,
-      "verifiedRules": [],
-      "tenantScope": "cross-tenant",
-      "requiredPermission": "can_manage_groups",
-      "ui": "Admin",
-      "params": [
-        "rotation",
-        "tenant"
-      ],
-      "preconditions": [],
-      "effects": [],
-      "endpoints": [
-        "DELETE /api/rotations/:groupId/members/:tenantId"
       ],
       "dispatch": null,
       "unmodelledRules": []
@@ -3822,6 +3732,9 @@
       "summary": "List the cross-department pools (Verbünde) you can access.",
       "aliases": [
         "Verbünde anzeigen",
+        "Rotationen anzeigen",
+        "Rotationsverbünde anzeigen",
+        "Turnusse anzeigen",
         "Gruppen auflisten",
         "Pools anzeigen"
       ],
@@ -3836,7 +3749,8 @@
       "preconditions": [],
       "effects": [],
       "endpoints": [
-        "GET /api/groups"
+        "GET /api/groups",
+        "GET /api/rotations"
       ],
       "dispatch": null,
       "unmodelledRules": []
@@ -3891,74 +3805,6 @@
       "effects": [],
       "endpoints": [
         "GET /api/groups/central-wishes"
-      ],
-      "dispatch": null,
-      "unmodelledRules": []
-    },
-    {
-      "id": "rotation.list",
-      "summary": "List the rotation groups you can access.",
-      "aliases": [
-        "Rotationen anzeigen",
-        "Turnusse anzeigen",
-        "Rotationsgruppen auflisten"
-      ],
-      "module": "rotation",
-      "status": "draft",
-      "verifiedAt": null,
-      "verifiedRules": [],
-      "tenantScope": "cross-tenant",
-      "requiredPermission": null,
-      "ui": "Admin",
-      "params": [],
-      "preconditions": [],
-      "effects": [],
-      "endpoints": [
-        "GET /api/rotations"
-      ],
-      "dispatch": null,
-      "unmodelledRules": []
-    },
-    {
-      "id": "rotation.delete",
-      "summary": "Delete a rotation group.",
-      "aliases": [
-        "Rotation löschen",
-        "Turnus entfernen",
-        "Rotationsgruppe löschen"
-      ],
-      "module": "rotation",
-      "status": "draft",
-      "verifiedAt": null,
-      "verifiedRules": [],
-      "tenantScope": "cross-tenant",
-      "requiredPermission": "can_manage_groups",
-      "ui": "Admin",
-      "params": [
-        "rotation"
-      ],
-      "preconditions": [
-        {
-          "kind": "structural",
-          "op": "requires",
-          "fact": "rotation",
-          "args": {
-            "rotation": "rotation"
-          },
-          "gloss": "The rotation group exists."
-        }
-      ],
-      "effects": [
-        {
-          "op": "remove",
-          "fact": "rotation",
-          "args": {
-            "rotation": "rotation"
-          }
-        }
-      ],
-      "endpoints": [
-        "DELETE /api/rotations/:groupId"
       ],
       "dispatch": null,
       "unmodelledRules": []
@@ -4202,7 +4048,8 @@
       "preconditions": [],
       "effects": [],
       "endpoints": [
-        "GET /api/groups/:groupId/members"
+        "GET /api/groups/:groupId/members",
+        "GET /api/rotations/:groupId/members"
       ],
       "dispatch": null,
       "unmodelledRules": []
@@ -4213,6 +4060,8 @@
       "aliases": [
         "Mandant zum Verbund hinzufügen",
         "Verbund erweitern",
+        "Rotationsteilnehmer hinzufügen",
+        "Mandanten zur Rotation hinzufügen",
         "Tenant aufnehmen"
       ],
       "module": "groups",
@@ -4230,7 +4079,8 @@
       "preconditions": [],
       "effects": [],
       "endpoints": [
-        "POST /api/groups/:groupId/members"
+        "POST /api/groups/:groupId/members",
+        "POST /api/rotations/:groupId/members"
       ],
       "dispatch": null,
       "unmodelledRules": []
@@ -4241,6 +4091,8 @@
       "aliases": [
         "Mandant aus Verbund entfernen",
         "Verbund verkleinern",
+        "Rotationsteilnehmer entfernen",
+        "Mandanten aus Rotation entfernen",
         "Tenant austragen"
       ],
       "module": "groups",
@@ -4257,7 +4109,8 @@
       "preconditions": [],
       "effects": [],
       "endpoints": [
-        "DELETE /api/groups/:groupId/members/:tenantId"
+        "DELETE /api/groups/:groupId/members/:tenantId",
+        "DELETE /api/rotations/:groupId/members/:tenantId"
       ],
       "dispatch": null,
       "unmodelledRules": []
@@ -4647,32 +4500,6 @@
       "unmodelledRules": []
     },
     {
-      "id": "rotation.edit",
-      "summary": "Rename or reconfigure a rotation group.",
-      "aliases": [
-        "Rotationsverbund umbenennen",
-        "Rotationsgruppe bearbeiten",
-        "Rotation umbenennen"
-      ],
-      "module": "rotation",
-      "status": "draft",
-      "verifiedAt": null,
-      "verifiedRules": [],
-      "tenantScope": "cross-tenant",
-      "requiredPermission": "can_manage_groups",
-      "ui": "Admin",
-      "params": [
-        "group"
-      ],
-      "preconditions": [],
-      "effects": [],
-      "endpoints": [
-        "PATCH /api/rotations/:groupId"
-      ],
-      "dispatch": null,
-      "unmodelledRules": []
-    },
-    {
       "id": "rotation.workplace_list",
       "summary": "List the rotation workplaces of a group.",
       "aliases": [
@@ -4702,7 +4529,6 @@
       "id": "rotation.workplace_create",
       "summary": "Add a rotation workplace (a station row such as \"Gyn 1\") to a rotation group.",
       "aliases": [
-        "Rotation anlegen",
         "Rotationsplatz anlegen",
         "Rotationszeile erstellen"
       ],
@@ -4757,7 +4583,6 @@
       "summary": "Delete a rotation workplace from a group.",
       "aliases": [
         "Rotationsplatz löschen",
-        "Rotation entfernen",
         "Rotationszeile streichen"
       ],
       "module": "rotation",
@@ -5266,7 +5091,7 @@
       "id": "auth.my_groups",
       "summary": "List the pool groups the current user may view.",
       "aliases": [
-        "Meine Verbünde anzeigen",
+        "Verbünde des Benutzers",
         "Gruppen des Benutzers",
         "Verbund-Auswahl laden"
       ],

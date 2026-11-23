@@ -5,7 +5,7 @@
  * capability claims. A renamed button, a moved tab or a removed symbol fails
  * here, which is the failure a changed label is supposed to cause.
  *
- * 103 capabilities, 168 controls, 11 pages.
+ * 98 capabilities, 159 controls, 11 pages.
  *
  * A failure on a control that only exists inside a dialog is not a bug in
  * this file: the guide is then missing the step that opens the dialog.
@@ -18,7 +18,7 @@ test.use({ storageState: storageStatePaths.admin });
 
 test.describe('Admin', () => {
   // /admin
-  test('rotation.define — Rotationsverbund anlegen', async ({ page }) => {
+  test('group.create — Verbund anlegen', async ({ page }) => {
     await page.goto('/admin');
     await expect(page.getByTestId('app-shell')).toBeVisible();
     await expect(page).not.toHaveURL(/\/authlogin/);
@@ -50,28 +50,6 @@ test.describe('Admin', () => {
     await page.getByRole('tab', { name: 'Verbünde' }).first().click();
     // {{button:Löschen}}
     await expect(page.getByRole('button', { name: 'Löschen' }).first()).toBeVisible();
-  });
-
-  test('rotation.add_member — Rotationsteilnehmer hinzufügen', async ({ page }) => {
-    await page.goto('/admin');
-    await expect(page.getByTestId('app-shell')).toBeVisible();
-    await expect(page).not.toHaveURL(/\/authlogin/);
-
-    // {{tab:Verbünde}}
-    await page.getByRole('tab', { name: 'Verbünde' }).first().click();
-    // {{button:Mandant hinzufügen}}
-    await expect(page.getByRole('button', { name: 'Mandant hinzufügen' }).first()).toBeVisible();
-  });
-
-  test('rotation.remove_member — Rotationsteilnehmer entfernen', async ({ page }) => {
-    await page.goto('/admin');
-    await expect(page.getByTestId('app-shell')).toBeVisible();
-    await expect(page).not.toHaveURL(/\/authlogin/);
-
-    // {{tab:Verbünde}}
-    await page.getByRole('tab', { name: 'Verbünde' }).first().click();
-    // {{button:Entfernen}}
-    await expect(page.getByRole('button', { name: 'Entfernen' }).first()).toBeVisible();
   });
 
   test('auth.register_user — Benutzer anlegen', async ({ page }) => {
@@ -140,26 +118,6 @@ test.describe('Admin', () => {
 
     // {{tab:Verbünde}}
     await page.getByRole('tab', { name: 'Verbünde' }).first().click();
-  });
-
-  test('rotation.list — Rotationen anzeigen', async ({ page }) => {
-    await page.goto('/admin');
-    await expect(page.getByTestId('app-shell')).toBeVisible();
-    await expect(page).not.toHaveURL(/\/authlogin/);
-
-    // {{tab:Verbünde}}
-    await page.getByRole('tab', { name: 'Verbünde' }).first().click();
-  });
-
-  test('rotation.delete — Rotation löschen', async ({ page }) => {
-    await page.goto('/admin');
-    await expect(page.getByTestId('app-shell')).toBeVisible();
-    await expect(page).not.toHaveURL(/\/authlogin/);
-
-    // {{tab:Verbünde}}
-    await page.getByRole('tab', { name: 'Verbünde' }).first().click();
-    // {{button:Löschen}}
-    await expect(page.getByRole('button', { name: 'Löschen' }).first()).toBeVisible();
   });
 
   test('workplace.links_list — Arbeitsplatz-Links anzeigen', async ({ page }) => {
@@ -269,17 +227,6 @@ test.describe('Admin', () => {
     // {{button:Qualifikationen}} — im Dialog, hier nicht sichtbar
   });
 
-  test('rotation.edit — Rotationsverbund umbenennen', async ({ page }) => {
-    await page.goto('/admin');
-    await expect(page.getByTestId('app-shell')).toBeVisible();
-    await expect(page).not.toHaveURL(/\/authlogin/);
-
-    // {{tab:Verbünde}}
-    await page.getByRole('tab', { name: 'Verbünde' }).first().click();
-    // {{button:Bearbeiten}}
-    await expect(page.getByRole('button', { name: 'Bearbeiten' }).first()).toBeVisible();
-  });
-
   test('rotation.workplace_list — Rotationsplätze anzeigen', async ({ page }) => {
     await page.goto('/admin');
     await expect(page.getByTestId('app-shell')).toBeVisible();
@@ -289,7 +236,7 @@ test.describe('Admin', () => {
     await page.getByRole('tab', { name: 'Verbünde' }).first().click();
   });
 
-  test('rotation.workplace_create — Rotation anlegen', async ({ page }) => {
+  test('rotation.workplace_create — Rotationsplatz anlegen', async ({ page }) => {
     await page.goto('/admin');
     await expect(page.getByTestId('app-shell')).toBeVisible();
     await expect(page).not.toHaveURL(/\/authlogin/);

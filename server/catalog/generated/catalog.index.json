@@ -830,22 +830,6 @@
       "requiredPermission": "can_edit_schedule"
     },
     {
-      "id": "rotation.define",
-      "summary": "Create a rotation group (Rotationsverbund) that a pool of staff rotates through.",
-      "aliases": [
-        "Rotationsverbund anlegen",
-        "Rotationsverbund erstellen",
-        "Rotationsgruppe erstellen",
-        "Turnus definieren"
-      ],
-      "module": "rotation",
-      "status": "draft",
-      "endpoints": [
-        "POST /api/rotations"
-      ],
-      "requiredPermission": "can_manage_groups"
-    },
-    {
       "id": "vacation.settings",
       "summary": "Open the general settings of the absences page, including conflict rules and display options.",
       "aliases": [
@@ -1104,17 +1088,21 @@
     },
     {
       "id": "group.create",
-      "summary": "Create a cross-department pool (Verbund) of tenants.",
+      "summary": "Create a cross-department pool (Verbund) of tenants, dienst or rotation.",
       "aliases": [
         "Verbund anlegen",
         "Verbund erstellen",
+        "Rotationsverbund anlegen",
+        "Rotationsverbund erstellen",
+        "Turnus definieren",
         "Gruppe anlegen",
         "Pool erstellen"
       ],
       "module": "groups",
       "status": "draft",
       "endpoints": [
-        "POST /api/groups"
+        "POST /api/groups",
+        "POST /api/rotations"
       ],
       "requiredPermission": "can_manage_groups"
     },
@@ -1293,12 +1281,15 @@
       "aliases": [
         "Verbund bearbeiten",
         "Verbund umbenennen",
+        "Rotationsverbund umbenennen",
+        "Rotationsverbund bearbeiten",
         "Gruppe bearbeiten"
       ],
       "module": "groups",
       "status": "draft",
       "endpoints": [
-        "PATCH /api/groups/:groupId"
+        "PATCH /api/groups/:groupId",
+        "PATCH /api/rotations/:groupId"
       ],
       "requiredPermission": "can_manage_groups"
     },
@@ -1308,12 +1299,14 @@
       "aliases": [
         "Verbund löschen",
         "Verbund entfernen",
+        "Rotationsverbund löschen",
         "Gruppe löschen"
       ],
       "module": "groups",
       "status": "draft",
       "endpoints": [
-        "DELETE /api/groups/:groupId"
+        "DELETE /api/groups/:groupId",
+        "DELETE /api/rotations/:groupId"
       ],
       "requiredPermission": "can_manage_groups"
     },
@@ -1346,36 +1339,6 @@
         "PATCH /api/groups/central-wishes/:id"
       ],
       "requiredPermission": "can_approve_wishes"
-    },
-    {
-      "id": "rotation.add_member",
-      "summary": "Add a tenant to a rotation group.",
-      "aliases": [
-        "Rotationsteilnehmer hinzufügen",
-        "Mandanten zur Rotation hinzufügen",
-        "Turnus erweitern"
-      ],
-      "module": "rotation",
-      "status": "draft",
-      "endpoints": [
-        "POST /api/rotations/:groupId/members"
-      ],
-      "requiredPermission": "can_manage_groups"
-    },
-    {
-      "id": "rotation.remove_member",
-      "summary": "Remove a tenant from a rotation group.",
-      "aliases": [
-        "Rotationsteilnehmer entfernen",
-        "Mandanten aus Rotation entfernen",
-        "Turnus verkleinern"
-      ],
-      "module": "rotation",
-      "status": "draft",
-      "endpoints": [
-        "DELETE /api/rotations/:groupId/members/:tenantId"
-      ],
-      "requiredPermission": "can_manage_groups"
     },
     {
       "id": "vacation.central_absences",
@@ -1772,13 +1735,17 @@
       "summary": "List the cross-department pools (Verbünde) you can access.",
       "aliases": [
         "Verbünde anzeigen",
+        "Rotationen anzeigen",
+        "Rotationsverbünde anzeigen",
+        "Turnusse anzeigen",
         "Gruppen auflisten",
         "Pools anzeigen"
       ],
       "module": "groups",
       "status": "draft",
       "endpoints": [
-        "GET /api/groups"
+        "GET /api/groups",
+        "GET /api/rotations"
       ],
       "requiredPermission": null
     },
@@ -1811,36 +1778,6 @@
         "GET /api/groups/central-wishes"
       ],
       "requiredPermission": null
-    },
-    {
-      "id": "rotation.list",
-      "summary": "List the rotation groups you can access.",
-      "aliases": [
-        "Rotationen anzeigen",
-        "Turnusse anzeigen",
-        "Rotationsgruppen auflisten"
-      ],
-      "module": "rotation",
-      "status": "draft",
-      "endpoints": [
-        "GET /api/rotations"
-      ],
-      "requiredPermission": null
-    },
-    {
-      "id": "rotation.delete",
-      "summary": "Delete a rotation group.",
-      "aliases": [
-        "Rotation löschen",
-        "Turnus entfernen",
-        "Rotationsgruppe löschen"
-      ],
-      "module": "rotation",
-      "status": "draft",
-      "endpoints": [
-        "DELETE /api/rotations/:groupId"
-      ],
-      "requiredPermission": "can_manage_groups"
     },
     {
       "id": "workplace.links_list",
@@ -1962,7 +1899,8 @@
       "module": "groups",
       "status": "draft",
       "endpoints": [
-        "GET /api/groups/:groupId/members"
+        "GET /api/groups/:groupId/members",
+        "GET /api/rotations/:groupId/members"
       ],
       "requiredPermission": null
     },
@@ -1972,12 +1910,15 @@
       "aliases": [
         "Mandant zum Verbund hinzufügen",
         "Verbund erweitern",
+        "Rotationsteilnehmer hinzufügen",
+        "Mandanten zur Rotation hinzufügen",
         "Tenant aufnehmen"
       ],
       "module": "groups",
       "status": "draft",
       "endpoints": [
-        "POST /api/groups/:groupId/members"
+        "POST /api/groups/:groupId/members",
+        "POST /api/rotations/:groupId/members"
       ],
       "requiredPermission": "can_manage_groups"
     },
@@ -1987,12 +1928,15 @@
       "aliases": [
         "Mandant aus Verbund entfernen",
         "Verbund verkleinern",
+        "Rotationsteilnehmer entfernen",
+        "Mandanten aus Rotation entfernen",
         "Tenant austragen"
       ],
       "module": "groups",
       "status": "draft",
       "endpoints": [
-        "DELETE /api/groups/:groupId/members/:tenantId"
+        "DELETE /api/groups/:groupId/members/:tenantId",
+        "DELETE /api/rotations/:groupId/members/:tenantId"
       ],
       "requiredPermission": "can_manage_groups"
     },
@@ -2212,21 +2156,6 @@
       "requiredPermission": "can_approve_wishes"
     },
     {
-      "id": "rotation.edit",
-      "summary": "Rename or reconfigure a rotation group.",
-      "aliases": [
-        "Rotationsverbund umbenennen",
-        "Rotationsgruppe bearbeiten",
-        "Rotation umbenennen"
-      ],
-      "module": "rotation",
-      "status": "draft",
-      "endpoints": [
-        "PATCH /api/rotations/:groupId"
-      ],
-      "requiredPermission": "can_manage_groups"
-    },
-    {
       "id": "rotation.workplace_list",
       "summary": "List the rotation workplaces of a group.",
       "aliases": [
@@ -2245,7 +2174,6 @@
       "id": "rotation.workplace_create",
       "summary": "Add a rotation workplace (a station row such as \"Gyn 1\") to a rotation group.",
       "aliases": [
-        "Rotation anlegen",
         "Rotationsplatz anlegen",
         "Rotationszeile erstellen"
       ],
@@ -2276,7 +2204,6 @@
       "summary": "Delete a rotation workplace from a group.",
       "aliases": [
         "Rotationsplatz löschen",
-        "Rotation entfernen",
         "Rotationszeile streichen"
       ],
       "module": "rotation",
@@ -2563,7 +2490,7 @@
       "id": "auth.my_groups",
       "summary": "List the pool groups the current user may view.",
       "aliases": [
-        "Meine Verbünde anzeigen",
+        "Verbünde des Benutzers",
         "Gruppen des Benutzers",
         "Verbund-Auswahl laden"
       ],

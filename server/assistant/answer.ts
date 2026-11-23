@@ -701,9 +701,19 @@ export function clarifyOptions(question: string): ClarifyRequest | null {
     const asked = (phrase: string): boolean => {
         const words = meaningfulTokens(phrase);
         if (words.length === 0) return false;
+
+        // Compared against the question's words *and* the joined spellings of
+        // its split verbs: a German clause puts the particle at the end, so
+        // "Wie lege ich eine Rotation an?" carries "anleg" nowhere. Without the
+        // compounds this phrase would never match, and the question would fall
+        // through to a guess.
+        const hay = new Set(tokens);
+        for (const forms of compoundsByToken(question).values()) {
+            for (const form of forms) hay.add(form);
+        }
         // Stem comparison, never containment: "Rotationsverbund" must not count
         // as "Rotation", or the compound reintroduces the ambiguity it resolves.
-        return words.every((word) => tokens.some((token) => exactMatch(token, new Set([word]))));
+        return words.every((word) => exactMatch(word, hay));
     };
 
     const ambiguity = ambiguities.find((entry) => entry.phrases.some(asked));

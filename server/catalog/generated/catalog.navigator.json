@@ -272,8 +272,8 @@
       },
       "prerequisites": [
         {
-          "text": "Rotationsverbund anlegen",
-          "capabilityId": "rotation.define"
+          "text": "Verbund anlegen",
+          "capabilityId": "group.create"
         },
         {
           "text": "Mitarbeiter anlegen",
@@ -1497,35 +1497,6 @@
       "note": "Ein umbenannter Bereich heißt danach überall so — auch in der Seitenleiste und in den Antworten des Assistenten."
     },
     {
-      "id": "rotation.define",
-      "label": "Rotationsverbund anlegen",
-      "aliases": [
-        "Rotationsverbund anlegen",
-        "Rotationsverbund erstellen",
-        "Rotationsgruppe erstellen",
-        "Turnus definieren"
-      ],
-      "summary": "Create a rotation group (Rotationsverbund) that a pool of staff rotates through.",
-      "module": "rotation",
-      "ui": "Admin",
-      "pageLabel": "Adminbereich",
-      "status": "draft",
-      "audience": {
-        "kind": "admin",
-        "label": "Nur Admins mit der Berechtigung „Verbünde & Rotationen verwalten“"
-      },
-      "prerequisites": [],
-      "steps": [
-        "Öffne **Adminbereich**.",
-        "Wähle den Tab {{tab:Verbünde}}.",
-        "Klicke oben rechts auf {{button:Verbund anlegen}}.",
-        "Im Dialog „Verbund anlegen“ wählst du unter „Verbund-Typ“ die Karte „Rotationsverbund“ — darunter steht „Springerpool rotiert durch mehrere Stationen“.",
-        "Trage unter „Name“ den Namen des Verbunds ein, „Beschreibung“ ist freiwillig, und lass den Schalter „Aktiv“ eingeschaltet — sonst erscheint der Verbund in keiner Auswahl.",
-        "Klicke {{button:Speichern}}."
-      ],
-      "note": "Der Verbund ist danach leer. Die Reihenfolge steht auch im Infokasten „Aufbau eines Rotationsverbunds“: erst den Springerpool-Mandanten mit Rolle „Springerpool“ hinzufügen (genau einer), dann die Stations-Mandanten mit Rolle „Station“, dann pro Station die Rotationen anlegen, zuletzt je Rotation die Zeitfenster."
-    },
-    {
       "id": "vacation.settings",
       "label": "Einstellungen der Abwesenheiten",
       "aliases": [
@@ -1978,10 +1949,13 @@
       "aliases": [
         "Verbund anlegen",
         "Verbund erstellen",
+        "Rotationsverbund anlegen",
+        "Rotationsverbund erstellen",
+        "Turnus definieren",
         "Gruppe anlegen",
         "Pool erstellen"
       ],
-      "summary": "Create a cross-department pool (Verbund) of tenants.",
+      "summary": "Create a cross-department pool (Verbund) of tenants, dienst or rotation.",
       "module": "groups",
       "ui": "Admin",
       "pageLabel": "Adminbereich",
@@ -1993,10 +1967,13 @@
       "prerequisites": [],
       "steps": [
         "Öffne **Adminbereich**.",
-        "Wähle den Tab „Verbünde“.",
-        "Lege einen neuen Verbund mit Name, Arbeitsplätzen und Mitgliedern an."
+        "Wähle den Tab {{tab:Verbünde}}.",
+        "Klicke oben rechts auf {{button:Verbund anlegen}}.",
+        "Wähle im Dialog „Verbund anlegen“ unter „Verbund-Typ“ die Karte „Dienst-Verbund“ oder „Rotationsverbund“ — darunter steht jeweils, wofür der Verbund gedacht ist.",
+        "Trage unter „Name“ den Namen ein, „Beschreibung“ ist freiwillig, und lass den Schalter „Aktiv“ eingeschaltet — sonst erscheint der Verbund in keiner Auswahl.",
+        "Klicke {{button:Speichern}}."
       ],
-      "note": null
+      "note": "Der Verbund ist danach leer. Beim Rotationsverbund steht die Reihenfolge auch im Infokasten „Aufbau eines Rotationsverbunds“: erst den Springerpool-Mandanten mit Rolle „Springerpool“ hinzufügen (genau einer), dann die Stations-Mandanten mit Rolle „Station“, dann pro Station die Rotationen anlegen, zuletzt je Rotation die Zeitfenster."
     },
     {
       "id": "group.assign_pool_shift",
@@ -2304,6 +2281,8 @@
       "aliases": [
         "Verbund bearbeiten",
         "Verbund umbenennen",
+        "Rotationsverbund umbenennen",
+        "Rotationsverbund bearbeiten",
         "Gruppe bearbeiten"
       ],
       "summary": "Rename or reconfigure a cross-department pool (Verbund).",
@@ -2330,6 +2309,7 @@
       "aliases": [
         "Verbund löschen",
         "Verbund entfernen",
+        "Rotationsverbund löschen",
         "Gruppe löschen"
       ],
       "summary": "Delete a cross-department pool (Verbund).",
@@ -2396,56 +2376,6 @@
         "Öffne **Wunschkiste**.",
         "Wähle den Mitarbeiter und klicke den Verbund-Wunsch an.",
         "Setze im Dialog den Status auf „Genehmigt“ oder „Abgelehnt“ und speichere."
-      ],
-      "note": null
-    },
-    {
-      "id": "rotation.add_member",
-      "label": "Rotationsteilnehmer hinzufügen",
-      "aliases": [
-        "Rotationsteilnehmer hinzufügen",
-        "Mandanten zur Rotation hinzufügen",
-        "Turnus erweitern"
-      ],
-      "summary": "Add a tenant to a rotation group.",
-      "module": "rotation",
-      "ui": "Admin",
-      "pageLabel": "Adminbereich",
-      "status": "draft",
-      "audience": {
-        "kind": "admin",
-        "label": "Nur Admins mit der Berechtigung „Verbünde & Rotationen verwalten“"
-      },
-      "prerequisites": [],
-      "steps": [
-        "Öffne **Adminbereich**.",
-        "Wähle den Tab {{tab:Verbünde}} und wähle einen Rotationsverbund.",
-        "Wähle den Mandanten und seine Rolle (Springerpool oder Station) und klicke {{button:Mandant hinzufügen}}."
-      ],
-      "note": null
-    },
-    {
-      "id": "rotation.remove_member",
-      "label": "Rotationsteilnehmer entfernen",
-      "aliases": [
-        "Rotationsteilnehmer entfernen",
-        "Mandanten aus Rotation entfernen",
-        "Turnus verkleinern"
-      ],
-      "summary": "Remove a tenant from a rotation group.",
-      "module": "rotation",
-      "ui": "Admin",
-      "pageLabel": "Adminbereich",
-      "status": "draft",
-      "audience": {
-        "kind": "admin",
-        "label": "Nur Admins mit der Berechtigung „Verbünde & Rotationen verwalten“"
-      },
-      "prerequisites": [],
-      "steps": [
-        "Öffne **Adminbereich**.",
-        "Wähle den Tab {{tab:Verbünde}} und wähle einen Rotationsverbund.",
-        "Klicke in der Mitgliederzeile auf {{button:Entfernen}}."
       ],
       "note": null
     },
@@ -3142,6 +3072,9 @@
       "label": "Verbünde anzeigen",
       "aliases": [
         "Verbünde anzeigen",
+        "Rotationen anzeigen",
+        "Rotationsverbünde anzeigen",
+        "Turnusse anzeigen",
         "Gruppen auflisten",
         "Pools anzeigen"
       ],
@@ -3206,55 +3139,6 @@
       "prerequisites": [],
       "steps": [
         "Öffne **Wunschkiste** — Verbund-Wünsche erscheinen in den Verbunddienst-Tabs."
-      ],
-      "note": null
-    },
-    {
-      "id": "rotation.list",
-      "label": "Rotationen anzeigen",
-      "aliases": [
-        "Rotationen anzeigen",
-        "Turnusse anzeigen",
-        "Rotationsgruppen auflisten"
-      ],
-      "summary": "List the rotation groups you can access.",
-      "module": "rotation",
-      "ui": "Admin",
-      "pageLabel": "Adminbereich",
-      "status": "draft",
-      "audience": {
-        "kind": "admin",
-        "label": "Nur Admins"
-      },
-      "prerequisites": [],
-      "steps": [
-        "Öffne **Adminbereich**.",
-        "Wähle den Tab {{tab:Verbünde}} — Rotationsverbünde tragen das Badge „Rotation“."
-      ],
-      "note": null
-    },
-    {
-      "id": "rotation.delete",
-      "label": "Rotation löschen",
-      "aliases": [
-        "Rotation löschen",
-        "Turnus entfernen",
-        "Rotationsgruppe löschen"
-      ],
-      "summary": "Delete a rotation group.",
-      "module": "rotation",
-      "ui": "Admin",
-      "pageLabel": "Adminbereich",
-      "status": "draft",
-      "audience": {
-        "kind": "admin",
-        "label": "Nur Admins mit der Berechtigung „Verbünde & Rotationen verwalten“"
-      },
-      "prerequisites": [],
-      "steps": [
-        "Öffne **Adminbereich**.",
-        "Wähle den Tab {{tab:Verbünde}}.",
-        "Wähle den Rotationsverbund und klicke {{button:Löschen}}."
       ],
       "note": null
     },
@@ -3467,6 +3351,8 @@
       "aliases": [
         "Mandant zum Verbund hinzufügen",
         "Verbund erweitern",
+        "Rotationsteilnehmer hinzufügen",
+        "Mandanten zur Rotation hinzufügen",
         "Tenant aufnehmen"
       ],
       "summary": "Add a tenant to a pool group as member or observer.",
@@ -3492,6 +3378,8 @@
       "aliases": [
         "Mandant aus Verbund entfernen",
         "Verbund verkleinern",
+        "Rotationsteilnehmer entfernen",
+        "Mandanten aus Rotation entfernen",
         "Tenant austragen"
       ],
       "summary": "Remove a tenant from a pool group.",
@@ -3863,31 +3751,6 @@
       "note": null
     },
     {
-      "id": "rotation.edit",
-      "label": "Rotationsverbund umbenennen",
-      "aliases": [
-        "Rotationsverbund umbenennen",
-        "Rotationsgruppe bearbeiten",
-        "Rotation umbenennen"
-      ],
-      "summary": "Rename or reconfigure a rotation group.",
-      "module": "rotation",
-      "ui": "Admin",
-      "pageLabel": "Adminbereich",
-      "status": "draft",
-      "audience": {
-        "kind": "admin",
-        "label": "Nur Admins mit der Berechtigung „Verbünde & Rotationen verwalten“"
-      },
-      "prerequisites": [],
-      "steps": [
-        "Öffne **Adminbereich**.",
-        "Wähle den Tab {{tab:Verbünde}}.",
-        "Wähle den Rotationsverbund und klicke {{button:Bearbeiten}}."
-      ],
-      "note": null
-    },
-    {
       "id": "rotation.workplace_list",
       "label": "Rotationsplätze anzeigen",
       "aliases": [
@@ -3914,9 +3777,8 @@
     },
     {
       "id": "rotation.workplace_create",
-      "label": "Rotation anlegen",
+      "label": "Rotationsplatz anlegen",
       "aliases": [
-        "Rotation anlegen",
         "Rotationsplatz anlegen",
         "Rotationszeile erstellen"
       ],
@@ -3931,12 +3793,12 @@
       },
       "prerequisites": [
         {
-          "text": "Rotationsverbund anlegen",
-          "capabilityId": "rotation.define"
+          "text": "Verbund anlegen",
+          "capabilityId": "group.create"
         },
         {
-          "text": "Rotationsteilnehmer hinzufügen",
-          "capabilityId": "rotation.add_member"
+          "text": "Mandant zum Verbund hinzufügen",
+          "capabilityId": "group.member_add"
         }
       ],
       "steps": [
@@ -3979,7 +3841,6 @@
       "label": "Rotationsplatz löschen",
       "aliases": [
         "Rotationsplatz löschen",
-        "Rotation entfernen",
         "Rotationszeile streichen"
       ],
       "summary": "Delete a rotation workplace from a group.",
@@ -4043,8 +3904,8 @@
       },
       "prerequisites": [
         {
-          "text": "Rotationsverbund anlegen",
-          "capabilityId": "rotation.define"
+          "text": "Verbund anlegen",
+          "capabilityId": "group.create"
         }
       ],
       "steps": [
@@ -4165,8 +4026,8 @@
       },
       "prerequisites": [
         {
-          "text": "Rotationsverbund anlegen",
-          "capabilityId": "rotation.define"
+          "text": "Verbund anlegen",
+          "capabilityId": "group.create"
         },
         {
           "text": "Mitarbeiter anlegen",
@@ -4450,9 +4311,9 @@
     },
     {
       "id": "auth.my_groups",
-      "label": "Meine Verbünde anzeigen",
+      "label": "Verbünde des Benutzers",
       "aliases": [
-        "Meine Verbünde anzeigen",
+        "Verbünde des Benutzers",
         "Gruppen des Benutzers",
         "Verbund-Auswahl laden"
       ],
