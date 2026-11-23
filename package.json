@@ -30,7 +30,10 @@
     "docker:demo:up": "node ./scripts/with-build-sha.js docker compose --env-file .env.demo -f docker-compose.demo.yml up --build",
     "docker:demo:down": "docker compose --env-file .env.demo -f docker-compose.demo.yml down --remove-orphans",
     "docker:demo:reset": "docker compose --env-file .env.demo -f docker-compose.demo.yml down -v --remove-orphans",
-    "docker:demo:smoke": "node ./scripts/run-demo-smoke.js"
+    "docker:demo:smoke": "node ./scripts/run-demo-smoke.js",
+    "sbom:frontend": "npx --yes @cyclonedx/cdxgen@12.9.3 -t js -o sbom/curaflow-frontend.cdx.json --no-install-deps --exclude \"server/**,e2e/**,docs/**,node_modules/**\" --spec-version 1.6 .",
+    "sbom:backend": "cd server && npx --yes @cyclonedx/cdxgen@12.9.3 -t js -o ../sbom/curaflow-backend.cdx.json --no-install-deps --spec-version 1.6 .",
+    "sbom:image": "docker build -t curaflow:sbom . && npx --yes @cyclonedx/cdxgen@12.9.3 -t docker -o sbom/curaflow-container.cdx.json --spec-version 1.6 curaflow:sbom"
   },
   "dependencies": {
     "@hello-pangea/dnd": "^17.0.0",

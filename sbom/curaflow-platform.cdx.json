@@ -1,0 +1,151 @@
+{
+  "bomFormat": "CycloneDX",
+  "specVersion": "1.6",
+  "serialNumber": "urn:uuid:6d1f4e7a-3c2b-4d5a-9b8e-0f7c1a2d3e4f",
+  "version": 1,
+  "metadata": {
+    "timestamp": "2026-11-23T07:30:00Z",
+    "tools": {
+      "components": [
+        {
+          "type": "application",
+          "name": "curaflow-sbom-manifest",
+          "version": "1.0.0"
+        }
+      ]
+    },
+    "component": {
+      "type": "application",
+      "name": "CuraFlow platform dependencies",
+      "description": "Runtime and deployment platform components that are not bundled in the CuraFlow application image. Hand-maintained; see README.md in this directory.",
+      "properties": [
+        {
+          "name": "curaflow:sbom:scope",
+          "value": "deployment-platform"
+        }
+      ]
+    }
+  },
+  "components": [
+    {
+      "type": "operating-system",
+      "name": "Debian GNU/Linux",
+      "version": "12 (bookworm)",
+      "description": "Base OS of the Node.js runtime image (node:22-slim). OS packages are enumerated in curaflow-container.cdx.json.",
+      "properties": [
+        {
+          "name": "curaflow:shipped",
+          "value": "true"
+        }
+      ]
+    },
+    {
+      "type": "framework",
+      "name": "Node.js",
+      "version": "22",
+      "description": "Application runtime of the CuraFlow server (node:22-slim). Railway builds use Node.js 20 via server/nixpacks.toml.",
+      "properties": [
+        {
+          "name": "curaflow:shipped",
+          "value": "true"
+        }
+      ]
+    },
+    {
+      "type": "application",
+      "name": "MySQL Server",
+      "version": "8.4",
+      "description": "Database, deployed as a separate container (docker-compose.demo.yml, docker-compose.test.yml) or as an external managed service. Package inventory: mysql-8.4.cdx.json.",
+      "properties": [
+        {
+          "name": "curaflow:shipped",
+          "value": "false"
+        },
+        {
+          "name": "curaflow:deployment",
+          "value": "container-or-managed-service"
+        }
+      ]
+    },
+    {
+      "type": "application",
+      "name": "Caddy",
+      "version": "unpinned",
+      "description": "TLS terminating reverse proxy provided by the CaddyTower deployment platform (docs/DEPLOY_CADDYTOWER.md). Not bundled with CuraFlow.",
+      "properties": [
+        {
+          "name": "curaflow:shipped",
+          "value": "false"
+        },
+        {
+          "name": "curaflow:deployment",
+          "value": "host-provided"
+        }
+      ]
+    },
+    {
+      "type": "application",
+      "name": "Coolify",
+      "version": "unpinned",
+      "description": "Container deployment platform used for the hospital installation. Ships its own Traefik reverse proxy.",
+      "properties": [
+        {
+          "name": "curaflow:shipped",
+          "value": "false"
+        },
+        {
+          "name": "curaflow:deployment",
+          "value": "host-provided"
+        }
+      ]
+    },
+    {
+      "type": "application",
+      "name": "Traefik",
+      "version": "unpinned",
+      "description": "Reverse proxy bundled with the Coolify platform; alternative proxy hop behind Caddy.",
+      "properties": [
+        {
+          "name": "curaflow:shipped",
+          "value": "false"
+        },
+        {
+          "name": "curaflow:deployment",
+          "value": "host-provided"
+        }
+      ]
+    },
+    {
+      "type": "application",
+      "name": "Railway",
+      "version": "unpinned",
+      "description": "Optional PaaS deployment target built from server/nixpacks.toml.",
+      "properties": [
+        {
+          "name": "curaflow:shipped",
+          "value": "false"
+        },
+        {
+          "name": "curaflow:deployment",
+          "value": "paas"
+        }
+      ]
+    },
+    {
+      "type": "application",
+      "name": "Docker Engine",
+      "version": "unpinned",
+      "description": "Container runtime for the Dockerfile / docker-compose demo and test stacks.",
+      "properties": [
+        {
+          "name": "curaflow:shipped",
+          "value": "false"
+        },
+        {
+          "name": "curaflow:deployment",
+          "value": "host-provided"
+        }
+      ]
+    }
+  ]
+}
