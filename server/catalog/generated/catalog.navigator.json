@@ -14,6 +14,10 @@
       "ui": "Staff",
       "pageLabel": "Team",
       "status": "draft",
+      "audience": {
+        "kind": "admin",
+        "label": "Nur Admins mit der Berechtigung „Stammdaten verwalten“"
+      },
       "prerequisites": [
         {
           "text": "Mitarbeiter anlegen",
@@ -45,6 +49,10 @@
       "ui": "Staff",
       "pageLabel": "Team",
       "status": "draft",
+      "audience": {
+        "kind": "admin",
+        "label": "Nur Admins mit der Berechtigung „Stammdaten verwalten“"
+      },
       "prerequisites": [],
       "steps": [
         "Öffne **Team**.",
@@ -67,6 +75,10 @@
       "ui": "Staff",
       "pageLabel": "Team",
       "status": "draft",
+      "audience": {
+        "kind": "admin",
+        "label": "Nur Admins mit der Berechtigung „Stammdaten verwalten“"
+      },
       "prerequisites": [],
       "steps": [
         "Öffne **Team**.",
@@ -93,6 +105,10 @@
       "ui": "Staff",
       "pageLabel": "Team",
       "status": "draft",
+      "audience": {
+        "kind": "admin",
+        "label": "Nur Admins mit der Berechtigung „Stammdaten verwalten“"
+      },
       "prerequisites": [
         {
           "text": "Die Qualifikation, um die es geht, ist angelegt.",
@@ -121,6 +137,10 @@
       "ui": "Staff",
       "pageLabel": "Team",
       "status": "draft",
+      "audience": {
+        "kind": "admin",
+        "label": "Nur Admins mit der Berechtigung „Stammdaten verwalten“"
+      },
       "prerequisites": [
         {
           "text": "Neue Qualifikation anlegen",
@@ -149,6 +169,10 @@
       "ui": "Schedule",
       "pageLabel": "Wochenplan",
       "status": "verified",
+      "audience": {
+        "kind": "admin",
+        "label": "Nur Admins mit der Berechtigung „Dienstplan bearbeiten“"
+      },
       "prerequisites": [
         {
           "text": "Mitarbeiter anlegen",
@@ -179,6 +203,10 @@
       "ui": "Schedule",
       "pageLabel": "Wochenplan",
       "status": "draft",
+      "audience": {
+        "kind": "admin",
+        "label": "Nur Admins mit der Berechtigung „Dienstplan bearbeiten“"
+      },
       "prerequisites": [
         {
           "text": "Mitarbeiter anlegen",
@@ -208,6 +236,10 @@
       "ui": "Schedule",
       "pageLabel": "Wochenplan",
       "status": "draft",
+      "audience": {
+        "kind": "admin",
+        "label": "Nur Admins mit der Berechtigung „Dienstplan bearbeiten“"
+      },
       "prerequisites": [
         {
           "text": "In der Zeile steht bereits ein Eintrag, den du entfernen kannst.",
@@ -234,6 +266,10 @@
       "ui": "Training",
       "pageLabel": "Rotationsplaner",
       "status": "draft",
+      "audience": {
+        "kind": "admin",
+        "label": "Nur Admins mit der Berechtigung „Verbünde & Rotationen verwalten“"
+      },
       "prerequisites": [
         {
           "text": "Rotationsverbund anlegen",
@@ -267,6 +303,10 @@
       "ui": "Vacation",
       "pageLabel": "Abwesenheiten",
       "status": "draft",
+      "audience": {
+        "kind": "everyone",
+        "label": "Alle angemeldeten Benutzer"
+      },
       "prerequisites": [
         {
           "text": "Mitarbeiter anlegen",
@@ -293,6 +333,10 @@
       "ui": "Vacation",
       "pageLabel": "Abwesenheiten",
       "status": "draft",
+      "audience": {
+        "kind": "everyone",
+        "label": "Alle angemeldeten Benutzer"
+      },
       "prerequisites": [
         {
           "text": "Für den Mitarbeiter ist an diesen Tagen eine Abwesenheit eingetragen.",
@@ -320,6 +364,10 @@
       "ui": "Vacation",
       "pageLabel": "Abwesenheiten",
       "status": "draft",
+      "audience": {
+        "kind": "admin",
+        "label": "Nur Admins mit der Berechtigung „Abwesenheitsanträge freigeben“"
+      },
       "prerequisites": [
         {
           "text": "Für den Tag liegt ein offener Abwesenheitsantrag vor.",
@@ -347,6 +395,10 @@
       "ui": "WishList",
       "pageLabel": "Wunschkiste",
       "status": "draft",
+      "audience": {
+        "kind": "everyone",
+        "label": "Alle angemeldeten Benutzer"
+      },
       "prerequisites": [
         {
           "text": "Mitarbeiter anlegen",
@@ -378,6 +430,10 @@
       "ui": "WishList",
       "pageLabel": "Wunschkiste",
       "status": "draft",
+      "audience": {
+        "kind": "admin",
+        "label": "Nur Admins mit der Berechtigung „Dienstwünsche genehmigen“"
+      },
       "prerequisites": [
         {
           "text": "Für den Tag ist ein Wunsch eingetragen, der noch auf „Ausstehend“ steht.",
@@ -404,6 +460,10 @@
       "ui": "WishList",
       "pageLabel": "Wunschkiste",
       "status": "draft",
+      "audience": {
+        "kind": "admin",
+        "label": "Nur Admins mit der Berechtigung „Dienstwünsche genehmigen“"
+      },
       "prerequisites": [
         {
           "text": "Für den Tag ist ein Wunsch eingetragen, der noch auf „Ausstehend“ steht.",
@@ -431,6 +491,10 @@
       "ui": "Staff",
       "pageLabel": "Team",
       "status": "draft",
+      "audience": {
+        "kind": "admin",
+        "label": "Nur Admins mit der Berechtigung „Stammdaten verwalten“"
+      },
       "prerequisites": [],
       "steps": [
         "Öffne **Team**.",
@@ -453,6 +517,10 @@
       "ui": "Staff",
       "pageLabel": "Team",
       "status": "draft",
+      "audience": {
+        "kind": "admin",
+        "label": "Nur Admins mit der Berechtigung „Benutzer verwalten“"
+      },
       "prerequisites": [
         {
           "text": "Mitarbeiter bearbeiten",
@@ -480,6 +548,10 @@
       "ui": "Staff",
       "pageLabel": "Team",
       "status": "draft",
+      "audience": {
+        "kind": "admin",
+        "label": "Nur Admins mit der Berechtigung „Stammdaten verwalten“"
+      },
       "prerequisites": [
         {
           "text": "Mitarbeiter anlegen",
@@ -509,6 +581,10 @@
       "ui": "Staff",
       "pageLabel": "Team",
       "status": "draft",
+      "audience": {
+        "kind": "admin",
+        "label": "Nur Admins mit der Berechtigung „Stammdaten verwalten“"
+      },
       "prerequisites": [],
       "steps": [
         "Öffne **Team**.",
@@ -530,6 +606,10 @@
       "ui": "Staff",
       "pageLabel": "Team",
       "status": "draft",
+      "audience": {
+        "kind": "admin",
+        "label": "Nur Admins mit der Berechtigung „Mitarbeiter-Verknüpfung“"
+      },
       "prerequisites": [
         {
           "text": "Mitarbeiter anlegen",
@@ -562,6 +642,10 @@
       "ui": "Staff",
       "pageLabel": "Team",
       "status": "draft",
+      "audience": {
+        "kind": "admin",
+        "label": "Nur Admins mit der Berechtigung „Stammdaten verwalten“"
+      },
       "prerequisites": [
         {
           "text": "Mitarbeiter anlegen",
@@ -595,6 +679,10 @@
       "ui": "Staff",
       "pageLabel": "Team",
       "status": "draft",
+      "audience": {
+        "kind": "admin",
+        "label": "Nur Admins"
+      },
       "prerequisites": [],
       "steps": [
         "Öffne **Team**.",
@@ -616,6 +704,10 @@
       "ui": "Schedule",
       "pageLabel": "Wochenplan",
       "status": "draft",
+      "audience": {
+        "kind": "admin",
+        "label": "Nur Admins mit der Berechtigung „Dienstplan bearbeiten“"
+      },
       "prerequisites": [],
       "steps": [
         "Öffne **Wochenplan**.",
@@ -638,6 +730,10 @@
       "ui": "ServiceStaffing",
       "pageLabel": "Dienstbesetzung",
       "status": "draft",
+      "audience": {
+        "kind": "admin",
+        "label": "Nur Admins mit der Berechtigung „Dienstplan-E-Mails versenden“"
+      },
       "prerequisites": [],
       "steps": [
         "Öffne **Dienstbesetzung**.",
@@ -663,6 +759,10 @@
       "ui": "Schedule",
       "pageLabel": "Wochenplan",
       "status": "draft",
+      "audience": {
+        "kind": "admin",
+        "label": "Nur Admins mit der Berechtigung „Stammdaten verwalten“"
+      },
       "prerequisites": [],
       "steps": [
         "Öffne **Wochenplan**.",
@@ -687,6 +787,10 @@
       "ui": "Schedule",
       "pageLabel": "Wochenplan",
       "status": "draft",
+      "audience": {
+        "kind": "admin",
+        "label": "Nur Admins mit der Berechtigung „Stammdaten verwalten“"
+      },
       "prerequisites": [
         {
           "text": "Arbeitsplatz anlegen",
@@ -716,6 +820,10 @@
       "ui": "Schedule",
       "pageLabel": "Wochenplan",
       "status": "draft",
+      "audience": {
+        "kind": "admin",
+        "label": "Nur Admins mit der Berechtigung „Dienstplan bearbeiten“"
+      },
       "prerequisites": [
         {
           "text": "Arbeitsplatz anlegen",
@@ -747,6 +855,10 @@
       "ui": "Schedule",
       "pageLabel": "Wochenplan",
       "status": "draft",
+      "audience": {
+        "kind": "admin",
+        "label": "Nur Admins mit der Berechtigung „Dienstplan bearbeiten“"
+      },
       "prerequisites": [],
       "steps": [
         "Öffne **Wochenplan**.",
@@ -770,6 +882,10 @@
       "ui": "Schedule",
       "pageLabel": "Wochenplan",
       "status": "draft",
+      "audience": {
+        "kind": "admin",
+        "label": "Nur Admins mit der Berechtigung „Dienstplan bearbeiten“"
+      },
       "prerequisites": [],
       "steps": [
         "Öffne **Wochenplan**.",
@@ -791,6 +907,10 @@
       "ui": "Schedule",
       "pageLabel": "Wochenplan",
       "status": "draft",
+      "audience": {
+        "kind": "admin",
+        "label": "Nur Admins mit der Berechtigung „Dienstplan bearbeiten“"
+      },
       "prerequisites": [],
       "steps": [
         "Öffne **Wochenplan**.",
@@ -814,6 +934,10 @@
       "ui": "Schedule",
       "pageLabel": "Wochenplan",
       "status": "draft",
+      "audience": {
+        "kind": "admin",
+        "label": "Nur Admins mit der Berechtigung „Dienstplan bearbeiten“"
+      },
       "prerequisites": [],
       "steps": [
         "Öffne **Wochenplan**.",
@@ -836,6 +960,10 @@
       "ui": "Schedule",
       "pageLabel": "Wochenplan",
       "status": "draft",
+      "audience": {
+        "kind": "admin",
+        "label": "Nur Admins mit der Berechtigung „Dienstplan bearbeiten“"
+      },
       "prerequisites": [],
       "steps": [
         "Öffne **Wochenplan**.",
@@ -859,6 +987,10 @@
       "ui": "Schedule",
       "pageLabel": "Wochenplan",
       "status": "draft",
+      "audience": {
+        "kind": "admin",
+        "label": "Nur Admins mit der Berechtigung „Dienstplan bearbeiten“"
+      },
       "prerequisites": [],
       "steps": [
         "Öffne **Wochenplan**.",
@@ -881,6 +1013,10 @@
       "ui": "Schedule",
       "pageLabel": "Wochenplan",
       "status": "draft",
+      "audience": {
+        "kind": "admin",
+        "label": "Nur Admins mit der Berechtigung „Dienstplan bearbeiten“"
+      },
       "prerequisites": [],
       "steps": [
         "Öffne **Wochenplan**.",
@@ -903,6 +1039,10 @@
       "ui": "Schedule",
       "pageLabel": "Wochenplan",
       "status": "draft",
+      "audience": {
+        "kind": "admin",
+        "label": "Nur Admins mit der Berechtigung „Dienstplan bearbeiten“"
+      },
       "prerequisites": [],
       "steps": [
         "Öffne **Wochenplan**.",
@@ -925,6 +1065,10 @@
       "ui": "Schedule",
       "pageLabel": "Wochenplan",
       "status": "draft",
+      "audience": {
+        "kind": "admin",
+        "label": "Nur Admins mit der Berechtigung „Dienstplan bearbeiten“"
+      },
       "prerequisites": [],
       "steps": [
         "Öffne **Wochenplan**.",
@@ -947,6 +1091,10 @@
       "ui": "Schedule",
       "pageLabel": "Wochenplan",
       "status": "draft",
+      "audience": {
+        "kind": "everyone",
+        "label": "Alle angemeldeten Benutzer"
+      },
       "prerequisites": [],
       "steps": [
         "Öffne **Wochenplan**.",
@@ -969,6 +1117,10 @@
       "ui": "Schedule",
       "pageLabel": "Wochenplan",
       "status": "draft",
+      "audience": {
+        "kind": "everyone",
+        "label": "Alle angemeldeten Benutzer"
+      },
       "prerequisites": [],
       "steps": [
         "Öffne **Wochenplan**.",
@@ -991,6 +1143,10 @@
       "ui": "Schedule",
       "pageLabel": "Wochenplan",
       "status": "draft",
+      "audience": {
+        "kind": "everyone",
+        "label": "Alle angemeldeten Benutzer"
+      },
       "prerequisites": [],
       "steps": [
         "Öffne **Wochenplan**.",
@@ -1012,6 +1168,10 @@
       "ui": "Schedule",
       "pageLabel": "Wochenplan",
       "status": "draft",
+      "audience": {
+        "kind": "everyone",
+        "label": "Alle angemeldeten Benutzer"
+      },
       "prerequisites": [],
       "steps": [
         "Öffne **Wochenplan**.",
@@ -1035,6 +1195,10 @@
       "ui": "Staff",
       "pageLabel": "Team",
       "status": "draft",
+      "audience": {
+        "kind": "everyone",
+        "label": "Alle angemeldeten Benutzer"
+      },
       "prerequisites": [],
       "steps": [
         "Öffne **Team**.",
@@ -1056,6 +1220,10 @@
       "ui": "StaffPlan",
       "pageLabel": "Mitarbeiterplan",
       "status": "draft",
+      "audience": {
+        "kind": "everyone",
+        "label": "Alle angemeldeten Benutzer"
+      },
       "prerequisites": [],
       "steps": [
         "Öffne **Mitarbeiterplan**.",
@@ -1077,6 +1245,10 @@
       "ui": "ServiceStaffing",
       "pageLabel": "Dienstbesetzung",
       "status": "draft",
+      "audience": {
+        "kind": "everyone",
+        "label": "Alle angemeldeten Benutzer"
+      },
       "prerequisites": [],
       "steps": [
         "Öffne **Dienstbesetzung**.",
@@ -1098,6 +1270,10 @@
       "ui": "StaffPlan",
       "pageLabel": "Mitarbeiterplan",
       "status": "draft",
+      "audience": {
+        "kind": "everyone",
+        "label": "Alle angemeldeten Benutzer"
+      },
       "prerequisites": [],
       "steps": [
         "Öffne **Mitarbeiterplan**.",
@@ -1119,6 +1295,10 @@
       "ui": "ServiceStaffing",
       "pageLabel": "Dienstbesetzung",
       "status": "draft",
+      "audience": {
+        "kind": "everyone",
+        "label": "Alle angemeldeten Benutzer"
+      },
       "prerequisites": [],
       "steps": [
         "Öffne **Dienstbesetzung**.",
@@ -1141,6 +1321,10 @@
       "ui": "ServiceStaffing",
       "pageLabel": "Dienstbesetzung",
       "status": "draft",
+      "audience": {
+        "kind": "admin",
+        "label": "Nur Admins"
+      },
       "prerequisites": [],
       "steps": [
         "Öffne **Dienstbesetzung**.",
@@ -1162,6 +1346,10 @@
       "ui": "ServiceStaffing",
       "pageLabel": "Dienstbesetzung",
       "status": "draft",
+      "audience": {
+        "kind": "admin",
+        "label": "Nur Admins mit der Berechtigung „Dienstplan bearbeiten“"
+      },
       "prerequisites": [],
       "steps": [
         "Öffne **Dienstbesetzung**.",
@@ -1184,6 +1372,10 @@
       "ui": "ServiceStaffing",
       "pageLabel": "Dienstbesetzung",
       "status": "draft",
+      "audience": {
+        "kind": "everyone",
+        "label": "Alle angemeldeten Benutzer"
+      },
       "prerequisites": [],
       "steps": [
         "Öffne **Dienstbesetzung**.",
@@ -1206,6 +1398,10 @@
       "ui": "StaffPlan",
       "pageLabel": "Mitarbeiterplan",
       "status": "draft",
+      "audience": {
+        "kind": "admin",
+        "label": "Nur Admins"
+      },
       "prerequisites": [],
       "steps": [
         "Öffne **Mitarbeiterplan**.",
@@ -1227,6 +1423,10 @@
       "ui": "StaffPlan",
       "pageLabel": "Mitarbeiterplan",
       "status": "draft",
+      "audience": {
+        "kind": "admin",
+        "label": "Nur Admins mit der Berechtigung „Dienstplan bearbeiten“"
+      },
       "prerequisites": [],
       "steps": [
         "Öffne **Mitarbeiterplan**.",
@@ -1250,6 +1450,10 @@
       "ui": "Schedule",
       "pageLabel": "Wochenplan",
       "status": "draft",
+      "audience": {
+        "kind": "admin",
+        "label": "Nur Admins mit der Berechtigung „Dienstplan bearbeiten“"
+      },
       "prerequisites": [
         {
           "text": "Arbeitsplatz anlegen",
@@ -1279,6 +1483,10 @@
       "ui": "Schedule",
       "pageLabel": "Wochenplan",
       "status": "draft",
+      "audience": {
+        "kind": "admin",
+        "label": "Nur Admins mit der Berechtigung „Dienstplan bearbeiten“"
+      },
       "prerequisites": [],
       "steps": [
         "Öffne **Wochenplan**.",
@@ -1302,6 +1510,10 @@
       "ui": "Admin",
       "pageLabel": "Adminbereich",
       "status": "draft",
+      "audience": {
+        "kind": "admin",
+        "label": "Nur Admins mit der Berechtigung „Verbünde & Rotationen verwalten“"
+      },
       "prerequisites": [],
       "steps": [
         "Öffne **Adminbereich**.",
@@ -1327,6 +1539,10 @@
       "ui": "Vacation",
       "pageLabel": "Abwesenheiten",
       "status": "draft",
+      "audience": {
+        "kind": "admin",
+        "label": "Nur Admins mit der Berechtigung „Stammdaten verwalten“"
+      },
       "prerequisites": [],
       "steps": [
         "Öffne **Abwesenheiten**.",
@@ -1348,6 +1564,10 @@
       "ui": "Vacation",
       "pageLabel": "Abwesenheiten",
       "status": "draft",
+      "audience": {
+        "kind": "admin",
+        "label": "Nur Admins mit der Berechtigung „Schichturlaub & Übertrag verwalten“"
+      },
       "prerequisites": [
         {
           "text": "Mitarbeiter anlegen",
@@ -1375,6 +1595,10 @@
       "ui": "AuthLogin",
       "pageLabel": "Anmeldung",
       "status": "draft",
+      "audience": {
+        "kind": "everyone",
+        "label": "Alle angemeldeten Benutzer"
+      },
       "prerequisites": [],
       "steps": [
         "Öffne die **Anmeldung**.",
@@ -1396,6 +1620,10 @@
       "ui": "Home",
       "pageLabel": "Start",
       "status": "draft",
+      "audience": {
+        "kind": "everyone",
+        "label": "Alle angemeldeten Benutzer"
+      },
       "prerequisites": [],
       "steps": [
         "Klicke unten in der Seitenleiste auf „Abmelden“."
@@ -1415,6 +1643,10 @@
       "ui": "Home",
       "pageLabel": "Start",
       "status": "draft",
+      "audience": {
+        "kind": "everyone",
+        "label": "Alle angemeldeten Benutzer"
+      },
       "prerequisites": [],
       "steps": [
         "Klicke oben rechts auf deinen Namen — das Menü klappt auf.",
@@ -1437,6 +1669,10 @@
       "ui": "Home",
       "pageLabel": "Start",
       "status": "draft",
+      "audience": {
+        "kind": "everyone",
+        "label": "Alle angemeldeten Benutzer"
+      },
       "prerequisites": [],
       "steps": [
         "Klicke oben rechts auf deinen Namen — das Menü klappt auf.",
@@ -1460,6 +1696,10 @@
       "ui": "Home",
       "pageLabel": "Start",
       "status": "draft",
+      "audience": {
+        "kind": "everyone",
+        "label": "Alle angemeldeten Benutzer"
+      },
       "prerequisites": [],
       "steps": [
         "Klicke oben rechts auf deinen Namen.",
@@ -1481,6 +1721,10 @@
       "ui": "Admin",
       "pageLabel": "Adminbereich",
       "status": "draft",
+      "audience": {
+        "kind": "admin",
+        "label": "Nur Admins mit der Berechtigung „System-Einstellungen & Datenbank“"
+      },
       "prerequisites": [],
       "steps": [
         "Öffne **Adminbereich**.",
@@ -1501,6 +1745,10 @@
       "ui": "Admin",
       "pageLabel": "Adminbereich",
       "status": "draft",
+      "audience": {
+        "kind": "admin",
+        "label": "Nur Admins mit der Berechtigung „Benutzer verwalten“"
+      },
       "prerequisites": [],
       "steps": [
         "Öffne **Adminbereich**.",
@@ -1522,6 +1770,10 @@
       "ui": "Admin",
       "pageLabel": "Adminbereich",
       "status": "draft",
+      "audience": {
+        "kind": "admin",
+        "label": "Nur Admins mit der Berechtigung „System-Einstellungen & Datenbank“"
+      },
       "prerequisites": [],
       "steps": [
         "Öffne **Adminbereich**.",
@@ -1543,6 +1795,10 @@
       "ui": "Admin",
       "pageLabel": "Adminbereich",
       "status": "draft",
+      "audience": {
+        "kind": "admin",
+        "label": "Nur Admins mit der Berechtigung „System-Einstellungen & Datenbank“"
+      },
       "prerequisites": [],
       "steps": [
         "Öffne **Adminbereich**.",
@@ -1564,6 +1820,10 @@
       "ui": "Admin",
       "pageLabel": "Adminbereich",
       "status": "draft",
+      "audience": {
+        "kind": "admin",
+        "label": "Nur Admins mit der Berechtigung „System-Einstellungen & Datenbank“"
+      },
       "prerequisites": [],
       "steps": [
         "Öffne **Adminbereich**.",
@@ -1585,6 +1845,10 @@
       "ui": "Admin",
       "pageLabel": "Adminbereich",
       "status": "draft",
+      "audience": {
+        "kind": "admin",
+        "label": "Nur Admins mit der Berechtigung „System-Einstellungen & Datenbank“"
+      },
       "prerequisites": [],
       "steps": [
         "Öffne **Adminbereich**.",
@@ -1606,6 +1870,10 @@
       "ui": "Staff",
       "pageLabel": "Team",
       "status": "draft",
+      "audience": {
+        "kind": "admin",
+        "label": "Nur Admins"
+      },
       "prerequisites": [
         {
           "text": "Mitarbeiter anlegen",
@@ -1634,6 +1902,10 @@
       "ui": "Staff",
       "pageLabel": "Team",
       "status": "draft",
+      "audience": {
+        "kind": "admin",
+        "label": "Nur Admins"
+      },
       "prerequisites": [
         {
           "text": "Mindestens eine Qualifikation verlangt einen Nachweis — sonst gibt es nichts zu erinnern.",
@@ -1661,6 +1933,10 @@
       "ui": "Vacation",
       "pageLabel": "Abwesenheiten",
       "status": "draft",
+      "audience": {
+        "kind": "admin",
+        "label": "Nur Admins mit der Berechtigung „Schichturlaub & Übertrag verwalten“"
+      },
       "prerequisites": [],
       "steps": [
         "Öffne **Abwesenheiten**.",
@@ -1683,6 +1959,10 @@
       "ui": "Vacation",
       "pageLabel": "Abwesenheiten",
       "status": "draft",
+      "audience": {
+        "kind": "admin",
+        "label": "Nur Admins mit der Berechtigung „Schichturlaub & Übertrag verwalten“"
+      },
       "prerequisites": [],
       "steps": [
         "Öffne **Abwesenheiten**.",
@@ -1706,6 +1986,10 @@
       "ui": "Admin",
       "pageLabel": "Adminbereich",
       "status": "draft",
+      "audience": {
+        "kind": "admin",
+        "label": "Nur Admins mit der Berechtigung „Verbünde & Rotationen verwalten“"
+      },
       "prerequisites": [],
       "steps": [
         "Öffne **Adminbereich**.",
@@ -1727,6 +2011,10 @@
       "ui": "ServiceStaffing",
       "pageLabel": "Dienstbesetzung",
       "status": "draft",
+      "audience": {
+        "kind": "admin",
+        "label": "Nur Admins mit der Berechtigung „Pool-Dienste besetzen“"
+      },
       "prerequisites": [
         {
           "text": "Verbund anlegen",
@@ -1757,6 +2045,10 @@
       "ui": "Admin",
       "pageLabel": "Adminbereich",
       "status": "draft",
+      "audience": {
+        "kind": "admin",
+        "label": "Nur Admins mit der Berechtigung „Arbeitsplatz-Links verwalten“"
+      },
       "prerequisites": [],
       "steps": [
         "Öffne **Adminbereich**.",
@@ -1778,6 +2070,10 @@
       "ui": "Staff",
       "pageLabel": "Team",
       "status": "draft",
+      "audience": {
+        "kind": "admin",
+        "label": "Nur Admins mit der Berechtigung „Mitarbeiter-Verknüpfung“"
+      },
       "prerequisites": [
         {
           "text": "Mitarbeiter anlegen",
@@ -1812,6 +2108,10 @@
       "ui": "StaffPlan",
       "pageLabel": "Mitarbeiterplan",
       "status": "draft",
+      "audience": {
+        "kind": "everyone",
+        "label": "Alle angemeldeten Benutzer"
+      },
       "prerequisites": [],
       "steps": [
         "Öffne **Mitarbeiterplan**.",
@@ -1835,6 +2135,10 @@
       "ui": "StaffPlan",
       "pageLabel": "Mitarbeiterplan",
       "status": "draft",
+      "audience": {
+        "kind": "everyone",
+        "label": "Alle angemeldeten Benutzer"
+      },
       "prerequisites": [
         {
           "text": "Mitarbeiter anlegen",
@@ -1861,6 +2165,10 @@
       "ui": "Schedule",
       "pageLabel": "Wochenplan",
       "status": "draft",
+      "audience": {
+        "kind": "everyone",
+        "label": "Alle angemeldeten Benutzer"
+      },
       "prerequisites": [],
       "steps": [
         "Öffne **Wochenplan** — Feiertage und Schulferien erscheinen automatisch als markierte Tage."
@@ -1880,6 +2188,10 @@
       "ui": null,
       "pageLabel": null,
       "status": "draft",
+      "audience": {
+        "kind": "admin",
+        "label": "Nur Admins mit der Berechtigung „Dienstplan bearbeiten“"
+      },
       "prerequisites": [],
       "steps": [
         "Nach der Anmeldung erscheint bei Konflikten das Fenster **Konfliktauflösung**, das alle Fälle zentraler Abwesenheit trotz Einteilung auflistet."
@@ -1899,6 +2211,10 @@
       "ui": null,
       "pageLabel": null,
       "status": "draft",
+      "audience": {
+        "kind": "admin",
+        "label": "Nur Admins mit der Berechtigung „Dienstplan bearbeiten“"
+      },
       "prerequisites": [],
       "steps": [
         "Im Fenster **Konfliktauflösung** klicke „Beibehalten“, um die Einteilung trotz zentraler Abwesenheit zu behalten."
@@ -1918,6 +2234,10 @@
       "ui": "Home",
       "pageLabel": "Start",
       "status": "draft",
+      "audience": {
+        "kind": "everyone",
+        "label": "Alle angemeldeten Benutzer"
+      },
       "prerequisites": [],
       "steps": [
         "Klicke oben rechts auf deinen Namen — das Menü klappt auf.",
@@ -1939,6 +2259,10 @@
       "ui": "Home",
       "pageLabel": "Start",
       "status": "draft",
+      "audience": {
+        "kind": "everyone",
+        "label": "Alle angemeldeten Benutzer"
+      },
       "prerequisites": [],
       "steps": [
         "Klicke oben rechts auf deinen Namen — das Menü klappt auf.",
@@ -1961,6 +2285,10 @@
       "ui": "Home",
       "pageLabel": "Start",
       "status": "draft",
+      "audience": {
+        "kind": "everyone",
+        "label": "Alle angemeldeten Benutzer"
+      },
       "prerequisites": [],
       "steps": [
         "Klicke oben rechts auf deinen Namen — das Menü klappt auf.",
@@ -1983,6 +2311,10 @@
       "ui": "Admin",
       "pageLabel": "Adminbereich",
       "status": "draft",
+      "audience": {
+        "kind": "admin",
+        "label": "Nur Admins mit der Berechtigung „Verbünde & Rotationen verwalten“"
+      },
       "prerequisites": [],
       "steps": [
         "Öffne **Adminbereich**.",
@@ -2005,6 +2337,10 @@
       "ui": "Admin",
       "pageLabel": "Adminbereich",
       "status": "draft",
+      "audience": {
+        "kind": "admin",
+        "label": "Nur Admins mit der Berechtigung „Verbünde & Rotationen verwalten“"
+      },
       "prerequisites": [],
       "steps": [
         "Öffne **Adminbereich**.",
@@ -2026,6 +2362,10 @@
       "ui": "WishList",
       "pageLabel": "Wunschkiste",
       "status": "draft",
+      "audience": {
+        "kind": "everyone",
+        "label": "Alle angemeldeten Benutzer"
+      },
       "prerequisites": [],
       "steps": [
         "Öffne **Wunschkiste**.",
@@ -2047,6 +2387,10 @@
       "ui": "WishList",
       "pageLabel": "Wunschkiste",
       "status": "draft",
+      "audience": {
+        "kind": "admin",
+        "label": "Nur Admins mit der Berechtigung „Dienstwünsche genehmigen“"
+      },
       "prerequisites": [],
       "steps": [
         "Öffne **Wunschkiste**.",
@@ -2068,6 +2412,10 @@
       "ui": "Admin",
       "pageLabel": "Adminbereich",
       "status": "draft",
+      "audience": {
+        "kind": "admin",
+        "label": "Nur Admins mit der Berechtigung „Verbünde & Rotationen verwalten“"
+      },
       "prerequisites": [],
       "steps": [
         "Öffne **Adminbereich**.",
@@ -2089,6 +2437,10 @@
       "ui": "Admin",
       "pageLabel": "Adminbereich",
       "status": "draft",
+      "audience": {
+        "kind": "admin",
+        "label": "Nur Admins mit der Berechtigung „Verbünde & Rotationen verwalten“"
+      },
       "prerequisites": [],
       "steps": [
         "Öffne **Adminbereich**.",
@@ -2110,6 +2462,10 @@
       "ui": "Vacation",
       "pageLabel": "Abwesenheiten",
       "status": "draft",
+      "audience": {
+        "kind": "everyone",
+        "label": "Alle angemeldeten Benutzer"
+      },
       "prerequisites": [],
       "steps": [
         "Öffne **Abwesenheiten** — zentrale (Tisoware-)Abwesenheiten erscheinen im Plan mit Kennzeichnung."
@@ -2129,6 +2485,10 @@
       "ui": "Staff",
       "pageLabel": "Team",
       "status": "draft",
+      "audience": {
+        "kind": "everyone",
+        "label": "Alle angemeldeten Benutzer"
+      },
       "prerequisites": [],
       "steps": [
         "Öffne **Team**.",
@@ -2149,6 +2509,10 @@
       "ui": "Staff",
       "pageLabel": "Team",
       "status": "draft",
+      "audience": {
+        "kind": "admin",
+        "label": "Nur Admins"
+      },
       "prerequisites": [
         {
           "text": "Mitarbeiter anlegen",
@@ -2176,6 +2540,10 @@
       "ui": "Staff",
       "pageLabel": "Team",
       "status": "draft",
+      "audience": {
+        "kind": "admin",
+        "label": "Nur Admins"
+      },
       "prerequisites": [
         {
           "text": "Mitarbeiter anlegen",
@@ -2205,6 +2573,10 @@
       "ui": "Staff",
       "pageLabel": "Team",
       "status": "draft",
+      "audience": {
+        "kind": "admin",
+        "label": "Nur Admins"
+      },
       "prerequisites": [
         {
           "text": "Mitarbeiter anlegen",
@@ -2233,6 +2605,10 @@
       "ui": "Admin",
       "pageLabel": "Adminbereich",
       "status": "draft",
+      "audience": {
+        "kind": "admin",
+        "label": "Nur Admins mit der Berechtigung „Benutzer verwalten“"
+      },
       "prerequisites": [],
       "steps": [
         "Öffne **Adminbereich**.",
@@ -2255,6 +2631,10 @@
       "ui": "Home",
       "pageLabel": "Start",
       "status": "draft",
+      "audience": {
+        "kind": "everyone",
+        "label": "Alle angemeldeten Benutzer"
+      },
       "prerequisites": [],
       "steps": [
         "Klicke oben rechts auf deinen Namen — das Menü klappt auf.",
@@ -2276,6 +2656,10 @@
       "ui": "Home",
       "pageLabel": "Start",
       "status": "draft",
+      "audience": {
+        "kind": "everyone",
+        "label": "Alle angemeldeten Benutzer"
+      },
       "prerequisites": [],
       "steps": [],
       "note": null
@@ -2293,6 +2677,10 @@
       "ui": "Home",
       "pageLabel": "Start",
       "status": "draft",
+      "audience": {
+        "kind": "everyone",
+        "label": "Alle angemeldeten Benutzer"
+      },
       "prerequisites": [],
       "steps": [
         "Klicke oben rechts auf deinen Namen — das Menü klappt auf.",
@@ -2313,6 +2701,10 @@
       "ui": "Home",
       "pageLabel": "Start",
       "status": "draft",
+      "audience": {
+        "kind": "everyone",
+        "label": "Alle angemeldeten Benutzer"
+      },
       "prerequisites": [],
       "steps": [
         "Klicke oben rechts auf deinen Namen — das Menü klappt auf.",
@@ -2333,6 +2725,10 @@
       "ui": "Home",
       "pageLabel": "Start",
       "status": "draft",
+      "audience": {
+        "kind": "everyone",
+        "label": "Alle angemeldeten Benutzer"
+      },
       "prerequisites": [],
       "steps": [
         "Klicke oben rechts auf deinen Namen.",
@@ -2353,6 +2749,10 @@
       "ui": "Home",
       "pageLabel": "Start",
       "status": "draft",
+      "audience": {
+        "kind": "everyone",
+        "label": "Alle angemeldeten Benutzer"
+      },
       "prerequisites": [],
       "steps": [
         "Klicke oben rechts auf deinen Namen — das Menü klappt auf.",
@@ -2375,6 +2775,10 @@
       "ui": "Admin",
       "pageLabel": "Adminbereich",
       "status": "draft",
+      "audience": {
+        "kind": "admin",
+        "label": "Nur Admins mit der Berechtigung „Benutzer verwalten“"
+      },
       "prerequisites": [],
       "steps": [
         "Öffne **Adminbereich**.",
@@ -2397,6 +2801,10 @@
       "ui": "Admin",
       "pageLabel": "Adminbereich",
       "status": "draft",
+      "audience": {
+        "kind": "admin",
+        "label": "Nur Admins mit der Berechtigung „Benutzer verwalten“"
+      },
       "prerequisites": [],
       "steps": [
         "Öffne **Adminbereich**.",
@@ -2418,6 +2826,10 @@
       "ui": "Admin",
       "pageLabel": "Adminbereich",
       "status": "draft",
+      "audience": {
+        "kind": "admin",
+        "label": "Nur Admins mit der Berechtigung „System-Einstellungen & Datenbank“"
+      },
       "prerequisites": [],
       "steps": [
         "Öffne **Adminbereich**.",
@@ -2438,6 +2850,10 @@
       "ui": "Admin",
       "pageLabel": "Adminbereich",
       "status": "draft",
+      "audience": {
+        "kind": "admin",
+        "label": "Nur Admins mit der Berechtigung „System-Einstellungen & Datenbank“"
+      },
       "prerequisites": [],
       "steps": [
         "Öffne **Adminbereich**.",
@@ -2458,6 +2874,10 @@
       "ui": "Admin",
       "pageLabel": "Adminbereich",
       "status": "draft",
+      "audience": {
+        "kind": "admin",
+        "label": "Nur Admins mit der Berechtigung „System-Einstellungen & Datenbank“"
+      },
       "prerequisites": [],
       "steps": [
         "Öffne **Adminbereich**.",
@@ -2478,6 +2898,10 @@
       "ui": "Vacation",
       "pageLabel": "Abwesenheiten",
       "status": "draft",
+      "audience": {
+        "kind": "everyone",
+        "label": "Alle angemeldeten Benutzer"
+      },
       "prerequisites": [],
       "steps": [
         "Öffne **Abwesenheiten**.",
@@ -2499,6 +2923,10 @@
       "ui": "Vacation",
       "pageLabel": "Abwesenheiten",
       "status": "draft",
+      "audience": {
+        "kind": "everyone",
+        "label": "Alle angemeldeten Benutzer"
+      },
       "prerequisites": [],
       "steps": [
         "Öffne **Abwesenheiten**.",
@@ -2520,6 +2948,10 @@
       "ui": "Vacation",
       "pageLabel": "Abwesenheiten",
       "status": "draft",
+      "audience": {
+        "kind": "admin",
+        "label": "Nur Admins mit der Berechtigung „Schichturlaub & Übertrag verwalten“"
+      },
       "prerequisites": [],
       "steps": [
         "Öffne **Abwesenheiten**.",
@@ -2542,6 +2974,10 @@
       "ui": "Vacation",
       "pageLabel": "Abwesenheiten",
       "status": "draft",
+      "audience": {
+        "kind": "everyone",
+        "label": "Alle angemeldeten Benutzer"
+      },
       "prerequisites": [],
       "steps": [
         "Öffne **Abwesenheiten**.",
@@ -2563,6 +2999,10 @@
       "ui": "ServiceStaffing",
       "pageLabel": "Dienstbesetzung",
       "status": "draft",
+      "audience": {
+        "kind": "admin",
+        "label": "Nur Admins mit der Berechtigung „Dienstplan-E-Mails versenden“"
+      },
       "prerequisites": [],
       "steps": [],
       "note": null
@@ -2580,6 +3020,10 @@
       "ui": "ServiceStaffing",
       "pageLabel": "Dienstbesetzung",
       "status": "draft",
+      "audience": {
+        "kind": "admin",
+        "label": "Nur Admins mit der Berechtigung „Dienstplan-E-Mails versenden“"
+      },
       "prerequisites": [],
       "steps": [],
       "note": null
@@ -2597,6 +3041,10 @@
       "ui": "Staff",
       "pageLabel": "Team",
       "status": "draft",
+      "audience": {
+        "kind": "admin",
+        "label": "Nur Admins"
+      },
       "prerequisites": [
         {
           "text": "Mitarbeiter anlegen",
@@ -2629,6 +3077,10 @@
       "ui": "Staff",
       "pageLabel": "Team",
       "status": "draft",
+      "audience": {
+        "kind": "admin",
+        "label": "Nur Admins"
+      },
       "prerequisites": [
         {
           "text": "Mitarbeiter anlegen",
@@ -2661,6 +3113,10 @@
       "ui": "Staff",
       "pageLabel": "Team",
       "status": "draft",
+      "audience": {
+        "kind": "admin",
+        "label": "Nur Admins"
+      },
       "prerequisites": [
         {
           "text": "Mitarbeiter anlegen",
@@ -2694,6 +3150,10 @@
       "ui": "Admin",
       "pageLabel": "Adminbereich",
       "status": "draft",
+      "audience": {
+        "kind": "admin",
+        "label": "Nur Admins"
+      },
       "prerequisites": [],
       "steps": [
         "Öffne **Adminbereich**.",
@@ -2714,6 +3174,10 @@
       "ui": "ServiceStaffing",
       "pageLabel": "Dienstbesetzung",
       "status": "draft",
+      "audience": {
+        "kind": "everyone",
+        "label": "Alle angemeldeten Benutzer"
+      },
       "prerequisites": [],
       "steps": [
         "Öffne **Dienstbesetzung**.",
@@ -2735,6 +3199,10 @@
       "ui": "WishList",
       "pageLabel": "Wunschkiste",
       "status": "draft",
+      "audience": {
+        "kind": "everyone",
+        "label": "Alle angemeldeten Benutzer"
+      },
       "prerequisites": [],
       "steps": [
         "Öffne **Wunschkiste** — Verbund-Wünsche erscheinen in den Verbunddienst-Tabs."
@@ -2754,6 +3222,10 @@
       "ui": "Admin",
       "pageLabel": "Adminbereich",
       "status": "draft",
+      "audience": {
+        "kind": "admin",
+        "label": "Nur Admins"
+      },
       "prerequisites": [],
       "steps": [
         "Öffne **Adminbereich**.",
@@ -2774,6 +3246,10 @@
       "ui": "Admin",
       "pageLabel": "Adminbereich",
       "status": "draft",
+      "audience": {
+        "kind": "admin",
+        "label": "Nur Admins mit der Berechtigung „Verbünde & Rotationen verwalten“"
+      },
       "prerequisites": [],
       "steps": [
         "Öffne **Adminbereich**.",
@@ -2795,6 +3271,10 @@
       "ui": "Admin",
       "pageLabel": "Adminbereich",
       "status": "draft",
+      "audience": {
+        "kind": "admin",
+        "label": "Nur Admins mit der Berechtigung „Arbeitsplatz-Links verwalten“"
+      },
       "prerequisites": [],
       "steps": [
         "Öffne **Adminbereich**.",
@@ -2815,6 +3295,10 @@
       "ui": "MyDashboard",
       "pageLabel": "Mein Dashboard",
       "status": "draft",
+      "audience": {
+        "kind": "admin",
+        "label": "Nur Admins"
+      },
       "prerequisites": [],
       "steps": [
         "Öffne **Mein Dashboard**.",
@@ -2835,6 +3319,10 @@
       "ui": "MyDashboard",
       "pageLabel": "Mein Dashboard",
       "status": "draft",
+      "audience": {
+        "kind": "admin",
+        "label": "Nur Admins"
+      },
       "prerequisites": [],
       "steps": [
         "Öffne **Mein Dashboard**.",
@@ -2859,6 +3347,10 @@
       "ui": "MyDashboard",
       "pageLabel": "Mein Dashboard",
       "status": "draft",
+      "audience": {
+        "kind": "admin",
+        "label": "Nur Admins mit der Berechtigung „Dienstwünsche genehmigen“"
+      },
       "prerequisites": [],
       "steps": [
         "Öffne **Mein Dashboard** und scrolle zu **Meine Aufgaben**.",
@@ -2880,6 +3372,10 @@
       "ui": "MyDashboard",
       "pageLabel": "Mein Dashboard",
       "status": "draft",
+      "audience": {
+        "kind": "admin",
+        "label": "Nur Admins mit der Berechtigung „Dienstwünsche genehmigen“"
+      },
       "prerequisites": [],
       "steps": [
         "Öffne **Mein Dashboard** und scrolle zu **Meine Aufgaben**.",
@@ -2900,6 +3396,10 @@
       "ui": "MyDashboard",
       "pageLabel": "Mein Dashboard",
       "status": "draft",
+      "audience": {
+        "kind": "admin",
+        "label": "Nur Admins"
+      },
       "prerequisites": [],
       "steps": [
         "Öffne **Mein Dashboard** und scrolle zu **Planänderungen**.",
@@ -2920,6 +3420,10 @@
       "ui": "MyDashboard",
       "pageLabel": "Mein Dashboard",
       "status": "draft",
+      "audience": {
+        "kind": "admin",
+        "label": "Nur Admins"
+      },
       "prerequisites": [
         {
           "text": "Mitarbeiter bearbeiten",
@@ -2945,6 +3449,10 @@
       "ui": "Admin",
       "pageLabel": "Adminbereich",
       "status": "draft",
+      "audience": {
+        "kind": "admin",
+        "label": "Nur Admins"
+      },
       "prerequisites": [],
       "steps": [
         "Öffne **Adminbereich**.",
@@ -2966,6 +3474,10 @@
       "ui": "Admin",
       "pageLabel": "Adminbereich",
       "status": "draft",
+      "audience": {
+        "kind": "admin",
+        "label": "Nur Admins mit der Berechtigung „Verbünde & Rotationen verwalten“"
+      },
       "prerequisites": [],
       "steps": [
         "Öffne **Adminbereich**.",
@@ -2987,6 +3499,10 @@
       "ui": "Admin",
       "pageLabel": "Adminbereich",
       "status": "draft",
+      "audience": {
+        "kind": "admin",
+        "label": "Nur Admins mit der Berechtigung „Verbünde & Rotationen verwalten“"
+      },
       "prerequisites": [],
       "steps": [
         "Öffne **Adminbereich**.",
@@ -3008,6 +3524,10 @@
       "ui": "Admin",
       "pageLabel": "Adminbereich",
       "status": "draft",
+      "audience": {
+        "kind": "admin",
+        "label": "Nur Admins"
+      },
       "prerequisites": [],
       "steps": [
         "Öffne **Adminbereich**.",
@@ -3029,6 +3549,10 @@
       "ui": "Admin",
       "pageLabel": "Adminbereich",
       "status": "draft",
+      "audience": {
+        "kind": "admin",
+        "label": "Nur Admins"
+      },
       "prerequisites": [],
       "steps": [
         "Öffne **Adminbereich**.",
@@ -3050,6 +3574,10 @@
       "ui": "Admin",
       "pageLabel": "Adminbereich",
       "status": "draft",
+      "audience": {
+        "kind": "admin",
+        "label": "Nur Admins"
+      },
       "prerequisites": [],
       "steps": [
         "Öffne **Adminbereich**.",
@@ -3071,6 +3599,10 @@
       "ui": "Admin",
       "pageLabel": "Adminbereich",
       "status": "draft",
+      "audience": {
+        "kind": "admin",
+        "label": "Nur Admins"
+      },
       "prerequisites": [],
       "steps": [
         "Öffne **Adminbereich**.",
@@ -3092,6 +3624,10 @@
       "ui": null,
       "pageLabel": null,
       "status": "draft",
+      "audience": {
+        "kind": "admin",
+        "label": "Nur Admins"
+      },
       "prerequisites": [],
       "steps": [],
       "note": null
@@ -3109,6 +3645,10 @@
       "ui": "Admin",
       "pageLabel": "Adminbereich",
       "status": "draft",
+      "audience": {
+        "kind": "admin",
+        "label": "Nur Admins"
+      },
       "prerequisites": [],
       "steps": [
         "Öffne **Adminbereich**.",
@@ -3130,6 +3670,10 @@
       "ui": null,
       "pageLabel": null,
       "status": "draft",
+      "audience": {
+        "kind": "admin",
+        "label": "Nur Admins"
+      },
       "prerequisites": [],
       "steps": [
         "Öffne **Dienstbesetzung**.",
@@ -3151,6 +3695,10 @@
       "ui": "Admin",
       "pageLabel": "Adminbereich",
       "status": "draft",
+      "audience": {
+        "kind": "admin",
+        "label": "Nur Admins"
+      },
       "prerequisites": [],
       "steps": [
         "Öffne **Adminbereich**.",
@@ -3172,6 +3720,10 @@
       "ui": "ServiceStaffing",
       "pageLabel": "Dienstbesetzung",
       "status": "draft",
+      "audience": {
+        "kind": "everyone",
+        "label": "Alle angemeldeten Benutzer"
+      },
       "prerequisites": [
         {
           "text": "Verbund anlegen",
@@ -3196,6 +3748,10 @@
       "ui": "ServiceStaffing",
       "pageLabel": "Dienstbesetzung",
       "status": "draft",
+      "audience": {
+        "kind": "everyone",
+        "label": "Alle angemeldeten Benutzer"
+      },
       "prerequisites": [],
       "steps": [
         "Öffne **Dienstbesetzung** — Verbund-Dienste erscheinen als eigene Spalten."
@@ -3215,6 +3771,10 @@
       "ui": "ServiceStaffing",
       "pageLabel": "Dienstbesetzung",
       "status": "draft",
+      "audience": {
+        "kind": "admin",
+        "label": "Nur Admins mit der Berechtigung „Pool-Dienste besetzen“"
+      },
       "prerequisites": [
         {
           "text": "Gemeinsamen Arbeitsplatz anlegen",
@@ -3241,6 +3801,10 @@
       "ui": "ServiceStaffing",
       "pageLabel": "Dienstbesetzung",
       "status": "draft",
+      "audience": {
+        "kind": "admin",
+        "label": "Nur Admins mit der Berechtigung „Pool-Dienste besetzen“"
+      },
       "prerequisites": [],
       "steps": [
         "Öffne **Dienstbesetzung**.",
@@ -3262,6 +3826,10 @@
       "ui": "ServiceStaffing",
       "pageLabel": "Dienstbesetzung",
       "status": "draft",
+      "audience": {
+        "kind": "admin",
+        "label": "Nur Admins mit der Berechtigung „Pool-Dienste besetzen“"
+      },
       "prerequisites": [],
       "steps": [
         "Öffne **Dienstbesetzung**.",
@@ -3283,6 +3851,10 @@
       "ui": "WishList",
       "pageLabel": "Wunschkiste",
       "status": "draft",
+      "audience": {
+        "kind": "admin",
+        "label": "Nur Admins mit der Berechtigung „Dienstwünsche genehmigen“"
+      },
       "prerequisites": [],
       "steps": [
         "Öffne **Wunschkiste**.",
@@ -3303,6 +3875,10 @@
       "ui": "Admin",
       "pageLabel": "Adminbereich",
       "status": "draft",
+      "audience": {
+        "kind": "admin",
+        "label": "Nur Admins mit der Berechtigung „Verbünde & Rotationen verwalten“"
+      },
       "prerequisites": [],
       "steps": [
         "Öffne **Adminbereich**.",
@@ -3324,6 +3900,10 @@
       "ui": "Admin",
       "pageLabel": "Adminbereich",
       "status": "draft",
+      "audience": {
+        "kind": "admin",
+        "label": "Nur Admins"
+      },
       "prerequisites": [],
       "steps": [
         "Öffne **Adminbereich**.",
@@ -3345,6 +3925,10 @@
       "ui": "Admin",
       "pageLabel": "Adminbereich",
       "status": "draft",
+      "audience": {
+        "kind": "admin",
+        "label": "Nur Admins"
+      },
       "prerequisites": [
         {
           "text": "Rotationsverbund anlegen",
@@ -3378,6 +3962,10 @@
       "ui": "Admin",
       "pageLabel": "Adminbereich",
       "status": "draft",
+      "audience": {
+        "kind": "admin",
+        "label": "Nur Admins"
+      },
       "prerequisites": [],
       "steps": [
         "Öffne **Adminbereich**.",
@@ -3399,6 +3987,10 @@
       "ui": "Admin",
       "pageLabel": "Adminbereich",
       "status": "draft",
+      "audience": {
+        "kind": "admin",
+        "label": "Nur Admins"
+      },
       "prerequisites": [],
       "steps": [
         "Öffne **Adminbereich**.",
@@ -3420,6 +4012,10 @@
       "ui": "Admin",
       "pageLabel": "Adminbereich",
       "status": "draft",
+      "audience": {
+        "kind": "admin",
+        "label": "Nur Admins"
+      },
       "prerequisites": [],
       "steps": [
         "Öffne **Adminbereich**.",
@@ -3441,6 +4037,10 @@
       "ui": "Schedule",
       "pageLabel": "Wochenplan",
       "status": "draft",
+      "audience": {
+        "kind": "rotation-admin",
+        "label": "Rotations-Admin des Verbunds oder Admin"
+      },
       "prerequisites": [
         {
           "text": "Rotationsverbund anlegen",
@@ -3467,6 +4067,10 @@
       "ui": "Schedule",
       "pageLabel": "Wochenplan",
       "status": "draft",
+      "audience": {
+        "kind": "everyone",
+        "label": "Alle angemeldeten Benutzer"
+      },
       "prerequisites": [],
       "steps": [
         "Öffne **Wochenplan** — bestehende Bedarfsanmeldungen erscheinen an den Rotationszellen."
@@ -3486,6 +4090,10 @@
       "ui": "Schedule",
       "pageLabel": "Wochenplan",
       "status": "draft",
+      "audience": {
+        "kind": "rotation-admin",
+        "label": "Rotations-Admin des Verbunds oder Admin"
+      },
       "prerequisites": [],
       "steps": [
         "Öffne **Wochenplan**.",
@@ -3507,6 +4115,10 @@
       "ui": "Schedule",
       "pageLabel": "Wochenplan",
       "status": "draft",
+      "audience": {
+        "kind": "everyone",
+        "label": "Alle angemeldeten Benutzer"
+      },
       "prerequisites": [],
       "steps": [
         "Öffne **Wochenplan** — Rotationsplätze und Springer-Einsätze des Verbunds erscheinen in den Rotationsspalten."
@@ -3526,6 +4138,10 @@
       "ui": "Schedule",
       "pageLabel": "Wochenplan",
       "status": "draft",
+      "audience": {
+        "kind": "rotation-admin",
+        "label": "Rotations-Admin des Verbunds oder Admin"
+      },
       "prerequisites": [],
       "steps": [],
       "note": null
@@ -3543,6 +4159,10 @@
       "ui": "Schedule",
       "pageLabel": "Wochenplan",
       "status": "draft",
+      "audience": {
+        "kind": "rotation-admin",
+        "label": "Rotations-Admin des Verbunds oder Admin"
+      },
       "prerequisites": [
         {
           "text": "Rotationsverbund anlegen",
@@ -3573,6 +4193,10 @@
       "ui": "Schedule",
       "pageLabel": "Wochenplan",
       "status": "draft",
+      "audience": {
+        "kind": "rotation-admin",
+        "label": "Rotations-Admin des Verbunds oder Admin"
+      },
       "prerequisites": [],
       "steps": [
         "Öffne **Wochenplan**.",
@@ -3594,6 +4218,10 @@
       "ui": "Schedule",
       "pageLabel": "Wochenplan",
       "status": "draft",
+      "audience": {
+        "kind": "rotation-admin",
+        "label": "Rotations-Admin des Verbunds oder Admin"
+      },
       "prerequisites": [],
       "steps": [
         "Öffne **Wochenplan**.",
@@ -3615,6 +4243,10 @@
       "ui": "Admin",
       "pageLabel": "Adminbereich",
       "status": "draft",
+      "audience": {
+        "kind": "admin",
+        "label": "Nur Admins mit der Berechtigung „Arbeitsplatz-Links verwalten“"
+      },
       "prerequisites": [],
       "steps": [
         "Öffne **Adminbereich**.",
@@ -3636,6 +4268,10 @@
       "ui": "Admin",
       "pageLabel": "Adminbereich",
       "status": "draft",
+      "audience": {
+        "kind": "admin",
+        "label": "Nur Admins mit der Berechtigung „Arbeitsplatz-Links verwalten“"
+      },
       "prerequisites": [],
       "steps": [
         "Öffne **Adminbereich**.",
@@ -3657,6 +4293,10 @@
       "ui": "Admin",
       "pageLabel": "Adminbereich",
       "status": "draft",
+      "audience": {
+        "kind": "admin",
+        "label": "Nur Admins mit der Berechtigung „Arbeitsplatz-Links verwalten“"
+      },
       "prerequisites": [],
       "steps": [
         "Öffne **Adminbereich**.",
@@ -3678,6 +4318,10 @@
       "ui": "Admin",
       "pageLabel": "Adminbereich",
       "status": "draft",
+      "audience": {
+        "kind": "admin",
+        "label": "Nur Admins mit der Berechtigung „Arbeitsplatz-Links verwalten“"
+      },
       "prerequisites": [],
       "steps": [
         "Öffne **Adminbereich**.",
@@ -3699,6 +4343,10 @@
       "ui": "Admin",
       "pageLabel": "Adminbereich",
       "status": "draft",
+      "audience": {
+        "kind": "admin",
+        "label": "Nur Admins mit der Berechtigung „Arbeitsplatz-Links verwalten“"
+      },
       "prerequisites": [],
       "steps": [
         "Öffne **Adminbereich**.",
@@ -3720,6 +4368,10 @@
       "ui": "Schedule",
       "pageLabel": "Wochenplan",
       "status": "draft",
+      "audience": {
+        "kind": "everyone",
+        "label": "Alle angemeldeten Benutzer"
+      },
       "prerequisites": [],
       "steps": [
         "Öffne **Wochenplan** — die Besetzung verknüpfter Partner-Arbeitsplätze erscheint in den Partner-Spalten."
@@ -3739,6 +4391,10 @@
       "ui": "Home",
       "pageLabel": "Start",
       "status": "draft",
+      "audience": {
+        "kind": "everyone",
+        "label": "Alle angemeldeten Benutzer"
+      },
       "prerequisites": [],
       "steps": [],
       "note": null
@@ -3756,6 +4412,10 @@
       "ui": "Home",
       "pageLabel": "Start",
       "status": "draft",
+      "audience": {
+        "kind": "everyone",
+        "label": "Alle angemeldeten Benutzer"
+      },
       "prerequisites": [],
       "steps": [
         "Melde dich an.",
@@ -3777,6 +4437,10 @@
       "ui": "Home",
       "pageLabel": "Start",
       "status": "draft",
+      "audience": {
+        "kind": "everyone",
+        "label": "Alle angemeldeten Benutzer"
+      },
       "prerequisites": [],
       "steps": [
         "Melde dich an.",
@@ -3797,6 +4461,10 @@
       "ui": "Home",
       "pageLabel": "Start",
       "status": "draft",
+      "audience": {
+        "kind": "everyone",
+        "label": "Alle angemeldeten Benutzer"
+      },
       "prerequisites": [],
       "steps": [],
       "note": null
@@ -3814,6 +4482,10 @@
       "ui": "AuthLogin",
       "pageLabel": "Anmeldung",
       "status": "draft",
+      "audience": {
+        "kind": "everyone",
+        "label": "Alle angemeldeten Benutzer"
+      },
       "prerequisites": [],
       "steps": [
         "Melde dich mit E-Mail-Adresse und Passwort an.",
@@ -3835,6 +4507,10 @@
       "ui": "AuthLogin",
       "pageLabel": "Anmeldung",
       "status": "draft",
+      "audience": {
+        "kind": "everyone",
+        "label": "Alle angemeldeten Benutzer"
+      },
       "prerequisites": [],
       "steps": [
         "Melde dich mit E-Mail-Adresse und Passwort an.",
@@ -3856,6 +4532,10 @@
       "ui": "Home",
       "pageLabel": "Start",
       "status": "draft",
+      "audience": {
+        "kind": "everyone",
+        "label": "Alle angemeldeten Benutzer"
+      },
       "prerequisites": [],
       "steps": [
         "Klicke oben rechts auf deinen Namen — das Menü klappt auf.",
@@ -3879,6 +4559,10 @@
       "ui": "Home",
       "pageLabel": "Start",
       "status": "draft",
+      "audience": {
+        "kind": "everyone",
+        "label": "Alle angemeldeten Benutzer"
+      },
       "prerequisites": [],
       "steps": [
         "Melde dich mit dem vorläufigen Passwort an.",
@@ -3900,6 +4584,10 @@
       "ui": "Admin",
       "pageLabel": "Adminbereich",
       "status": "draft",
+      "audience": {
+        "kind": "admin",
+        "label": "Nur Admins mit der Berechtigung „System-Einstellungen & Datenbank“"
+      },
       "prerequisites": [],
       "steps": [
         "Öffne **Adminbereich**.",
@@ -3920,6 +4608,10 @@
       "ui": "Admin",
       "pageLabel": "Adminbereich",
       "status": "draft",
+      "audience": {
+        "kind": "admin",
+        "label": "Nur Admins mit der Berechtigung „System-Einstellungen & Datenbank“"
+      },
       "prerequisites": [],
       "steps": [
         "Öffne **Adminbereich**.",
@@ -3941,6 +4633,10 @@
       "ui": "Admin",
       "pageLabel": "Adminbereich",
       "status": "draft",
+      "audience": {
+        "kind": "admin",
+        "label": "Nur Admins mit der Berechtigung „System-Einstellungen & Datenbank“"
+      },
       "prerequisites": [],
       "steps": [
         "Öffne **Adminbereich**.",
@@ -3962,6 +4658,10 @@
       "ui": "Admin",
       "pageLabel": "Adminbereich",
       "status": "draft",
+      "audience": {
+        "kind": "admin",
+        "label": "Nur Admins mit der Berechtigung „System-Einstellungen & Datenbank“"
+      },
       "prerequisites": [],
       "steps": [
         "Öffne **Adminbereich**.",
@@ -3983,6 +4683,10 @@
       "ui": "Admin",
       "pageLabel": "Adminbereich",
       "status": "draft",
+      "audience": {
+        "kind": "admin",
+        "label": "Nur Admins mit der Berechtigung „System-Einstellungen & Datenbank“"
+      },
       "prerequisites": [],
       "steps": [
         "Öffne **Adminbereich**.",
@@ -4004,6 +4708,10 @@
       "ui": "Admin",
       "pageLabel": "Adminbereich",
       "status": "draft",
+      "audience": {
+        "kind": "admin",
+        "label": "Nur Admins mit der Berechtigung „System-Einstellungen & Datenbank“"
+      },
       "prerequisites": [],
       "steps": [
         "Öffne **Adminbereich**.",
@@ -4025,6 +4733,10 @@
       "ui": "Admin",
       "pageLabel": "Adminbereich",
       "status": "draft",
+      "audience": {
+        "kind": "admin",
+        "label": "Nur Admins mit der Berechtigung „System-Einstellungen & Datenbank“"
+      },
       "prerequisites": [],
       "steps": [
         "Öffne **Adminbereich**.",
@@ -4045,6 +4757,10 @@
       "ui": "Schedule",
       "pageLabel": "Wochenplan",
       "status": "draft",
+      "audience": {
+        "kind": "admin",
+        "label": "Nur Admins mit der Berechtigung „System-Einstellungen & Datenbank“"
+      },
       "prerequisites": [],
       "steps": [
         "Öffne **Wochenplan**.",
@@ -4067,6 +4783,10 @@
       "ui": "Admin",
       "pageLabel": "Adminbereich",
       "status": "draft",
+      "audience": {
+        "kind": "admin",
+        "label": "Nur Admins mit der Berechtigung „System-Einstellungen & Datenbank“"
+      },
       "prerequisites": [],
       "steps": [
         "Öffne **Adminbereich**.",

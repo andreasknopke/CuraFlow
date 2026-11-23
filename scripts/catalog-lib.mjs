@@ -103,6 +103,22 @@ export async function loadAmbiguities() {
 }
 
 /**
+ * Who may find and use a capability, and the German sentence that says so
+ * (`server/catalog/audience.ts`). The permission labels come from the frontend
+ * so the answer and the settings screen use the same words.
+ */
+export async function loadAudience() {
+    const modulePath = path.join(catalogDir, 'audience.ts');
+    const mod = await import(`${pathToFileURL(modulePath).href}?v=${Date.now()}`);
+    const labelOf = permissionLabelReader();
+
+    return {
+        audienceOf: (capability) => mod.audienceOf(capability, labelOf),
+        declaredIds: mod.declaredAudienceIds,
+    };
+}
+
+/**
  * Page keys declared in `src/pages.config.ts`, i.e. the routes a UI anchor may
  * name. Read as text for the same reason the routers are: the frontend is a
  * separate compilation unit (ADR-0001).
@@ -515,7 +531,7 @@ function resolvePrerequisites(entry, byId) {
     });
 }
 
-export function toNavigatorProjection({ version, capabilities }, guide = {}) {
+export function toNavigatorProjection({ version, capabilities }, guide = {}, audienceOf = null) {
     const byId = new Map(capabilities.map((c) => [c.id, c]));
     // One reader, used for every entry — it parses `usePageLabel.ts` once.
     const pageLabel = pageLabelReader();
@@ -543,6 +559,10 @@ export function toNavigatorProjection({ version, capabilities }, guide = {}) {
             // types. Stripped here so the resolver never matches on it.
             pageLabel: c.ui ? (pageLabel(c.ui) ?? '').replace(/\*$/, '') || null : null,
             status: c.status,
+            // Who can reach this at all. An answer that walks a reader to a
+            // control they cannot see is a wrong answer, and the reader cannot
+            // tell which kind of wrong it is.
+            audience: audienceOf ? audienceOf(c) : null,
             prerequisites: resolvePrerequisites(guide[c.id], byId),
             steps: guide[c.id]?.steps ?? [],
             note: guide[c.id]?.note ?? null,
@@ -638,6 +658,23 @@ export function pageLabelReader() {
     };
 }
 
+/**
+ * German labels for the permission keys, read from `src/lib/permissions.ts`.
+ *
+ * Read rather than duplicated: the settings screen and the assistant's answer
+ * must call a permission the same thing, and two literals in two compilation
+ * units (ADR-0001) drift the moment one of them is reworded.
+ */
+export function permissionLabelReader() {
+    const source = readText('src/lib/permissions.ts');
+    const block = source.match(/PERMISSION_LABELS[^=]*=\s*\{([\s\S]*?)\n\};/)?.[1] ?? '';
+
+    const labels = {};
+    for (const m of block.matchAll(/(\w+):\s*'([^']*)'/g)) labels[m[1]] = m[2];
+
+    return (key) => labels[key] ?? null;
+}
+
 /** Flatten the step markers back into readable text. */
 function readable(step) {
     return step
@@ -720,8 +757,8 @@ export function declaredRoutePermissions() {
 }
 
 /** The review sheet, as one markdown document. */
-export function toReviewSheet({ version, capabilities }, guide = {}) {
-    const navigator = toNavigatorProjection({ version, capabilities }, guide);
+export function toReviewSheet({ version, capabilities }, guide = {}, audienceOf = null) {
+    const navigator = toNavigatorProjection({ version, capabilities }, guide, audienceOf);
     const byId = new Map(capabilities.map((c) => [c.id, c]));
     const labels = pageLabelReader();
     const routePermissions = declaredRoutePermissions();
@@ -775,6 +812,10 @@ export function toReviewSheet({ version, capabilities }, guide = {}) {
             out.push('');
             out.push(page ? `**Seite:** ${page} (\`${cap.ui}\`)  ` : '**Seite:** keine  ');
             out.push(`**Berechtigung:** ${permissionLine(full, routePermissions)}`);
+            // The server-side check above and the sentence the reader sees are
+            // two different statements: a route can be open while the button is
+            // hidden. Both have to be right.
+            out.push(`**Wer darf das:** ${cap.audience?.label ?? 'nicht angegeben'}`);
             out.push('');
             out.push(`**Auch genannt:** ${cap.aliases.join(' · ')}`);
             out.push('');
@@ -842,12 +883,13 @@ export function readCheckedIds(text) {
  * the right entry" to the same run. The expected answer is the navigator
  * projection, so a mismatch is a catalogue bug, not a wording preference.
  */
-export function toVerificationQuestions({ version, capabilities }, guide = {}, checked = new Set(), ambiguities = []) {
-    const navigator = toNavigatorProjection({ version, capabilities }, guide);
+export function toVerificationQuestions({ version, capabilities }, guide = {}, checked = new Set(), ambiguities = [], audienceOf = null) {
+    const navigator = toNavigatorProjection({ version, capabilities }, guide, audienceOf);
     const modules = [...new Set(navigator.capabilities.map((c) => c.module))];
 
     const noSteps = navigator.capabilities.filter((c) => c.steps.length === 0);
     const noPage = navigator.capabilities.filter((c) => !c.ui);
+    const noAudience = navigator.capabilities.filter((c) => !c.audience);
 
     const out = [];
     out.push('# Katalog-Prüffragen');
@@ -870,6 +912,14 @@ export function toVerificationQuestions({ version, capabilities }, guide = {}, c
     out.push('');
     out.push(`Ohne Seitenanker (${noPage.length}): ${noPage.map((c) => `\`${c.id}\``).join(', ')}.`);
     out.push('');
+    out.push('Jeder Eintrag nennt unter „Wer darf das“ den Kreis, der ihn bedienen kann. Stimmt');
+    out.push('das nicht, ist es derselbe Fehler wie ein falscher Alias: Der Assistent schickt dann');
+    out.push('jemanden zu einem Knopf, den es für ihn nicht gibt.');
+    out.push('');
+    if (noAudience.length > 0) {
+        out.push(`Ohne Angabe (${noAudience.length}): ${noAudience.map((c) => `\`${c.id}\``).join(', ')}.`);
+        out.push('');
+    }
     out.push('| Modul | Einträge |');
     out.push('|---|---|');
     for (const moduleName of modules) {
@@ -892,6 +942,9 @@ export function toVerificationQuestions({ version, capabilities }, guide = {}, c
             out.push(cap.steps.length > 0
                 ? `  - Erwartet: ${cap.steps.map(readable).join(' → ')}`
                 : '  - Erwartet: keine Anleitung hinterlegt');
+            // Right after the expected answer: a correct path to a control the
+            // reader cannot see is still a wrong answer.
+            out.push(`  - Wer darf das: ${cap.audience?.label ?? 'nicht angegeben'}`);
             if (cap.prerequisites.length > 0) {
                 // A separate line, because it is a different kind of statement:
                 // not what the answer says, but what the answer assumes.

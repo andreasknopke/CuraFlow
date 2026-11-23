@@ -16,6 +16,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 
 import {
+    loadAudience,
     loadCatalog,
     loadGuide,
     repoRoot,
@@ -26,7 +27,8 @@ const OUT = path.join(repoRoot, 'docs', 'catalog-review.md');
 
 const catalog = await loadCatalog();
 const guide = await loadGuide();
-const sheet = toReviewSheet(catalog, guide);
+const { audienceOf } = await loadAudience();
+const sheet = toReviewSheet(catalog, guide, audienceOf);
 
 fs.writeFileSync(OUT, `${sheet}\n`);
 

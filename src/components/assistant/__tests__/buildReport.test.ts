@@ -20,6 +20,7 @@ const CAPABILITY: AssistantCapability = {
     module: 'schedule',
     ui: 'Schedule',
     status: 'verified',
+    audience: { kind: 'everyone', label: 'Alle angemeldeten Benutzer' },
     prerequisites: [],
     steps: [
         'Öffne **Wochenplan**.',

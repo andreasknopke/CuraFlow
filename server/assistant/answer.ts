@@ -27,6 +27,12 @@ export interface NavigatorPrerequisite {
     capabilityId: string | null;
 }
 
+export interface NavigatorAudience {
+    kind: 'admin' | 'everyone' | 'rotation-admin';
+    /** The German sentence the panel shows. */
+    label: string;
+}
+
 export interface NavigatorCapability {
     id: string;
     label: string;
@@ -47,6 +53,15 @@ export interface NavigatorCapability {
      */
     pageLabel: string | null;
     status: string;
+    /**
+     * Who can find and use this.
+     *
+     * Load-bearing for the answer, not decoration: a correct path to a control
+     * the reader cannot see is still a wrong answer, and the reader cannot tell
+     * which kind of wrong it is. Null only while an entry is being authored —
+     * `catalog:check` refuses an entry without one.
+     */
+    audience: NavigatorAudience | null;
     /** Setup a first-time user is missing. Not sent to the model. */
     prerequisites: NavigatorPrerequisite[];
     steps: string[];

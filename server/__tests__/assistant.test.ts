@@ -10,6 +10,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import navigatorJson from '../catalog/generated/catalog.navigator.json' with { type: 'json' };
+import catalogJson from '../catalog/generated/catalog.json' with { type: 'json' };
 import { ambiguities } from '../catalog/ambiguities.js';
 import { askAssistant, aliasScore, bestAliasMatch, clarifyOptions, namedPageKeys, probeModel } from '../assistant/answer.js';
 
@@ -257,6 +258,63 @@ describe('alias fallback never names the wrong function', () => {
  * them sounds certain and is wrong two times out of three, so the assistant asks
  * which place is meant — and the places come from the catalog, never from prose.
  */
+/**
+ * Every answer has to say who may follow it.
+ *
+ * The reported case: "Farben anpassen" is an admin setting, and the assistant
+ * explained the path to a control a normal user never sees. The catalog now
+ * states the circle per entry, and these tests pin the two things that can go
+ * wrong in that data.
+ */
+describe('every answer says who may use it', () => {
+    it('states an audience for every catalog entry', () => {
+        const missing = CAPABILITIES.filter((c) => !c.audience).map((c) => c.id);
+
+        expect(missing).toEqual([]);
+    });
+
+    it('never claims "everyone" for something behind a permission', () => {
+        // `hasPermission()` returns false for every role but admin, so a declared
+        // permission is an admin-only control by construction — the one claim the
+        // data can be checked against.
+        const wrong = CAPABILITIES
+            .filter((c) => c.audience?.kind === 'everyone')
+            .filter((c) => {
+                const declared = catalogJson.capabilities.find((entry) => entry.id === c.id);
+                return Boolean(declared?.requiredPermission) || declared?.ui === 'Admin';
+            })
+            .map((c) => c.id);
+
+        expect(wrong).toEqual([]);
+    });
+
+    it('marks the reported colour setting as admin-only', async () => {
+        const answer = await askAssistant('Farben anpassen');
+
+        expect(answer.capability?.id).toBe('schedule.colors');
+        expect(answer.capability?.audience?.kind).toBe('admin');
+        // Whoever opens the panel must be able to read the permission name.
+        expect(answer.capability?.audience?.label).toContain('Dienstplan bearbeiten');
+    });
+
+    it('keeps self-service open', async () => {
+        // The opposite failure would be telling everyone they need an admin to
+        // enter a wish — which is what a "Nur Admins" default would do.
+        for (const question of ['Wunsch eintragen', 'Abwesenheit eintragen', 'Push aktivieren']) {
+            const answer = await askAssistant(question);
+            expect(answer.capability?.audience?.kind, question).toBe('everyone');
+        }
+    });
+
+    it('names rotation admins as their own circle', () => {
+        // Rotations are administered per group, so a non-admin can assign
+        // springers in "their" Verbund. Neither "admin" nor "everyone" is true.
+        const assignment = CAPABILITIES.find((c) => c.id === 'rotation.assignment_edit');
+
+        expect(assignment?.audience?.kind).toBe('rotation-admin');
+    });
+});
+
 describe('a phrasing with several places is asked back', () => {
     const AMBIGUOUS = [
         'Rotation ändern',

@@ -38,6 +38,7 @@ const MATCHED: AssistantAnswer = {
         module: 'schedule',
         ui: 'Schedule',
         status: 'draft',
+        audience: { kind: 'everyone', label: 'Alle angemeldeten Benutzer' },
         steps: ['Öffne **Wochenplan**.', 'Ziehe einen Mitarbeiter in die Zelle.'],
         note: 'Dienstwünsche werden automatisch genehmigt.',
         prerequisites: [],
@@ -60,6 +61,7 @@ const NOT_MATCHED: AssistantAnswer = {
             module: 'wish',
             ui: 'WishList',
             status: 'draft',
+            audience: { kind: 'everyone', label: 'Alle angemeldeten Benutzer' },
             steps: [],
             note: null,
             prerequisites: [],
@@ -81,6 +83,7 @@ const WITH_CONTROLS: AssistantAnswer = {
         module: 'staff',
         ui: 'Staff',
         status: 'draft',
+        audience: { kind: 'everyone', label: 'Alle angemeldeten Benutzer' },
         steps: [
             'Öffne **Team**.',
             'Klicke {{button:Teammitglied hinzufügen}}.',
@@ -106,6 +109,7 @@ const ASSIGNABLE: AssistantAnswer = {
         module: 'schedule',
         ui: 'Schedule',
         status: 'draft',
+        audience: { kind: 'everyone', label: 'Alle angemeldeten Benutzer' },
         prerequisites: [
             { text: 'Mitarbeiter anlegen', capabilityId: 'staff.create' },
             { text: 'Arbeitsplatz anlegen', capabilityId: 'workplace.create' },
@@ -130,6 +134,7 @@ const SYMBOL_ONLY: AssistantAnswer = {
         module: 'schedule',
         ui: 'Schedule',
         status: 'draft',
+        audience: { kind: 'everyone', label: 'Alle angemeldeten Benutzer' },
         steps: [
             'Klicke {{icon:Undo}}.',
             'Klicke {{icon:Eye}}.',
@@ -142,6 +147,34 @@ const SYMBOL_ONLY: AssistantAnswer = {
     suggestions: [],
     clarify: null,
     source: 'llm',
+    catalogVersion: 1,
+};
+
+/**
+ * The reported case: colours are a tenant-wide setting behind `!isReadOnly`, and
+ * the answer used to describe the path to a control a normal user never sees.
+ */
+const ADMIN_ONLY: AssistantAnswer = {
+    matched: true,
+    capability: {
+        id: 'schedule.colors',
+        label: 'Farben anpassen',
+        aliases: ['Farben anpassen'],
+        summary: 'Recolour roles, workplaces and sections for the whole tenant.',
+        module: 'schedule',
+        ui: 'Schedule',
+        status: 'draft',
+        audience: {
+            kind: 'admin',
+            label: 'Nur Admins mit der Berechtigung „Dienstplan bearbeiten“',
+        },
+        steps: ['Öffne **Wochenplan**.', 'Klicke {{icon:Palette}}.'],
+        note: null,
+        prerequisites: [],
+    },
+    suggestions: [],
+    clarify: null,
+    source: 'alias',
     catalogVersion: 1,
 };
 
@@ -168,6 +201,7 @@ const CLARIFY: AssistantAnswer = {
                     module: 'rotation',
                     ui: 'Training',
                     status: 'draft',
+                    audience: { kind: 'everyone', label: 'Alle angemeldeten Benutzer' },
                     steps: ['Öffne **Rotationsplaner**.', 'Klicke Start- und Endtag an.'],
                     note: null,
                     prerequisites: [],
@@ -185,6 +219,7 @@ const CLARIFY: AssistantAnswer = {
                     module: 'rotation',
                     ui: 'Schedule',
                     status: 'draft',
+                    audience: { kind: 'everyone', label: 'Alle angemeldeten Benutzer' },
                     steps: ['Öffne **Wochenplan**.', 'Klicke die bestehende Einteilung an.'],
                     note: null,
                     prerequisites: [],
@@ -423,6 +458,30 @@ describe('AssistantWidget', () => {
         // again without typing the question a second time.
         await userEvent.click(screen.getByTestId('assistant-clarify-back'));
         expect(screen.getByText('Wo willst du die Rotation ändern?')).toBeInTheDocument();
+    });
+
+    it('says who may use the function before the steps', async () => {
+        // The reported case: "Farben anpassen" is an admin setting, and a normal
+        // user was told how to reach a button they cannot see.
+        mocks.askAssistant.mockResolvedValue(ADMIN_ONLY);
+        await openPanel();
+        await ask('Farben anpassen');
+
+        const box = await screen.findByTestId('assistant-audience');
+        expect(box).toHaveTextContent('Wer darf das: Nur Admins mit der Berechtigung „Dienstplan bearbeiten“');
+        // Above the steps: reading the path first is wasted attention when the
+        // reader may not follow it.
+        const steps = screen.getByRole('list', { name: 'Schritte' });
+        expect(box.compareDocumentPosition(steps) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    });
+
+    it('marks an open function as open instead of warning', async () => {
+        mocks.askAssistant.mockResolvedValue(MATCHED);
+        await openPanel();
+        await ask('Wie trage ich einen Dienst ein?');
+
+        expect(await screen.findByTestId('assistant-audience'))
+            .toHaveTextContent('Wer darf das: Alle angemeldeten Benutzer');
     });
 
     it('marks the page the reader is standing on, without choosing for them', async () => {

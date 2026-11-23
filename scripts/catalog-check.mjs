@@ -33,11 +33,13 @@ import {
     declaredUiLabels,
     generatedDir,
     loadAmbiguities,
+    loadAudience,
     loadCatalog,
     loadGuide,
     loadJsonSchema,
     loadValidator,
     pageLabelReader,
+    permissionLabelReader,
     renderableIcons,
     repoRoot,
     toCatalogJson,
@@ -133,6 +135,7 @@ const permissionKeys = new Set(
 const catalog = await loadCatalog();
 const guide = await loadGuide();
 const ambiguities = await loadAmbiguities();
+const { audienceOf, declaredIds: declaredAudienceIds } = await loadAudience();
 const routes = declaredRoutes();
 const pages = declaredPages();
 const uiLabels = await declaredUiLabels();
@@ -148,7 +151,7 @@ const expected = {
     'catalog.schema.json': await loadJsonSchema(),
     'catalog.flow.json': toFlowProjection(catalog),
     'catalog.index.json': toIndexProjection(catalog),
-    'catalog.navigator.json': toNavigatorProjection(catalog, guide),
+    'catalog.navigator.json': toNavigatorProjection(catalog, guide, audienceOf),
     'catalog.md': toMarkdown(catalog),
 };
 
@@ -175,14 +178,14 @@ check('artifact: generated files match committed files', () => {
     }
     if (stale.length) throw new Error(`stale: ${stale.join(', ')} — run npm run catalog:generate`);
 
-    const reviewWant = `${toReviewSheet(catalog, guide)}\n`;
+    const reviewWant = `${toReviewSheet(catalog, guide, audienceOf)}\n`;
     const reviewHave = fs.existsSync(REVIEW_SHEET) ? fs.readFileSync(REVIEW_SHEET, 'utf8') : null;
     if (reviewHave !== reviewWant) stale.push('docs/catalog-review.md');
 
     const questionsHave = fs.existsSync(QUESTIONS_SHEET) ? fs.readFileSync(QUESTIONS_SHEET, 'utf8') : null;
     // The ticks are the reader's, not the catalog's, so the expected text has to
     // carry them too — otherwise keeping a tick would fail this gate.
-    const questionsWant = `${toVerificationQuestions(catalog, guide, readCheckedIds(questionsHave), ambiguities)}\n`;
+    const questionsWant = `${toVerificationQuestions(catalog, guide, readCheckedIds(questionsHave), ambiguities, audienceOf)}\n`;
     if (questionsHave !== questionsWant) stale.push('docs/catalog-questions.md');
 
     if (stale.length) {
@@ -192,6 +195,83 @@ check('artifact: generated files match committed files', () => {
         );
     }
     return `${Object.keys(expected).length + 2} files`;
+});
+
+/**
+ * Every entry must say who can find and use it.
+ *
+ * The assistant answers "where is this?" — useless when the reader may not go
+ * there. What is checkable is not the *truth* of the statement (only a human can
+ * see whether a button is behind `!isReadOnly`), but its *shape*: it is either
+ * derived from a field that provably implies admin, or it is a written decision.
+ * A silent default is what this gate removes: without it, a new entry would
+ * default to "Alle angemeldeten Benutzer" and be wrong for every admin-only
+ * control — the same confident-wrong-answer class as a bad alias.
+ *
+ * Also checked, because the labels are duplicated across the compilation
+ * boundary (ADR-0001): the German permission labels here must match
+ * `src/lib/permissions.ts`, or the answer names a permission under a name the
+ * settings screen does not use.
+ */
+check('audience: every entry states who may use it', async () => {
+    const problems = [];
+    const declared = new Set(declaredAudienceIds);
+
+    for (const capability of catalog.capabilities) {
+        const audience = audienceOf(capability);
+
+        if (!audience) {
+            problems.push(`${capability.id}: no audience (declare it in server/catalog/audience.ts)`);
+            continue;
+        }
+        if (!audience.label?.trim()) problems.push(`${capability.id}: audience without a label`);
+
+        // A declared permission implies the admin role — `hasPermission()` returns
+        // false for every other role. Claiming "everyone" here would be a lie the
+        // gate can catch exactly.
+        if (capability.requiredPermission && audience.kind !== 'admin') {
+            problems.push(`${capability.id}: has a permission but claims "${audience.kind}"`);
+        }
+        // The Admin page is behind `!isReadOnly` in the sidebar; nothing on it can
+        // be found by a non-admin, whoever the route would allow.
+        if (capability.ui === 'Admin' && audience.kind !== 'admin') {
+            problems.push(`${capability.id}: lives on the Admin page but claims "${audience.kind}"`);
+        }
+
+        // A hand-made decision for something already derivable is dead weight and
+        // a second place to drift: the derived answer would win anyway.
+        if (declared.has(capability.id) && (capability.requiredPermission || capability.ui === 'Admin')) {
+            problems.push(`${capability.id}: audience declared although it is derivable`);
+        }
+    }
+
+    const ids = new Set(catalog.capabilities.map((c) => c.id));
+    for (const id of declared) {
+        if (!ids.has(id)) problems.push(`audience declared for "${id}", which is no capability`);
+    }
+
+    // The permission name in an answer has to be the name the settings screen
+    // shows, so every key used by the catalog needs a label in the frontend map.
+    const labelOf = permissionLabelReader();
+    for (const capability of catalog.capabilities) {
+        const permission = capability.requiredPermission;
+        if (!permission) continue;
+        if (!labelOf(permission)) problems.push(`no German label for permission "${permission}"`);
+    }
+    for (const key of permissionKeys) {
+        if (!labelOf(key)) problems.push(`permission "${key}" has no label in src/lib/permissions.ts`);
+    }
+
+    if (problems.length) {
+        throw new Error(`${problems.join('; ')} — every answer must say who can use it`);
+    }
+    const byKind = new Map();
+    for (const capability of catalog.capabilities) {
+        const kind = audienceOf(capability)?.kind;
+        byKind.set(kind, (byKind.get(kind) ?? 0) + 1);
+    }
+    const summary = [...byKind.entries()].map(([kind, count]) => `${count} ${kind}`).join(', ');
+    return `${catalog.capabilities.length} entries (${summary}), ${declared.size} declared by hand`;
 });
 
 /**

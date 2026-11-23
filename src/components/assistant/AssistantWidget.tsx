@@ -9,7 +9,7 @@
 
 import { useState } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
-import { Bot, Loader2, ArrowRight, SearchX, Send, Award, Eye, Palette, Pencil, Plus, Settings, Settings2, Undo, MapPin } from 'lucide-react';
+import { Bot, Loader2, ArrowRight, SearchX, Send, Award, Eye, Palette, Pencil, Plus, Settings, Settings2, Undo, MapPin, Lock, Users } from 'lucide-react';
 
 import { api } from '@/api/client';
 import { createPageUrl } from '@/utils';
@@ -133,6 +133,31 @@ function CapabilityAnswer({
                     <Badge variant="outline" className="text-xs">nicht umgesetzt</Badge>
                 )}
             </div>
+
+            {/* Before the steps, not after: the reader has to know whether this
+                is even theirs before spending attention on the path. Red for the
+                restricted case, neutral for the open one — "alle Benutzer" is not
+                a warning, it is the absence of one. */}
+            {capability.audience && (
+                <div
+                    role="note"
+                    aria-label="Wer darf das"
+                    data-testid="assistant-audience"
+                    className={`flex items-start gap-2 rounded-md border p-2 text-sm ${
+                        capability.audience.kind === 'everyone'
+                            ? 'border-slate-200 bg-slate-50 text-slate-700'
+                            : 'border-red-200 bg-red-50 text-red-800'
+                    }`}
+                >
+                    {capability.audience.kind === 'everyone'
+                        ? <Users className="mt-0.5 h-4 w-4 shrink-0" />
+                        : <Lock className="mt-0.5 h-4 w-4 shrink-0" />}
+                    <span>
+                        <span className="font-medium">Wer darf das: </span>
+                        {capability.audience.label}
+                    </span>
+                </div>
+            )}
 
             {capability.steps.length > 0 ? (
                 <ol aria-label="Schritte" className="list-decimal space-y-1 pl-5 text-sm text-slate-700">

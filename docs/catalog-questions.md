@@ -10,11 +10,15 @@ weicht der Assistent davon ab, ist der Katalog falsch, nicht die Frage.
 Abgehakte Einträge (`[x]`) bleiben beim Neuerzeugen erhalten — setz dein Kreuz
 direkt in die Kästchen, `npm run catalog:questions` überschreibt es nicht.
 
-**180 Einträge** in 13 Modulen, 58 bereits abgehakt.
+**180 Einträge** in 13 Modulen, 60 bereits abgehakt.
 
 Ohne Schritte (7): `auth.disable_2fa`, `staff.notify`, `staff.send_email`, `group.shared_workplace_quotas`, `rotation.assignment_release`, `auth.verify_session`, `auth.my_groups` — hier ist die richtige Antwort „dazu habe ich keine Anleitung".
 
 Ohne Seitenanker (4): `absence.conflict_scan`, `absence.conflict_acknowledge`, `group.shared_workplace_quotas`, `group.eligible_staff`.
+
+Jeder Eintrag nennt unter „Wer darf das“ den Kreis, der ihn bedienen kann. Stimmt
+das nicht, ist es derselbe Fehler wie ein falscher Alias: Der Assistent schickt dann
+jemanden zu einem Knopf, den es für ihn nicht gibt.
 
 | Modul | Einträge |
 |---|---|
@@ -38,128 +42,153 @@ Ohne Seitenanker (4): `absence.conflict_scan`, `absence.conflict_acknowledge`, `
   - Frage: „Qualifikation erteilen"
   - Auch: „Qualifikation zuweisen"
   - Erwartet: Öffne Team. → Gehe zur [ Tab „Qualifikationen" ]. → Klicke in die Zelle aus Mitarbeiter und Qualifikation — ein Klick setzt sie, ein weiterer entfernt sie.
+  - Wer darf das: Nur Admins mit der Berechtigung „Stammdaten verwalten“
   - Voraussetzung: Mitarbeiter anlegen · Die Qualifikation, die zugewiesen werden soll, ist angelegt.
   - Hinweis: Neue Qualifikationen selbst legst du über den Qualifikations-Manager oben rechts an.
 - [x] `qualification.list` · Seite `Staff`
   - Frage: „Qualifikations-Manager finden"
   - Auch: „Qualifikationen verwalten"
   - Erwartet: Öffne Team. → Klicke oben rechts in der Kopfzeile auf das Symbol [ Symbol Award ] mit dem Tooltip „Qualifikationen verwalten“ — es steht links neben „Teammitglied hinzufügen“. → Der Dialog Qualifikationen verwalten listet alle Qualifikationen des Mandanten, nach Kategorien gruppiert.
+  - Wer darf das: Nur Admins mit der Berechtigung „Stammdaten verwalten“
   - Hinweis: Nicht zu verwechseln mit dem Tab „Qualifikationen“ darunter — der zeigt die Matrix, wer welche Qualifikation hat.
 - [x] `qualification.create` · Seite `Staff`
   - Frage: „Neue Qualifikation anlegen"
   - Auch: „Qualifikation erstellen"
   - Erwartet: Öffne Team. → Klicke oben rechts auf das Symbol [ Symbol Award ] mit dem Tooltip „Qualifikationen verwalten“. → Klicke im Dialog auf „Neue Qualifikation hinzufügen“. → Trage Name, Kürzel, optional Beschreibung, Kategorie und Badge-Farbe ein und speichere.
+  - Wer darf das: Nur Admins mit der Berechtigung „Stammdaten verwalten“
   - Hinweis: Bleibt das Kürzel leer, werden die ersten drei Buchstaben des Namens in Großbuchstaben verwendet.
 - [x] `qualification.update` · Seite `Staff`
   - Frage: „Qualifikation bearbeiten"
   - Auch: „Zertifikatspflicht festlegen"
   - Erwartet: Öffne Team. → Klicke oben rechts auf das Symbol [ Symbol Award ] mit dem Tooltip „Qualifikationen verwalten“. → Klicke beim Eintrag auf das Stift-Symbol, um „Qualifikation bearbeiten“ zu öffnen. → Schalte „Zertifikat erforderlich“ ein und wähle das Nachweis-Modell: „Einzelnachweis“ oder „Grundnachweis + Verlängerung“. → Trage die Gültigkeit in Monaten ein und speichere.
+  - Wer darf das: Nur Admins mit der Berechtigung „Stammdaten verwalten“
   - Voraussetzung: Die Qualifikation, um die es geht, ist angelegt.
   - Hinweis: Bei „Grundnachweis + Verlängerung“ kommen ein zweites Gültigkeitsfeld und die beiden Bezeichnungen für Grundnachweis und Verlängerung dazu. Danach muss jeder Mitarbeiter mit dieser Qualifikation einen Nachweis hochladen.
 - [x] `qualification.delete` · Seite `Staff`
   - Frage: „Qualifikation löschen"
   - Auch: „Qualifikation entfernen"
   - Erwartet: Öffne Team. → Klicke oben rechts auf das Symbol [ Symbol Award ] mit dem Tooltip „Qualifikationen verwalten“. → Klicke beim Eintrag auf das Papierkorb-Symbol und bestätige „Qualifikation löschen?“ mit „Löschen“.
+  - Wer darf das: Nur Admins mit der Berechtigung „Stammdaten verwalten“
   - Voraussetzung: Neue Qualifikation anlegen
   - Hinweis: Die Zuordnungen zu Mitarbeitern und Arbeitsplätzen werden mitgelöscht.
 - [x] `staff.create` · Seite `Staff`
   - Frage: „Mitarbeiter anlegen"
   - Auch: „Mitarbeiter hinzufügen"
   - Erwartet: Öffne Team. → Klicke [ Button „Teammitglied hinzufügen" ]. → Fülle Name, Kürzel, Rolle und E-Mail aus und speichere.
+  - Wer darf das: Nur Admins mit der Berechtigung „Stammdaten verwalten“
 - [x] `staff.update` · Seite `Staff`
   - Frage: „Mitarbeiter bearbeiten"
   - Auch: „Mitarbeiterdaten ändern"
   - Erwartet: Öffne Team. → Bleib im Tab [ Tab „Mitarbeiterliste" ] — die Mitarbeiter stehen dort als Karten untereinander. → Klicke rechts in der Karte des Mitarbeiters auf den kleinen Stift [ Symbol Pencil ] — sein Tooltip lautet „Teammitglied bearbeiten“. → Ändere die Felder im Dialog und klicke auf [ Button „Speichern" ].
+  - Wer darf das: Nur Admins mit der Berechtigung „Stammdaten verwalten“
   - Voraussetzung: Mitarbeiter anlegen
   - Hinweis: Qualifikationen ändern sich nicht in diesem Dialog, sondern im Tab „Qualifikationen“ oder über den Stift im Abschnitt Zertifikate.
 - [ ] `staff.role_settings` · Seite `Staff`
   - Frage: „Funktionen verwalten"
   - Auch: „Team-Funktionen verwalten"
   - Erwartet: Öffne Team. → Klicke oben rechts in der Kopfzeile auf das Zahnrad-Symbol [ Symbol Settings2 ] mit dem Tooltip „Funktionen verwalten“. → Lege im Dialog „Team-Funktionen verwalten“ eine Rolle an oder bearbeite eine bestehende — Name, Beschreibung und die Berechtigungen der Rolle.
+  - Wer darf das: Nur Admins mit der Berechtigung „Stammdaten verwalten“
   - Hinweis: Die Rollen bestimmen, was ein Teammitglied im Plan darf; die Berechtigungen der Benutzerkonten stehen im Adminbereich unter „Benutzer & Rollen“.
 - [x] `staff.link_central` · Seite `Staff`
   - Frage: „Mitarbeiter verknüpfen"
   - Auch: „Zentrale Verknüpfung herstellen"
   - Erwartet: Öffne Team. → Bleib im Tab [ Tab „Mitarbeiterliste" ] — die Mitarbeiter stehen dort als Karten untereinander. → Klicke rechts in der Karte des Mitarbeiters auf den kleinen Stift [ Symbol Pencil ] — sein Tooltip lautet „Teammitglied bearbeiten“. → Scrolle im Dialog zum Abschnitt Zentrale Verknüpfung und wähle im Dropdown den zentralen Mitarbeiter. → Klicke unten im Dialog auf [ Button „Speichern" ].
+  - Wer darf das: Nur Admins mit der Berechtigung „Mitarbeiter-Verknüpfung“
   - Voraussetzung: Mitarbeiter anlegen · In der Zentrale ist ein Mitarbeiter angelegt, dem du zuordnen kannst.
 - [x] `certificate.upload` · Seite `Staff`
   - Frage: „Zertifikat hochladen"
   - Auch: „Qualifikationsnachweis hochladen"
   - Erwartet: Öffne Team. → Bleib im Tab [ Tab „Mitarbeiterliste" ] — die Mitarbeiter stehen dort als Karten untereinander. → Klicke rechts in der Karte des Mitarbeiters auf den kleinen Stift [ Symbol Pencil ] — sein Tooltip lautet „Teammitglied bearbeiten“. → Scrolle im Dialog zum Abschnitt Zertifikate. → Klicke auf [ Button „Datei wählen" ] oder ziehe die Datei in das Feld. → Bestätige die erkannten Angaben und klicke auf [ Button „Hochladen" ].
+  - Wer darf das: Nur Admins mit der Berechtigung „Stammdaten verwalten“
   - Voraussetzung: Mitarbeiter anlegen · Die Qualifikation verlangt einen Nachweis — sonst erscheint das Upload-Feld gar nicht.
 - [x] `certificate.expiring` · Seite `Staff`
   - Frage: „Ablaufende Zertifikate"
   - Auch: „Qualifikationen laufen ab"
   - Erwartet: Öffne Team. → Wähle den Tab [ Tab „Qualifikationen" ] — eine Zelle mit gelbem Warndreieck heißt: Nachweis fehlt oder ist abgelaufen. → Für das genaue Datum: zurück zum Tab [ Tab „Mitarbeiterliste" ] und in der Karte des Mitarbeiters auf den Stift [ Symbol Pencil ] mit dem Tooltip „Teammitglied bearbeiten“ — im Abschnitt Zertifikate steht je Nachweis ein Badge wie „Läuft in 30 Tagen ab“.
+  - Wer darf das: Nur Admins
 - [ ] `staff.doctor_sort` · Seite `Staff`
   - Frage: „Sortierung im Team ändern"
   - Auch: „Mitarbeiter im Team sortieren"
   - Erwartet: Öffne Team. → Klicke oben rechts auf das Augen-Symbol [ Symbol Eye ] mit dem Tooltip „Ansicht anpassen“. → Wähle unter „Mitarbeiter sortieren“ zwischen „Teamsortierung“, „Name (A-Z)“, „Nachname (A-Z)“ und „Individuell (eigene Reihenfolge)“.
+  - Wer darf das: Alle angemeldeten Benutzer
   - Hinweis: Bei „Nachname (A-Z)“ zeigt die Liste den Namen als „Nachname, Vorname“. Die Sortierung gilt für dein Konto, nicht für das ganze Team.
 - [x] `certificate.analyze` · Seite `Staff`
   - Frage: „Zertifikat analysieren"
   - Auch: „Laufzeit erkennen"
   - Erwartet: Öffne Team. → Bleib im Tab [ Tab „Mitarbeiterliste" ] — die Mitarbeiter stehen dort als Karten untereinander. → Klicke rechts in der Karte des Mitarbeiters auf den kleinen Stift [ Symbol Pencil ] — sein Tooltip lautet „Teammitglied bearbeiten“. → Scrolle im Dialog zum Abschnitt Zertifikate. → Lade das Zertifikat hoch; die Laufzeit wird automatisch erkannt.
+  - Wer darf das: Nur Admins
   - Voraussetzung: Mitarbeiter anlegen
 - [x] `certificate.remind` · Seite `Staff`
   - Frage: „Zertifikats-Erinnerung senden"
   - Auch: „Ablauf erinnern"
   - Erwartet: Öffne Team. → Wähle den Tab [ Tab „Qualifikationen" ]. → Klicke oben rechts in der Karte Qualifikations-Matrix auf [ Button „Zertifikats-Erinnerung" ]. → Im Dialog wähle die Mitarbeiter aus und klicke auf [ Button „Erinnerung senden" ].
+  - Wer darf das: Nur Admins
   - Voraussetzung: Mindestens eine Qualifikation verlangt einen Nachweis — sonst gibt es nichts zu erinnern.
   - Hinweis: Ohne konfigurierten Mailversand antwortet der Server mit einem Fehler.
 - [x] `staff.unlink_central` · Seite `Staff`
   - Frage: „Verknüpfung aufheben"
   - Auch: „Mitarbeiter-Verknüpfung lösen"
   - Erwartet: Öffne Team. → Bleib im Tab [ Tab „Mitarbeiterliste" ] — die Mitarbeiter stehen dort als Karten untereinander. → Klicke rechts in der Karte des Mitarbeiters auf den kleinen Stift [ Symbol Pencil ] — sein Tooltip lautet „Teammitglied bearbeiten“. → Scrolle im Dialog zum Abschnitt Zentrale Verknüpfung und klicke rechts daneben auf [ Button „Trennen" ]. → Klicke unten im Dialog auf [ Button „Speichern" ] — erst damit ist die Verknüpfung wirklich gelöst.
+  - Wer darf das: Nur Admins mit der Berechtigung „Mitarbeiter-Verknüpfung“
   - Voraussetzung: Mitarbeiter anlegen · Der Mitarbeiter ist bereits mit der Zentrale verknüpft — sonst gibt es nichts zu trennen.
   - Hinweis: „Trennen“ leert nur das Feld; ohne Speichern bleibt die Verknüpfung bestehen.
 - [x] `staff.list` · Seite `Staff`
   - Frage: „Mitarbeiterliste"
   - Auch: „Mitarbeiter anzeigen"
   - Erwartet: Öffne Team. → Wähle den Tab [ Tab „Mitarbeiterliste" ].
+  - Wer darf das: Alle angemeldeten Benutzer
 - [x] `staff.central_employees` · Seite `Staff`
   - Frage: „Zentrale Mitarbeiter durchsuchen"
   - Auch: „Zentrale Mitarbeiterliste anzeigen"
   - Erwartet: Öffne Team. → Bleib im Tab [ Tab „Mitarbeiterliste" ] — die Mitarbeiter stehen dort als Karten untereinander. → Klicke rechts in der Karte des Mitarbeiters auf den kleinen Stift [ Symbol Pencil ] — sein Tooltip lautet „Teammitglied bearbeiten“. → Scrolle im Dialog zum Abschnitt Zentrale Verknüpfung — das Dropdown durchsucht das zentrale Mitarbeiterverzeichnis.
+  - Wer darf das: Nur Admins
   - Voraussetzung: Mitarbeiter anlegen
 - [x] `certificate.check` · Seite `Staff`
   - Frage: „Zertifikat prüfen"
   - Auch: „Nachweis validieren"
   - Erwartet: Öffne Team. → Bleib im Tab [ Tab „Mitarbeiterliste" ] — die Mitarbeiter stehen dort als Karten untereinander. → Klicke rechts in der Karte des Mitarbeiters auf den kleinen Stift [ Symbol Pencil ] — sein Tooltip lautet „Teammitglied bearbeiten“. → Scrolle im Dialog zum Abschnitt Zertifikate. → Klicke auf [ Button „Datei wählen" ] — die KI-Prüfung startet automatisch und gibt den Upload erst frei, wenn ein passendes Zertifikat erkannt wurde. → Klicke auf [ Button „Hochladen" ], nachdem die Prüfung den Upload freigegeben hat.
+  - Wer darf das: Nur Admins
   - Voraussetzung: Mitarbeiter anlegen
   - Hinweis: Erkennt die Prüfung kein passendes Zertifikat, bleibt „Hochladen“ gesperrt; über das Funken-Symbol startest du die Prüfung erneut.
 - [x] `certificate.list` · Seite `Staff`
   - Frage: „Zertifikate anzeigen"
   - Auch: „Nachweise auflisten"
   - Erwartet: Öffne Team. → Bleib im Tab [ Tab „Mitarbeiterliste" ] — die Mitarbeiter stehen dort als Karten untereinander. → Klicke rechts in der Karte des Mitarbeiters auf den kleinen Stift [ Symbol Pencil ] — sein Tooltip lautet „Teammitglied bearbeiten“. → Scrolle im Dialog zum Abschnitt Zertifikate. → Dort sind alle Nachweise des Mitarbeiters gelistet.
+  - Wer darf das: Nur Admins
   - Voraussetzung: Mitarbeiter anlegen
 - [ ] `staff.notify` · Seite `ServiceStaffing`
   - Frage: „Mitarbeiter benachrichtigen"
   - Auch: „Mitteilung senden"
   - Erwartet: keine Anleitung hinterlegt
+  - Wer darf das: Nur Admins mit der Berechtigung „Dienstplan-E-Mails versenden“
 - [ ] `staff.send_email` · Seite `ServiceStaffing`
   - Frage: „E-Mail senden"
   - Auch: „Nachricht versenden"
   - Erwartet: keine Anleitung hinterlegt
+  - Wer darf das: Nur Admins mit der Berechtigung „Dienstplan-E-Mails versenden“
 - [x] `certificate.download` · Seite `Staff`
   - Frage: „Zertifikat herunterladen"
   - Auch: „Nachweis öffnen"
   - Erwartet: Öffne Team. → Bleib im Tab [ Tab „Mitarbeiterliste" ] — die Mitarbeiter stehen dort als Karten untereinander. → Klicke rechts in der Karte des Mitarbeiters auf den kleinen Stift [ Symbol Pencil ] — sein Tooltip lautet „Teammitglied bearbeiten“. → Scrolle im Dialog zum Abschnitt Zertifikate. → Klicke beim Zertifikat auf das Augen-Symbol mit dem Titel „Anzeigen“ und lade die Datei im Dialog herunter.
+  - Wer darf das: Nur Admins
   - Voraussetzung: Mitarbeiter anlegen · Für den Mitarbeiter ist bereits ein Zertifikat hochgeladen.
 - [x] `certificate.delete` · Seite `Staff`
   - Frage: „Zertifikat löschen"
   - Auch: „Nachweis entfernen"
   - Erwartet: Öffne Team. → Bleib im Tab [ Tab „Mitarbeiterliste" ] — die Mitarbeiter stehen dort als Karten untereinander. → Klicke rechts in der Karte des Mitarbeiters auf den kleinen Stift [ Symbol Pencil ] — sein Tooltip lautet „Teammitglied bearbeiten“. → Scrolle im Dialog zum Abschnitt Zertifikate. → Klicke beim Zertifikat auf das Papierkorb-Symbol und bestätige im Dialog „Zertifikat löschen?“ mit „Löschen“.
+  - Wer darf das: Nur Admins
   - Voraussetzung: Mitarbeiter anlegen · Für den Mitarbeiter ist bereits ein Zertifikat hochgeladen.
 - [x] `certificate.update` · Seite `Staff`
   - Frage: „Zertifikat bearbeiten"
   - Auch: „Nachweis anpassen"
   - Erwartet: Öffne Team. → Bleib im Tab [ Tab „Mitarbeiterliste" ] — die Mitarbeiter stehen dort als Karten untereinander. → Klicke rechts in der Karte des Mitarbeiters auf den kleinen Stift [ Symbol Pencil ] — sein Tooltip lautet „Teammitglied bearbeiten“. → Scrolle im Dialog zum Abschnitt Zertifikate. → Klicke beim Zertifikat das Kalender-Symbol mit dem Titel „Daten bearbeiten“. → Passe Ausstellungsdatum, Ablaufdatum oder Notiz an und klicke auf [ Button „Speichern" ].
+  - Wer darf das: Nur Admins
   - Voraussetzung: Mitarbeiter anlegen · Für den Mitarbeiter ist bereits ein Zertifikat hochgeladen.
 - [ ] `dashboard.email_alerts` · Seite `MyDashboard`
   - Frage: „E-Mail Alerts im Dashboard"
   - Auch: „E-Mail Benachrichtigungen einschalten"
   - Erwartet: Öffne Mein Dashboard. → Schalte oben rechts den Schalter „E-Mail Alerts“ um.
+  - Wer darf das: Nur Admins
   - Voraussetzung: Mitarbeiter bearbeiten
   - Hinweis: Der Schalter ist ausgegraut, solange in den Stammdaten keine E-Mail-Adresse hinterlegt ist.
 
@@ -169,179 +198,214 @@ Ohne Seitenanker (4): `absence.conflict_scan`, `absence.conflict_acknowledge`, `
   - Frage: „Dienst eintragen"
   - Auch: „Mitarbeiter einteilen"
   - Erwartet: Öffne Wochenplan. → Ziehe einen Mitarbeiter aus der Seitenleiste in die gewünschte Zelle. → Alternativ in Dienstbesetzung: auf die Zelle klicken und die Person im Dropdown wählen.
+  - Wer darf das: Nur Admins mit der Berechtigung „Dienstplan bearbeiten“
   - Voraussetzung: Mitarbeiter anlegen · Arbeitsplatz anlegen
   - Hinweis: Hat der Dienst mehrere Zeitfenster, fragt ein Dialog direkt nach dem Ziehen, welches gilt. Meldet die Prüfung ein Problem, kommt vor dem Speichern eine Rückfrage zum Überschreiben. Besteht für den Tag ein Dienstwunsch, wird er bei der Zuweisung automatisch genehmigt.
 - [x] `shift.move` · Seite `Schedule`
   - Frage: „Dienst verschieben"
   - Auch: „Dienst umbuchen"
   - Erwartet: Öffne Wochenplan. → Ziehe den bestehenden Eintrag auf den neuen Tag oder Arbeitsplatz.
+  - Wer darf das: Nur Admins mit der Berechtigung „Dienstplan bearbeiten“
   - Voraussetzung: Mitarbeiter anlegen · Arbeitsplatz anlegen
 - [x] `shift.delete` · Seite `Schedule`
   - Frage: „Dienst löschen"
   - Auch: „Dienst entfernen"
   - Erwartet: Öffne Mitarbeiterplan. → Klicke den Eintrag in der Zelle, um die Dienstauswahl zu öffnen. → Klicke in der Auswahl auf „Entfernen“ — nur dieser eine Eintrag wird entfernt.
+  - Wer darf das: Nur Admins mit der Berechtigung „Dienstplan bearbeiten“
   - Voraussetzung: In der Zeile steht bereits ein Eintrag, den du entfernen kannst.
   - Hinweis: Im Wochenplan gibt es keinen Einzeleintrag: „Tag leeren“ und „Zeile leeren“ entfernen mehrere Einträge. In der Dienstbesetzung entfernt auch das × neben einem Eintrag nur diesen.
 - [x] `schedule.export` · Seite `Schedule`
   - Frage: „Dienstplan exportieren"
   - Auch: „Plan herunterladen"
   - Erwartet: Öffne Wochenplan. → Öffne [ Menü „Exportieren/Drucken" ] in der Werkzeugleiste. → Wähle Zeitraum und Format und starte den Export.
+  - Wer darf das: Nur Admins mit der Berechtigung „Dienstplan bearbeiten“
 - [x] `schedule.email_roster` · Seite `ServiceStaffing`
   - Frage: „Dienstplan versenden"
   - Auch: „Dienstplan per E-Mail senden"
   - Erwartet: Öffne Dienstbesetzung. → Wähle Monat und Jahr. → Klicke oben rechts auf den Senden-Button — er heißt „<Abschnitt> senden“, zum Beispiel „Dienste senden“.
+  - Wer darf das: Nur Admins mit der Berechtigung „Dienstplan-E-Mails versenden“
   - Hinweis: Jede Person erhält eine eigene Mail mit ihren Diensten; ohne konfigurierten Mailversand antwortet der Server mit 503.
 - [x] `workplace.create` · Seite `Schedule`
   - Frage: „Arbeitsplatz anlegen"
   - Auch: „Dienst anlegen"
   - Erwartet: Öffne Wochenplan. → Klicke das Zahnrad [ Symbol Settings ] in der Werkzeugleiste — der Dialog heißt „Konfiguration: Arbeitsplätze & Dienste“. → Wähle oben den Tab für den Bereich, zum Beispiel „Rotationen“, „Demonstrationen & Konsile“ oder „Dienste“. → Klicke unten in der Liste auf [ Button „Neu anlegen" ] und trage Name, Kürzel und die Tage ein.
+  - Wer darf das: Nur Admins mit der Berechtigung „Stammdaten verwalten“
   - Hinweis: Derselbe Dialog steckt auch hinter dem Zahnrad in Dienstbesetzung und Mitarbeiterplan.
 - [x] `workplace.update` · Seite `Schedule`
   - Frage: „Kürzel ändern"
   - Auch: „Kürzel festlegen"
   - Erwartet: Öffne Wochenplan. → Klicke das Zahnrad [ Symbol Settings ] in der Werkzeugleiste — der Dialog heißt „Konfiguration: Arbeitsplätze & Dienste“. → Wähle oben den Tab des Dienstes, zum Beispiel „Dienste“. → Fahre mit der Maus über den Eintrag und klicke das Zahnrad in der Zeile — sein Titel lautet „<Name> bearbeiten“. → Ändere das Feld „Kürzel“ und klicke auf „Speichern“.
+  - Wer darf das: Nur Admins mit der Berechtigung „Stammdaten verwalten“
   - Voraussetzung: Arbeitsplatz anlegen
   - Hinweis: Das Kürzel hat 1–4 Zeichen und wirkt nur im Mitarbeiterplan; bleibt das Feld leer, wird es automatisch aus der Bezeichnung abgeleitet.
 - [x] `schedule.autofill` · Seite `Schedule`
   - Frage: „Auto-Fill"
   - Auch: „Vorschläge generieren"
   - Erwartet: Öffne Wochenplan. → Klicke in der Werkzeugleiste auf den Knopf mit dem Namen „Auto-Fill“ — während der Berechnung heißt er „Berechne…“. → Wähle im Menü „Vorschläge generieren“, ob alle Kategorien oder nur eine gefüllt werden sollen.
+  - Wer darf das: Nur Admins mit der Berechtigung „Dienstplan bearbeiten“
   - Voraussetzung: Arbeitsplatz anlegen · Mitarbeiter anlegen
   - Hinweis: Es wird nichts gespeichert, bevor du die Vorschläge übernimmst.
 - [x] `schedule.preview_confirm` · Seite `Schedule`
   - Frage: „Vorschläge übernehmen"
   - Auch: „Vorschläge verwerfen"
   - Erwartet: Öffne Wochenplan. → Klicke in der Werkzeugleiste auf den Knopf „Auto-Fill“ und wähle „Vorschläge generieren“. → In der Leiste erscheint die Anzahl der Vorschläge. → Klicke [ Button „Alle übernehmen" ] oder [ Button „Verwerfen" ].
+  - Wer darf das: Nur Admins mit der Berechtigung „Dienstplan bearbeiten“
   - Hinweis: Solange die Vorschau läuft, sind Ansichtswechsel und weitere Planung gesperrt.
 - [x] `schedule.undo` · Seite `Schedule`
   - Frage: „Rückgängig"
   - Auch: „Letzte Änderung zurücknehmen"
   - Erwartet: Öffne Wochenplan. → Klicke in der Werkzeugleiste auf den Pfeil-nach-links-Knopf [ Symbol Undo ] mit dem Tooltip „Rückgängig (Ctrl+Z)“ — oder drücke Strg+Z.
+  - Wer darf das: Nur Admins mit der Berechtigung „Dienstplan bearbeiten“
   - Hinweis: Rückgängig gilt nur für die laufende Sitzung; nach dem Neuladen ist der Verlauf leer.
 - [x] `schedule.block_cell` · Seite `Schedule`
   - Frage: „Zelle sperren"
   - Auch: „Arbeitsplatz sperren"
   - Erwartet: Öffne Wochenplan. → Rechtsklick auf die Zelle, die gesperrt werden soll. → Trage eine Begründung ein, zum Beispiel „Wartung“. → Klicke auf „Zelle sperren“.
+  - Wer darf das: Nur Admins mit der Berechtigung „Dienstplan bearbeiten“
   - Hinweis: Eine gesperrte Zelle zeigt ein Schloss und nimmt keine Einteilung an.
 - [x] `schedule.unblock_cell` · Seite `Schedule`
   - Frage: „Sperrung aufheben"
   - Auch: „Zelle entsperren"
   - Erwartet: Öffne Wochenplan. → Rechtsklick auf die gesperrte Zelle. → Klicke auf „Sperrung aufheben“.
+  - Wer darf das: Nur Admins mit der Berechtigung „Dienstplan bearbeiten“
 - [x] `schedule.info_add` · Seite `Schedule`
   - Frage: „Info hinterlegen"
   - Auch: „Zellinfo eintragen"
   - Erwartet: Öffne Wochenplan. → Rechtsklick auf die Zelle. → Trage unter „Info“ den Text ein, zum Beispiel „Wartung ab 8:00“. → Klicke auf „Info hinterlegen“.
+  - Wer darf das: Nur Admins mit der Berechtigung „Dienstplan bearbeiten“
   - Hinweis: Eine Info erscheint als blaues „i“ und blockiert nichts.
 - [x] `schedule.clear_day` · Seite `Schedule`
   - Frage: „Tag leeren"
   - Auch: „Tag freiräumen"
   - Erwartet: Öffne Wochenplan. → Fahre über die Tagesüberschrift der Spalte, bis rechts ein kleines Papierkorb-Symbol mit dem Tooltip „Tag leeren“ erscheint. → Klicke es an und bestätige die Rückfrage.
+  - Wer darf das: Nur Admins mit der Berechtigung „Dienstplan bearbeiten“
   - Hinweis: Das räumt den ganzen Tag über alle Zeilen hinweg — also die gesamte Spalte, nicht einen einzelnen Eintrag und nicht eine Zeile. Abwesenheiten (Frei, Krank, Urlaub, Schichturlaub, Dienstreise) bleiben erhalten. Für einen einzelnen Eintrag nimm den Mitarbeiterplan oder die Dienstbesetzung.
 - [x] `schedule.clear_row` · Seite `Schedule`
   - Frage: „Zeile leeren"
   - Auch: „Arbeitsplatz leeren"
   - Erwartet: Öffne Wochenplan. → Fahre über den Zeilenkopf links, bis neben Filter und Auge das Papierkorb-Symbol mit dem Tooltip „Zeile leeren“ erscheint. → Klicke es an und bestätige die Rückfrage.
+  - Wer darf das: Nur Admins mit der Berechtigung „Dienstplan bearbeiten“
   - Hinweis: Das leert diese Position für die ganze angezeigte Woche — in der Wochenansicht also sieben Tage, nicht nur den anvisierten Tag.
 - [x] `schedule.clear_week` · Seite `Schedule`
   - Frage: „Woche leeren"
   - Auch: „Wochenplan leeren"
   - Erwartet: Öffne Wochenplan. → Klicke in der Werkzeugleiste auf [ Button „Leeren" ]. → Bestätige die Rückfrage.
+  - Wer darf das: Nur Admins mit der Berechtigung „Dienstplan bearbeiten“
   - Hinweis: Das entfernt alle Einträge der angezeigten Woche — nicht nur einer Zeile.
 - [x] `schedule.note` · Seite `Schedule`
   - Frage: „Notiz erfassen"
   - Auch: „Freitext eintragen"
   - Erwartet: Öffne Wochenplan. → Gehe zur Zeile „Sonstiges“ — nur dort sind Zellen frei beschreibbar. → Klicke in die Zelle und tippe den Text.
+  - Wer darf das: Nur Admins mit der Berechtigung „Dienstplan bearbeiten“
   - Hinweis: Der Text wird beim Verlassen der Zelle gespeichert.
 - [x] `schedule.conflict_check` · Seite `Schedule`
   - Frage: „Regelprüfung"
   - Auch: „Regelkonformität prüfen"
   - Erwartet: Öffne Wochenplan. → Klicke in der Werkzeugleiste auf [ Button „Regelprüfung" ].
+  - Wer darf das: Alle angemeldeten Benutzer
   - Hinweis: Gefundene Konflikte erscheinen als Liste; die Zahl neben dem Knopf zeigt, wie viele es sind.
 - [x] `schedule.view_switch` · Seite `Schedule`
   - Frage: „Ansicht wechseln"
   - Auch: „Tagesansicht"
   - Erwartet: Öffne Wochenplan. → Nutze oben rechts die Umschaltung mit den Symbolen für Monat, Woche und Tag.
+  - Wer darf das: Alle angemeldeten Benutzer
   - Hinweis: Der Wechsel springt auf den Anfang des gewählten Zeitraums.
 - [x] `schedule.time_display` · Seite `Schedule`
   - Frage: „Zeitkonten-Information"
   - Auch: „Arbeitszeit anzeigen"
   - Erwartet: Öffne Wochenplan. → Klicke in der Werkzeugleiste auf das Augen-Symbol [ Symbol Eye ] mit dem Tooltip „Ansicht anpassen“. → Wähle unter „Zeitkonten-Information“ zwischen „Aus“, „Genaue Zeit“ und „Zeitfenster“.
+  - Wer darf das: Alle angemeldeten Benutzer
   - Hinweis: Die Einstellung gilt nur für deinen Browser, nicht für das ganze Team.
 - [x] `schedule.doctor_sort` · Seite `Schedule`
   - Frage: „Sortierung im Wochenplan ändern"
   - Auch: „Mitarbeiter im Wochenplan sortieren"
   - Erwartet: Öffne Wochenplan. → Klicke in der Werkzeugleiste auf das Augen-Symbol [ Symbol Eye ] mit dem Tooltip „Ansicht anpassen“. → Öffne das Untermenü „Mitarbeiter sortieren“ und wähle „Teamsortierung“, „Name (A-Z)“, „Nachname (A-Z)“ oder „Individuell (eigene Reihenfolge)“.
+  - Wer darf das: Alle angemeldeten Benutzer
   - Hinweis: Bei „Nachname (A-Z)“ zeigt die Liste den Namen als „Nachname, Vorname“. Die Sortierung gilt für dein Konto, nicht für das ganze Team.
 - [x] `staff_plan.doctor_sort` · Seite `StaffPlan`
   - Frage: „Sortierung im Mitarbeiterplan ändern"
   - Auch: „Mitarbeiter im Mitarbeiterplan sortieren"
   - Erwartet: Öffne Mitarbeiterplan. → Klicke oben rechts auf das Augen-Symbol [ Symbol Eye ] mit dem Tooltip „Ansicht anpassen“. → Wähle unter „Mitarbeiter sortieren“ zwischen „Teamsortierung“, „Name (A-Z)“, „Nachname (A-Z)“ und „Individuell (eigene Reihenfolge)“.
+  - Wer darf das: Alle angemeldeten Benutzer
   - Hinweis: Bei „Nachname (A-Z)“ zeigt der Zeilenkopf den Namen als „Nachname, Vorname“ — auch im PDF-Export. Die Sortierung gilt für dein Konto, nicht für das ganze Team.
 - [x] `service_staffing.doctor_sort` · Seite `ServiceStaffing`
   - Frage: „Sortierung in der Dienstbesetzung ändern"
   - Auch: „Mitarbeiter in der Dienstbesetzung sortieren"
   - Erwartet: Öffne Dienstbesetzung. → Klicke oben rechts auf das Augen-Symbol [ Symbol Eye ] mit dem Tooltip „Ansicht anpassen“. → Wähle unter „Mitarbeiter sortieren“ zwischen „Teamsortierung“, „Name (A-Z)“, „Nachname (A-Z)“ und „Individuell (eigene Reihenfolge)“.
+  - Wer darf das: Alle angemeldeten Benutzer
   - Hinweis: Die Sortierung gilt für dein Konto, nicht für das ganze Team.
 - [x] `staff_plan.view_options` · Seite `StaffPlan`
   - Frage: „Ansicht anpassen im Mitarbeiterplan"
   - Auch: „Einstellungen im Mitarbeiterplan"
   - Erwartet: Öffne Mitarbeiterplan. → Klicke oben rechts auf das Augen-Symbol [ Symbol Eye ] mit dem Tooltip „Ansicht anpassen“. → Unter „Auswahl in den Zellen“ schaltest du die Rotationen zu den Diensten dazu.
+  - Wer darf das: Alle angemeldeten Benutzer
   - Hinweis: Darüber steht „Mitarbeiter sortieren“ — das ist eine eigene Einstellung, nicht Teil der Zellauswahl.
 - [x] `service_staffing.view_options` · Seite `ServiceStaffing`
   - Frage: „Ansicht anpassen in der Dienstbesetzung"
   - Auch: „Namensdarstellung in der Dienstbesetzung"
   - Erwartet: Öffne Dienstbesetzung. → Klicke oben rechts auf das Augen-Symbol [ Symbol Eye ] mit dem Tooltip „Ansicht anpassen“. → Wähle „Arbeitszeiten anzeigen“ oder „Namensdarstellung“ und dann die gewünschte Variante.
+  - Wer darf das: Alle angemeldeten Benutzer
   - Hinweis: Beide Einstellungen gelten nur für deinen Browser, nicht für das ganze Team.
 - [x] `service_staffing.workplace_config` · Seite `ServiceStaffing`
   - Frage: „Dienst anlegen in der Dienstbesetzung"
   - Auch: „Arbeitsplatz anlegen in der Dienstbesetzung"
   - Erwartet: Öffne Dienstbesetzung. → Klicke in der Werkzeugleiste auf das Zahnrad [ Symbol Settings ] — der Dialog heißt „Konfiguration: Arbeitsplätze & Dienste“ und steht auf dem Tab „Dienste“. → Klicke unten in der Liste auf [ Button „Neu anlegen" ] und trage Name, Kürzel und die Tage ein.
+  - Wer darf das: Nur Admins
   - Hinweis: Derselbe Dialog steckt auch hinter dem Zahnrad in Wochenplan und Mitarbeiterplan — die Dienste sind mandantenweit dieselben.
 - [x] `service_staffing.colors` · Seite `ServiceStaffing`
   - Frage: „Farben anpassen in der Dienstbesetzung"
   - Auch: „Farbeinstellungen in der Dienstbesetzung"
   - Erwartet: Öffne Dienstbesetzung. → Klicke in der Werkzeugleiste auf das Paletten-Symbol [ Symbol Palette ] mit dem Tooltip „Farben anpassen“. → Wähle für jeden Eintrag eine Farbe — die Änderung wird sofort gespeichert.
+  - Wer darf das: Nur Admins mit der Berechtigung „Dienstplan bearbeiten“
   - Hinweis: Die Farben gelten für den ganzen Mandanten und sind dieselben wie im Wochenplan.
-- [ ] `service_staffing.export` · Seite `ServiceStaffing`
+- [x] `service_staffing.export` · Seite `ServiceStaffing`
   - Frage: „Dienstbesetzung exportieren"
   - Auch: „Dienstbesetzung drucken"
   - Erwartet: Öffne Dienstbesetzung. → Klicke in der Werkzeugleiste auf [ Menü „Exportieren/Drucken" ]. → Wähle Zeitraum und Format und starte den Export.
+  - Wer darf das: Alle angemeldeten Benutzer
   - Hinweis: Exportiert wird der Monat, den du oben ausgewählt hast.
-- [ ] `staff_plan.workplace_config` · Seite `StaffPlan`
+- [x] `staff_plan.workplace_config` · Seite `StaffPlan`
   - Frage: „Dienst anlegen im Mitarbeiterplan"
   - Auch: „Arbeitsplatz anlegen im Mitarbeiterplan"
   - Erwartet: Öffne Mitarbeiterplan. → Klicke in der Werkzeugleiste auf das Zahnrad [ Symbol Settings ] — der Dialog heißt „Konfiguration: Arbeitsplätze & Dienste“ und steht direkt auf dem Tab „Dienste“. → Klicke unten in der Liste auf [ Button „Neu anlegen" ] und trage Name, Kürzel und die Tage ein.
+  - Wer darf das: Nur Admins
   - Hinweis: Es ist derselbe Dialog wie im Wochenplan — die Dienste sind mandantenweit dieselben, hier fehlt nur der Umweg über einen anderen Tab.
 - [ ] `staff_plan.colors` · Seite `StaffPlan`
   - Frage: „Farben anpassen im Mitarbeiterplan"
   - Auch: „Farbeinstellungen im Mitarbeiterplan"
   - Erwartet: Öffne Mitarbeiterplan. → Klicke in der Werkzeugleiste auf das Paletten-Symbol [ Symbol Palette ] mit dem Tooltip „Farben anpassen“. → Wähle für jeden Eintrag eine Farbe — die Änderung wird sofort gespeichert.
+  - Wer darf das: Nur Admins mit der Berechtigung „Dienstplan bearbeiten“
   - Hinweis: Die Farben gelten für den ganzen Mandanten und sind dieselben wie im Wochenplan.
 - [x] `schedule.colors` · Seite `Schedule`
   - Frage: „Farben anpassen"
   - Auch: „Farbeinstellungen"
   - Erwartet: Öffne Wochenplan. → Klicke in der Werkzeugleiste auf das Paletten-Symbol [ Symbol Palette ] („Farben anpassen“). → Wähle oben den Bereich — [ Tab „Funktionen" ], [ Tab „Arbeitsplätze" ], [ Tab „Rotationen" ], [ Tab „Abwesenheiten" ] oder [ Tab „Bereiche" ]. → Wähle für jeden Eintrag eine Farbe. Die Änderung wird sofort gespeichert.
+  - Wer darf das: Nur Admins mit der Berechtigung „Dienstplan bearbeiten“
   - Voraussetzung: Arbeitsplatz anlegen
   - Hinweis: Die Farben gelten für den ganzen Mandanten — alle sehen den Plan so. Zurücksetzen stellt die Standardfarbe je Eintrag wieder her.
 - [x] `schedule.sections` · Seite `Schedule`
   - Frage: „Panel-Konfiguration"
   - Auch: „Bereiche anpassen"
   - Erwartet: Öffne Wochenplan. → Klicke in der Werkzeugleiste auf das Zahnrad [ Symbol Settings2 ] — der Dialog heißt „Panel-Konfiguration“. → Ziehe die Bereiche in die gewünschte Reihenfolge. → Blende Bereiche aus, die du nicht brauchst.
+  - Wer darf das: Nur Admins mit der Berechtigung „Dienstplan bearbeiten“
   - Hinweis: Ein umbenannter Bereich heißt danach überall so — auch in der Seitenleiste und in den Antworten des Assistenten.
 - [x] `schedule.export_staff_plan` · Seite `StaffPlan`
   - Frage: „Mitarbeiterplan exportieren"
   - Auch: „Personalplan herunterladen"
   - Erwartet: Öffne Mitarbeiterplan. → Öffne das Menü „Exportieren/Drucken“. → Wähle Zeitraum und Format und starte den Export.
+  - Wer darf das: Alle angemeldeten Benutzer
 - [x] `schedule.staff_plan_period` · Seite `StaffPlan`
   - Frage: „Mitarbeiterplan Ansicht wechseln"
   - Auch: „Zeitraum im Mitarbeiterplan wechseln"
   - Erwartet: Öffne Mitarbeiterplan. → Klicke oben rechts in der Gruppe „Zeitraum“ auf den Knopf „Monat“ — links daneben stehen „Tag“ und „Woche“. → Blättere mit den Pfeilen neben dem Zeitraum oder springe über „Dieser Monat“ zurück zum aktuellen Monat.
+  - Wer darf das: Alle angemeldeten Benutzer
   - Voraussetzung: Mitarbeiter anlegen
   - Hinweis: Die Spalten werden dadurch schmaler und die Einträge auf Kürzel zusammengefasst; gespeichert wird nichts. Für den Monat als Datei nimm „Exportieren/Drucken“.
 - [x] `holiday.list` · Seite `Schedule`
   - Frage: „Feiertage anzeigen"
   - Auch: „Ferien anzeigen"
   - Erwartet: Öffne Wochenplan — Feiertage und Schulferien erscheinen automatisch als markierte Tage.
+  - Wer darf das: Alle angemeldeten Benutzer
 
 ## `rotation` (20)
 
@@ -349,90 +413,110 @@ Ohne Seitenanker (4): `absence.conflict_scan`, `absence.conflict_acknowledge`, `
   - Frage: „Rotation anwenden"
   - Auch: „Rotation eintragen"
   - Erwartet: Öffne Rotationsplaner. → Trage die Rotation im Kalender ein: Starttag, dann Endtag. → Übertrage sie über den Transfer-Button in den Wochenplan.
+  - Wer darf das: Nur Admins mit der Berechtigung „Verbünde & Rotationen verwalten“
   - Voraussetzung: Rotationsverbund anlegen · Mitarbeiter anlegen
   - Hinweis: Beim Transfer wird geprüft, ob die Person abwesend ist oder Konflikte entstehen.
 - [x] `rotation.define` · Seite `Admin`
   - Frage: „Rotationsverbund anlegen"
   - Auch: „Rotationsverbund erstellen"
   - Erwartet: Öffne Adminbereich. → Wähle den Tab [ Tab „Verbünde" ]. → Klicke oben rechts auf [ Button „Verbund anlegen" ]. → Im Dialog „Verbund anlegen“ wählst du unter „Verbund-Typ“ die Karte „Rotationsverbund“ — darunter steht „Springerpool rotiert durch mehrere Stationen“. → Trage unter „Name“ den Namen des Verbunds ein, „Beschreibung“ ist freiwillig, und lass den Schalter „Aktiv“ eingeschaltet — sonst erscheint der Verbund in keiner Auswahl. → Klicke [ Button „Speichern" ].
+  - Wer darf das: Nur Admins mit der Berechtigung „Verbünde & Rotationen verwalten“
   - Hinweis: Der Verbund ist danach leer. Die Reihenfolge steht auch im Infokasten „Aufbau eines Rotationsverbunds“: erst den Springerpool-Mandanten mit Rolle „Springerpool“ hinzufügen (genau einer), dann die Stations-Mandanten mit Rolle „Station“, dann pro Station die Rotationen anlegen, zuletzt je Rotation die Zeitfenster.
 - [x] `rotation.add_member` · Seite `Admin`
   - Frage: „Rotationsteilnehmer hinzufügen"
   - Auch: „Mandanten zur Rotation hinzufügen"
   - Erwartet: Öffne Adminbereich. → Wähle den Tab [ Tab „Verbünde" ] und wähle einen Rotationsverbund. → Wähle den Mandanten und seine Rolle (Springerpool oder Station) und klicke [ Button „Mandant hinzufügen" ].
+  - Wer darf das: Nur Admins mit der Berechtigung „Verbünde & Rotationen verwalten“
 - [x] `rotation.remove_member` · Seite `Admin`
   - Frage: „Rotationsteilnehmer entfernen"
   - Auch: „Mandanten aus Rotation entfernen"
   - Erwartet: Öffne Adminbereich. → Wähle den Tab [ Tab „Verbünde" ] und wähle einen Rotationsverbund. → Klicke in der Mitgliederzeile auf [ Button „Entfernen" ].
+  - Wer darf das: Nur Admins mit der Berechtigung „Verbünde & Rotationen verwalten“
 - [x] `rotation.list` · Seite `Admin`
   - Frage: „Rotationen anzeigen"
   - Auch: „Turnusse anzeigen"
   - Erwartet: Öffne Adminbereich. → Wähle den Tab [ Tab „Verbünde" ] — Rotationsverbünde tragen das Badge „Rotation“.
+  - Wer darf das: Nur Admins
 - [x] `rotation.delete` · Seite `Admin`
   - Frage: „Rotation löschen"
   - Auch: „Turnus entfernen"
   - Erwartet: Öffne Adminbereich. → Wähle den Tab [ Tab „Verbünde" ]. → Wähle den Rotationsverbund und klicke [ Button „Löschen" ].
+  - Wer darf das: Nur Admins mit der Berechtigung „Verbünde & Rotationen verwalten“
 - [ ] `rotation.edit` · Seite `Admin`
   - Frage: „Rotationsverbund umbenennen"
   - Auch: „Rotationsgruppe bearbeiten"
   - Erwartet: Öffne Adminbereich. → Wähle den Tab [ Tab „Verbünde" ]. → Wähle den Rotationsverbund und klicke [ Button „Bearbeiten" ].
+  - Wer darf das: Nur Admins mit der Berechtigung „Verbünde & Rotationen verwalten“
 - [ ] `rotation.workplace_list` · Seite `Admin`
   - Frage: „Rotationsplätze anzeigen"
   - Auch: „Rotationszeilen auflisten"
   - Erwartet: Öffne Adminbereich. → Wähle den Tab [ Tab „Verbünde" ] und wähle einen Rotationsverbund. → Unter „Rotationen“ siehst du die Rotationsplätze.
+  - Wer darf das: Nur Admins
 - [ ] `rotation.workplace_create` · Seite `Admin`
   - Frage: „Rotation anlegen"
   - Auch: „Rotationsplatz anlegen"
   - Erwartet: Öffne Adminbereich. → Wähle den Tab [ Tab „Verbünde" ] und wähle links den Rotationsverbund. → Klicke im Abschnitt „Rotationen“ auf [ Button „Rotation anlegen" ]. → Trage im Dialog „Rotation anlegen“ unter „Name“ den Namen der Arbeitsplatzzeile ein, zum Beispiel „Gyn 1“. → Wähle unter „Station (Mandant)“, zu welcher Station die Rotation gehört, und entscheide über „Zeitfenster aktivieren“ und „Aktiv“. → Klicke [ Button „Speichern" ].
+  - Wer darf das: Nur Admins
   - Voraussetzung: Rotationsverbund anlegen · Rotationsteilnehmer hinzufügen
   - Hinweis: Das Stations-Feld bietet nur Mandanten mit Rolle „Station“ an und bleibt sonst auf „Keine Stations-Mandanten — zuerst hinzufügen“ stehen. Zeitfenster legst du erst nach dem Speichern an, über [ Button „Zeitfenster" ] in der Zeile.
 - [ ] `rotation.workplace_edit` · Seite `Admin`
   - Frage: „Rotationsplatz ändern"
   - Auch: „Rotationszeile bearbeiten"
   - Erwartet: Öffne Adminbereich. → Wähle den Tab [ Tab „Verbünde" ] und wähle einen Rotationsverbund. → Klicke in der Zeile der Rotation auf [ Button „Bearbeiten" ].
+  - Wer darf das: Nur Admins
 - [ ] `rotation.workplace_delete` · Seite `Admin`
   - Frage: „Rotationsplatz löschen"
   - Auch: „Rotation entfernen"
   - Erwartet: Öffne Adminbereich. → Wähle den Tab [ Tab „Verbünde" ] und wähle einen Rotationsverbund. → Klicke in der Zeile der Rotation auf [ Button „Löschen" ].
+  - Wer darf das: Nur Admins
 - [ ] `rotation.workplace_timeslots` · Seite `Admin`
   - Frage: „Rotationsdienste pflegen"
   - Auch: „Frühdienst-Zeiten der Rotation"
   - Erwartet: Öffne Adminbereich. → Wähle den Tab [ Tab „Verbünde" ] und wähle einen Rotationsverbund. → Klicke in der Zeile der Rotation auf [ Button „Zeitfenster" ] und dann [ Button „Zeitfenster hinzufügen" ].
+  - Wer darf das: Nur Admins
 - [ ] `rotation.demand_create` · Seite `Schedule`
   - Frage: „Springer anfordern"
   - Auch: „Bedarfsanmeldung stellen"
   - Erwartet: Öffne Wochenplan. → Klicke auf die Zelle des Rotationsplatzes. → Klicke im Dialog auf [ Button „Bedarf anmelden" ] und bestätige.
+  - Wer darf das: Rotations-Admin des Verbunds oder Admin
   - Voraussetzung: Rotationsverbund anlegen
 - [ ] `rotation.demand_list` · Seite `Schedule`
   - Frage: „Bedarfsanmeldungen anzeigen"
   - Auch: „Springer-Anfragen auflisten"
   - Erwartet: Öffne Wochenplan — bestehende Bedarfsanmeldungen erscheinen an den Rotationszellen.
+  - Wer darf das: Alle angemeldeten Benutzer
 - [ ] `rotation.demand_cancel` · Seite `Schedule`
   - Frage: „Bedarfsanmeldung zurückziehen"
   - Auch: „Springer-Anfrage ablehnen"
   - Erwartet: Öffne Wochenplan. → Klicke auf die Zelle mit bestehendem Bedarf. → Klicke im Dialog auf [ Button „Bedarf zurückziehen" ].
+  - Wer darf das: Rotations-Admin des Verbunds oder Admin
 - [ ] `rotation.visible` · Seite `Schedule`
   - Frage: „Sichtbare Rotationen anzeigen"
   - Auch: „Rotationsplan lesen"
   - Erwartet: Öffne Wochenplan — Rotationsplätze und Springer-Einsätze des Verbunds erscheinen in den Rotationsspalten.
+  - Wer darf das: Alle angemeldeten Benutzer
 - [ ] `rotation.assignment_release` · Seite `Schedule`
   - Frage: „Springer freigeben"
   - Auch: „Einsatz freimelden"
   - Erwartet: keine Anleitung hinterlegt
+  - Wer darf das: Rotations-Admin des Verbunds oder Admin
 - [ ] `rotation.assignment_create` · Seite `Schedule`
   - Frage: „Springer einteilen"
   - Auch: „Rotationseinsatz vergeben"
   - Erwartet: Öffne Wochenplan. → Klicke die Zelle des Rotationsplatzes an und öffne den Dialog „Springer einteilen“. → Wähle den Mitarbeiter und klicke [ Button „Speichern" ].
+  - Wer darf das: Rotations-Admin des Verbunds oder Admin
   - Voraussetzung: Rotationsverbund anlegen · Mitarbeiter anlegen
   - Hinweis: Besteht ein offener Bedarf, wird er bei der Einteilung automatisch erfüllt.
 - [ ] `rotation.assignment_edit` · Seite `Schedule`
   - Frage: „Springer umplanen"
   - Auch: „Einsatz ändern"
   - Erwartet: Öffne Wochenplan. → Klicke die bestehende Springer-Einteilung an. → Ändere im Dialog „Springer-Einteilung bearbeiten“ Zeitfenster oder Notiz und klicke [ Button „Speichern" ].
+  - Wer darf das: Rotations-Admin des Verbunds oder Admin
 - [ ] `rotation.assignment_delete` · Seite `Schedule`
   - Frage: „Springer entfernen"
   - Auch: „Einsatz streichen"
   - Erwartet: Öffne Wochenplan. → Klicke die bestehende Springer-Einteilung an. → Klicke im Dialog auf [ Button „Löschen" ].
+  - Wer darf das: Rotations-Admin des Verbunds oder Admin
 
 ## `absence` (7)
 
@@ -440,36 +524,43 @@ Ohne Seitenanker (4): `absence.conflict_scan`, `absence.conflict_acknowledge`, `
   - Frage: „Abwesenheit eintragen"
   - Auch: „Krankmeldung erfassen"
   - Erwartet: Öffne Abwesenheiten. → Wähle oben den Status, zum Beispiel „Urlaub“. → Klicke den ersten Tag des Zeitraums, dann den letzten.
+  - Wer darf das: Alle angemeldeten Benutzer
   - Voraussetzung: Mitarbeiter anlegen
   - Hinweis: Ein einzelner Klick setzt nur diesen Tag; erneutes Klicken entfernt den Eintrag wieder.
 - [ ] `absence.cancel` · Seite `Vacation`
   - Frage: „Abwesenheit stornieren"
   - Auch: „Krankmeldung zurücknehmen"
   - Erwartet: Öffne Abwesenheiten. → Wähle oben den Status „Löschen“. → Klicke die Tage, die ausgetragen werden sollen.
+  - Wer darf das: Alle angemeldeten Benutzer
   - Voraussetzung: Für den Mitarbeiter ist an diesen Tagen eine Abwesenheit eingetragen.
 - [ ] `absence.approve` · Seite `Vacation`
   - Frage: „Abwesenheit genehmigen"
   - Auch: „Krankmeldung genehmigen"
   - Erwartet: Öffne Abwesenheiten. → Wähle oben rechts in der Umschaltung „Einzelansicht“ und wähle die Person im Dropdown „Person auswählen“. → Klicke den Tag mit dem offenen Antrag an — es öffnet sich der Dialog „Antrag bearbeiten“. → Klicke dort auf „Genehmigen“ (trägt die Abwesenheit ein) oder „Ablehnen“.
+  - Wer darf das: Nur Admins mit der Berechtigung „Abwesenheitsanträge freigeben“
   - Voraussetzung: Für den Tag liegt ein offener Abwesenheitsantrag vor.
   - Hinweis: Der Tag bleibt ohne offenen Antrag normal klickbar — dort wird eine Abwesenheit eingetragen, statt einen Antrag zu entscheiden.
 - [ ] `absence.conflict_scan` · Seite keine Seite
   - Frage: „Abwesenheitskonflikte anzeigen"
   - Auch: „Abwesenheitskonflikte scannen"
   - Erwartet: Nach der Anmeldung erscheint bei Konflikten das Fenster Konfliktauflösung, das alle Fälle zentraler Abwesenheit trotz Einteilung auflistet.
+  - Wer darf das: Nur Admins mit der Berechtigung „Dienstplan bearbeiten“
 - [ ] `absence.conflict_acknowledge` · Seite keine Seite
   - Frage: „Konflikt beibehalten"
   - Auch: „Dienst trotz Krankheit behalten"
   - Erwartet: Im Fenster Konfliktauflösung klicke „Beibehalten“, um die Einteilung trotz zentraler Abwesenheit zu behalten.
+  - Wer darf das: Nur Admins mit der Berechtigung „Dienstplan bearbeiten“
   - Hinweis: Das Beibehalten wird serverseitig bestätigt und taucht nicht erneut auf.
 - [ ] `absence_request.list` · Seite `MyDashboard`
   - Frage: „Abwesenheitsanträge anzeigen"
   - Auch: „Eingegangene Abwesenheitsanträge"
   - Erwartet: Öffne Mein Dashboard. → Unter den Abwesenheitsanträgen siehst du die Anträge des Mandanten.
+  - Wer darf das: Nur Admins
 - [ ] `absence_request.mark_viewed` · Seite `MyDashboard`
   - Frage: „Antrag als gesehen markieren"
   - Auch: „Antrag gelesen"
   - Erwartet: Öffne Mein Dashboard. → Klicke den Antrag an, um ihn als gesehen zu markieren.
+  - Wer darf das: Nur Admins
 
 ## `wish` (5)
 
@@ -477,28 +568,33 @@ Ohne Seitenanker (4): `absence.conflict_scan`, `absence.conflict_acknowledge`, `
   - Frage: „Wunsch eintragen"
   - Auch: „Wunsch erfassen"
   - Erwartet: Öffne Wunschkiste. → Wähle den Dienst-Tab, zum Beispiel Vordergrund oder Hintergrund. → Wähle den Wunschtyp „Dienstwunsch“ oder „Kein Dienst“. → Klicke den gewünschten Tag im Kalender.
+  - Wer darf das: Alle angemeldeten Benutzer
   - Voraussetzung: Mitarbeiter anlegen · Mindestens ein Dienst ist in der Konfiguration angelegt — sonst gibt es keinen Dienst-Tab.
   - Hinweis: Wünsche stehen zunächst auf „Ausstehend“ und müssen von einem Admin genehmigt werden.
 - [ ] `wish.approve` · Seite `WishList`
   - Frage: „Wunsch genehmigen"
   - Auch: „Wunsch bestätigen"
   - Erwartet: Öffne Wunschkiste. → Wähle den Mitarbeiter und klicke den betroffenen Tag an. → Setze im Dialog den Status auf „Genehmigt“ und speichere.
+  - Wer darf das: Nur Admins mit der Berechtigung „Dienstwünsche genehmigen“
   - Voraussetzung: Für den Tag ist ein Wunsch eingetragen, der noch auf „Ausstehend“ steht.
   - Hinweis: Bei einem Dienstwunsch kann der Dienst automatisch eingetragen werden, wenn die Einstellung aktiv ist.
 - [ ] `wish.deny` · Seite `WishList`
   - Frage: „Wunsch ablehnen"
   - Auch: „Wunsch verwerfen"
   - Erwartet: Öffne Wunschkiste. → Wähle den Mitarbeiter und klicke den betroffenen Tag an. → Setze im Dialog den Status auf „Abgelehnt“ und speichere.
+  - Wer darf das: Nur Admins mit der Berechtigung „Dienstwünsche genehmigen“
   - Voraussetzung: Für den Tag ist ein Wunsch eingetragen, der noch auf „Ausstehend“ steht.
 - [ ] `dashboard.wish_decision` · Seite `MyDashboard`
   - Frage: „Wunsch im Dashboard entscheiden"
   - Auch: „Wunsch im Dashboard eintragen"
   - Erwartet: Öffne Mein Dashboard und scrolle zu Meine Aufgaben. → Klicke beim Wunsch auf [ Button „Eintragen" ], [ Button „Merken" ] oder [ Button „Ablehnen" ]. → Für alle Wünsche einer Person nutzt du [ Button „Alle eintragen" ] bzw. [ Button „Alle ablehnen" ] am Kartenkopf.
+  - Wer darf das: Nur Admins mit der Berechtigung „Dienstwünsche genehmigen“
   - Hinweis: „Eintragen“ gibt es nur bei positiven Wünschen — ein Vermeidungswunsch landet nicht im Plan, dafür gibt es „Merken“ und „Ablehnen“. Bei einer Storno-Anfrage heißen die Knöpfe „OK“ und „Behalten“.
 - [ ] `dashboard.wish_delete` · Seite `MyDashboard`
   - Frage: „Wunsch im Dashboard löschen"
   - Auch: „Ohne Benachrichtigung löschen"
   - Erwartet: Öffne Mein Dashboard und scrolle zu Meine Aufgaben. → Klicke beim Wunsch auf den Knopf mit dem Tooltip „Ohne Benachrichtigung löschen“ und bestätige die Rückfrage.
+  - Wer darf das: Nur Admins mit der Berechtigung „Dienstwünsche genehmigen“
   - Hinweis: Der Wunsch verschwindet, ohne dass die Person eine Nachricht bekommt. „OK“ bei einer Storno-Anfrage macht dasselbe.
 
 ## `auth` (18)
@@ -507,83 +603,101 @@ Ohne Seitenanker (4): `absence.conflict_scan`, `absence.conflict_acknowledge`, `
   - Frage: „Logins anlegen"
   - Auch: „Login anlegen"
   - Erwartet: Öffne Team. → Klicke oben auf [ Button „Logins anlegen" ]. → Wähle im Dialog die Personen mit hinterlegter E-Mail-Adresse, vergib ein Passwort und starte das Anlegen.
+  - Wer darf das: Nur Admins mit der Berechtigung „Benutzer verwalten“
   - Voraussetzung: Mitarbeiter bearbeiten
   - Hinweis: Angeboten werden nur Personen, die eine E-Mail-Adresse haben und noch keinen Zugang besitzen. Das Passwort gilt für alle in diesem Durchlauf angelegten Konten.
 - [ ] `auth.login` · Seite `AuthLogin`
   - Frage: „Anmelden"
   - Auch: „Einloggen"
   - Erwartet: Öffne die Anmeldung. → Gib E-Mail-Adresse und Passwort ein. → Klicke auf „Anmelden“.
+  - Wer darf das: Alle angemeldeten Benutzer
   - Hinweis: Bei aktiver Zwei-Faktor-Authentifizierung folgt ein zweiter Schritt mit E-Mail-Code.
 - [ ] `auth.logout` · Seite `Home`
   - Frage: „Abmelden"
   - Auch: „Ausloggen"
   - Erwartet: Klicke unten in der Seitenleiste auf „Abmelden“.
+  - Wer darf das: Alle angemeldeten Benutzer
 - [ ] `auth.change_password` · Seite `Home`
   - Frage: „Passwort ändern"
   - Auch: „Passwort wechseln"
   - Erwartet: Klicke oben rechts auf deinen Namen — das Menü klappt auf. → Wähle darin „Einstellungen“ — der Dialog Einstellungen öffnet sich. → Klicke im Dialog auf [ Button „Passwort ändern" ]. → Trage im Dialog „Passwort ändern“ das aktuelle und das neue Passwort ein und bestätige.
+  - Wer darf das: Alle angemeldeten Benutzer
   - Hinweis: Das neue Passwort braucht mindestens 12 Zeichen mit Groß-/Kleinbuchstaben, einer Zahl und einem Sonderzeichen.
 - [ ] `auth.setup_2fa` · Seite `Home`
   - Frage: „Zwei-Faktor einrichten"
   - Auch: „2FA aktivieren"
   - Erwartet: Klicke oben rechts auf deinen Namen — das Menü klappt auf. → Wähle darin „Einstellungen“ — der Dialog Einstellungen öffnet sich. → Klicke im Dialog auf [ Button „Zwei-Faktor einrichten" ]. → Klicke auf „Einrichtung starten“, hinterlege den Schlüssel in deiner Authenticator-App und gib den 6-stelligen Code ein. → Klicke auf „Aktivieren“.
+  - Wer darf das: Alle angemeldeten Benutzer
   - Hinweis: Nach der Einrichtung verlangt jede Anmeldung einen zusätzlichen Code.
 - [ ] `auth.trusted_devices` · Seite `Home`
   - Frage: „Vertrauenswürdige Geräte"
   - Auch: „Geräte anzeigen"
   - Erwartet: Klicke oben rechts auf deinen Namen — das Menü klappt auf. → Wähle darin „Einstellungen“ — der Dialog Einstellungen öffnet sich. → Klicke im Dialog auf [ Button „Vertraute Geräte" ].
+  - Wer darf das: Alle angemeldeten Benutzer
 - [ ] `auth.disable_2fa` · Seite `Home`
   - Frage: „Zwei-Faktor deaktivieren"
   - Auch: „2FA deaktivieren"
   - Erwartet: keine Anleitung hinterlegt
+  - Wer darf das: Alle angemeldeten Benutzer
 - [ ] `auth.view_profile` · Seite `Home`
   - Frage: „Eigenes Profil anzeigen"
   - Auch: „Mein Profil"
   - Erwartet: Klicke oben rechts auf deinen Namen — das Menü klappt auf. → Wähle darin „Persönliche Daten“.
+  - Wer darf das: Alle angemeldeten Benutzer
 - [ ] `auth.update_profile` · Seite `Home`
   - Frage: „Eigenes Profil bearbeiten"
   - Auch: „Profil ändern"
   - Erwartet: Klicke oben rechts auf deinen Namen — das Menü klappt auf. → Wähle darin „Persönliche Daten“ und ändere die Angaben.
+  - Wer darf das: Alle angemeldeten Benutzer
 - [ ] `auth.remove_trusted_device` · Seite `Home`
   - Frage: „Gerät entfernen"
   - Auch: „Vertrauenswürdiges Gerät löschen"
   - Erwartet: Klicke oben rechts auf deinen Namen — das Menü klappt auf. → Wähle darin „Einstellungen“ — der Dialog Einstellungen öffnet sich. → Klicke im Dialog auf [ Button „Vertraute Geräte" ]. → Klicke beim Gerät auf [ Button „Gerät entfernen" ].
+  - Wer darf das: Alle angemeldeten Benutzer
 - [ ] `auth.verify_session` · Seite `Home`
   - Frage: „Sitzung prüfen"
   - Auch: „Anmeldung verifizieren"
   - Erwartet: keine Anleitung hinterlegt
+  - Wer darf das: Alle angemeldeten Benutzer
 - [ ] `auth.my_tenants` · Seite `Home`
   - Frage: „Meine Mandanten anzeigen"
   - Auch: „Mandantenauswahl laden"
   - Erwartet: Melde dich an. → Im Dialog Mandanten-Auswahl siehst du alle Mandanten, auf die dein Konto Zugriff hat. → Mit dem Suchfeld „Mandant suchen…“ filterst du die Liste nach Name, Beschreibung oder Host.
+  - Wer darf das: Alle angemeldeten Benutzer
 - [ ] `auth.activate_tenant` · Seite `Home`
   - Frage: „Mandant aktivieren"
   - Auch: „Mandant wechseln"
   - Erwartet: Melde dich an. → Wähle im Dialog Mandanten-Auswahl den gewünschten Mandanten aus.
+  - Wer darf das: Alle angemeldeten Benutzer
   - Hinweis: Bei genau einem zugeordneten Mandanten wird er automatisch aktiviert; die Auswahl lädt den passenden Datenbank-Token und lädt die Seite neu.
 - [ ] `auth.my_groups` · Seite `Home`
   - Frage: „Meine Verbünde anzeigen"
   - Auch: „Gruppen des Benutzers"
   - Erwartet: keine Anleitung hinterlegt
+  - Wer darf das: Alle angemeldeten Benutzer
 - [ ] `auth.verify_2fa_login` · Seite `AuthLogin`
   - Frage: „Zweiten Faktor bestätigen"
   - Auch: „2FA-Anmeldung abschließen"
   - Erwartet: Melde dich mit E-Mail-Adresse und Passwort an. → Gib den 6-stelligen Code aus deiner Authenticator-App ein. → Klicke auf „Anmelden“.
+  - Wer darf das: Alle angemeldeten Benutzer
   - Hinweis: Ist der E-Mail-Code als zweiter Faktor erlaubt, kannst du stattdessen „E-Mail-Code“ wählen.
 - [ ] `auth.send_2fa_email_code` · Seite `AuthLogin`
   - Frage: „Einmalcode per E-Mail senden"
   - Auch: „2FA-Code zusenden"
   - Erwartet: Melde dich mit E-Mail-Adresse und Passwort an. → Wähle im Schritt Zwei-Faktor-Authentifizierung die Option „E-Mail-Code“. → Klicke auf „E-Mail-Code senden“ und gib den Code aus der E-Mail ein.
+  - Wer darf das: Alle angemeldeten Benutzer
   - Hinweis: Der Code ist nur kurz gültig; „Code erneut senden“ schickt einen neuen.
 - [ ] `auth.confirm_2fa_setup` · Seite `Home`
   - Frage: „2FA-Einrichtung abschließen"
   - Auch: „Authenticator bestätigen"
   - Erwartet: Klicke oben rechts auf deinen Namen — das Menü klappt auf. → Wähle darin „Einstellungen“ — der Dialog Einstellungen öffnet sich. → Klicke im Dialog auf [ Button „Zwei-Faktor einrichten" ]. → Klicke auf „Einrichtung starten“, hinterlege den Schlüssel in deiner Authenticator-App und gib den 6-stelligen Code ein. → Klicke auf „Aktivieren“.
+  - Wer darf das: Alle angemeldeten Benutzer
   - Hinweis: Erst nach dieser Bestätigung ist die Zwei-Faktor-Authentifizierung aktiv.
 - [ ] `auth.force_change_password` · Seite `Home`
   - Frage: „Passwortwechsel erzwingen"
   - Auch: „Neues Passwort setzen"
   - Erwartet: Melde dich mit dem vorläufigen Passwort an. → Im Dialog Passwort ändern erforderlich vergib ein neues Passwort und bestätige es. → Klicke auf „Passwort ändern“.
+  - Wer darf das: Alle angemeldeten Benutzer
   - Hinweis: Mindestens 12 Zeichen mit Groß- und Kleinbuchstaben, einer Zahl und einem Sonderzeichen.
 
 ## `vacation` (9)
@@ -592,43 +706,52 @@ Ohne Seitenanker (4): `absence.conflict_scan`, `absence.conflict_acknowledge`, `
   - Frage: „Einstellungen der Abwesenheiten"
   - Auch: „Allgemeine Einstellungen"
   - Erwartet: Öffne Abwesenheiten. → Klicke in der Kopfzeile auf das Zahnrad-Symbol [ Symbol Settings ] mit dem Tooltip „Einstellungen“. → Im Dialog „Allgemeine Einstellungen“ findest du die Tabs „Allgemein“ und „Konfliktregeln“ — Schulferien, anzuzeigende Abwesenheitstypen, Darstellung der Jahresübersicht und die Grenzwerte für Verfügbarkeit.
+  - Wer darf das: Nur Admins mit der Berechtigung „Stammdaten verwalten“
   - Hinweis: Die Änderungen gelten für den ganzen Mandanten, nicht nur für deinen Browser.
 - [ ] `vacation.entitlement.set` · Seite `Vacation`
   - Frage: „Urlaubsanspruch setzen"
   - Auch: „Urlaubstage festlegen"
   - Erwartet: Öffne Abwesenheiten. → Wähle den Mitarbeiter und das Jahr. → Trage den Urlaubsanspruch ein und speichere.
+  - Wer darf das: Nur Admins mit der Berechtigung „Schichturlaub & Übertrag verwalten“
   - Voraussetzung: Mitarbeiter anlegen
 - [ ] `vacation.carry_over` · Seite `Vacation`
   - Frage: „Urlaub übertragen"
   - Auch: „Resturlaub übertragen"
   - Erwartet: Öffne Abwesenheiten. → Wähle oben rechts in der Umschaltung „Einzelansicht“ und wähle die Person im Dropdown „Person auswählen“. → Öffne unter dem Kalender den Kasten für Schichturlaub und klicke auf „Rest ins Folgejahr (<Jahr>) übertragen“. → Bestätige im Dialog „Schichturlaub ins Folgejahr übertragen?“ mit „N Tag(e) übertragen“.
+  - Wer darf das: Nur Admins mit der Berechtigung „Schichturlaub & Übertrag verwalten“
   - Hinweis: Übertragen wird nur Schichturlaub; regulärer Urlaub bleibt unberührt. Übertragener Schichturlaub verfällt am 31.03. des Folgejahres.
 - [ ] `vacation.record_shift_days` · Seite `Vacation`
   - Frage: „Schichturlaub eintragen"
   - Auch: „Schichttag markieren"
   - Erwartet: Öffne Abwesenheiten. → Wähle oben rechts in der Umschaltung „Einzelansicht“ und wähle die Person im Dropdown „Person auswählen“. → Wähle in der Status-Reihe über dem Kalender „Schichturlaub“. → Klicke die Tage an, die als Schichturlaub zählen sollen.
+  - Wer darf das: Nur Admins mit der Berechtigung „Schichturlaub & Übertrag verwalten“
   - Hinweis: Gespeichert wird die Abwesenheit „Urlaub“ mit einer zusätzlichen Schichturlaub-Markierung. Ist das reguläre Urlaubskontingent erschöpft, springt der Plan automatisch auf Schichturlaub und sagt es dir.
 - [ ] `vacation.central_absences` · Seite `Vacation`
   - Frage: „Zentrale Abwesenheiten anzeigen"
   - Auch: „Abwesenheiten einsehen"
   - Erwartet: Öffne Abwesenheiten — zentrale (Tisoware-)Abwesenheiten erscheinen im Plan mit Kennzeichnung.
+  - Wer darf das: Alle angemeldeten Benutzer
 - [ ] `vacation.read_central_entitlement` · Seite `Vacation`
   - Frage: „Jahresurlaubsanspruch anzeigen"
   - Auch: „Zentralen Urlaubsanspruch einsehen"
   - Erwartet: Öffne Abwesenheiten. → Wähle oben rechts in der Umschaltung „Einzelansicht“ und wähle die Person im Dropdown „Person auswählen“. → Der Jahresurlaubsanspruch steht unter dem Kalender im Urlaubskonto.
+  - Wer darf das: Alle angemeldeten Benutzer
 - [ ] `vacation.read_entitlement` · Seite `Vacation`
   - Frage: „Schichturlaubsanspruch anzeigen"
   - Auch: „Urlaubskonto einsehen"
   - Erwartet: Öffne Abwesenheiten. → Wähle oben rechts in der Umschaltung „Einzelansicht“ und wähle die Person im Dropdown „Person auswählen“. → Der Schichturlaubsanspruch steht unter dem Kalender im Schichturlaub-Kasten.
+  - Wer darf das: Alle angemeldeten Benutzer
 - [ ] `vacation.remove_shift_day` · Seite `Vacation`
   - Frage: „Schichturlaubstag entfernen"
   - Auch: „Schichttag austragen"
   - Erwartet: Öffne Abwesenheiten. → Wähle oben rechts in der Umschaltung „Einzelansicht“ und wähle die Person im Dropdown „Person auswählen“. → Wähle in der Status-Reihe „Schichturlaub“ und klicke den markierten Tag erneut an. → Bei vergangenen Tagen fragt ein Bestätigungsdialog „Schichturlaub-Markierung entfernen?“ nach — bestätige ihn.
+  - Wer darf das: Nur Admins mit der Berechtigung „Schichturlaub & Übertrag verwalten“
   - Hinweis: Der Tag bleibt als Urlaub stehen; nur die Schichturlaub-Markierung fällt weg.
 - [ ] `vacation.tisoware_refresh` · Seite `Vacation`
   - Frage: „Tisoware-Abgleich anstoßen"
   - Auch: „Abwesenheiten aktualisieren"
   - Erwartet: Öffne Abwesenheiten. → Wähle oben rechts in der Umschaltung „Einzelansicht“ und wähle die Person im Dropdown „Person auswählen“. → Es gibt keinen eigenen Knopf dafür: die zentralen Abwesenheiten werden bei genau diesem Wechsel automatisch neu geladen.
+  - Wer darf das: Alle angemeldeten Benutzer
   - Hinweis: Im Tab „Jahresübersicht“ wird dasselbe für alle Mitarbeiter des Mandanten ausgelöst. Der nächtliche Import bleibt das Sicherheitsnetz.
 
 ## `privacy` (2)
@@ -637,11 +760,13 @@ Ohne Seitenanker (4): `absence.conflict_scan`, `absence.conflict_acknowledge`, `
   - Frage: „Datenfehler melden"
   - Auch: „Datenproblem melden"
   - Erwartet: Klicke oben rechts auf deinen Namen. → Öffne „Persönliche Daten“. → Beschreibe, welche Daten fehlerhaft sind, und sende die Meldung ab.
+  - Wer darf das: Alle angemeldeten Benutzer
   - Hinweis: Die Meldung geht an die Administratoren des Mandanten, nicht an den zentralen Support.
 - [ ] `auth.read_personal_data` · Seite `Home`
   - Frage: „Eigene Daten einsehen"
   - Auch: „Persönliche Daten anzeigen"
   - Erwartet: Klicke oben rechts auf deinen Namen. → Wähle „Persönliche Daten“ — dort kannst du deine gespeicherten Daten einsehen.
+  - Wer darf das: Alle angemeldeten Benutzer
 
 ## `admin` (21)
 
@@ -649,89 +774,110 @@ Ohne Seitenanker (4): `absence.conflict_scan`, `absence.conflict_acknowledge`, `
   - Frage: „Benutzer verwalten"
   - Auch: „Benutzer anzeigen"
   - Erwartet: Öffne Adminbereich. → Wähle den Tab „Benutzer & Rollen“.
+  - Wer darf das: Nur Admins mit der Berechtigung „System-Einstellungen & Datenbank“
 - [ ] `admin.reset_password` · Seite `Admin`
   - Frage: „Passwort zurücksetzen"
   - Auch: „Benutzerpasswort zurücksetzen"
   - Erwartet: Öffne Adminbereich. → Wähle den Tab „Benutzer & Rollen“. → Wähle den Benutzer und setze das Passwort zurück.
+  - Wer darf das: Nur Admins mit der Berechtigung „Benutzer verwalten“
 - [ ] `admin.db_backup` · Seite `Admin`
   - Frage: „Backup erstellen"
   - Auch: „Datenbank sichern"
   - Erwartet: Öffne Adminbereich. → Wähle den Tab „Datenbank“. → Starte das Backup.
+  - Wer darf das: Nur Admins mit der Berechtigung „System-Einstellungen & Datenbank“
 - [ ] `admin.run_migrations` · Seite `Admin`
   - Frage: „Migrationen ausführen"
   - Auch: „Datenbank aktualisieren"
   - Erwartet: Öffne Adminbereich. → Wähle den Tab „Datenbank“. → Führe die ausstehenden Migrationen aus.
+  - Wer darf das: Nur Admins mit der Berechtigung „System-Einstellungen & Datenbank“
   - Hinweis: Migrationen ändern das Datenbankschema; ein Backup vorher ist empfehlenswert.
 - [ ] `admin.db_token` · Seite `Admin`
   - Frage: „DB-Token erstellen"
   - Auch: „Datenbank-Zugang anlegen"
   - Erwartet: Öffne Adminbereich. → Wähle den Tab „Datenbank“. → Lege ein neues DB-Token für den Mandanten an.
+  - Wer darf das: Nur Admins mit der Berechtigung „System-Einstellungen & Datenbank“
 - [ ] `admin.settings` · Seite `Admin`
   - Frage: „Einstellungen ändern"
   - Auch: „Systemeinstellungen"
   - Erwartet: Öffne Adminbereich. → Wähle den Tab „Einstellungen“. → Ändere die gewünschten Werte und speichere.
+  - Wer darf das: Nur Admins mit der Berechtigung „System-Einstellungen & Datenbank“
 - [ ] `auth.register_user` · Seite `Admin`
   - Frage: „Benutzer anlegen"
   - Auch: „Benutzerkonto erstellen"
   - Erwartet: Öffne Adminbereich. → Wähle den Tab [ Tab „Benutzer & Rollen" ]. → Klicke [ Button „Neuer Benutzer" ] und fülle Name, E-Mail, Passwort und Rolle aus. → Klicke [ Button „Erstellen" ].
+  - Wer darf das: Nur Admins mit der Berechtigung „Benutzer verwalten“
   - Hinweis: Ein neues Passwort wird generiert und zusammen mit einem Verifizierungslink per E-Mail versendet.
 - [ ] `auth.update_user` · Seite `Admin`
   - Frage: „Benutzer bearbeiten"
   - Auch: „Benutzerdaten ändern"
   - Erwartet: Öffne Adminbereich. → Wähle den Tab [ Tab „Benutzer & Rollen" ]. → Klicke den Benutzer an, um den Dialog „Benutzer bearbeiten“ zu öffnen. → Ändere die Felder und klicke [ Button „Speichern" ].
+  - Wer darf das: Nur Admins mit der Berechtigung „Benutzer verwalten“
 - [ ] `auth.delete_user` · Seite `Admin`
   - Frage: „Benutzer löschen"
   - Auch: „Benutzerkonto entfernen"
   - Erwartet: Öffne Adminbereich. → Wähle den Tab [ Tab „Benutzer & Rollen" ]. → Klicke in der Zeile des Benutzers auf das Papierkorb-Symbol und bestätige das Löschen.
+  - Wer darf das: Nur Admins mit der Berechtigung „Benutzer verwalten“
 - [ ] `admin.read_settings` · Seite `Admin`
   - Frage: „Einstellungen anzeigen"
   - Auch: „Systemeinstellungen lesen"
   - Erwartet: Öffne Adminbereich. → Wähle den Tab [ Tab „Einstellungen" ].
+  - Wer darf das: Nur Admins mit der Berechtigung „System-Einstellungen & Datenbank“
 - [ ] `admin.database_stats` · Seite `Admin`
   - Frage: „Datenbank-Statistik"
   - Auch: „Datenbankgröße anzeigen"
   - Erwartet: Öffne Adminbereich. → Wähle den Tab [ Tab „Datenbank" ] — die Größen- und Nutzungsstatistik ist dort sichtbar.
+  - Wer darf das: Nur Admins mit der Berechtigung „System-Einstellungen & Datenbank“
 - [ ] `admin.view_logs` · Seite `Admin`
   - Frage: „Protokolle anzeigen"
   - Auch: „Logs einsehen"
   - Erwartet: Öffne Adminbereich. → Wähle den Tab [ Tab „Logs" ].
+  - Wer darf das: Nur Admins mit der Berechtigung „System-Einstellungen & Datenbank“
 - [ ] `admin.db_token_list` · Seite `Admin`
   - Frage: „Datenbank-Token anzeigen"
   - Auch: „Mandanten-Token auflisten"
   - Erwartet: Öffne Adminbereich. → Wähle den Tab [ Tab „Datenbank" ] — die gespeicherten DB-Tokens sind dort gelistet.
+  - Wer darf das: Nur Admins mit der Berechtigung „System-Einstellungen & Datenbank“
 - [ ] `admin.db_token_update` · Seite `Admin`
   - Frage: „Datenbank-Token ändern"
   - Auch: „Mandanten-Verbindung bearbeiten"
   - Erwartet: Öffne Adminbereich. → Wähle den Tab [ Tab „Datenbank" ]. → Wähle das Token und bearbeite die Verbindungsdaten.
+  - Wer darf das: Nur Admins mit der Berechtigung „System-Einstellungen & Datenbank“
 - [ ] `admin.db_token_delete` · Seite `Admin`
   - Frage: „Datenbank-Token löschen"
   - Auch: „Mandanten-Verbindung entfernen"
   - Erwartet: Öffne Adminbereich. → Wähle den Tab [ Tab „Datenbank" ]. → Wähle das Token und lösche es.
+  - Wer darf das: Nur Admins mit der Berechtigung „System-Einstellungen & Datenbank“
 - [ ] `admin.db_token_activate` · Seite `Admin`
   - Frage: „Token aktivieren"
   - Auch: „Auf Mandanten-Datenbank wechseln"
   - Erwartet: Öffne Adminbereich. → Wähle den Tab [ Tab „Datenbank" ]. → Wähle das Token und aktiviere es.
+  - Wer darf das: Nur Admins mit der Berechtigung „System-Einstellungen & Datenbank“
 - [ ] `admin.db_token_test` · Seite `Admin`
   - Frage: „Datenbank-Verbindung testen"
   - Auch: „Token prüfen"
   - Erwartet: Öffne Adminbereich. → Wähle den Tab [ Tab „Datenbank" ]. → Wähle das Token und teste die Verbindung.
+  - Wer darf das: Nur Admins mit der Berechtigung „System-Einstellungen & Datenbank“
 - [ ] `admin.database_create` · Seite `Admin`
   - Frage: „Datenbank anlegen"
   - Auch: „Mandanten-Datenbank erstellen"
   - Erwartet: Öffne Adminbereich. → Wähle den Tab [ Tab „Datenbank" ]. → Wähle das Token und lege die Datenbank dahinter an.
+  - Wer darf das: Nur Admins mit der Berechtigung „System-Einstellungen & Datenbank“
 - [ ] `admin.migration_status` · Seite `Admin`
   - Frage: „Migrationsstatus anzeigen"
   - Auch: „Ausstehende Migrationen prüfen"
   - Erwartet: Öffne Adminbereich. → Wähle den Tab [ Tab „Datenbank" ] — der Migrationsstatus ist dort sichtbar.
+  - Wer darf das: Nur Admins mit der Berechtigung „System-Einstellungen & Datenbank“
 - [ ] `admin.rename_position` · Seite `Schedule`
   - Frage: „Arbeitsplatz umbenennen"
   - Auch: „Position umbenennen"
   - Erwartet: Öffne Wochenplan. → Klicke das Zahnrad [ Symbol Settings ] in der Werkzeugleiste — der Dialog heißt „Konfiguration: Arbeitsplätze & Dienste“. → Wähle oben den Tab des Dienstes, zum Beispiel „Dienste“, und klicke beim Eintrag auf das Zahnrad in der Zeile. → Ändere das Feld „Bezeichnung“ und klicke auf „Speichern“.
+  - Wer darf das: Nur Admins mit der Berechtigung „System-Einstellungen & Datenbank“
   - Hinweis: Die neue Bezeichnung wird auf bestehende Dienste und Rotationen übertragen. Das Kürzel im Mitarbeiterplan änderst du im selben Dialog über das Feld „Kürzel“.
 - [ ] `admin.resolve_log_names` · Seite `Admin`
   - Frage: „Namen in Logs auflösen"
   - Auch: „Log-IDs zuordnen"
   - Erwartet: Öffne Adminbereich. → Wähle den Tab [ Tab „Logs" ]. → Öffne bei einem Eintrag „Details“ — der Block „Aufgelöst“ zeigt E-Mail und Namen statt der internen IDs.
+  - Wer darf das: Nur Admins mit der Berechtigung „System-Einstellungen & Datenbank“
   - Hinweis: Nur Super-Admins erhalten Namen; alle anderen sehen in den Details weiterhin die IDs.
 
 ## `groups` (26)
@@ -740,114 +886,140 @@ Ohne Seitenanker (4): `absence.conflict_scan`, `absence.conflict_acknowledge`, `
   - Frage: „Verbund anlegen"
   - Auch: „Verbund erstellen"
   - Erwartet: Öffne Adminbereich. → Wähle den Tab „Verbünde“. → Lege einen neuen Verbund mit Name, Arbeitsplätzen und Mitgliedern an.
+  - Wer darf das: Nur Admins mit der Berechtigung „Verbünde & Rotationen verwalten“
 - [ ] `group.assign_pool_shift` · Seite `ServiceStaffing`
   - Frage: „Pool-Dienst eintragen"
   - Auch: „Verbund-Dienst zuweisen"
   - Erwartet: Öffne Dienstbesetzung. → Klicke eine Zelle in einer Gruppen-Spalte an. → Wähle den Mitarbeiter im Dialog und speichere.
+  - Wer darf das: Nur Admins mit der Berechtigung „Pool-Dienste besetzen“
   - Voraussetzung: Verbund anlegen · Gemeinsamen Arbeitsplatz anlegen
   - Hinweis: Der Dienst gilt verbundweit; es wird geprüft, ob die Person abwesend ist oder Konflikte entstehen.
 - [ ] `group.edit` · Seite `Admin`
   - Frage: „Verbund bearbeiten"
   - Auch: „Verbund umbenennen"
   - Erwartet: Öffne Adminbereich. → Wähle den Tab [ Tab „Verbünde" ]. → Wähle den Verbund und klicke [ Button „Bearbeiten" ]. → Ändere die Angaben und speichere.
+  - Wer darf das: Nur Admins mit der Berechtigung „Verbünde & Rotationen verwalten“
 - [ ] `group.delete` · Seite `Admin`
   - Frage: „Verbund löschen"
   - Auch: „Verbund entfernen"
   - Erwartet: Öffne Adminbereich. → Wähle den Tab [ Tab „Verbünde" ]. → Wähle den Verbund und klicke [ Button „Löschen" ].
+  - Wer darf das: Nur Admins mit der Berechtigung „Verbünde & Rotationen verwalten“
 - [ ] `group.central_wishes_create` · Seite `WishList`
   - Frage: „Verbund-Wunsch eintragen"
   - Auch: „Pool-Wunsch erfassen"
   - Erwartet: Öffne Wunschkiste. → Wähle einen Verbunddienst-Tab. → Wähle den Wunschtyp und klicke den gewünschten Tag.
+  - Wer darf das: Alle angemeldeten Benutzer
   - Hinweis: Verbund-Wünsche werden zentral gespeichert und stehen allen Mandanten des Verbunds zur Verfügung.
 - [ ] `group.central_wishes_approve` · Seite `WishList`
   - Frage: „Verbund-Wunsch genehmigen"
   - Auch: „Pool-Wunsch entscheiden"
   - Erwartet: Öffne Wunschkiste. → Wähle den Mitarbeiter und klicke den Verbund-Wunsch an. → Setze im Dialog den Status auf „Genehmigt“ oder „Abgelehnt“ und speichere.
+  - Wer darf das: Nur Admins mit der Berechtigung „Dienstwünsche genehmigen“
 - [ ] `group.list` · Seite `Admin`
   - Frage: „Verbünde anzeigen"
   - Auch: „Gruppen auflisten"
   - Erwartet: Öffne Adminbereich. → Wähle den Tab [ Tab „Verbünde" ] — links siehst du alle Dienst- und Rotationsverbünde.
+  - Wer darf das: Nur Admins
 - [ ] `group.central_absences` · Seite `ServiceStaffing`
   - Frage: „Verbund-Abwesenheiten anzeigen"
   - Auch: „Pool-Abwesenheiten"
   - Erwartet: Öffne Dienstbesetzung. → Klicke einen Verbund-Dienst an. → Im Dialog „Pool-Dienst bearbeiten“ fehlen Mitarbeiter, die in einem anderen Mandanten des Verbunds an diesem Tag abwesend sind.
+  - Wer darf das: Alle angemeldeten Benutzer
   - Hinweis: So bleibt eine Abwesenheit aus Mandant A sichtbar, wenn du in Mandant B einen Pool-Dienst besetzt.
 - [ ] `group.central_wishes_list` · Seite `WishList`
   - Frage: „Verbund-Wünsche anzeigen"
   - Auch: „Pool-Wünsche anzeigen"
   - Erwartet: Öffne Wunschkiste — Verbund-Wünsche erscheinen in den Verbunddienst-Tabs.
+  - Wer darf das: Alle angemeldeten Benutzer
 - [ ] `group.members_list` · Seite `Admin`
   - Frage: „Verbund-Mitglieder anzeigen"
   - Auch: „Mandanten des Verbunds auflisten"
   - Erwartet: Öffne Adminbereich. → Wähle den Tab [ Tab „Verbünde" ] und wähle einen Dienst-Verbund. → Unter „Mandanten im Verbund“ siehst du die Mitglieder.
+  - Wer darf das: Nur Admins
 - [ ] `group.member_add` · Seite `Admin`
   - Frage: „Mandant zum Verbund hinzufügen"
   - Auch: „Verbund erweitern"
   - Erwartet: Öffne Adminbereich. → Wähle den Tab [ Tab „Verbünde" ] und wähle einen Dienst-Verbund. → Wähle unter „Mandanten im Verbund“ den Mandanten und klicke [ Button „Mandant hinzufügen" ].
+  - Wer darf das: Nur Admins mit der Berechtigung „Verbünde & Rotationen verwalten“
 - [ ] `group.member_remove` · Seite `Admin`
   - Frage: „Mandant aus Verbund entfernen"
   - Auch: „Verbund verkleinern"
   - Erwartet: Öffne Adminbereich. → Wähle den Tab [ Tab „Verbünde" ] und wähle einen Dienst-Verbund. → Klicke in der Mitgliederzeile auf [ Button „Entfernen" ].
+  - Wer darf das: Nur Admins mit der Berechtigung „Verbünde & Rotationen verwalten“
 - [ ] `group.shared_workplace_create` · Seite `Admin`
   - Frage: „Gemeinsamen Arbeitsplatz anlegen"
   - Auch: „Verbund-Arbeitsplatz erstellen"
   - Erwartet: Öffne Adminbereich. → Wähle den Tab [ Tab „Verbünde" ] und wähle einen Dienst-Verbund. → Klicke unter „Gemeinsame Dienste“ auf [ Button „Dienst anlegen" ].
+  - Wer darf das: Nur Admins
   - Hinweis: Der Dienst erscheint später im Cross-Department-Pool des Dienstplans.
 - [ ] `group.shared_workplace_edit` · Seite `Admin`
   - Frage: „Gemeinsamen Arbeitsplatz ändern"
   - Auch: „Verbund-Arbeitsplatz bearbeiten"
   - Erwartet: Öffne Adminbereich. → Wähle den Tab [ Tab „Verbünde" ] und wähle einen Dienst-Verbund. → Klicke in der Zeile des Dienstes auf [ Button „Bearbeiten" ].
+  - Wer darf das: Nur Admins
 - [ ] `group.shared_workplace_delete` · Seite `Admin`
   - Frage: „Gemeinsamen Arbeitsplatz löschen"
   - Auch: „Verbund-Arbeitsplatz entfernen"
   - Erwartet: Öffne Adminbereich. → Wähle den Tab [ Tab „Verbünde" ] und wähle einen Dienst-Verbund. → Klicke in der Zeile des Dienstes auf [ Button „Löschen" ].
+  - Wer darf das: Nur Admins
 - [ ] `group.shared_workplace_qualifications` · Seite `Admin`
   - Frage: „Qualifikationen für Arbeitsplatz festlegen"
   - Auch: „Pflichtqualifikationen im Verbund"
   - Erwartet: Öffne Adminbereich. → Wähle den Tab [ Tab „Verbünde" ] und wähle einen Dienst-Verbund. → Klicke in der Zeile des Dienstes auf [ Button „Qualifikationen" ], um die Pflicht-Qualifikationen festzulegen.
+  - Wer darf das: Nur Admins
 - [ ] `group.shared_workplace_quotas` · Seite keine Seite
   - Frage: „Stellenplan für Arbeitsplatz pflegen"
   - Auch: „Sollbesetzung im Verbund"
   - Erwartet: keine Anleitung hinterlegt
+  - Wer darf das: Nur Admins
 - [ ] `group.shared_workplace_timeslots` · Seite `Admin`
   - Frage: „Zeitfenster im Verbund pflegen"
   - Auch: „Arbeitsplatz-Zeiten festlegen"
   - Erwartet: Öffne Adminbereich. → Wähle den Tab [ Tab „Verbünde" ] und wähle einen Dienst-Verbund. → Klicke in der Zeile des Dienstes auf [ Button „Zeitfenster" ] und dann [ Button „Zeitfenster hinzufügen" ].
+  - Wer darf das: Nur Admins
 - [ ] `group.eligible_staff` · Seite keine Seite
   - Frage: „Geeignete Mitarbeiter anzeigen"
   - Auch: „Qualifizierte Besetzung im Verbund"
   - Erwartet: Öffne Dienstbesetzung. → Klicke einen Verbund-Dienst an. → Die Mitarbeiterauswahl im Dialog „Pool-Dienst bearbeiten“ zeigt nur Personen, deren Qualifikationen den gemeinsamen Arbeitsplatz erfüllen.
+  - Wer darf das: Nur Admins
   - Hinweis: Wer an dem Tag abwesend oder bereits eingeteilt ist, fehlt zusätzlich in der Liste.
 - [ ] `group.qualification_names` · Seite `Admin`
   - Frage: „Qualifikationsnamen des Verbunds"
   - Auch: „Qualifikationen auflisten"
   - Erwartet: Öffne Adminbereich. → Wähle den Tab [ Tab „Verbünde" ] und wähle einen Dienst-Verbund. → Die Qualifikationsnamen des Verbunds stehen im Dialog „Pflicht-Qualifikationen“ ([ Button „Qualifikationen" ]).
+  - Wer darf das: Nur Admins
 - [ ] `group.schedule` · Seite `ServiceStaffing`
   - Frage: „Verbund-Dienstplan anzeigen"
   - Auch: „Pool-Dienste lesen"
   - Erwartet: Öffne Dienstbesetzung — die geteilten Dienste des Verbunds sind dort sichtbar.
+  - Wer darf das: Alle angemeldeten Benutzer
   - Voraussetzung: Verbund anlegen
 - [ ] `group.visible_shifts` · Seite `ServiceStaffing`
   - Frage: „Geteilte Dienste anzeigen"
   - Auch: „Pool-Dienste im Plan"
   - Erwartet: Öffne Dienstbesetzung — Verbund-Dienste erscheinen als eigene Spalten.
+  - Wer darf das: Alle angemeldeten Benutzer
 - [ ] `group.pool_shift_create` · Seite `ServiceStaffing`
   - Frage: „Pool-Dienst anlegen"
   - Auch: „Geteilten Dienst anlegen"
   - Erwartet: Öffne Dienstbesetzung. → Fahre in der gewünschten Zelle über die Dienstliste — rechts erscheint ein gestricheltes Plus. → Klicke dieses Plus, wähle im Dialog „Pool-Dienst bearbeiten“ Person und Zeitfenster und speichere.
+  - Wer darf das: Nur Admins mit der Berechtigung „Pool-Dienste besetzen“
   - Voraussetzung: Gemeinsamen Arbeitsplatz anlegen
 - [ ] `group.pool_shift_edit` · Seite `ServiceStaffing`
   - Frage: „Pool-Dienst ändern"
   - Auch: „Geteilten Dienst umtragen"
   - Erwartet: Öffne Dienstbesetzung. → Klicke eine Verbund-Zelle an. → Ändere im Dialog „Pool-Dienst bearbeiten“ den Dienst und speichere.
+  - Wer darf das: Nur Admins mit der Berechtigung „Pool-Dienste besetzen“
 - [ ] `group.pool_shift_delete` · Seite `ServiceStaffing`
   - Frage: „Pool-Dienst löschen"
   - Auch: „Geteilten Dienst entfernen"
   - Erwartet: Öffne Dienstbesetzung. → Klicke die Verbund-Zelle an. → Lösche den Pool-Dienst im Dialog.
+  - Wer darf das: Nur Admins mit der Berechtigung „Pool-Dienste besetzen“
 - [ ] `group.central_wish_delete` · Seite `WishList`
   - Frage: „Zentralen Wunsch löschen"
   - Auch: „Verbund-Wunsch entfernen"
   - Erwartet: Öffne Wunschkiste. → Wähle den Verbund-Wunsch und lösche ihn.
+  - Wer darf das: Nur Admins mit der Berechtigung „Dienstwünsche genehmigen“
 
 ## `workplace` (8)
 
@@ -855,34 +1027,42 @@ Ohne Seitenanker (4): `absence.conflict_scan`, `absence.conflict_acknowledge`, `
   - Frage: „Arbeitsplatz verknüpfen"
   - Auch: „Arbeitsplatz-Link erstellen"
   - Erwartet: Öffne Adminbereich. → Wähle den Tab „Arbeitsplatz-Links“. → Verknüpfe Arbeitsplätze zweier Mandanten miteinander.
+  - Wer darf das: Nur Admins mit der Berechtigung „Arbeitsplatz-Links verwalten“
 - [ ] `workplace.links_list` · Seite `Admin`
   - Frage: „Arbeitsplatz-Links anzeigen"
   - Auch: „Verknüpfungen anzeigen"
   - Erwartet: Öffne Adminbereich. → Wähle den Tab [ Tab „Arbeitsplatz-Links" ].
+  - Wer darf das: Nur Admins mit der Berechtigung „Arbeitsplatz-Links verwalten“
 - [ ] `workplace.link_edit` · Seite `Admin`
   - Frage: „Arbeitsplatz-Link ändern"
   - Auch: „Verknüpfung bearbeiten"
   - Erwartet: Öffne Adminbereich. → Wähle den Tab [ Tab „Arbeitsplatz-Links" ]. → Wähle die Verknüpfung und bearbeite sie.
+  - Wer darf das: Nur Admins mit der Berechtigung „Arbeitsplatz-Links verwalten“
 - [ ] `workplace.link_delete` · Seite `Admin`
   - Frage: „Arbeitsplatz-Link löschen"
   - Auch: „Verknüpfung entfernen"
   - Erwartet: Öffne Adminbereich. → Wähle den Tab [ Tab „Arbeitsplatz-Links" ]. → Wähle die Verknüpfung und lösche sie.
+  - Wer darf das: Nur Admins mit der Berechtigung „Arbeitsplatz-Links verwalten“
 - [ ] `workplace.link_member_add` · Seite `Admin`
   - Frage: „Arbeitsplatz als Link-Seite hinzufügen"
   - Auch: „Seite zum Link hinzufügen"
   - Erwartet: Öffne Adminbereich. → Wähle den Tab [ Tab „Arbeitsplatz-Links" ]. → Wähle die Verknüpfung und füge den Arbeitsplatz über [ Button „Hinzufügen" ] hinzu.
+  - Wer darf das: Nur Admins mit der Berechtigung „Arbeitsplatz-Links verwalten“
 - [ ] `workplace.link_member_remove` · Seite `Admin`
   - Frage: „Arbeitsplatz aus Link entfernen"
   - Auch: „Arbeitsplatz aus Link lösen"
   - Erwartet: Öffne Adminbereich. → Wähle den Tab [ Tab „Arbeitsplatz-Links" ]. → Wähle die Verknüpfung und entferne den Arbeitsplatz aus der Verknüpfung.
+  - Wer darf das: Nur Admins mit der Berechtigung „Arbeitsplatz-Links verwalten“
 - [ ] `workplace.tenant_workplaces` · Seite `Admin`
   - Frage: „Arbeitsplätze eines Mandanten anzeigen"
   - Auch: „Arbeitsplatz-Auswahl laden"
   - Erwartet: Öffne Adminbereich. → Wähle den Tab [ Tab „Arbeitsplatz-Links" ]. → Im Dialog der Verknüpfung wählst du den Mandanten und seinen Arbeitsplatz aus dem Dropdown.
+  - Wer darf das: Nur Admins mit der Berechtigung „Arbeitsplatz-Links verwalten“
 - [ ] `workplace.visible_links` · Seite `Schedule`
   - Frage: „Partner-Besetzung anzeigen"
   - Auch: „Verknüpfte Arbeitsplätze einsehen"
   - Erwartet: Öffne Wochenplan — die Besetzung verknüpfter Partner-Arbeitsplätze erscheint in den Partner-Spalten.
+  - Wer darf das: Alle angemeldeten Benutzer
 
 ## `notifications` (3)
 
@@ -890,14 +1070,17 @@ Ohne Seitenanker (4): `absence.conflict_scan`, `absence.conflict_acknowledge`, `
   - Frage: „Benachrichtigungskonfiguration"
   - Auch: „Push-Einstellungen prüfen"
   - Erwartet: Klicke oben rechts auf deinen Namen — das Menü klappt auf. → Wähle darin „Einstellungen“ — der Dialog Einstellungen öffnet sich. → Klicke im Dialog auf [ Button „Benachrichtigungen" ] — dort steht der Push-Status.
+  - Wer darf das: Alle angemeldeten Benutzer
 - [ ] `push.subscribe` · Seite `Home`
   - Frage: „Push aktivieren"
   - Auch: „Benachrichtigungen aktivieren"
   - Erwartet: Klicke oben rechts auf deinen Namen — das Menü klappt auf. → Wähle darin „Einstellungen“ — der Dialog Einstellungen öffnet sich. → Klicke im Dialog auf [ Button „Benachrichtigungen" ]. → Aktiviere im Dialog „Push auf diesem Gerät“.
+  - Wer darf das: Alle angemeldeten Benutzer
 - [ ] `push.unsubscribe` · Seite `Home`
   - Frage: „Push deaktivieren"
   - Auch: „Benachrichtigungen deaktivieren"
   - Erwartet: Klicke oben rechts auf deinen Namen — das Menü klappt auf. → Wähle darin „Einstellungen“ — der Dialog Einstellungen öffnet sich. → Klicke im Dialog auf [ Button „Benachrichtigungen" ]. → Deaktiviere im Dialog „Push auf diesem Gerät“.
+  - Wer darf das: Alle angemeldeten Benutzer
 
 ## `notification` (1)
 
@@ -905,6 +1088,7 @@ Ohne Seitenanker (4): `absence.conflict_scan`, `absence.conflict_acknowledge`, `
   - Frage: „Benachrichtigungen im Dashboard abhaken"
   - Auch: „Alles abhaken"
   - Erwartet: Öffne Mein Dashboard und scrolle zu Planänderungen. → Klicke bei einer Änderung auf den Haken — oder oben auf [ Button „Alles abhaken" ].
+  - Wer darf das: Nur Admins
 
 ---
 

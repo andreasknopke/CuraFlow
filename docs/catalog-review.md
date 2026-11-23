@@ -34,6 +34,7 @@ beschränkt.
 
 **Seite:** Team (`Staff`)  
 **Berechtigung:** `can_manage_master_data` — **serverseitig nicht geprüft**
+**Wer darf das:** Nur Admins mit der Berechtigung „Stammdaten verwalten“
 
 **Auch genannt:** Qualifikation erteilen · Qualifikation zuweisen · Mitarbeiter qualifizieren
 
@@ -60,6 +61,7 @@ Prüfen: `[ ]` Seite richtig · `[ ]` Schritte richtig · `[ ]` Aliase passend �
 
 **Seite:** Team (`Staff`)  
 **Berechtigung:** `can_manage_master_data` — **serverseitig nicht geprüft**
+**Wer darf das:** Nur Admins mit der Berechtigung „Stammdaten verwalten“
 
 **Auch genannt:** Qualifikations-Manager finden · Qualifikationen verwalten · Qualifikationsliste anzeigen · Qualifikationen einsehen
 
@@ -81,6 +83,7 @@ Prüfen: `[ ]` Seite richtig · `[ ]` Schritte richtig · `[ ]` Aliase passend �
 
 **Seite:** Team (`Staff`)  
 **Berechtigung:** `can_manage_master_data` — **serverseitig nicht geprüft**
+**Wer darf das:** Nur Admins mit der Berechtigung „Stammdaten verwalten“
 
 **Auch genannt:** Neue Qualifikation anlegen · Qualifikation erstellen · Qualifikation hinzufügen · Qualifikation definieren
 
@@ -103,6 +106,7 @@ Prüfen: `[ ]` Seite richtig · `[ ]` Schritte richtig · `[ ]` Aliase passend �
 
 **Seite:** Team (`Staff`)  
 **Berechtigung:** `can_manage_master_data` — **serverseitig nicht geprüft**
+**Wer darf das:** Nur Admins mit der Berechtigung „Stammdaten verwalten“
 
 **Auch genannt:** Qualifikation bearbeiten · Zertifikatspflicht festlegen · Gültigkeit von Zertifikaten festlegen · Zertifikat nur für einen bestimmten Zeitraum · Zertifikatslaufzeit festlegen · Zertifikat für Qualifikation erforderlich · Qualifikation ändern
 
@@ -130,6 +134,7 @@ Prüfen: `[ ]` Seite richtig · `[ ]` Schritte richtig · `[ ]` Aliase passend �
 
 **Seite:** Team (`Staff`)  
 **Berechtigung:** `can_manage_master_data` — **serverseitig nicht geprüft**
+**Wer darf das:** Nur Admins mit der Berechtigung „Stammdaten verwalten“
 
 **Auch genannt:** Qualifikation löschen · Qualifikation entfernen · Qualifikation streichen
 
@@ -155,6 +160,7 @@ Prüfen: `[ ]` Seite richtig · `[ ]` Schritte richtig · `[ ]` Aliase passend �
 
 **Seite:** Team (`Staff`)  
 **Berechtigung:** `can_manage_master_data` — **serverseitig nicht geprüft**
+**Wer darf das:** Nur Admins mit der Berechtigung „Stammdaten verwalten“
 
 **Auch genannt:** Mitarbeiter anlegen · Mitarbeiter hinzufügen · Neuen Mitarbeiter erfassen · Teammitglied hinzufügen
 
@@ -174,6 +180,7 @@ Prüfen: `[ ]` Seite richtig · `[ ]` Schritte richtig · `[ ]` Aliase passend �
 
 **Seite:** Team (`Staff`)  
 **Berechtigung:** `can_manage_master_data` — **serverseitig nicht geprüft**
+**Wer darf das:** Nur Admins mit der Berechtigung „Stammdaten verwalten“
 
 **Auch genannt:** Mitarbeiter bearbeiten · Mitarbeiterdaten ändern · Stammdaten pflegen · Teammitglied bearbeiten
 
@@ -200,6 +207,7 @@ Prüfen: `[ ]` Seite richtig · `[ ]` Schritte richtig · `[ ]` Aliase passend �
 
 **Seite:** Team (`Staff`)  
 **Berechtigung:** `can_manage_master_data` — **serverseitig nicht geprüft**
+**Wer darf das:** Nur Admins mit der Berechtigung „Stammdaten verwalten“
 
 **Auch genannt:** Funktionen verwalten · Team-Funktionen verwalten · Rollen verwalten · Rolle anlegen · Berechtigungen je Rolle festlegen
 
@@ -221,6 +229,7 @@ Prüfen: `[ ]` Seite richtig · `[ ]` Schritte richtig · `[ ]` Aliase passend �
 
 **Seite:** Team (`Staff`)  
 **Berechtigung:** `can_link_employees` — serverseitig geprüft
+**Wer darf das:** Nur Admins mit der Berechtigung „Mitarbeiter-Verknüpfung“
 
 **Auch genannt:** Mitarbeiter verknüpfen · Zentrale Verknüpfung herstellen · Mitarbeiter zuordnen
 
@@ -247,6 +256,7 @@ Prüfen: `[ ]` Seite richtig · `[ ]` Schritte richtig · `[ ]` Aliase passend �
 
 **Seite:** Team (`Staff`)  
 **Berechtigung:** `can_manage_master_data` — **serverseitig nicht geprüft**
+**Wer darf das:** Nur Admins mit der Berechtigung „Stammdaten verwalten“
 
 **Auch genannt:** Zertifikat hochladen · Qualifikationsnachweis hochladen · Nachweis erfassen
 
@@ -274,6 +284,7 @@ Prüfen: `[ ]` Seite richtig · `[ ]` Schritte richtig · `[ ]` Aliase passend �
 
 **Seite:** Team (`Staff`)  
 **Berechtigung:** — nicht geprüft
+**Wer darf das:** Nur Admins
 
 **Auch genannt:** Ablaufende Zertifikate · Qualifikationen laufen ab · Nachweise prüfen
 
@@ -293,6 +304,7 @@ Prüfen: `[ ]` Seite richtig · `[ ]` Schritte richtig · `[ ]` Aliase passend �
 
 **Seite:** Team (`Staff`)  
 **Berechtigung:** — nicht geprüft
+**Wer darf das:** Alle angemeldeten Benutzer
 
 **Auch genannt:** Sortierung im Team ändern · Mitarbeiter im Team sortieren · Team nach Nachname sortieren · Reihenfolge der Mitarbeiter im Team ändern · Ansicht anpassen im Team
 
@@ -314,6 +326,7 @@ Prüfen: `[ ]` Seite richtig · `[ ]` Schritte richtig · `[ ]` Aliase passend �
 
 **Seite:** Team (`Staff`)  
 **Berechtigung:** — nicht geprüft
+**Wer darf das:** Nur Admins
 
 **Auch genannt:** Zertifikat analysieren · Laufzeit erkennen · Zertifikat auswerten
 
@@ -339,6 +352,7 @@ Prüfen: `[ ]` Seite richtig · `[ ]` Schritte richtig · `[ ]` Aliase passend �
 
 **Seite:** Team (`Staff`)  
 **Berechtigung:** — nicht geprüft
+**Wer darf das:** Nur Admins
 
 **Auch genannt:** Zertifikats-Erinnerung senden · Ablauf erinnern · Erinnerungen versenden
 
@@ -365,6 +379,7 @@ Prüfen: `[ ]` Seite richtig · `[ ]` Schritte richtig · `[ ]` Aliase passend �
 
 **Seite:** Team (`Staff`)  
 **Berechtigung:** `can_link_employees` — serverseitig geprüft
+**Wer darf das:** Nur Admins mit der Berechtigung „Mitarbeiter-Verknüpfung“
 
 **Auch genannt:** Verknüpfung aufheben · Mitarbeiter-Verknüpfung lösen · Zentrale Verknüpfung trennen
 
@@ -393,6 +408,7 @@ Prüfen: `[ ]` Seite richtig · `[ ]` Schritte richtig · `[ ]` Aliase passend �
 
 **Seite:** Team (`Staff`)  
 **Berechtigung:** — nicht geprüft
+**Wer darf das:** Alle angemeldeten Benutzer
 
 **Auch genannt:** Mitarbeiterliste · Mitarbeiter anzeigen · Personalübersicht
 
@@ -411,6 +427,7 @@ Prüfen: `[ ]` Seite richtig · `[ ]` Schritte richtig · `[ ]` Aliase passend �
 
 **Seite:** Team (`Staff`)  
 **Berechtigung:** — nicht geprüft
+**Wer darf das:** Nur Admins
 
 **Auch genannt:** Zentrale Mitarbeiter durchsuchen · Zentrale Mitarbeiterliste anzeigen · Zentrale Stammdaten anzeigen
 
@@ -435,6 +452,7 @@ Prüfen: `[ ]` Seite richtig · `[ ]` Schritte richtig · `[ ]` Aliase passend �
 
 **Seite:** Team (`Staff`)  
 **Berechtigung:** — nicht geprüft
+**Wer darf das:** Nur Admins
 
 **Auch genannt:** Zertifikat prüfen · Nachweis validieren · Zertifikatsprüfung
 
@@ -463,6 +481,7 @@ Prüfen: `[ ]` Seite richtig · `[ ]` Schritte richtig · `[ ]` Aliase passend �
 
 **Seite:** Team (`Staff`)  
 **Berechtigung:** — nicht geprüft
+**Wer darf das:** Nur Admins
 
 **Auch genannt:** Zertifikate anzeigen · Nachweise auflisten · Zertifikatsübersicht
 
@@ -488,6 +507,7 @@ Prüfen: `[ ]` Seite richtig · `[ ]` Schritte richtig · `[ ]` Aliase passend �
 
 **Seite:** Dienstbesetzung* (`ServiceStaffing`)  
 **Berechtigung:** `can_send_schedule_emails` — serverseitig geprüft
+**Wer darf das:** Nur Admins mit der Berechtigung „Dienstplan-E-Mails versenden“
 
 **Auch genannt:** Mitarbeiter benachrichtigen · Mitteilung senden · Nachricht an Mitarbeiter
 
@@ -503,6 +523,7 @@ Prüfen: `[ ]` Seite richtig · `[ ]` Schritte richtig · `[ ]` Aliase passend �
 
 **Seite:** Dienstbesetzung* (`ServiceStaffing`)  
 **Berechtigung:** `can_send_schedule_emails` — serverseitig geprüft
+**Wer darf das:** Nur Admins mit der Berechtigung „Dienstplan-E-Mails versenden“
 
 **Auch genannt:** E-Mail senden · Nachricht versenden · E-Mail verfassen
 
@@ -518,6 +539,7 @@ Prüfen: `[ ]` Seite richtig · `[ ]` Schritte richtig · `[ ]` Aliase passend �
 
 **Seite:** Team (`Staff`)  
 **Berechtigung:** — nicht geprüft
+**Wer darf das:** Nur Admins
 
 **Auch genannt:** Zertifikat herunterladen · Nachweis öffnen · Zertifikat anzeigen
 
@@ -544,6 +566,7 @@ Prüfen: `[ ]` Seite richtig · `[ ]` Schritte richtig · `[ ]` Aliase passend �
 
 **Seite:** Team (`Staff`)  
 **Berechtigung:** — nicht geprüft
+**Wer darf das:** Nur Admins
 
 **Auch genannt:** Zertifikat löschen · Nachweis entfernen · Zertifikat entfernen
 
@@ -570,6 +593,7 @@ Prüfen: `[ ]` Seite richtig · `[ ]` Schritte richtig · `[ ]` Aliase passend �
 
 **Seite:** Team (`Staff`)  
 **Berechtigung:** — nicht geprüft
+**Wer darf das:** Nur Admins
 
 **Auch genannt:** Zertifikat bearbeiten · Nachweis anpassen · Laufzeit korrigieren
 
@@ -597,6 +621,7 @@ Prüfen: `[ ]` Seite richtig · `[ ]` Schritte richtig · `[ ]` Aliase passend �
 
 **Seite:** Mein Dashboard (`MyDashboard`)  
 **Berechtigung:** — nicht geprüft
+**Wer darf das:** Nur Admins
 
 **Auch genannt:** E-Mail Alerts im Dashboard · E-Mail Benachrichtigungen einschalten · Benachrichtigungs-E-Mails abschalten
 
@@ -625,6 +650,7 @@ Prüfen: `[ ]` Seite richtig · `[ ]` Schritte richtig · `[ ]` Aliase passend �
 
 **Seite:** Wochenplan (`Schedule`)  
 **Berechtigung:** `can_edit_schedule` — **serverseitig nicht geprüft**
+**Wer darf das:** Nur Admins mit der Berechtigung „Dienstplan bearbeiten“
 
 **Auch genannt:** Dienst eintragen · Mitarbeiter einteilen · Mitarbeiter auf Arbeitsplatz ziehen · Dienst zuweisen · Besetzung
 
@@ -651,6 +677,7 @@ Prüfen: `[ ]` Seite richtig · `[ ]` Schritte richtig · `[ ]` Aliase passend �
 
 **Seite:** Wochenplan (`Schedule`)  
 **Berechtigung:** `can_edit_schedule` — **serverseitig nicht geprüft**
+**Wer darf das:** Nur Admins mit der Berechtigung „Dienstplan bearbeiten“
 
 **Auch genannt:** Dienst verschieben · Dienst umbuchen · Eintrag umtragen
 
@@ -674,6 +701,7 @@ Prüfen: `[ ]` Seite richtig · `[ ]` Schritte richtig · `[ ]` Aliase passend �
 
 **Seite:** Wochenplan (`Schedule`)  
 **Berechtigung:** `can_edit_schedule` — **serverseitig nicht geprüft**
+**Wer darf das:** Nur Admins mit der Berechtigung „Dienstplan bearbeiten“
 
 **Auch genannt:** Dienst löschen · Dienst entfernen · Eintrag austragen
 
@@ -699,6 +727,7 @@ Prüfen: `[ ]` Seite richtig · `[ ]` Schritte richtig · `[ ]` Aliase passend �
 
 **Seite:** Wochenplan (`Schedule`)  
 **Berechtigung:** `can_edit_schedule` — **serverseitig nicht geprüft**
+**Wer darf das:** Nur Admins mit der Berechtigung „Dienstplan bearbeiten“
 
 **Auch genannt:** Dienstplan exportieren · Plan herunterladen · Dienstplan als Datei
 
@@ -718,6 +747,7 @@ Prüfen: `[ ]` Seite richtig · `[ ]` Schritte richtig · `[ ]` Aliase passend �
 
 **Seite:** Dienstbesetzung* (`ServiceStaffing`)  
 **Berechtigung:** `can_send_schedule_emails` — serverseitig geprüft
+**Wer darf das:** Nur Admins mit der Berechtigung „Dienstplan-E-Mails versenden“
 
 **Auch genannt:** Dienstplan versenden · Dienstplan per E-Mail senden · Plan per E-Mail schicken · E-Mails senden
 
@@ -739,6 +769,7 @@ Prüfen: `[ ]` Seite richtig · `[ ]` Schritte richtig · `[ ]` Aliase passend �
 
 **Seite:** Wochenplan (`Schedule`)  
 **Berechtigung:** `can_manage_master_data` — **serverseitig nicht geprüft**
+**Wer darf das:** Nur Admins mit der Berechtigung „Stammdaten verwalten“
 
 **Auch genannt:** Arbeitsplatz anlegen · Dienst anlegen · Position erstellen · Demonstrationen und Konsile definieren · Demonstrationen und Konsile konfigurieren · Dienste definieren und konfigurieren · Dienste konfigurieren
 
@@ -761,6 +792,7 @@ Prüfen: `[ ]` Seite richtig · `[ ]` Schritte richtig · `[ ]` Aliase passend �
 
 **Seite:** Wochenplan (`Schedule`)  
 **Berechtigung:** `can_manage_master_data` — **serverseitig nicht geprüft**
+**Wer darf das:** Nur Admins mit der Berechtigung „Stammdaten verwalten“
 
 **Auch genannt:** Kürzel ändern · Kürzel festlegen · Arbeitsplatz bearbeiten · Dienst bearbeiten · Diensteinstellungen ändern
 
@@ -788,6 +820,7 @@ Prüfen: `[ ]` Seite richtig · `[ ]` Schritte richtig · `[ ]` Aliase passend �
 
 **Seite:** Wochenplan (`Schedule`)  
 **Berechtigung:** `can_edit_schedule` — **serverseitig nicht geprüft**
+**Wer darf das:** Nur Admins mit der Berechtigung „Dienstplan bearbeiten“
 
 **Auch genannt:** Auto-Fill · Vorschläge generieren · Plan automatisch füllen · Dienste vorschlagen lassen
 
@@ -814,6 +847,7 @@ Prüfen: `[ ]` Seite richtig · `[ ]` Schritte richtig · `[ ]` Aliase passend �
 
 **Seite:** Wochenplan (`Schedule`)  
 **Berechtigung:** `can_edit_schedule` — **serverseitig nicht geprüft**
+**Wer darf das:** Nur Admins mit der Berechtigung „Dienstplan bearbeiten“
 
 **Auch genannt:** Vorschläge übernehmen · Vorschläge verwerfen · Auto-Fill bestätigen · Vorschläge annehmen
 
@@ -836,6 +870,7 @@ Prüfen: `[ ]` Seite richtig · `[ ]` Schritte richtig · `[ ]` Aliase passend �
 
 **Seite:** Wochenplan (`Schedule`)  
 **Berechtigung:** `can_edit_schedule` — **serverseitig nicht geprüft**
+**Wer darf das:** Nur Admins mit der Berechtigung „Dienstplan bearbeiten“
 
 **Auch genannt:** Rückgängig · Letzte Änderung zurücknehmen · Rückgängig machen · Undo
 
@@ -856,6 +891,7 @@ Prüfen: `[ ]` Seite richtig · `[ ]` Schritte richtig · `[ ]` Aliase passend �
 
 **Seite:** Wochenplan (`Schedule`)  
 **Berechtigung:** `can_edit_schedule` — **serverseitig nicht geprüft**
+**Wer darf das:** Nur Admins mit der Berechtigung „Dienstplan bearbeiten“
 
 **Auch genannt:** Zelle sperren · Arbeitsplatz sperren · Zelle blockieren · Sperrung eintragen
 
@@ -878,6 +914,7 @@ Prüfen: `[ ]` Seite richtig · `[ ]` Schritte richtig · `[ ]` Aliase passend �
 
 **Seite:** Wochenplan (`Schedule`)  
 **Berechtigung:** `can_edit_schedule` — **serverseitig nicht geprüft**
+**Wer darf das:** Nur Admins mit der Berechtigung „Dienstplan bearbeiten“
 
 **Auch genannt:** Sperrung aufheben · Zelle entsperren · Sperre entfernen · Blockierung lösen
 
@@ -897,6 +934,7 @@ Prüfen: `[ ]` Seite richtig · `[ ]` Schritte richtig · `[ ]` Aliase passend �
 
 **Seite:** Wochenplan (`Schedule`)  
 **Berechtigung:** `can_edit_schedule` — **serverseitig nicht geprüft**
+**Wer darf das:** Nur Admins mit der Berechtigung „Dienstplan bearbeiten“
 
 **Auch genannt:** Info hinterlegen · Zellinfo eintragen · Hinweis in Zelle · Info an Zelle
 
@@ -919,6 +957,7 @@ Prüfen: `[ ]` Seite richtig · `[ ]` Schritte richtig · `[ ]` Aliase passend �
 
 **Seite:** Wochenplan (`Schedule`)  
 **Berechtigung:** `can_edit_schedule` — **serverseitig nicht geprüft**
+**Wer darf das:** Nur Admins mit der Berechtigung „Dienstplan bearbeiten“
 
 **Auch genannt:** Tag leeren · Tag freiräumen · Alle Einträge des Tages löschen · Tag zurücksetzen
 
@@ -940,6 +979,7 @@ Prüfen: `[ ]` Seite richtig · `[ ]` Schritte richtig · `[ ]` Aliase passend �
 
 **Seite:** Wochenplan (`Schedule`)  
 **Berechtigung:** `can_edit_schedule` — **serverseitig nicht geprüft**
+**Wer darf das:** Nur Admins mit der Berechtigung „Dienstplan bearbeiten“
 
 **Auch genannt:** Zeile leeren · Arbeitsplatz leeren · Ganze Zeile freiräumen · Zeile zurücksetzen
 
@@ -961,6 +1001,7 @@ Prüfen: `[ ]` Seite richtig · `[ ]` Schritte richtig · `[ ]` Aliase passend �
 
 **Seite:** Wochenplan (`Schedule`)  
 **Berechtigung:** `can_edit_schedule` — **serverseitig nicht geprüft**
+**Wer darf das:** Nur Admins mit der Berechtigung „Dienstplan bearbeiten“
 
 **Auch genannt:** Woche leeren · Wochenplan leeren · Ganze Woche freiräumen · Woche zurücksetzen
 
@@ -982,6 +1023,7 @@ Prüfen: `[ ]` Seite richtig · `[ ]` Schritte richtig · `[ ]` Aliase passend �
 
 **Seite:** Wochenplan (`Schedule`)  
 **Berechtigung:** `can_edit_schedule` — **serverseitig nicht geprüft**
+**Wer darf das:** Nur Admins mit der Berechtigung „Dienstplan bearbeiten“
 
 **Auch genannt:** Notiz erfassen · Freitext eintragen · Bemerkung erfassen · Hinweis in Sonstiges
 
@@ -1003,6 +1045,7 @@ Prüfen: `[ ]` Seite richtig · `[ ]` Schritte richtig · `[ ]` Aliase passend �
 
 **Seite:** Wochenplan (`Schedule`)  
 **Berechtigung:** — nicht geprüft
+**Wer darf das:** Alle angemeldeten Benutzer
 
 **Auch genannt:** Regelprüfung · Regelkonformität prüfen · Konflikte prüfen · Plan auf Fehler prüfen
 
@@ -1023,6 +1066,7 @@ Prüfen: `[ ]` Seite richtig · `[ ]` Schritte richtig · `[ ]` Aliase passend �
 
 **Seite:** Wochenplan (`Schedule`)  
 **Berechtigung:** — nicht geprüft
+**Wer darf das:** Alle angemeldeten Benutzer
 
 **Auch genannt:** Ansicht wechseln · Tagesansicht · Wochenansicht · Monatsansicht · Ansicht ändern
 
@@ -1043,6 +1087,7 @@ Prüfen: `[ ]` Seite richtig · `[ ]` Schritte richtig · `[ ]` Aliase passend �
 
 **Seite:** Wochenplan (`Schedule`)  
 **Berechtigung:** — nicht geprüft
+**Wer darf das:** Alle angemeldeten Benutzer
 
 **Auch genannt:** Zeitkonten-Information · Arbeitszeit anzeigen · Uhrzeit im Plan anzeigen · Zeitfenster anzeigen · Ansicht anpassen im Wochenplan
 
@@ -1064,6 +1109,7 @@ Prüfen: `[ ]` Seite richtig · `[ ]` Schritte richtig · `[ ]` Aliase passend �
 
 **Seite:** Wochenplan (`Schedule`)  
 **Berechtigung:** — nicht geprüft
+**Wer darf das:** Alle angemeldeten Benutzer
 
 **Auch genannt:** Sortierung im Wochenplan ändern · Mitarbeiter im Wochenplan sortieren · Wochenplan nach Nachname sortieren
 
@@ -1085,6 +1131,7 @@ Prüfen: `[ ]` Seite richtig · `[ ]` Schritte richtig · `[ ]` Aliase passend �
 
 **Seite:** Mitarbeiterplan (`StaffPlan`)  
 **Berechtigung:** — nicht geprüft
+**Wer darf das:** Alle angemeldeten Benutzer
 
 **Auch genannt:** Sortierung im Mitarbeiterplan ändern · Mitarbeiter im Mitarbeiterplan sortieren · Mitarbeiterplan nach Nachname sortieren
 
@@ -1106,6 +1153,7 @@ Prüfen: `[ ]` Seite richtig · `[ ]` Schritte richtig · `[ ]` Aliase passend �
 
 **Seite:** Dienstbesetzung* (`ServiceStaffing`)  
 **Berechtigung:** — nicht geprüft
+**Wer darf das:** Alle angemeldeten Benutzer
 
 **Auch genannt:** Sortierung in der Dienstbesetzung ändern · Mitarbeiter in der Dienstbesetzung sortieren · Dienstbesetzung nach Nachname sortieren
 
@@ -1127,6 +1175,7 @@ Prüfen: `[ ]` Seite richtig · `[ ]` Schritte richtig · `[ ]` Aliase passend �
 
 **Seite:** Mitarbeiterplan (`StaffPlan`)  
 **Berechtigung:** — nicht geprüft
+**Wer darf das:** Alle angemeldeten Benutzer
 
 **Auch genannt:** Ansicht anpassen im Mitarbeiterplan · Einstellungen im Mitarbeiterplan · Rotationen im Mitarbeiterplan anzeigen
 
@@ -1148,6 +1197,7 @@ Prüfen: `[ ]` Seite richtig · `[ ]` Schritte richtig · `[ ]` Aliase passend �
 
 **Seite:** Dienstbesetzung* (`ServiceStaffing`)  
 **Berechtigung:** — nicht geprüft
+**Wer darf das:** Alle angemeldeten Benutzer
 
 **Auch genannt:** Ansicht anpassen in der Dienstbesetzung · Namensdarstellung in der Dienstbesetzung · Arbeitszeiten in der Dienstbesetzung anzeigen
 
@@ -1169,6 +1219,7 @@ Prüfen: `[ ]` Seite richtig · `[ ]` Schritte richtig · `[ ]` Aliase passend �
 
 **Seite:** Dienstbesetzung* (`ServiceStaffing`)  
 **Berechtigung:** — nicht geprüft
+**Wer darf das:** Nur Admins
 
 **Auch genannt:** Dienst anlegen in der Dienstbesetzung · Arbeitsplatz anlegen in der Dienstbesetzung · Dienste konfigurieren in der Dienstbesetzung · Zahnrad in der Dienstbesetzung
 
@@ -1190,6 +1241,7 @@ Prüfen: `[ ]` Seite richtig · `[ ]` Schritte richtig · `[ ]` Aliase passend �
 
 **Seite:** Dienstbesetzung* (`ServiceStaffing`)  
 **Berechtigung:** `can_edit_schedule` — **serverseitig nicht geprüft**
+**Wer darf das:** Nur Admins mit der Berechtigung „Dienstplan bearbeiten“
 
 **Auch genannt:** Farben anpassen in der Dienstbesetzung · Farbeinstellungen in der Dienstbesetzung · Farben in der Dienstbesetzung ändern
 
@@ -1211,6 +1263,7 @@ Prüfen: `[ ]` Seite richtig · `[ ]` Schritte richtig · `[ ]` Aliase passend �
 
 **Seite:** Dienstbesetzung* (`ServiceStaffing`)  
 **Berechtigung:** — nicht geprüft
+**Wer darf das:** Alle angemeldeten Benutzer
 
 **Auch genannt:** Dienstbesetzung exportieren · Dienstbesetzung drucken · Exportieren in der Dienstbesetzung · Dienstbesetzung als Datei
 
@@ -1232,6 +1285,7 @@ Prüfen: `[ ]` Seite richtig · `[ ]` Schritte richtig · `[ ]` Aliase passend �
 
 **Seite:** Mitarbeiterplan (`StaffPlan`)  
 **Berechtigung:** — nicht geprüft
+**Wer darf das:** Nur Admins
 
 **Auch genannt:** Dienst anlegen im Mitarbeiterplan · Arbeitsplatz anlegen im Mitarbeiterplan · Dienste konfigurieren im Mitarbeiterplan · Zahnrad im Mitarbeiterplan
 
@@ -1253,6 +1307,7 @@ Prüfen: `[ ]` Seite richtig · `[ ]` Schritte richtig · `[ ]` Aliase passend �
 
 **Seite:** Mitarbeiterplan (`StaffPlan`)  
 **Berechtigung:** `can_edit_schedule` — **serverseitig nicht geprüft**
+**Wer darf das:** Nur Admins mit der Berechtigung „Dienstplan bearbeiten“
 
 **Auch genannt:** Farben anpassen im Mitarbeiterplan · Farbeinstellungen im Mitarbeiterplan · Farben im Mitarbeiterplan ändern
 
@@ -1274,6 +1329,7 @@ Prüfen: `[ ]` Seite richtig · `[ ]` Schritte richtig · `[ ]` Aliase passend �
 
 **Seite:** Wochenplan (`Schedule`)  
 **Berechtigung:** `can_edit_schedule` — **serverseitig nicht geprüft**
+**Wer darf das:** Nur Admins mit der Berechtigung „Dienstplan bearbeiten“
 
 **Auch genannt:** Farben anpassen · Farbeinstellungen · Farben ändern · Farben zuweisen · Farbe für Arbeitsplatz
 
@@ -1300,6 +1356,7 @@ Prüfen: `[ ]` Seite richtig · `[ ]` Schritte richtig · `[ ]` Aliase passend �
 
 **Seite:** Wochenplan (`Schedule`)  
 **Berechtigung:** `can_edit_schedule` — **serverseitig nicht geprüft**
+**Wer darf das:** Nur Admins mit der Berechtigung „Dienstplan bearbeiten“
 
 **Auch genannt:** Panel-Konfiguration · Bereiche anpassen · Abschnitte sortieren · Bereiche umbenennen · Bereiche ausblenden
 
@@ -1322,6 +1379,7 @@ Prüfen: `[ ]` Seite richtig · `[ ]` Schritte richtig · `[ ]` Aliase passend �
 
 **Seite:** Mitarbeiterplan (`StaffPlan`)  
 **Berechtigung:** — nicht geprüft
+**Wer darf das:** Alle angemeldeten Benutzer
 
 **Auch genannt:** Mitarbeiterplan exportieren · Personalplan herunterladen · Mitarbeiterplan als Datei · Exportieren und Drucken im Mitarbeiterplan · Mitarbeiterplan drucken
 
@@ -1341,6 +1399,7 @@ Prüfen: `[ ]` Seite richtig · `[ ]` Schritte richtig · `[ ]` Aliase passend �
 
 **Seite:** Mitarbeiterplan (`StaffPlan`)  
 **Berechtigung:** — nicht geprüft
+**Wer darf das:** Alle angemeldeten Benutzer
 
 **Auch genannt:** Mitarbeiterplan Ansicht wechseln · Zeitraum im Mitarbeiterplan wechseln · Monat im Mitarbeiterplan anzeigen · Mitarbeiterplan Monatsansicht · Mitarbeiterplan Tag Woche Monat
 
@@ -1366,6 +1425,7 @@ Prüfen: `[ ]` Seite richtig · `[ ]` Schritte richtig · `[ ]` Aliase passend �
 
 **Seite:** Wochenplan (`Schedule`)  
 **Berechtigung:** — nicht geprüft
+**Wer darf das:** Alle angemeldeten Benutzer
 
 **Auch genannt:** Feiertage anzeigen · Ferien anzeigen · Feiertagskalender
 
@@ -1387,6 +1447,7 @@ Prüfen: `[ ]` Seite richtig · `[ ]` Schritte richtig · `[ ]` Aliase passend �
 
 **Seite:** Rotationsplaner* (`Training`)  
 **Berechtigung:** `can_manage_groups` — serverseitig geprüft
+**Wer darf das:** Nur Admins mit der Berechtigung „Verbünde & Rotationen verwalten“
 
 **Auch genannt:** Rotation anwenden · Rotation eintragen · Turnus übernehmen
 
@@ -1413,6 +1474,7 @@ Prüfen: `[ ]` Seite richtig · `[ ]` Schritte richtig · `[ ]` Aliase passend �
 
 **Seite:** Adminbereich (`Admin`)  
 **Berechtigung:** `can_manage_groups` — serverseitig geprüft
+**Wer darf das:** Nur Admins mit der Berechtigung „Verbünde & Rotationen verwalten“
 
 **Auch genannt:** Rotationsverbund anlegen · Rotationsverbund erstellen · Rotationsgruppe erstellen · Turnus definieren
 
@@ -1437,6 +1499,7 @@ Prüfen: `[ ]` Seite richtig · `[ ]` Schritte richtig · `[ ]` Aliase passend �
 
 **Seite:** Adminbereich (`Admin`)  
 **Berechtigung:** `can_manage_groups` — serverseitig geprüft
+**Wer darf das:** Nur Admins mit der Berechtigung „Verbünde & Rotationen verwalten“
 
 **Auch genannt:** Rotationsteilnehmer hinzufügen · Mandanten zur Rotation hinzufügen · Turnus erweitern
 
@@ -1456,6 +1519,7 @@ Prüfen: `[ ]` Seite richtig · `[ ]` Schritte richtig · `[ ]` Aliase passend �
 
 **Seite:** Adminbereich (`Admin`)  
 **Berechtigung:** `can_manage_groups` — serverseitig geprüft
+**Wer darf das:** Nur Admins mit der Berechtigung „Verbünde & Rotationen verwalten“
 
 **Auch genannt:** Rotationsteilnehmer entfernen · Mandanten aus Rotation entfernen · Turnus verkleinern
 
@@ -1475,6 +1539,7 @@ Prüfen: `[ ]` Seite richtig · `[ ]` Schritte richtig · `[ ]` Aliase passend �
 
 **Seite:** Adminbereich (`Admin`)  
 **Berechtigung:** — nicht geprüft
+**Wer darf das:** Nur Admins
 
 **Auch genannt:** Rotationen anzeigen · Turnusse anzeigen · Rotationsgruppen auflisten
 
@@ -1493,6 +1558,7 @@ Prüfen: `[ ]` Seite richtig · `[ ]` Schritte richtig · `[ ]` Aliase passend �
 
 **Seite:** Adminbereich (`Admin`)  
 **Berechtigung:** `can_manage_groups` — serverseitig geprüft
+**Wer darf das:** Nur Admins mit der Berechtigung „Verbünde & Rotationen verwalten“
 
 **Auch genannt:** Rotation löschen · Turnus entfernen · Rotationsgruppe löschen
 
@@ -1512,6 +1578,7 @@ Prüfen: `[ ]` Seite richtig · `[ ]` Schritte richtig · `[ ]` Aliase passend �
 
 **Seite:** Adminbereich (`Admin`)  
 **Berechtigung:** `can_manage_groups` — serverseitig geprüft
+**Wer darf das:** Nur Admins mit der Berechtigung „Verbünde & Rotationen verwalten“
 
 **Auch genannt:** Rotationsverbund umbenennen · Rotationsgruppe bearbeiten · Rotation umbenennen
 
@@ -1531,6 +1598,7 @@ Prüfen: `[ ]` Seite richtig · `[ ]` Schritte richtig · `[ ]` Aliase passend �
 
 **Seite:** Adminbereich (`Admin`)  
 **Berechtigung:** — nicht geprüft
+**Wer darf das:** Nur Admins
 
 **Auch genannt:** Rotationsplätze anzeigen · Rotationszeilen auflisten · Rotationen des Verbunds
 
@@ -1550,6 +1618,7 @@ Prüfen: `[ ]` Seite richtig · `[ ]` Schritte richtig · `[ ]` Aliase passend �
 
 **Seite:** Adminbereich (`Admin`)  
 **Berechtigung:** — nicht geprüft
+**Wer darf das:** Nur Admins
 
 **Auch genannt:** Rotation anlegen · Rotationsplatz anlegen · Rotationszeile erstellen
 
@@ -1579,6 +1648,7 @@ Prüfen: `[ ]` Seite richtig · `[ ]` Schritte richtig · `[ ]` Aliase passend �
 
 **Seite:** Adminbereich (`Admin`)  
 **Berechtigung:** — nicht geprüft
+**Wer darf das:** Nur Admins
 
 **Auch genannt:** Rotationsplatz ändern · Rotationszeile bearbeiten · Zielmandant der Rotation setzen
 
@@ -1598,6 +1668,7 @@ Prüfen: `[ ]` Seite richtig · `[ ]` Schritte richtig · `[ ]` Aliase passend �
 
 **Seite:** Adminbereich (`Admin`)  
 **Berechtigung:** — nicht geprüft
+**Wer darf das:** Nur Admins
 
 **Auch genannt:** Rotationsplatz löschen · Rotation entfernen · Rotationszeile streichen
 
@@ -1617,6 +1688,7 @@ Prüfen: `[ ]` Seite richtig · `[ ]` Schritte richtig · `[ ]` Aliase passend �
 
 **Seite:** Adminbereich (`Admin`)  
 **Berechtigung:** — nicht geprüft
+**Wer darf das:** Nur Admins
 
 **Auch genannt:** Rotationsdienste pflegen · Frühdienst-Zeiten der Rotation · Zeitfenster der Rotation
 
@@ -1636,6 +1708,7 @@ Prüfen: `[ ]` Seite richtig · `[ ]` Schritte richtig · `[ ]` Aliase passend �
 
 **Seite:** Wochenplan (`Schedule`)  
 **Berechtigung:** — nicht geprüft
+**Wer darf das:** Rotations-Admin des Verbunds oder Admin
 
 **Auch genannt:** Springer anfordern · Bedarfsanmeldung stellen · Rotation besetzen anfragen
 
@@ -1659,6 +1732,7 @@ Prüfen: `[ ]` Seite richtig · `[ ]` Schritte richtig · `[ ]` Aliase passend �
 
 **Seite:** Wochenplan (`Schedule`)  
 **Berechtigung:** — nicht geprüft
+**Wer darf das:** Alle angemeldeten Benutzer
 
 **Auch genannt:** Bedarfsanmeldungen anzeigen · Springer-Anfragen auflisten · Rotation-Bedarf einsehen
 
@@ -1676,6 +1750,7 @@ Prüfen: `[ ]` Seite richtig · `[ ]` Schritte richtig · `[ ]` Aliase passend �
 
 **Seite:** Wochenplan (`Schedule`)  
 **Berechtigung:** — nicht geprüft
+**Wer darf das:** Rotations-Admin des Verbunds oder Admin
 
 **Auch genannt:** Bedarfsanmeldung zurückziehen · Springer-Anfrage ablehnen · Rotation-Bedarf stornieren
 
@@ -1695,6 +1770,7 @@ Prüfen: `[ ]` Seite richtig · `[ ]` Schritte richtig · `[ ]` Aliase passend �
 
 **Seite:** Wochenplan (`Schedule`)  
 **Berechtigung:** — nicht geprüft
+**Wer darf das:** Alle angemeldeten Benutzer
 
 **Auch genannt:** Sichtbare Rotationen anzeigen · Rotationsplan lesen · Springer-Einsätze einsehen
 
@@ -1712,6 +1788,7 @@ Prüfen: `[ ]` Seite richtig · `[ ]` Schritte richtig · `[ ]` Aliase passend �
 
 **Seite:** Wochenplan (`Schedule`)  
 **Berechtigung:** — nicht geprüft
+**Wer darf das:** Rotations-Admin des Verbunds oder Admin
 
 **Auch genannt:** Springer freigeben · Einsatz freimelden · Rotationseinsatz zurückgeben
 
@@ -1727,6 +1804,7 @@ Prüfen: `[ ]` Seite richtig · `[ ]` Schritte richtig · `[ ]` Aliase passend �
 
 **Seite:** Wochenplan (`Schedule`)  
 **Berechtigung:** — nicht geprüft
+**Wer darf das:** Rotations-Admin des Verbunds oder Admin
 
 **Auch genannt:** Springer einteilen · Rotationseinsatz vergeben · Springer zuordnen
 
@@ -1753,6 +1831,7 @@ Prüfen: `[ ]` Seite richtig · `[ ]` Schritte richtig · `[ ]` Aliase passend �
 
 **Seite:** Wochenplan (`Schedule`)  
 **Berechtigung:** — nicht geprüft
+**Wer darf das:** Rotations-Admin des Verbunds oder Admin
 
 **Auch genannt:** Springer umplanen · Einsatz ändern · Springer-Einteilung bearbeiten
 
@@ -1772,6 +1851,7 @@ Prüfen: `[ ]` Seite richtig · `[ ]` Schritte richtig · `[ ]` Aliase passend �
 
 **Seite:** Wochenplan (`Schedule`)  
 **Berechtigung:** — nicht geprüft
+**Wer darf das:** Rotations-Admin des Verbunds oder Admin
 
 **Auch genannt:** Springer entfernen · Einsatz streichen · Einteilung aufheben
 
@@ -1795,6 +1875,7 @@ Prüfen: `[ ]` Seite richtig · `[ ]` Schritte richtig · `[ ]` Aliase passend �
 
 **Seite:** Abwesenheiten* (`Vacation`)  
 **Berechtigung:** — nicht geprüft
+**Wer darf das:** Alle angemeldeten Benutzer
 
 **Auch genannt:** Abwesenheit eintragen · Krankmeldung erfassen · Frei eintragen · Urlaub eintragen · krankschreiben · krankmelden
 
@@ -1820,6 +1901,7 @@ Prüfen: `[ ]` Seite richtig · `[ ]` Schritte richtig · `[ ]` Aliase passend �
 
 **Seite:** Abwesenheiten* (`Vacation`)  
 **Berechtigung:** — nicht geprüft
+**Wer darf das:** Alle angemeldeten Benutzer
 
 **Auch genannt:** Abwesenheit stornieren · Krankmeldung zurücknehmen · Frei austragen
 
@@ -1843,6 +1925,7 @@ Prüfen: `[ ]` Seite richtig · `[ ]` Schritte richtig · `[ ]` Aliase passend �
 
 **Seite:** Abwesenheiten* (`Vacation`)  
 **Berechtigung:** `can_approve_absence` — serverseitig geprüft
+**Wer darf das:** Nur Admins mit der Berechtigung „Abwesenheitsanträge freigeben“
 
 **Auch genannt:** Abwesenheit genehmigen · Krankmeldung genehmigen · Urlaubsantrag genehmigen · Abwesenheit ablehnen
 
@@ -1869,6 +1952,7 @@ Prüfen: `[ ]` Seite richtig · `[ ]` Schritte richtig · `[ ]` Aliase passend �
 
 **Seite:** keine  
 **Berechtigung:** `can_edit_schedule` — **serverseitig nicht geprüft**
+**Wer darf das:** Nur Admins mit der Berechtigung „Dienstplan bearbeiten“
 
 **Auch genannt:** Abwesenheitskonflikte anzeigen · Abwesenheitskonflikte scannen · Krank trotz Dienst
 
@@ -1886,6 +1970,7 @@ Prüfen: `[ ]` Seite richtig · `[ ]` Schritte richtig · `[ ]` Aliase passend �
 
 **Seite:** keine  
 **Berechtigung:** `can_edit_schedule` — **serverseitig nicht geprüft**
+**Wer darf das:** Nur Admins mit der Berechtigung „Dienstplan bearbeiten“
 
 **Auch genannt:** Konflikt beibehalten · Dienst trotz Krankheit behalten · Konflikt bestätigen
 
@@ -1905,6 +1990,7 @@ Prüfen: `[ ]` Seite richtig · `[ ]` Schritte richtig · `[ ]` Aliase passend �
 
 **Seite:** Mein Dashboard (`MyDashboard`)  
 **Berechtigung:** — nicht geprüft
+**Wer darf das:** Nur Admins
 
 **Auch genannt:** Abwesenheitsanträge anzeigen · Eingegangene Abwesenheitsanträge · Urlaubsanträge einsehen
 
@@ -1923,6 +2009,7 @@ Prüfen: `[ ]` Seite richtig · `[ ]` Schritte richtig · `[ ]` Aliase passend �
 
 **Seite:** Mein Dashboard (`MyDashboard`)  
 **Berechtigung:** — nicht geprüft
+**Wer darf das:** Nur Admins
 
 **Auch genannt:** Antrag als gesehen markieren · Antrag gelesen · Antrag als erledigt markieren
 
@@ -1945,6 +2032,7 @@ Prüfen: `[ ]` Seite richtig · `[ ]` Schritte richtig · `[ ]` Aliase passend �
 
 **Seite:** Wunschkiste (`WishList`)  
 **Berechtigung:** — nicht geprüft
+**Wer darf das:** Alle angemeldeten Benutzer
 
 **Auch genannt:** Wunsch eintragen · Wunsch erfassen · Wunschkiste befüllen
 
@@ -1972,6 +2060,7 @@ Prüfen: `[ ]` Seite richtig · `[ ]` Schritte richtig · `[ ]` Aliase passend �
 
 **Seite:** Wunschkiste (`WishList`)  
 **Berechtigung:** `can_approve_wishes` — **serverseitig nicht geprüft**
+**Wer darf das:** Nur Admins mit der Berechtigung „Dienstwünsche genehmigen“
 
 **Auch genannt:** Wunsch genehmigen · Wunsch bestätigen · Wunsch zusagen
 
@@ -1997,6 +2086,7 @@ Prüfen: `[ ]` Seite richtig · `[ ]` Schritte richtig · `[ ]` Aliase passend �
 
 **Seite:** Wunschkiste (`WishList`)  
 **Berechtigung:** `can_approve_wishes` — **serverseitig nicht geprüft**
+**Wer darf das:** Nur Admins mit der Berechtigung „Dienstwünsche genehmigen“
 
 **Auch genannt:** Wunsch ablehnen · Wunsch verwerfen · Wunsch absagen
 
@@ -2020,6 +2110,7 @@ Prüfen: `[ ]` Seite richtig · `[ ]` Schritte richtig · `[ ]` Aliase passend �
 
 **Seite:** Mein Dashboard (`MyDashboard`)  
 **Berechtigung:** `can_approve_wishes` — **serverseitig nicht geprüft**
+**Wer darf das:** Nur Admins mit der Berechtigung „Dienstwünsche genehmigen“
 
 **Auch genannt:** Wunsch im Dashboard entscheiden · Wunsch im Dashboard eintragen · Wunsch merken im Dashboard · Wunsch im Dashboard ablehnen · Alle Wünsche eines Mitarbeiters entscheiden · Storno-Anfrage ablehnen · Dienst am gewünschten Tag eintragen
 
@@ -2041,6 +2132,7 @@ Prüfen: `[ ]` Seite richtig · `[ ]` Schritte richtig · `[ ]` Aliase passend �
 
 **Seite:** Mein Dashboard (`MyDashboard`)  
 **Berechtigung:** `can_approve_wishes` — **serverseitig nicht geprüft**
+**Wer darf das:** Nur Admins mit der Berechtigung „Dienstwünsche genehmigen“
 
 **Auch genannt:** Wunsch im Dashboard löschen · Ohne Benachrichtigung löschen · Storno-Anfrage bestätigen
 
@@ -2065,6 +2157,7 @@ Prüfen: `[ ]` Seite richtig · `[ ]` Schritte richtig · `[ ]` Aliase passend �
 
 **Seite:** Team (`Staff`)  
 **Berechtigung:** `can_manage_users` — serverseitig geprüft
+**Wer darf das:** Nur Admins mit der Berechtigung „Benutzer verwalten“
 
 **Auch genannt:** Logins anlegen · Login anlegen · Zugänge für Mitarbeiter anlegen · Teammitglied einladen
 
@@ -2090,6 +2183,7 @@ Prüfen: `[ ]` Seite richtig · `[ ]` Schritte richtig · `[ ]` Aliase passend �
 
 **Seite:** Anmeldung (`AuthLogin`)  
 **Berechtigung:** — nicht geprüft
+**Wer darf das:** Alle angemeldeten Benutzer
 
 **Auch genannt:** Anmelden · Einloggen · Login · Anmeldung
 
@@ -2111,6 +2205,7 @@ Prüfen: `[ ]` Seite richtig · `[ ]` Schritte richtig · `[ ]` Aliase passend �
 
 **Seite:** Start (`Home`)  
 **Berechtigung:** — nicht geprüft
+**Wer darf das:** Alle angemeldeten Benutzer
 
 **Auch genannt:** Abmelden · Ausloggen · Logout
 
@@ -2128,6 +2223,7 @@ Prüfen: `[ ]` Seite richtig · `[ ]` Schritte richtig · `[ ]` Aliase passend �
 
 **Seite:** Start (`Home`)  
 **Berechtigung:** — nicht geprüft
+**Wer darf das:** Alle angemeldeten Benutzer
 
 **Auch genannt:** Passwort ändern · Passwort wechseln · Passwort erneuern
 
@@ -2150,6 +2246,7 @@ Prüfen: `[ ]` Seite richtig · `[ ]` Schritte richtig · `[ ]` Aliase passend �
 
 **Seite:** Start (`Home`)  
 **Berechtigung:** — nicht geprüft
+**Wer darf das:** Alle angemeldeten Benutzer
 
 **Auch genannt:** Zwei-Faktor einrichten · 2FA aktivieren · Zwei-Faktor-Authentifizierung
 
@@ -2173,6 +2270,7 @@ Prüfen: `[ ]` Seite richtig · `[ ]` Schritte richtig · `[ ]` Aliase passend �
 
 **Seite:** Start (`Home`)  
 **Berechtigung:** — nicht geprüft
+**Wer darf das:** Alle angemeldeten Benutzer
 
 **Auch genannt:** Vertrauenswürdige Geräte · Geräte anzeigen · Angemeldete Geräte
 
@@ -2192,6 +2290,7 @@ Prüfen: `[ ]` Seite richtig · `[ ]` Schritte richtig · `[ ]` Aliase passend �
 
 **Seite:** Start (`Home`)  
 **Berechtigung:** — nicht geprüft
+**Wer darf das:** Alle angemeldeten Benutzer
 
 **Auch genannt:** Zwei-Faktor deaktivieren · 2FA deaktivieren · Zwei-Faktor-Authentifizierung ausschalten
 
@@ -2207,6 +2306,7 @@ Prüfen: `[ ]` Seite richtig · `[ ]` Schritte richtig · `[ ]` Aliase passend �
 
 **Seite:** Start (`Home`)  
 **Berechtigung:** — nicht geprüft
+**Wer darf das:** Alle angemeldeten Benutzer
 
 **Auch genannt:** Eigenes Profil anzeigen · Mein Profil · Kontodaten anzeigen
 
@@ -2225,6 +2325,7 @@ Prüfen: `[ ]` Seite richtig · `[ ]` Schritte richtig · `[ ]` Aliase passend �
 
 **Seite:** Start (`Home`)  
 **Berechtigung:** — nicht geprüft
+**Wer darf das:** Alle angemeldeten Benutzer
 
 **Auch genannt:** Eigenes Profil bearbeiten · Profil ändern · Kontodaten ändern
 
@@ -2243,6 +2344,7 @@ Prüfen: `[ ]` Seite richtig · `[ ]` Schritte richtig · `[ ]` Aliase passend �
 
 **Seite:** Start (`Home`)  
 **Berechtigung:** — nicht geprüft
+**Wer darf das:** Alle angemeldeten Benutzer
 
 **Auch genannt:** Gerät entfernen · Vertrauenswürdiges Gerät löschen · Gerät abmelden
 
@@ -2263,6 +2365,7 @@ Prüfen: `[ ]` Seite richtig · `[ ]` Schritte richtig · `[ ]` Aliase passend �
 
 **Seite:** Start (`Home`)  
 **Berechtigung:** — nicht geprüft
+**Wer darf das:** Alle angemeldeten Benutzer
 
 **Auch genannt:** Sitzung prüfen · Anmeldung verifizieren · Sitzung verifizieren
 
@@ -2278,6 +2381,7 @@ Prüfen: `[ ]` Seite richtig · `[ ]` Schritte richtig · `[ ]` Aliase passend �
 
 **Seite:** Start (`Home`)  
 **Berechtigung:** — nicht geprüft
+**Wer darf das:** Alle angemeldeten Benutzer
 
 **Auch genannt:** Meine Mandanten anzeigen · Mandantenauswahl laden · Zugängliche Mandanten
 
@@ -2297,6 +2401,7 @@ Prüfen: `[ ]` Seite richtig · `[ ]` Schritte richtig · `[ ]` Aliase passend �
 
 **Seite:** Start (`Home`)  
 **Berechtigung:** — nicht geprüft
+**Wer darf das:** Alle angemeldeten Benutzer
 
 **Auch genannt:** Mandant aktivieren · Mandant wechseln · Mandanten-Token holen
 
@@ -2317,6 +2422,7 @@ Prüfen: `[ ]` Seite richtig · `[ ]` Schritte richtig · `[ ]` Aliase passend �
 
 **Seite:** Start (`Home`)  
 **Berechtigung:** — nicht geprüft
+**Wer darf das:** Alle angemeldeten Benutzer
 
 **Auch genannt:** Meine Verbünde anzeigen · Gruppen des Benutzers · Verbund-Auswahl laden
 
@@ -2332,6 +2438,7 @@ Prüfen: `[ ]` Seite richtig · `[ ]` Schritte richtig · `[ ]` Aliase passend �
 
 **Seite:** Anmeldung (`AuthLogin`)  
 **Berechtigung:** — nicht geprüft
+**Wer darf das:** Alle angemeldeten Benutzer
 
 **Auch genannt:** Zweiten Faktor bestätigen · 2FA-Anmeldung abschließen · Einmalcode eingeben
 
@@ -2353,6 +2460,7 @@ Prüfen: `[ ]` Seite richtig · `[ ]` Schritte richtig · `[ ]` Aliase passend �
 
 **Seite:** Anmeldung (`AuthLogin`)  
 **Berechtigung:** — nicht geprüft
+**Wer darf das:** Alle angemeldeten Benutzer
 
 **Auch genannt:** Einmalcode per E-Mail senden · 2FA-Code zusenden · Bestätigungscode anfordern
 
@@ -2374,6 +2482,7 @@ Prüfen: `[ ]` Seite richtig · `[ ]` Schritte richtig · `[ ]` Aliase passend �
 
 **Seite:** Start (`Home`)  
 **Berechtigung:** — nicht geprüft
+**Wer darf das:** Alle angemeldeten Benutzer
 
 **Auch genannt:** 2FA-Einrichtung abschließen · Authenticator bestätigen · Zwei-Faktor aktivieren
 
@@ -2397,6 +2506,7 @@ Prüfen: `[ ]` Seite richtig · `[ ]` Schritte richtig · `[ ]` Aliase passend �
 
 **Seite:** Start (`Home`)  
 **Berechtigung:** — nicht geprüft
+**Wer darf das:** Alle angemeldeten Benutzer
 
 **Auch genannt:** Passwortwechsel erzwingen · Neues Passwort setzen · Pflicht-Passwortänderung
 
@@ -2422,6 +2532,7 @@ Prüfen: `[ ]` Seite richtig · `[ ]` Schritte richtig · `[ ]` Aliase passend �
 
 **Seite:** Abwesenheiten* (`Vacation`)  
 **Berechtigung:** `can_manage_master_data` — **serverseitig nicht geprüft**
+**Wer darf das:** Nur Admins mit der Berechtigung „Stammdaten verwalten“
 
 **Auch genannt:** Einstellungen der Abwesenheiten · Allgemeine Einstellungen · Abwesenheits-Einstellungen ändern · Schulferien anzeigen einstellen
 
@@ -2443,6 +2554,7 @@ Prüfen: `[ ]` Seite richtig · `[ ]` Schritte richtig · `[ ]` Aliase passend �
 
 **Seite:** Abwesenheiten* (`Vacation`)  
 **Berechtigung:** `can_manage_shift_vacation` — serverseitig geprüft
+**Wer darf das:** Nur Admins mit der Berechtigung „Schichturlaub & Übertrag verwalten“
 
 **Auch genannt:** Urlaubsanspruch setzen · Urlaubstage festlegen · Anspruch pflegen
 
@@ -2466,6 +2578,7 @@ Prüfen: `[ ]` Seite richtig · `[ ]` Schritte richtig · `[ ]` Aliase passend �
 
 **Seite:** Abwesenheiten* (`Vacation`)  
 **Berechtigung:** `can_manage_shift_vacation` — serverseitig geprüft
+**Wer darf das:** Nur Admins mit der Berechtigung „Schichturlaub & Übertrag verwalten“
 
 **Auch genannt:** Urlaub übertragen · Resturlaub übertragen · Urlaubstage übernehmen
 
@@ -2488,6 +2601,7 @@ Prüfen: `[ ]` Seite richtig · `[ ]` Schritte richtig · `[ ]` Aliase passend �
 
 **Seite:** Abwesenheiten* (`Vacation`)  
 **Berechtigung:** `can_manage_shift_vacation` — serverseitig geprüft
+**Wer darf das:** Nur Admins mit der Berechtigung „Schichturlaub & Übertrag verwalten“
 
 **Auch genannt:** Schichturlaub eintragen · Schichttag markieren · Schichturlaub erfassen
 
@@ -2510,6 +2624,7 @@ Prüfen: `[ ]` Seite richtig · `[ ]` Schritte richtig · `[ ]` Aliase passend �
 
 **Seite:** Abwesenheiten* (`Vacation`)  
 **Berechtigung:** — nicht geprüft
+**Wer darf das:** Alle angemeldeten Benutzer
 
 **Auch genannt:** Zentrale Abwesenheiten anzeigen · Abwesenheiten einsehen · Zentralen Urlaub anzeigen
 
@@ -2527,6 +2642,7 @@ Prüfen: `[ ]` Seite richtig · `[ ]` Schritte richtig · `[ ]` Aliase passend �
 
 **Seite:** Abwesenheiten* (`Vacation`)  
 **Berechtigung:** — nicht geprüft
+**Wer darf das:** Alle angemeldeten Benutzer
 
 **Auch genannt:** Jahresurlaubsanspruch anzeigen · Zentralen Urlaubsanspruch einsehen · Urlaubsanspruch aus Tisoware
 
@@ -2546,6 +2662,7 @@ Prüfen: `[ ]` Seite richtig · `[ ]` Schritte richtig · `[ ]` Aliase passend �
 
 **Seite:** Abwesenheiten* (`Vacation`)  
 **Berechtigung:** — nicht geprüft
+**Wer darf das:** Alle angemeldeten Benutzer
 
 **Auch genannt:** Schichturlaubsanspruch anzeigen · Urlaubskonto einsehen · Anspruch abfragen
 
@@ -2565,6 +2682,7 @@ Prüfen: `[ ]` Seite richtig · `[ ]` Schritte richtig · `[ ]` Aliase passend �
 
 **Seite:** Abwesenheiten* (`Vacation`)  
 **Berechtigung:** `can_manage_shift_vacation` — serverseitig geprüft
+**Wer darf das:** Nur Admins mit der Berechtigung „Schichturlaub & Übertrag verwalten“
 
 **Auch genannt:** Schichturlaubstag entfernen · Schichttag austragen · Schichturlaub zurücknehmen
 
@@ -2587,6 +2705,7 @@ Prüfen: `[ ]` Seite richtig · `[ ]` Schritte richtig · `[ ]` Aliase passend �
 
 **Seite:** Abwesenheiten* (`Vacation`)  
 **Berechtigung:** — nicht geprüft
+**Wer darf das:** Alle angemeldeten Benutzer
 
 **Auch genannt:** Tisoware-Abgleich anstoßen · Abwesenheiten aktualisieren · Import erneut ausführen
 
@@ -2612,6 +2731,7 @@ Prüfen: `[ ]` Seite richtig · `[ ]` Schritte richtig · `[ ]` Aliase passend �
 
 **Seite:** Start (`Home`)  
 **Berechtigung:** — nicht geprüft
+**Wer darf das:** Alle angemeldeten Benutzer
 
 **Auch genannt:** Datenfehler melden · Datenproblem melden · Fehlerhafte Daten melden
 
@@ -2633,6 +2753,7 @@ Prüfen: `[ ]` Seite richtig · `[ ]` Schritte richtig · `[ ]` Aliase passend �
 
 **Seite:** Start (`Home`)  
 **Berechtigung:** — nicht geprüft
+**Wer darf das:** Alle angemeldeten Benutzer
 
 **Auch genannt:** Eigene Daten einsehen · Persönliche Daten anzeigen · Datenauskunft
 
@@ -2655,6 +2776,7 @@ Prüfen: `[ ]` Seite richtig · `[ ]` Schritte richtig · `[ ]` Aliase passend �
 
 **Seite:** Adminbereich (`Admin`)  
 **Berechtigung:** `can_manage_system` — **weicht ab: Server verlangt `can_manage_users`**
+**Wer darf das:** Nur Admins mit der Berechtigung „System-Einstellungen & Datenbank“
 
 **Auch genannt:** Benutzer verwalten · Benutzer anzeigen · Benutzer & Rollen
 
@@ -2673,6 +2795,7 @@ Prüfen: `[ ]` Seite richtig · `[ ]` Schritte richtig · `[ ]` Aliase passend �
 
 **Seite:** Adminbereich (`Admin`)  
 **Berechtigung:** `can_manage_users` — serverseitig geprüft
+**Wer darf das:** Nur Admins mit der Berechtigung „Benutzer verwalten“
 
 **Auch genannt:** Passwort zurücksetzen · Benutzerpasswort zurücksetzen · Passwort neu setzen
 
@@ -2692,6 +2815,7 @@ Prüfen: `[ ]` Seite richtig · `[ ]` Schritte richtig · `[ ]` Aliase passend �
 
 **Seite:** Adminbereich (`Admin`)  
 **Berechtigung:** `can_manage_system` — serverseitig geprüft
+**Wer darf das:** Nur Admins mit der Berechtigung „System-Einstellungen & Datenbank“
 
 **Auch genannt:** Backup erstellen · Datenbank sichern · Datenbank-Backup
 
@@ -2711,6 +2835,7 @@ Prüfen: `[ ]` Seite richtig · `[ ]` Schritte richtig · `[ ]` Aliase passend �
 
 **Seite:** Adminbereich (`Admin`)  
 **Berechtigung:** `can_manage_system` — serverseitig geprüft
+**Wer darf das:** Nur Admins mit der Berechtigung „System-Einstellungen & Datenbank“
 
 **Auch genannt:** Migrationen ausführen · Datenbank aktualisieren · Schema aktualisieren
 
@@ -2732,6 +2857,7 @@ Prüfen: `[ ]` Seite richtig · `[ ]` Schritte richtig · `[ ]` Aliase passend �
 
 **Seite:** Adminbereich (`Admin`)  
 **Berechtigung:** `can_manage_system` — serverseitig geprüft
+**Wer darf das:** Nur Admins mit der Berechtigung „System-Einstellungen & Datenbank“
 
 **Auch genannt:** DB-Token erstellen · Datenbank-Zugang anlegen · Datenbank-Token
 
@@ -2751,6 +2877,7 @@ Prüfen: `[ ]` Seite richtig · `[ ]` Schritte richtig · `[ ]` Aliase passend �
 
 **Seite:** Adminbereich (`Admin`)  
 **Berechtigung:** `can_manage_system` — serverseitig geprüft
+**Wer darf das:** Nur Admins mit der Berechtigung „System-Einstellungen & Datenbank“
 
 **Auch genannt:** Einstellungen ändern · Systemeinstellungen · Einstellungen speichern
 
@@ -2770,6 +2897,7 @@ Prüfen: `[ ]` Seite richtig · `[ ]` Schritte richtig · `[ ]` Aliase passend �
 
 **Seite:** Adminbereich (`Admin`)  
 **Berechtigung:** `can_manage_users` — serverseitig geprüft
+**Wer darf das:** Nur Admins mit der Berechtigung „Benutzer verwalten“
 
 **Auch genannt:** Benutzer anlegen · Benutzerkonto erstellen · Neuen Benutzer erfassen
 
@@ -2792,6 +2920,7 @@ Prüfen: `[ ]` Seite richtig · `[ ]` Schritte richtig · `[ ]` Aliase passend �
 
 **Seite:** Adminbereich (`Admin`)  
 **Berechtigung:** `can_manage_users` — serverseitig geprüft
+**Wer darf das:** Nur Admins mit der Berechtigung „Benutzer verwalten“
 
 **Auch genannt:** Benutzer bearbeiten · Benutzerdaten ändern · Rolle zuweisen
 
@@ -2812,6 +2941,7 @@ Prüfen: `[ ]` Seite richtig · `[ ]` Schritte richtig · `[ ]` Aliase passend �
 
 **Seite:** Adminbereich (`Admin`)  
 **Berechtigung:** `can_manage_users` — serverseitig geprüft
+**Wer darf das:** Nur Admins mit der Berechtigung „Benutzer verwalten“
 
 **Auch genannt:** Benutzer löschen · Benutzerkonto entfernen · Benutzer deaktivieren
 
@@ -2831,6 +2961,7 @@ Prüfen: `[ ]` Seite richtig · `[ ]` Schritte richtig · `[ ]` Aliase passend �
 
 **Seite:** Adminbereich (`Admin`)  
 **Berechtigung:** `can_manage_system` — serverseitig geprüft
+**Wer darf das:** Nur Admins mit der Berechtigung „System-Einstellungen & Datenbank“
 
 **Auch genannt:** Einstellungen anzeigen · Systemeinstellungen lesen · Konfiguration anzeigen
 
@@ -2849,6 +2980,7 @@ Prüfen: `[ ]` Seite richtig · `[ ]` Schritte richtig · `[ ]` Aliase passend �
 
 **Seite:** Adminbereich (`Admin`)  
 **Berechtigung:** `can_manage_system` — serverseitig geprüft
+**Wer darf das:** Nur Admins mit der Berechtigung „System-Einstellungen & Datenbank“
 
 **Auch genannt:** Datenbank-Statistik · Datenbankgröße anzeigen · Datenbank-Auslastung
 
@@ -2867,6 +2999,7 @@ Prüfen: `[ ]` Seite richtig · `[ ]` Schritte richtig · `[ ]` Aliase passend �
 
 **Seite:** Adminbereich (`Admin`)  
 **Berechtigung:** `can_manage_system` — serverseitig geprüft
+**Wer darf das:** Nur Admins mit der Berechtigung „System-Einstellungen & Datenbank“
 
 **Auch genannt:** Protokolle anzeigen · Logs einsehen · Aktivitäten prüfen
 
@@ -2885,6 +3018,7 @@ Prüfen: `[ ]` Seite richtig · `[ ]` Schritte richtig · `[ ]` Aliase passend �
 
 **Seite:** Adminbereich (`Admin`)  
 **Berechtigung:** `can_manage_system` — serverseitig geprüft
+**Wer darf das:** Nur Admins mit der Berechtigung „System-Einstellungen & Datenbank“
 
 **Auch genannt:** Datenbank-Token anzeigen · Mandanten-Token auflisten · Aktives Token einsehen
 
@@ -2903,6 +3037,7 @@ Prüfen: `[ ]` Seite richtig · `[ ]` Schritte richtig · `[ ]` Aliase passend �
 
 **Seite:** Adminbereich (`Admin`)  
 **Berechtigung:** `can_manage_system` — serverseitig geprüft
+**Wer darf das:** Nur Admins mit der Berechtigung „System-Einstellungen & Datenbank“
 
 **Auch genannt:** Datenbank-Token ändern · Mandanten-Verbindung bearbeiten · Token aktualisieren
 
@@ -2922,6 +3057,7 @@ Prüfen: `[ ]` Seite richtig · `[ ]` Schritte richtig · `[ ]` Aliase passend �
 
 **Seite:** Adminbereich (`Admin`)  
 **Berechtigung:** `can_manage_system` — serverseitig geprüft
+**Wer darf das:** Nur Admins mit der Berechtigung „System-Einstellungen & Datenbank“
 
 **Auch genannt:** Datenbank-Token löschen · Mandanten-Verbindung entfernen · Token streichen
 
@@ -2941,6 +3077,7 @@ Prüfen: `[ ]` Seite richtig · `[ ]` Schritte richtig · `[ ]` Aliase passend �
 
 **Seite:** Adminbereich (`Admin`)  
 **Berechtigung:** `can_manage_system` — serverseitig geprüft
+**Wer darf das:** Nur Admins mit der Berechtigung „System-Einstellungen & Datenbank“
 
 **Auch genannt:** Token aktivieren · Auf Mandanten-Datenbank wechseln · Zur Standarddatenbank zurück
 
@@ -2960,6 +3097,7 @@ Prüfen: `[ ]` Seite richtig · `[ ]` Schritte richtig · `[ ]` Aliase passend �
 
 **Seite:** Adminbereich (`Admin`)  
 **Berechtigung:** `can_manage_system` — serverseitig geprüft
+**Wer darf das:** Nur Admins mit der Berechtigung „System-Einstellungen & Datenbank“
 
 **Auch genannt:** Datenbank-Verbindung testen · Token prüfen · Datenbank-Status abfragen
 
@@ -2979,6 +3117,7 @@ Prüfen: `[ ]` Seite richtig · `[ ]` Schritte richtig · `[ ]` Aliase passend �
 
 **Seite:** Adminbereich (`Admin`)  
 **Berechtigung:** `can_manage_system` — serverseitig geprüft
+**Wer darf das:** Nur Admins mit der Berechtigung „System-Einstellungen & Datenbank“
 
 **Auch genannt:** Datenbank anlegen · Mandanten-Datenbank erstellen · Neue Datenbank einrichten
 
@@ -2998,6 +3137,7 @@ Prüfen: `[ ]` Seite richtig · `[ ]` Schritte richtig · `[ ]` Aliase passend �
 
 **Seite:** Adminbereich (`Admin`)  
 **Berechtigung:** `can_manage_system` — serverseitig geprüft
+**Wer darf das:** Nur Admins mit der Berechtigung „System-Einstellungen & Datenbank“
 
 **Auch genannt:** Migrationsstatus anzeigen · Ausstehende Migrationen prüfen · Datenbank-Version einsehen
 
@@ -3016,6 +3156,7 @@ Prüfen: `[ ]` Seite richtig · `[ ]` Schritte richtig · `[ ]` Aliase passend �
 
 **Seite:** Wochenplan (`Schedule`)  
 **Berechtigung:** `can_manage_system` — serverseitig geprüft
+**Wer darf das:** Nur Admins mit der Berechtigung „System-Einstellungen & Datenbank“
 
 **Auch genannt:** Arbeitsplatz umbenennen · Position umbenennen · Dienstbezeichnung ändern
 
@@ -3038,6 +3179,7 @@ Prüfen: `[ ]` Seite richtig · `[ ]` Schritte richtig · `[ ]` Aliase passend �
 
 **Seite:** Adminbereich (`Admin`)  
 **Berechtigung:** `can_manage_system` — serverseitig geprüft
+**Wer darf das:** Nur Admins mit der Berechtigung „System-Einstellungen & Datenbank“
 
 **Auch genannt:** Namen in Logs auflösen · Log-IDs zuordnen · Beteiligte ermitteln
 
@@ -3063,6 +3205,7 @@ Prüfen: `[ ]` Seite richtig · `[ ]` Schritte richtig · `[ ]` Aliase passend �
 
 **Seite:** Adminbereich (`Admin`)  
 **Berechtigung:** `can_manage_groups` — serverseitig geprüft
+**Wer darf das:** Nur Admins mit der Berechtigung „Verbünde & Rotationen verwalten“
 
 **Auch genannt:** Verbund anlegen · Verbund erstellen · Gruppe anlegen · Pool erstellen
 
@@ -3082,6 +3225,7 @@ Prüfen: `[ ]` Seite richtig · `[ ]` Schritte richtig · `[ ]` Aliase passend �
 
 **Seite:** Dienstbesetzung* (`ServiceStaffing`)  
 **Berechtigung:** `can_assign_pool_shifts` — serverseitig geprüft
+**Wer darf das:** Nur Admins mit der Berechtigung „Pool-Dienste besetzen“
 
 **Auch genannt:** Pool-Dienst eintragen · Verbund-Dienst zuweisen · Gruppendienst zuweisen
 
@@ -3108,6 +3252,7 @@ Prüfen: `[ ]` Seite richtig · `[ ]` Schritte richtig · `[ ]` Aliase passend �
 
 **Seite:** Adminbereich (`Admin`)  
 **Berechtigung:** `can_manage_groups` — serverseitig geprüft
+**Wer darf das:** Nur Admins mit der Berechtigung „Verbünde & Rotationen verwalten“
 
 **Auch genannt:** Verbund bearbeiten · Verbund umbenennen · Gruppe bearbeiten
 
@@ -3128,6 +3273,7 @@ Prüfen: `[ ]` Seite richtig · `[ ]` Schritte richtig · `[ ]` Aliase passend �
 
 **Seite:** Adminbereich (`Admin`)  
 **Berechtigung:** `can_manage_groups` — serverseitig geprüft
+**Wer darf das:** Nur Admins mit der Berechtigung „Verbünde & Rotationen verwalten“
 
 **Auch genannt:** Verbund löschen · Verbund entfernen · Gruppe löschen
 
@@ -3147,6 +3293,7 @@ Prüfen: `[ ]` Seite richtig · `[ ]` Schritte richtig · `[ ]` Aliase passend �
 
 **Seite:** Wunschkiste (`WishList`)  
 **Berechtigung:** — nicht geprüft
+**Wer darf das:** Alle angemeldeten Benutzer
 
 **Auch genannt:** Verbund-Wunsch eintragen · Pool-Wunsch erfassen · Zentralen Wunsch erstellen
 
@@ -3168,6 +3315,7 @@ Prüfen: `[ ]` Seite richtig · `[ ]` Schritte richtig · `[ ]` Aliase passend �
 
 **Seite:** Wunschkiste (`WishList`)  
 **Berechtigung:** `can_approve_wishes` — serverseitig geprüft
+**Wer darf das:** Nur Admins mit der Berechtigung „Dienstwünsche genehmigen“
 
 **Auch genannt:** Verbund-Wunsch genehmigen · Pool-Wunsch entscheiden · Zentralen Wunsch bearbeiten
 
@@ -3187,6 +3335,7 @@ Prüfen: `[ ]` Seite richtig · `[ ]` Schritte richtig · `[ ]` Aliase passend �
 
 **Seite:** Adminbereich (`Admin`)  
 **Berechtigung:** — nicht geprüft
+**Wer darf das:** Nur Admins
 
 **Auch genannt:** Verbünde anzeigen · Gruppen auflisten · Pools anzeigen
 
@@ -3205,6 +3354,7 @@ Prüfen: `[ ]` Seite richtig · `[ ]` Schritte richtig · `[ ]` Aliase passend �
 
 **Seite:** Dienstbesetzung* (`ServiceStaffing`)  
 **Berechtigung:** — nicht geprüft
+**Wer darf das:** Alle angemeldeten Benutzer
 
 **Auch genannt:** Verbund-Abwesenheiten anzeigen · Pool-Abwesenheiten · Zentrale Abwesenheiten des Verbunds
 
@@ -3226,6 +3376,7 @@ Prüfen: `[ ]` Seite richtig · `[ ]` Schritte richtig · `[ ]` Aliase passend �
 
 **Seite:** Wunschkiste (`WishList`)  
 **Berechtigung:** — nicht geprüft
+**Wer darf das:** Alle angemeldeten Benutzer
 
 **Auch genannt:** Verbund-Wünsche anzeigen · Pool-Wünsche anzeigen · Zentrale Wünsche anzeigen
 
@@ -3243,6 +3394,7 @@ Prüfen: `[ ]` Seite richtig · `[ ]` Schritte richtig · `[ ]` Aliase passend �
 
 **Seite:** Adminbereich (`Admin`)  
 **Berechtigung:** — nicht geprüft
+**Wer darf das:** Nur Admins
 
 **Auch genannt:** Verbund-Mitglieder anzeigen · Mandanten des Verbunds auflisten · Verbund-Teilnehmer einsehen
 
@@ -3262,6 +3414,7 @@ Prüfen: `[ ]` Seite richtig · `[ ]` Schritte richtig · `[ ]` Aliase passend �
 
 **Seite:** Adminbereich (`Admin`)  
 **Berechtigung:** `can_manage_groups` — serverseitig geprüft
+**Wer darf das:** Nur Admins mit der Berechtigung „Verbünde & Rotationen verwalten“
 
 **Auch genannt:** Mandant zum Verbund hinzufügen · Verbund erweitern · Tenant aufnehmen
 
@@ -3281,6 +3434,7 @@ Prüfen: `[ ]` Seite richtig · `[ ]` Schritte richtig · `[ ]` Aliase passend �
 
 **Seite:** Adminbereich (`Admin`)  
 **Berechtigung:** `can_manage_groups` — serverseitig geprüft
+**Wer darf das:** Nur Admins mit der Berechtigung „Verbünde & Rotationen verwalten“
 
 **Auch genannt:** Mandant aus Verbund entfernen · Verbund verkleinern · Tenant austragen
 
@@ -3300,6 +3454,7 @@ Prüfen: `[ ]` Seite richtig · `[ ]` Schritte richtig · `[ ]` Aliase passend �
 
 **Seite:** Adminbereich (`Admin`)  
 **Berechtigung:** — nicht geprüft
+**Wer darf das:** Nur Admins
 
 **Auch genannt:** Gemeinsamen Arbeitsplatz anlegen · Verbund-Arbeitsplatz erstellen · Pool-Arbeitsplatz hinzufügen
 
@@ -3321,6 +3476,7 @@ Prüfen: `[ ]` Seite richtig · `[ ]` Schritte richtig · `[ ]` Aliase passend �
 
 **Seite:** Adminbereich (`Admin`)  
 **Berechtigung:** — nicht geprüft
+**Wer darf das:** Nur Admins
 
 **Auch genannt:** Gemeinsamen Arbeitsplatz ändern · Verbund-Arbeitsplatz bearbeiten · Pool-Arbeitsplatz umbenennen
 
@@ -3340,6 +3496,7 @@ Prüfen: `[ ]` Seite richtig · `[ ]` Schritte richtig · `[ ]` Aliase passend �
 
 **Seite:** Adminbereich (`Admin`)  
 **Berechtigung:** — nicht geprüft
+**Wer darf das:** Nur Admins
 
 **Auch genannt:** Gemeinsamen Arbeitsplatz löschen · Verbund-Arbeitsplatz entfernen · Pool-Arbeitsplatz streichen
 
@@ -3359,6 +3516,7 @@ Prüfen: `[ ]` Seite richtig · `[ ]` Schritte richtig · `[ ]` Aliase passend �
 
 **Seite:** Adminbereich (`Admin`)  
 **Berechtigung:** — nicht geprüft
+**Wer darf das:** Nur Admins
 
 **Auch genannt:** Qualifikationen für Arbeitsplatz festlegen · Pflichtqualifikationen im Verbund · Ausschlussqualifikationen pflegen
 
@@ -3378,6 +3536,7 @@ Prüfen: `[ ]` Seite richtig · `[ ]` Schritte richtig · `[ ]` Aliase passend �
 
 **Seite:** keine  
 **Berechtigung:** — nicht geprüft
+**Wer darf das:** Nur Admins
 
 **Auch genannt:** Stellenplan für Arbeitsplatz pflegen · Sollbesetzung im Verbund · Quoten setzen
 
@@ -3393,6 +3552,7 @@ Prüfen: `[ ]` Seite richtig · `[ ]` Schritte richtig · `[ ]` Aliase passend �
 
 **Seite:** Adminbereich (`Admin`)  
 **Berechtigung:** — nicht geprüft
+**Wer darf das:** Nur Admins
 
 **Auch genannt:** Zeitfenster im Verbund pflegen · Arbeitsplatz-Zeiten festlegen · Dienstzeiten hinzufügen
 
@@ -3412,6 +3572,7 @@ Prüfen: `[ ]` Seite richtig · `[ ]` Schritte richtig · `[ ]` Aliase passend �
 
 **Seite:** keine  
 **Berechtigung:** — nicht geprüft
+**Wer darf das:** Nur Admins
 
 **Auch genannt:** Geeignete Mitarbeiter anzeigen · Qualifizierte Besetzung im Verbund · Passende Mitarbeiter suchen
 
@@ -3433,6 +3594,7 @@ Prüfen: `[ ]` Seite richtig · `[ ]` Schritte richtig · `[ ]` Aliase passend �
 
 **Seite:** Adminbereich (`Admin`)  
 **Berechtigung:** — nicht geprüft
+**Wer darf das:** Nur Admins
 
 **Auch genannt:** Qualifikationsnamen des Verbunds · Qualifikationen auflisten · Qualifikationsauswahl anzeigen
 
@@ -3452,6 +3614,7 @@ Prüfen: `[ ]` Seite richtig · `[ ]` Schritte richtig · `[ ]` Aliase passend �
 
 **Seite:** Dienstbesetzung* (`ServiceStaffing`)  
 **Berechtigung:** — nicht geprüft
+**Wer darf das:** Alle angemeldeten Benutzer
 
 **Auch genannt:** Verbund-Dienstplan anzeigen · Pool-Dienste lesen · Geteilte Dienste einsehen
 
@@ -3473,6 +3636,7 @@ Prüfen: `[ ]` Seite richtig · `[ ]` Schritte richtig · `[ ]` Aliase passend �
 
 **Seite:** Dienstbesetzung* (`ServiceStaffing`)  
 **Berechtigung:** — nicht geprüft
+**Wer darf das:** Alle angemeldeten Benutzer
 
 **Auch genannt:** Geteilte Dienste anzeigen · Pool-Dienste im Plan · Verbund-Dienste einblenden
 
@@ -3490,6 +3654,7 @@ Prüfen: `[ ]` Seite richtig · `[ ]` Schritte richtig · `[ ]` Aliase passend �
 
 **Seite:** Dienstbesetzung* (`ServiceStaffing`)  
 **Berechtigung:** `can_assign_pool_shifts` — serverseitig geprüft
+**Wer darf das:** Nur Admins mit der Berechtigung „Pool-Dienste besetzen“
 
 **Auch genannt:** Pool-Dienst anlegen · Geteilten Dienst anlegen · Verbund-Dienst erstellen
 
@@ -3513,6 +3678,7 @@ Prüfen: `[ ]` Seite richtig · `[ ]` Schritte richtig · `[ ]` Aliase passend �
 
 **Seite:** Dienstbesetzung* (`ServiceStaffing`)  
 **Berechtigung:** `can_assign_pool_shifts` — serverseitig geprüft
+**Wer darf das:** Nur Admins mit der Berechtigung „Pool-Dienste besetzen“
 
 **Auch genannt:** Pool-Dienst ändern · Geteilten Dienst umtragen · Verbund-Dienst bearbeiten
 
@@ -3532,6 +3698,7 @@ Prüfen: `[ ]` Seite richtig · `[ ]` Schritte richtig · `[ ]` Aliase passend �
 
 **Seite:** Dienstbesetzung* (`ServiceStaffing`)  
 **Berechtigung:** `can_assign_pool_shifts` — serverseitig geprüft
+**Wer darf das:** Nur Admins mit der Berechtigung „Pool-Dienste besetzen“
 
 **Auch genannt:** Pool-Dienst löschen · Geteilten Dienst entfernen · Verbund-Dienst streichen
 
@@ -3551,6 +3718,7 @@ Prüfen: `[ ]` Seite richtig · `[ ]` Schritte richtig · `[ ]` Aliase passend �
 
 **Seite:** Wunschkiste (`WishList`)  
 **Berechtigung:** `can_approve_wishes` — serverseitig geprüft
+**Wer darf das:** Nur Admins mit der Berechtigung „Dienstwünsche genehmigen“
 
 **Auch genannt:** Zentralen Wunsch löschen · Verbund-Wunsch entfernen · Wunsch im Verbund streichen
 
@@ -3573,6 +3741,7 @@ Prüfen: `[ ]` Seite richtig · `[ ]` Schritte richtig · `[ ]` Aliase passend �
 
 **Seite:** Adminbereich (`Admin`)  
 **Berechtigung:** `can_manage_workplace_links` — serverseitig geprüft
+**Wer darf das:** Nur Admins mit der Berechtigung „Arbeitsplatz-Links verwalten“
 
 **Auch genannt:** Arbeitsplatz verknüpfen · Arbeitsplatz-Link erstellen · Arbeitsplätze verknüpfen
 
@@ -3592,6 +3761,7 @@ Prüfen: `[ ]` Seite richtig · `[ ]` Schritte richtig · `[ ]` Aliase passend �
 
 **Seite:** Adminbereich (`Admin`)  
 **Berechtigung:** `can_manage_workplace_links` — serverseitig geprüft
+**Wer darf das:** Nur Admins mit der Berechtigung „Arbeitsplatz-Links verwalten“
 
 **Auch genannt:** Arbeitsplatz-Links anzeigen · Verknüpfungen anzeigen · Arbeitsplatz-Verknüpfungen auflisten
 
@@ -3610,6 +3780,7 @@ Prüfen: `[ ]` Seite richtig · `[ ]` Schritte richtig · `[ ]` Aliase passend �
 
 **Seite:** Adminbereich (`Admin`)  
 **Berechtigung:** `can_manage_workplace_links` — serverseitig geprüft
+**Wer darf das:** Nur Admins mit der Berechtigung „Arbeitsplatz-Links verwalten“
 
 **Auch genannt:** Arbeitsplatz-Link ändern · Verknüpfung bearbeiten · Partner-Arbeitsplatz anpassen
 
@@ -3629,6 +3800,7 @@ Prüfen: `[ ]` Seite richtig · `[ ]` Schritte richtig · `[ ]` Aliase passend �
 
 **Seite:** Adminbereich (`Admin`)  
 **Berechtigung:** `can_manage_workplace_links` — serverseitig geprüft
+**Wer darf das:** Nur Admins mit der Berechtigung „Arbeitsplatz-Links verwalten“
 
 **Auch genannt:** Arbeitsplatz-Link löschen · Verknüpfung entfernen · Partner-Arbeitsplatz trennen
 
@@ -3648,6 +3820,7 @@ Prüfen: `[ ]` Seite richtig · `[ ]` Schritte richtig · `[ ]` Aliase passend �
 
 **Seite:** Adminbereich (`Admin`)  
 **Berechtigung:** `can_manage_workplace_links` — serverseitig geprüft
+**Wer darf das:** Nur Admins mit der Berechtigung „Arbeitsplatz-Links verwalten“
 
 **Auch genannt:** Arbeitsplatz als Link-Seite hinzufügen · Seite zum Link hinzufügen · Partner-Arbeitsplatz aufnehmen
 
@@ -3667,6 +3840,7 @@ Prüfen: `[ ]` Seite richtig · `[ ]` Schritte richtig · `[ ]` Aliase passend �
 
 **Seite:** Adminbereich (`Admin`)  
 **Berechtigung:** `can_manage_workplace_links` — serverseitig geprüft
+**Wer darf das:** Nur Admins mit der Berechtigung „Arbeitsplatz-Links verwalten“
 
 **Auch genannt:** Arbeitsplatz aus Link entfernen · Arbeitsplatz aus Link lösen · Partner-Arbeitsplatz austragen
 
@@ -3686,6 +3860,7 @@ Prüfen: `[ ]` Seite richtig · `[ ]` Schritte richtig · `[ ]` Aliase passend �
 
 **Seite:** Adminbereich (`Admin`)  
 **Berechtigung:** `can_manage_workplace_links` — serverseitig geprüft
+**Wer darf das:** Nur Admins mit der Berechtigung „Arbeitsplatz-Links verwalten“
 
 **Auch genannt:** Arbeitsplätze eines Mandanten anzeigen · Arbeitsplatz-Auswahl laden · Mandanten-Arbeitsplätze auflisten
 
@@ -3705,6 +3880,7 @@ Prüfen: `[ ]` Seite richtig · `[ ]` Schritte richtig · `[ ]` Aliase passend �
 
 **Seite:** Wochenplan (`Schedule`)  
 **Berechtigung:** — nicht geprüft
+**Wer darf das:** Alle angemeldeten Benutzer
 
 **Auch genannt:** Partner-Besetzung anzeigen · Verknüpfte Arbeitsplätze einsehen · Link-Besetzung lesen
 
@@ -3726,6 +3902,7 @@ Prüfen: `[ ]` Seite richtig · `[ ]` Schritte richtig · `[ ]` Aliase passend �
 
 **Seite:** Start (`Home`)  
 **Berechtigung:** — nicht geprüft
+**Wer darf das:** Alle angemeldeten Benutzer
 
 **Auch genannt:** Benachrichtigungskonfiguration · Push-Einstellungen prüfen · Benachrichtigungen einrichten
 
@@ -3745,6 +3922,7 @@ Prüfen: `[ ]` Seite richtig · `[ ]` Schritte richtig · `[ ]` Aliase passend �
 
 **Seite:** Start (`Home`)  
 **Berechtigung:** — nicht geprüft
+**Wer darf das:** Alle angemeldeten Benutzer
 
 **Auch genannt:** Push aktivieren · Benachrichtigungen aktivieren · Gerät anmelden
 
@@ -3765,6 +3943,7 @@ Prüfen: `[ ]` Seite richtig · `[ ]` Schritte richtig · `[ ]` Aliase passend �
 
 **Seite:** Start (`Home`)  
 **Berechtigung:** — nicht geprüft
+**Wer darf das:** Alle angemeldeten Benutzer
 
 **Auch genannt:** Push deaktivieren · Benachrichtigungen deaktivieren · Push für dieses Gerät abschalten
 
@@ -3789,6 +3968,7 @@ Prüfen: `[ ]` Seite richtig · `[ ]` Schritte richtig · `[ ]` Aliase passend �
 
 **Seite:** Mein Dashboard (`MyDashboard`)  
 **Berechtigung:** — nicht geprüft
+**Wer darf das:** Nur Admins
 
 **Auch genannt:** Benachrichtigungen im Dashboard abhaken · Alles abhaken · Planänderungen abhaken
 

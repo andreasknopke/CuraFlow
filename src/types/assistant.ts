@@ -24,8 +24,21 @@ export interface AssistantPrerequisite {
     capabilityId: string | null;
 }
 
-export interface AssistantCapability {
-    id: string;
+/**
+ * Who may use a function (ADR-0006).
+ *
+ * Three audiences exist in CuraFlow, not two: rotations are administered per
+ * group (`rotation_admin_groups`), so a user without the admin role can still be
+ * responsible for "their" Verbund. Collapsing that into "Admin" would be as wrong
+ * as calling it "everyone".
+ */
+export interface AssistantAudience {
+    kind: 'admin' | 'everyone' | 'rotation-admin';
+    /** Ready-to-show German sentence, e.g. "Alle angemeldeten Benutzer". */
+    label: string;
+}
+
+export interface AssistantCapability {    id: string;
     label: string;
     aliases: string[];
     /** What the capability does, in English. It is what the server sends to the
@@ -35,6 +48,14 @@ export interface AssistantCapability {
     /** Page key from `pages.config.ts`, or null when no page shows it. */
     ui: string | null;
     status: string;
+    /**
+     * Who can find and use this.
+     *
+     * A correct path to a control the reader cannot see is still a wrong answer,
+     * so the panel states the circle before the steps. `null` only while an entry
+     * is being authored — `catalog:check` refuses an entry without one.
+     */
+    audience: AssistantAudience | null;
     /** Empty when the function needs no prior setup. */
     prerequisites: AssistantPrerequisite[];
     steps: string[];
