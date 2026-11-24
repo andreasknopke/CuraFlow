@@ -1,5 +1,5 @@
 import { useState, type ReactNode } from 'react';
-import { Plus } from 'lucide-react';
+import { Plus, StickyNote } from 'lucide-react';
 
 import { Button } from '@/components/ui/button';
 import {
@@ -75,6 +75,13 @@ interface ShiftPickerProps {
    * einen Dienstwunsch, rot für Vermeidung/"kein Dienst".
    */
   triggerTone?: 'wish' | 'avoid' | null;
+  /**
+   * Adds a „Vermerk“ action below the list. Used by the Mitarbeiterplan for an
+   * empty cell: the typed text is planner information, not a Dienst.
+   */
+  onEditNote?: () => void;
+  /** Label of the note action; defaults to „Vermerk hinzufügen…“. */
+  noteActionLabel?: string;
 }
 
 /** Tönung des "+"-Knopfes; die späteren Klassen überschreiben via twMerge. */
@@ -110,6 +117,8 @@ export default function ShiftPicker({
   testId,
   notice = [],
   triggerTone = null,
+  onEditNote,
+  noteActionLabel = 'Vermerk hinzufügen…',
 }: ShiftPickerProps) {
   const [open, setOpen] = useState(false);
   const [mode, setMode] = useState<'change' | 'add'>('change');
@@ -240,6 +249,21 @@ export default function ShiftPicker({
             ))}
           </CommandList>
         </Command>
+        {onEditNote && !entry && (
+          <div className="border-t border-slate-200 p-1">
+            <Button
+              type="button"
+              size="sm"
+              variant="ghost"
+              className="h-7 w-full justify-start gap-2 px-2 text-xs text-slate-600"
+              onClick={() => { setOpen(false); onEditNote(); }}
+              data-testid={testId ? `${testId}-note` : undefined}
+            >
+              <StickyNote className="h-3.5 w-3.5" />
+              {noteActionLabel}
+            </Button>
+          </div>
+        )}
       </PopoverContent>
     </Popover>
   );

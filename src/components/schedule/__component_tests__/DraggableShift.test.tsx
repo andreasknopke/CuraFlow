@@ -1,5 +1,6 @@
-import { describe, expect, it } from 'vitest';
-import { render, screen } from '@testing-library/react';
+import { describe, expect, it, vi } from 'vitest';
+import { render, screen, fireEvent } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
 import type { ComponentProps } from 'react';
 import { DragDropContext, Droppable, type DropResult } from '@hello-pangea/dnd';
 import DraggableShift from '@/components/schedule/DraggableShift';
@@ -166,5 +167,31 @@ describe('DraggableShift time label legibility', () => {
     const label = timeLabel(container);
     expect(label.className).toContain('text-red-600');
     expect(label.className).toContain('font-semibold');
+  });
+
+  describe('marker', () => {
+    it('renders the marker as a badge', () => {
+      renderShift({ compactLabel: 'SM', marker: '🌙' });
+      expect(screen.getByTestId('shift-marker-badge')).toHaveTextContent('🌙');
+    });
+
+    it('opens the marker menu on right click and reports the choice', async () => {
+      const user = userEvent.setup();
+      const onMarkerChange = vi.fn();
+      renderShift({ compactLabel: 'SM', marker: '🌙', onMarkerChange });
+
+      fireEvent.contextMenu(screen.getByTestId('schedule-shift-sh-1'));
+      await user.click(await screen.findByTestId('shift-marker-option-Tag'));
+
+      expect(onMarkerChange).toHaveBeenCalledWith('☀️');
+    });
+
+    it('offers no marker menu without a change handler (read-only chip)', () => {
+      renderShift({ compactLabel: 'SM' });
+
+      fireEvent.contextMenu(screen.getByTestId('schedule-shift-sh-1'));
+
+      expect(screen.queryByTestId('shift-marker-menu')).not.toBeInTheDocument();
+    });
   });
 });

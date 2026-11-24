@@ -14,6 +14,7 @@ const realtimeClients = new Map<string, Map<string, RealtimeClient>>();
 const PLAN_SYNC_ENTITIES = new Set([
   'ShiftEntry',
   'ScheduleNote',
+  'StaffPlanCellNote',
   'StaffingPlanEntry',
   'Doctor',
   'Workplace',

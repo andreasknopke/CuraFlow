@@ -363,6 +363,9 @@ export async function runTenantMigrations(dbPool: Pool, cacheKey = 'default'): P
     `ALTER TABLE ShiftEntry ADD COLUMN end_time TIME DEFAULT NULL`);
   await addCol('add_shiftentry_break_minutes',
     `ALTER TABLE ShiftEntry ADD COLUMN break_minutes INT DEFAULT NULL`);
+  // Optional emoji marker on one employee chip (Wochenplan/Dienstbesetzung).
+  await addCol('add_shiftentry_marker',
+    `ALTER TABLE ShiftEntry ADD COLUMN marker VARCHAR(16) DEFAULT NULL`);
 
   // ── Doctor: Vertragliche Wochenstunden (Wochen-h wie in Excel) ──
   await addCol('add_doctor_target_weekly_hours',

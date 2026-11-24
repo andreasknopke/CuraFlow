@@ -642,6 +642,19 @@ router.post('/export-staff-plan', async (req: Request, res: Response, next: Next
       `SELECT * FROM Doctor ORDER BY \`order\``
     ) as [DoctorRow[], unknown];
 
+    // Planner notes of the exported range. The table is created by the tenant
+    // base schema; a tenant that has not run it yet must still get its plan, so
+    // a missing table only drops the notes instead of failing the export.
+    let noteRows: Array<Record<string, unknown>> = [];
+    try {
+      [noteRows] = await dbPool.execute(
+        `SELECT doctor_id, date, content FROM StaffPlanCellNote WHERE date >= ? AND date <= ?`,
+        [String(startDate), String(endDate)]
+      ) as unknown as [Array<Record<string, unknown>>, unknown];
+    } catch (error) {
+      console.warn('[staff-plan export] StaffPlanCellNote unavailable:', (error as Error).message);
+    }
+
     // Staff-name representation: the request may override the tenant default,
     // exactly like the Wochenplan export does.
     let tenantNameMode: string | null = null;
@@ -672,6 +685,7 @@ router.post('/export-staff-plan', async (req: Request, res: Response, next: Next
       doctors: doctorRows,
       dates,
       shifts: shiftRows,
+      notes: noteRows as Array<{ doctor_id?: string | number | null; date: string; content?: string | null }>,
       labelFor: (doctor) => getScheduleNameLabel(
         { name: doctor.name ?? undefined, initials: doctor.initials ?? undefined },
         effectiveNameMode,

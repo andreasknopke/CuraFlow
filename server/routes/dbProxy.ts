@@ -67,6 +67,7 @@ const TENANT_BASE_TABLES = [
   'ScheduleRule',
   'ColorSetting',
   'ScheduleNote',
+  'StaffPlanCellNote',
   'SystemSetting',
   'CustomHoliday',
   'StaffingPlanEntry',

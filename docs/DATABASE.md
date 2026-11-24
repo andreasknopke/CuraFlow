@@ -46,6 +46,7 @@ CuraFlow verwendet **MySQL 8** als Datenspeicher. Die Datenhaltung ist **multi-t
 | Tenant | `ScheduleRule` | Planungsregeln (derzeit ohne aktives Feature) |
 | Tenant | `ColorSetting` | Farbschemata |
 | Tenant | `ScheduleNote` | Tagesnotizen im Plan |
+| Tenant | `StaffPlanCellNote` | Vermerke je Mitarbeiter/Tag im Mitarbeiterplan |
 | Tenant | `SystemSetting` | Systemkonfiguration (Key-Value) |
 | Tenant | `CustomHoliday` | Kundenspezifische Feiertage |
 | Tenant | `StaffingPlanEntry` | Stellenplan (VK-Anteile/Statuscodes) |
@@ -395,6 +396,7 @@ CREATE TABLE IF NOT EXISTS ShiftEntry (
   start_time TIME DEFAULT NULL,
   end_time TIME DEFAULT NULL,
   break_minutes INT DEFAULT NULL,
+  marker VARCHAR(16) DEFAULT NULL,  -- optionaler Emoji-Marker am Chip
   created_date DATETIME(3) DEFAULT CURRENT_TIMESTAMP(3),
   updated_date DATETIME(3) DEFAULT CURRENT_TIMESTAMP(3) ON UPDATE CURRENT_TIMESTAMP(3),
   created_by VARCHAR(255) DEFAULT 'seed',
@@ -427,6 +429,10 @@ CREATE TABLE IF NOT EXISTS ShiftEntry (
 ### `ScheduleNote` — Tagesnotizen im Plan
 
 `id` (PK), `date` (NOT NULL), `note`, `created_date`, `updated_date`, `created_by`.
+
+### `StaffPlanCellNote` — Vermerke im Mitarbeiterplan
+
+`id` (PK), `doctor_id` (NOT NULL), `date` (NOT NULL), `content`, `created_date`, `updated_date`, `created_by` — UNIQUE `(doctor_id, date)`. Freitext je Mitarbeiter und Tag; kein `ShiftEntry`, nimmt an keiner Validierung teil und erscheint nur im Mitarbeiterplan samt Export.
 
 ### `SystemSetting` — Systemkonfiguration
 

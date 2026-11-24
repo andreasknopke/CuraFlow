@@ -19,7 +19,7 @@
  */
 
 import { useMemo, useState, useEffect, useCallback } from 'react';
-import { keepPreviousData, useQuery } from '@tanstack/react-query';
+import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { toast } from 'sonner';
 import {
   addDays,
@@ -37,7 +37,7 @@ import {
   subDays,
 } from 'date-fns';
 import { de } from 'date-fns/locale';
-import { CalendarDays, ChevronLeft, ChevronRight, Eye } from 'lucide-react';
+import { CalendarDays, ChevronLeft, ChevronRight, Eye, StickyNote } from 'lucide-react';
 
 import { db, api } from '@/api/client';
 import { useAuth } from '@/components/AuthProvider';
@@ -58,6 +58,7 @@ import OverrideConfirmDialog from '@/components/validation/OverrideConfirmDialog
 import WorkplaceConfigDialog from '@/components/settings/WorkplaceConfigDialog';
 import ColorSettingsDialog from '@/components/settings/ColorSettingsDialog';
 import ShiftPicker, { type ShiftPickerGroup } from '@/components/schedule/ShiftPicker';
+import StaffPlanNoteDialog from '@/components/schedule/StaffPlanNoteDialog';
 import TimeslotSelectionDialog from '@/components/schedule/TimeslotSelectionDialog';
 import { useShiftAssignment } from '@/components/schedule/useShiftAssignment';
 import ExportPrintMenu from '@/components/schedule/ExportPrintMenu';
@@ -91,7 +92,7 @@ import {
   createShiftAbbreviationLookup,
   isAbsencePosition,
 } from '@/utils/shiftAbbreviation';
-import type { Doctor, ShiftEntry, Workplace, WorkplaceTimeslot } from '@/types';
+import type { Doctor, ShiftEntry, StaffPlanCellNote, Workplace, WorkplaceTimeslot } from '@/types';
 import type { StaffPlanViewState } from '@/types/viewPreferences';
 
 /** Which span of dates the columns cover. */
@@ -606,6 +607,103 @@ export default function StaffPlanPage() {
     [range],
   );
 
+  // ── Planner notes ────────────────────────────────────────────────────────
+
+  /**
+   * Free-text notes per employee and day. Deliberately not ShiftEntries: a
+   * Vermerk is planner information, so it takes no part in validation, has no
+   * colour and never appears in Wochenplan or Dienstbesetzung — only in this
+   * matrix and its export.
+   */
+  const notesQueryKey = useMemo(
+    () => ['staffPlanCellNotes', exportRange.start, exportRange.end] as const,
+    [exportRange],
+  );
+
+  const { data: cellNotes = [] } = useQuery({
+    queryKey: notesQueryKey,
+    queryFn: () => db.StaffPlanCellNote.filter({
+      date: { $gte: exportRange.start, $lte: exportRange.end },
+    }),
+    placeholderData: keepPreviousData,
+  });
+
+  const notesByCell = useMemo(() => {
+    const map = new Map<string, StaffPlanCellNote>();
+    for (const note of cellNotes) {
+      if (!note.doctor_id) continue;
+      map.set(cellKey(note.doctor_id, String(note.date).substring(0, 10)), note);
+    }
+    return map;
+  }, [cellNotes]);
+
+  const queryClient = useQueryClient();
+  const refreshNotes = () => queryClient.invalidateQueries({ queryKey: notesQueryKey });
+
+  const saveNoteMutation = useMutation({
+    mutationFn: (input: { doctorId: string; date: string; content: string; noteId?: string }) =>
+      input.noteId
+        ? db.StaffPlanCellNote.update(input.noteId, { content: input.content })
+        : db.StaffPlanCellNote.create({
+          doctor_id: input.doctorId,
+          date: input.date,
+          content: input.content,
+        }),
+    onSuccess: refreshNotes,
+    onError: (error: Error) => {
+      console.error('Vermerk speichern fehlgeschlagen:', error);
+      toast.error('Vermerk konnte nicht gespeichert werden.');
+    },
+  });
+
+  const deleteNoteMutation = useMutation({
+    mutationFn: (noteId: string) => db.StaffPlanCellNote.delete(noteId),
+    onSuccess: refreshNotes,
+    onError: (error: Error) => {
+      console.error('Vermerk löschen fehlgeschlagen:', error);
+      toast.error('Vermerk konnte nicht entfernt werden.');
+    },
+  });
+
+  /** Cell the open note dialog belongs to; null while the dialog is closed. */
+  const [noteEditor, setNoteEditor] = useState<{
+    doctorId: string;
+    doctorName: string;
+    date: string;
+    noteId?: string;
+    initialValue: string;
+  } | null>(null);
+
+  const openNoteEditor = (doctor: Doctor, dateStr: string) => {
+    const existing = notesByCell.get(cellKey(doctor.id, dateStr));
+    setNoteEditor({
+      doctorId: doctor.id,
+      doctorName: doctor.name,
+      date: dateStr,
+      noteId: existing?.id,
+      initialValue: existing?.content ?? '',
+    });
+  };
+
+  const closeNoteEditor = (open: boolean) => {
+    if (!open) setNoteEditor(null);
+  };
+
+  const handleSaveNote = (content: string) => {
+    if (!noteEditor) return;
+    saveNoteMutation.mutate({
+      doctorId: noteEditor.doctorId,
+      date: noteEditor.date,
+      content,
+      noteId: noteEditor.noteId,
+    });
+  };
+
+  const handleDeleteNote = () => {
+    if (!noteEditor?.noteId) return;
+    deleteNoteMutation.mutate(noteEditor.noteId);
+  };
+
   /** One label per position, so the Excel export can render abbreviations. */
   const exportPositionLabels = useMemo(() => {
     const positions = new Set<string>(serviceWorkplaces.map((workplace) => workplace.name));
@@ -687,8 +785,14 @@ export default function StaffPlanPage() {
     const pdfRows = rows.map((doctor) => ({
       label: doctor.name,
       cells: days.map((day) => {
-        const entries = shiftsByCell.get(cellKey(doctor.id, format(day, 'yyyy-MM-dd'))) ?? [];
-        return entries.map((entry) => exportLabelFor(entry.position)).join('\n');
+        const dateStr = format(day, 'yyyy-MM-dd');
+        const entries = shiftsByCell.get(cellKey(doctor.id, dateStr)) ?? [];
+        const lines = entries.map((entry) => exportLabelFor(entry.position));
+        // A planner note is part of what the plan shows, so it belongs in the
+        // file as a line of its own.
+        const note = notesByCell.get(cellKey(doctor.id, dateStr));
+        if (note?.content) lines.push(note.content);
+        return lines.join('\n');
       }),
     }));
 
@@ -984,6 +1088,8 @@ export default function StaffPlanPage() {
                       colorFor={entryColorFor}
                       chipLabelMode={chipLabelMode}
                       wishes={wishesByCell.get(cellKey(doctor.id, format(day, 'yyyy-MM-dd'))) ?? NO_WISHES}
+                      note={notesByCell.get(cellKey(doctor.id, format(day, 'yyyy-MM-dd'))) ?? null}
+                      onEditNote={() => { openNoteEditor(doctor, format(day, 'yyyy-MM-dd')); }}
                     />
                   </td>
                 ))}
@@ -1022,6 +1128,16 @@ export default function StaffPlanPage() {
         allowCustomEditing={false}
         onApply={applyTimeslotSelection}
       />
+
+      <StaffPlanNoteDialog
+        open={noteEditor !== null}
+        onOpenChange={closeNoteEditor}
+        employeeName={noteEditor?.doctorName ?? ''}
+        dateLabel={noteEditor ? format(parseISO(noteEditor.date), 'dd.MM.yyyy', { locale: de }) : ''}
+        initialValue={noteEditor?.initialValue ?? ''}
+        onSave={handleSaveNote}
+        onDelete={noteEditor?.noteId ? handleDeleteNote : undefined}
+      />
     </div>
   );
 }
@@ -1047,6 +1163,10 @@ interface EmployeeDayCellProps {
   chipLabelMode: StaffPlanChipLabelMode;
   /** Wünsche dieser Person an diesem Tag — markieren die Auswahl. */
   wishes: StaffPlanWishLike[];
+  /** Planner note for this employee/day; not a Dienst. */
+  note: StaffPlanCellNote | null;
+  /** Opens the note editor for this cell. */
+  onEditNote: () => void;
 }
 
 /** One employee × one day: the entries of that day plus the way to add one. */
@@ -1066,6 +1186,8 @@ function EmployeeDayCell({
   colorFor,
   chipLabelMode,
   wishes,
+  note,
+  onEditNote,
 }: EmployeeDayCellProps) {
   // Wünsche färben die Auswahl und stehen als Hinweis über der Liste.
   const picker = useMemo(
@@ -1075,6 +1197,29 @@ function EmployeeDayCell({
 
   return (
     <div className="flex min-h-[26px] flex-wrap items-center gap-0.5">
+      {note && (
+        canEdit ? (
+          <button
+            type="button"
+            onClick={onEditNote}
+            title={note.content}
+            data-testid={`staff-plan-note-${doctor.id}-${dateStr}`}
+            className="flex w-full min-w-0 items-center gap-0.5 rounded border border-dashed border-slate-300 bg-slate-50/70 px-1 py-0.5 text-left text-[10px] italic leading-tight text-slate-600 hover:border-indigo-400 hover:text-indigo-700 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-400"
+          >
+            <StickyNote className="h-2.5 w-2.5 flex-shrink-0" aria-hidden="true" />
+            <span className="truncate">{note.content}</span>
+          </button>
+        ) : (
+          <span
+            title={note.content}
+            data-testid={`staff-plan-note-${doctor.id}-${dateStr}`}
+            className="flex w-full min-w-0 items-center gap-0.5 rounded border border-dashed border-slate-300 bg-slate-50/70 px-1 py-0.5 text-[10px] italic leading-tight text-slate-600"
+          >
+            <StickyNote className="h-2.5 w-2.5 flex-shrink-0" aria-hidden="true" />
+            <span className="truncate">{note.content}</span>
+          </span>
+        )
+      )}
       {entries.map((entry) => {
         const absence = isAbsencePosition(entry.position);
         const title = absence ? entry.position : shiftTooltip(entry, timeslotById);
@@ -1161,6 +1306,8 @@ function EmployeeDayCell({
           // Leere Zelle: ein Wunsch färbt das "+" schon vor dem Öffnen.
           triggerTone={picker.cellTone}
           onSelect={onAssign}
+          onEditNote={onEditNote}
+          noteActionLabel={note ? 'Vermerk bearbeiten…' : 'Vermerk hinzufügen…'}
           testId={`staff-plan-add-${doctor.id}-${dateStr}`}
         />
       )}

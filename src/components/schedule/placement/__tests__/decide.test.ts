@@ -269,8 +269,28 @@ describe('move placement', () => {
     expect(ops).toContainEqual({
       op: 'update',
       id: 'mv',
-      data: { date: '2026-09-08', position: 'Station B', order: 0, timeslot_id: null },
+      data: { date: '2026-09-08', position: 'Station B', order: 0, marker: null, timeslot_id: null },
     });
+  });
+
+  it('drops the marker when the chip moves to another cell', async () => {
+    const plan = await decidePlacement(
+      world({ shifts: [makeShift({ id: 'mv', marker: '🌙' })] }),
+      move('mv'),
+    );
+    const update = (plan as { operations: { op: string; data?: Record<string, unknown> }[] }).operations
+      .find((operation) => operation.op === 'update');
+    expect(update?.data).toMatchObject({ marker: null });
+  });
+
+  it('keeps the marker on a same-cell reorder', async () => {
+    const plan = await decidePlacement(
+      world({ shifts: [makeShift({ id: 'mv', marker: '🌙' })] }),
+      move('mv', { date: '2026-09-07', position: 'Station A' }),
+    );
+    const update = (plan as { operations: { op: string; data?: Record<string, unknown> }[] }).operations
+      .find((operation) => operation.op === 'update');
+    expect(update?.data).not.toHaveProperty('marker');
   });
 
   it('deletes the shift that occupied the target cell', async () => {

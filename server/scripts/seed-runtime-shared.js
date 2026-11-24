@@ -127,6 +127,7 @@ export async function ensureTenantBaseTables(tenantPool) {
       start_time TIME DEFAULT NULL,
       end_time TIME DEFAULT NULL,
       break_minutes INT DEFAULT NULL,
+      marker VARCHAR(16) DEFAULT NULL,
       created_date DATETIME(3) DEFAULT CURRENT_TIMESTAMP(3),
       updated_date DATETIME(3) DEFAULT CURRENT_TIMESTAMP(3) ON UPDATE CURRENT_TIMESTAMP(3),
       created_by VARCHAR(255) DEFAULT 'seed',
@@ -200,6 +201,17 @@ export async function ensureTenantBaseTables(tenantPool) {
       created_date DATETIME(3) DEFAULT CURRENT_TIMESTAMP(3),
       updated_date DATETIME(3) DEFAULT CURRENT_TIMESTAMP(3) ON UPDATE CURRENT_TIMESTAMP(3),
       created_by VARCHAR(255) DEFAULT 'seed'
+    ) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci`,
+    `CREATE TABLE IF NOT EXISTS StaffPlanCellNote (
+      id VARCHAR(36) PRIMARY KEY,
+      doctor_id VARCHAR(36) NOT NULL,
+      date DATE NOT NULL,
+      content TEXT DEFAULT NULL,
+      created_date DATETIME(3) DEFAULT CURRENT_TIMESTAMP(3),
+      updated_date DATETIME(3) DEFAULT CURRENT_TIMESTAMP(3) ON UPDATE CURRENT_TIMESTAMP(3),
+      created_by VARCHAR(255) DEFAULT 'seed',
+      UNIQUE KEY uq_staff_plan_cell_note (doctor_id, date),
+      INDEX idx_staff_plan_cell_note_date (date)
     ) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci`,
     `CREATE TABLE IF NOT EXISTS SystemSetting (
       id VARCHAR(36) PRIMARY KEY,
@@ -444,6 +456,7 @@ export async function ensureTenantBaseTables(tenantPool) {
     ['start_time', 'TIME DEFAULT NULL'],
     ['end_time', 'TIME DEFAULT NULL'],
     ['break_minutes', 'INT DEFAULT NULL'],
+    ['marker', 'VARCHAR(16) DEFAULT NULL'],
   ]);
 
   await ensureColumns(tenantPool, 'TrainingRotation', [
@@ -460,6 +473,12 @@ export async function ensureTenantBaseTables(tenantPool) {
   await ensureColumns(tenantPool, 'ScheduleNote', [
     ['date', 'DATE NOT NULL'],
     ['note', 'TEXT DEFAULT NULL'],
+  ]);
+
+  await ensureColumns(tenantPool, 'StaffPlanCellNote', [
+    ['doctor_id', 'VARCHAR(36) NOT NULL'],
+    ['date', 'DATE NOT NULL'],
+    ['content', 'TEXT DEFAULT NULL'],
   ]);
 
   await ensureColumns(tenantPool, 'StaffingPlanEntry', [

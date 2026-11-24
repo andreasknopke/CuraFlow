@@ -1,9 +1,10 @@
-import { useMemo, useCallback } from 'react';
+import { useMemo, useCallback, useState } from 'react';
 import type { ReactNode, CSSProperties, MouseEvent } from 'react';
 import { Draggable } from '@hello-pangea/dnd';
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@/components/ui/tooltip';
 import { getShiftTimeDeviationTitle } from '@/utils/shiftTimeDeviation';
 import { resolveChipPaint, isTintedStyle } from '@/utils/colorTint';
+import { ShiftMarkerBadge, ShiftMarkerMenu, type ShiftMarkerMenuPosition } from './ShiftMarkerMenu';
 import type { Doctor, ShiftEntry } from '@/types';
 
 // ── Local types ────────────────────────────────────────────────────────────
@@ -70,6 +71,13 @@ interface DraggableShiftProps extends DraggableShiftStyleProps {
   hideTimeLabel?: boolean;
   /** Tisoware absence description (after the [TISO:CODE] prefix), or null. */
   tisowareDescription?: string | null;
+  /** Emoji marker stored on this entry, if any. */
+  marker?: string | null;
+  /**
+   * Enables the right-click marker menu. Omitted for read-only chips and for
+   * chips outside a plan cell (the sidebar shows the same component shape).
+   */
+  onMarkerChange?: ((marker: string | null) => void) | null;
 }
 
 interface LateStartIndicatorProps {
@@ -125,7 +133,7 @@ function LateStartIndicator({ tooltip, compact = false }: LateStartIndicatorProp
 
 // ── Main component ─────────────────────────────────────────────────────────
 
-export default function DraggableShift({ shift, doctor, index, onRemove: _onRemove, displayMode = 'compact', compactLabel = null, nameLabel = null, nameFontSize, flexibleWidth = false, hideHandle = false, fillHeight = true, isDragDisabled, fontSize = 14, boxSize = 48, currentUserDoctorId, highlightMyName = true, selectedDoctorId = null, isBeingDragged = false, qualificationStatus = null, fairnessInfo = null, wishMarker = null, draggableIdPrefix = '', timeslotLabel = null, timeslotLabelTone = 'default', timeLabelOverride = null, timeLabelDeviation = false, timeLabelStandard = null, onTimeLabelClick = null, onDoubleClick = null, showLateStartIndicator = false, lateStartTooltip = 'Später Dienst mit Rotationsmöglichkeit', hideTimeLabel = false, tisowareDescription = null, ...props }: DraggableShiftProps) {
+export default function DraggableShift({ shift, doctor, index, onRemove: _onRemove, displayMode = 'compact', compactLabel = null, nameLabel = null, nameFontSize, flexibleWidth = false, hideHandle = false, fillHeight = true, isDragDisabled, fontSize = 14, boxSize = 48, currentUserDoctorId, highlightMyName = true, selectedDoctorId = null, isBeingDragged = false, qualificationStatus = null, fairnessInfo = null, wishMarker = null, draggableIdPrefix = '', timeslotLabel = null, timeslotLabelTone = 'default', timeLabelOverride = null, timeLabelDeviation = false, timeLabelStandard = null, onTimeLabelClick = null, onDoubleClick = null, showLateStartIndicator = false, lateStartTooltip = 'Später Dienst mit Rotationsmöglichkeit', hideTimeLabel = false, tisowareDescription = null, marker = null, onMarkerChange = null, ...props }: DraggableShiftProps) {
   const isPreview = shift.isPreview;
   const isCurrentUser = currentUserDoctorId != null && doctor.id === currentUserDoctorId;
   const isSelectedDoctor = selectedDoctorId != null && doctor.id === selectedDoctorId;
@@ -133,6 +141,8 @@ export default function DraggableShift({ shift, doctor, index, onRemove: _onRemo
   const chipLabel = compactLabel || getDoctorShortLabel(doctor);
   const displayText = isFullWidth ? (nameLabel ?? doctor.name) : chipLabel;
   const displayFontSize = isFullWidth ? (nameFontSize ?? fontSize) : fontSize;
+  /** Screen position of the open marker menu; null while closed. */
+  const [markerMenuPosition, setMarkerMenuPosition] = useState<ShiftMarkerMenuPosition | null>(null);
   const timeLabel = (timeLabelOverride || getTimeLabel(shift));
   const effectiveTimeLabel = hideTimeLabel ? null : timeLabel;
   // Abweichende Arbeitszeit: rote Schrift plus Hover-Erklärung, damit der
@@ -182,7 +192,12 @@ export default function DraggableShift({ shift, doctor, index, onRemove: _onRemo
     return lines.join('\n');
   }, [fairnessInfo]);
 
-  const combinedTooltip = [tisowareDescription, fairnessTooltip, wishMarker?.title].filter(Boolean).join('\n');
+  const combinedTooltip = [
+    tisowareDescription,
+    fairnessTooltip,
+    wishMarker?.title,
+    onMarkerChange && !isPreview ? 'Rechtsklick: Marker setzen' : null,
+  ].filter(Boolean).join('\n');
   
   // Qualification warning/error indicator
   const QualWarning = qualificationStatus === 'excluded' ? (
@@ -297,7 +312,7 @@ export default function DraggableShift({ shift, doctor, index, onRemove: _onRemo
             ? `flex items-center justify-center cursor-none` // Center the badge
           : `relative flex items-center ${isFullWidth ? 'justify-start overflow-hidden' : 'justify-center'} rounded-md font-bold border shadow-sm transition-colors ${chipPaint.className} ${isPreview ? 'opacity-50 border-dashed border-indigo-400 cursor-grab hover:opacity-80 hover:border-indigo-600' : ''} ${!isDragging && (isCurrentUser && highlightMyName || isSelectedDoctor) ? 'ring-2 ring-red-500 ring-offset-1 z-10' : ''} ${isFullWidth ? '' : 'cursor-grab active:cursor-grabbing'}`;
 
-        return (
+        const chip = (
           <div
             ref={provided.innerRef}
             {...provided.draggableProps}
@@ -307,6 +322,11 @@ export default function DraggableShift({ shift, doctor, index, onRemove: _onRemo
             style={containerStyle}
             title={combinedTooltip || (isPreview ? 'Vorschlag — per Drag & Drop verschieben' : undefined)}
             onDoubleClick={!isDragging && onDoubleClick ? (e) => { e.stopPropagation(); onDoubleClick(e); } : undefined}
+            onContextMenu={onMarkerChange && !isPreview ? (event) => {
+              event.preventDefault();
+              event.stopPropagation();
+              setMarkerMenuPosition({ x: event.clientX, y: event.clientY });
+            } : undefined}
           >
             {isDragging ? (
                 // The visual badge - square like small chips
@@ -372,6 +392,15 @@ export default function DraggableShift({ shift, doctor, index, onRemove: _onRemo
                       )}
                     </div>
                     {showLateStartIndicator && <LateStartIndicator tooltip={lateStartTooltip} />}
+                    {marker && (
+                      <span
+                        className="flex-shrink-0 px-0.5 text-[10px] leading-none"
+                        aria-hidden="true"
+                        data-testid="shift-marker-badge"
+                      >
+                        {marker}
+                      </span>
+                    )}
                     {timeslotLabel && (
                       <span
                         className={`flex-shrink-0 rounded px-1 font-semibold mr-1 whitespace-nowrap ${timeslotBadgeClasses}`}
@@ -450,8 +479,20 @@ export default function DraggableShift({ shift, doctor, index, onRemove: _onRemo
                 )}
                 </>
             )}
+            {!isDragging && !isFullWidth && <ShiftMarkerBadge marker={marker} />}
+            {onMarkerChange && (
+              <ShiftMarkerMenu
+                open={markerMenuPosition !== null}
+                position={markerMenuPosition}
+                marker={marker}
+                onSelect={onMarkerChange}
+                onClose={() => { setMarkerMenuPosition(null); }}
+              />
+            )}
           </div>
         );
+
+        return chip;
       }}
     </Draggable>
   );

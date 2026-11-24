@@ -8,6 +8,7 @@ import { getActiveDbToken } from '@/components/dbTokenStorage';
 const ENTITY_QUERY_KEYS: Record<string, string[][]> = {
   ShiftEntry: [['shifts'], ['shifts-history']],
   ScheduleNote: [['scheduleNotes']],
+  StaffPlanCellNote: [['staffPlanCellNotes']],
   StaffingPlanEntry: [['staffingPlanEntries']],
   Doctor: [['doctors'], ['staffingPlanEntries'], ['doctorQualifications'], ['allDoctorQualifications']],
   Workplace: [['workplaces'], ['workplaceTimeslots'], ['workplaceQualifications'], ['allWorkplaceQualifications']],

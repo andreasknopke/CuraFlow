@@ -80,6 +80,8 @@ export interface ShiftEntry extends Auditable {
   break_minutes?: number | null;
   is_free_text: boolean;
   free_text_value?: string | null;
+  /** Optional plan marker (emoji) for this employee in this cell. */
+  marker?: string | null;
   isPreview?: boolean;
   order: number;
   /** Set on central-absence entries imported from Tisoware or other tenants. Absent on local-only entries. */
@@ -235,6 +237,23 @@ export interface StaffingPlanNote extends Auditable {
   doctor_id: string;
   year: number;
   note: string;
+}
+
+// ── Mitarbeiterplan cell note ──────────────────────────────────────────────
+
+/**
+ * Free-text note for one employee on one day in the Mitarbeiterplan.
+ *
+ * Deliberately separate from `ShiftEntry` (it is not a Dienst and takes no part
+ * in validation or staffing) and from `ScheduleNote` (which is keyed by
+ * date + position and has no employee).
+ */
+export interface StaffPlanCellNote extends Auditable {
+  id: string;
+  doctor_id: string;
+  /** ISO day, `yyyy-MM-dd`. */
+  date: string;
+  content: string;
 }
 
 // ── Shift time rule ────────────────────────────────────────────────────────

@@ -123,6 +123,7 @@ never read it whole.
 | Board shell, queries, view modes, export menu | `src/components/schedule/ScheduleBoard.tsx` | `ScheduleBoard`, `useQuery` keys `['shifts', from, to]`, `['doctors']`, `['systemSettings']` |
 | Shared board context | `src/components/schedule/ScheduleBoardContext.ts` | `ScheduleBoardContextValue`, `ScheduleBoardContext` |
 | Cell renderers | `src/components/schedule/useCellRenderers.tsx` | — |
+| Chip marker (emoji) | `src/components/schedule/ShiftMarkerMenu.tsx` | `SHIFT_MARKER_OPTIONS`, `ShiftMarkerMenuContent`, `ShiftMarkerBadge`; stored on `ShiftEntry.marker`, reset in `decideMoveRequest` |
 | Chip time label size/contrast | `src/components/schedule/DraggableShift.tsx` — `data-testid="shift-time-label"` |
 | Cell context menu (right click) | `ScheduleBoard.tsx` (`handleCellContextMenu`) + `src/hooks/useClampedMenuPosition.ts` — the menu is clamped to the viewport |
 | Drag start/end, drop decoding | `src/components/schedule/useDragHandlers.ts` | `useDragHandlers`, injected `place(request)`; decodes `sidebar-doc-*`, `shift-*`, `available__*`, `rotation-assignment-*` |

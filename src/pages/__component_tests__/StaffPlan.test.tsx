@@ -37,6 +37,12 @@ const downloadExcelFile = vi.fn();
 const updateSystemSetting = vi.fn((_id: string, _data: Record<string, unknown>) => Promise.resolve({}));
 const createSystemSetting = vi.fn((_data: Record<string, unknown>) => Promise.resolve({}));
 
+/** Planner notes the page reads for the visible range. */
+let cellNotes: Array<{ id: string; doctor_id: string; date: string; content: string }> = [];
+const createCellNote = vi.fn((data: Record<string, unknown>) => Promise.resolve({ id: 'n-new', ...data }));
+const updateCellNote = vi.fn((_id: string, data: Record<string, unknown>) => Promise.resolve({ id: _id, ...data }));
+const deleteCellNote = vi.fn((_id: string) => Promise.resolve({}));
+
 /** SystemSetting rows the page and the export settings dialog read. */
 let systemSettings: Array<{ id: string; key: string; value: string }> = [];
 
@@ -117,6 +123,12 @@ vi.mock('@/api/client', () => ({
     WorkplaceTimeslot: { list: () => Promise.resolve(workplaceTimeslots) },
     ShiftEntry: { filter: () => Promise.resolve(shiftsFixture()) },
     WishRequest: { filter: () => Promise.resolve([]) },
+    StaffPlanCellNote: {
+      filter: () => Promise.resolve(cellNotes),
+      create: createCellNote,
+      update: updateCellNote,
+      delete: deleteCellNote,
+    },
     SystemSetting: {
       list: () => Promise.resolve(systemSettings),
       update: updateSystemSetting,
@@ -258,6 +270,10 @@ describe('StaffPlanPage', () => {
     createSystemSetting.mockClear();
     systemSettings = [];
     colorSettings = [];
+    cellNotes = [];
+    createCellNote.mockClear();
+    updateCellNote.mockClear();
+    deleteCellNote.mockClear();
     isReadOnly = false;
     profileExtras = {};
     localStorage.clear();
@@ -327,6 +343,58 @@ describe('StaffPlanPage', () => {
 
     expect(within(cell).queryByRole('button', { name: /dienst eintragen/i })).not.toBeInTheDocument();
     expect(screen.queryByTestId(`staff-plan-add-d1-${today}`)).not.toBeInTheDocument();
+  });
+
+  describe('planner notes', () => {
+    it('shows a stored note in the cell and opens the editor on click', async () => {
+      cellNotes = [{ id: 'n1', doctor_id: 'd1', date: today, content: 'Kongress' }];
+      const user = userEvent.setup();
+      await renderPage();
+
+      const note = await screen.findByTestId(`staff-plan-note-d1-${today}`);
+      expect(note).toHaveTextContent('Kongress');
+
+      await user.click(note);
+
+      expect(await screen.findByTestId('staff-plan-note-dialog')).toHaveTextContent('Anna Meyer');
+      expect(screen.getByTestId('staff-plan-note-input')).toHaveValue('Kongress');
+    });
+
+    it('creates a note from the picker of an empty cell', async () => {
+      const user = userEvent.setup();
+      await renderPage();
+
+      await user.click(screen.getByTestId('staff-plan-granularity-day'));
+      await user.click(screen.getByTestId('staff-plan-nav-next'));
+
+      const tomorrow = format(addDays(new Date(), 1), 'yyyy-MM-dd');
+      await user.click(await screen.findByTestId(`staff-plan-add-d2-${tomorrow}`));
+      await user.click(screen.getByTestId(`staff-plan-add-d2-${tomorrow}-note`));
+
+      await user.type(await screen.findByTestId('staff-plan-note-input'), 'Kongress');
+      await user.click(screen.getByTestId('staff-plan-note-save'));
+
+      expect(createCellNote).toHaveBeenCalledWith({
+        doctor_id: 'd2',
+        date: tomorrow,
+        content: 'Kongress',
+      });
+    });
+
+    it('saves an edited note instead of creating a second one', async () => {
+      cellNotes = [{ id: 'n1', doctor_id: 'd1', date: today, content: 'Kongress' }];
+      const user = userEvent.setup();
+      await renderPage();
+
+      await user.click(await screen.findByTestId(`staff-plan-note-d1-${today}`));
+      const input = await screen.findByTestId('staff-plan-note-input');
+      await user.clear(input);
+      await user.type(input, 'Kongress Berlin');
+      await user.click(screen.getByTestId('staff-plan-note-save'));
+
+      expect(updateCellNote).toHaveBeenCalledWith('n1', { content: 'Kongress Berlin' });
+      expect(createCellNote).not.toHaveBeenCalled();
+    });
   });
 
   it('changes the position of an existing entry from its chip', async () => {

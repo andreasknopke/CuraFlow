@@ -59,6 +59,25 @@ Die Auflösung (welche Kategorie für welchen Chip greift) liegt zentral in
 `src/utils/scheduleColors.ts`; die Default-Paletten in
 `src/utils/colorDefaults.ts`.
 
+### Marker (Emoji)
+
+Ein Planer kann einem Mitarbeiter-Chip im Wochenplan und in der
+Dienstbesetzung einen Marker anhängen (☀️ Tag, 🌙 Nacht, 🌴 abwesend, 🎓
+Fortbildung, 🏥 externer Einsatz, ⚠️ Achtung).
+
+- **Ablage:** Spalte `ShiftEntry.marker` (`VARCHAR(16)`), also am Eintrag
+  selbst — „diese Person in dieser Zelle“.
+- **Bedienung:** Rechtsklick auf den Chip öffnet `ShiftMarkerMenu`
+  (`src/components/schedule/ShiftMarkerMenu.tsx`). Der Chip zeigt den Marker
+  als kleines Eck-Badge.
+- **Wanderung:** `decideMoveRequest` setzt `marker: null`, sobald der Chip in
+  eine andere Zelle (anderer Tag oder andere Position) gezogen wird. Ein
+  Umsortieren innerhalb derselben Zelle behält ihn. Zeile/Tag leeren und
+  Löschen nehmen den Marker mit dem Eintrag mit.
+- **Grenzen:** Marker auf zentral gespiegelten Abwesenheiten werden nicht
+  gespeichert (die Central-Absence-Tabelle hat keine Marker-Spalte), und die
+  mobile Wochenansicht rendert sie nicht.
+
 ### Datenbankentitäten
 
 - **Lesen:** `shift_entries` (gefiltert nach Datum-Bereich, max. 5000 Einträge pro Abfrage)

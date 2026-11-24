@@ -119,6 +119,25 @@ Die Auswahlliste bietet alle Dienste (Kategorie „Dienste“ sowie
 Abwesenheitsarten an. Sie sucht sowohl nach Kürzel als auch nach
 vollständigem Namen.
 
+### Vermerke
+
+Eine leere Zelle kann zusätzlich einen **Vermerk** tragen — freier Text, der
+nur für die Planung gedacht ist:
+
+- Erreichbar über das `+` der Zelle → **„Vermerk hinzufügen…“** am Fuß der
+  Auswahlliste (`ShiftPicker.onEditNote`), oder per Klick auf einen bereits
+  vorhandenen Vermerk.
+- Gespeichert wird er in `StaffPlanCellNote` (eindeutig je `doctor_id` +
+  `date`), **nicht** als `ShiftEntry`: ein Vermerk ist kein Dienst, nimmt an
+  keiner Validierung teil, hat keine Farbe und erscheint weder im Wochenplan
+  noch in der Dienstbesetzung.
+- Angezeigt wird er als gedämpfte, kursive Zeile mit Notiz-Symbol über den
+  Chips; der volle Text steht im Tooltip.
+- In Excel- und PDF-Export steht der Vermerk als eigene Zeile in der Zelle
+  (vor den Diensten des Tages) und hält die Zeile eines deaktivierten
+  Mitarbeiters sichtbar.
+- Schreibrecht: dieselbe Bedingung wie für das Einteilen (`canEdit`).
+
 ### Rotationen in der Auswahlliste
 
 Rotationen (Kategorie „Rotationen“) sind ein eigener Dienstplan und werden im
@@ -287,6 +306,11 @@ Dienstbesetzung:
 | Excel | `POST /api/schedule/export-staff-plan` — Zeilen sind Mitarbeiter, Spalten die sichtbaren Tage |
 | PDF | Client-seitig aus den Daten (`savePlanPdf`), kein Screenshot |
 | Drucken | `window.print()`; die Bedienleiste trägt `print:hidden` |
+
+Vermerke (`StaffPlanCellNote`) werden von beiden Dateien mitgeschrieben: die
+Route lädt sie für den Zeitraum und `buildStaffPlanMatrix` stellt sie den
+Diensten des Tages voran; das PDF ergänzt sie client-seitig, weil es die Zellen
+ohnehin aus denselben Daten baut.
 
 Der Excel-Export kann den bestehenden Wochenplan-Endpunkt nicht nutzen: der
 liefert Dienste als Zeilen. Die Matrix wird deshalb in

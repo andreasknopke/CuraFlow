@@ -21,6 +21,7 @@ import {
 } from '@/components/ui/dropdown-menu';
 import { TableScrollRegion } from '@/components/ui/table-scroll-region';
 import EmployeeSelect from '@/components/staff/EmployeeSelect';
+import { ShiftMarkerBadge, ShiftMarkerMenu } from '@/components/schedule/ShiftMarkerMenu';
 import { useHolidays } from '@/components/useHolidays';
 import { useShiftValidation } from '@/components/validation/useShiftValidation';
 import { resolvePlacement } from '@/components/validation/placement/placementDecision';
@@ -621,6 +622,9 @@ export default function ServiceStaffingPage() {
         },
         onError: (error) => reportMutationError('Dienst entfernen', error),
     });
+
+    /** Right-click menu for the emoji marker of one employee chip. */
+    const [markerMenu, setMarkerMenu] = useState(null);
 
     // Does this position (workplace) allow multiple staff on the same day?
     const positionAllowsMultiple = (position) => {
@@ -1317,6 +1321,12 @@ export default function ServiceStaffingPage() {
                                                 </td>
                                             );
                                         }
+
+                                        // Einzelbesetzung zeigt die Person im Auswahlfeld statt in
+                                        // einem Chip; der Marker hängt dann am Feld.
+                                        const singleAssignedShift = !isMulti && assignedDoctorId
+                                            ? cellShifts.find(s => s.doctor_id === assignedDoctorId)
+                                            : null;
                                         
                                         return (
                                             <td key={type.id} className="px-4 py-1" data-testid={`service-staffing-cell-${dateStr}-${type.id.replace(/\s+/g, '_')}`}>
@@ -1329,11 +1339,21 @@ export default function ServiceStaffingPage() {
                                                         return (
                                                             <span
                                                                 key={shift.id}
-                                                                className="inline-flex items-start gap-1 text-xs px-1.5 py-0.5 rounded border max-w-full"
+                                                                className="relative inline-flex items-start gap-1 text-xs px-1.5 py-0.5 rounded border max-w-full"
                                                                 style={{
                                                                     backgroundColor: color.bg,
                                                                     color: color.text,
                                                                     borderColor: color.bg,
+                                                                }}
+                                                                title={isReadOnly ? undefined : 'Rechtsklick: Marker setzen'}
+                                                                onContextMenu={isReadOnly ? undefined : (event) => {
+                                                                    event.preventDefault();
+                                                                    setMarkerMenu({
+                                                                        shiftId: shift.id,
+                                                                        marker: shift.marker ?? null,
+                                                                        x: event.clientX,
+                                                                        y: event.clientY,
+                                                                    });
                                                                 }}
                                                             >
                                                                 <span className="flex min-w-0 flex-col leading-tight">
@@ -1358,11 +1378,25 @@ export default function ServiceStaffingPage() {
                                                                         ×
                                                                     </button>
                                                                 )}
+                                                                <ShiftMarkerBadge marker={shift.marker} />
                                                             </span>
                                                         );
                                                     })}
                                                     {/* Once a chip exists, the picker shrinks to a "+" so the cell stays one row high. */}
                                                     {(!isMulti || !isReadOnly || cellShifts.length === 0) && (
+                                                        <span
+                                                            className={isMulti ? 'contents' : 'relative flex w-full'}
+                                                            title={singleAssignedShift && !isReadOnly ? 'Rechtsklick: Marker setzen' : undefined}
+                                                            onContextMenu={singleAssignedShift && !isReadOnly ? (event) => {
+                                                                event.preventDefault();
+                                                                setMarkerMenu({
+                                                                    shiftId: singleAssignedShift.id,
+                                                                    marker: singleAssignedShift.marker ?? null,
+                                                                    x: event.clientX,
+                                                                    y: event.clientY,
+                                                                });
+                                                            } : undefined}
+                                                        >
                                                         <EmployeeSelect
                                                             disabled={isReadOnly}
                                                             value={isMulti ? 'unassigned' : (assignedDoctorId || 'unassigned')}
@@ -1459,6 +1493,8 @@ export default function ServiceStaffingPage() {
                                                                 }),
                                                             ]}
                                                         />
+                                                        {singleAssignedShift && <ShiftMarkerBadge marker={singleAssignedShift.marker} />}
+                                                        </span>
                                                     )}
                                                 </div>
                                                 <div className="hidden print:block text-sm">
@@ -1534,6 +1570,19 @@ export default function ServiceStaffingPage() {
                 date={poolEditDialog.date}
                 shift={poolEditDialog.shift}
                 busyEmployeeIds={poolEditDialog.date ? (busyCentralIdsByDate[poolEditDialog.date] || new Set()) : new Set()}
+            />
+
+            {/* Emoji marker of one employee chip (right click) */}
+            <ShiftMarkerMenu
+                open={markerMenu !== null}
+                position={markerMenu}
+                marker={markerMenu?.marker ?? null}
+                onSelect={(marker) => {
+                    if (markerMenu?.shiftId) {
+                        updateShiftMutation.mutate({ id: markerMenu.shiftId, data: { marker } });
+                    }
+                }}
+                onClose={() => setMarkerMenu(null)}
             />
 
             <style>{`

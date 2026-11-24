@@ -1073,6 +1073,10 @@ export function useCellRenderers(ctx: ScheduleBoardContextValue) {
                     showLateStartIndicator={Boolean(lateRotationTooltip)}
                     lateStartTooltip={lateRotationTooltip}
                     tisowareDescription={tisowareDescription}
+                    marker={shift.marker ?? null}
+                    onMarkerChange={!isReadOnly && !shift.isPreview
+                        ? (marker) => { updateShiftMutation.mutate({ id: shift.id, data: { marker } }); }
+                        : null}
                 />
             </div>
         );
