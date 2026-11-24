@@ -1,7 +1,6 @@
 import {
   DropdownMenu,
   DropdownMenuContent,
-  DropdownMenuItem,
   DropdownMenuLabel,
   DropdownMenuSeparator,
   DropdownMenuTrigger,
@@ -13,20 +12,39 @@ import {
  * A marker belongs to a single `ShiftEntry` — it marks *this person in this
  * cell*. Moving the chip to another day/position clears it (see
  * `decideMoveRequest`), so a marker never travels with the shift.
+ *
+ * The palette deliberately carries no meaning: a team decides for itself what
+ * a sun or a palm tree means in its plan. The labels below exist for screen
+ * readers only, never as visible text.
  */
 export interface ShiftMarkerOption {
   value: string;
+  /** Accessible name only; not rendered. */
   label: string;
 }
 
-/** Fixed palette: short, legible on a chip, and unambiguous in a plan. */
+/** The plan-relevant emoji offered in the picker. */
 export const SHIFT_MARKER_OPTIONS: ShiftMarkerOption[] = [
-  { value: '☀️', label: 'Tag' },
-  { value: '🌙', label: 'Nacht' },
-  { value: '🌴', label: 'Abwesend' },
+  { value: '☀️', label: 'Sonne' },
+  { value: '🌙', label: 'Mond' },
+  { value: '🌴', label: 'Palme' },
+  { value: '🏖️', label: 'Strand' },
+  { value: '🤒', label: 'Krank' },
   { value: '🎓', label: 'Fortbildung' },
-  { value: '🏥', label: 'Externer Einsatz' },
-  { value: '⚠️', label: 'Achtung' },
+  { value: '🏥', label: 'Krankenhaus' },
+  { value: '🚑', label: 'Rettung' },
+  { value: '✈️', label: 'Flugzeug' },
+  { value: '📞', label: 'Telefon' },
+  { value: '💻', label: 'Laptop' },
+  { value: '📋', label: 'Klemmbrett' },
+  { value: '🔧', label: 'Werkzeug' },
+  { value: '🕐', label: 'Uhr' },
+  { value: '⚠️', label: 'Warnung' },
+  { value: '❗', label: 'Ausrufezeichen' },
+  { value: '🔒', label: 'Schloss' },
+  { value: '⭐', label: 'Stern' },
+  { value: '🎯', label: 'Zielscheibe' },
+  { value: '🚫', label: 'Verboten' },
 ];
 
 /** Screen position of the right click that opened the menu. */
@@ -62,28 +80,33 @@ export function ShiftMarkerMenu({ open, position, marker, onSelect, onClose }: S
           style={{ position: 'fixed', left: position.x, top: position.y, width: 1, height: 1 }}
         />
       </DropdownMenuTrigger>
-      <DropdownMenuContent align="start" className="w-48" data-testid="shift-marker-menu">
-        <DropdownMenuLabel>Marker für diesen Eintrag</DropdownMenuLabel>
+      <DropdownMenuContent align="start" className="w-auto p-1" data-testid="shift-marker-menu">
+        <DropdownMenuLabel className="px-1 py-0.5 text-[11px]">Marker</DropdownMenuLabel>
+        <div className="grid grid-cols-5 gap-0.5" data-testid="shift-marker-grid">
+          {SHIFT_MARKER_OPTIONS.map((option) => (
+            <button
+              key={option.value}
+              type="button"
+              aria-label={option.label}
+              aria-pressed={option.value === marker}
+              onClick={() => { onSelect(option.value); onClose(); }}
+              className={`flex h-8 w-8 items-center justify-center rounded text-lg leading-none transition-colors hover:bg-slate-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-400 ${option.value === marker ? 'bg-indigo-100 ring-1 ring-inset ring-indigo-300' : ''}`}
+              data-testid={`shift-marker-option-${option.label}`}
+            >
+              <span aria-hidden="true">{option.value}</span>
+            </button>
+          ))}
+        </div>
         <DropdownMenuSeparator />
-        {SHIFT_MARKER_OPTIONS.map((option) => (
-          <DropdownMenuItem
-            key={option.value}
-            onSelect={() => { onSelect(option.value); onClose(); }}
-            className={option.value === marker ? 'bg-slate-100 font-semibold' : undefined}
-            data-testid={`shift-marker-option-${option.label}`}
-          >
-            <span className="mr-2" aria-hidden="true">{option.value}</span>
-            {option.label}
-          </DropdownMenuItem>
-        ))}
-        <DropdownMenuSeparator />
-        <DropdownMenuItem
+        <button
+          type="button"
           disabled={!marker}
-          onSelect={() => { onSelect(null); onClose(); }}
+          onClick={() => { onSelect(null); onClose(); }}
+          className="w-full rounded px-1 py-1 text-left text-[11px] text-slate-600 hover:bg-slate-100 disabled:opacity-40"
           data-testid="shift-marker-option-none"
         >
           Kein Marker
-        </DropdownMenuItem>
+        </button>
       </DropdownMenuContent>
     </DropdownMenu>
   );

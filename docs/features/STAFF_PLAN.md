@@ -131,8 +131,9 @@ nur für die Planung gedacht ist:
   `date`), **nicht** als `ShiftEntry`: ein Vermerk ist kein Dienst, nimmt an
   keiner Validierung teil, hat keine Farbe und erscheint weder im Wochenplan
   noch in der Dienstbesetzung.
-- Angezeigt wird er als gedämpfte, kursive Zeile mit Notiz-Symbol über den
-  Chips; der volle Text steht im Tooltip.
+- Angezeigt wird er als gedämpfte, kursive Zeile über den Chips; auf ein
+  eigenes Symbol wird verzichtet, weil eine Tagesspalte im Monat nur 44 px
+  breit ist. Der volle Text steht im Tooltip.
 - In Excel- und PDF-Export steht der Vermerk als eigene Zeile in der Zelle
   (vor den Diensten des Tages) und hält die Zeile eines deaktivierten
   Mitarbeiters sichtbar.

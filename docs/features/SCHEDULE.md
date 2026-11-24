@@ -62,14 +62,17 @@ Die Auflösung (welche Kategorie für welchen Chip greift) liegt zentral in
 ### Marker (Emoji)
 
 Ein Planer kann einem Mitarbeiter-Chip im Wochenplan und in der
-Dienstbesetzung einen Marker anhängen (☀️ Tag, 🌙 Nacht, 🌴 abwesend, 🎓
-Fortbildung, 🏥 externer Einsatz, ⚠️ Achtung).
+Dienstbesetzung einen Marker anhängen. Die Auswahl bietet 20 Emoji in einem
+Raster — ohne Beschriftung und ohne Bedeutung: welcher Marker was heißt,
+entscheidet das Team für seinen Plan (☀️ Tag, 🌙 Nacht, 🌴 Frei, 🤒 Krank, 📞
+Rufbereitschaft …). Die Namen im Code (`SHIFT_MARKER_OPTIONS`) sind nur
+`aria-label` für Screenreader und erscheinen nie als Text.
 
 - **Ablage:** Spalte `ShiftEntry.marker` (`VARCHAR(16)`), also am Eintrag
   selbst — „diese Person in dieser Zelle“.
 - **Bedienung:** Rechtsklick auf den Chip öffnet `ShiftMarkerMenu`
   (`src/components/schedule/ShiftMarkerMenu.tsx`). Der Chip zeigt den Marker
-  als kleines Eck-Badge.
+  als kleines Eck-Badge; „Kein Marker“ entfernt ihn.
 - **Wanderung:** `decideMoveRequest` setzt `marker: null`, sobald der Chip in
   eine andere Zelle (anderer Tag oder andere Position) gezogen wird. Ein
   Umsortieren innerhalb derselben Zelle behält ihn. Zeile/Tag leeren und

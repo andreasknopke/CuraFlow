@@ -37,7 +37,7 @@ import {
   subDays,
 } from 'date-fns';
 import { de } from 'date-fns/locale';
-import { CalendarDays, ChevronLeft, ChevronRight, Eye, StickyNote } from 'lucide-react';
+import { CalendarDays, ChevronLeft, ChevronRight, Eye } from 'lucide-react';
 
 import { db, api } from '@/api/client';
 import { useAuth } from '@/components/AuthProvider';
@@ -1204,18 +1204,16 @@ function EmployeeDayCell({
             onClick={onEditNote}
             title={note.content}
             data-testid={`staff-plan-note-${doctor.id}-${dateStr}`}
-            className="flex w-full min-w-0 items-center gap-0.5 rounded border border-dashed border-slate-300 bg-slate-50/70 px-1 py-0.5 text-left text-[10px] italic leading-tight text-slate-600 hover:border-indigo-400 hover:text-indigo-700 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-400"
+            className="flex w-full min-w-0 items-center rounded border border-dashed border-slate-300 bg-slate-50/70 px-1 py-0.5 text-left text-[10px] italic leading-tight text-slate-600 hover:border-indigo-400 hover:text-indigo-700 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-400"
           >
-            <StickyNote className="h-2.5 w-2.5 flex-shrink-0" aria-hidden="true" />
             <span className="truncate">{note.content}</span>
           </button>
         ) : (
           <span
             title={note.content}
             data-testid={`staff-plan-note-${doctor.id}-${dateStr}`}
-            className="flex w-full min-w-0 items-center gap-0.5 rounded border border-dashed border-slate-300 bg-slate-50/70 px-1 py-0.5 text-[10px] italic leading-tight text-slate-600"
+            className="flex w-full min-w-0 items-center rounded border border-dashed border-slate-300 bg-slate-50/70 px-1 py-0.5 text-[10px] italic leading-tight text-slate-600"
           >
-            <StickyNote className="h-2.5 w-2.5 flex-shrink-0" aria-hidden="true" />
             <span className="truncate">{note.content}</span>
           </span>
         )

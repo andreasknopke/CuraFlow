@@ -181,7 +181,7 @@ describe('DraggableShift time label legibility', () => {
       renderShift({ compactLabel: 'SM', marker: '🌙', onMarkerChange });
 
       fireEvent.contextMenu(screen.getByTestId('schedule-shift-sh-1'));
-      await user.click(await screen.findByTestId('shift-marker-option-Tag'));
+      await user.click(await screen.findByTestId('shift-marker-option-Sonne'));
 
       expect(onMarkerChange).toHaveBeenCalledWith('☀️');
     });
@@ -192,6 +192,18 @@ describe('DraggableShift time label legibility', () => {
       fireEvent.contextMenu(screen.getByTestId('schedule-shift-sh-1'));
 
       expect(screen.queryByTestId('shift-marker-menu')).not.toBeInTheDocument();
+    });
+
+    it('shows twenty markers without any meaning printed next to them', async () => {
+      const onMarkerChange = vi.fn();
+      renderShift({ compactLabel: 'SM', onMarkerChange });
+
+      fireEvent.contextMenu(screen.getByTestId('schedule-shift-sh-1'));
+      const grid = await screen.findByTestId('shift-marker-grid');
+
+      expect(grid.querySelectorAll('button')).toHaveLength(20);
+      // The palette is the planner's own vocabulary, so it carries no legend.
+      expect(grid).toHaveTextContent(/^[^A-Za-zÄÖÜäöü]*$/);
     });
   });
 });
