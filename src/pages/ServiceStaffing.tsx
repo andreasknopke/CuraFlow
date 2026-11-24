@@ -44,12 +44,15 @@ import { UNASSIGNED_SELECTION, resolveSingleSelectAction } from '@/utils/service
 import { filterByDutyRoles } from '@/utils/serviceStaffingCandidates';
 import {
     formatServiceStaffingName,
+    formatServiceStaffingTimeRange,
     readServiceStaffingDetailMode,
     readServiceStaffingNameMode,
     resolveServiceStaffingDetail,
     writeServiceStaffingDetailMode,
     writeServiceStaffingNameMode,
 } from '@/utils/serviceStaffingView';
+import { resolveShiftAbbreviation } from '@/utils/shiftAbbreviation';
+import { buildShiftHoverTitle } from '@/utils/shiftHoverTitle';
 import { SCHEDULE_TIME_DISPLAY_OPTIONS } from '@/utils/scheduleTimeDisplay';
 import { resolveShiftTimeDeviation } from '@/utils/shiftTimeDeviation';
 import { resolveStaffingWishRanking, sortByStaffingWishRank } from '@/components/schedule/staffingWishRanking';
@@ -247,6 +250,12 @@ export default function ServiceStaffingPage() {
     const timeslotById = useMemo(
         () => new Map(workplaceTimeslots.map((timeslot) => [timeslot.id, timeslot])),
         [workplaceTimeslots],
+    );
+
+    /** Workplace by service name — the cell columns are keyed by that name. */
+    const workplaceByName = useMemo(
+        () => new Map(workplaces.map((workplace) => [workplace.name, workplace])),
+        [workplaces],
     );
 
     const { data: systemSettings = [] } = useQuery({
@@ -650,6 +659,21 @@ export default function ServiceStaffingPage() {
         if (!shift) return '';
         const timeslot = shift.timeslot_id ? timeslotById.get(shift.timeslot_id) : null;
         return resolveServiceStaffingDetail(detailMode, shift, timeslot);
+    };
+
+    /**
+     * Hover-Text eines Chips: Dienst-Kürzel, Zeitfenster und Arbeitszeit.
+     * Der Chip selbst trägt nur den Namen (und je nach Einstellung eine Zeit).
+     */
+    const shiftHoverTitle = (position, shift) => {
+        const timeslot = shift?.timeslot_id ? timeslotById.get(shift.timeslot_id) : null;
+        const workplace = workplaceByName.get(position);
+        return buildShiftHoverTitle({
+            position,
+            abbreviation: resolveShiftAbbreviation(workplace ?? { name: position }),
+            timeslotLabel: timeslot?.label,
+            timeRange: formatServiceStaffingTimeRange(shift, timeslot),
+        });
     };
 
     /**
@@ -1336,6 +1360,11 @@ export default function ServiceStaffingPage() {
                                                         const detailLabel = shiftDetailLabel(shift);
                                                         const deviation = shiftTimeDeviation(shift);
                                                         const color = roleColor(doc?.role);
+                                                        // Hover trägt, was der Chip nicht zeigen kann.
+                                                        const chipTitle = [
+                                                            shiftHoverTitle(type.id, shift),
+                                                            isReadOnly ? null : 'Rechtsklick: Marker setzen',
+                                                        ].filter(Boolean).join('\n');
                                                         return (
                                                             <span
                                                                 key={shift.id}
@@ -1345,7 +1374,7 @@ export default function ServiceStaffingPage() {
                                                                     color: color.text,
                                                                     borderColor: color.bg,
                                                                 }}
-                                                                title={isReadOnly ? undefined : 'Rechtsklick: Marker setzen'}
+                                                                title={chipTitle || undefined}
                                                                 onContextMenu={isReadOnly ? undefined : (event) => {
                                                                     event.preventDefault();
                                                                     setMarkerMenu({
@@ -1386,7 +1415,10 @@ export default function ServiceStaffingPage() {
                                                     {(!isMulti || !isReadOnly || cellShifts.length === 0) && (
                                                         <span
                                                             className={isMulti ? 'contents' : 'relative flex w-full'}
-                                                            title={singleAssignedShift && !isReadOnly ? 'Rechtsklick: Marker setzen' : undefined}
+                                                            title={[
+                                                                singleAssignedShift ? shiftHoverTitle(type.id, singleAssignedShift) : null,
+                                                                singleAssignedShift && !isReadOnly ? 'Rechtsklick: Marker setzen' : null,
+                                                            ].filter(Boolean).join('\n') || undefined}
                                                             onContextMenu={singleAssignedShift && !isReadOnly ? (event) => {
                                                                 event.preventDefault();
                                                                 setMarkerMenu({

@@ -59,6 +59,30 @@ Die Auflösung (welche Kategorie für welchen Chip greift) liegt zentral in
 `src/utils/scheduleColors.ts`; die Default-Paletten in
 `src/utils/colorDefaults.ts`.
 
+### Hover-Text am Chip
+
+Ein Chip zeigt die Person (und je nach „Zeitkonten-Information“ eine Zeit).
+Alles andere steht im Hover-Text, aufgebaut von `buildShiftHoverTitle`
+(`src/utils/shiftHoverTitle.ts`):
+
+```
+RFr · Früh · 7-14
+```
+
+- **Kürzel** des Dienstes (`Workplace.short_name`, sonst abgeleitet),
+- **Zeitfenster**-Name des gewählten Fensters,
+- **Arbeitszeit** kompakt — dieselbe Angabe, die der Chip im Modus „Genaue
+  Zeit“ zeigt, also inklusive FTE-Skalierung und Feiertagsfenster.
+
+Fehlende Teile fallen weg, statt Trennzeichen zu hinterlassen. **Abwesenheiten**
+zeigen ihren Namen statt des Codes (`Urlaub`, nicht `U · …`), weil der Code
+nichts erklärt. Weitere Zeilen (Tisoware-Beschreibung, Fairness, Wunsch,
+Marker-Hinweis) hängt `DraggableShift` unter denselben `title`.
+
+Im **Mitarbeiterplan** ist der Chip der Dienst selbst; dort kommt der
+ausgeschriebene Name dazu (`Röntgen Früh (RFr) · Früh · 7-14`, siehe
+[STAFF_PLAN](./STAFF_PLAN.md)).
+
 ### Marker (Emoji)
 
 Ein Planer kann einem Mitarbeiter-Chip im Wochenplan und in der

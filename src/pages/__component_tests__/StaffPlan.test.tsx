@@ -608,6 +608,24 @@ describe('StaffPlanPage', () => {
     expect(within(cell).getByTestId(`staff-plan-entry-d1-${today}-s1`)).toHaveTextContent('RFr');
   });
 
+  describe('hover text', () => {
+    it('names the service, its Kürzel, the Zeitfenster and the time', async () => {
+      await renderPage();
+
+      const cell = await screen.findByTestId(`staff-plan-cell-d1-${today}`);
+      expect(within(cell).getByTestId(`staff-plan-entry-d1-${today}-s1`))
+        .toHaveAttribute('title', 'Röntgen Früh (RFr) · Früh · 7-14');
+    });
+
+    it('names an absence instead of repeating its code', async () => {
+      await renderPage();
+
+      const cell = await screen.findByTestId(`staff-plan-cell-d2-${today}`);
+      expect(within(cell).getByTestId(`staff-plan-entry-d2-${today}-s2`))
+        .toHaveAttribute('title', 'Urlaub');
+    });
+  });
+
   it('shows the Zeitfenster name after choosing "Zeitfenster"', async () => {
     const user = userEvent.setup();
     await renderPage();

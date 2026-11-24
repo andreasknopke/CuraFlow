@@ -66,6 +66,7 @@ import { savePlanPdf } from '@/components/schedule/planPdf';
 import { splitServiceOptionsForEmployee, applyWishesToPickerGroups, type StaffPlanWishLike } from '@/components/schedule/staffPlanServiceOptions';
 import { DoctorSortSection, useDoctorOrderDialog } from '@/components/schedule/DoctorSortMenu';
 import { formatCompactTimeRange } from '@/utils/timeRange';
+import { buildShiftHoverTitle } from '@/utils/shiftHoverTitle';
 import { isWishOnDate } from '@/utils/wishRange';
 import { resolveShiftTimeDeviation, type ReferenceWindowLike } from '@/utils/shiftTimeDeviation';
 import { useDoctorSortMode } from '@/hooks/useDoctorSortMode';
@@ -143,9 +144,25 @@ const toReferenceWindow = (
   timeslot ? { start_time: timeslot.start_time, end_time: timeslot.end_time } : null
 );
 
-const shiftTooltip = (shift: ShiftEntry, timeslotById: Map<string, WorkplaceTimeslot>): string => {
+/**
+ * Hover text of one chip: here the chip *is* the Dienst, so the full name joins
+ * the Kürzel, its Zeitfenster and the working time.
+ */
+const shiftTooltip = (
+  shift: ShiftEntry,
+  timeslotById: Map<string, WorkplaceTimeslot>,
+  abbreviationFor: (position: string) => string,
+): string => {
   const timeslot = shift.timeslot_id ? timeslotById.get(shift.timeslot_id) : null;
-  return timeslot ? `${shift.position} · ${timeslot.label}` : shift.position;
+  return buildShiftHoverTitle({
+    position: shift.position,
+    abbreviation: abbreviationFor(shift.position),
+    timeslotLabel: timeslot?.label,
+    timeRange: formatCompactTimeRange(
+      shift.start_time || timeslot?.start_time,
+      shift.end_time || timeslot?.end_time,
+    ),
+  }, { includeFullName: true });
 };
 
 /** Shared chip look for read-only chips and for the clickable entry trigger. */
@@ -1220,7 +1237,9 @@ function EmployeeDayCell({
       )}
       {entries.map((entry) => {
         const absence = isAbsencePosition(entry.position);
-        const title = absence ? entry.position : shiftTooltip(entry, timeslotById);
+        // Abwesenheiten nennt der Helper mit ihrem Namen, Dienste mit Kürzel,
+        // Zeitfenster und Arbeitszeit.
+        const title = shiftTooltip(entry, timeslotById, abbreviationFor);
         const colorClassName = absence
           ? (ABSENCE_STYLES[entry.position] ?? 'bg-slate-100 border-slate-200 text-slate-700')
           : 'border-indigo-200 bg-indigo-50 text-indigo-900 dark:border-indigo-400/20 dark:bg-indigo-400/10 dark:text-indigo-100';

@@ -55,6 +55,26 @@ describe('DraggableShift', () => {
     expect(screen.queryByText('Sandra Müller')).not.toBeInTheDocument();
   });
 
+  it('shows the Dienst, Zeitfenster and time in the hover text', () => {
+    renderShift({ compactLabel: 'SM', hoverTitle: 'RFr · Früh · 7-14' });
+
+    expect(screen.getByTestId('schedule-shift-sh-1')).toHaveAttribute(
+      'title',
+      'RFr · Früh · 7-14',
+    );
+  });
+
+  it('keeps the hover text readable next to the other tooltip lines', () => {
+    renderShift({
+      compactLabel: 'SM',
+      hoverTitle: 'RFr · Früh · 7-14',
+      tisowareDescription: 'Krank ohne AU-Bescheinigung',
+    });
+
+    expect(screen.getByTestId('schedule-shift-sh-1').getAttribute('title'))
+      .toBe('RFr · Früh · 7-14\nKrank ohne AU-Bescheinigung');
+  });
+
   it('renders the full name and the Kürzel handle in full mode', () => {
     renderShift({ displayMode: 'full', compactLabel: 'SM' });
     expect(screen.getByText('Sandra Müller')).toBeInTheDocument();

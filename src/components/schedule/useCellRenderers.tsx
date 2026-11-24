@@ -36,6 +36,8 @@ import { isNonWorkingShiftPosition } from '@/utils/shiftPositionUtils';
 import { getTisowareDescription } from '@/utils/tisowareNote';
 import { resolveScheduleTimeLabel } from '@/utils/scheduleTimeDisplay';
 import { DEFAULT_COLORS } from '@/utils/colorDefaults';
+import { resolveShiftAbbreviation } from '@/utils/shiftAbbreviation';
+import { buildShiftHoverTitle } from '@/utils/shiftHoverTitle';
 import { formatTimeslotTimeRange } from './scheduleBoardHelpers';
 
 export function useCellRenderers(ctx: ScheduleBoardContextValue) {
@@ -974,6 +976,14 @@ export function useCellRenderers(ctx: ScheduleBoardContextValue) {
         // Planungsberechtigung: sie gilt deshalb für alle Rollen und für alle
         // Zeilen — auch im schreibgeschützten Modus.
         const detailTimeLabel = resolveScheduleTimeLabel(timeDisplayMode, shiftTimeLabel, shiftTimeslotLabel);
+        // Der Chip zeigt die Person (und höchstens eine Zeit). Dienst-Kürzel,
+        // Zeitfenster und Arbeitszeit stehen deshalb im Hover-Text.
+        const shiftHoverTitle = buildShiftHoverTitle({
+            position: shift.position ?? rowName,
+            abbreviation: resolveShiftAbbreviation(workplace ?? { name: shift.position ?? rowName }),
+            timeslotLabel: shiftTimeslot?.label,
+            timeRange: shiftTimeLabel,
+        });
         const lateRotationTooltip = lateRotationIndicatorByDoctorDay.get(`${doctor.id}__${dateStr}`) || null;
         // Tisoware absence description for the hover tooltip: only relevant on
         // non-working (absence) rows, e.g. "[TISO:530] Krank ohne AU-Bescheinigung".
@@ -1073,6 +1083,7 @@ export function useCellRenderers(ctx: ScheduleBoardContextValue) {
                     showLateStartIndicator={Boolean(lateRotationTooltip)}
                     lateStartTooltip={lateRotationTooltip}
                     tisowareDescription={tisowareDescription}
+                    hoverTitle={shiftHoverTitle}
                     marker={shift.marker ?? null}
                     onMarkerChange={!isReadOnly && !shift.isPreview
                         ? (marker) => { updateShiftMutation.mutate({ id: shift.id, data: { marker } }); }

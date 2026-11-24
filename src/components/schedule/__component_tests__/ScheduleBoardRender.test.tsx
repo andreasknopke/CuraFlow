@@ -432,6 +432,17 @@ describe('ScheduleBoard rendering (Pre-PR 3.0B)', () => {
     expect(await screen.findByTestId('schedule-shift-shift-sonne')).toBeInTheDocument();
   });
 
+  it('names the Dienst, its Zeitfenster and the time on hover', async () => {
+    renderBoard({ entities: createSeedWithTimeslot() });
+
+    const chip = await screen.findByTestId('schedule-shift-shift-ts');
+    // The row header already names the Dienst, so the hover carries the
+    // Kürzel, the Zeitfenster and the working time.
+    await waitFor(() => {
+      expect(chip.getAttribute('title')).toContain('CT · Früh · 7-15');
+    });
+  });
+
   it('shows the chosen time for every employee in a read-only session', async () => {
     // The Zeitkonten-Information is a view preference, not a write permission:
     // a regular account must see the same detail as an admin.

@@ -119,6 +119,19 @@ Die Auswahlliste bietet alle Dienste (Kategorie „Dienste“ sowie
 Abwesenheitsarten an. Sie sucht sowohl nach Kürzel als auch nach
 vollständigem Namen.
 
+Der **Hover-Text** eines Chips nennt, was die schmale Spalte nicht zeigen
+kann — und weil hier der Chip der Dienst *ist*, zusätzlich den
+ausgeschriebenen Namen (`buildShiftHoverTitle`, `src/utils/shiftHoverTitle.ts`):
+
+```
+Röntgen Früh (RFr) · Früh · 7-14
+```
+
+Reihenfolge: Name (Kürzel) · Zeitfenster · Arbeitszeit. Abwesenheiten nennen
+nur ihren Namen, Rotationen ohne eigenes Zeitfenster nur Name und Kürzel.
+Weicht die eingetragene Zeit vom Standardfenster ab, hängt der Chip wie gehabt
+„Abweichend von …“ an.
+
 ### Vermerke
 
 Eine leere Zelle kann zusätzlich einen **Vermerk** tragen — freier Text, der

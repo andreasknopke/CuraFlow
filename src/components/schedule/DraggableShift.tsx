@@ -71,6 +71,11 @@ interface DraggableShiftProps extends DraggableShiftStyleProps {
   hideTimeLabel?: boolean;
   /** Tisoware absence description (after the [TISO:CODE] prefix), or null. */
   tisowareDescription?: string | null;
+  /**
+   * Dienst, Zeitfenster and working time for the hover text, built by
+   * `buildShiftHoverTitle`. The chip itself has no room for all three.
+   */
+  hoverTitle?: string | null;
   /** Emoji marker stored on this entry, if any. */
   marker?: string | null;
   /**
@@ -133,7 +138,7 @@ function LateStartIndicator({ tooltip, compact = false }: LateStartIndicatorProp
 
 // ── Main component ─────────────────────────────────────────────────────────
 
-export default function DraggableShift({ shift, doctor, index, onRemove: _onRemove, displayMode = 'compact', compactLabel = null, nameLabel = null, nameFontSize, flexibleWidth = false, hideHandle = false, fillHeight = true, isDragDisabled, fontSize = 14, boxSize = 48, currentUserDoctorId, highlightMyName = true, selectedDoctorId = null, isBeingDragged = false, qualificationStatus = null, fairnessInfo = null, wishMarker = null, draggableIdPrefix = '', timeslotLabel = null, timeslotLabelTone = 'default', timeLabelOverride = null, timeLabelDeviation = false, timeLabelStandard = null, onTimeLabelClick = null, onDoubleClick = null, showLateStartIndicator = false, lateStartTooltip = 'Später Dienst mit Rotationsmöglichkeit', hideTimeLabel = false, tisowareDescription = null, marker = null, onMarkerChange = null, ...props }: DraggableShiftProps) {
+export default function DraggableShift({ shift, doctor, index, onRemove: _onRemove, displayMode = 'compact', compactLabel = null, nameLabel = null, nameFontSize, flexibleWidth = false, hideHandle = false, fillHeight = true, isDragDisabled, fontSize = 14, boxSize = 48, currentUserDoctorId, highlightMyName = true, selectedDoctorId = null, isBeingDragged = false, qualificationStatus = null, fairnessInfo = null, wishMarker = null, draggableIdPrefix = '', timeslotLabel = null, timeslotLabelTone = 'default', timeLabelOverride = null, timeLabelDeviation = false, timeLabelStandard = null, onTimeLabelClick = null, onDoubleClick = null, showLateStartIndicator = false, lateStartTooltip = 'Später Dienst mit Rotationsmöglichkeit', hideTimeLabel = false, tisowareDescription = null, hoverTitle = null, marker = null, onMarkerChange = null, ...props }: DraggableShiftProps) {
   const isPreview = shift.isPreview;
   const isCurrentUser = currentUserDoctorId != null && doctor.id === currentUserDoctorId;
   const isSelectedDoctor = selectedDoctorId != null && doctor.id === selectedDoctorId;
@@ -193,6 +198,7 @@ export default function DraggableShift({ shift, doctor, index, onRemove: _onRemo
   }, [fairnessInfo]);
 
   const combinedTooltip = [
+    hoverTitle,
     tisowareDescription,
     fairnessTooltip,
     wishMarker?.title,
