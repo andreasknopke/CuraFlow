@@ -211,6 +211,29 @@ function createSeedWithTimeslot() {
 }
 
 /**
+ * One Dienst holding two employees, both with a Zeitfenster. The entries are
+ * stored in reverse (Spät first), so only the start time can order them.
+ */
+function createSeedWithMultipleStaffInOneCell() {
+  const entities = createSeedEntities();
+
+  return {
+    ...entities,
+    Workplace: [
+      { id: 'wp-ct', name: 'CT', category: 'Dienste', order: 1, canWrite: true, active_days: [1, 2, 3, 4, 5], allows_multiple: true, timeslots_enabled: true },
+    ],
+    WorkplaceTimeslot: [
+      { id: 'ts-frueh', workplace_id: 'wp-ct', label: 'Früh', start_time: '07:00:00', end_time: '15:00:00', order: 1 },
+      { id: 'ts-spaet', workplace_id: 'wp-ct', label: 'Spät', start_time: '13:00:00', end_time: '21:00:00', order: 2 },
+    ],
+    ShiftEntry: [
+      { id: 'shift-spaet', date: FOCUS_DATE, position: 'CT', doctor_id: 'doc-2', timeslot_id: 'ts-spaet', order: 0 },
+      { id: 'shift-frueh', date: FOCUS_DATE, position: 'CT', doctor_id: 'doc-1', timeslot_id: 'ts-frueh', order: 1 },
+    ],
+  };
+}
+
+/**
  * Render ScheduleBoard with standard seed data and MSW handlers.
  * Returns the renderWithProviders result.
  */
@@ -441,6 +464,18 @@ describe('ScheduleBoard rendering (Pre-PR 3.0B)', () => {
     await waitFor(() => {
       expect(chip.getAttribute('title')).toContain('CT · Früh · 7-15');
     });
+  });
+
+  it('orders the staff of one Dienst by shift start, not by insertion', async () => {
+    const { container } = renderBoard({ entities: createSeedWithMultipleStaffInOneCell() });
+
+    await screen.findByTestId('schedule-shift-shift-frueh');
+    await screen.findByTestId('schedule-shift-shift-spaet');
+
+    const order = Array.from(container.querySelectorAll('[data-testid^="schedule-shift-shift-"]'))
+      .map((element) => element.getAttribute('data-testid'));
+
+    expect(order).toEqual(['schedule-shift-shift-frueh', 'schedule-shift-shift-spaet']);
   });
 
   it('shows the chosen time for every employee in a read-only session', async () => {

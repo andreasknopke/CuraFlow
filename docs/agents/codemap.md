@@ -125,6 +125,7 @@ never read it whole.
 | Cell renderers | `src/components/schedule/useCellRenderers.tsx` | — |
 | Chip marker (emoji) | `src/components/schedule/ShiftMarkerMenu.tsx` | `SHIFT_MARKER_OPTIONS`, `ShiftMarkerMenu`, `ShiftMarkerBadge`; stored on `ShiftEntry.marker`, reset in `decideMoveRequest` |
 | Chip hover text | `src/utils/shiftHoverTitle.ts` | `buildShiftHoverTitle` — Kürzel · Zeitfenster · Zeit; `includeFullName` for the Mitarbeiterplan |
+| Chip order in a multi-staff cell | `src/utils/shiftStartOrder.ts` | `sortShiftsByStartTime` (Früh → Spät → Nacht, `order` tie-break); wired via `createScheduleShiftLookup(…, { startTimeOf })`; server twin `getShiftStartTime`/`compareShiftsByStartTime` in `server/utils/scheduleNameLabels.js` |
 | Chip time label size/contrast | `src/components/schedule/DraggableShift.tsx` — `data-testid="shift-time-label"` |
 | Cell context menu (right click) | `ScheduleBoard.tsx` (`handleCellContextMenu`) + `src/hooks/useClampedMenuPosition.ts` — the menu is clamped to the viewport |
 | Drag start/end, drop decoding | `src/components/schedule/useDragHandlers.ts` | `useDragHandlers`, injected `place(request)`; decodes `sidebar-doc-*`, `shift-*`, `available__*`, `rotation-assignment-*` |

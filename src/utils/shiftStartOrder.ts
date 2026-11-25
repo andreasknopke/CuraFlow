@@ -1,0 +1,63 @@
+/**
+ * CuraFlow — Chip order inside one Dienst/Rotation cell.
+ *
+ * A cell can hold several employees (a Dienst with `allows_multiple`, a
+ * rotation, a demo). Which order they appear in matters: the day runs from the
+ * Frühschicht through the Spätschicht to the Nachtschicht, so the chips follow
+ * the start of the shift they represent.
+ *
+ * The start time is resolved by the caller — the entry's own `start_time`
+ * wins, otherwise the Zeitfenster's start, otherwise the workplace default.
+ * Every view resolves it the way that view displays the time, so the hover
+ * text, the chip label and the order never disagree.
+ *
+ * Entries without a resolvable start keep the planner's own order (`order`,
+ * written by an in-cell drag) and sort after the timed ones.
+ *
+ * @module utils/shiftStartOrder
+ */
+
+/** The fields the comparator reads. */
+export interface ShiftStartOrderEntry {
+  /** Own start of the entry (`HH:MM` / `HH:MM:SS`). */
+  start_time?: string | null;
+  /** Manual in-cell order; the tie-break between equal start times. */
+  order?: number | null;
+}
+
+/** Resolves the effective start of one entry; `null` when unknown. */
+export type ShiftStartResolver<T> = (shift: T) => string | null | undefined;
+
+/** Minutes since midnight for a `HH:MM[:SS]` value, or `null`. */
+export function shiftStartMinutes(value?: string | null): number | null {
+  const match = /^(\d{1,2}):(\d{2})/.exec(String(value ?? '').trim());
+  if (!match) return null;
+
+  const hours = Number(match[1]);
+  const minutes = Number(match[2]);
+  if (hours > 24 || minutes > 59) return null;
+  return hours * 60 + minutes;
+}
+
+/**
+ * Früh → Spät → Nacht: sorts copies of `shifts` by their start time.
+ *
+ * Same start (or no start at all) falls back to `order`, so a planner's
+ * in-cell drag still decides between two entries that begin together.
+ */
+export function sortShiftsByStartTime<T extends ShiftStartOrderEntry>(
+  shifts: readonly T[],
+  startTimeOf: ShiftStartResolver<T>,
+): T[] {
+  return [...shifts].sort((a, b) => {
+    const aStart = shiftStartMinutes(startTimeOf(a));
+    const bStart = shiftStartMinutes(startTimeOf(b));
+
+    if (aStart !== null && bStart !== null && aStart !== bStart) return aStart - bStart;
+    // An entry without a time cannot be placed in the day; keep it at the end.
+    if (aStart !== null && bStart === null) return -1;
+    if (aStart === null && bStart !== null) return 1;
+
+    return (a.order ?? 0) - (b.order ?? 0);
+  });
+}

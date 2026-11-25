@@ -2191,8 +2191,6 @@ export default function ScheduleBoard() {
       });
   }, [deleteShiftMutation, scanConflicts]);
 
-        const currentWeekShiftLookup = useMemo(() => createScheduleShiftLookup(currentWeekShifts as Array<{ id: string; date: string; position: string; order?: number; timeslot_id?: string; doctor_id?: string }>), [currentWeekShifts]);
-
         const currentWeekShiftDates = useMemo(() => new Set(currentWeekShifts.map((shift: any) => shift.date)), [currentWeekShifts]);
 
         const currentWeekShiftPositionsByDate = useMemo(() => {
@@ -2213,6 +2211,33 @@ export default function ScheduleBoard() {
         const doctorById = useMemo(() => new Map(doctors.map((doctor) => [doctor.id, doctor])), [doctors]);
 
         const workplaceByName = useMemo(() => new Map(workplaces.map((workplace: any) => [workplace.name, workplace])), [workplaces]);
+
+        /**
+         * Start of an entry, exactly as the cell shows it: the entry's own
+         * start, else its Zeitfenster's (FTE scaling never moves the start,
+         * see getTimeslotDerivedTimeRange). Legacy entries without a timeslot
+         * run on their workplace's first window, like getShiftTimeWindow.
+         */
+        const shiftStartTimeOf = useCallback((shift: { start_time?: string | null; timeslot_id?: string | null; position: string }): string | null => {
+            if (shift.start_time) return shift.start_time;
+            if (shift.timeslot_id) {
+                const timeslot = (workplaceTimeslots as any[]).find((entry) => entry.id === shift.timeslot_id);
+                return timeslot?.start_time ?? null;
+            }
+            const workplace = workplaceByName.get(shift.position) as any;
+            if (!workplace?.timeslots_enabled) return null;
+            const slots = (workplaceTimeslotsByWorkplaceId as any).get(workplace.id) || [];
+            return slots[0]?.start_time ?? null;
+        }, [workplaceByName, workplaceTimeslots, workplaceTimeslotsByWorkplaceId]);
+
+        // Chips inside one Dienst follow the day (Früh → Spät → Nacht).
+        const currentWeekShiftLookup = useMemo(
+            () => createScheduleShiftLookup(
+                currentWeekShifts as Array<{ id: string; date: string; position: string; order?: number; start_time?: string | null; timeslot_id?: string; doctor_id?: string }>,
+                { startTimeOf: shiftStartTimeOf },
+            ),
+            [currentWeekShifts, shiftStartTimeOf],
+        );
 
     // Only the windows that apply on the given day are offered. Weekday- and
     // holiday-specific rows override all-day rows with the same label (see
@@ -3777,6 +3802,7 @@ export default function ScheduleBoard() {
               shifts={allShifts}
               doctors={doctors}
               workplaces={workplaces}
+              workplaceTimeslots={workplaceTimeslots as WorkplaceTimeslot[]}
               systemSettings={systemSettings}
               isPublicHoliday={isPublicHoliday}
               isSchoolHoliday={isSchoolHoliday}

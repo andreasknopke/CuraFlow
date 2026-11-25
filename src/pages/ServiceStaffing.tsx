@@ -53,6 +53,7 @@ import {
 } from '@/utils/serviceStaffingView';
 import { resolveShiftAbbreviation } from '@/utils/shiftAbbreviation';
 import { buildShiftHoverTitle } from '@/utils/shiftHoverTitle';
+import { sortShiftsByStartTime } from '@/utils/shiftStartOrder';
 import { SCHEDULE_TIME_DISPLAY_OPTIONS } from '@/utils/scheduleTimeDisplay';
 import { resolveShiftTimeDeviation } from '@/utils/shiftTimeDeviation';
 import { resolveStaffingWishRanking, sortByStaffingWishRank } from '@/components/schedule/staffingWishRanking';
@@ -688,6 +689,26 @@ export default function ServiceStaffingPage() {
             : null);
     };
 
+    /** Start of an entry, exactly as the cell shows it (own time, else timeslot). */
+    const shiftStartTimeOf = (shift) => {
+        if (shift?.start_time) return shift.start_time;
+        const timeslot = shift?.timeslot_id ? timeslotById.get(shift.timeslot_id) : null;
+        if (timeslot?.start_time) return timeslot.start_time;
+        const workplace = workplaceByName.get(shift?.position);
+        if (!workplace?.timeslots_enabled) return null;
+        return (timeslotsByWorkplaceId.get(workplace.id) || [])[0]?.start_time ?? null;
+    };
+
+    /**
+     * Einträge einer Zelle, in Schichtreihenfolge (Früh → Spät → Nacht).
+     * Ein Dienst mit mehreren Mitarbeitern soll den Tagesablauf abbilden,
+     * nicht die Reihenfolge, in der die Einträge entstanden sind.
+     */
+    const shiftsInCell = (dateStr, position) => sortShiftsByStartTime(
+        allShifts.filter(s => s.date === dateStr && s.position === position),
+        shiftStartTimeOf,
+    );
+
     /**
      * Fragt — wie im Wochenplan — das Arbeitszeitfenster ab, bevor ein neuer
      * Dienst-Eintrag entsteht. Bestehende Einträge behalten ihr Zeitfenster,
@@ -975,7 +996,7 @@ export default function ServiceStaffingPage() {
                     const shifts = crossTenantShiftsByCell.get(`${wp.id}|${dateStr}`) || [];
                     return shifts.map((shift) => shift.employee_name).filter(Boolean).join('\n');
                 }
-                const cellShifts = allShifts.filter((s) => s.date === dateStr && s.position === type.id);
+                const cellShifts = shiftsInCell(dateStr, type.id);
                 return cellShifts.map((shift) => {
                     const doc = doctors.find((entry) => entry.id === shift.doctor_id);
                     const name = doc ? doctorDisplayName(doc) : shift.doctor_id;
@@ -1191,7 +1212,7 @@ export default function ServiceStaffingPage() {
                                             );
                                         }
 
-                                        const cellShifts = allShifts.filter(s => s.date === dateStr && s.position === type.id);
+                                        const cellShifts = shiftsInCell(dateStr, type.id);
                                         const isMulti = !!type.allows_multiple;
                                         const assignedDoctorId = isMulti ? undefined : getAssignedDoctorId(day, type.id);
                                         const assignedIds = new Set(cellShifts.map(s => s.doctor_id));

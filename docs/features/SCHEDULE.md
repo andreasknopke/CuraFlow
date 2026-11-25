@@ -59,6 +59,32 @@ Die Auflösung (welche Kategorie für welchen Chip greift) liegt zentral in
 `src/utils/scheduleColors.ts`; die Default-Paletten in
 `src/utils/colorDefaults.ts`.
 
+### Reihenfolge im Dienst-Kasten
+
+Ein Dienst (oder eine Rotationszeile) kann mehrere Mitarbeiter enthalten. Die
+Reihenfolge folgt dem **Tagesablauf**, nicht der Reihenfolge, in der die
+Einträge entstanden sind: Frühschicht → Spätschicht → Nachtschicht.
+
+- Grundlage ist der **Beginn des Eintrags**, aufgelöst wie die angezeigte Zeit:
+  eigene `start_time`, sonst das Zeitfenster, sonst das erste Zeitfenster des
+  Arbeitsplatzes (`sortShiftsByStartTime`,
+  `src/utils/shiftStartOrder.ts`).
+- Ganzzahlige Skalierung durch Teilzeit verschiebt nie den Beginn
+  (`getTimeslotDerivedTimeRange`), Chip-Beschriftung und Sortierung sind also
+  immer dieselbe Zeit.
+- Bei **gleichem Beginn** entscheidet die gespeicherte `order` — die
+  Reihenfolge, die ein Ziehen innerhalb der Zelle schreibt. Einträge ohne
+  Zeit stehen dahinter.
+- Dieselbe Regel gilt in der **Dienstbesetzung** (Chips und PDF/Excel), in der
+  **mobilen Tagesliste** (innerhalb einer Position) und im
+  **Wochenplan-Export** (`getShiftStartTime` / `compareShiftsByStartTime` in
+  `server/utils/scheduleNameLabels.js`) — der Export darf dem Bildschirm nicht
+  widersprechen.
+
+Folge für das manuelle Umsortieren: Innerhalb desselben Beginns bleibt es
+wirksam, über verschiedene Beginnzeiten hinweg kann es den Tagesablauf nicht
+überschreiben.
+
 ### Hover-Text am Chip
 
 Ein Chip zeigt die Person (und je nach „Zeitkonten-Information“ eine Zeit).

@@ -11,6 +11,8 @@ import {
   getScheduleNameLabel,
   isScheduleNameMode,
   getShiftTimeLabel,
+  getShiftStartTime,
+  compareShiftsByStartTime,
   getDemoTimeLabel,
   SCHEDULE_EXPORT_NAME_MODE_SETTING_KEY,
   SCHEDULE_EXPORT_INCLUDE_TIMESLOTS_SETTING_KEY,
@@ -416,14 +418,21 @@ router.post('/export', async (req: Request, res: Response, next: NextFunction): 
         const note = noteRows.find(n => normalizeDate(n.date) === dateStr && n.position === posName);
         return note ? (note.content || '') : "";
       }
+      // Staff of one position/day in shift order (Früh → Spät → Nacht), the
+      // same order the week plan shows — otherwise the file would contradict
+      // the screen it was created from.
+      const exportWorkplace = workplaceByName.get(posName);
+      const orderByStart = compareShiftsByStartTime(
+        (shift) => getShiftStartTime(shift, timeslotById, exportWorkplace),
+      );
       const cellShifts = shiftRows
         .filter(s => normalizeDate(s.date) === dateStr && normalizeScheduleRowPosition(s.position) === posName)
-        .sort((a, b) => (a.order || 0) - (b.order || 0));
+        .sort(orderByStart);
 
       // Entry text per staff member: the name, and — when the tenant-wide
       // export setting enables it — the shift time (von-bis) from the
       // week plan's timeslot display.
-      const workplace = workplaceByName.get(posName);
+      const workplace = exportWorkplace;
       const isInline = tenantNameLayout === 'inline';
       const cellLines: string[] = [];
       for (const s of cellShifts) {

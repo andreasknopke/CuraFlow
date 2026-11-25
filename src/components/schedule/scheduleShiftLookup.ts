@@ -1,10 +1,12 @@
 import { normalizeShiftPosition } from '@/utils/shiftPositionUtils';
+import { sortShiftsByStartTime, type ShiftStartResolver } from '@/utils/shiftStartOrder';
 
 interface ShiftEntry {
     id: string;
     date: string;
     position: string;
     order?: number;
+    start_time?: string | null;
     timeslot_id?: string;
     doctor_id?: string;
 }
@@ -28,7 +30,18 @@ interface ShiftLookup {
     byId: Map<string, ShiftEntry>;
 }
 
-export function createScheduleShiftLookup(shifts: ShiftEntry[] = []): ShiftLookup {
+interface ShiftLookupOptions {
+    /**
+     * Effective start of one entry. When given, the chips of a cell follow the
+     * day (Früh → Spät → Nacht) instead of their insertion order.
+     */
+    startTimeOf?: ShiftStartResolver<ShiftEntry>;
+}
+
+export function createScheduleShiftLookup(
+    shifts: ShiftEntry[] = [],
+    { startTimeOf }: ShiftLookupOptions = {},
+): ShiftLookup {
     const byDatePosition = new Map<string, ShiftEntry[]>();
     const byId = new Map<string, ShiftEntry>();
 
@@ -47,7 +60,11 @@ export function createScheduleShiftLookup(shifts: ShiftEntry[] = []): ShiftLooku
     }
 
     for (const shiftsForCell of byDatePosition.values()) {
-        shiftsForCell.sort((a, b) => (a.order || 0) - (b.order || 0));
+        const ordered = startTimeOf
+            ? sortShiftsByStartTime(shiftsForCell, startTimeOf)
+            : [...shiftsForCell].sort((a, b) => (a.order || 0) - (b.order || 0));
+        shiftsForCell.length = 0;
+        shiftsForCell.push(...ordered);
     }
 
     return { byDatePosition, byId };
