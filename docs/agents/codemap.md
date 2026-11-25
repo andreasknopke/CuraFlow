@@ -123,7 +123,7 @@ never read it whole.
 | Board shell, queries, view modes, export menu | `src/components/schedule/ScheduleBoard.tsx` | `ScheduleBoard`, `useQuery` keys `['shifts', from, to]`, `['doctors']`, `['systemSettings']` |
 | Shared board context | `src/components/schedule/ScheduleBoardContext.ts` | `ScheduleBoardContextValue`, `ScheduleBoardContext` |
 | Cell renderers | `src/components/schedule/useCellRenderers.tsx` | — |
-| Chip marker (emoji) | `src/components/schedule/ShiftMarkerMenu.tsx` | `SHIFT_MARKER_OPTIONS`, `ShiftMarkerMenu`, `ShiftMarkerBadge`; stored on `ShiftEntry.marker`, reset in `decideMoveRequest` |
+| Chip marker (emoji) | `src/components/schedule/ShiftMarkerMenu.tsx` | `SHIFT_MARKER_OPTIONS`, `ShiftMarkerMenu`, `ShiftMarkerBadge`; stored on `ShiftEntry.marker`, reset in `decideMoveRequest`; wired in Wochenplan, Dienstbesetzung and Mitarbeiterplan |
 | Chip hover text | `src/utils/shiftHoverTitle.ts` | `buildShiftHoverTitle` — Kürzel · Zeitfenster · Zeit; `includeFullName` for the Mitarbeiterplan |
 | Chip order in a multi-staff cell | `src/utils/shiftStartOrder.ts` | `sortShiftsByStartTime` (Früh → Spät → Nacht, `order` tie-break); wired via `createScheduleShiftLookup(…, { startTimeOf })`; server twin `getShiftStartTime`/`compareShiftsByStartTime` in `server/utils/scheduleNameLabels.js` |
 | Chip time label size/contrast | `src/components/schedule/DraggableShift.tsx` — `data-testid="shift-time-label"` |

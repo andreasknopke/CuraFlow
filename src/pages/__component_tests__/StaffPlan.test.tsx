@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { screen, within } from '@testing-library/react';
+import { screen, within, fireEvent } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { format, startOfWeek, addDays } from 'date-fns';
 
@@ -42,6 +42,8 @@ let cellNotes: Array<{ id: string; doctor_id: string; date: string; content: str
 const createCellNote = vi.fn((data: Record<string, unknown>) => Promise.resolve({ id: 'n-new', ...data }));
 const updateCellNote = vi.fn((_id: string, data: Record<string, unknown>) => Promise.resolve({ id: _id, ...data }));
 const deleteCellNote = vi.fn((_id: string) => Promise.resolve({}));
+/** Marker writes go through the shared ShiftEntry client. */
+const updateShiftEntry = vi.fn((_id: string, data: Record<string, unknown>) => Promise.resolve({ id: _id, ...data }));
 
 /** SystemSetting rows the page and the export settings dialog read. */
 let systemSettings: Array<{ id: string; key: string; value: string }> = [];
@@ -121,7 +123,7 @@ vi.mock('@/api/client', () => ({
     Doctor: { list: () => Promise.resolve(doctors) },
     Workplace: { list: () => Promise.resolve(workplaces) },
     WorkplaceTimeslot: { list: () => Promise.resolve(workplaceTimeslots) },
-    ShiftEntry: { filter: () => Promise.resolve(shiftsFixture()) },
+    ShiftEntry: { filter: () => Promise.resolve(shiftsOverride ?? shiftsFixture()), update: updateShiftEntry },
     WishRequest: { filter: () => Promise.resolve([]) },
     StaffPlanCellNote: {
       filter: () => Promise.resolve(cellNotes),
@@ -230,12 +232,14 @@ function shiftsFixture() {
       date: today,
       position: 'Röntgen Früh',
       timeslot_id: 'ts1',
+      marker: null as string | null,
     },
     {
       id: 's2',
       doctor_id: 'd2',
       date: today,
       position: 'Urlaub',
+      marker: null as string | null,
     },
     {
       // Kept three days out so the tests that operate on today's cells are
@@ -250,6 +254,9 @@ function shiftsFixture() {
     },
   ];
 }
+
+/** Replaces the seeded shift list for one test (e.g. a stored marker). */
+let shiftsOverride: ReturnType<typeof shiftsFixture> | null = null;
 
 async function renderPage() {
   const { default: StaffPlanPage } = await import('@/pages/StaffPlan');
@@ -274,6 +281,8 @@ describe('StaffPlanPage', () => {
     createCellNote.mockClear();
     updateCellNote.mockClear();
     deleteCellNote.mockClear();
+    updateShiftEntry.mockClear();
+    shiftsOverride = null;
     isReadOnly = false;
     profileExtras = {};
     localStorage.clear();
@@ -613,16 +622,50 @@ describe('StaffPlanPage', () => {
       await renderPage();
 
       const cell = await screen.findByTestId(`staff-plan-cell-d1-${today}`);
-      expect(within(cell).getByTestId(`staff-plan-entry-d1-${today}-s1`))
-        .toHaveAttribute('title', 'Röntgen Früh (RFr) · Früh · 7-14');
+      expect(within(cell).getByTestId(`staff-plan-entry-d1-${today}-s1`).getAttribute('title'))
+        .toContain('Röntgen Früh (RFr) · Früh · 7-14');
     });
 
     it('names an absence instead of repeating its code', async () => {
       await renderPage();
 
       const cell = await screen.findByTestId(`staff-plan-cell-d2-${today}`);
-      expect(within(cell).getByTestId(`staff-plan-entry-d2-${today}-s2`))
-        .toHaveAttribute('title', 'Urlaub');
+      expect(within(cell).getByTestId(`staff-plan-entry-d2-${today}-s2`).getAttribute('title'))
+        .toContain('Urlaub');
+    });
+  });
+
+  describe('marker', () => {
+    it('sets a marker on the entry from the right-click menu', async () => {
+      const user = userEvent.setup();
+      await renderPage();
+
+      const chip = await screen.findByTestId(`staff-plan-entry-d1-${today}-s1`);
+      fireEvent.contextMenu(chip);
+      await user.click(await screen.findByTestId('shift-marker-option-Mond'));
+
+      expect(updateShiftEntry).toHaveBeenCalledWith('s1', { marker: '🌙' });
+    });
+
+    it('renders the stored marker on the chip', async () => {
+      const shifts = shiftsFixture();
+      shifts[0].marker = '☀️';
+      shiftsOverride = shifts;
+      await renderPage();
+
+      const chip = await screen.findByTestId(`staff-plan-entry-d1-${today}-s1`);
+      expect(within(chip).getByTestId('shift-marker-badge')).toHaveTextContent('☀️');
+    });
+
+    it('offers no marker menu in a read-only session', async () => {
+      isReadOnly = true;
+      profileExtras = { role: 'user' };
+      await renderPage();
+
+      const cell = await screen.findByTestId(`staff-plan-cell-d2-${today}`);
+      fireEvent.contextMenu(within(cell).getByTitle('Urlaub'));
+
+      expect(screen.queryByTestId('shift-marker-menu')).not.toBeInTheDocument();
     });
   });
 

@@ -132,6 +132,13 @@ nur ihren Namen, Rotationen ohne eigenes Zeitfenster nur Name und Kürzel.
 Weicht die eingetragene Zeit vom Standardfenster ab, hängt der Chip wie gehabt
 „Abweichend von …“ an.
 
+Ein **Rechtsklick** auf einen Chip öffnet dieselbe Marker-Auswahl wie im
+Wochenplan und in der Dienstbesetzung (siehe
+[SCHEDULE → Marker](./SCHEDULE.md#marker-emoji)). Der Marker liegt am
+`ShiftEntry`, ist hier also derselbe Marker wie in den anderen Ansichten, und
+verschwindet mit dem Eintrag. Ein Mitarbeiter mit zwei Einträgen am Tag kann
+somit zwei verschiedene Marker tragen.
+
 ### Vermerke
 
 Eine leere Zelle kann zusätzlich einen **Vermerk** tragen — freier Text, der

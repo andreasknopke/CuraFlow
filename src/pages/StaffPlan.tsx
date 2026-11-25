@@ -58,6 +58,7 @@ import OverrideConfirmDialog from '@/components/validation/OverrideConfirmDialog
 import WorkplaceConfigDialog from '@/components/settings/WorkplaceConfigDialog';
 import ColorSettingsDialog from '@/components/settings/ColorSettingsDialog';
 import ShiftPicker, { type ShiftPickerGroup } from '@/components/schedule/ShiftPicker';
+import { ShiftMarkerBadge, ShiftMarkerMenu, type ShiftMarkerMenuPosition } from '@/components/schedule/ShiftMarkerMenu';
 import StaffPlanNoteDialog from '@/components/schedule/StaffPlanNoteDialog';
 import TimeslotSelectionDialog from '@/components/schedule/TimeslotSelectionDialog';
 import { useShiftAssignment } from '@/components/schedule/useShiftAssignment';
@@ -167,7 +168,7 @@ const shiftTooltip = (
 
 /** Shared chip look for read-only chips and for the clickable entry trigger. */
 const entryChipClassName = (colorClassName: string, compact: boolean): string =>
-  `inline-flex max-w-full items-center gap-0.5 rounded border leading-none ${colorClassName} ${compact ? 'px-1 py-0.5 text-[10px]' : 'px-1.5 py-0.5 text-xs'}`;
+  `relative inline-flex max-w-full items-center gap-0.5 rounded border leading-none ${colorClassName} ${compact ? 'px-1 py-0.5 text-[10px]' : 'px-1.5 py-0.5 text-xs'}`;
 
 interface EntryChipProps {
   label: string;
@@ -178,10 +179,12 @@ interface EntryChipProps {
   compact: boolean;
   /** Eigene, vom Zeitfenster abweichende Arbeitszeit — rot angehängt. */
   deviationTime?: string | null;
+  /** Optional emoji marker of this entry. */
+  marker?: string | null;
 }
 
 /** Day entry for viewers without write permission — not clickable. */
-function EntryChip({ label, title, colorClassName, customColor, compact, deviationTime = null }: EntryChipProps) {
+function EntryChip({ label, title, colorClassName, customColor, compact, deviationTime = null, marker = null }: EntryChipProps) {
   return (
     <span
       title={title}
@@ -194,6 +197,7 @@ function EntryChip({ label, title, colorClassName, customColor, compact, deviati
       {deviationTime && (
         <span className="flex-shrink-0 font-semibold text-red-600">{deviationTime}</span>
       )}
+      <ShiftMarkerBadge marker={marker} />
     </span>
   );
 }
@@ -682,6 +686,40 @@ export default function StaffPlanPage() {
     },
   });
 
+  // ── Emoji marker ─────────────────────────────────────────────────────────
+
+  /**
+   * The marker sits on the ShiftEntry, exactly like in Wochenplan and
+   * Dienstbesetzung — so a marker set here is the same marker the other views
+   * show, and it disappears with the entry.
+   */
+  const markerMutation = useMutation({
+    mutationFn: (input: { id: string; marker: string | null }) =>
+      db.ShiftEntry.update(input.id, { marker: input.marker }),
+    onSuccess: (_updated, { id, marker }) => {
+      // Patch the cached list: a refetch would reload up to 5,000 rows for one
+      // click. The realtime listener reconciles with the server afterwards.
+      queryClient.setQueryData<ShiftEntry[]>(shiftsQueryKey, (old) =>
+        (Array.isArray(old) ? old : []).map((entry) => (
+          entry.id === id ? { ...entry, marker } : entry
+        )),
+      );
+    },
+    onError: (error: Error) => {
+      console.error('Marker speichern fehlgeschlagen:', error);
+      toast.error('Marker konnte nicht gespeichert werden.');
+      void queryClient.invalidateQueries({ queryKey: shiftsQueryKey });
+    },
+  });
+
+  /** Entry whose marker menu is open, with the pointer position. */
+  const [markerMenu, setMarkerMenu] = useState<{
+    shiftId: string;
+    marker: string | null;
+    x: number;
+    y: number;
+  } | null>(null);
+
   /** Cell the open note dialog belongs to; null while the dialog is closed. */
   const [noteEditor, setNoteEditor] = useState<{
     doctorId: string;
@@ -1107,6 +1145,7 @@ export default function StaffPlanPage() {
                       wishes={wishesByCell.get(cellKey(doctor.id, format(day, 'yyyy-MM-dd'))) ?? NO_WISHES}
                       note={notesByCell.get(cellKey(doctor.id, format(day, 'yyyy-MM-dd'))) ?? null}
                       onEditNote={() => { openNoteEditor(doctor, format(day, 'yyyy-MM-dd')); }}
+                      onEditMarker={setMarkerMenu}
                     />
                   </td>
                 ))}
@@ -1155,6 +1194,18 @@ export default function StaffPlanPage() {
         onSave={handleSaveNote}
         onDelete={noteEditor?.noteId ? handleDeleteNote : undefined}
       />
+
+      {/* Emoji marker of one entry chip (right click), same menu as the
+          Wochenplan and Dienstbesetzung. */}
+      <ShiftMarkerMenu
+        open={markerMenu !== null}
+        position={markerMenu}
+        marker={markerMenu?.marker ?? null}
+        onSelect={(marker) => {
+          if (markerMenu) markerMutation.mutate({ id: markerMenu.shiftId, marker });
+        }}
+        onClose={() => { setMarkerMenu(null); }}
+      />
     </div>
   );
 }
@@ -1184,6 +1235,8 @@ interface EmployeeDayCellProps {
   note: StaffPlanCellNote | null;
   /** Opens the note editor for this cell. */
   onEditNote: () => void;
+  /** Opens the emoji-marker menu of one entry at the pointer. */
+  onEditMarker: (input: { shiftId: string; marker: string | null } & ShiftMarkerMenuPosition) => void;
 }
 
 /** One employee × one day: the entries of that day plus the way to add one. */
@@ -1205,6 +1258,7 @@ function EmployeeDayCell({
   wishes,
   note,
   onEditNote,
+  onEditMarker,
 }: EmployeeDayCellProps) {
   // Wünsche färben die Auswahl und stehen als Hinweis über der Liste.
   const picker = useMemo(
@@ -1269,6 +1323,23 @@ function EmployeeDayCell({
         const chipTitle = timeDeviation.isDeviation
           ? `${title} · Abweichend von ${timeDeviation.standardLabel}`
           : title;
+        // Der Marker hängt am Eintrag, also auch hier — der Rechtsklick ist
+        // derselbe wie im Wochenplan.
+        const markerTitle = canEdit
+          ? [chipTitle, 'Rechtsklick: Marker setzen'].filter(Boolean).join('\n')
+          : chipTitle;
+        const openMarkerMenu = canEdit
+          ? (event: React.MouseEvent) => {
+            event.preventDefault();
+            event.stopPropagation();
+            onEditMarker({
+              shiftId: entry.id,
+              marker: entry.marker ?? null,
+              x: event.clientX,
+              y: event.clientY,
+            });
+          }
+          : undefined;
 
         if (!canEdit) {
           return (
@@ -1280,6 +1351,7 @@ function EmployeeDayCell({
               customColor={customColor}
               compact={compact}
               deviationTime={deviationTime}
+              marker={entry.marker}
             />
           );
         }
@@ -1295,8 +1367,9 @@ function EmployeeDayCell({
             trigger={(
               <button
                 type="button"
-                title={chipTitle}
+                title={markerTitle}
                 data-testid={`staff-plan-entry-${doctor.id}-${dateStr}-${entry.id}`}
+                onContextMenu={openMarkerMenu}
                 className={`${entryChipClassName(customColor ? '' : colorClassName, compact)} hover:border-indigo-400 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-400`}
                 style={customColor
                   ? { backgroundColor: customColor.bg, color: customColor.text, borderColor: customColor.bg }
@@ -1306,6 +1379,7 @@ function EmployeeDayCell({
                 {deviationTime && (
                   <span className="flex-shrink-0 font-semibold text-red-600">{deviationTime}</span>
                 )}
+                <ShiftMarkerBadge marker={entry.marker} />
               </button>
             )}
             entry={{

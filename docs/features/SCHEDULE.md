@@ -111,9 +111,9 @@ ausgeschriebene Name dazu (`Röntgen Früh (RFr) · Früh · 7-14`, siehe
 
 ### Marker (Emoji)
 
-Ein Planer kann einem Mitarbeiter-Chip im Wochenplan und in der
-Dienstbesetzung einen Marker anhängen. Die Auswahl bietet 20 Emoji in einem
-Raster — ohne Beschriftung und ohne Bedeutung: welcher Marker was heißt,
+Ein Planer kann einem Mitarbeiter-Chip im Wochenplan, in der Dienstbesetzung
+und im Mitarbeiterplan einen Marker anhängen. Die Auswahl bietet 20 Emoji in
+einem Raster — ohne Beschriftung und ohne Bedeutung: welcher Marker was heißt,
 entscheidet das Team für seinen Plan (☀️ Tag, 🌙 Nacht, 🌴 Frei, 🤒 Krank, 📞
 Rufbereitschaft …). Die Namen im Code (`SHIFT_MARKER_OPTIONS`) sind nur
 `aria-label` für Screenreader und erscheinen nie als Text.
