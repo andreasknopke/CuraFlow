@@ -1769,6 +1769,7 @@ export default function ScheduleBoard() {
     createBlockMutation,
     deleteBlockMutation,
     createInfoMutation,
+    updateInfoMutation,
     deleteInfoMutation,
   } = mutations;
 
@@ -1829,13 +1830,21 @@ export default function ScheduleBoard() {
 
   const handleInfoCell = () => {
     if (!blockContextMenu) return;
-    const { dateStr, position, timeslotId } = blockContextMenu;
-    createInfoMutation.mutate({
-      date: dateStr,
-      position,
-      timeslot_id: timeslotId || null,
-      reason: infoReasonInput.trim() || null,
-    });
+    const { dateStr, position, timeslotId, existingInfo } = blockContextMenu;
+    const reason = infoReasonInput.trim() || null;
+    // An existing info is rewritten in place: deleting and re-creating it
+    // would change its id, its author and its position in the realtime feed
+    // for a plain text correction.
+    if (existingInfo) {
+      updateInfoMutation.mutate({ id: existingInfo.id, reason });
+    } else {
+      createInfoMutation.mutate({
+        date: dateStr,
+        position,
+        timeslot_id: timeslotId || null,
+        reason,
+      });
+    }
     setBlockContextMenu(null);
     setBlockReasonInput('');
     setInfoReasonInput('');
@@ -5109,9 +5118,28 @@ export default function ScheduleBoard() {
                   <span className="flex items-center justify-center w-4 h-4 rounded-full bg-blue-400 text-white text-[10px] font-bold">i</span>
                   {blockContextMenu.existingInfo.reason || 'Kein Text'}
                 </div>
+                {/* Bearbeiten statt löschen + neu anlegen. */}
+                <input
+                  type="text"
+                  placeholder="Info-Text (z.B. Wartung ab 8:00)"
+                  value={infoReasonInput}
+                  onChange={(e) => { setInfoReasonInput(e.target.value); }}
+                  onKeyDown={(e) => { if (e.key === 'Enter') handleInfoCell(); }}
+                  className="w-full text-sm border border-slate-200 rounded px-2 py-1 mb-1.5 focus:outline-none focus:ring-1 focus:ring-blue-300"
+                  data-testid="cell-info-edit"
+                />
+                <button
+                  onClick={handleInfoCell}
+                  disabled={infoReasonInput.trim() === (blockContextMenu.existingInfo.reason || '').trim()}
+                  className="w-full text-left px-3 py-1.5 text-sm rounded hover:bg-blue-50 text-blue-700 flex items-center gap-2 disabled:opacity-40 disabled:hover:bg-transparent"
+                  data-testid="cell-info-save"
+                >
+                  <span className="flex items-center justify-center w-4 h-4 rounded-full bg-blue-400 text-white text-[10px] font-bold">i</span>
+                  Info speichern
+                </button>
                 <button
                   onClick={handleDeleteInfoCell}
-                  className="w-full text-left px-3 py-1.5 text-sm rounded hover:bg-blue-50 text-blue-700 flex items-center gap-2"
+                  className="w-full text-left px-3 py-1.5 text-sm rounded hover:bg-red-50 text-red-700 flex items-center gap-2"
                 >
                   <span className="flex items-center justify-center w-4 h-4 rounded-full bg-blue-400 text-white text-[10px] font-bold">i</span>
                   Info entfernen

@@ -127,7 +127,7 @@ never read it whole.
 | Chip hover text | `src/utils/shiftHoverTitle.ts` | `buildShiftHoverTitle` — Kürzel · Zeitfenster · Zeit; `includeFullName` for the Mitarbeiterplan |
 | Chip order in a multi-staff cell | `src/utils/shiftStartOrder.ts` | `sortShiftsByStartTime` (Früh → Spät → Nacht, `order` tie-break); wired via `createScheduleShiftLookup(…, { startTimeOf })`; server twin `getShiftStartTime`/`compareShiftsByStartTime` in `server/utils/scheduleNameLabels.js` |
 | Chip time label size/contrast | `src/components/schedule/DraggableShift.tsx` — `data-testid="shift-time-label"` |
-| Cell context menu (right click) | `ScheduleBoard.tsx` (`handleCellContextMenu`) + `src/hooks/useClampedMenuPosition.ts` — the menu is clamped to the viewport |
+| Cell context menu (right click) | `ScheduleBoard.tsx` (`handleCellContextMenu`) + `src/hooks/useClampedMenuPosition.ts` — the menu is clamped to the viewport. Offers block/unblock and info create/edit/delete; an existing info is rewritten via `updateInfoMutation` (`useScheduleMutations.ts`), never deleted and re-created. |
 | Drag start/end, drop decoding | `src/components/schedule/useDragHandlers.ts` | `useDragHandlers`, injected `place(request)`; decodes `sidebar-doc-*`, `shift-*`, `available__*`, `rotation-assignment-*` |
 | Drag primitives | `DraggableDoctor.tsx`, `DraggableShift.tsx`, `DroppableCell.tsx` | `@hello-pangea/dnd` ids |
 | Mutations (optimistic + undo) | `src/components/schedule/useScheduleMutations.ts` | `useScheduleMutations`, auto-Frei mutations |
