@@ -588,9 +588,10 @@ export default function ScheduleBoard() {
         )
     );
 
-    // Admin feature: double-click a doctor in sidebar to highlight their shifts in the week plan
+    // Double-click a doctor in the sidebar to highlight their chips in the
+    // plan. Open to every role: reading the plan is not an admin task, and
+    // the selection is local UI state that writes nothing.
     const [selectedDoctorId, setSelectedDoctorId] = useState<string | null>(null);
-    const isAdmin = user?.role === 'admin';
     const handleDoctorDoubleClick = useCallback((doctorId: string) => {
         setSelectedDoctorId(prev => prev === doctorId ? null : doctorId);
     }, []);
@@ -4408,7 +4409,7 @@ export default function ScheduleBoard() {
                                         showTimeAccount={timeDisplayMode !== 'none'}
                                         hintRingClass={doctorHintRingClass}
                                         hintKind={doctorHint}
-                                        onDoubleClick={isAdmin ? handleDoctorDoubleClick : undefined}
+                                        onDoubleClick={handleDoctorDoubleClick}
                                     />
                                 );
                             })}

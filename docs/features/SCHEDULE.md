@@ -15,7 +15,10 @@
 - **Feiertags-Anzeige**: Feiertage und Schulferien farblich hervorgehoben
 - **Besetzungsvalidierung**: Warnung bei Unter-/Überbesetzung
 - **Schichtlimit-Check**: Warnung bei zu vielen Diensten je Mitarbeiter
-- **Seitenleiste**: Mitarbeiterliste zum Ziehen auf den Plan
+- **Seitenleiste**: Mitarbeiterliste zum Ziehen auf den Plan. Ein **Doppelklick**
+  auf einen Mitarbeiter markiert alle seine Chips im Plan mit einem roten
+  Rahmen (erneuter Doppelklick hebt die Markierung auf) — für jede Rolle, nicht
+  nur für Admins. Die Auswahl ist reine UI-Information und schreibt nichts.
 - **KI-Generierung**: Automatische Planvorschläge (Wand-Icon)
 - **Excel-Export**: Dienstplan als XLSX herunterladen
 - **Realtime-Synchronisierung**: Offene Planansichten aktualisieren sich automatisch bei externen Änderungen
