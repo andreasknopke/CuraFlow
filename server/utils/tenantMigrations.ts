@@ -366,6 +366,9 @@ export async function runTenantMigrations(dbPool: Pool, cacheKey = 'default'): P
   // Optional emoji marker on one employee chip (Wochenplan/Dienstbesetzung).
   await addCol('add_shiftentry_marker',
     `ALTER TABLE ShiftEntry ADD COLUMN marker VARCHAR(16) DEFAULT NULL`);
+  // Planner overrode the chip order of one cell by hand (in-cell drag).
+  await addCol('add_shiftentry_order_manual',
+    `ALTER TABLE ShiftEntry ADD COLUMN order_manual TINYINT(1) NOT NULL DEFAULT 0`);
 
   // ── Doctor: Vertragliche Wochenstunden (Wochen-h wie in Excel) ──
   await addCol('add_doctor_target_weekly_hours',

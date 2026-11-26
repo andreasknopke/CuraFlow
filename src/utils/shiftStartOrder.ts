@@ -14,6 +14,12 @@
  * Entries without a resolvable start keep the planner's own order (`order`,
  * written by an in-cell drag) and sort after the timed ones.
  *
+ * The planner can override the day order by dragging a chip inside its cell:
+ * that writes `order_manual` on the entries of the cell, and from then on the
+ * cell follows `order`. Resetting the order clears the flag again. Use
+ * `orderCellShifts` for rendering and `isManualCellOrder` to show the hand
+ * badge.
+ *
  * @module utils/shiftStartOrder
  */
 
@@ -23,6 +29,11 @@ export interface ShiftStartOrderEntry {
   start_time?: string | null;
   /** Manual in-cell order; the tie-break between equal start times. */
   order?: number | null;
+  /**
+   * The planner set this cell's chip order by hand. Stored on the entry so
+   * every view and every planner sees the same override.
+   */
+  order_manual?: boolean | number | null;
 }
 
 /** Resolves the effective start of one entry; `null` when unknown. */
@@ -60,4 +71,33 @@ export function sortShiftsByStartTime<T extends ShiftStartOrderEntry>(
 
     return (a.order ?? 0) - (b.order ?? 0);
   });
+}
+
+/** The planner's own order, ignoring the clock. */
+export function sortShiftsByManualOrder<T extends ShiftStartOrderEntry>(shifts: readonly T[]): T[] {
+  return [...shifts].sort((a, b) => (a.order ?? 0) - (b.order ?? 0));
+}
+
+/**
+ * Has the planner overridden the day order of this cell?
+ *
+ * Read from the stored flag, never derived: a cell filled from the late shift
+ * backwards has an `order` that contradicts the clock without anyone having
+ * dragged anything.
+ */
+export function isManualCellOrder(shifts: readonly ShiftStartOrderEntry[]): boolean {
+  return shifts.some((shift) => Boolean(shift.order_manual));
+}
+
+/**
+ * Display order of one cell: the planner's override when set, otherwise the
+ * course of the day. Every view uses this, so a manual order set in the
+ * Wochenplan shows up identically in the Dienstbesetzung and on mobile.
+ */
+export function orderCellShifts<T extends ShiftStartOrderEntry>(
+  shifts: readonly T[],
+  startTimeOf?: ShiftStartResolver<T> | null,
+): T[] {
+  if (!startTimeOf || isManualCellOrder(shifts)) return sortShiftsByManualOrder(shifts);
+  return sortShiftsByStartTime(shifts, startTimeOf);
 }

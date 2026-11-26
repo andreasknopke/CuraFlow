@@ -92,6 +92,25 @@ Folge für das manuelle Umsortieren: Innerhalb desselben Beginns bleibt es
 wirksam, über verschiedene Beginnzeiten hinweg kann es den Tagesablauf nicht
 überschreiben.
 
+#### Manuelle Reihenfolge (Hand-Symbol)
+
+Der Tagesablauf ist der Standard, aber keine Zwangsjacke: Zieht der Planer
+einen Chip **innerhalb seiner Zelle** an eine andere Stelle, übernimmt die
+Zelle diese Reihenfolge.
+
+- Gespeichert wird sie in `ShiftEntry.order_manual` (Migration 037) auf allen
+  Einträgen der Zelle; `orderCellShifts` (`src/utils/shiftStartOrder.ts`)
+  rendert die Zelle danach per `order` statt per Schichtbeginn.
+- Erkennbar am kleinen **✋ in der Zelle** (Tooltip „Reihenfolge manuell
+  festgelegt“). Der Rechtsklick auf die Zelle bietet dann
+  **„Nach Schichtbeginn sortieren“**, was das Flag löscht und die Zelle wieder
+  dem Tagesablauf überlässt.
+- Das Flag wird **nicht** aus den Werten abgeleitet: Eine Zelle, die von der
+  Nachtschicht rückwärts gefüllt wurde, hat ebenfalls eine `order`, die dem
+  Tagesablauf widerspricht — sie soll trotzdem chronologisch erscheinen.
+- Gilt in allen Ansichten, die dieselbe Regel nutzen (Wochenplan,
+  Dienstbesetzung, mobile Tagesliste).
+
 ### Hover-Text am Chip
 
 Ein Chip zeigt die Person (und je nach „Zeitkonten-Information“ eine Zeit).

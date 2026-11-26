@@ -49,7 +49,7 @@ export type PlacementRequest =
   | { kind: 'delete'; shiftId: string }
   /** Re-indexing inside one cell. The board computes the order from the drag
    *  indices; the module owns the write. */
-  | { kind: 'reorder'; updates: { id: string; order: number }[] }
+  | { kind: 'reorder'; updates: { id: string; order: number; order_manual?: boolean }[] }
   /** Row-header drop: assign the doctor to `position` on every active weekday. */
   | {
       kind: 'batch-weekdays';
@@ -65,7 +65,7 @@ export type PlacementOperation =
   | { op: 'create'; data: Record<string, unknown> }
   | { op: 'update'; id: string; data: Record<string, unknown> }
   | { op: 'delete'; id: string }
-  | { op: 'reorder'; updates: { id: string; order: number }[] };
+  | { op: 'reorder'; updates: { id: string; order: number; order_manual?: boolean }[] };
 
 /**
  * A question the user must answer before the operations may run. The module

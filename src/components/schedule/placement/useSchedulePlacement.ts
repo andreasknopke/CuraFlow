@@ -62,7 +62,14 @@ export function useSchedulePlacement(deps: SchedulePlacementDeps) {
       update: (id, data) => deps.updateShift.mutateAsync({ id, data }).then(() => undefined),
       remove: (ids) => deps.bulkDelete.mutateAsync(ids).then(() => undefined),
       reorder: (updates) =>
-        Promise.all(updates.map((u) => deps.updateShift.mutateAsync({ id: u.id, data: { order: u.order } }))).then(() => undefined),
+        Promise.all(updates.map((u) => deps.updateShift.mutateAsync({
+          id: u.id,
+          // `order_manual` marks the cell as hand-ordered; omitted on plain
+          // order rewrites so it is not clobbered accidentally.
+          data: u.order_manual === undefined
+            ? { order: u.order }
+            : { order: u.order, order_manual: u.order_manual },
+        }))).then(() => undefined),
     }),
     [deps.createShifts, deps.updateShift, deps.bulkDelete],
   );

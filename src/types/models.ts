@@ -82,6 +82,12 @@ export interface ShiftEntry extends Auditable {
   free_text_value?: string | null;
   /** Optional plan marker (emoji) for this employee in this cell. */
   marker?: string | null;
+  /**
+   * The planner set the chip order of this cell by hand (in-cell drag) instead
+   * of following the shift start. Non-null/true disables the chronological
+   * sort for the whole cell.
+   */
+  order_manual?: boolean | number | null;
   isPreview?: boolean;
   order: number;
   /** Set on central-absence entries imported from Tisoware or other tenants. Absent on local-only entries. */

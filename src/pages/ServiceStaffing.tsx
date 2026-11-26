@@ -53,7 +53,7 @@ import {
 } from '@/utils/serviceStaffingView';
 import { resolveShiftAbbreviation } from '@/utils/shiftAbbreviation';
 import { buildShiftHoverTitle } from '@/utils/shiftHoverTitle';
-import { sortShiftsByStartTime } from '@/utils/shiftStartOrder';
+import { orderCellShifts } from '@/utils/shiftStartOrder';
 import { SCHEDULE_TIME_DISPLAY_OPTIONS } from '@/utils/scheduleTimeDisplay';
 import { resolveShiftTimeDeviation } from '@/utils/shiftTimeDeviation';
 import { resolveStaffingWishRanking, sortByStaffingWishRank } from '@/components/schedule/staffingWishRanking';
@@ -707,11 +707,13 @@ export default function ServiceStaffingPage() {
     };
 
     /**
-     * Einträge einer Zelle, in Schichtreihenfolge (Früh → Spät → Nacht).
-     * Ein Dienst mit mehreren Mitarbeitern soll den Tagesablauf abbilden,
-     * nicht die Reihenfolge, in der die Einträge entstanden sind.
+     * Einträge einer Zelle: normalerweise in Schichtreihenfolge (Früh → Spät →
+     * Nacht), damit ein Dienst mit mehreren Mitarbeitern den Tagesablauf
+     * abbildet. Hat der Planer die Reihenfolge im Wochenplan per Drag & Drop
+     * selbst festgelegt, gilt diese — sonst würden beide Ansichten
+     * widersprechen.
      */
-    const shiftsInCell = (dateStr, position) => sortShiftsByStartTime(
+    const shiftsInCell = (dateStr, position) => orderCellShifts(
         allShifts.filter(s => s.date === dateStr && s.position === position),
         shiftStartTimeOf,
     );

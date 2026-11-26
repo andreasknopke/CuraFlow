@@ -40,7 +40,7 @@ CuraFlow verwendet **MySQL 8** als Datenspeicher. Die Datenhaltung ist **multi-t
 | Master | `CostCenter` / `TenantCostCenter` / `EmployeeCostCenter` | Kostenstellen |
 | Tenant | `Doctor` | Mitarbeitende im Dienstplan |
 | Tenant | `Workplace` | Arbeitsbereiche (CT, MRT, Dienste, …) |
-| Tenant | `ShiftEntry` | Dienstplan-Einträge |
+| Tenant | `ShiftEntry` | Dienstplan-Einträge (`marker`, `order_manual` = manuelle Chip-Reihenfolge der Zelle) |
 | Tenant | `WishRequest` | Dienstwünsche |
 | Tenant | `TrainingRotation` | Weiterbildungs-Rotationen |
 | Tenant | `ScheduleRule` | Planungsregeln (derzeit ohne aktives Feature) |

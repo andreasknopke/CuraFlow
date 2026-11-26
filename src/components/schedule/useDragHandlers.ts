@@ -16,6 +16,7 @@ import {
   getShiftTimeWindow,
 } from './scheduleBoardHelpers';
 import { buildPoolTimeslotOptions } from './poolTimeslotOptions';
+import { orderCellShifts } from '@/utils/shiftStartOrder';
 import type { PlacementOutcome } from './placement/usePlacement';
 import type { PlacementRequest } from './placement/types';
 
@@ -61,6 +62,12 @@ export interface DragHandlersDeps {
 
   // Component-level functions
   getScheduleBlock: (dateStr: string, position: string, timeslotId?: string) => any;
+  /**
+   * Effective start of one entry, resolved the way the cell displays it. The
+   * in-cell drop indices are positions in that order, so the reorder has to
+   * rebuild it instead of sorting by `order`.
+   */
+  shiftStartTimeOf: (shift: { start_time?: string | null; timeslot_id?: string | null; position: string }) => string | null;
   resolveTimeslotSelection: (config: any) => any;
   isAutoOffPosition: (position: string) => boolean;
   validate: (doctorId: string, dateStr: string, position: string, options: Record<string, unknown>) => any;
@@ -110,6 +117,7 @@ export function useDragHandlers(deps: DragHandlersDeps) {
     rotationAssignments,
     queryClient,
     getScheduleBlock,
+    shiftStartTimeOf,
     resolveTimeslotSelection,
     isAutoOffPosition,
     validate,
@@ -930,17 +938,25 @@ export function useDragHandlers(deps: DragHandlersDeps) {
             if (sourceDroppableId === destinationDroppableId) {
                 if (source.index === destination.index) return;
 
-                const cellShifts: any[] = currentWeekShifts
-                    .filter((s: any) => s.date === newDateStr && s.position === newPosition)
-                    .sort((a: any, b: any) => (a.order || 0) - (b.order || 0));
+                // The indices are positions in the *rendered* order, which is
+                // the day order (or the planner's override). Sorting by `order`
+                // would splice the wrong chip whenever both differ.
+                const cellShifts: any[] = orderCellShifts(
+                    currentWeekShifts.filter((s: any) => s.date === newDateStr && s.position === newPosition),
+                    shiftStartTimeOf,
+                );
 
                 const newShifts = Array.from(cellShifts);
                 const [movedShift] = newShifts.splice(source.index, 1);
                 newShifts.splice(destination.index, 0, movedShift);
 
+                // Dragging inside a cell is the planner overriding the day
+                // order, so the cell keeps this order from now on.
                 const updates = newShifts
-                    .map((s: any, index: number) => ({ id: s.id as string, order: index }))
-                    .filter((u: { id: string; order: number }, index: number) => newShifts[index].order !== index);
+                    .map((s: any, index: number) => ({ id: s.id as string, order: index, order_manual: true }))
+                    .filter((update: { id: string; order: number }, index: number) => (
+                        newShifts[index].order !== update.order || !newShifts[index].order_manual
+                    ));
                 await place({ kind: 'reorder', updates });
                 return;
             }

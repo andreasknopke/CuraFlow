@@ -94,7 +94,8 @@ import { useTeamRoles } from '@/components/settings/TeamRoleSettings';
 import { getWorkplaceCategoriesFromSettings, getWorkplaceCategoryNames, workplaceAllowsMultiple } from '@/utils/workplaceCategoryUtils';
 import { isNonWorkingShiftPosition } from '@/utils/shiftPositionUtils';
 import { applyAlwaysVisibleRowsToSections, parseAlwaysVisibleRows, ALWAYS_VISIBLE_ROWS_KEY } from '@/components/schedule/sectionVisibility';
-import { createScheduleShiftLookup, getShiftsForScheduleCell, normalizeScheduleRowPosition } from '@/components/schedule/scheduleShiftLookup';
+import { createScheduleShiftLookup, getShiftsForScheduleCell, normalizeScheduleRowPosition, getDatePositionKey } from '@/components/schedule/scheduleShiftLookup';
+import { sortShiftsByStartTime } from '@/utils/shiftStartOrder';
 import { resolveTimeslotDays, selectTimeslotsForDate, selectTimeslotsForDates, timeslotDaysLabel } from '@/utils/timeslotDays';
 import { buildInitialCustomTimeslotEndMinutesByOption, buildInitialCustomTimeslotStartMinutesByOption } from '@/components/schedule/timeslotSelectionUtils';
 import {
@@ -1858,6 +1859,28 @@ export default function ScheduleBoard() {
     setInfoReasonInput('');
   };
 
+  /**
+   * Drops a hand-set chip order and returns the cell to the course of the day
+   * (Früh → Spät → Nacht). Without this a manual order could never be undone.
+   */
+  const handleResetCellOrder = () => {
+    if (!blockContextMenu) return;
+    const { dateStr, position } = blockContextMenu;
+    const cellShifts = (currentWeekShifts as any[]).filter(
+      (shift: any) => shift.date === dateStr && shift.position === position,
+    );
+    const ordered = sortShiftsByStartTime(cellShifts, shiftStartTimeOf);
+    const updates = ordered.map((shift: any, index: number) => ({
+      id: shift.id as string,
+      order: index,
+      order_manual: false,
+    }));
+    void place({ kind: 'reorder', updates });
+    setBlockContextMenu(null);
+    setBlockReasonInput('');
+    setInfoReasonInput('');
+  };
+
   const handleClearWeek = () => {
       const protectedPositions = ["Frei", "Krank", "Urlaub", "Schichturlaub", "Dienstreise"];
       const shiftsToDelete = currentWeekShifts.filter((s: any) => !protectedPositions.includes(s.position));
@@ -2984,6 +3007,7 @@ export default function ScheduleBoard() {
     rotationAssignments,
     queryClient,
     getScheduleBlock,
+    shiftStartTimeOf,
     resolveTimeslotSelection,
     isAutoOffPosition,
     validate,
@@ -3661,6 +3685,7 @@ export default function ScheduleBoard() {
                                                       blockReason={getScheduleBlock(dateStr, rowName, rowTimeslotId)?.reason as any}
                                                       infoReason={getScheduleInfo(dateStr, rowName, rowTimeslotId)?.reason as any}
                                                       isOccupied={isOccupied}
+                                                      isManualOrder={currentWeekShiftLookup.manualOrderCells.has(getDatePositionKey(dateStr, rowName))}
                                                       onContextMenu={(e: any) => { handleCellContextMenu(e, dateStr, rowName, rowTimeslotId); }}
                                                       baseClassName={rowTint ? rowTint.className : (customStyle ? '' : section.rowColor)}
                                                       baseStyle={rowTint ? rowTint.style : {}}
@@ -4828,6 +4853,7 @@ export default function ScheduleBoard() {
                                         blockReason={getScheduleBlock(dateStr, rowName, rowTimeslotId)?.reason as any}
                                         infoReason={getScheduleInfo(dateStr, rowName, rowTimeslotId)?.reason as any}
                                         isOccupied={isOccupied}
+                                        isManualOrder={currentWeekShiftLookup.manualOrderCells.has(getDatePositionKey(dateStr, rowName))}
                                         onContextMenu={(e: any) => { handleCellContextMenu(e, dateStr, rowName, rowTimeslotId); }}
                                         baseClassName={rowTint ? rowTint.className : (customStyle ? '' : section.rowColor)}
                                         baseStyle={rowTint ? rowTint.style : {}}
@@ -5165,6 +5191,25 @@ export default function ScheduleBoard() {
                 >
                   <span className="flex items-center justify-center w-4 h-4 rounded-full bg-blue-400 text-white text-[10px] font-bold">i</span>
                   Info hinterlegen
+                </button>
+              </>
+            )}
+            {/* --- Chip order (only when it was set by hand) --- */}
+            {currentWeekShiftLookup.manualOrderCells.has(getDatePositionKey(blockContextMenu.dateStr, blockContextMenu.position)) && (
+              <>
+                <div className="border-t border-slate-100 my-2" />
+                <div className="text-xs text-slate-400 mb-1 font-medium">Reihenfolge</div>
+                <div className="text-[11px] text-slate-500 mb-1.5 flex items-center gap-1.5">
+                  <span aria-hidden="true">✋</span>
+                  Manuell festgelegt
+                </div>
+                <button
+                  onClick={handleResetCellOrder}
+                  className="w-full text-left px-3 py-1.5 text-sm rounded hover:bg-slate-100 text-slate-700 flex items-center gap-2"
+                  data-testid="cell-order-reset"
+                >
+                  <span aria-hidden="true">↕</span>
+                  Nach Schichtbeginn sortieren
                 </button>
               </>
             )}

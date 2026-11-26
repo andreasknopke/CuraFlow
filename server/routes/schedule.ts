@@ -420,14 +420,18 @@ router.post('/export', async (req: Request, res: Response, next: NextFunction): 
       }
       // Staff of one position/day in shift order (Früh → Spät → Nacht), the
       // same order the week plan shows — otherwise the file would contradict
-      // the screen it was created from.
+      // the screen it was created from. A cell the planner ordered by hand
+      // (`order_manual`) keeps that order instead.
       const exportWorkplace = workplaceByName.get(posName);
       const orderByStart = compareShiftsByStartTime(
         (shift) => getShiftStartTime(shift, timeslotById, exportWorkplace),
       );
-      const cellShifts = shiftRows
-        .filter(s => normalizeDate(s.date) === dateStr && normalizeScheduleRowPosition(s.position) === posName)
-        .sort(orderByStart);
+      const cellShiftsRaw = shiftRows
+        .filter(s => normalizeDate(s.date) === dateStr && normalizeScheduleRowPosition(s.position) === posName);
+      const manualOrder = cellShiftsRaw.some(s => Number(s.order_manual) === 1);
+      const cellShifts = [...cellShiftsRaw].sort(
+        manualOrder ? (a, b) => (Number(a.order) || 0) - (Number(b.order) || 0) : orderByStart,
+      );
 
       // Entry text per staff member: the name, and — when the tenant-wide
       // export setting enables it — the shift time (von-bis) from the

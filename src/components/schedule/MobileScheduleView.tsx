@@ -26,7 +26,7 @@ import { useScheduleColors } from '@/hooks/useScheduleColors';
 import { useViewStateBridge } from '@/hooks/useViewState';
 import type { ScheduleMobileViewState } from '@/types/viewPreferences';
 import { absenceAbbreviation, createShiftAbbreviationLookup } from '@/utils/shiftAbbreviation';
-import { sortShiftsByStartTime } from '@/utils/shiftStartOrder';
+import { orderCellShifts } from '@/utils/shiftStartOrder';
 import type { Doctor, ShiftEntry, Workplace, WorkplaceTimeslot } from '@/types';
 import { getWorkplaceCategoriesFromSettings } from '@/utils/workplaceCategoryUtils';
 import { normalizeScheduleRowPosition } from '@/components/schedule/scheduleShiftLookup';
@@ -209,7 +209,7 @@ export default function MobileScheduleView({
             }
             const sorted = [...byPosition.entries()]
                 .sort(([left], [right]) => left.localeCompare(right, 'de', { sensitivity: 'base' }))
-                .flatMap(([, group]) => sortShiftsByStartTime(group, startOf));
+                .flatMap(([, group]) => orderCellShifts(group, startOf));
 
             const style = BUILT_IN_CATEGORY_STYLES[categoryName]
                 ?? CUSTOM_CATEGORY_STYLES[(i - builtInNames.length) % CUSTOM_CATEGORY_STYLES.length];
