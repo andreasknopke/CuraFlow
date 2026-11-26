@@ -62,6 +62,8 @@ import type { ScheduleNameMode, ScheduleTimeDisplayMode } from '@/types/schedule
 import type { ServiceStaffingViewState } from '@/types/viewPreferences';
 import PoolShiftEditDialog from '@/components/schedule/PoolShiftEditDialog';
 import TimeslotSelectionDialog from '@/components/schedule/TimeslotSelectionDialog';
+import StaffPlanNoteDialog from '@/components/schedule/StaffPlanNoteDialog';
+import { useCellNotes } from '@/components/schedule/useCellNotes';
 import { buildPoolTimeslotOptions } from '@/components/schedule/poolTimeslotOptions';
 import { applyTimeslotSelectionToCreateData } from '@/components/schedule/scheduleBoardHelpers';
 import ExportPrintMenu from '@/components/schedule/ExportPrintMenu';
@@ -166,6 +168,11 @@ export default function ServiceStaffingPage() {
         }, null, 5000),
         keepPreviousData: true,
     });
+
+    // Planner notes ("Vermerke") per employee and day — the same rows the
+    // Mitarbeiterplan writes. Here they never become a chip; the chip hover
+    // carries the text.
+    const cellNotes = useCellNotes(fetchRange);
 
     const { data: visiblePoolData } = useQuery({
         queryKey: ['pool', 'visible-shifts', dbTokenId, fetchRange.start, fetchRange.end],
@@ -1384,6 +1391,8 @@ export default function ServiceStaffingPage() {
                                                         // Hover trägt, was der Chip nicht zeigen kann.
                                                         const chipTitle = [
                                                             shiftHoverTitle(type.id, shift),
+                                                            // Der Vermerk der Zelle erscheint nur im Hover.
+                                                            cellNotes.getNote(shift.doctor_id, dateStr)?.content,
                                                             isReadOnly ? null : 'Rechtsklick: Marker setzen',
                                                         ].filter(Boolean).join('\n');
                                                         return (
@@ -1401,6 +1410,9 @@ export default function ServiceStaffingPage() {
                                                                     setMarkerMenu({
                                                                         shiftId: shift.id,
                                                                         marker: shift.marker ?? null,
+                                                                        doctorId: shift.doctor_id,
+                                                                        doctorName: doc ? doc.name : shift.doctor_id,
+                                                                        date: dateStr,
                                                                         x: event.clientX,
                                                                         y: event.clientY,
                                                                     });
@@ -1438,6 +1450,9 @@ export default function ServiceStaffingPage() {
                                                             className={isMulti ? 'contents' : 'relative flex w-full'}
                                                             title={[
                                                                 singleAssignedShift ? shiftHoverTitle(type.id, singleAssignedShift) : null,
+                                                                singleAssignedShift
+                                                                    ? cellNotes.getNote(singleAssignedShift.doctor_id, dateStr)?.content
+                                                                    : null,
                                                                 singleAssignedShift && !isReadOnly ? 'Rechtsklick: Marker setzen' : null,
                                                             ].filter(Boolean).join('\n') || undefined}
                                                             onContextMenu={singleAssignedShift && !isReadOnly ? (event) => {
@@ -1445,6 +1460,9 @@ export default function ServiceStaffingPage() {
                                                                 setMarkerMenu({
                                                                     shiftId: singleAssignedShift.id,
                                                                     marker: singleAssignedShift.marker ?? null,
+                                                                    doctorId: singleAssignedShift.doctor_id,
+                                                                    doctorName: assignedDoctor ? assignedDoctor.name : singleAssignedShift.doctor_id,
+                                                                    date: dateStr,
                                                                     x: event.clientX,
                                                                     y: event.clientY,
                                                                 });
@@ -1636,7 +1654,16 @@ export default function ServiceStaffingPage() {
                     }
                 }}
                 onClose={() => setMarkerMenu(null)}
+                onEditNote={markerMenu
+                    ? () => { cellNotes.openEditor(markerMenu.doctorId, markerMenu.doctorName, markerMenu.date); }
+                    : null}
+                noteActionLabel={cellNotes.getNote(markerMenu?.doctorId, markerMenu?.date)
+                    ? 'Vermerk bearbeiten…'
+                    : 'Vermerk hinzufügen…'}
             />
+
+            {/* Planner note of one employee/day — reached from the chip menu. */}
+            <StaffPlanNoteDialog {...cellNotes.dialogProps} />
 
             <style>{`
                 @media print {

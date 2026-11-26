@@ -122,8 +122,10 @@ Rufbereitschaft …). Die Namen im Code (`SHIFT_MARKER_OPTIONS`) sind nur
   selbst — „diese Person in dieser Zelle“.
 - **Bedienung:** Rechtsklick auf den Chip öffnet `ShiftMarkerMenu`
   (`src/components/schedule/ShiftMarkerMenu.tsx`). Der Chip zeigt den Marker
-  als kleines Eck-Badge; „Kein Marker“ entfernt ihn. Im Mitarbeiterplan bietet
-  dasselbe Menü unter dem Raster zusätzlich den Vermerk der Zelle an (siehe
+  als kleines Eck-Badge; „Kein Marker“ entfernt ihn. Unter dem Raster bietet
+  dasselbe Menü den **Vermerk** des Mitarbeiters an diesem Tag an — er wird
+  hier gespeichert und gelesen (`StaffPlanCellNote`), aber nur im Hover-Text
+  des Chips gezeigt, nie als eigener Chip (siehe
   [STAFF_PLAN → Vermerke](./STAFF_PLAN.md#vermerke)).
 - **Wanderung:** `decideMoveRequest` setzt `marker: null`, sobald der Chip in
   eine andere Zelle (anderer Tag oder andere Position) gezogen wird. Ein

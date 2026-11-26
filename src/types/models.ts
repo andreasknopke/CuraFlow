@@ -242,11 +242,11 @@ export interface StaffingPlanNote extends Auditable {
 // ── Mitarbeiterplan cell note ──────────────────────────────────────────────
 
 /**
- * Free-text note for one employee on one day in the Mitarbeiterplan.
+ * Free-text note for one employee on one day, shared by the plan views.
  *
  * Deliberately separate from `ShiftEntry` (it is not a Dienst and takes no part
  * in validation or staffing) and from `ScheduleNote` (which is keyed by
- * date + position and has no employee).
+ * date + position and has no employee). Keyed by employee + day, not by view.
  */
 export interface StaffPlanCellNote extends Auditable {
   id: string;

@@ -46,7 +46,7 @@ CuraFlow verwendet **MySQL 8** als Datenspeicher. Die Datenhaltung ist **multi-t
 | Tenant | `ScheduleRule` | Planungsregeln (derzeit ohne aktives Feature) |
 | Tenant | `ColorSetting` | Farbschemata |
 | Tenant | `ScheduleNote` | Tagesnotizen im Plan |
-| Tenant | `StaffPlanCellNote` | Vermerke je Mitarbeiter/Tag im Mitarbeiterplan |
+| Tenant | `StaffPlanCellNote` | Vermerke je Mitarbeiter/Tag (alle Planansichten) |
 | Tenant | `SystemSetting` | Systemkonfiguration (Key-Value) |
 | Tenant | `CustomHoliday` | Kundenspezifische Feiertage |
 | Tenant | `StaffingPlanEntry` | Stellenplan (VK-Anteile/Statuscodes) |
@@ -430,9 +430,9 @@ CREATE TABLE IF NOT EXISTS ShiftEntry (
 
 `id` (PK), `date` (NOT NULL), `note`, `created_date`, `updated_date`, `created_by`.
 
-### `StaffPlanCellNote` — Vermerke im Mitarbeiterplan
+### `StaffPlanCellNote` — Vermerke je Mitarbeiter und Tag
 
-`id` (PK), `doctor_id` (NOT NULL), `date` (NOT NULL), `content`, `created_date`, `updated_date`, `created_by` — UNIQUE `(doctor_id, date)`. Freitext je Mitarbeiter und Tag; kein `ShiftEntry`, nimmt an keiner Validierung teil und erscheint nur im Mitarbeiterplan samt Export.
+`id` (PK), `doctor_id` (NOT NULL), `date` (NOT NULL), `content`, `created_date`, `updated_date`, `created_by` — UNIQUE `(doctor_id, date)`. Freitext je Mitarbeiter und Tag; kein `ShiftEntry`, nimmt an keiner Validierung teil. Der Schlüssel ist Mitarbeiter + Tag, nicht die Ansicht: Wochenplan, Dienstbesetzung und Mitarbeiterplan lesen und schreiben dieselbe Zeile. Sichtbar ist der Text nur im Hover eines Chips (und im Export des Mitarbeiterplans).
 
 ### `SystemSetting` — Systemkonfiguration
 

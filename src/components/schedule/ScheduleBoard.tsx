@@ -38,6 +38,8 @@ import DraggableDoctor from './DraggableDoctor';
 import DroppableCell from './DroppableCell';
 import PoolShiftEditDialog from './PoolShiftEditDialog';
 import TimeslotSelectionDialog from './TimeslotSelectionDialog';
+import StaffPlanNoteDialog from './StaffPlanNoteDialog';
+import { useCellNotes } from './useCellNotes';
 import RotationAssignmentDialog from './RotationAssignmentDialog';
 import RotationDemandDialog from './RotationDemandDialog';
 import WorkplaceConfigDialog from '@/components/settings/WorkplaceConfigDialog';
@@ -800,6 +802,11 @@ export default function ScheduleBoard() {
     placeholderData: keepPreviousData,
     staleTime: 30 * 1000, // 30 seconds cache
   });
+
+  // Planner notes ("Vermerke") per employee and day — the same rows the
+  // Mitarbeiterplan writes. Here they never become a chip; the chip hover
+  // carries the text.
+  const cellNotes = useCellNotes(fetchRange);
 
     const { data: visiblePoolData } = useQuery<VisiblePoolShiftsResponse>({
         queryKey: ['pool', 'visible-shifts', fetchRange.start, fetchRange.end],
@@ -3352,6 +3359,8 @@ export default function ScheduleBoard() {
     handleShiftTimeslotEdit,
     getFairnessInfo,
     getShiftWishMarker,
+    getCellNote: cellNotes.getNote,
+    openCellNoteEditor: cellNotes.openEditor,
     getDoctorQualIds,
     getWpRequiredQualIds,
     getWpExcludedQualIds,
@@ -3404,6 +3413,8 @@ export default function ScheduleBoard() {
     handleShiftTimeslotEdit,
     getFairnessInfo,
     getShiftWishMarker,
+    cellNotes.getNote,
+    cellNotes.openEditor,
     getDoctorQualIds,
     getWpRequiredQualIds,
     getWpExcludedQualIds,
@@ -5033,6 +5044,9 @@ export default function ScheduleBoard() {
           suggestedWindow={timeslotSelectionDialog.suggestedWindow ?? null}
           onApply={handleTimeslotDialogApply}
       />
+
+      {/* Planner note of one employee/day — reached from the chip menu. */}
+      <StaffPlanNoteDialog {...cellNotes.dialogProps} />
 
       {/* Schedule Block & Info Context Menu */}
       {blockContextMenu && (

@@ -141,24 +141,26 @@ somit zwei verschiedene Marker tragen.
 
 ### Vermerke
 
-Eine leere Zelle kann zusätzlich einen **Vermerk** tragen — freier Text, der
-nur für die Planung gedacht ist:
+Ein Mitarbeiter kann pro Tag einen **Vermerk** tragen — freier Text, der nur
+für die Planung gedacht ist:
 
-- Erreichbar über das `+` der Zelle → **„Vermerk hinzufügen…“** am Fuß der
-  Auswahlliste (`ShiftPicker.onEditNote`), oder per Klick auf einen bereits
-  vorhandenen Vermerk.
-- Ist die Zelle bereits belegt, gibt es kein `+`. Dort bietet der Rechtsklick
-  auf einen Chip — dasselbe Menü wie für den Emoji-Marker — unter dem Raster
-  **„Vermerk hinzufügen…“** an (`ShiftMarkerMenu.onEditNote`), bei
-  vorhandenem Vermerk **„Vermerk bearbeiten…“**.
-- Gespeichert wird er in `StaffPlanCellNote` (eindeutig je `doctor_id` +
+- **Erreichbar** in allen drei Planansichten über den Rechtsklick auf einen
+  Chip: das Marker-Menü bietet unter dem Emoji-Raster **„Vermerk
+  hinzufügen…“** an (`ShiftMarkerMenu.onEditNote`), bei vorhandenem Vermerk
+  **„Vermerk bearbeiten…“**. Im Mitarbeiterplan führt zusätzlich das `+` einer
+  leeren Zelle über **„Vermerk hinzufügen…“** am Fuß der Auswahlliste
+  (`ShiftPicker.onEditNote`) dorthin.
+- **Gespeichert** wird er in `StaffPlanCellNote` (eindeutig je `doctor_id` +
   `date`), **nicht** als `ShiftEntry`: ein Vermerk ist kein Dienst, nimmt an
-  keiner Validierung teil, hat keine Farbe und erscheint weder im Wochenplan
-  noch in der Dienstbesetzung.
-- Angezeigt wird er als gedämpfte, kursive Zeile über den Chips; auf ein
-  eigenes Symbol wird verzichtet, weil eine Tagesspalte im Monat nur 44 px
-  breit ist. Der volle Text steht im Tooltip des Vermerks und zusätzlich im
-  Hover-Text jedes Chips der Zelle.
+  keiner Validierung teil und hat keine Farbe.
+- **Gemeinsam genutzt:** Der Schlüssel ist Mitarbeiter + Tag, nicht die
+  Ansicht. Ein Vermerk aus dem Wochenplan steht deshalb auch hier und in der
+  Dienstbesetzung zur Verfügung (`useCellNotes`,
+  `src/components/schedule/useCellNotes.ts`).
+- **Nur im Hover:** Der Text wird *nicht* als Zeile in die Zelle geschrieben —
+  eine Tagesspalte im Monat ist nur 44 px breit und die Zelle soll flach
+  bleiben. Er steht im Hover-Text jedes Chips der Zelle; eine leere Zelle
+  verrät ihn über das `+` („Vermerk bearbeiten…“).
 - In Excel- und PDF-Export steht der Vermerk als eigene Zeile in der Zelle
   (vor den Diensten des Tages) und hält die Zeile eines deaktivierten
   Mitarbeiters sichtbar.

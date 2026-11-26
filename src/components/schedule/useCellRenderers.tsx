@@ -88,6 +88,8 @@ export function useCellRenderers(ctx: ScheduleBoardContextValue) {
     handleShiftTimeslotEdit,
     getFairnessInfo,
     getShiftWishMarker,
+    getCellNote,
+    openCellNoteEditor,
     getDoctorQualIds,
     getWpRequiredQualIds,
     getWpExcludedQualIds,
@@ -1088,6 +1090,13 @@ export function useCellRenderers(ctx: ScheduleBoardContextValue) {
                     onMarkerChange={!isReadOnly && !shift.isPreview
                         ? (marker) => { updateShiftMutation.mutate({ id: shift.id, data: { marker } }); }
                         : null}
+                    noteText={getCellNote(shift.doctor_id, shift.date)?.content ?? null}
+                    onEditNote={!isReadOnly && !shift.isPreview && shift.doctor_id
+                        ? () => { openCellNoteEditor(shift.doctor_id as string, doctor.name, shift.date); }
+                        : null}
+                    noteActionLabel={getCellNote(shift.doctor_id, shift.date)
+                        ? 'Vermerk bearbeiten…'
+                        : 'Vermerk hinzufügen…'}
                 />
             </div>
         );
@@ -1098,7 +1107,7 @@ export function useCellRenderers(ctx: ScheduleBoardContextValue) {
             {items}
         </div>
     );
-    }, [currentWeekShiftLookup, doctorById, springerDoctorById, draggingShiftId, isCtrlPressed, shiftBoxSize, effectiveGridFontSize, isReadOnly, user, highlightMyName, selectedDoctorId, nameMode, timeDisplayMode, colorSettings, isLoadingColors, getRoleColor, workplaceByName, workplaceTimeslots, getDoctorQualIds, getWpRequiredQualIds, getWpExcludedQualIds, getFairnessInfo, getShiftWishMarker, isEmbeddedSchedule, isSplitViewEnabled, isMonthView, getDoctorChipLabel, lateRotationIndicatorByDoctorDay, currentWeekShifts, systemSettings, updateShiftMutation, workTimeModelMap, isPublicHoliday]);
+    }, [currentWeekShiftLookup, doctorById, springerDoctorById, draggingShiftId, isCtrlPressed, shiftBoxSize, effectiveGridFontSize, isReadOnly, user, highlightMyName, selectedDoctorId, nameMode, timeDisplayMode, colorSettings, isLoadingColors, getRoleColor, workplaceByName, workplaceTimeslots, getDoctorQualIds, getWpRequiredQualIds, getWpExcludedQualIds, getFairnessInfo, getShiftWishMarker, getCellNote, openCellNoteEditor, isEmbeddedSchedule, isSplitViewEnabled, isMonthView, getDoctorChipLabel, lateRotationIndicatorByDoctorDay, currentWeekShifts, systemSettings, updateShiftMutation, workTimeModelMap, isPublicHoliday]);
 
   // Render clone for shift drags from cells - matches sidebar behavior
   const renderShiftClone = useMemo(() => (provided: DraggableProvided, snapshot: DraggableStateSnapshot, rubric: DraggableRubric): ReactNode => {

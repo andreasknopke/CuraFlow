@@ -27,10 +27,11 @@ export interface StaffPlanNoteDialogProps {
 }
 
 /**
- * Free-text note for one employee/day in the Mitarbeiterplan.
+ * Free-text note for one employee/day, reachable from all three plan views.
  *
- * The note is planner information — it is not a Dienst and never reaches the
- * Wochenplan or the Dienstbesetzung. An empty text on save removes the note.
+ * The note is planner information — it is not a Dienst: it never becomes a
+ * chip, takes no part in validation and is only revealable on hover. An empty
+ * text on save removes the note.
  */
 export default function StaffPlanNoteDialog({
   open,

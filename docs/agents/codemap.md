@@ -289,10 +289,12 @@ Semantics worth knowing:
   the rename migration) because its name shows up as a label in narrow columns.
   The Mitarbeiterplan legend explains the window names with their hours.
 - Planner notes (`StaffPlanCellNote`, keyed by employee + day) live in
-  `StaffPlan.tsx`; `StaffPlanNoteDialog.tsx` edits them. Two entry points:
-  `ShiftPicker.onEditNote` for an empty cell's `+`, and `ShiftMarkerMenu.onEditNote`
-  under the emoji grid for an occupied cell. The text also joins the chip
-  hover title.
+  `src/components/schedule/useCellNotes.ts` — one hook, shared by Wochenplan,
+  Dienstbesetzung and Mitarbeiterplan. `StaffPlanNoteDialog.tsx` edits them.
+  Entry points: `ShiftPicker.onEditNote` (empty cell in the Mitarbeiterplan) and
+  `ShiftMarkerMenu.onEditNote` under the emoji grid, i.e. the chip right-click in
+  all three views. The text is hover-only (`DraggableShift.noteText`,
+  `hoverTitle` in the Mitarbeiterplan) and never becomes a chip.
 - Deep dive: `docs/features/STAFF_PLAN.md`.
 
 ## Feature: statistics

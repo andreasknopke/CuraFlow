@@ -355,15 +355,25 @@ describe('StaffPlanPage', () => {
   });
 
   describe('planner notes', () => {
-    it('shows a stored note in the cell and opens the editor on click', async () => {
+    it('keeps the note out of the cell and reveals it in the chip hover', async () => {
+      cellNotes = [{ id: 'n1', doctor_id: 'd1', date: today, content: 'Kongress' }];
+      await renderPage();
+
+      const cell = await screen.findByTestId(`staff-plan-cell-d1-${today}`);
+      // Der Vermerk ist keine Zeile in der Zelle — eine Monatsspalte ist 44 px breit.
+      expect(within(cell).queryByText('Kongress')).not.toBeInTheDocument();
+
+      const chip = await screen.findByTestId(`staff-plan-entry-d1-${today}-s1`);
+      expect(chip.getAttribute('title')).toContain('Kongress');
+    });
+
+    it('opens the editor for the cell from the chip menu', async () => {
       cellNotes = [{ id: 'n1', doctor_id: 'd1', date: today, content: 'Kongress' }];
       const user = userEvent.setup();
       await renderPage();
 
-      const note = await screen.findByTestId(`staff-plan-note-d1-${today}`);
-      expect(note).toHaveTextContent('Kongress');
-
-      await user.click(note);
+      fireEvent.contextMenu(await screen.findByTestId(`staff-plan-entry-d1-${today}-s1`));
+      await user.click(await screen.findByTestId('shift-marker-edit-note'));
 
       expect(await screen.findByTestId('staff-plan-note-dialog')).toHaveTextContent('Anna Meyer');
       expect(screen.getByTestId('staff-plan-note-input')).toHaveValue('Kongress');
@@ -395,7 +405,9 @@ describe('StaffPlanPage', () => {
       const user = userEvent.setup();
       await renderPage();
 
-      await user.click(await screen.findByTestId(`staff-plan-note-d1-${today}`));
+      fireEvent.contextMenu(await screen.findByTestId(`staff-plan-entry-d1-${today}-s1`));
+      await user.click(await screen.findByTestId('shift-marker-edit-note'));
+
       const input = await screen.findByTestId('staff-plan-note-input');
       await user.clear(input);
       await user.type(input, 'Kongress Berlin');

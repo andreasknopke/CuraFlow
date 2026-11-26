@@ -83,6 +83,12 @@ interface DraggableShiftProps extends DraggableShiftStyleProps {
    * chips outside a plan cell (the sidebar shows the same component shape).
    */
   onMarkerChange?: ((marker: string | null) => void) | null;
+  /** Planner note of this employee on this day; hover only, never a chip. */
+  noteText?: string | null;
+  /** Adds "Vermerk bearbeiten…" under the marker palette. */
+  onEditNote?: (() => void) | null;
+  /** Wording of that action; differs once a note exists. */
+  noteActionLabel?: string;
 }
 
 interface LateStartIndicatorProps {
@@ -138,7 +144,7 @@ function LateStartIndicator({ tooltip, compact = false }: LateStartIndicatorProp
 
 // ── Main component ─────────────────────────────────────────────────────────
 
-export default function DraggableShift({ shift, doctor, index, onRemove: _onRemove, displayMode = 'compact', compactLabel = null, nameLabel = null, nameFontSize, flexibleWidth = false, hideHandle = false, fillHeight = true, isDragDisabled, fontSize = 14, boxSize = 48, currentUserDoctorId, highlightMyName = true, selectedDoctorId = null, isBeingDragged = false, qualificationStatus = null, fairnessInfo = null, wishMarker = null, draggableIdPrefix = '', timeslotLabel = null, timeslotLabelTone = 'default', timeLabelOverride = null, timeLabelDeviation = false, timeLabelStandard = null, onTimeLabelClick = null, onDoubleClick = null, showLateStartIndicator = false, lateStartTooltip = 'Später Dienst mit Rotationsmöglichkeit', hideTimeLabel = false, tisowareDescription = null, hoverTitle = null, marker = null, onMarkerChange = null, ...props }: DraggableShiftProps) {
+export default function DraggableShift({ shift, doctor, index, onRemove: _onRemove, displayMode = 'compact', compactLabel = null, nameLabel = null, nameFontSize, flexibleWidth = false, hideHandle = false, fillHeight = true, isDragDisabled, fontSize = 14, boxSize = 48, currentUserDoctorId, highlightMyName = true, selectedDoctorId = null, isBeingDragged = false, qualificationStatus = null, fairnessInfo = null, wishMarker = null, draggableIdPrefix = '', timeslotLabel = null, timeslotLabelTone = 'default', timeLabelOverride = null, timeLabelDeviation = false, timeLabelStandard = null, onTimeLabelClick = null, onDoubleClick = null, showLateStartIndicator = false, lateStartTooltip = 'Später Dienst mit Rotationsmöglichkeit', hideTimeLabel = false, tisowareDescription = null, hoverTitle = null, marker = null, onMarkerChange = null, noteText = null, onEditNote = null, noteActionLabel, ...props }: DraggableShiftProps) {
   const isPreview = shift.isPreview;
   const isCurrentUser = currentUserDoctorId != null && doctor.id === currentUserDoctorId;
   const isSelectedDoctor = selectedDoctorId != null && doctor.id === selectedDoctorId;
@@ -202,6 +208,9 @@ export default function DraggableShift({ shift, doctor, index, onRemove: _onRemo
     tisowareDescription,
     fairnessTooltip,
     wishMarker?.title,
+    // Der Vermerk der Zelle ist Planner-Information, kein Chip: er erscheint
+    // nur im Hover, damit die Zelle nicht höher wird.
+    noteText,
     onMarkerChange && !isPreview ? 'Rechtsklick: Marker setzen' : null,
   ].filter(Boolean).join('\n');
   
@@ -493,6 +502,10 @@ export default function DraggableShift({ shift, doctor, index, onRemove: _onRemo
                 marker={marker}
                 onSelect={onMarkerChange}
                 onClose={() => { setMarkerMenuPosition(null); }}
+                onEditNote={onEditNote
+                  ? () => { setMarkerMenuPosition(null); onEditNote(); }
+                  : null}
+                noteActionLabel={noteActionLabel}
               />
             )}
           </div>
