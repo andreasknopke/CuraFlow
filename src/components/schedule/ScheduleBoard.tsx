@@ -4419,6 +4419,7 @@ export default function ScheduleBoard() {
                                         hintRingClass={doctorHintRingClass}
                                         hintKind={doctorHint}
                                         onDoubleClick={handleDoctorDoubleClick}
+                                        isSelected={selectedDoctorId === doctor.id}
                                     />
                                 );
                             })}
@@ -4903,7 +4904,10 @@ export default function ScheduleBoard() {
                                                                         let wishClass = "";
                                                                         const isCurrentUser = user?.doctor_id && doc.id === user.doctor_id;
                                                                         const isSelectedDoctor = selectedDoctorId != null && doc.id === selectedDoctorId;
-                                                                        if (isCurrentUser && highlightMyName) wishClass = "ring-2 ring-red-500 ring-offset-1 z-10";
+                                                                        // Ein ausgewählter Mitarbeiter bekommt den roten Rahmen; die
+                                                                        // eigene Hervorhebung pausiert, solange eine Auswahl besteht
+                                                                        // (sonst wären zwei Personen gleichzeitig rot).
+                                                                        if (isCurrentUser && highlightMyName && selectedDoctorId == null) wishClass = "ring-2 ring-red-500 ring-offset-1 z-10";
                                                                         if (isSelectedDoctor) wishClass = "ring-2 ring-red-500 ring-offset-1 z-10";
                                                                         if (!wishClass) {
                                                                             wishClass = baseWishClass;

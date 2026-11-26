@@ -19,6 +19,10 @@
   auf einen Mitarbeiter markiert alle seine Chips im Plan mit einem roten
   Rahmen (erneuter Doppelklick hebt die Markierung auf) — für jede Rolle, nicht
   nur für Admins. Die Auswahl ist reine UI-Information und schreibt nichts.
+  Damit der Rahmen nicht als „klebt an einer Person“ missverstanden wird,
+  markiert die Seitenleiste den gewählten Mitarbeiter ebenfalls rot, und die
+  Einstellung **„Eigenen Namen hervorheben“** pausiert, solange eine Auswahl
+  besteht: es ist immer höchstens eine Person rot.
 - **KI-Generierung**: Automatische Planvorschläge (Wand-Icon)
 - **Excel-Export**: Dienstplan als XLSX herunterladen
 - **Realtime-Synchronisierung**: Offene Planansichten aktualisieren sich automatisch bei externen Änderungen

@@ -1069,7 +1069,10 @@ export function useCellRenderers(ctx: ScheduleBoardContextValue) {
                     fontSize={effectiveGridFontSize}
                     boxSize={boxSize}
                     currentUserDoctorId={user?.doctor_id as any}
-                    highlightMyName={highlightMyName}
+                    // While a member is selected, the red ring belongs to that
+                    // selection alone: two red rings at once made the ring look
+                    // stuck to the planner's own name.
+                    highlightMyName={highlightMyName && selectedDoctorId == null}
                     selectedDoctorId={selectedDoctorId}
                     isBeingDragged={isDraggingThis}
                     qualificationStatus={qualificationStatus as any}
