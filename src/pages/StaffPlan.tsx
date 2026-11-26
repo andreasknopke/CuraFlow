@@ -716,6 +716,10 @@ export default function StaffPlanPage() {
   const [markerMenu, setMarkerMenu] = useState<{
     shiftId: string;
     marker: string | null;
+    /** Cell of that entry — the note editor works per employee and day. */
+    doctorId: string;
+    doctorName: string;
+    date: string;
     x: number;
     y: number;
   } | null>(null);
@@ -729,11 +733,11 @@ export default function StaffPlanPage() {
     initialValue: string;
   } | null>(null);
 
-  const openNoteEditor = (doctor: Doctor, dateStr: string) => {
-    const existing = notesByCell.get(cellKey(doctor.id, dateStr));
+  const openNoteEditor = (doctorId: string, doctorName: string, dateStr: string) => {
+    const existing = notesByCell.get(cellKey(doctorId, dateStr));
     setNoteEditor({
-      doctorId: doctor.id,
-      doctorName: doctor.name,
+      doctorId,
+      doctorName,
       date: dateStr,
       noteId: existing?.id,
       initialValue: existing?.content ?? '',
@@ -1144,7 +1148,7 @@ export default function StaffPlanPage() {
                       chipLabelMode={chipLabelMode}
                       wishes={wishesByCell.get(cellKey(doctor.id, format(day, 'yyyy-MM-dd'))) ?? NO_WISHES}
                       note={notesByCell.get(cellKey(doctor.id, format(day, 'yyyy-MM-dd'))) ?? null}
-                      onEditNote={() => { openNoteEditor(doctor, format(day, 'yyyy-MM-dd')); }}
+                      onEditNote={() => { openNoteEditor(doctor.id, doctor.name, format(day, 'yyyy-MM-dd')); }}
                       onEditMarker={setMarkerMenu}
                     />
                   </td>
@@ -1196,7 +1200,8 @@ export default function StaffPlanPage() {
       />
 
       {/* Emoji marker of one entry chip (right click), same menu as the
-          Wochenplan and Dienstbesetzung. */}
+          Wochenplan and Dienstbesetzung. Unter dem Raster bietet es den
+          Vermerk der Zelle an, in der der Chip sitzt. */}
       <ShiftMarkerMenu
         open={markerMenu !== null}
         position={markerMenu}
@@ -1205,6 +1210,12 @@ export default function StaffPlanPage() {
           if (markerMenu) markerMutation.mutate({ id: markerMenu.shiftId, marker });
         }}
         onClose={() => { setMarkerMenu(null); }}
+        onEditNote={markerMenu
+          ? () => { openNoteEditor(markerMenu.doctorId, markerMenu.doctorName, markerMenu.date); }
+          : null}
+        noteActionLabel={markerMenu && notesByCell.has(cellKey(markerMenu.doctorId, markerMenu.date))
+          ? 'Vermerk bearbeiten…'
+          : 'Vermerk hinzufügen…'}
       />
     </div>
   );
@@ -1236,7 +1247,13 @@ interface EmployeeDayCellProps {
   /** Opens the note editor for this cell. */
   onEditNote: () => void;
   /** Opens the emoji-marker menu of one entry at the pointer. */
-  onEditMarker: (input: { shiftId: string; marker: string | null } & ShiftMarkerMenuPosition) => void;
+  onEditMarker: (input: {
+    shiftId: string;
+    marker: string | null;
+    doctorId: string;
+    doctorName: string;
+    date: string;
+  } & ShiftMarkerMenuPosition) => void;
 }
 
 /** One employee × one day: the entries of that day plus the way to add one. */
@@ -1324,10 +1341,12 @@ function EmployeeDayCell({
           ? `${title} · Abweichend von ${timeDeviation.standardLabel}`
           : title;
         // Der Marker hängt am Eintrag, also auch hier — der Rechtsklick ist
-        // derselbe wie im Wochenplan.
+        // derselbe wie im Wochenplan. Der Vermerk der Zelle steht im Hover,
+        // weil er über den Chips im schmalen Monatsraster abgeschnitten wird.
+        const hoverTitle = note?.content ? `${chipTitle}\n${note.content}` : chipTitle;
         const markerTitle = canEdit
-          ? [chipTitle, 'Rechtsklick: Marker setzen'].filter(Boolean).join('\n')
-          : chipTitle;
+          ? [hoverTitle, 'Rechtsklick: Marker setzen'].filter(Boolean).join('\n')
+          : hoverTitle;
         const openMarkerMenu = canEdit
           ? (event: React.MouseEvent) => {
             event.preventDefault();
@@ -1335,6 +1354,9 @@ function EmployeeDayCell({
             onEditMarker({
               shiftId: entry.id,
               marker: entry.marker ?? null,
+              doctorId: doctor.id,
+              doctorName: doctor.name,
+              date: dateStr,
               x: event.clientX,
               y: event.clientY,
             });
@@ -1346,7 +1368,7 @@ function EmployeeDayCell({
             <EntryChip
               key={entry.id}
               label={label}
-              title={chipTitle}
+              title={hoverTitle}
               colorClassName={colorClassName}
               customColor={customColor}
               compact={compact}

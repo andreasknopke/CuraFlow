@@ -1,3 +1,5 @@
+import { StickyNote } from 'lucide-react';
+
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -59,6 +61,13 @@ interface ShiftMarkerMenuProps {
   marker?: string | null;
   onSelect: (marker: string | null) => void;
   onClose: () => void;
+  /**
+   * Opens the note editor for the cell this chip sits in. Omitted where the
+   * view has no planner notes (Wochenplan, Dienstbesetzung).
+   */
+  onEditNote?: (() => void) | null;
+  /** Wording of the note action; differs once a note exists. */
+  noteActionLabel?: string;
 }
 
 /**
@@ -69,7 +78,15 @@ interface ShiftMarkerMenuProps {
  * breaks the drag measurement. A controlled dropdown on a 1×1 fixed anchor
  * leaves the draggable element untouched.
  */
-export function ShiftMarkerMenu({ open, position, marker, onSelect, onClose }: ShiftMarkerMenuProps) {
+export function ShiftMarkerMenu({
+  open,
+  position,
+  marker,
+  onSelect,
+  onClose,
+  onEditNote,
+  noteActionLabel = 'Vermerk hinzufügen…',
+}: ShiftMarkerMenuProps) {
   if (!open || !position) return null;
 
   return (
@@ -97,6 +114,20 @@ export function ShiftMarkerMenu({ open, position, marker, onSelect, onClose }: S
             </button>
           ))}
         </div>
+        {onEditNote && (
+          <>
+            <DropdownMenuSeparator />
+            <button
+              type="button"
+              onClick={() => { onClose(); onEditNote(); }}
+              className="flex w-full items-center gap-2 rounded px-1 py-1 text-left text-[11px] text-slate-600 hover:bg-slate-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-400"
+              data-testid="shift-marker-edit-note"
+            >
+              <StickyNote className="h-3.5 w-3.5 flex-shrink-0" aria-hidden="true" />
+              <span className="truncate">{noteActionLabel}</span>
+            </button>
+          </>
+        )}
         <DropdownMenuSeparator />
         <button
           type="button"

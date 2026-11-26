@@ -288,6 +288,11 @@ Semantics worth knowing:
   `server/utils/ensureDefaultWorkplaceTimeslots.ts`, shared by both seeders and
   the rename migration) because its name shows up as a label in narrow columns.
   The Mitarbeiterplan legend explains the window names with their hours.
+- Planner notes (`StaffPlanCellNote`, keyed by employee + day) live in
+  `StaffPlan.tsx`; `StaffPlanNoteDialog.tsx` edits them. Two entry points:
+  `ShiftPicker.onEditNote` for an empty cell's `+`, and `ShiftMarkerMenu.onEditNote`
+  under the emoji grid for an occupied cell. The text also joins the chip
+  hover title.
 - Deep dive: `docs/features/STAFF_PLAN.md`.
 
 ## Feature: statistics
