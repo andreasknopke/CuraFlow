@@ -109,6 +109,22 @@ Im **Mitarbeiterplan** ist der Chip der Dienst selbst; dort kommt der
 ausgeschriebene Name dazu (`Röntgen Früh (RFr) · Früh · 7-14`, siehe
 [STAFF_PLAN](./STAFF_PLAN.md)).
 
+### Zeit am Chip: Klick oder Ziehen
+
+Die Uhrzeit auf einem Chip trägt zwei Gesten, ohne dass eine die andere
+blockiert:
+
+- **Klicken** öffnet den Zeitfenster-Dialog (`onTimeLabelClick` →
+  `handleShiftTimeslotEdit`).
+- **Drücken und ziehen** hebt den Chip wie jede andere Stelle des Chips
+  (`disableInteractiveElementBlocking` am `Draggable` in
+  `DraggableShift.tsx`). Ohne diese Option ignoriert die Drag-Bibliothek jeden
+  Mousedown, der auf einem `<button>` beginnt — die Zeit wäre eine tote Zone
+  fürs Ziehen.
+- Unterschieden werden die beiden über die zurückgelegte Strecke (mehr als
+  5 px = Ziehen). Der `onMouseDown` der Zeit darf deshalb **nicht** propagieren
+  unterbinden; er merkt sich nur den Startpunkt.
+
 ### Marker (Emoji)
 
 Ein Planer kann einem Mitarbeiter-Chip im Wochenplan, in der Dienstbesetzung

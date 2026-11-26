@@ -1,4 +1,4 @@
-import { useMemo, useCallback, useState } from 'react';
+import { useMemo, useCallback, useState, useRef } from 'react';
 import type { ReactNode, CSSProperties, MouseEvent } from 'react';
 import { Draggable } from '@hello-pangea/dnd';
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@/components/ui/tooltip';
@@ -236,11 +236,34 @@ export default function DraggableShift({ shift, doctor, index, onRemove: _onRemo
   ) : null;
 
   const wishMarkerColor = wishMarker?.color === 'green' ? '#22c55e' : '#ef4444';
+
+  /**
+   * The time on a chip serves two gestures: a click opens the Zeitfenster
+   * dialog, a press-and-drag lifts the chip.
+   *
+   * Both work because the chip's `Draggable` sets
+   * `disableInteractiveElementBlocking` — the library otherwise ignores every
+   * mousedown that starts on a `<button>` and the time would stay a dead zone
+   * for dragging. The mousedown must also reach the sensor, so this handler
+   * only records the press point instead of stopping propagation.
+   *
+   * That recording separates the two gestures: the library blocks the click
+   * after a real drop, but a two-pixel nudge that ends back on the label still
+   * fires one.
+   */
+  const timeLabelPress = useRef<{ x: number; y: number } | null>(null);
+
   const handleTimeLabelMouseDown = useCallback((event: MouseEvent) => {
-    event.stopPropagation();
+    timeLabelPress.current = { x: event.clientX, y: event.clientY };
   }, []);
+
   const handleTimeLabelClick = useCallback((event: MouseEvent) => {
     event.stopPropagation();
+    const press = timeLabelPress.current;
+    timeLabelPress.current = null;
+    // 5 px is the threshold at which the drag sensor lifts the chip; a release
+    // beyond it was a drag, not a click on the time.
+    if (press && Math.hypot(event.clientX - press.x, event.clientY - press.y) > 5) return;
     onTimeLabelClick?.(event);
   }, [onTimeLabelClick]);
 
@@ -293,7 +316,14 @@ export default function DraggableShift({ shift, doctor, index, onRemove: _onRemo
   }
 
   return (
-    <Draggable draggableId={`${draggableIdPrefix}shift-${shift.id}`} index={index} isDragDisabled={isDragDisabled}>
+    <Draggable
+      draggableId={`${draggableIdPrefix}shift-${shift.id}`}
+      index={index}
+      isDragDisabled={isDragDisabled}
+      // Die Zeitangabe ist ein <button>; ohne diese Option startet ein
+      // Mousedown darauf keinen Drag und die Uhrzeit bliebe eine tote Zone.
+      disableInteractiveElementBlocking
+    >
       {(provided, snapshot) => {
         // When dragging, use compact dimensions to fix cursor offset issue.
         // The drag clone should be small so its center aligns with cursor.
