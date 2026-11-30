@@ -2767,7 +2767,10 @@ export default function ScheduleBoard() {
             if (isNonWorkingShiftPosition(shift.position)) continue;
 
             const workplace = workplaces.find((wp: any) => wp.name === shift.position);
-            if (workplace?.service_type === 2) continue;
+            // Rufbereitschaft wird NICHT pauschal verworfen: ihr Anteil
+            // (work_time_percentage, Pauschale, individuelle Abrechnung)
+            // entscheidet, wie viel zählt. Vorher fiel RB komplett aus der
+            // Summe, weshalb der Prozentsatz wirkungslos wirkte.
             if (workplace?.affects_availability === false) continue;
 
             const groupKey = `${shift.doctor_id}__${shift.date}`;

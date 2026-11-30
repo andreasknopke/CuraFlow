@@ -117,20 +117,28 @@ function mergeTimeIntervals(intervals: any) {
   return merged.reduce((sum, interval) => sum + (interval.end - interval.start), 0);
 }
 
+/**
+ * Zeitintervall eines Eintrags für die Stundenzählung.
+ *
+ * Der Arbeitszeit-Anteil des Arbeitsplatzes gilt in allen Zweigen — auch bei
+ * eigenen Zeiten am Eintrag, die vorher ungewichtet durchliefen. Muss mit
+ * `buildShiftInterval` im Frontend übereinstimmen.
+ */
 function shiftToInterval(shift: any, timeslot: any, workplace: any) {
+  const workTimePercentage = effectiveWorkTimeFactor(workplace);
+
   if (shift?.start_time && shift?.end_time) {
     const start = timeToMin(shift.start_time);
     let end = timeToMin(shift.end_time);
     if (end < start) end += 24 * 60;
 
     const breakMinutes = Number(shift.break_minutes) || 0;
+    const presenceMinutes = Math.max(start, end - breakMinutes) - start;
     return {
       start,
-      end: Math.max(start, end - breakMinutes),
+      end: start + (presenceMinutes * workTimePercentage),
     };
   }
-
-  const workTimePercentage = effectiveWorkTimeFactor(workplace);
 
   if (timeslot?.start_time && timeslot?.end_time) {
     const start = timeToMin(timeslot.start_time);
@@ -428,7 +436,8 @@ async function syncTimeAccountsForEmployee(adminUserId: any, employee: any, assi
             if (isNonWorkingShiftPosition(shift.position)) return false;
 
             const workplace = workplaces.find(w => w.name === shift.position);
-            if (workplace?.service_type === 2) return false;
+            // Rufbereitschaft zählt anteilig (work_time_percentage /
+            // Pauschale / individuelle Abrechnung), nicht pauschal 0.
             if (workplace?.affects_availability === false) return false;
             return true;
           });
@@ -1301,7 +1310,9 @@ router.get('/time-tracking', async (req: Request, res: Response, next: NextFunct
 
               const wp = workplaces.find(w => w.name === s.position);
               if (wp?.affects_availability === false) return false;
-              return wp?.service_type !== 2;
+              // Kein service_type-Sonderfall: der Arbeitszeit-Anteil des
+              // Arbeitsplatzes bestimmt, wie viel Rufbereitschaft zählt.
+              return true;
             });
             if (workShifts.length === 0) return;
 

@@ -582,6 +582,14 @@ const getTimeslotDerivedTimeRange = (timeslot: WorkplaceTimeslot | undefined | n
     };
 };
 
+/**
+ * Zeitintervall eines Eintrags für die Stundenzählung.
+ *
+ * Die Dauer kommt aus dem Eintrag (eigene Zeiten → Zeitfenster → Tagesziel),
+ * der **Arbeitszeit-Anteil des Arbeitsplatzes** wird in allen drei Fällen
+ * angewendet. Vorher fehlte er bei eigenen Zeiten und beim Tagesziel, weshalb
+ * der Prozentsatz bei Diensten ohne Zeitfenster wirkungslos war.
+ */
 export const buildShiftInterval = (shift: ShiftEntry, doctor: Doctor, workplace: Workplace, timeslot: WorkplaceTimeslot | undefined | null, workTimeModelMap: Map<string, WorkTimeModel>, centralEmployeesById: Map<string, CentralEmployee>): { start: number; end: number } | null => {
     if (shift.start_time && shift.end_time) {
         const start = parseTimeToMinutes(shift.start_time);
@@ -592,14 +600,17 @@ export const buildShiftInterval = (shift: ShiftEntry, doctor: Doctor, workplace:
             }
 
             const breakMinutes = Number(shift.break_minutes) || 0;
+            const presenceMinutes = Math.max(start, end - breakMinutes) - start;
             return {
                 start,
-                end: Math.max(start, end - breakMinutes),
+                end: start + (presenceMinutes * effectiveWorkTimeFactor(workplace)),
             };
         }
     }
 
     if (timeslot?.start_time && timeslot?.end_time) {
+        // getTimeslotDerivedTimeRange wendet den Anteil bereits an (und deckelt
+        // zusätzlich auf das Teilzeit-Tagesziel) — hier nicht erneut skalieren.
         const timeRange = getTimeslotDerivedTimeRange(timeslot, doctor, workplace, workTimeModelMap, centralEmployeesById);
         if (timeRange) {
             return {
@@ -612,9 +623,10 @@ export const buildShiftInterval = (shift: ShiftEntry, doctor: Doctor, workplace:
     const fallbackHours = getDoctorTargetDailyHours(doctor, workTimeModelMap, centralEmployeesById);
     if (!fallbackHours) return null;
 
+    const fallbackMinutes = fallbackHours * 60 * effectiveWorkTimeFactor(workplace);
     return {
         start: 8 * 60,
-        end: (8 * 60) + (fallbackHours * 60),
+        end: (8 * 60) + fallbackMinutes,
     };
 };
 

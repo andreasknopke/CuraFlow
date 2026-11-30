@@ -319,6 +319,11 @@ Semantics worth knowing:
   force the effective share to 0 % — always read it via
   `effectiveWorkTimeFactor` in `src/utils/workTimeBilling.ts` (server twin:
   `server/utils/workTimeBilling.ts`), never from the raw column.
+- Stunden zählen (drei Stellen, müssen übereinstimmen): `buildShiftInterval`
+  (`scheduleBoardHelpers.tsx`, Wochenplan-Zeitkonto), `shiftToInterval`
+  (`WorkingTimeReport.tsx`) und `shiftToInterval` (`server/routes/master.ts`).
+  Alle gewichten die Dauer mit `effectiveWorkTimeFactor`. Es gibt **keinen**
+  `service_type === 2`-Sonderfall mehr; Rufbereitschaft zählt anteilig.
 - Master app: `src/master/pages/*`, `MasterApp.tsx`, `MasterLayout.tsx`,
   `MasterAuthProvider.tsx`.
 - Server routes: `server/routes/admin.ts` (migrations, logs, tokens),
