@@ -251,6 +251,8 @@ async function ensureTenantBaseTables(tenantPool) {
       timeslots_enabled TINYINT(1) DEFAULT 0,
       default_overlap_tolerance_minutes INT DEFAULT 15,
       work_time_percentage DECIMAL(5,2) DEFAULT 100.00,
+      flat_rate TINYINT(1) NOT NULL DEFAULT 0,
+      individual_billing TINYINT(1) NOT NULL DEFAULT 0,
       service_type INT DEFAULT NULL,
       affects_availability TINYINT(1) DEFAULT 1,
       allows_absence_overlap TINYINT(1) DEFAULT 0,

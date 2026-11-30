@@ -7,6 +7,8 @@ import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { Input } from '@/components/ui/input';
+import { Checkbox } from '@/components/ui/checkbox';
+import { hasBillingModeOverride } from '@/utils/workTimeBilling';
 import { Label } from '@/components/ui/label';
 import { RadioGroup, RadioGroupItem } from '@/components/ui/radio-group';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
@@ -41,6 +43,10 @@ interface WorkplaceForm {
     optimal_staff: string;
     default_overlap_tolerance_minutes: string;
     work_time_percentage: string;
+    /** Pauschale — overrides the Arbeitszeit-Anteil with 0 %. */
+    flat_rate: boolean;
+    /** Individuelle Abrechnung — overrides the Arbeitszeit-Anteil with 0 %. */
+    individual_billing: boolean;
     affects_availability: boolean;
     timeslots_enabled: boolean;
     is_active: boolean;
@@ -78,6 +84,8 @@ interface NormalizedWorkplace extends NormalizedGroup {
     optimal_staff?: number;
     default_overlap_tolerance_minutes?: number;
     work_time_percentage?: number;
+    flat_rate?: boolean;
+    individual_billing?: boolean;
     consecutive_days_mode?: string;
     ward_tenant_id?: number | string;
 }
@@ -157,6 +165,8 @@ const DEFAULT_WORKPLACE_FORM: WorkplaceForm = {
     optimal_staff: '1',
     default_overlap_tolerance_minutes: '15',
     work_time_percentage: '100',
+    flat_rate: false,
+    individual_billing: false,
     affects_availability: true,
     timeslots_enabled: false,
     is_active: true,
@@ -186,6 +196,8 @@ function normalizeWorkplace(workplace: Record<string, unknown>): NormalizedWorkp
         name: String(workplace.name ?? ''),
         allows_multiple: workplace.allows_multiple == null ? null : Boolean(workplace.allows_multiple),
         auto_off: Boolean(workplace.auto_off),
+        flat_rate: Boolean(workplace.flat_rate),
+        individual_billing: Boolean(workplace.individual_billing),
         allows_rotation_concurrently: Boolean(workplace.allows_rotation_concurrently),
         affects_availability: Boolean(workplace.affects_availability),
         allows_absence_overlap: Boolean(workplace.allows_absence_overlap),
@@ -222,6 +234,8 @@ export default function TenantGroupManagement() {
     const [showWorkplaceDialog, setShowWorkplaceDialog] = useState(false);
     const [editingWorkplace, setEditingWorkplace] = useState<NormalizedWorkplace | null>(null);
     const [workplaceForm, setWorkplaceForm] = useState<WorkplaceForm>(DEFAULT_WORKPLACE_FORM);
+    /** Pauschale oder individuelle Abrechnung — der Anteil zählt dann nicht. */
+    const billingModeOverride = hasBillingModeOverride(workplaceForm);
     const [qualificationsWorkplace, setQualificationsWorkplace] = useState<NormalizedWorkplace | null>(null);
     const [tenantToAdd, setTenantToAdd] = useState('');
 
@@ -685,6 +699,8 @@ export default function TenantGroupManagement() {
             optimal_staff: String(workplace.optimal_staff ?? 1),
             default_overlap_tolerance_minutes: String(workplace.default_overlap_tolerance_minutes ?? 15),
             work_time_percentage: String(workplace.work_time_percentage ?? 100),
+            flat_rate: Boolean(workplace.flat_rate),
+            individual_billing: Boolean(workplace.individual_billing),
             affects_availability: Boolean(workplace.affects_availability),
             timeslots_enabled: Boolean(workplace.timeslots_enabled),
             is_active: Boolean(workplace.is_active),
@@ -706,8 +722,14 @@ export default function TenantGroupManagement() {
             consecutive_days_mode: workplaceForm.consecutive_days_mode || 'allowed',
             allows_multiple: Boolean(workplaceForm.allows_multiple),
             default_overlap_tolerance_minutes: Math.max(0, Number.parseInt(workplaceForm.default_overlap_tolerance_minutes, 10) || 0),
-            work_time_percentage: Math.min(100, Math.max(0, Number.parseFloat(workplaceForm.work_time_percentage) || 100)),
+            // 0 % is a valid share; only an empty or non-numeric field falls back to 100.
+            work_time_percentage: (() => {
+                const parsed = Number.parseFloat(workplaceForm.work_time_percentage);
+                return Number.isFinite(parsed) ? Math.min(100, Math.max(0, parsed)) : 100;
+            })(),
             affects_availability: Boolean(workplaceForm.affects_availability),
+            flat_rate: Boolean(workplaceForm.flat_rate),
+            individual_billing: Boolean(workplaceForm.individual_billing),
             timeslots_enabled: Boolean(workplaceForm.timeslots_enabled),
             is_active: Boolean(workplaceForm.is_active),
         };
@@ -1057,6 +1079,7 @@ export default function TenantGroupManagement() {
                                                             <div className="mt-1 flex flex-wrap gap-1">
                                                                 <Badge variant="secondary" className="text-[10px] font-normal">{serviceTypeLabel(workplace.service_type)}</Badge>
                                                                 {workplace.auto_off ? <Badge variant="secondary" className="bg-blue-100 text-[10px] font-normal text-blue-700">Auto-Frei</Badge> : null}
+                                                                {hasBillingModeOverride(workplace) ? <Badge variant="secondary" className="bg-slate-200 text-[10px] font-normal text-slate-700">{workplace.flat_rate ? 'Pauschale' : 'Individuelle Abrechnung'}</Badge> : null}
                                                                 {workplace.allows_rotation_concurrently ? <Badge variant="secondary" className="bg-green-100 text-[10px] font-normal text-green-700">Rotation OK</Badge> : null}
                                                                 {workplace.allows_absence_overlap ? <Badge variant="secondary" className="bg-violet-100 text-[10px] font-normal text-violet-700">Abwesenheit OK</Badge> : null}
                                                                 {workplace.timeslots_enabled ? <Badge variant="secondary" className="bg-indigo-100 text-[10px] font-normal text-indigo-700">Zeitfenster</Badge> : null}
@@ -1489,12 +1512,35 @@ export default function TenantGroupManagement() {
                                     min="0"
                                     max="100"
                                     step="5"
-                                    value={workplaceForm.work_time_percentage}
+                                    disabled={billingModeOverride}
+                                    value={billingModeOverride ? '0' : workplaceForm.work_time_percentage}
                                     onChange={(event: React.ChangeEvent<HTMLInputElement>) => { setWorkplaceForm((current: WorkplaceForm) => ({ ...current, work_time_percentage: event.target.value })); }}
                                     className="w-20"
                                 />
                                 <span className="text-sm text-slate-500">%</span>
                             </div>
+                            {/* Pauschale / individuelle Abrechnung ersetzen den Anteil:
+                                der Dienst zählt dann nicht als messbare Arbeitszeit. */}
+                            <div className="flex flex-wrap items-center gap-4 pt-0.5">
+                                {([
+                                    ['flat_rate', 'Pauschale'],
+                                    ['individual_billing', 'Individuelle Abrechnung'],
+                                ] as const).map(([field, label]) => (
+                                    <label key={field} className="flex items-center gap-2 text-sm text-slate-700">
+                                        <Checkbox
+                                            checked={workplaceForm[field]}
+                                            onCheckedChange={(checked) => { setWorkplaceForm((current: WorkplaceForm) => ({ ...current, [field]: checked === true })); }}
+                                            data-testid={`admin-group-workplace-${field}`}
+                                        />
+                                        {label}
+                                    </label>
+                                ))}
+                            </div>
+                            {billingModeOverride && (
+                                <div className="text-xs text-amber-700">
+                                    Der Arbeitszeit-Anteil zählt nicht (effektiv 0 %). Der eingetragene Wert bleibt gespeichert.
+                                </div>
+                            )}
                         </div>
 
                         <div className="rounded-lg border bg-slate-50 p-3 space-y-2">

@@ -219,6 +219,14 @@ export async function runTenantMigrations(dbPool: Pool, cacheKey = 'default'): P
   await addCol('add_workplace_work_time_percentage',
     `ALTER TABLE Workplace ADD COLUMN work_time_percentage DECIMAL(5,2) DEFAULT 100.00`);
 
+  // ── 7b. Workplace billing modes (Pauschale / individuelle Abrechnung) ──
+  // Both set the effective Arbeitszeit-Anteil to 0 % without touching the
+  // stored percentage, so clearing a flag restores the previous value.
+  await addCol('add_workplace_flat_rate',
+    `ALTER TABLE Workplace ADD COLUMN flat_rate TINYINT(1) NOT NULL DEFAULT 0`);
+  await addCol('add_workplace_individual_billing',
+    `ALTER TABLE Workplace ADD COLUMN individual_billing TINYINT(1) NOT NULL DEFAULT 0`);
+
   // ── 8. TeamRole permissions ──
   try {
     const alterStatements = [

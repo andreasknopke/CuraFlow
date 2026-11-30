@@ -6,6 +6,7 @@ import type { CentralEmployee } from '@/types/master';
 import { isScheduleNameMode, type DoctorSortMode, type ScheduleNameMode } from '@/types/schedule';
 import { resolveDoctorTargetDailyHours } from '@/components/schedule/doctorWorkTime';
 import { splitDoctorName } from '@/utils/doctorSorting';
+import { effectiveWorkTimeFactor } from '@/utils/workTimeBilling';
 import { selectTimeslotsForDate } from '@/utils/timeslotDays';
 import { formatCompactTimeRange } from '@/utils/timeRange';
 import { resolveShiftTimeDeviation, type ShiftTimeDeviation as ShiftTimeDeviationResult } from '@/utils/shiftTimeDeviation';
@@ -555,7 +556,7 @@ const getTimeslotDerivedTimeRange = (timeslot: WorkplaceTimeslot | undefined | n
     }
 
     const slotDurationMinutes = end - start;
-    const workTimeFactor = (workplace?.work_time_percentage ?? 100) / 100;
+    const workTimeFactor = effectiveWorkTimeFactor(workplace);
     const scaledWorkMinutes = Math.round(slotDurationMinutes * workTimeFactor);
     const isFullDaysOff = doctor?.part_time_model === 'full_days_off';
     const doctorDailyMinutes = isFullDaysOff ? null : getDoctorTargetDailyMinutes(doctor, workTimeModelMap, centralEmployeesById);

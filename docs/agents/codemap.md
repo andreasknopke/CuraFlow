@@ -313,6 +313,12 @@ Semantics worth knowing:
 - Settings dialogs: `src/components/settings/*` (`WorkplaceConfigDialog`,
   `QualificationManagement`, `TeamRoleSettings`, `ShiftTimeRuleManager`,
   `ColorSettingsDialog`, `SectionConfigDialog`, `AppSettingsDialog`).
+- Arbeitszeit-Anteil (`Workplace.work_time_percentage`): rendered/edited in
+  `WorkplaceConfigDialog` and `TenantGroupManagement` (shared workplaces).
+  `flat_rate` (Pauschale) / `individual_billing` (individuelle Abrechnung)
+  force the effective share to 0 % — always read it via
+  `effectiveWorkTimeFactor` in `src/utils/workTimeBilling.ts` (server twin:
+  `server/utils/workTimeBilling.ts`), never from the raw column.
 - Master app: `src/master/pages/*`, `MasterApp.tsx`, `MasterLayout.tsx`,
   `MasterAuthProvider.tsx`.
 - Server routes: `server/routes/admin.ts` (migrations, logs, tokens),

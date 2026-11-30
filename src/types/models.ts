@@ -51,7 +51,12 @@ export interface Workplace extends Auditable {
   allows_multiple: boolean;
   timeslots_enabled: boolean;
   default_overlap_tolerance_minutes: number;
+  /** Share of the Dienst that counts as working time. */
   work_time_percentage: number;
+  /** Settled as a lump sum — overrides `work_time_percentage` with 0. */
+  flat_rate?: boolean;
+  /** Billed individually outside the plan — overrides `work_time_percentage` with 0. */
+  individual_billing?: boolean;
   affects_availability: boolean;
   allows_rotation_concurrently?: boolean;
   allows_consecutive_days?: boolean;

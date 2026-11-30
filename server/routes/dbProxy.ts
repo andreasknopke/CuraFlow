@@ -325,6 +325,10 @@ const ensureWorkplaceStaffColumns = async (dbPool: any, cacheKey: any) => {
       ['min_staff', 'INT DEFAULT 1'],
       ['optimal_staff', 'INT DEFAULT 1'],
       ['consecutive_days_mode', "VARCHAR(20) DEFAULT 'allowed'"],
+      // Billing modes: Pauschale / individuelle Abrechnung. Both set the
+      // effective Arbeitszeit-Anteil to 0 % without touching the stored value.
+      ['flat_rate', 'TINYINT(1) NOT NULL DEFAULT 0'],
+      ['individual_billing', 'TINYINT(1) NOT NULL DEFAULT 0'],
     ]);
 
     // Migrate legacy boolean values if the new column was just added

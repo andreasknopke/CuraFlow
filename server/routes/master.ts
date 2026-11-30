@@ -20,6 +20,7 @@ import { requirePermission } from '../utils/permissions.js';
 import { listAccessibleTenantTokens } from '../utils/tenantAccess.js';
 import { parseDbToken } from '../utils/crypto.js';
 import { deleteEmployeeDependentRecords } from '../utils/masterEmployees.js';
+import { effectiveWorkTimeFactor } from '../utils/workTimeBilling.js';
 import {
   resolveEmployeeTargetWeeklyHours,
   syncEmployeeWorkSettingsToTenantDoctors,
@@ -129,7 +130,7 @@ function shiftToInterval(shift: any, timeslot: any, workplace: any) {
     };
   }
 
-  const workTimePercentage = (workplace?.work_time_percentage ?? 100) / 100;
+  const workTimePercentage = effectiveWorkTimeFactor(workplace);
 
   if (timeslot?.start_time && timeslot?.end_time) {
     const start = timeToMin(timeslot.start_time);
@@ -401,6 +402,8 @@ async function syncTimeAccountsForEmployee(adminUserId: any, employee: any, assi
           const workplaceColNames = new Set(workplaceCols.map(col => col.COLUMN_NAME));
           const workplaceSelectCols = ['name'];
           if (workplaceColNames.has('work_time_percentage')) workplaceSelectCols.push('work_time_percentage');
+          if (workplaceColNames.has('flat_rate')) workplaceSelectCols.push('flat_rate');
+          if (workplaceColNames.has('individual_billing')) workplaceSelectCols.push('individual_billing');
           if (workplaceColNames.has('service_type')) workplaceSelectCols.push('service_type');
           if (workplaceColNames.has('affects_availability')) workplaceSelectCols.push('affects_availability');
           if (workplaceColNames.has('allows_absence_overlap')) workplaceSelectCols.push('allows_absence_overlap');
@@ -1275,7 +1278,7 @@ router.get('/time-tracking', async (req: Request, res: Response, next: NextFunct
         // Get workplaces for work_time_percentage, service_type and availability relevance
         let workplaces = [];
         try {
-          const [wp] = await pool.execute('SELECT name, work_time_percentage, service_type, affects_availability FROM Workplace') as [any[], any];
+          const [wp] = await pool.execute('SELECT name, work_time_percentage, flat_rate, individual_billing, service_type, affects_availability FROM Workplace') as [any[], any];
           workplaces = wp;
         } catch { /* ignore */ }
 

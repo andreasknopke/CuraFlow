@@ -3,6 +3,7 @@ import { useQuery } from '@tanstack/react-query';
 import { db } from "@/api/client";
 import { format, startOfWeek, endOfWeek, startOfMonth, endOfMonth, startOfYear, endOfYear, parseISO, isWithinInterval } from 'date-fns';
 import { de } from 'date-fns/locale';
+import { effectiveWorkTimeFactor } from '@/utils/workTimeBilling';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
@@ -59,7 +60,7 @@ function mergeTimeIntervals(intervals: { start: number; end: number }[]): number
  * Konvertiert eine Schicht in Zeitintervalle (in Minuten seit Mitternacht)
  */
 function shiftToInterval(shift: ShiftEntry, timeslot: WorkplaceTimeslot | null, workplace: Workplace | null): { start: number; end: number; rawDuration: number; adjustedDuration: number } {
-    const workTimePercentage = (workplace?.work_time_percentage ?? 100) / 100;
+    const workTimePercentage = effectiveWorkTimeFactor(workplace);
     
     if (timeslot) {
         // Timeslot-basierte Arbeitszeit

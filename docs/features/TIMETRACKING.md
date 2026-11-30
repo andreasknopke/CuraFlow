@@ -44,7 +44,7 @@ Zus채tzlich wird ein **Master-Frontend** f체r Personalabteilung und Gesch채ftsf�
 | Multi-Tenant | DB-Token-System | Mandantenspezifische MySQL-DBs, verschl체sselte Tokens, Connection-Pool-Cache |
 | Rollenberechtigungen | admin/user/readonly + Team-Rollen | Konfigurierbare Rechte pro Rolle |
 | Mitarbeiterstammdaten | `doctors`-Tabelle | Qualifikationen, Farben, Notizen, Vertragsende |
-| `work_time_percentage` | Prozentuale Arbeitszeitgewichtung | z.B. Rufbereitschaft = 70% |
+| `work_time_percentage` | Prozentuale Arbeitszeitgewichtung | z.B. Rufbereitschaft = 70%; 0 % ist g체ltig (Dienst z채hlt nicht als Arbeitszeit) |
 
 ### Vorhandene Dateien (relevant)
 
