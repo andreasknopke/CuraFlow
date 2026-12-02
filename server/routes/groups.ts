@@ -1230,7 +1230,7 @@ router.get('/:groupId/workplaces', async (req: Request, res: Response) => {
     const [rows] = await db.execute(
       `SELECT id, name, category, start_time, end_time, active_days,
               allows_multiple, min_staff, optimal_staff, default_overlap_tolerance_minutes,
-              work_time_percentage, service_type, auto_off, allows_rotation_concurrently,
+              work_time_percentage, flat_rate, individual_billing, service_type, auto_off, allows_rotation_concurrently,
               affects_availability, allows_absence_overlap, timeslots_enabled,
               consecutive_days_mode, constraints_json, is_active
          FROM shared_workplace
@@ -1243,6 +1243,8 @@ router.get('/:groupId/workplaces', async (req: Request, res: Response) => {
         ...row,
         allows_multiple: row.allows_multiple == null ? null : Boolean(row.allows_multiple),
         auto_off: Boolean(row.auto_off),
+        flat_rate: Boolean(row.flat_rate),
+        individual_billing: Boolean(row.individual_billing),
         allows_rotation_concurrently: Boolean(row.allows_rotation_concurrently),
         affects_availability: Boolean(row.affects_availability),
         allows_absence_overlap: Boolean(row.allows_absence_overlap),
@@ -1272,7 +1274,7 @@ router.post('/:groupId/workplaces', async (req: Request, res: Response) => {
     const {
       name, start_time, end_time,
       active_days, allows_multiple, min_staff, optimal_staff, default_overlap_tolerance_minutes,
-      work_time_percentage, service_type, auto_off, allows_rotation_concurrently,
+      work_time_percentage, flat_rate, individual_billing, service_type, auto_off, allows_rotation_concurrently,
       affects_availability, allows_absence_overlap, timeslots_enabled,
       consecutive_days_mode, constraints_json,
     } = req.body || {};
@@ -1282,9 +1284,10 @@ router.post('/:groupId/workplaces', async (req: Request, res: Response) => {
       `INSERT INTO shared_workplace
          (id, group_id, name, category, start_time, end_time, active_days, allows_multiple,
           min_staff, optimal_staff, default_overlap_tolerance_minutes, work_time_percentage,
+          flat_rate, individual_billing,
           service_type, auto_off, allows_rotation_concurrently, affects_availability,
           allows_absence_overlap, timeslots_enabled, consecutive_days_mode, constraints_json, created_by)
-       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
       [
         id, Number(req.params.groupId as string), name, 'Dienste',
         start_time || null, end_time || null,
@@ -1294,6 +1297,8 @@ router.post('/:groupId/workplaces', async (req: Request, res: Response) => {
         Number.isInteger(optimal_staff) ? optimal_staff : 1,
         Number.isInteger(default_overlap_tolerance_minutes) ? default_overlap_tolerance_minutes : 15,
         typeof work_time_percentage === 'number' ? work_time_percentage : 100,
+        flat_rate ? 1 : 0,
+        individual_billing ? 1 : 0,
         Number.isInteger(service_type) ? service_type : null,
         auto_off ? 1 : 0,
         allows_rotation_concurrently ? 1 : 0,
@@ -1320,7 +1325,8 @@ router.patch('/:groupId/workplaces/:workplaceId', async (req: Request, res: Resp
       'active_days', 'allows_multiple', 'min_staff', 'optimal_staff', 'default_overlap_tolerance_minutes',
       'work_time_percentage', 'service_type', 'auto_off', 'allows_rotation_concurrently',
       'affects_availability', 'allows_absence_overlap', 'timeslots_enabled',
-      'consecutive_days_mode', 'constraints_json', 'is_active'];
+      'consecutive_days_mode', 'constraints_json', 'is_active',
+      'flat_rate', 'individual_billing'];
     const fields = [];
     const values = [];
     for (const key of allowed) {
@@ -1332,7 +1338,7 @@ router.patch('/:groupId/workplaces/:workplaceId', async (req: Request, res: Resp
       if (key === 'constraints_json' && val && typeof val !== 'string') {
         val = JSON.stringify(val);
       }
-      if (['allows_multiple', 'auto_off', 'allows_rotation_concurrently', 'affects_availability', 'allows_absence_overlap', 'timeslots_enabled', 'is_active'].includes(key)) {
+      if (['allows_multiple', 'auto_off', 'allows_rotation_concurrently', 'affects_availability', 'allows_absence_overlap', 'timeslots_enabled', 'is_active', 'flat_rate', 'individual_billing'].includes(key)) {
         val = val ? 1 : 0;
       }
       fields.push(`${key} = ?`);

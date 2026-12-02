@@ -14,6 +14,7 @@ const realtimeClients = new Map<string, Map<string, RealtimeClient>>();
 const PLAN_SYNC_ENTITIES = new Set([
   'ShiftEntry',
   'ScheduleNote',
+  'StaffPlanCellNote',
   'StaffingPlanEntry',
   'Doctor',
   'Workplace',
@@ -122,9 +123,23 @@ interface PlanUpdateEvent {
   recordId?: string | null;
   recordCount?: number | null;
   actor?: { id?: string; email?: string } | null;
+  /**
+   * Tab that issued the write (`x-realtime-client-id`). The client uses it to
+   * skip the invalidation for its own echo, because it already patched the
+   * cache optimistically.
+   */
+  originClientId?: string | null;
 }
 
-export function broadcastPlanUpdate({ scope, entity, action, recordId = null, recordCount = null, actor = null }: PlanUpdateEvent): void {
+export function broadcastPlanUpdate({
+  scope,
+  entity,
+  action,
+  recordId = null,
+  recordCount = null,
+  actor = null,
+  originClientId = null,
+}: PlanUpdateEvent): void {
   const clients = realtimeClients.get(scope);
   if (!clients || clients.size === 0) {
     console.log('[Realtime] Event ohne Empfänger', {
@@ -144,6 +159,7 @@ export function broadcastPlanUpdate({ scope, entity, action, recordId = null, re
     recordId,
     recordCount,
     changedAt: new Date().toISOString(),
+    originClientId: originClientId || null,
     actor: actor
       ? {
           id: actor.id || null,

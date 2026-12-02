@@ -21,6 +21,7 @@ import {
 } from '@/components/ui/dropdown-menu';
 import { TableScrollRegion } from '@/components/ui/table-scroll-region';
 import EmployeeSelect from '@/components/staff/EmployeeSelect';
+import { ShiftMarkerBadge, ShiftMarkerMenu } from '@/components/schedule/ShiftMarkerMenu';
 import { useHolidays } from '@/components/useHolidays';
 import { useShiftValidation } from '@/components/validation/useShiftValidation';
 import { resolvePlacement } from '@/components/validation/placement/placementDecision';
@@ -43,12 +44,16 @@ import { UNASSIGNED_SELECTION, resolveSingleSelectAction } from '@/utils/service
 import { filterByDutyRoles } from '@/utils/serviceStaffingCandidates';
 import {
     formatServiceStaffingName,
+    formatServiceStaffingTimeRange,
     readServiceStaffingDetailMode,
     readServiceStaffingNameMode,
     resolveServiceStaffingDetail,
     writeServiceStaffingDetailMode,
     writeServiceStaffingNameMode,
 } from '@/utils/serviceStaffingView';
+import { resolveShiftAbbreviation } from '@/utils/shiftAbbreviation';
+import { buildShiftHoverTitle } from '@/utils/shiftHoverTitle';
+import { orderCellShifts } from '@/utils/shiftStartOrder';
 import { SCHEDULE_TIME_DISPLAY_OPTIONS } from '@/utils/scheduleTimeDisplay';
 import { resolveShiftTimeDeviation } from '@/utils/shiftTimeDeviation';
 import { resolveStaffingWishRanking, sortByStaffingWishRank } from '@/components/schedule/staffingWishRanking';
@@ -57,6 +62,8 @@ import type { ScheduleNameMode, ScheduleTimeDisplayMode } from '@/types/schedule
 import type { ServiceStaffingViewState } from '@/types/viewPreferences';
 import PoolShiftEditDialog from '@/components/schedule/PoolShiftEditDialog';
 import TimeslotSelectionDialog from '@/components/schedule/TimeslotSelectionDialog';
+import StaffPlanNoteDialog from '@/components/schedule/StaffPlanNoteDialog';
+import { useCellNotes } from '@/components/schedule/useCellNotes';
 import { buildPoolTimeslotOptions } from '@/components/schedule/poolTimeslotOptions';
 import { applyTimeslotSelectionToCreateData } from '@/components/schedule/scheduleBoardHelpers';
 import ExportPrintMenu from '@/components/schedule/ExportPrintMenu';
@@ -162,6 +169,11 @@ export default function ServiceStaffingPage() {
         keepPreviousData: true,
     });
 
+    // Planner notes ("Vermerke") per employee and day — the same rows the
+    // Mitarbeiterplan writes. Here they never become a chip; the chip hover
+    // carries the text.
+    const cellNotes = useCellNotes(fetchRange);
+
     const { data: visiblePoolData } = useQuery({
         queryKey: ['pool', 'visible-shifts', dbTokenId, fetchRange.start, fetchRange.end],
         queryFn: () => api.getVisiblePoolShifts({ from: fetchRange.start, to: fetchRange.end }),
@@ -246,6 +258,12 @@ export default function ServiceStaffingPage() {
     const timeslotById = useMemo(
         () => new Map(workplaceTimeslots.map((timeslot) => [timeslot.id, timeslot])),
         [workplaceTimeslots],
+    );
+
+    /** Workplace by service name — the cell columns are keyed by that name. */
+    const workplaceByName = useMemo(
+        () => new Map(workplaces.map((workplace) => [workplace.name, workplace])),
+        [workplaces],
     );
 
     const { data: systemSettings = [] } = useQuery({
@@ -561,7 +579,7 @@ export default function ServiceStaffingPage() {
     // ============================================================
     /** Die Server-Logik (utils/wishPlanSync) entscheidet den Wunsch des Tages. */
     const refreshWishesAfterWrite = () => {
-        queryClient.invalidateQueries(['wishes']);
+        queryClient.invalidateQueries({ queryKey: ['wishes'] });
     };
 
     const reportMutationError = (action, error) => {
@@ -571,13 +589,13 @@ export default function ServiceStaffingPage() {
             description: 'Falls das Problem wiederholt auftritt, bitte einen Administrator informieren.',
         });
         // Force a fresh read so the UI reflects the real server state.
-        queryClient.invalidateQueries(['shifts']);
-        queryClient.invalidateQueries(['wishes']);
+        queryClient.invalidateQueries({ queryKey: ['shifts'] });
+        queryClient.invalidateQueries({ queryKey: ['wishes'] });
     };
 
     // Apply a write directly to the cached shift list so the board reflects the
     // change immediately, without waiting for the full (up to 5,000-row)
-    // refetch that invalidateQueries(['shifts']) would trigger. The realtime
+    // refetch that invalidating `['shifts']` would trigger. The realtime
     // PlanUpdateListener reconciles the cache with the server afterwards.
     const applyShiftListUpdate = (updater) => {
         queryClient.setQueryData(shiftsQueryKey, (old) => {
@@ -622,6 +640,9 @@ export default function ServiceStaffingPage() {
         onError: (error) => reportMutationError('Dienst entfernen', error),
     });
 
+    /** Right-click menu for the emoji marker of one employee chip. */
+    const [markerMenu, setMarkerMenu] = useState(null);
+
     // Does this position (workplace) allow multiple staff on the same day?
     const positionAllowsMultiple = (position) => {
         const wp = workplaces.find(w => w.name === position);
@@ -649,6 +670,21 @@ export default function ServiceStaffingPage() {
     };
 
     /**
+     * Hover-Text eines Chips: Dienst-Kürzel, Zeitfenster und Arbeitszeit.
+     * Der Chip selbst trägt nur den Namen (und je nach Einstellung eine Zeit).
+     */
+    const shiftHoverTitle = (position, shift) => {
+        const timeslot = shift?.timeslot_id ? timeslotById.get(shift.timeslot_id) : null;
+        const workplace = workplaceByName.get(position);
+        return buildShiftHoverTitle({
+            position,
+            abbreviation: resolveShiftAbbreviation(workplace ?? { name: position }),
+            timeslotLabel: timeslot?.label,
+            timeRange: formatServiceStaffingTimeRange(shift, timeslot),
+        });
+    };
+
+    /**
      * Weicht die eingetragene Arbeitszeit vom Zeitfenster ab? Wird rot
      * dargestellt, damit eine individuell geänderte Zeit auffällt.
      */
@@ -659,6 +695,28 @@ export default function ServiceStaffingPage() {
             ? { start_time: timeslot.start_time, end_time: timeslot.end_time }
             : null);
     };
+
+    /** Start of an entry, exactly as the cell shows it (own time, else timeslot). */
+    const shiftStartTimeOf = (shift) => {
+        if (shift?.start_time) return shift.start_time;
+        const timeslot = shift?.timeslot_id ? timeslotById.get(shift.timeslot_id) : null;
+        if (timeslot?.start_time) return timeslot.start_time;
+        const workplace = workplaceByName.get(shift?.position);
+        if (!workplace?.timeslots_enabled) return null;
+        return (timeslotsByWorkplaceId.get(workplace.id) || [])[0]?.start_time ?? null;
+    };
+
+    /**
+     * Einträge einer Zelle: normalerweise in Schichtreihenfolge (Früh → Spät →
+     * Nacht), damit ein Dienst mit mehreren Mitarbeitern den Tagesablauf
+     * abbildet. Hat der Planer die Reihenfolge im Wochenplan per Drag & Drop
+     * selbst festgelegt, gilt diese — sonst würden beide Ansichten
+     * widersprechen.
+     */
+    const shiftsInCell = (dateStr, position) => orderCellShifts(
+        allShifts.filter(s => s.date === dateStr && s.position === position),
+        shiftStartTimeOf,
+    );
 
     /**
      * Fragt — wie im Wochenplan — das Arbeitszeitfenster ab, bevor ein neuer
@@ -947,7 +1005,7 @@ export default function ServiceStaffingPage() {
                     const shifts = crossTenantShiftsByCell.get(`${wp.id}|${dateStr}`) || [];
                     return shifts.map((shift) => shift.employee_name).filter(Boolean).join('\n');
                 }
-                const cellShifts = allShifts.filter((s) => s.date === dateStr && s.position === type.id);
+                const cellShifts = shiftsInCell(dateStr, type.id);
                 return cellShifts.map((shift) => {
                     const doc = doctors.find((entry) => entry.id === shift.doctor_id);
                     const name = doc ? doctorDisplayName(doc) : shift.doctor_id;
@@ -1163,7 +1221,7 @@ export default function ServiceStaffingPage() {
                                             );
                                         }
 
-                                        const cellShifts = allShifts.filter(s => s.date === dateStr && s.position === type.id);
+                                        const cellShifts = shiftsInCell(dateStr, type.id);
                                         const isMulti = !!type.allows_multiple;
                                         const assignedDoctorId = isMulti ? undefined : getAssignedDoctorId(day, type.id);
                                         const assignedIds = new Set(cellShifts.map(s => s.doctor_id));
@@ -1317,6 +1375,12 @@ export default function ServiceStaffingPage() {
                                                 </td>
                                             );
                                         }
+
+                                        // Einzelbesetzung zeigt die Person im Auswahlfeld statt in
+                                        // einem Chip; der Marker hängt dann am Feld.
+                                        const singleAssignedShift = !isMulti && assignedDoctorId
+                                            ? cellShifts.find(s => s.doctor_id === assignedDoctorId)
+                                            : null;
                                         
                                         return (
                                             <td key={type.id} className="px-4 py-1" data-testid={`service-staffing-cell-${dateStr}-${type.id.replace(/\s+/g, '_')}`}>
@@ -1326,14 +1390,34 @@ export default function ServiceStaffingPage() {
                                                         const detailLabel = shiftDetailLabel(shift);
                                                         const deviation = shiftTimeDeviation(shift);
                                                         const color = roleColor(doc?.role);
+                                                        // Hover trägt, was der Chip nicht zeigen kann.
+                                                        const chipTitle = [
+                                                            shiftHoverTitle(type.id, shift),
+                                                            // Der Vermerk der Zelle erscheint nur im Hover.
+                                                            cellNotes.getNote(shift.doctor_id, dateStr)?.content,
+                                                            isReadOnly ? null : 'Rechtsklick: Marker setzen',
+                                                        ].filter(Boolean).join('\n');
                                                         return (
                                                             <span
                                                                 key={shift.id}
-                                                                className="inline-flex items-start gap-1 text-xs px-1.5 py-0.5 rounded border max-w-full"
+                                                                className="relative inline-flex items-start gap-1 text-xs px-1.5 py-0.5 rounded border max-w-full"
                                                                 style={{
                                                                     backgroundColor: color.bg,
                                                                     color: color.text,
                                                                     borderColor: color.bg,
+                                                                }}
+                                                                title={chipTitle || undefined}
+                                                                onContextMenu={isReadOnly ? undefined : (event) => {
+                                                                    event.preventDefault();
+                                                                    setMarkerMenu({
+                                                                        shiftId: shift.id,
+                                                                        marker: shift.marker ?? null,
+                                                                        doctorId: shift.doctor_id,
+                                                                        doctorName: doc ? doc.name : shift.doctor_id,
+                                                                        date: dateStr,
+                                                                        x: event.clientX,
+                                                                        y: event.clientY,
+                                                                    });
                                                                 }}
                                                             >
                                                                 <span className="flex min-w-0 flex-col leading-tight">
@@ -1358,11 +1442,34 @@ export default function ServiceStaffingPage() {
                                                                         ×
                                                                     </button>
                                                                 )}
+                                                                <ShiftMarkerBadge marker={shift.marker} />
                                                             </span>
                                                         );
                                                     })}
                                                     {/* Once a chip exists, the picker shrinks to a "+" so the cell stays one row high. */}
                                                     {(!isMulti || !isReadOnly || cellShifts.length === 0) && (
+                                                        <span
+                                                            className={isMulti ? 'contents' : 'relative flex w-full'}
+                                                            title={[
+                                                                singleAssignedShift ? shiftHoverTitle(type.id, singleAssignedShift) : null,
+                                                                singleAssignedShift
+                                                                    ? cellNotes.getNote(singleAssignedShift.doctor_id, dateStr)?.content
+                                                                    : null,
+                                                                singleAssignedShift && !isReadOnly ? 'Rechtsklick: Marker setzen' : null,
+                                                            ].filter(Boolean).join('\n') || undefined}
+                                                            onContextMenu={singleAssignedShift && !isReadOnly ? (event) => {
+                                                                event.preventDefault();
+                                                                setMarkerMenu({
+                                                                    shiftId: singleAssignedShift.id,
+                                                                    marker: singleAssignedShift.marker ?? null,
+                                                                    doctorId: singleAssignedShift.doctor_id,
+                                                                    doctorName: assignedDoctor ? assignedDoctor.name : singleAssignedShift.doctor_id,
+                                                                    date: dateStr,
+                                                                    x: event.clientX,
+                                                                    y: event.clientY,
+                                                                });
+                                                            } : undefined}
+                                                        >
                                                         <EmployeeSelect
                                                             disabled={isReadOnly}
                                                             value={isMulti ? 'unassigned' : (assignedDoctorId || 'unassigned')}
@@ -1459,6 +1566,8 @@ export default function ServiceStaffingPage() {
                                                                 }),
                                                             ]}
                                                         />
+                                                        {singleAssignedShift && <ShiftMarkerBadge marker={singleAssignedShift.marker} />}
+                                                        </span>
                                                     )}
                                                 </div>
                                                 <div className="hidden print:block text-sm">
@@ -1535,6 +1644,28 @@ export default function ServiceStaffingPage() {
                 shift={poolEditDialog.shift}
                 busyEmployeeIds={poolEditDialog.date ? (busyCentralIdsByDate[poolEditDialog.date] || new Set()) : new Set()}
             />
+
+            {/* Emoji marker of one employee chip (right click) */}
+            <ShiftMarkerMenu
+                open={markerMenu !== null}
+                position={markerMenu}
+                marker={markerMenu?.marker ?? null}
+                onSelect={(marker) => {
+                    if (markerMenu?.shiftId) {
+                        updateShiftMutation.mutate({ id: markerMenu.shiftId, data: { marker } });
+                    }
+                }}
+                onClose={() => setMarkerMenu(null)}
+                onEditNote={markerMenu
+                    ? () => { cellNotes.openEditor(markerMenu.doctorId, markerMenu.doctorName, markerMenu.date); }
+                    : null}
+                noteActionLabel={cellNotes.getNote(markerMenu?.doctorId, markerMenu?.date)
+                    ? 'Vermerk bearbeiten…'
+                    : 'Vermerk hinzufügen…'}
+            />
+
+            {/* Planner note of one employee/day — reached from the chip menu. */}
+            <StaffPlanNoteDialog {...cellNotes.dialogProps} />
 
             <style>{`
                 @media print {

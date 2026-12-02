@@ -11,6 +11,8 @@ import {
   getScheduleNameLabel,
   isScheduleNameMode,
   getShiftTimeLabel,
+  getShiftStartTime,
+  compareShiftsByStartTime,
   getDemoTimeLabel,
   SCHEDULE_EXPORT_NAME_MODE_SETTING_KEY,
   SCHEDULE_EXPORT_INCLUDE_TIMESLOTS_SETTING_KEY,
@@ -416,14 +418,25 @@ router.post('/export', async (req: Request, res: Response, next: NextFunction): 
         const note = noteRows.find(n => normalizeDate(n.date) === dateStr && n.position === posName);
         return note ? (note.content || '') : "";
       }
-      const cellShifts = shiftRows
-        .filter(s => normalizeDate(s.date) === dateStr && normalizeScheduleRowPosition(s.position) === posName)
-        .sort((a, b) => (a.order || 0) - (b.order || 0));
+      // Staff of one position/day in shift order (Früh → Spät → Nacht), the
+      // same order the week plan shows — otherwise the file would contradict
+      // the screen it was created from. A cell the planner ordered by hand
+      // (`order_manual`) keeps that order instead.
+      const exportWorkplace = workplaceByName.get(posName);
+      const orderByStart = compareShiftsByStartTime(
+        (shift) => getShiftStartTime(shift, timeslotById, exportWorkplace),
+      );
+      const cellShiftsRaw = shiftRows
+        .filter(s => normalizeDate(s.date) === dateStr && normalizeScheduleRowPosition(s.position) === posName);
+      const manualOrder = cellShiftsRaw.some(s => Number(s.order_manual) === 1);
+      const cellShifts = [...cellShiftsRaw].sort(
+        manualOrder ? (a, b) => (Number(a.order) || 0) - (Number(b.order) || 0) : orderByStart,
+      );
 
       // Entry text per staff member: the name, and — when the tenant-wide
       // export setting enables it — the shift time (von-bis) from the
       // week plan's timeslot display.
-      const workplace = workplaceByName.get(posName);
+      const workplace = exportWorkplace;
       const isInline = tenantNameLayout === 'inline';
       const cellLines: string[] = [];
       for (const s of cellShifts) {
@@ -642,6 +655,19 @@ router.post('/export-staff-plan', async (req: Request, res: Response, next: Next
       `SELECT * FROM Doctor ORDER BY \`order\``
     ) as [DoctorRow[], unknown];
 
+    // Planner notes of the exported range. The table is created by the tenant
+    // base schema; a tenant that has not run it yet must still get its plan, so
+    // a missing table only drops the notes instead of failing the export.
+    let noteRows: Array<Record<string, unknown>> = [];
+    try {
+      [noteRows] = await dbPool.execute(
+        `SELECT doctor_id, date, content FROM StaffPlanCellNote WHERE date >= ? AND date <= ?`,
+        [String(startDate), String(endDate)]
+      ) as unknown as [Array<Record<string, unknown>>, unknown];
+    } catch (error) {
+      console.warn('[staff-plan export] StaffPlanCellNote unavailable:', (error as Error).message);
+    }
+
     // Staff-name representation: the request may override the tenant default,
     // exactly like the Wochenplan export does.
     let tenantNameMode: string | null = null;
@@ -672,6 +698,7 @@ router.post('/export-staff-plan', async (req: Request, res: Response, next: Next
       doctors: doctorRows,
       dates,
       shifts: shiftRows,
+      notes: noteRows as Array<{ doctor_id?: string | number | null; date: string; content?: string | null }>,
       labelFor: (doctor) => getScheduleNameLabel(
         { name: doctor.name ?? undefined, initials: doctor.initials ?? undefined },
         effectiveNameMode,

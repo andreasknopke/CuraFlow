@@ -15,7 +15,14 @@
 - **Feiertags-Anzeige**: Feiertage und Schulferien farblich hervorgehoben
 - **Besetzungsvalidierung**: Warnung bei Unter-/Überbesetzung
 - **Schichtlimit-Check**: Warnung bei zu vielen Diensten je Mitarbeiter
-- **Seitenleiste**: Mitarbeiterliste zum Ziehen auf den Plan
+- **Seitenleiste**: Mitarbeiterliste zum Ziehen auf den Plan. Ein **Doppelklick**
+  auf einen Mitarbeiter markiert alle seine Chips im Plan mit einem roten
+  Rahmen (erneuter Doppelklick hebt die Markierung auf) — für jede Rolle, nicht
+  nur für Admins. Die Auswahl ist reine UI-Information und schreibt nichts.
+  Damit der Rahmen nicht als „klebt an einer Person“ missverstanden wird,
+  markiert die Seitenleiste den gewählten Mitarbeiter ebenfalls rot, und die
+  Einstellung **„Eigenen Namen hervorheben“** pausiert, solange eine Auswahl
+  besteht: es ist immer höchstens eine Person rot.
 - **KI-Generierung**: Automatische Planvorschläge (Wand-Icon)
 - **Excel-Export**: Dienstplan als XLSX herunterladen
 - **Realtime-Synchronisierung**: Offene Planansichten aktualisieren sich automatisch bei externen Änderungen
@@ -58,6 +65,117 @@ Dienstbesetzung und Mitarbeiterplan lesen dieselbe `['colorSettings']`-Query.
 Die Auflösung (welche Kategorie für welchen Chip greift) liegt zentral in
 `src/utils/scheduleColors.ts`; die Default-Paletten in
 `src/utils/colorDefaults.ts`.
+
+### Reihenfolge im Dienst-Kasten
+
+Ein Dienst (oder eine Rotationszeile) kann mehrere Mitarbeiter enthalten. Die
+Reihenfolge folgt dem **Tagesablauf**, nicht der Reihenfolge, in der die
+Einträge entstanden sind: Frühschicht → Spätschicht → Nachtschicht.
+
+- Grundlage ist der **Beginn des Eintrags**, aufgelöst wie die angezeigte Zeit:
+  eigene `start_time`, sonst das Zeitfenster, sonst das erste Zeitfenster des
+  Arbeitsplatzes (`sortShiftsByStartTime`,
+  `src/utils/shiftStartOrder.ts`).
+- Ganzzahlige Skalierung durch Teilzeit verschiebt nie den Beginn
+  (`getTimeslotDerivedTimeRange`), Chip-Beschriftung und Sortierung sind also
+  immer dieselbe Zeit.
+- Bei **gleichem Beginn** entscheidet die gespeicherte `order` — die
+  Reihenfolge, die ein Ziehen innerhalb der Zelle schreibt. Einträge ohne
+  Zeit stehen dahinter.
+- Dieselbe Regel gilt in der **Dienstbesetzung** (Chips und PDF/Excel), in der
+  **mobilen Tagesliste** (innerhalb einer Position) und im
+  **Wochenplan-Export** (`getShiftStartTime` / `compareShiftsByStartTime` in
+  `server/utils/scheduleNameLabels.js`) — der Export darf dem Bildschirm nicht
+  widersprechen.
+
+Folge für das manuelle Umsortieren: Innerhalb desselben Beginns bleibt es
+wirksam, über verschiedene Beginnzeiten hinweg kann es den Tagesablauf nicht
+überschreiben.
+
+#### Manuelle Reihenfolge (Hand-Symbol)
+
+Der Tagesablauf ist der Standard, aber keine Zwangsjacke: Zieht der Planer
+einen Chip **innerhalb seiner Zelle** an eine andere Stelle, übernimmt die
+Zelle diese Reihenfolge.
+
+- Gespeichert wird sie in `ShiftEntry.order_manual` (Migration 037) auf allen
+  Einträgen der Zelle; `orderCellShifts` (`src/utils/shiftStartOrder.ts`)
+  rendert die Zelle danach per `order` statt per Schichtbeginn.
+- Erkennbar am kleinen **✋ in der Zelle** (Tooltip „Reihenfolge manuell
+  festgelegt“). Der Rechtsklick auf die Zelle bietet dann
+  **„Nach Schichtbeginn sortieren“**, was das Flag löscht und die Zelle wieder
+  dem Tagesablauf überlässt.
+- Das Flag wird **nicht** aus den Werten abgeleitet: Eine Zelle, die von der
+  Nachtschicht rückwärts gefüllt wurde, hat ebenfalls eine `order`, die dem
+  Tagesablauf widerspricht — sie soll trotzdem chronologisch erscheinen.
+- Gilt in allen Ansichten, die dieselbe Regel nutzen (Wochenplan,
+  Dienstbesetzung, mobile Tagesliste).
+
+### Hover-Text am Chip
+
+Ein Chip zeigt die Person (und je nach „Zeitkonten-Information“ eine Zeit).
+Alles andere steht im Hover-Text, aufgebaut von `buildShiftHoverTitle`
+(`src/utils/shiftHoverTitle.ts`):
+
+```
+RFr · Früh · 7-14
+```
+
+- **Kürzel** des Dienstes (`Workplace.short_name`, sonst abgeleitet),
+- **Zeitfenster**-Name des gewählten Fensters,
+- **Arbeitszeit** kompakt — dieselbe Angabe, die der Chip im Modus „Genaue
+  Zeit“ zeigt, also inklusive FTE-Skalierung und Feiertagsfenster.
+
+Fehlende Teile fallen weg, statt Trennzeichen zu hinterlassen. **Abwesenheiten**
+zeigen ihren Namen statt des Codes (`Urlaub`, nicht `U · …`), weil der Code
+nichts erklärt. Weitere Zeilen (Tisoware-Beschreibung, Fairness, Wunsch,
+Marker-Hinweis) hängt `DraggableShift` unter denselben `title`.
+
+Im **Mitarbeiterplan** ist der Chip der Dienst selbst; dort kommt der
+ausgeschriebene Name dazu (`Röntgen Früh (RFr) · Früh · 7-14`, siehe
+[STAFF_PLAN](./STAFF_PLAN.md)).
+
+### Zeit am Chip: Klick oder Ziehen
+
+Die Uhrzeit auf einem Chip trägt zwei Gesten, ohne dass eine die andere
+blockiert:
+
+- **Klicken** öffnet den Zeitfenster-Dialog (`onTimeLabelClick` →
+  `handleShiftTimeslotEdit`).
+- **Drücken und ziehen** hebt den Chip wie jede andere Stelle des Chips
+  (`disableInteractiveElementBlocking` am `Draggable` in
+  `DraggableShift.tsx`). Ohne diese Option ignoriert die Drag-Bibliothek jeden
+  Mousedown, der auf einem `<button>` beginnt — die Zeit wäre eine tote Zone
+  fürs Ziehen.
+- Unterschieden werden die beiden über die zurückgelegte Strecke (mehr als
+  5 px = Ziehen). Der `onMouseDown` der Zeit darf deshalb **nicht** propagieren
+  unterbinden; er merkt sich nur den Startpunkt.
+
+### Marker (Emoji)
+
+Ein Planer kann einem Mitarbeiter-Chip im Wochenplan, in der Dienstbesetzung
+und im Mitarbeiterplan einen Marker anhängen. Die Auswahl bietet 20 Emoji in
+einem Raster — ohne Beschriftung und ohne Bedeutung: welcher Marker was heißt,
+entscheidet das Team für seinen Plan (☀️ Tag, 🌙 Nacht, 🌴 Frei, 🤒 Krank, 📞
+Rufbereitschaft …). Die Namen im Code (`SHIFT_MARKER_OPTIONS`) sind nur
+`aria-label` für Screenreader und erscheinen nie als Text.
+
+- **Ablage:** Spalte `ShiftEntry.marker` (`VARCHAR(16)`), also am Eintrag
+  selbst — „diese Person in dieser Zelle“.
+- **Bedienung:** Rechtsklick auf den Chip öffnet `ShiftMarkerMenu`
+  (`src/components/schedule/ShiftMarkerMenu.tsx`). Der Chip zeigt den Marker
+  als kleines Eck-Badge; „Kein Marker“ entfernt ihn. Unter dem Raster bietet
+  dasselbe Menü den **Vermerk** des Mitarbeiters an diesem Tag an — er wird
+  hier gespeichert und gelesen (`StaffPlanCellNote`), aber nur im Hover-Text
+  des Chips gezeigt, nie als eigener Chip (siehe
+  [STAFF_PLAN → Vermerke](./STAFF_PLAN.md#vermerke)).
+- **Wanderung:** `decideMoveRequest` setzt `marker: null`, sobald der Chip in
+  eine andere Zelle (anderer Tag oder andere Position) gezogen wird. Ein
+  Umsortieren innerhalb derselben Zelle behält ihn. Zeile/Tag leeren und
+  Löschen nehmen den Marker mit dem Eintrag mit.
+- **Grenzen:** Marker auf zentral gespiegelten Abwesenheiten werden nicht
+  gespeichert (die Central-Absence-Tabelle hat keine Marker-Spalte), und die
+  mobile Wochenansicht rendert sie nicht.
 
 ### Datenbankentitäten
 

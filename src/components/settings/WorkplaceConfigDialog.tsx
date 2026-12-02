@@ -7,6 +7,8 @@ import {
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
+import { Checkbox } from '@/components/ui/checkbox';
+import { hasBillingModeOverride } from '@/utils/workTimeBilling';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { Settings, Plus, Trash2, GripVertical, Loader2, X, FolderPlus, Clock } from 'lucide-react';
 import { DragDropContext, Droppable, Draggable } from '@hello-pangea/dnd';
@@ -46,6 +48,10 @@ interface WorkplaceFormState {
     timeslots_enabled?: boolean;
     default_overlap_tolerance_minutes?: number;
     work_time_percentage?: number;
+    /** Pauschale — overrides the Arbeitszeit-Anteil with 0 %. */
+    flat_rate?: boolean;
+    /** Individuelle Abrechnung — overrides the Arbeitszeit-Anteil with 0 %. */
+    individual_billing?: boolean;
     affects_availability?: boolean;
     allows_rotation_concurrently?: boolean;
     auto_off?: boolean;
@@ -583,12 +589,46 @@ export default function WorkplaceConfigDialog({
                                                                                             min="0"
                                                                                             max="100"
                                                                                             step="5"
-                                                                                            value={editForm.work_time_percentage ?? 100}
-                                                                                            onChange={(e: React.ChangeEvent<HTMLInputElement>) => { setEditForm({...editForm, work_time_percentage: parseFloat(e.target.value) || 100}); }}
+                                                                                            disabled={hasBillingModeOverride(editForm)}
+                                                                                            value={hasBillingModeOverride(editForm) ? 0 : (editForm.work_time_percentage ?? 100)}
+                                                                                            onChange={(e: React.ChangeEvent<HTMLInputElement>) => {
+                                                                                                const parsed = parseFloat(e.target.value);
+                                                                                                // 0 % is a valid share (a Dienst that does not count
+                                                                                                // as work time at all). Only an empty or non-numeric
+                                                                                                // field falls back to 100.
+                                                                                                setEditForm({
+                                                                                                    ...editForm,
+                                                                                                    work_time_percentage: Number.isFinite(parsed)
+                                                                                                        ? Math.min(100, Math.max(0, parsed))
+                                                                                                        : 100,
+                                                                                                });
+                                                                                            }}
                                                                                             className="w-20"
                                                                                         />
                                                                                         <span className="text-sm text-slate-500">%</span>
                                                                                     </div>
+                                                                                    {/* Pauschale / individuelle Abrechnung ersetzen den Anteil:
+                                                                                        der Dienst zählt dann nicht als messbare Arbeitszeit. */}
+                                                                                    <div className="flex flex-wrap items-center gap-4 pt-0.5">
+                                                                                        {([
+                                                                                            ['flat_rate', 'Pauschale'],
+                                                                                            ['individual_billing', 'Individuelle Abrechnung'],
+                                                                                        ] as const).map(([field, label]) => (
+                                                                                            <label key={field} className="flex items-center gap-2 text-sm text-slate-700">
+                                                                                                <Checkbox
+                                                                                                    checked={Boolean(editForm[field])}
+                                                                                                    onCheckedChange={(checked) => { setEditForm({ ...editForm, [field]: checked === true }); }}
+                                                                                                    data-testid={`workplace-${field}`}
+                                                                                                />
+                                                                                                {label}
+                                                                                            </label>
+                                                                                        ))}
+                                                                                    </div>
+                                                                                    {hasBillingModeOverride(editForm) && (
+                                                                                        <div className="text-xs text-amber-700">
+                                                                                            Der Arbeitszeit-Anteil zählt nicht (effektiv 0 %). Der eingetragene Wert bleibt gespeichert.
+                                                                                        </div>
+                                                                                    )}
                                                                                 </div>
 
                                                                                 <div className="space-y-2">
@@ -877,6 +917,7 @@ export default function WorkplaceConfigDialog({
                                                                                 {item.time && <Badge variant="outline" className="text-[10px] font-normal">{item.time} Uhr</Badge>}
                                                                                 {item.service_type != null && (() => { const st = (SERVICE_TYPES as ServiceType[]).find((t: ServiceType) => t.value === item.service_type); return st ? <Badge variant="secondary" className={`text-[10px] font-normal ${st.color}`}>{st.label}</Badge> : null; })()}
                                                                                 {item.auto_off && <Badge variant="secondary" className="text-[10px] font-normal bg-blue-100 text-blue-700">Auto-Frei</Badge>}
+                                                                                {hasBillingModeOverride(item) && <Badge variant="secondary" className="text-[10px] font-normal bg-slate-200 text-slate-700">{item.flat_rate ? 'Pauschale' : 'Individuelle Abrechnung'}</Badge>}
                                                                                 {item.allows_rotation_concurrently && <Badge variant="secondary" className="text-[10px] font-normal bg-green-100 text-green-700">Rotation OK</Badge>}
                                                                                 {item.allows_absence_overlap && <Badge variant="secondary" className="text-[10px] font-normal bg-violet-100 text-violet-700">Abwesenheit OK</Badge>}
                                                                                 {!!item.allows_multiple && <Badge variant="secondary" className="text-[10px] font-normal bg-teal-100 text-teal-700">Mehrfachbesetzung</Badge>}

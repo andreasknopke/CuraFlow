@@ -451,6 +451,15 @@ export function useScheduleMutations({
     },
   });
 
+  /** Rewrites the text of an existing info instead of deleting and re-adding it. */
+  const updateInfoMutation = useMutation<ScheduleBlock, Error, { id: string; reason: string | null }>({
+    mutationFn: ({ id, reason }) => db.ScheduleBlock.update(id, { reason }),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['scheduleBlocks'] });
+      toast.success('Info aktualisiert');
+    },
+  });
+
   const deleteInfoMutation = useMutation<ScheduleBlock, Error, string>({
     mutationFn: (id: string) => db.ScheduleBlock.delete(id),
     onSuccess: () => {
@@ -475,6 +484,7 @@ export function useScheduleMutations({
     createBlockMutation,
     deleteBlockMutation,
     createInfoMutation,
+    updateInfoMutation,
     deleteInfoMutation,
   };
 }

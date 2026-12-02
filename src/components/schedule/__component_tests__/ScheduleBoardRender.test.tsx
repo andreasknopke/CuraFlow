@@ -211,6 +211,29 @@ function createSeedWithTimeslot() {
 }
 
 /**
+ * One Dienst holding two employees, both with a Zeitfenster. The entries are
+ * stored in reverse (Spät first), so only the start time can order them.
+ */
+function createSeedWithMultipleStaffInOneCell() {
+  const entities = createSeedEntities();
+
+  return {
+    ...entities,
+    Workplace: [
+      { id: 'wp-ct', name: 'CT', category: 'Dienste', order: 1, canWrite: true, active_days: [1, 2, 3, 4, 5], allows_multiple: true, timeslots_enabled: true },
+    ],
+    WorkplaceTimeslot: [
+      { id: 'ts-frueh', workplace_id: 'wp-ct', label: 'Früh', start_time: '07:00:00', end_time: '15:00:00', order: 1 },
+      { id: 'ts-spaet', workplace_id: 'wp-ct', label: 'Spät', start_time: '13:00:00', end_time: '21:00:00', order: 2 },
+    ],
+    ShiftEntry: [
+      { id: 'shift-spaet', date: FOCUS_DATE, position: 'CT', doctor_id: 'doc-2', timeslot_id: 'ts-spaet', order: 0 },
+      { id: 'shift-frueh', date: FOCUS_DATE, position: 'CT', doctor_id: 'doc-1', timeslot_id: 'ts-frueh', order: 1 },
+    ],
+  };
+}
+
+/**
  * Render ScheduleBoard with standard seed data and MSW handlers.
  * Returns the renderWithProviders result.
  */
@@ -430,6 +453,29 @@ describe('ScheduleBoard rendering (Pre-PR 3.0B)', () => {
     expect(await screen.findByTestId('schedule-shift-shift-ct')).toBeInTheDocument();
     expect(await screen.findByTestId('schedule-shift-shift-mrt')).toBeInTheDocument();
     expect(await screen.findByTestId('schedule-shift-shift-sonne')).toBeInTheDocument();
+  });
+
+  it('names the Dienst, its Zeitfenster and the time on hover', async () => {
+    renderBoard({ entities: createSeedWithTimeslot() });
+
+    const chip = await screen.findByTestId('schedule-shift-shift-ts');
+    // The row header already names the Dienst, so the hover carries the
+    // Kürzel, the Zeitfenster and the working time.
+    await waitFor(() => {
+      expect(chip.getAttribute('title')).toContain('CT · Früh · 7-15');
+    });
+  });
+
+  it('orders the staff of one Dienst by shift start, not by insertion', async () => {
+    const { container } = renderBoard({ entities: createSeedWithMultipleStaffInOneCell() });
+
+    await screen.findByTestId('schedule-shift-shift-frueh');
+    await screen.findByTestId('schedule-shift-shift-spaet');
+
+    const order = Array.from(container.querySelectorAll('[data-testid^="schedule-shift-shift-"]'))
+      .map((element) => element.getAttribute('data-testid'));
+
+    expect(order).toEqual(['schedule-shift-shift-frueh', 'schedule-shift-shift-spaet']);
   });
 
   it('shows the chosen time for every employee in a read-only session', async () => {
@@ -665,6 +711,52 @@ describe('ScheduleBoard rendering (Pre-PR 3.0B)', () => {
       expect(document.body.textContent).toContain('geri 1/2 pflege');
     });
     expect(document.body.textContent).not.toContain('Springerpool');
+  });
+
+  // ---- 3b2. Ward rotation rows stay inside a month cell ----
+
+  it('keeps the ward rotation labels inside a month cell', async () => {
+    renderBoard({
+      route: `/schedule?view=month&date=${FOCUS_DATE}`,
+      extraGetHandlers: [
+        createRouteHandler('get', '*/api/rotations/visible-rotations', () =>
+          Response.json({
+            workplaces: [
+              {
+                id: 'rw-gyn1',
+                name: 'Gyn 1',
+                group_id: 5,
+                ward_tenant_id: 'tenant-1',
+                timeslots_enabled: true,
+                timeslots: [
+                  { id: 'ts-frueh', label: 'Frühdienst', start_time: '07:00:00', end_time: '14:00:00' },
+                  { id: 'ts-spaet', label: 'Mittelschicht', start_time: '12:00:00', end_time: '20:00:00' },
+                ],
+                canWrite: false,
+                canDemand: true,
+              },
+            ],
+            assignments: [],
+            demands: [],
+            tenantId: 'tenant-1',
+            groupIds: [5],
+          })
+        ),
+      ],
+    });
+
+    expect(await screen.findByTestId('schedule-toolbar')).toBeInTheDocument();
+
+    // A month column is ~38 px wide: the slot label is truncated instead of
+    // pushing the row beyond the cell border.
+    const labels = await screen.findAllByText('Mittelschicht');
+    expect(labels[0].className).toContain('truncate');
+    // The full label survives in the hover of the row.
+    expect(screen.getAllByTitle('Mittelschicht (12–20)').length).toBeGreaterThan(0);
+
+    // The demand affordance is a "+" in month view, not the long "+Bedarf".
+    expect(document.body.textContent).not.toContain('+Bedarf');
+    expect(screen.getAllByTitle('Bedarf anmelden').length).toBeGreaterThan(0);
   });
 
   // ---- 3c. Rotation chip flags a window that deviates from its slot ----

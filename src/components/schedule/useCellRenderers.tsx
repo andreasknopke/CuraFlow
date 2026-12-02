@@ -36,6 +36,8 @@ import { isNonWorkingShiftPosition } from '@/utils/shiftPositionUtils';
 import { getTisowareDescription } from '@/utils/tisowareNote';
 import { resolveScheduleTimeLabel } from '@/utils/scheduleTimeDisplay';
 import { DEFAULT_COLORS } from '@/utils/colorDefaults';
+import { resolveShiftAbbreviation } from '@/utils/shiftAbbreviation';
+import { buildShiftHoverTitle } from '@/utils/shiftHoverTitle';
 import { formatTimeslotTimeRange } from './scheduleBoardHelpers';
 
 export function useCellRenderers(ctx: ScheduleBoardContextValue) {
@@ -86,6 +88,8 @@ export function useCellRenderers(ctx: ScheduleBoardContextValue) {
     handleShiftTimeslotEdit,
     getFairnessInfo,
     getShiftWishMarker,
+    getCellNote,
+    openCellNoteEditor,
     getDoctorQualIds,
     getWpRequiredQualIds,
     getWpExcludedQualIds,
@@ -713,7 +717,7 @@ export function useCellRenderers(ctx: ScheduleBoardContextValue) {
             // otherwise the ward would not see the Springer at all.
             const customWindowAssignments = assignments.filter((a: any) => !a.timeslot_id);
             return (
-                <div className="min-h-[40px] flex flex-col gap-0.5 p-0.5">
+                <div className={`flex flex-col ${isMonthView ? 'min-h-[32px] gap-0 overflow-hidden p-0.5' : 'min-h-[40px] gap-0.5 p-0.5'}`}>
                     {workplace.timeslots.map((ts: any) => {
                         const tsAssignments = assignments.filter((a: any) =>
                             String(a.timeslot_id || '') === String(ts.id)
@@ -728,6 +732,25 @@ export function useCellRenderers(ctx: ScheduleBoardContextValue) {
                         // The slot's own window is shown once in the row label, so
                         // chips only print a time when they deviate from it.
                         const standardRange = getRotationTimeDisplay(null, ts).standardLabel;
+                        const cellTitle = `${ts.label}${standardRange ? ` (${standardRange})` : ''}${tsDemand ? ` · ${hasReturnRequest ? 'Rückgabe angefordert' : tsDemand.status === 'open' ? 'Bedarf offen' : 'Bedarf erfüllt'}` : ''}`;
+                        const chips = tsAssignments.map((assignment: any, chipIndex: number) => {
+                            const isOpenReturn = Boolean(
+                                tsDemand?.status === 'open'
+                                && tsDemand?.return_requested_assignment_id
+                                && String(tsDemand.return_requested_assignment_id) === String(assignment.id)
+                            );
+                            return renderWardSpringerChip(assignment, ts, chipIndex, isOpenReturn);
+                        });
+                        const statusDots = (
+                            <>
+                                {demandStatus === 'open' && !hasReturnRequest && (
+                                    <span className="shrink-0 w-2 h-2 rounded-full bg-orange-400 inline-block" title="Bedarf offen" />
+                                )}
+                                {demandStatus === 'fulfilled' && (
+                                    <span className="shrink-0 w-2 h-2 rounded-full bg-green-500 inline-block" title="Bedarf erfüllt" />
+                                )}
+                            </>
+                        );
                         return (
                             <DroppableCell
                                 key={ts.id}
@@ -743,11 +766,34 @@ export function useCellRenderers(ctx: ScheduleBoardContextValue) {
                                 isBlocked={false}
                                 isCompact
                             >
-                                {() => (
+                                {() => isMonthView ? (
+                                    // Monat: 38–44 px pro Tag. Die Zeile trägt nur
+                                    // das gekürzte Zeitfenster-Kürzel und Punkt-
+                                    // Marker; alles Weitere steht im Hover.
+                                    <div
+                                        className={`flex min-w-0 flex-col gap-0.5 rounded px-0.5 py-0.5 text-[9px] transition-colors ${canDemand ? 'cursor-pointer hover:bg-amber-50/40' : ''} ${isCovered ? 'bg-teal-50/30' : ''}`}
+                                        onClick={() => { openDemandFor(ts); }}
+                                        title={cellTitle}
+                                    >
+                                        <div className="flex min-w-0 items-center gap-0.5">
+                                            <span className="min-w-0 flex-1 truncate text-[8px] font-medium leading-tight text-slate-500">{ts.label}</span>
+                                            {statusDots}
+                                            {hasReturnRequest && (
+                                                <span className="shrink-0 w-2 h-2 rounded-full bg-purple-500 inline-block" title="Rückgabe angefordert" />
+                                            )}
+                                            {!isCovered && !tsDemand && canDemand && (
+                                                <span className="shrink-0 text-[9px] leading-none text-amber-500" title="Bedarf anmelden">+</span>
+                                            )}
+                                        </div>
+                                        {chips.length > 0 && (
+                                            <div className="flex min-w-0 flex-wrap gap-0.5">{chips}</div>
+                                        )}
+                                    </div>
+                                ) : (
                                     <div
                                         className={`flex items-center gap-1 text-[10px] rounded px-1 py-0.5 transition-colors w-full ${canDemand ? 'cursor-pointer hover:bg-amber-50/40' : ''} ${isCovered ? 'bg-teal-50/30' : ''}`}
                                         onClick={() => { openDemandFor(ts); }}
-                                        title={`${ts.label}${standardRange ? ` (${standardRange})` : ''}${tsDemand ? ` · ${hasReturnRequest ? 'Rückgabe angefordert' : tsDemand.status === 'open' ? 'Bedarf offen' : 'Bedarf erfüllt'}` : ''}`}
+                                        title={cellTitle}
                                     >
                                         <span className="flex w-12 shrink-0 flex-col leading-tight">
                                             <span className="truncate font-medium text-[9px] text-slate-500">{ts.label}</span>
@@ -756,21 +802,9 @@ export function useCellRenderers(ctx: ScheduleBoardContextValue) {
                                             )}
                                         </span>
                                         <div className="flex flex-1 flex-wrap gap-0.5">
-                                            {tsAssignments.map((assignment: any, chipIndex: number) => {
-                                                const isOpenReturn = Boolean(
-                                                    tsDemand?.status === 'open'
-                                                    && tsDemand?.return_requested_assignment_id
-                                                    && String(tsDemand.return_requested_assignment_id) === String(assignment.id)
-                                                );
-                                                return renderWardSpringerChip(assignment, ts, chipIndex, isOpenReturn);
-                                            })}
+                                            {chips}
                                         </div>
-                                        {demandStatus === 'open' && !hasReturnRequest && (
-                                            <span className="shrink-0 w-2 h-2 rounded-full bg-orange-400 inline-block" title="Bedarf offen" />
-                                        )}
-                                        {demandStatus === 'fulfilled' && (
-                                            <span className="shrink-0 w-2 h-2 rounded-full bg-green-500 inline-block" title="Bedarf erfüllt" />
-                                        )}
+                                        {statusDots}
                                         {hasReturnRequest && (
                                             <span className="shrink-0 text-[8px] px-1 py-0.5 rounded-full bg-purple-100 text-purple-700 border border-purple-200 font-medium" title="Rückgabe angefordert">
                                                 Rückgabe
@@ -785,9 +819,9 @@ export function useCellRenderers(ctx: ScheduleBoardContextValue) {
                         );
                     })}
                     {customWindowAssignments.length > 0 && (
-                        <div className="flex items-center gap-1 text-[10px] rounded px-1 py-0.5 bg-slate-50/60 w-full">
-                            <span className="font-medium text-[9px] text-slate-500 w-12 shrink-0">Ohne Zeitfenster</span>
-                            <div className="flex flex-1 flex-wrap gap-0.5">
+                        <div className={`flex gap-1 rounded bg-slate-50/60 w-full ${isMonthView ? 'min-w-0 flex-col items-start px-0.5 py-0.5 text-[9px]' : 'items-center px-1 py-0.5 text-[10px]'}`}>
+                            <span className={`font-medium text-slate-500 ${isMonthView ? 'truncate text-[8px]' : 'w-12 shrink-0 text-[9px]'}`}>Ohne Zeitfenster</span>
+                            <div className={`flex flex-wrap gap-0.5 ${isMonthView ? 'min-w-0' : 'flex-1'}`}>
                                 {customWindowAssignments.map((assignment: any, chipIndex: number) =>
                                     renderWardSpringerChip(assignment, null, chipIndex, false)
                                 )}
@@ -821,10 +855,10 @@ export function useCellRenderers(ctx: ScheduleBoardContextValue) {
             >
                 {() => (
                     <div
-                        className={`min-h-[40px] p-1 w-full ${canDemand && demand?.status !== 'fulfilled' ? 'cursor-pointer hover:bg-amber-50/40' : ''}`}
+                        className={`w-full ${isMonthView ? 'min-h-[32px] p-0.5 overflow-hidden' : 'min-h-[40px] p-1'} ${canDemand && demand?.status !== 'fulfilled' ? 'cursor-pointer hover:bg-amber-50/40' : ''}`}
                         onClick={() => { openDemandFor(null); }}
                     >
-                        <div className="flex flex-wrap gap-1">
+                        <div className={`flex flex-wrap ${isMonthView ? 'gap-0.5' : 'gap-1'}`}>
                             {assignments.map((assignment: any) => {
                                 const empName = getEmpName(assignment);
                                 const isOpenReturn = cellDemands.some(
@@ -835,7 +869,9 @@ export function useCellRenderers(ctx: ScheduleBoardContextValue) {
                                 return (
                                     <span
                                         key={assignment.id}
-                                        className={`inline-block text-[10px] px-1.5 py-0.5 rounded border shadow-sm max-w-[140px] truncate ${
+                                        className={`inline-block text-[10px] px-1.5 py-0.5 rounded border shadow-sm truncate ${
+                                            isMonthView ? 'max-w-full text-[9px] px-1' : 'max-w-[140px]'
+                                        } ${
                                             isOpenReturn
                                                 ? 'bg-purple-100 border-purple-300 text-purple-800'
                                                 : 'bg-teal-100 border-teal-200 text-teal-800'
@@ -846,26 +882,46 @@ export function useCellRenderers(ctx: ScheduleBoardContextValue) {
                                     </span>
                                 );
                             })}
-                            {demand?.status === 'open' && !demand.return_requested_assignment_id && (
-                                <span className="inline-flex items-center gap-1 text-[9px] px-1 py-0.5 rounded-full bg-orange-100 text-orange-700 border border-orange-200">
-                                    <span className="w-1.5 h-1.5 rounded-full bg-orange-400" />
-                                    Bedarf offen
-                                </span>
-                            )}
-                            {demand?.status === 'open' && demand.return_requested_assignment_id && (
-                                <span className="inline-flex items-center gap-1 text-[9px] px-1 py-0.5 rounded-full bg-purple-100 text-purple-700 border border-purple-200">
-                                    <span className="w-1.5 h-1.5 rounded-full bg-purple-400" />
-                                    Rückgabe angefordert
-                                </span>
-                            )}
-                            {demand?.status === 'fulfilled' && (
-                                <span className="inline-flex items-center gap-1 text-[9px] px-1 py-0.5 rounded-full bg-green-100 text-green-700 border border-green-200">
-                                    <span className="w-1.5 h-1.5 rounded-full bg-green-500" />
-                                    Erfüllt
-                                </span>
-                            )}
-                            {!demand && canDemand && (
-                                <span className="text-[10px] text-amber-500 inline-flex items-center gap-0.5">+Bedarf</span>
+                            {/* Monat: 38–44 px pro Tag — Status nur als Punkt mit Tooltip. */}
+                            {isMonthView ? (
+                                <>
+                                    {demand?.status === 'open' && !demand.return_requested_assignment_id && (
+                                        <span className="shrink-0 w-2 h-2 rounded-full bg-orange-400 inline-block" title="Bedarf offen" />
+                                    )}
+                                    {demand?.status === 'open' && demand.return_requested_assignment_id && (
+                                        <span className="shrink-0 w-2 h-2 rounded-full bg-purple-400 inline-block" title="Rückgabe angefordert" />
+                                    )}
+                                    {demand?.status === 'fulfilled' && (
+                                        <span className="shrink-0 w-2 h-2 rounded-full bg-green-500 inline-block" title="Bedarf erfüllt" />
+                                    )}
+                                    {!demand && canDemand && (
+                                        <span className="shrink-0 text-[9px] leading-none text-amber-500" title="Bedarf anmelden">+</span>
+                                    )}
+                                </>
+                            ) : (
+                                <>
+                                    {demand?.status === 'open' && !demand.return_requested_assignment_id && (
+                                        <span className="inline-flex items-center gap-1 text-[9px] px-1 py-0.5 rounded-full bg-orange-100 text-orange-700 border border-orange-200">
+                                            <span className="w-1.5 h-1.5 rounded-full bg-orange-400" />
+                                            Bedarf offen
+                                        </span>
+                                    )}
+                                    {demand?.status === 'open' && demand.return_requested_assignment_id && (
+                                        <span className="inline-flex items-center gap-1 text-[9px] px-1 py-0.5 rounded-full bg-purple-100 text-purple-700 border border-purple-200">
+                                            <span className="w-1.5 h-1.5 rounded-full bg-purple-400" />
+                                            Rückgabe angefordert
+                                        </span>
+                                    )}
+                                    {demand?.status === 'fulfilled' && (
+                                        <span className="inline-flex items-center gap-1 text-[9px] px-1 py-0.5 rounded-full bg-green-100 text-green-700 border border-green-200">
+                                            <span className="w-1.5 h-1.5 rounded-full bg-green-500" />
+                                            Erfüllt
+                                        </span>
+                                    )}
+                                    {!demand && canDemand && (
+                                        <span className="text-[10px] text-amber-500 inline-flex items-center gap-0.5">+Bedarf</span>
+                                    )}
+                                </>
                             )}
                         </div>
                     </div>
@@ -974,6 +1030,14 @@ export function useCellRenderers(ctx: ScheduleBoardContextValue) {
         // Planungsberechtigung: sie gilt deshalb für alle Rollen und für alle
         // Zeilen — auch im schreibgeschützten Modus.
         const detailTimeLabel = resolveScheduleTimeLabel(timeDisplayMode, shiftTimeLabel, shiftTimeslotLabel);
+        // Der Chip zeigt die Person (und höchstens eine Zeit). Dienst-Kürzel,
+        // Zeitfenster und Arbeitszeit stehen deshalb im Hover-Text.
+        const shiftHoverTitle = buildShiftHoverTitle({
+            position: shift.position ?? rowName,
+            abbreviation: resolveShiftAbbreviation(workplace ?? { name: shift.position ?? rowName }),
+            timeslotLabel: shiftTimeslot?.label,
+            timeRange: shiftTimeLabel,
+        });
         const lateRotationTooltip = lateRotationIndicatorByDoctorDay.get(`${doctor.id}__${dateStr}`) || null;
         // Tisoware absence description for the hover tooltip: only relevant on
         // non-working (absence) rows, e.g. "[TISO:530] Krank ohne AU-Bescheinigung".
@@ -1057,7 +1121,10 @@ export function useCellRenderers(ctx: ScheduleBoardContextValue) {
                     fontSize={effectiveGridFontSize}
                     boxSize={boxSize}
                     currentUserDoctorId={user?.doctor_id as any}
-                    highlightMyName={highlightMyName}
+                    // While a member is selected, the red ring belongs to that
+                    // selection alone: two red rings at once made the ring look
+                    // stuck to the planner's own name.
+                    highlightMyName={highlightMyName && selectedDoctorId == null}
                     selectedDoctorId={selectedDoctorId}
                     isBeingDragged={isDraggingThis}
                     qualificationStatus={qualificationStatus as any}
@@ -1073,6 +1140,18 @@ export function useCellRenderers(ctx: ScheduleBoardContextValue) {
                     showLateStartIndicator={Boolean(lateRotationTooltip)}
                     lateStartTooltip={lateRotationTooltip}
                     tisowareDescription={tisowareDescription}
+                    hoverTitle={shiftHoverTitle}
+                    marker={shift.marker ?? null}
+                    onMarkerChange={!isReadOnly && !shift.isPreview
+                        ? (marker) => { updateShiftMutation.mutate({ id: shift.id, data: { marker } }); }
+                        : null}
+                    noteText={getCellNote(shift.doctor_id, shift.date)?.content ?? null}
+                    onEditNote={!isReadOnly && !shift.isPreview && shift.doctor_id
+                        ? () => { openCellNoteEditor(shift.doctor_id as string, doctor.name, shift.date); }
+                        : null}
+                    noteActionLabel={getCellNote(shift.doctor_id, shift.date)
+                        ? 'Vermerk bearbeiten…'
+                        : 'Vermerk hinzufügen…'}
                 />
             </div>
         );
@@ -1083,7 +1162,7 @@ export function useCellRenderers(ctx: ScheduleBoardContextValue) {
             {items}
         </div>
     );
-    }, [currentWeekShiftLookup, doctorById, springerDoctorById, draggingShiftId, isCtrlPressed, shiftBoxSize, effectiveGridFontSize, isReadOnly, user, highlightMyName, selectedDoctorId, nameMode, timeDisplayMode, colorSettings, isLoadingColors, getRoleColor, workplaceByName, workplaceTimeslots, getDoctorQualIds, getWpRequiredQualIds, getWpExcludedQualIds, getFairnessInfo, getShiftWishMarker, isEmbeddedSchedule, isSplitViewEnabled, isMonthView, getDoctorChipLabel, lateRotationIndicatorByDoctorDay, currentWeekShifts, systemSettings, updateShiftMutation, workTimeModelMap, isPublicHoliday]);
+    }, [currentWeekShiftLookup, doctorById, springerDoctorById, draggingShiftId, isCtrlPressed, shiftBoxSize, effectiveGridFontSize, isReadOnly, user, highlightMyName, selectedDoctorId, nameMode, timeDisplayMode, colorSettings, isLoadingColors, getRoleColor, workplaceByName, workplaceTimeslots, getDoctorQualIds, getWpRequiredQualIds, getWpExcludedQualIds, getFairnessInfo, getShiftWishMarker, getCellNote, openCellNoteEditor, isEmbeddedSchedule, isSplitViewEnabled, isMonthView, getDoctorChipLabel, lateRotationIndicatorByDoctorDay, currentWeekShifts, systemSettings, updateShiftMutation, workTimeModelMap, isPublicHoliday]);
 
   // Render clone for shift drags from cells - matches sidebar behavior
   const renderShiftClone = useMemo(() => (provided: DraggableProvided, snapshot: DraggableStateSnapshot, rubric: DraggableRubric): ReactNode => {

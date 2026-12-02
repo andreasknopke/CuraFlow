@@ -127,6 +127,9 @@ describe('TenantGroupManagement', () => {
         allows_multiple: false,
         default_overlap_tolerance_minutes: 20,
         work_time_percentage: 70,
+        // Billing modes: always sent so the patch can also clear them.
+        flat_rate: false,
+        individual_billing: false,
         affects_availability: true,
         timeslots_enabled: false,
         is_active: true,

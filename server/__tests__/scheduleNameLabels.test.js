@@ -2,6 +2,8 @@ import { describe, expect, it } from 'vitest';
 import {
   getScheduleNameLabel,
   getShiftTimeLabel,
+  getShiftStartTime,
+  compareShiftsByStartTime,
   getDemoTimeLabel,
   isScheduleNameMode,
   SCHEDULE_NAME_MODES,
@@ -123,6 +125,58 @@ describe('getShiftTimeLabel', () => {
   it('returns null for a missing timeslot id', () => {
     const shift = { timeslot_id: 'does-not-exist' };
     expect(getShiftTimeLabel(shift, timeslotById, null)).toBeNull();
+  });
+});
+
+describe('getShiftStartTime', () => {
+  const timeslotById = new Map([
+    ['ts-1', { id: 'ts-1', workplace_id: 'wp-1', start_time: '08:00:00', end_time: '16:00:00' }],
+    ['ts-2', { id: 'ts-2', workplace_id: 'wp-2', start_time: '08:30:00', end_time: '13:00:00' }],
+  ]);
+
+  it('prefers the explicit start of the entry', () => {
+    expect(getShiftStartTime({ start_time: '06:15:00', timeslot_id: 'ts-1' }, timeslotById, null))
+      .toBe('06:15:00');
+  });
+
+  it('falls back to the timeslot start', () => {
+    expect(getShiftStartTime({ timeslot_id: 'ts-2' }, timeslotById, null)).toBe('08:30:00');
+  });
+
+  it('uses the workplace default timeslot when timeslots are enabled', () => {
+    expect(getShiftStartTime({}, timeslotById, { id: 'wp-1', timeslots_enabled: true }))
+      .toBe('08:00:00');
+  });
+
+  it('returns null without any time information', () => {
+    expect(getShiftStartTime({}, timeslotById, null)).toBeNull();
+    expect(getShiftStartTime({ timeslot_id: 'nope' }, timeslotById, null)).toBeNull();
+  });
+});
+
+describe('compareShiftsByStartTime', () => {
+  const startOf = (shift) => shift.start_time;
+
+  it('orders Früh → Spät → Nacht', () => {
+    const shifts = [
+      { id: 'nacht', start_time: '21:00:00', order: 0 },
+      { id: 'frueh', start_time: '06:30:00', order: 1 },
+      { id: 'spaet', start_time: '13:00:00', order: 2 },
+    ];
+
+    expect(shifts.sort(compareShiftsByStartTime(startOf)).map((s) => s.id))
+      .toEqual(['frueh', 'spaet', 'nacht']);
+  });
+
+  it('keeps the stored order for equal or missing start times', () => {
+    const shifts = [
+      { id: 'b', start_time: '07:00:00', order: 1 },
+      { id: 'a', start_time: '07:00:00', order: 0 },
+      { id: 'untimed', order: -1 },
+    ];
+
+    expect(shifts.sort(compareShiftsByStartTime(startOf)).map((s) => s.id))
+      .toEqual(['a', 'b', 'untimed']);
   });
 });
 

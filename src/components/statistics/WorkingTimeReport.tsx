@@ -3,6 +3,7 @@ import { useQuery } from '@tanstack/react-query';
 import { db } from "@/api/client";
 import { format, startOfWeek, endOfWeek, startOfMonth, endOfMonth, startOfYear, endOfYear, parseISO, isWithinInterval } from 'date-fns';
 import { de } from 'date-fns/locale';
+import { effectiveWorkTimeFactor } from '@/utils/workTimeBilling';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
@@ -56,11 +57,33 @@ function mergeTimeIntervals(intervals: { start: number; end: number }[]): number
 }
 
 /**
- * Konvertiert eine Schicht in Zeitintervalle (in Minuten seit Mitternacht)
+ * Konvertiert eine Schicht in Zeitintervalle (in Minuten seit Mitternacht).
+ *
+ * Reihenfolge wie im Wochenplan: eigene Zeiten am Eintrag → Zeitfenster →
+ * Standardtag. Der Arbeitszeit-Anteil des Arbeitsplatzes wird in allen Fällen
+ * angewendet; vorher wurden eigene Zeiten ignoriert und nur Zeitfenster
+ * gewichtet, sodass der Prozentsatz bei Diensten ohne Zeitfenster wirkungslos
+ * war.
  */
 function shiftToInterval(shift: ShiftEntry, timeslot: WorkplaceTimeslot | null, workplace: Workplace | null): { start: number; end: number; rawDuration: number; adjustedDuration: number } {
-    const workTimePercentage = (workplace?.work_time_percentage ?? 100) / 100;
-    
+    const workTimePercentage = effectiveWorkTimeFactor(workplace);
+
+    const ownStart = shift.start_time ? timeToMinutes(shift.start_time) : null;
+    const ownEnd = shift.end_time ? timeToMinutes(shift.end_time) : null;
+    if (ownStart !== null && ownEnd !== null) {
+        let end = ownEnd;
+        if (end < ownStart) end += 24 * 60;
+        const breakMinutes = Number(shift.break_minutes) || 0;
+        const rawDuration = Math.max(ownStart, end - breakMinutes) - ownStart;
+        const duration = rawDuration * workTimePercentage;
+        return {
+            start: ownStart,
+            end: ownStart + duration,
+            rawDuration,
+            adjustedDuration: duration,
+        };
+    }
+
     if (timeslot) {
         // Timeslot-basierte Arbeitszeit
         const start = timeToMinutes(timeslot.start_time);
@@ -257,27 +280,10 @@ export default function WorkingTimeReport() {
         "Juli", "August", "September", "Oktober", "November", "Dezember"
     ];
 
-    if (!hasTimeslotsEnabled) {
-        return (
-            <Card>
-                <CardHeader>
-                    <CardTitle className="flex items-center gap-2">
-                        <Clock className="w-5 h-5" />
-                        Arbeitszeitauswertung
-                    </CardTitle>
-                    <CardDescription>
-                        Diese Auswertung ist nur verfügbar, wenn Zeitfenster (Timeslots) für mindestens einen Arbeitsplatz aktiviert sind.
-                    </CardDescription>
-                </CardHeader>
-                <CardContent>
-                    <div className="text-center py-8 text-slate-500">
-                        <Clock className="w-12 h-12 mx-auto mb-4 opacity-20" />
-                        <p>Aktivieren Sie Zeitfenster in den Arbeitsplatz-Einstellungen, um diese Auswertung zu nutzen.</p>
-                    </div>
-                </CardContent>
-            </Card>
-        );
-    }
+    // Ohne Zeitfenster ist die Auswertung nicht unmöglich: Einträge mit eigenen
+    // Zeiten werden direkt gerechnet, alle anderen über den Standardtag.
+    // Der Hinweis bleibt als Erklärung stehen, blockiert aber nichts mehr.
+    const timeslotHint = !hasTimeslotsEnabled;
 
     return (
         <Card>
@@ -298,6 +304,9 @@ export default function WorkingTimeReport() {
                                     <TooltipContent className="max-w-xs">
                                         <p>Überlappende Arbeitsplätze werden nur einmal gezählt. 
                                         Dienste können mit einem Arbeitszeitprozentsatz gewichtet werden (z.B. Rufbereitschaft = 70%).</p>
+                                        {timeslotHint && (
+                                            <p className="mt-1">Ohne Zeitfenster zählen eigene Zeiten am Eintrag, sonst ein Standardtag von 8 Stunden.</p>
+                                        )}
                                     </TooltipContent>
                                 </Tooltip>
                             </TooltipProvider>

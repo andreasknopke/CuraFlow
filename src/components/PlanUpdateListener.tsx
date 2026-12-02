@@ -4,10 +4,12 @@ import { toast } from 'sonner';
 import { api } from '@/api/client';
 import { useAuth } from '@/components/AuthProvider';
 import { getActiveDbToken } from '@/components/dbTokenStorage';
+import { getRealtimeClientId } from '@/lib/realtimeClientId';
 
 const ENTITY_QUERY_KEYS: Record<string, string[][]> = {
   ShiftEntry: [['shifts'], ['shifts-history']],
   ScheduleNote: [['scheduleNotes']],
+  StaffPlanCellNote: [['staffPlanCellNotes']],
   StaffingPlanEntry: [['staffingPlanEntries']],
   Doctor: [['doctors'], ['staffingPlanEntries'], ['doctorQualifications'], ['allDoctorQualifications']],
   Workplace: [['workplaces'], ['workplaceTimeslots'], ['workplaceQualifications'], ['allWorkplaceQualifications']],
@@ -161,14 +163,20 @@ export default function PlanUpdateListener({ isAuthenticated: isAuthenticatedPro
       flushTimerRef.current = window.setTimeout(flushPendingUpdates, 300);
     };
 
+    const ownClientId = getRealtimeClientId();
+
     const handlePlanUpdate = (event: MessageEvent) => {
       try {
         const payload = JSON.parse(event.data);
         const queryKeys = getQueryKeysForEntity((payload).entity);
+        // A write from this tab already patched the cached shift list; letting
+        // the echo invalidate it would reload up to 5,000 rows for one cell.
+        const isOwnEcho = Boolean(payload.originClientId) && payload.originClientId === ownClientId;
 
         console.info('[PlanUpdateListener] Push-Event empfangen', payload);
 
         for (const queryKey of queryKeys) {
+          if (isOwnEcho && queryKey.length === 1 && queryKey[0] === 'shifts') continue;
           pendingKeysRef.current.set(JSON.stringify(queryKey), queryKey);
         }
 

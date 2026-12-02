@@ -86,6 +86,10 @@ export interface ScheduleBoardContextValue {
   handleShiftTimeslotEdit: (...args: any[]) => any;
   getFairnessInfo: (...args: any[]) => any;
   getShiftWishMarker: (...args: any[]) => any;
+  /** Planner note of one employee on one day; hover only, never a chip. */
+  getCellNote: (doctorId?: string | null, dateStr?: string | null) => { content: string } | null;
+  /** Opens the note editor of that employee/day. */
+  openCellNoteEditor: (doctorId: string, doctorName: string, dateStr: string) => void;
   getDoctorQualIds: (...args: any[]) => any;
   getWpRequiredQualIds: (...args: any[]) => any;
   getWpExcludedQualIds: (...args: any[]) => any;

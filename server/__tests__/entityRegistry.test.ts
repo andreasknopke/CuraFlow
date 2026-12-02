@@ -93,6 +93,21 @@ describe('dispatchEntityAction — default adapter', () => {
     );
   });
 
+  it('echoes the requesting tab id with the plan update (own-echo suppression)', async () => {
+    await dispatchEntityAction(
+      makeCtx({
+        tableName: 'ShiftEntry',
+        action: 'create',
+        data: { name: 'x' },
+        originClientId: 'tab-42',
+      }),
+    );
+
+    expect(broadcastPlanUpdate).toHaveBeenCalledWith(
+      expect.objectContaining({ entity: 'ShiftEntry', originClientId: 'tab-42' }),
+    );
+  });
+
   it('create throws ProxyError(500) when no valid columns remain', async () => {
     const { getValidColumns } = await import('../utils/schema.js');
     // Column list that excludes every injected key (id/dates/created_by) and

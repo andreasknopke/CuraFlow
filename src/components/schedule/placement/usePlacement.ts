@@ -23,7 +23,7 @@ export interface PlacementWrites {
   createMany(data: Record<string, unknown>[]): Promise<void>;
   update(id: string, data: Record<string, unknown>): Promise<void>;
   remove(ids: string[]): Promise<void>;
-  reorder(updates: { id: string; order: number }[]): Promise<void>;
+  reorder(updates: { id: string; order: number; order_manual?: boolean }[]): Promise<void>;
 }
 
 /**

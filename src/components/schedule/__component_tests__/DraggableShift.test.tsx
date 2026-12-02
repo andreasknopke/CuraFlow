@@ -1,5 +1,6 @@
-import { describe, expect, it } from 'vitest';
-import { render, screen } from '@testing-library/react';
+import { describe, expect, it, vi } from 'vitest';
+import { render, screen, fireEvent } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
 import type { ComponentProps } from 'react';
 import { DragDropContext, Droppable, type DropResult } from '@hello-pangea/dnd';
 import DraggableShift from '@/components/schedule/DraggableShift';
@@ -52,6 +53,26 @@ describe('DraggableShift', () => {
     expect(screen.getByTestId('schedule-shift-sh-1')).toBeInTheDocument();
     expect(screen.getByText('SM')).toBeInTheDocument();
     expect(screen.queryByText('Sandra Müller')).not.toBeInTheDocument();
+  });
+
+  it('shows the Dienst, Zeitfenster and time in the hover text', () => {
+    renderShift({ compactLabel: 'SM', hoverTitle: 'RFr · Früh · 7-14' });
+
+    expect(screen.getByTestId('schedule-shift-sh-1')).toHaveAttribute(
+      'title',
+      'RFr · Früh · 7-14',
+    );
+  });
+
+  it('keeps the hover text readable next to the other tooltip lines', () => {
+    renderShift({
+      compactLabel: 'SM',
+      hoverTitle: 'RFr · Früh · 7-14',
+      tisowareDescription: 'Krank ohne AU-Bescheinigung',
+    });
+
+    expect(screen.getByTestId('schedule-shift-sh-1').getAttribute('title'))
+      .toBe('RFr · Früh · 7-14\nKrank ohne AU-Bescheinigung');
   });
 
   it('renders the full name and the Kürzel handle in full mode', () => {
@@ -166,5 +187,43 @@ describe('DraggableShift time label legibility', () => {
     const label = timeLabel(container);
     expect(label.className).toContain('text-red-600');
     expect(label.className).toContain('font-semibold');
+  });
+
+  describe('marker', () => {
+    it('renders the marker as a badge', () => {
+      renderShift({ compactLabel: 'SM', marker: '🌙' });
+      expect(screen.getByTestId('shift-marker-badge')).toHaveTextContent('🌙');
+    });
+
+    it('opens the marker menu on right click and reports the choice', async () => {
+      const user = userEvent.setup();
+      const onMarkerChange = vi.fn();
+      renderShift({ compactLabel: 'SM', marker: '🌙', onMarkerChange });
+
+      fireEvent.contextMenu(screen.getByTestId('schedule-shift-sh-1'));
+      await user.click(await screen.findByTestId('shift-marker-option-Sonne'));
+
+      expect(onMarkerChange).toHaveBeenCalledWith('☀️');
+    });
+
+    it('offers no marker menu without a change handler (read-only chip)', () => {
+      renderShift({ compactLabel: 'SM' });
+
+      fireEvent.contextMenu(screen.getByTestId('schedule-shift-sh-1'));
+
+      expect(screen.queryByTestId('shift-marker-menu')).not.toBeInTheDocument();
+    });
+
+    it('shows twenty markers without any meaning printed next to them', async () => {
+      const onMarkerChange = vi.fn();
+      renderShift({ compactLabel: 'SM', onMarkerChange });
+
+      fireEvent.contextMenu(screen.getByTestId('schedule-shift-sh-1'));
+      const grid = await screen.findByTestId('shift-marker-grid');
+
+      expect(grid.querySelectorAll('button')).toHaveLength(20);
+      // The palette is the planner's own vocabulary, so it carries no legend.
+      expect(grid).toHaveTextContent(/^[^A-Za-zÄÖÜäöü]*$/);
+    });
   });
 });

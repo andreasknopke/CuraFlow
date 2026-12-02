@@ -457,6 +457,10 @@ function decideMoveRequest(world: PlacementWorld, request: Extract<PlacementRequ
   operations.push(...autoFreiCleanupIds(world, doctorId, shift.date, shift.position).map((id) => ({ op: 'delete' as const, id })));
 
   const positionOrTimeslotChanged = target.position !== shift.position || target.timeslotId !== (shift.timeslot_id ?? null);
+  // A marker belongs to this person in this cell. Dragging the chip to another
+  // day or position therefore drops it; a same-cell reorder keeps it.
+  const movedToOtherCell = target.date !== shift.date || target.position !== shift.position;
+  const markerReset = movedToOtherCell ? { marker: null } : {};
   if (positionOrTimeslotChanged) {
     const alreadyPlaced = world.shifts.some(
       (s) =>
@@ -480,6 +484,7 @@ function decideMoveRequest(world: PlacementWorld, request: Extract<PlacementRequ
         position: target.position,
         order: nextOrder(world.shifts.filter((s) => s.date === target.date && s.position === target.position)),
         ...data,
+        ...markerReset,
         timeslot_id: target.timeslotId,
       },
     };
@@ -503,6 +508,7 @@ function decideMoveRequest(world: PlacementWorld, request: Extract<PlacementRequ
       date: target.date,
       position: target.position,
       order: nextOrder(cellShifts(world, target, shiftId)),
+      ...markerReset,
       ...data,
       timeslot_id: target.timeslotId,
     },

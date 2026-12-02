@@ -26,7 +26,8 @@ import { useScheduleColors } from '@/hooks/useScheduleColors';
 import { useViewStateBridge } from '@/hooks/useViewState';
 import type { ScheduleMobileViewState } from '@/types/viewPreferences';
 import { absenceAbbreviation, createShiftAbbreviationLookup } from '@/utils/shiftAbbreviation';
-import type { Doctor, ShiftEntry, Workplace } from '@/types';
+import { orderCellShifts } from '@/utils/shiftStartOrder';
+import type { Doctor, ShiftEntry, Workplace, WorkplaceTimeslot } from '@/types';
 import { getWorkplaceCategoriesFromSettings } from '@/utils/workplaceCategoryUtils';
 import { normalizeScheduleRowPosition } from '@/components/schedule/scheduleShiftLookup';
 
@@ -49,6 +50,8 @@ interface MobileScheduleViewProps {
   shifts: ShiftEntry[];
   doctors: Doctor[];
   workplaces: Workplace[];
+  /** Zeitfenster — sortiert die Mitarbeiter einer Zeile nach Schichtbeginn. */
+  workplaceTimeslots?: WorkplaceTimeslot[];
   systemSettings: { key: string; value?: string | null }[];
   isPublicHoliday: (date: Date) => HolidayResult | null;
   isSchoolHoliday: (date: Date) => HolidayResult | null;
@@ -102,6 +105,7 @@ export default function MobileScheduleView({
     shifts, 
     doctors, 
     workplaces,
+    workplaceTimeslots = [],
     systemSettings,
     isPublicHoliday,
     isSchoolHoliday,
@@ -185,14 +189,27 @@ export default function MobileScheduleView({
             });
             if (categoryShifts.length === 0) continue;
 
-            // Sort by workplace name to group employees by workplace, then by doctor order
-            const sorted = [...categoryShifts].sort((a, b) => {
-                const posDiff = a.position.localeCompare(b.position, 'de', { sensitivity: 'base' });
-                if (posDiff !== 0) return posDiff;
-                const docA = doctors.find(d => d.id === a.doctor_id);
-                const docB = doctors.find(d => d.id === b.doctor_id);
-                return (docA?.order ?? 0) - (docB?.order ?? 0);
-            });
+            // Group by workplace so the employees of one Dienst stay together,
+            // and inside a group follow the shift start — the day runs
+            // Früh → Spät → Nacht.
+            const timeslotById = new Map(workplaceTimeslots.map((slot) => [slot.id, slot]));
+            const startOf = (shift: ShiftEntry): string | null => {
+                if (shift.start_time) return shift.start_time;
+                const slot = shift.timeslot_id ? timeslotById.get(shift.timeslot_id) : null;
+                if (slot?.start_time) return slot.start_time;
+                const workplace = workplaces.find(w => w.name === shift.position) as (Workplace & { timeslots_enabled?: boolean }) | undefined;
+                if (!workplace?.timeslots_enabled) return null;
+                return workplaceTimeslots.find(slot => slot.workplace_id === workplace.id)?.start_time ?? null;
+            };
+            const byPosition = new Map<string, ShiftEntry[]>();
+            for (const shift of categoryShifts) {
+                const list = byPosition.get(shift.position);
+                if (list) list.push(shift);
+                else byPosition.set(shift.position, [shift]);
+            }
+            const sorted = [...byPosition.entries()]
+                .sort(([left], [right]) => left.localeCompare(right, 'de', { sensitivity: 'base' }))
+                .flatMap(([, group]) => orderCellShifts(group, startOf));
 
             const style = BUILT_IN_CATEGORY_STYLES[categoryName]
                 ?? CUSTOM_CATEGORY_STYLES[(i - builtInNames.length) % CUSTOM_CATEGORY_STYLES.length];
@@ -201,7 +218,7 @@ export default function MobileScheduleView({
         }
 
         return groups;
-    }, [dayShifts, workplaces, doctors, systemSettings]);
+    }, [dayShifts, workplaces, systemSettings, workplaceTimeslots]);
 
     const otherShifts = useMemo(() =>
         dayShifts.filter(s =>

@@ -44,7 +44,26 @@ Zusätzlich wird ein **Master-Frontend** für Personalabteilung und Geschäftsf�
 | Multi-Tenant | DB-Token-System | Mandantenspezifische MySQL-DBs, verschlüsselte Tokens, Connection-Pool-Cache |
 | Rollenberechtigungen | admin/user/readonly + Team-Rollen | Konfigurierbare Rechte pro Rolle |
 | Mitarbeiterstammdaten | `doctors`-Tabelle | Qualifikationen, Farben, Notizen, Vertragsende |
-| `work_time_percentage` | Prozentuale Arbeitszeitgewichtung | z.B. Rufbereitschaft = 70% |
+| `work_time_percentage` | Prozentuale Arbeitszeitgewichtung | z.B. Rufbereitschaft = 70%; 0 % ist gültig (Dienst zählt nicht als Arbeitszeit) |
+
+### Gewichtung der gezählten Stunden
+
+Der Arbeitszeit-Anteil eines Arbeitsplatzes gilt in **allen** Zählwegen gleich.
+Dauer des Eintrags: eigene `start_time`/`end_time` → Zeitfenster →
+Standardtag/Tagesziel des Mitarbeiters; danach immer ×
+`effectiveWorkTimeFactor(workplace)` (`src/utils/workTimeBilling.ts`, Server:
+`server/utils/workTimeBilling.ts`). Pauschale oder individuelle Abrechnung
+setzen den Faktor auf 0, ohne den gespeicherten Prozentsatz zu überschreiben.
+
+- Wochenplan-Zeitkonto: `ScheduleBoard.tsx` (`visiblePlannedHours`) über
+  `buildShiftInterval` (`scheduleBoardHelpers.tsx`).
+- Statistik → Arbeitszeit: `WorkingTimeReport.tsx` (`shiftToInterval`).
+- Server-Statistik: `server/routes/master.ts` (`shiftToInterval`).
+
+**Kein `service_type`-Sonderfall mehr:** Rufbereitschaft wird nicht pauschal
+aus der Summe geworfen, sondern mit ihrem Anteil gewichtet (früher: RB = 0 h,
+unabhängig vom Prozentsatz — und die Statistik zählte sie trotzdem voll).
+Wer RB nicht zählen will, setzt 0 % oder Pauschale.
 
 ### Vorhandene Dateien (relevant)
 

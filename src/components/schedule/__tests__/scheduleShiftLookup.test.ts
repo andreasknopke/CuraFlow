@@ -19,6 +19,25 @@ describe('schedule shift lookup', () => {
         }).map((shift) => shift.id)).toEqual(['early', 'late']);
     });
 
+    it('orders a Dienst cell by shift start when a resolver is given', () => {
+        // The cell was filled in reverse (Nacht first), so only the start time
+        // can put the day back in order.
+        const shiftLookup = createScheduleShiftLookup(
+            [
+                { id: 'nacht', date: '2026-05-26', position: 'CT', doctor_id: 'doc-1', order: 0, start_time: '21:00:00' },
+                { id: 'frueh', date: '2026-05-26', position: 'CT', doctor_id: 'doc-2', order: 1, start_time: '07:00:00' },
+                { id: 'spaet', date: '2026-05-26', position: 'CT', doctor_id: 'doc-3', order: 2, start_time: '13:00:00' },
+            ],
+            { startTimeOf: (shift) => shift.start_time },
+        );
+
+        expect(getShiftsForScheduleCell({
+            shiftLookup,
+            dateStr: '2026-05-26',
+            rowName: 'CT',
+        }).map((shift) => shift.id)).toEqual(['frueh', 'spaet', 'nacht']);
+    });
+
     it('limits shifts to the requested timeslot row', () => {
         const shiftLookup = createScheduleShiftLookup(shifts);
 

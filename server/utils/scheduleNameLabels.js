@@ -156,6 +156,59 @@ const formatTimeRange = (startTime, endTime) => {
 };
 
 /**
+ * The start used to order the staff inside one position cell.
+ *
+ * Resolved like {@link getShiftTimeLabel} so the exported order matches the
+ * order the week plan shows: the day runs Früh → Spät → Nacht.
+ *
+ * @param {object | null | undefined} shift
+ * @param {Map<string, { workplace_id?: string; start_time?: string; end_time?: string }>} timeslotById
+ * @param {object | null | undefined} workplace Workplace row (for the
+ *   `timeslots_enabled` fallback).
+ * @returns {string | null} Raw `HH:MM[:SS]` start, or null when unknown.
+ */
+export const getShiftStartTime = (shift, timeslotById = new Map(), workplace = null) => {
+  if (shift?.start_time) return String(shift.start_time);
+  if (shift?.timeslot_id) {
+    const timeslot = timeslotById.get(String(shift.timeslot_id));
+    if (timeslot?.start_time) return String(timeslot.start_time);
+  }
+  if (workplace?.timeslots_enabled && workplace?.id) {
+    for (const timeslot of timeslotById.values()) {
+      if (String(timeslot.workplace_id) === String(workplace.id)) {
+        return timeslot.start_time ? String(timeslot.start_time) : null;
+      }
+    }
+  }
+  return null;
+};
+
+/** Minutes since midnight for "HH:MM[:SS]", or null when unparseable. */
+const startMinutes = (value) => {
+  const match = /^(\d{1,2}):(\d{2})/.exec(String(value ?? '').trim());
+  if (!match) return null;
+  const hours = Number(match[1]);
+  const minutes = Number(match[2]);
+  if (hours > 24 || minutes > 59) return null;
+  return hours * 60 + minutes;
+};
+
+/**
+ * Comparator for the staff of one position cell: earliest start first, then
+ * the planner's own `order`. Entries without a resolvable start sort last.
+ *
+ * @param {(shift: object) => string | null} startTimeOf
+ */
+export const compareShiftsByStartTime = (startTimeOf) => (a, b) => {
+  const aStart = startMinutes(startTimeOf(a));
+  const bStart = startMinutes(startTimeOf(b));
+  if (aStart !== null && bStart !== null && aStart !== bStart) return aStart - bStart;
+  if (aStart !== null && bStart === null) return -1;
+  if (aStart === null && bStart !== null) return 1;
+  return (a.order || 0) - (b.order || 0);
+};
+
+/**
  * Build the time label for a shift, mirroring the frontend
  * `getShiftTimeRangeLabel` (without the part-time work-time-model
  * derivation — the raw timeslot times are exported):
