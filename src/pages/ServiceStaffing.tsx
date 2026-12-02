@@ -579,7 +579,7 @@ export default function ServiceStaffingPage() {
     // ============================================================
     /** Die Server-Logik (utils/wishPlanSync) entscheidet den Wunsch des Tages. */
     const refreshWishesAfterWrite = () => {
-        queryClient.invalidateQueries(['wishes']);
+        queryClient.invalidateQueries({ queryKey: ['wishes'] });
     };
 
     const reportMutationError = (action, error) => {
@@ -589,13 +589,13 @@ export default function ServiceStaffingPage() {
             description: 'Falls das Problem wiederholt auftritt, bitte einen Administrator informieren.',
         });
         // Force a fresh read so the UI reflects the real server state.
-        queryClient.invalidateQueries(['shifts']);
-        queryClient.invalidateQueries(['wishes']);
+        queryClient.invalidateQueries({ queryKey: ['shifts'] });
+        queryClient.invalidateQueries({ queryKey: ['wishes'] });
     };
 
     // Apply a write directly to the cached shift list so the board reflects the
     // change immediately, without waiting for the full (up to 5,000-row)
-    // refetch that invalidateQueries(['shifts']) would trigger. The realtime
+    // refetch that invalidating `['shifts']` would trigger. The realtime
     // PlanUpdateListener reconciles the cache with the server afterwards.
     const applyShiftListUpdate = (updater) => {
         queryClient.setQueryData(shiftsQueryKey, (old) => {

@@ -77,7 +77,7 @@ const expandWishDates = (wish) => {
 };
 
 // Admin Tasks Component with "show more" functionality
-function AdminTasksSection({ allPendingWishes, isLoadingPending, doctors, handleQuickDecision, handleBulkDecision, silentDeleteWishMutation, isUpdating, standardWindowByPosition }) {
+export function AdminTasksSection({ allPendingWishes, isLoadingPending, doctors, handleQuickDecision, handleBulkDecision, silentDeleteWishMutation, isUpdating, standardWindowByPosition }) {
     const [showAll, setShowAll] = useState(false);
     const MAX_VISIBLE = 6;
     const MAX_WISHES_VISIBLE = 3;
@@ -194,6 +194,21 @@ function AdminTasksSection({ allPendingWishes, isLoadingPending, doctors, handle
                                                         <Check className="w-3 h-3 mr-0.5" /> Alle eintragen
                                                     </Button>
                                                 )}
+                                                {/* Vormerken gilt auch für negative Wünsche:
+                                                    daraus wird kein Dienst, sie bleiben nur
+                                                    sichtbar. Deshalb ohne die "eintragbar"-
+                                                    Einschränkung des grünen Buttons. */}
+                                                <Button 
+                                                    size="sm" 
+                                                    variant="outline"
+                                                    className="h-7 text-xs px-2 border-amber-300 text-amber-700 hover:bg-amber-50"
+                                                    onClick={() => handleGroupDecision(group, 'noted')}
+                                                    disabled={isUpdating}
+                                                    title="Alle offenen Wünsche für die Planung vormerken"
+                                                    data-testid={`admin-task-group-noted-${group.doctor?.id || 'unknown'}`}
+                                                >
+                                                    <BookmarkPlus className="w-3 h-3 mr-0.5" /> Alle merken
+                                                </Button>
                                                 <Button 
                                                     size="sm" 
                                                     variant="destructive" 
@@ -725,7 +740,7 @@ export default function MyDashboardPage() {
 
     const acknowledgeNotificationMutation = useMutation({
         mutationFn: (id) => db.ShiftNotification.update(id, { acknowledged: true }),
-        onSuccess: () => queryClient.invalidateQueries(['shiftNotifications'])
+        onSuccess: () => queryClient.invalidateQueries({ queryKey: ['shiftNotifications'] })
     });
 
     const bulkAcknowledgeMutation = useMutation({
@@ -741,12 +756,12 @@ export default function MyDashboardPage() {
                 await Promise.all(allUnack.map(n => db.ShiftNotification.update(n.id, { acknowledged: true })));
             }
         },
-        onSuccess: () => queryClient.invalidateQueries(['shiftNotifications'])
+        onSuccess: () => queryClient.invalidateQueries({ queryKey: ['shiftNotifications'] })
     });
 
     const updateDoctorMutation = useMutation({
         mutationFn: (data) => db.Doctor.update(selectedDoctorId, data),
-        onSuccess: () => queryClient.invalidateQueries(['doctors'])
+        onSuccess: () => queryClient.invalidateQueries({ queryKey: ['doctors'] })
     });
 
     const selectedDoctor = doctors.find(d => d.id === selectedDoctorId);
@@ -816,8 +831,12 @@ export default function MyDashboardPage() {
         });
 
         // 2. Check for Auto-Off
-        // We need workplace config for this.
-        const workplaces = await db.Workplace.list();
+        // We need workplace config for this. The dashboard already loaded the
+        // workplaces for the service-position list, so reuse them instead of
+        // fetching the list once per approved day.
+        const workplaces = dashboardWorkplaces.length > 0
+            ? dashboardWorkplaces
+            : await db.Workplace.list();
         const wp = workplaces.find(w => w.name === wish.position);
         
         if (wp?.auto_off) {
@@ -842,23 +861,46 @@ export default function MyDashboardPage() {
         }
     };
 
-    const updateWishMutation = useMutation({
-        mutationFn: async ({ id, status, wish }) => {
-            const updated = await db.WishRequest.update(id, { status, user_viewed: false });
-            
-            // If approved and has specific position, create shift
-            if (status === 'approved' && wish && wish.type === 'service' && wish.position) {
-                const wishDates = expandWishDates(wish);
-                for (const dateStr of wishDates) {
-                    await handleAutoShiftCreation(wish, dateStr);
-                }
+    /**
+     * Writes one wish decision.
+     *
+     * Extracted from the mutation so a grouped decision can apply several
+     * wishes and invalidate the lists once, instead of refetching the whole
+     * dashboard after every single wish of the group.
+     */
+    const applyWishDecision = async ({ id, status, wish }) => {
+        const updated = await db.WishRequest.update(id, { status, user_viewed: false });
+
+        // If approved and has specific position, create shift
+        if (status === 'approved' && wish && wish.type === 'service' && wish.position) {
+            const wishDates = expandWishDates(wish);
+            for (const dateStr of wishDates) {
+                await handleAutoShiftCreation(wish, dateStr);
             }
-            return updated;
-        },
-        onSuccess: () => {
-            queryClient.invalidateQueries(['allPendingWishes']);
-            queryClient.invalidateQueries(['wishes']);
-            queryClient.invalidateQueries(['shifts']);
+        }
+        return updated;
+    };
+
+    /**
+     * Everything a decision can change: the task lists and — only when a
+     * Dienst was actually written — the plan.
+     *
+     * Kept as object filters: TanStack Query v5 reads `filters.queryKey`, and a
+     * bare array matches every query in the cache, so each click refetched the
+     * entire dashboard and exhausted the API rate limit.
+     */
+    const invalidateWishLists = (status) => {
+        queryClient.invalidateQueries({ queryKey: ['allPendingWishes'] });
+        queryClient.invalidateQueries({ queryKey: ['wishes'] });
+        if (status === 'approved' || status === 'approve_cancellation') {
+            queryClient.invalidateQueries({ queryKey: ['shifts'] });
+        }
+    };
+
+    const updateWishMutation = useMutation({
+        mutationFn: applyWishDecision,
+        onSuccess: (_updated, variables) => {
+            invalidateWishLists(variables?.status);
         },
         onError: (error) => {
             console.error('Fehler beim Aktualisieren des Wunsches:', error);
@@ -867,6 +909,29 @@ export default function MyDashboardPage() {
                 description: "Der Wunsch konnte nicht aktualisiert werden: " + error.message,
                 variant: "destructive"
             });
+        }
+    });
+
+    /** Grouped decision: one write per wish, one refresh for the group. */
+    const bulkWishDecisionMutation = useMutation({
+        mutationFn: async ({ wishes, action }) => {
+            const results = [];
+            for (const wish of wishes) {
+                results.push(await applyWishDecision({ id: wish.id, status: action, wish }));
+            }
+            return results;
+        },
+        onSuccess: (_results, variables) => {
+            invalidateWishLists(variables?.action);
+        },
+        onError: (error) => {
+            console.error('Fehler beim Aktualisieren der Wünsche:', error);
+            toast({
+                title: "Fehler",
+                description: "Die Wünsche konnten nicht aktualisiert werden: " + error.message,
+                variant: "destructive"
+            });
+            invalidateWishLists('approved');
         }
     });
 
@@ -889,9 +954,7 @@ export default function MyDashboardPage() {
             return db.WishRequest.delete(wish.id);
         },
         onSuccess: () => {
-            queryClient.invalidateQueries(['allPendingWishes']);
-            queryClient.invalidateQueries(['wishes']);
-            queryClient.invalidateQueries(['shifts']);
+            invalidateWishLists('approve_cancellation');
         },
         onError: (error) => {
             console.error('Fehler beim Löschen des Wunsches:', error);
@@ -906,8 +969,8 @@ export default function MyDashboardPage() {
     const silentDeleteWishMutation = useMutation({
         mutationFn: (wishId) => db.WishRequest.delete(wishId),
         onSuccess: () => {
-            queryClient.invalidateQueries(['allPendingWishes']);
-            queryClient.invalidateQueries(['wishes']);
+            queryClient.invalidateQueries({ queryKey: ['allPendingWishes'] });
+            queryClient.invalidateQueries({ queryKey: ['wishes'] });
         },
         onError: (error) => {
             console.error('Fehler beim stillen Löschen des Wunsches:', error);
@@ -936,11 +999,10 @@ export default function MyDashboardPage() {
 
     // Bulk decision for the grouped task list: decide all wishes of one
     // doctor with the same status. Sequential awaits keep the shift
-    // auto-creation per wish deterministic (same as single decisions).
+    // auto-creation per wish deterministic (same as single decisions); the
+    // refresh runs once for the whole group.
     const handleBulkDecision = async (wishes, action) => {
-        for (const wish of wishes) {
-            await updateWishMutation.mutateAsync({ id: wish.id, status: action, wish });
-        }
+        await bulkWishDecisionMutation.mutateAsync({ wishes, action });
     };
 
     // Process Data
@@ -1072,7 +1134,7 @@ export default function MyDashboardPage() {
                     handleQuickDecision={handleQuickDecision}
                     handleBulkDecision={handleBulkDecision}
                     silentDeleteWishMutation={silentDeleteWishMutation}
-                    isUpdating={updateWishMutation.isPending || deleteWishMutation.isPending || silentDeleteWishMutation.isPending}
+                    isUpdating={updateWishMutation.isPending || deleteWishMutation.isPending || silentDeleteWishMutation.isPending || bulkWishDecisionMutation.isPending}
                     standardWindowByPosition={standardWindowByPosition}
                 />
             )}
