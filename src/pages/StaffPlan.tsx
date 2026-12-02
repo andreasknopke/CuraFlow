@@ -29,7 +29,6 @@ import {
   endOfMonth,
   endOfWeek,
   format,
-  isSameDay,
   isWeekend,
   parseISO,
   startOfMonth,
@@ -141,6 +140,31 @@ const NO_WISHES: StaffPlanWishLike[] = [];
 
 /** Stable empty value for cells without entries (same reason as NO_WISHES). */
 const NO_ENTRIES: ShiftEntry[] = [];
+
+/** Stable empty value for rows that are momentarily unknown. */
+const NO_CELLS: StaffPlanRowCell[] = [];
+
+/** One day column, formatted once per render (see `dayColumns`). */
+interface DayColumn {
+  /** Stable React key. */
+  key: string;
+  /** ISO day, `yyyy-MM-dd`. */
+  dateStr: string;
+  weekdayShort: string;
+  dayLabel: string;
+  holiday: boolean;
+  isToday: boolean;
+  headerClassName: string;
+  cellClassName: string;
+}
+
+/** Everything one employee needs for one day; reused while it stays equal. */
+interface StaffPlanRowCell {
+  column: DayColumn;
+  entries: ShiftEntry[];
+  wishes: StaffPlanWishLike[];
+  note: StaffPlanCellNote | null;
+}
 
 /** Zeitfenster eines Eintrags als Vergleichsfenster für die Abweichungsprüfung. */
 const toReferenceWindow = (
@@ -387,16 +411,32 @@ export default function StaffPlanPage() {
 
   // ── Derived lookups ──────────────────────────────────────────────────────
 
+  /**
+   * Entries per employee and day. The array of an untouched cell keeps its
+   * identity across writes (element-wise comparison), so the memoised cells and
+   * rows of that column do not re-render when another cell changes.
+   */
+  const previousShiftListsRef = useRef(new Map<string, ShiftEntry[]>());
   const shiftsByCell = useMemo(() => {
-    const map = new Map<string, ShiftEntry[]>();
+    const grouped = new Map<string, ShiftEntry[]>();
     for (const shift of allShifts) {
       if (!shift.doctor_id) continue;
       const key = cellKey(shift.doctor_id, shift.date);
-      const list = map.get(key);
+      const list = grouped.get(key);
       if (list) list.push(shift);
-      else map.set(key, [shift]);
+      else grouped.set(key, [shift]);
     }
-    return map;
+
+    const previous = previousShiftListsRef.current;
+    for (const [key, list] of grouped) {
+      const before = previous.get(key);
+      const unchanged = before
+        && before.length === list.length
+        && list.every((entry, index) => entry === before[index]);
+      if (unchanged) grouped.set(key, before);
+    }
+    previousShiftListsRef.current = grouped;
+    return grouped;
   }, [allShifts]);
 
   const timeslotById = useMemo(
@@ -617,8 +657,35 @@ export default function StaffPlanPage() {
   }, [days, planWishes, rows]);
 
   const today = new Date();
+  const todayKey = format(today, 'yyyy-MM-dd');
   const columnWidth = COLUMN_WIDTH[granularity];
   const compactChips = granularity === 'month';
+
+  /**
+   * Everything about one day column that does not depend on the employee.
+   *
+   * Formatted once per render instead of per cell: the month view has up to 90
+   * rows × 30 days and used to call `format()` four times per cell.
+   */
+  const dayColumns = useMemo<DayColumn[]>(() => days.map((day) => {
+    const dateStr = format(day, 'yyyy-MM-dd');
+    const holiday = Boolean(isPublicHoliday(day));
+    const weekend = isWeekend(day);
+    return {
+      key: day.toISOString(),
+      dateStr,
+      weekdayShort: format(day, 'EEEEEE', { locale: de }),
+      dayLabel: granularity === 'month' ? format(day, 'd') : format(day, 'dd.MM.', { locale: de }),
+      holiday,
+      isToday: dateStr === todayKey,
+      headerClassName: holiday
+        ? 'bg-blue-50 text-red-600 dark:bg-blue-400/10 dark:text-red-300'
+        : weekend
+          ? 'bg-orange-50 text-slate-500 dark:bg-orange-400/5'
+          : 'bg-slate-50 text-slate-700',
+      cellClassName: `px-1 py-1 align-top ${weekend && !holiday ? 'bg-orange-50/40 dark:bg-orange-400/5' : ''} ${holiday ? 'bg-blue-50/60 dark:bg-blue-400/10' : ''}`,
+    };
+  }), [days, granularity, isPublicHoliday, todayKey]);
 
   const move = (direction: 1 | -1) => {
     setAnchor((current) => {
@@ -658,6 +725,41 @@ export default function StaffPlanPage() {
    * it on hover — a monthly day column is 44 px wide.
    */
   const cellNotes = useCellNotes(exportRange);
+  const getCellNote = cellNotes.getNote;
+
+  /**
+   * Cell data per employee. A row keeps its array identity while none of its
+   * cells changed, so `EmployeeRow` can skip it when another row is edited.
+   */
+  const previousRowCellsRef = useRef(new Map<string, StaffPlanRowCell[]>());
+  const rowCellsByDoctor = useMemo(() => {
+    const previous = previousRowCellsRef.current;
+    const next = new Map<string, StaffPlanRowCell[]>();
+
+    for (const doctor of rows) {
+      const cells = dayColumns.map((column): StaffPlanRowCell => ({
+        column,
+        entries: shiftsByCell.get(cellKey(doctor.id, column.dateStr)) ?? NO_ENTRIES,
+        wishes: wishesByCell.get(cellKey(doctor.id, column.dateStr)) ?? NO_WISHES,
+        note: getCellNote(doctor.id, column.dateStr),
+      }));
+
+      const before = previous.get(doctor.id);
+      const unchanged = before
+        && before.length === cells.length
+        && cells.every((cell, index) => {
+          const earlier = before[index];
+          return earlier.column === cell.column
+            && earlier.entries === cell.entries
+            && earlier.wishes === cell.wishes
+            && earlier.note === cell.note;
+        });
+      next.set(doctor.id, unchanged ? before : cells);
+    }
+
+    previousRowCellsRef.current = next;
+    return next;
+  }, [dayColumns, getCellNote, rows, shiftsByCell, wishesByCell]);
 
   // ── Emoji marker ─────────────────────────────────────────────────────────
 
@@ -1059,81 +1161,45 @@ export default function StaffPlanPage() {
               >
                 Mitarbeiter
               </th>
-              {days.map((day) => {
-                const holiday = Boolean(isPublicHoliday(day));
-                const weekend = isWeekend(day);
-                const isToday = isSameDay(day, today);
-                const headerClass = holiday
-                  ? 'bg-blue-50 text-red-600 dark:bg-blue-400/10 dark:text-red-300'
-                  : weekend
-                    ? 'bg-orange-50 text-slate-500 dark:bg-orange-400/5'
-                    : 'bg-slate-50 text-slate-700';
-
-                return (
-                  <th
-                    key={day.toISOString()}
-                    scope="col"
-                    style={{ minWidth: columnWidth }}
-                    className={`px-1 py-2 text-center font-semibold ${headerClass} ${isToday ? 'ring-2 ring-inset ring-indigo-400' : ''}`}
-                    title={holiday ? 'Feiertag' : undefined}
-                  >
-                    <span className="block text-[10px] uppercase leading-tight text-slate-400">
-                      {format(day, 'EEEEEE', { locale: de })}
-                    </span>
-                    <span className="block leading-tight">
-                      {granularity === 'month'
-                        ? format(day, 'd')
-                        : format(day, 'dd.MM.', { locale: de })}
-                    </span>
-                  </th>
-                );
-              })}
+              {dayColumns.map((column) => (
+                <th
+                  key={column.key}
+                  scope="col"
+                  style={{ minWidth: columnWidth }}
+                  className={`px-1 py-2 text-center font-semibold ${column.headerClassName} ${column.isToday ? 'ring-2 ring-inset ring-indigo-400' : ''}`}
+                  title={column.holiday ? 'Feiertag' : undefined}
+                >
+                  <span className="block text-[10px] uppercase leading-tight text-slate-400">
+                    {column.weekdayShort}
+                  </span>
+                  <span className="block leading-tight">
+                    {column.dayLabel}
+                  </span>
+                </th>
+              ))}
             </tr>
           </thead>
           <tbody className="divide-y divide-slate-100">
             {rows.map((doctor) => (
-              <tr key={doctor.id} className="group hover:bg-slate-50/60">
-                <th
-                  scope="row"
-                  className="table-pin-left border-r border-slate-200 bg-surface px-3 py-1.5 text-left font-medium text-slate-800 group-hover:bg-slate-50"
-                >
-                  <span className="flex min-w-0 flex-col leading-tight">
-                    <span className="truncate">{doctor.name}</span>
-                    {doctor.initials && (
-                      <span className="text-[10px] font-normal text-slate-400">{doctor.initials}</span>
-                    )}
-                  </span>
-                </th>
-                {days.map((day) => (
-                  <td
-                    key={`${doctor.id}-${day.toISOString()}`}
-                    style={{ minWidth: columnWidth }}
-                    data-testid={`staff-plan-cell-${doctor.id}-${format(day, 'yyyy-MM-dd')}`}
-                    className={`px-1 py-1 align-top ${isWeekend(day) && !isPublicHoliday(day) ? 'bg-orange-50/40 dark:bg-orange-400/5' : ''} ${isPublicHoliday(day) ? 'bg-blue-50/60 dark:bg-blue-400/10' : ''}`}
-                  >
-                    <EmployeeDayCell
-                      doctor={doctor}
-                      dateStr={format(day, 'yyyy-MM-dd')}
-                      entries={shiftsByCell.get(cellKey(doctor.id, format(day, 'yyyy-MM-dd'))) ?? NO_ENTRIES}
-                      compact={compactChips}
-                      useFullName={granularity === 'day'}
-                      canEdit={canEdit}
-                      abbreviationFor={abbreviationFor}
-                      timeslotById={timeslotById}
-                      pickerGroups={pickerGroupsByDoctor.get(doctor.id) ?? absenceGroups}
-                      onAssign={handleAssignShift}
-                      onReplace={handleReplaceShift}
-                      onRemove={handleRemoveShift}
-                      colorFor={entryColorFor}
-                      chipLabelMode={chipLabelMode}
-                      wishes={wishesByCell.get(cellKey(doctor.id, format(day, 'yyyy-MM-dd'))) ?? NO_WISHES}
-                      note={cellNotes.getNote(doctor.id, format(day, 'yyyy-MM-dd'))}
-                      onEditNote={handleEditNote}
-                      onEditMarker={setMarkerMenu}
-                    />
-                  </td>
-                ))}
-              </tr>
+              <EmployeeRow
+                key={doctor.id}
+                doctor={doctor}
+                cells={rowCellsByDoctor.get(doctor.id) ?? NO_CELLS}
+                columnWidth={columnWidth}
+                compact={compactChips}
+                useFullName={granularity === 'day'}
+                canEdit={canEdit}
+                abbreviationFor={abbreviationFor}
+                timeslotById={timeslotById}
+                pickerGroups={pickerGroupsByDoctor.get(doctor.id) ?? absenceGroups}
+                chipLabelMode={chipLabelMode}
+                colorFor={entryColorFor}
+                onAssign={handleAssignShift}
+                onReplace={handleReplaceShift}
+                onRemove={handleRemoveShift}
+                onEditNote={handleEditNote}
+                onEditMarker={setMarkerMenu}
+              />
             ))}
           </tbody>
         </table>
@@ -1228,6 +1294,103 @@ interface EmployeeDayCellProps {
     date: string;
   } & ShiftMarkerMenuPosition) => void;
 }
+
+interface EmployeeRowProps {
+  doctor: Doctor;
+  /** Pre-built cell data; keeps its identity while the row is unchanged. */
+  cells: StaffPlanRowCell[];
+  columnWidth: number;
+  compact: boolean;
+  useFullName: boolean;
+  canEdit: boolean;
+  abbreviationFor: (position: string) => string;
+  timeslotById: Map<string, WorkplaceTimeslot>;
+  pickerGroups: ShiftPickerGroup[];
+  chipLabelMode: StaffPlanChipLabelMode;
+  colorFor: (position: string) => { bg: string; text: string } | null;
+  onAssign: (doctorId: string, dateStr: string, position: string) => void;
+  onReplace: (doctorId: string, entry: ShiftEntry, position: string) => void;
+  onRemove: (shiftId: string) => void;
+  onEditNote: (doctorId: string, doctorName: string, dateStr: string) => void;
+  onEditMarker: (input: {
+    shiftId: string;
+    marker: string | null;
+    doctorId: string;
+    doctorName: string;
+    date: string;
+  } & ShiftMarkerMenuPosition) => void;
+}
+
+/**
+ * One employee row: name plus one day cell per column.
+ *
+ * Memoised so that a write re-creates only the affected row instead of all
+ * 90 rows × 30 cells. `cells` keeps its identity when none of its days changed
+ * (see `rowCellsByDoctor`).
+ */
+const EmployeeRow = memo(function EmployeeRow({
+  doctor,
+  cells,
+  columnWidth,
+  compact,
+  useFullName,
+  canEdit,
+  abbreviationFor,
+  timeslotById,
+  pickerGroups,
+  chipLabelMode,
+  colorFor,
+  onAssign,
+  onReplace,
+  onRemove,
+  onEditNote,
+  onEditMarker,
+}: EmployeeRowProps) {
+  return (
+    <tr className="group hover:bg-slate-50/60">
+      <th
+        scope="row"
+        className="table-pin-left border-r border-slate-200 bg-surface px-3 py-1.5 text-left font-medium text-slate-800 group-hover:bg-slate-50"
+      >
+        <span className="flex min-w-0 flex-col leading-tight">
+          <span className="truncate">{doctor.name}</span>
+          {doctor.initials && (
+            <span className="text-[10px] font-normal text-slate-400">{doctor.initials}</span>
+          )}
+        </span>
+      </th>
+      {cells.map((cell) => (
+        <td
+          key={cell.column.key}
+          style={{ minWidth: columnWidth }}
+          data-testid={`staff-plan-cell-${doctor.id}-${cell.column.dateStr}`}
+          className={cell.column.cellClassName}
+        >
+          <EmployeeDayCell
+            doctor={doctor}
+            dateStr={cell.column.dateStr}
+            entries={cell.entries}
+            compact={compact}
+            useFullName={useFullName}
+            canEdit={canEdit}
+            abbreviationFor={abbreviationFor}
+            timeslotById={timeslotById}
+            pickerGroups={pickerGroups}
+            onAssign={onAssign}
+            onReplace={onReplace}
+            onRemove={onRemove}
+            colorFor={colorFor}
+            chipLabelMode={chipLabelMode}
+            wishes={cell.wishes}
+            note={cell.note}
+            onEditNote={onEditNote}
+            onEditMarker={onEditMarker}
+          />
+        </td>
+      ))}
+    </tr>
+  );
+});
 
 /**
  * One employee × one day: the entries of that day plus the way to add one.

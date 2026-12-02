@@ -292,6 +292,102 @@ interface CreateShiftEntryResult {
   central: boolean;
 }
 
+interface AutoShiftTimes {
+  start_time: unknown;
+  end_time: unknown;
+  break_minutes?: unknown;
+}
+
+/**
+ * Times the entry inherits from `ShiftTimeRule` for that employee's work time
+ * model, or `null` when no rule applies. Never throws: a missing rule must not
+ * block the write.
+ */
+const resolveAutoShiftTimes = async (
+  dbPool: Pool,
+  doctorId: unknown,
+  position: unknown,
+): Promise<AutoShiftTimes | null> => {
+  try {
+    // Both lookups are independent; one round trip instead of two.
+    const [[docRows], [wpRows]] = await Promise.all([
+      dbPool.execute<DbRow[]>(
+        `SELECT work_time_model_id FROM Doctor WHERE id = ? LIMIT 1`,
+        [doctorId]
+      ),
+      dbPool.execute<DbRow[]>(
+        `SELECT id FROM Workplace WHERE name = ? LIMIT 1`,
+        [position]
+      ),
+    ]);
+    const modelId = docRows[0]?.work_time_model_id;
+    const workplaceId = wpRows[0]?.id;
+    if (!modelId || !workplaceId) return null;
+
+    const [ruleRows] = await dbPool.execute<DbRow[]>(
+      `SELECT start_time, end_time, break_minutes FROM ShiftTimeRule WHERE workplace_id = ? AND work_time_model_id = ? LIMIT 1`,
+      [workplaceId, modelId]
+    );
+    const rule = ruleRows[0];
+    if (!rule) return null;
+
+    return {
+      start_time: rule.start_time,
+      end_time: rule.end_time,
+      ...(rule.break_minutes ? { break_minutes: rule.break_minutes } : {}),
+    };
+  } catch (e) {
+    const message = e instanceof Error ? e.message : String(e);
+    console.warn(`[AutoTime] Failed to calculate shift times: ${message}`);
+    return null;
+  }
+};
+
+/**
+ * Sentinel error when the cell is locked by a `ScheduleBlock`, else `null`.
+ * A missing table is ignored, like before.
+ */
+const findScheduleBlock = async (
+  dbPool: Pool,
+  data: SqlRow,
+  cacheKey: string,
+  ensureScheduleBlockTable: EnsureScheduleBlockTable,
+): Promise<SentinelError | null> => {
+  try {
+    await ensureScheduleBlockTable(dbPool, cacheKey);
+
+    let blockSql: string;
+    let blockParams: unknown[];
+    if (data.timeslot_id) {
+      blockSql = 'SELECT id, reason FROM ScheduleBlock WHERE date = ? AND position = ? AND (timeslot_id = ? OR timeslot_id IS NULL) LIMIT 1';
+      blockParams = [data.date, data.position, data.timeslot_id];
+    } else {
+      blockSql = 'SELECT id, reason FROM ScheduleBlock WHERE date = ? AND position = ? AND timeslot_id IS NULL LIMIT 1';
+      blockParams = [data.date, data.position];
+    }
+    const [blockRows] = await dbPool.execute<DbRow[]>(blockSql, blockParams);
+    if (blockRows.length === 0) return null;
+
+    const reason = String(blockRows[0].reason ?? '');
+    console.warn(`[Sentinel] Blocked ShiftEntry on locked cell: ${data.position} on ${data.date} (reason: ${reason})`);
+    const err = new Error('Zelle gesperrt') as SentinelError;
+    err.status = 409;
+    err.body = {
+      error: 'Zelle gesperrt' + (reason ? `: ${reason}` : ''),
+      blocked: true,
+      block_id: blockRows[0].id,
+      reason: blockRows[0].reason
+    };
+    return err;
+  } catch (e) {
+    if (e && typeof e === 'object' && 'status' in e && (e as SentinelError).status === 409) {
+      return e as SentinelError;
+    }
+    // ScheduleBlock table may not exist yet — skip silently
+    return null;
+  }
+};
+
 /**
  * Create a ShiftEntry. Encapsulates: central routing, ScheduleBlock sentinel,
  * auto-time (ShiftTimeRule lookup), and the generic insert fallback.
@@ -309,6 +405,16 @@ export async function createShiftEntry({
   WORKPLACE_CACHE_TTL,
   ensureScheduleBlockTable,
 }: CreateShiftEntryOptions): Promise<CreateShiftEntryResult> {
+  // The lock check and the auto-time lookups do not depend on the central
+  // routing decision, so they start together with it instead of queueing up
+  // behind it. Both swallow their own errors, so nothing can reject unawaited.
+  const scheduleBlockPromise = data.date && data.position
+    ? findScheduleBlock(dbPool, data, cacheKey, ensureScheduleBlockTable)
+    : null;
+  const autoTimesPromise = data.doctor_id && data.position && !data.start_time
+    ? resolveAutoShiftTimes(dbPool, data.doctor_id, data.position)
+    : null;
+
   const centralRouting = await resolveCentralShiftRouting({ dbPool, masterDb, req, action: 'create', data });
 
   if (!data.id) data.id = crypto.randomUUID();
@@ -329,37 +435,10 @@ export async function createShiftEntry({
     return { result: (created as SqlRow) || data, central: true };
   }
 
-  // ScheduleBlock sentinel
-  if (data.date && data.position) {
-    await ensureScheduleBlockTable(dbPool, cacheKey);
-    try {
-      let blockSql: string;
-      let blockParams: unknown[];
-      if (data.timeslot_id) {
-        blockSql = 'SELECT id, reason FROM ScheduleBlock WHERE date = ? AND position = ? AND (timeslot_id = ? OR timeslot_id IS NULL) LIMIT 1';
-        blockParams = [data.date, data.position, data.timeslot_id];
-      } else {
-        blockSql = 'SELECT id, reason FROM ScheduleBlock WHERE date = ? AND position = ? AND timeslot_id IS NULL LIMIT 1';
-        blockParams = [data.date, data.position];
-      }
-      const [blockRows] = await dbPool.execute<DbRow[]>(blockSql, blockParams);
-      if (blockRows.length > 0) {
-        const reason = String(blockRows[0].reason ?? '');
-        console.warn(`[Sentinel] Blocked ShiftEntry on locked cell: ${data.position} on ${data.date} (reason: ${reason})`);
-        const err = new Error('Zelle gesperrt') as SentinelError;
-        err.status = 409;
-        err.body = {
-          error: 'Zelle gesperrt' + (reason ? `: ${reason}` : ''),
-          blocked: true,
-          block_id: blockRows[0].id,
-          reason: blockRows[0].reason
-        };
-        throw err;
-      }
-    } catch (e) {
-      if (e && typeof e === 'object' && 'status' in e && (e as SentinelError).status === 409) throw e;
-      // ScheduleBlock table may not exist yet — skip silently
-    }
+  // ScheduleBlock sentinel (started above, evaluated only for tenant writes)
+  if (scheduleBlockPromise) {
+    const blocked = await scheduleBlockPromise;
+    if (blocked) throw blocked;
 
     const conflict = await checkShiftConflict(dbPool, data, cacheKey, getValidColumns, WORKPLACE_CACHE, WORKPLACE_CACHE_TTL);
     if (conflict) {
@@ -376,40 +455,14 @@ export async function createShiftEntry({
     }
   }
 
-  // Auto-time from ShiftTimeRule
-  if (data.doctor_id && data.position && !data.start_time) {
-    try {
-      // Both lookups are independent; one round trip instead of two.
-      const [[docRows], [wpRows]] = await Promise.all([
-        dbPool.execute<DbRow[]>(
-          `SELECT work_time_model_id FROM Doctor WHERE id = ? LIMIT 1`,
-          [data.doctor_id]
-        ),
-        dbPool.execute<DbRow[]>(
-          `SELECT id FROM Workplace WHERE name = ? LIMIT 1`,
-          [data.position]
-        ),
-      ]);
-      const modelId = docRows[0]?.work_time_model_id;
-      const workplaceId = wpRows[0]?.id;
-
-      if (modelId && workplaceId) {
-        const [ruleRows] = await dbPool.execute<DbRow[]>(
-          `SELECT start_time, end_time, break_minutes FROM ShiftTimeRule WHERE workplace_id = ? AND work_time_model_id = ? LIMIT 1`,
-          [workplaceId, modelId]
-        );
-
-        if (ruleRows[0]) {
-          data.start_time = ruleRows[0].start_time;
-          data.end_time = ruleRows[0].end_time;
-          if (ruleRows[0].break_minutes) {
-            data.break_minutes = ruleRows[0].break_minutes;
-          }
-        }
-      }
-    } catch (e) {
-      const message = e instanceof Error ? e.message : String(e);
-      console.warn(`[AutoTime] Failed to calculate shift times: ${message}`);
+  // Auto-time from ShiftTimeRule (started above, applied only when the entry
+  // carries no explicit times — the lookups never fail the write).
+  if (autoTimesPromise) {
+    const times = await autoTimesPromise;
+    if (times) {
+      data.start_time = times.start_time;
+      data.end_time = times.end_time;
+      if (times.break_minutes !== undefined) data.break_minutes = times.break_minutes;
     }
   }
 
