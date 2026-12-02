@@ -713,6 +713,52 @@ describe('ScheduleBoard rendering (Pre-PR 3.0B)', () => {
     expect(document.body.textContent).not.toContain('Springerpool');
   });
 
+  // ---- 3b2. Ward rotation rows stay inside a month cell ----
+
+  it('keeps the ward rotation labels inside a month cell', async () => {
+    renderBoard({
+      route: `/schedule?view=month&date=${FOCUS_DATE}`,
+      extraGetHandlers: [
+        createRouteHandler('get', '*/api/rotations/visible-rotations', () =>
+          Response.json({
+            workplaces: [
+              {
+                id: 'rw-gyn1',
+                name: 'Gyn 1',
+                group_id: 5,
+                ward_tenant_id: 'tenant-1',
+                timeslots_enabled: true,
+                timeslots: [
+                  { id: 'ts-frueh', label: 'Frühdienst', start_time: '07:00:00', end_time: '14:00:00' },
+                  { id: 'ts-spaet', label: 'Mittelschicht', start_time: '12:00:00', end_time: '20:00:00' },
+                ],
+                canWrite: false,
+                canDemand: true,
+              },
+            ],
+            assignments: [],
+            demands: [],
+            tenantId: 'tenant-1',
+            groupIds: [5],
+          })
+        ),
+      ],
+    });
+
+    expect(await screen.findByTestId('schedule-toolbar')).toBeInTheDocument();
+
+    // A month column is ~38 px wide: the slot label is truncated instead of
+    // pushing the row beyond the cell border.
+    const labels = await screen.findAllByText('Mittelschicht');
+    expect(labels[0].className).toContain('truncate');
+    // The full label survives in the hover of the row.
+    expect(screen.getAllByTitle('Mittelschicht (12–20)').length).toBeGreaterThan(0);
+
+    // The demand affordance is a "+" in month view, not the long "+Bedarf".
+    expect(document.body.textContent).not.toContain('+Bedarf');
+    expect(screen.getAllByTitle('Bedarf anmelden').length).toBeGreaterThan(0);
+  });
+
   // ---- 3c. Rotation chip flags a window that deviates from its slot ----
 
   const FOCUS_DATE_PLUS_1 = '2026-07-07';

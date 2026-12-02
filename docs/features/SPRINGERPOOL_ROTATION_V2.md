@@ -406,6 +406,11 @@ Neue Sektion **"Pool-Rotationen"** (teal-Farbschema):
 - Jede Zelle zeigt Timeslot-Sub-Zellen mit:
   - Bedarfs-Badges (orange = offen, grün = erfüllt)
   - Zuweisungs-Chips (Mitarbeitername)
+- **Monatsansicht:** Eine Tagesspalte ist dort nur ~38 px breit. Die Sub-Zeile
+  kürzt deshalb das Zeitfenster-Kürzel (`Frühdienst` → `Frühdi…`, voller Text im
+  Hover der Zeile), zeigt den offenen Bedarf als `+` statt `+Bedarf` und den
+  Status nur als Punkt; die Zelle ist `overflow-hidden`, damit nichts über den
+  Zellrand läuft. Die Wochenansicht bleibt unverändert.
 - Klick auf Zelle öffnet `RotationDemandDialog` (Ward) oder `RotationAssignmentDialog` (Pool).
 
 ### Dialoge
