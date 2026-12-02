@@ -27,6 +27,7 @@ import { useShiftValidation } from '@/components/validation/useShiftValidation';
 import { useOverrideValidation } from '@/components/validation/useOverrideValidation';
 import { resolvePlacement } from '@/components/validation/placement/placementDecision';
 import { planAutoFreiPlacement } from '@/utils/autoFrei';
+import { isWishOnDate } from '@/utils/wishRange';
 import { decideTimeslotPrompt } from '@/utils/serviceStaffingTimeslot';
 import { selectTimeslotsForDate } from '@/utils/timeslotDays';
 import {
@@ -140,6 +141,7 @@ export function useShiftAssignment({
   shiftsQueryKey,
   workplaces,
   timeslots,
+  wishes = [],
   isPublicHoliday,
   canEdit,
   user,
@@ -194,18 +196,28 @@ export function useShiftAssignment({
   /**
    * A planned shift decides the day's open wishes. That rule lives on the
    * server (`server/utils/wishPlanSync.ts`) so all three plan views share it;
-   * the client only refreshes afterwards.
+   * the client only refreshes afterwards — and only when the employee actually
+   * had a pending wish that day. A blanket refetch reloads every wish of the
+   * visible range for each cell edit.
    */
-  const refreshWishesAfterWrite = useCallback(() => {
-    void queryClient.invalidateQueries({ queryKey: ['wishes'] });
-  }, [queryClient]);
+  const refreshWishesAfterWrite = useCallback((doctorId: string, dateStr: string) => {
+    const affected = wishes.some(
+      (wish) => wish.doctor_id === doctorId
+        && wish.status === 'pending'
+        && isWishOnDate(wish, dateStr),
+    );
+    if (affected) void queryClient.invalidateQueries({ queryKey: ['wishes'] });
+  }, [queryClient, wishes]);
 
   const createShiftMutation = useMutation({
     mutationFn: (data: Record<string, unknown>) => db.ShiftEntry.create(data),
-    onSuccess: (created) => {
+    onSuccess: (created, variables) => {
       trackDbChange();
       patchShiftList((list) => (created?.id ? [...list, created] : list));
-      refreshWishesAfterWrite();
+      refreshWishesAfterWrite(
+        asString(created?.doctor_id) ?? asString(variables.doctor_id) ?? '',
+        asString(created?.date) ?? asString(variables.date) ?? '',
+      );
     },
     onError: (error) => { reportError('Dienst eintragen', error); },
   });
@@ -215,6 +227,7 @@ export function useShiftAssignment({
       db.ShiftEntry.update(id, data),
     onSuccess: (updated, { id, data }) => {
       trackDbChange();
+      const previous = shifts.find((shift) => shift.id === id);
       patchShiftList((list) =>
         list.map((shift) => {
           if (shift.id !== id) return shift;
@@ -222,7 +235,10 @@ export function useShiftAssignment({
           return { ...shift, ...merged };
         }),
       );
-      refreshWishesAfterWrite();
+      refreshWishesAfterWrite(
+        asString(updated?.doctor_id) ?? asString(data.doctor_id) ?? previous?.doctor_id ?? '',
+        asString(updated?.date) ?? asString(data.date) ?? previous?.date ?? '',
+      );
     },
     onError: (error) => { reportError('Dienst aktualisieren', error); },
   });

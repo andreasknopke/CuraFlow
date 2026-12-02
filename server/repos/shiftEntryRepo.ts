@@ -379,31 +379,31 @@ export async function createShiftEntry({
   // Auto-time from ShiftTimeRule
   if (data.doctor_id && data.position && !data.start_time) {
     try {
-      const [docRows] = await dbPool.execute<DbRow[]>(
-        `SELECT work_time_model_id FROM Doctor WHERE id = ? LIMIT 1`,
-        [data.doctor_id]
-      );
-      const modelId = docRows[0]?.work_time_model_id;
-
-      if (modelId) {
-        const [wpRows] = await dbPool.execute<DbRow[]>(
+      // Both lookups are independent; one round trip instead of two.
+      const [[docRows], [wpRows]] = await Promise.all([
+        dbPool.execute<DbRow[]>(
+          `SELECT work_time_model_id FROM Doctor WHERE id = ? LIMIT 1`,
+          [data.doctor_id]
+        ),
+        dbPool.execute<DbRow[]>(
           `SELECT id FROM Workplace WHERE name = ? LIMIT 1`,
           [data.position]
+        ),
+      ]);
+      const modelId = docRows[0]?.work_time_model_id;
+      const workplaceId = wpRows[0]?.id;
+
+      if (modelId && workplaceId) {
+        const [ruleRows] = await dbPool.execute<DbRow[]>(
+          `SELECT start_time, end_time, break_minutes FROM ShiftTimeRule WHERE workplace_id = ? AND work_time_model_id = ? LIMIT 1`,
+          [workplaceId, modelId]
         );
-        const workplaceId = wpRows[0]?.id;
 
-        if (workplaceId) {
-          const [ruleRows] = await dbPool.execute<DbRow[]>(
-            `SELECT start_time, end_time, break_minutes FROM ShiftTimeRule WHERE workplace_id = ? AND work_time_model_id = ? LIMIT 1`,
-            [workplaceId, modelId]
-          );
-
-          if (ruleRows[0]) {
-            data.start_time = ruleRows[0].start_time;
-            data.end_time = ruleRows[0].end_time;
-            if (ruleRows[0].break_minutes) {
-              data.break_minutes = ruleRows[0].break_minutes;
-            }
+        if (ruleRows[0]) {
+          data.start_time = ruleRows[0].start_time;
+          data.end_time = ruleRows[0].end_time;
+          if (ruleRows[0].break_minutes) {
+            data.break_minutes = ruleRows[0].break_minutes;
           }
         }
       }

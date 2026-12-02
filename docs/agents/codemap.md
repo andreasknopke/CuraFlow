@@ -373,6 +373,11 @@ Semantics worth knowing:
 - Client: `src/components/PlanUpdateListener.tsx` maps entity → query keys
   (`ENTITY_QUERY_KEYS`). A new entity without an entry invalidates only the
   default `['shifts']` keys.
+- Own-write echo: `/api/db` writes carry `x-realtime-client-id`
+  (`src/lib/realtimeClientId.ts`), the router puts it into `EntityContext`
+  (`originClientId`), and `broadcastPlanUpdate` echoes it. The listener skips
+  `['shifts']` for the writer's own event — `useShiftAssignment` patched that
+  cache already, and a refetch would reload up to 5,000 rows per cell edit.
 - Server gate: `server/utils/realtime.ts` — `PLAN_SYNC_ENTITIES` (read via
   `isPlanSyncEntity`). An entity missing from that set is never broadcast.
 

@@ -64,6 +64,8 @@ export interface EntityContext {
   actor: { id?: string; email: string };
   /** Raw JWT email; audit entries fall back to 'unknown' (preserved). */
   userEmail?: string;
+  /** Requesting tab (`x-realtime-client-id`), echoed back with the plan update. */
+  originClientId?: string | null;
   data?: SqlRow;
   /** Row array for bulkCreate (kept separate from `data` so single-row code is untouched). */
   bulkData?: SqlRow[];
@@ -287,6 +289,7 @@ export async function dispatchEntityAction(ctx: EntityContext): Promise<unknown>
         action: 'create',
         recordId: ((result as SqlRow | undefined)?.id as string | undefined) ?? (ctx.data?.id as string | undefined) ?? null,
         actor: ctx.actor,
+        originClientId: ctx.originClientId,
       });
     }
     if (ctx.tableName === 'ShiftEntry') notifyDashboardChange(ctx.masterDb, ctx.dbToken, 'shift_changes', result);
@@ -313,6 +316,7 @@ export async function dispatchEntityAction(ctx: EntityContext): Promise<unknown>
         action: 'update',
         recordId: ctx.id ?? null,
         actor: ctx.actor,
+        originClientId: ctx.originClientId,
       });
     }
     return result;
@@ -356,6 +360,7 @@ export async function dispatchEntityAction(ctx: EntityContext): Promise<unknown>
         action: 'delete',
         recordId: ctx.id ?? null,
         actor: ctx.actor,
+        originClientId: ctx.originClientId,
       });
     }
     return { success: true };
@@ -374,6 +379,7 @@ export async function dispatchEntityAction(ctx: EntityContext): Promise<unknown>
         action: 'bulkCreate',
         recordCount: result.length,
         actor: ctx.actor,
+        originClientId: ctx.originClientId,
       });
     }
     return result;
@@ -393,6 +399,7 @@ export async function dispatchEntityAction(ctx: EntityContext): Promise<unknown>
         action: 'delete',
         recordCount: result.length,
         actor: ctx.actor,
+        originClientId: ctx.originClientId,
       });
     }
     return result;

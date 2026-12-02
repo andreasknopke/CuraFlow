@@ -515,6 +515,7 @@ router.post('/', async (req: Request, res: Response, next: NextFunction) => {
           email: creq.user?.email || 'system',
         },
         userEmail: creq.user?.email,
+        originClientId: req.headers['x-realtime-client-id'] as string | undefined,
         data,
         bulkData: effectiveAction === 'bulkCreate' && Array.isArray(data) ? data : undefined,
         bulkIds: effectiveAction === 'bulkDelete' && Array.isArray(ids) ? (ids as unknown[]).map(String) : undefined,

@@ -9,6 +9,7 @@
  */
 
 import { toast as showToast } from '@/components/ui/use-toast';
+import { getRealtimeClientId, REALTIME_CLIENT_ID_HEADER } from '@/lib/realtimeClientId';
 import type {
   Doctor,
   ShiftEntry,
@@ -281,10 +282,15 @@ class APIClient {
     const dbToken =
       !skipDbToken && shouldAttachDbToken(endpoint) ? this.getDbToken() : null;
 
+    // Only /api/db can echo back through the realtime stream, so the marker is
+    // attached there instead of to every request. The server ignores it on reads.
+    const isDatabaseRequest = endpoint.startsWith('/api/db');
+
     const headers: Record<string, string> = {
       'Content-Type': 'application/json',
       ...(token && { Authorization: `Bearer ${token}` }),
       ...(dbToken && { 'X-DB-Token': dbToken }),
+      ...(isDatabaseRequest && { [REALTIME_CLIENT_ID_HEADER]: getRealtimeClientId() }),
     };
 
     // Merge in caller-provided headers

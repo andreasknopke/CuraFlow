@@ -18,7 +18,7 @@
  * @module pages/StaffPlan
  */
 
-import { useMemo, useState, useEffect, useCallback } from 'react';
+import { memo, useMemo, useRef, useState, useEffect, useCallback } from 'react';
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { toast } from 'sonner';
 import {
@@ -139,6 +139,9 @@ const cellKey = (doctorId: string, dateStr: string): string => `${doctorId}|${da
 /** Stable empty value: a new `[]` on every render would defeat the cell memo. */
 const NO_WISHES: StaffPlanWishLike[] = [];
 
+/** Stable empty value for cells without entries (same reason as NO_WISHES). */
+const NO_ENTRIES: ShiftEntry[] = [];
+
 /** Zeitfenster eines Eintrags als Vergleichsfenster für die Abweichungsprüfung. */
 const toReferenceWindow = (
   timeslot: Pick<WorkplaceTimeslot, 'start_time' | 'end_time'> | null | undefined,
@@ -214,8 +217,12 @@ export default function StaffPlanPage() {
   const { workplaceColor, absenceColor } = useScheduleColors();
 
   /** Absences take their own colour, workplaces theirs (with category fallback). */
-  const entryColorFor = (position: string) =>
-    isAbsencePosition(position) ? absenceColor(position) : workplaceColor(position);
+  const entryColorFor = useCallback(
+    (position: string) => (
+      isAbsencePosition(position) ? absenceColor(position) : workplaceColor(position)
+    ),
+    [absenceColor, workplaceColor],
+  );
 
   const [granularity, setGranularity] = useState<Granularity>('week');
   const [anchor, setAnchor] = useState<Date>(() => new Date());
@@ -372,6 +379,7 @@ export default function StaffPlanPage() {
     shiftsQueryKey,
     workplaces,
     timeslots: workplaceTimeslots,
+    wishes: planWishes,
     isPublicHoliday,
     canEdit,
     user,
@@ -440,22 +448,32 @@ export default function StaffPlanPage() {
     },
   ], []);
 
-  const doctorIdsWithShifts = useMemo(() => {
+  /**
+   * Ids of employees holding an entry in range, as a stable string.
+   *
+   * A `Set` would be rebuilt on every write and hand `rows` — and through it
+   * every day cell — a new identity, defeating the cell memo. The signature only
+   * changes when an employee gains or loses their *first/last* entry.
+   */
+  const doctorIdsWithShiftsSignature = useMemo(() => {
     const ids = new Set<string>();
     for (const shift of allShifts) {
       if (shift.doctor_id) ids.add(shift.doctor_id);
     }
-    return ids;
+    return [...ids].sort().join('|');
   }, [allShifts]);
 
   const rows = useMemo(() => {
     // Inactive employees stay visible while they still hold entries in range —
     // hiding them would silently drop rows from the plan they appear in.
+    const idsWithShifts = new Set(
+      doctorIdsWithShiftsSignature ? doctorIdsWithShiftsSignature.split('|') : [],
+    );
     const relevant = doctors.filter(
-      (doctor) => doctor.is_active !== false || doctorIdsWithShifts.has(doctor.id),
+      (doctor) => doctor.is_active !== false || idsWithShifts.has(doctor.id),
     );
     return sortDoctorsForDisplay(relevant, doctorSortMode, customOrder);
-  }, [customOrder, doctorIdsWithShifts, doctorSortMode, doctors]);
+  }, [customOrder, doctorIdsWithShiftsSignature, doctorSortMode, doctors]);
 
   const doctorOrder = useDoctorOrderDialog({
     doctors: rows,
@@ -678,6 +696,66 @@ export default function StaffPlanPage() {
     x: number;
     y: number;
   } | null>(null);
+
+  /**
+   * Latest write actions behind a stable identity.
+   *
+   * `assignShift`/`removeShift` change on every render (the mutation objects
+   * they depend on do), and passing them straight to a memoised cell would
+   * re-render all 2,700 cells on any state change. The refs keep the handler
+   * identity stable while always calling the current implementation.
+   */
+  const latestActionsRef = useRef({
+    assignShift,
+    removeShift,
+    openNoteEditor: cellNotes.openEditor,
+  });
+  useEffect(() => {
+    latestActionsRef.current = {
+      assignShift,
+      removeShift,
+      openNoteEditor: cellNotes.openEditor,
+    };
+  }, [assignShift, cellNotes.openEditor, removeShift]);
+
+  /**
+   * Cell actions are stable across renders so `React.memo` on the day cell can
+   * skip the other 2,699 cells when one entry changes. The cell passes its own
+   * employee/day back in, which is why these take them as arguments instead of
+   * being created per cell.
+   */
+  const handleAssignShift = useCallback(
+    (doctorId: string, dateStr: string, position: string) => {
+      latestActionsRef.current.assignShift({ date: dateStr, position, doctorId });
+    },
+    [],
+  );
+
+  const handleReplaceShift = useCallback(
+    (doctorId: string, entry: ShiftEntry, position: string) => {
+      // Re-picking the current position must not write: the update would drop
+      // the entry's Zeitfenster.
+      if (position === entry.position) return;
+      latestActionsRef.current.assignShift({
+        date: entry.date,
+        position,
+        doctorId,
+        replaceShiftId: entry.id,
+      });
+    },
+    [],
+  );
+
+  const handleRemoveShift = useCallback((shiftId: string) => {
+    latestActionsRef.current.removeShift(shiftId);
+  }, []);
+
+  const handleEditNote = useCallback(
+    (doctorId: string, doctorName: string, dateStr: string) => {
+      latestActionsRef.current.openNoteEditor(doctorId, doctorName, dateStr);
+    },
+    [],
+  );
 
   /** One label per position, so the Excel export can render abbreviations. */
   const exportPositionLabels = useMemo(() => {
@@ -1036,35 +1114,21 @@ export default function StaffPlanPage() {
                     <EmployeeDayCell
                       doctor={doctor}
                       dateStr={format(day, 'yyyy-MM-dd')}
-                      entries={shiftsByCell.get(cellKey(doctor.id, format(day, 'yyyy-MM-dd'))) ?? []}
+                      entries={shiftsByCell.get(cellKey(doctor.id, format(day, 'yyyy-MM-dd'))) ?? NO_ENTRIES}
                       compact={compactChips}
                       useFullName={granularity === 'day'}
                       canEdit={canEdit}
                       abbreviationFor={abbreviationFor}
                       timeslotById={timeslotById}
                       pickerGroups={pickerGroupsByDoctor.get(doctor.id) ?? absenceGroups}
-                      onAssign={(position) => { assignShift({
-                        date: format(day, 'yyyy-MM-dd'),
-                        position,
-                        doctorId: doctor.id,
-                      }); }}
-                      onReplace={(entry, position) => {
-                        // Re-picking the current position must not write: the
-                        // update would drop the entry's Zeitfenster.
-                        if (position === entry.position) return;
-                        assignShift({
-                          date: entry.date,
-                          position,
-                          doctorId: doctor.id,
-                          replaceShiftId: entry.id,
-                        });
-                      }}
-                      onRemove={removeShift}
+                      onAssign={handleAssignShift}
+                      onReplace={handleReplaceShift}
+                      onRemove={handleRemoveShift}
                       colorFor={entryColorFor}
                       chipLabelMode={chipLabelMode}
                       wishes={wishesByCell.get(cellKey(doctor.id, format(day, 'yyyy-MM-dd'))) ?? NO_WISHES}
                       note={cellNotes.getNote(doctor.id, format(day, 'yyyy-MM-dd'))}
-                      onEditNote={() => { cellNotes.openEditor(doctor.id, doctor.name, format(day, 'yyyy-MM-dd')); }}
+                      onEditNote={handleEditNote}
                       onEditMarker={setMarkerMenu}
                     />
                   </td>
@@ -1140,9 +1204,10 @@ interface EmployeeDayCellProps {
   abbreviationFor: (position: string) => string;
   timeslotById: Map<string, WorkplaceTimeslot>;
   pickerGroups: ShiftPickerGroup[];
-  onAssign: (position: string) => void;
+  /** Places a new entry; the employee and day come from the cell. */
+  onAssign: (doctorId: string, dateStr: string, position: string) => void;
   /** Replaces one existing entry with another position. */
-  onReplace: (entry: ShiftEntry, position: string) => void;
+  onReplace: (doctorId: string, entry: ShiftEntry, position: string) => void;
   onRemove: (shiftId: string) => void;
   /** Colour configured for this entry's workplace/absence, if any. */
   colorFor: (position: string) => { bg: string; text: string } | null;
@@ -1153,7 +1218,7 @@ interface EmployeeDayCellProps {
   /** Planner note for this employee/day; not a Dienst. */
   note: StaffPlanCellNote | null;
   /** Opens the note editor for this cell. */
-  onEditNote: () => void;
+  onEditNote: (doctorId: string, doctorName: string, dateStr: string) => void;
   /** Opens the emoji-marker menu of one entry at the pointer. */
   onEditMarker: (input: {
     shiftId: string;
@@ -1164,8 +1229,14 @@ interface EmployeeDayCellProps {
   } & ShiftMarkerMenuPosition) => void;
 }
 
-/** One employee × one day: the entries of that day plus the way to add one. */
-function EmployeeDayCell({
+/**
+ * One employee × one day: the entries of that day plus the way to add one.
+ *
+ * Memoised: the month view mounts one per employee and day (≈2,700). Every
+ * prop is a primitive, a stable reference or a stable callback, so a single
+ * assignment re-renders one cell instead of the whole grid.
+ */
+const EmployeeDayCell = memo(function EmployeeDayCell({
   doctor,
   dateStr,
   entries,
@@ -1292,8 +1363,8 @@ function EmployeeDayCell({
               </button>
             )}
             entry={{
-              onReplace: (position) => { onReplace(entry, position); },
-              onAdd: onAssign,
+              onReplace: (position) => { onReplace(doctor.id, entry, position); },
+              onAdd: (position) => { onAssign(doctor.id, dateStr, position); },
               onRemove: () => { onRemove(entry.id); },
             }}
           />
@@ -1305,12 +1376,12 @@ function EmployeeDayCell({
           notice={picker.notice}
           // Leere Zelle: ein Wunsch färbt das "+" schon vor dem Öffnen.
           triggerTone={picker.cellTone}
-          onSelect={onAssign}
-          onEditNote={onEditNote}
+          onSelect={(position) => { onAssign(doctor.id, dateStr, position); }}
+          onEditNote={() => { onEditNote(doctor.id, doctor.name, dateStr); }}
           noteActionLabel={note ? 'Vermerk bearbeiten…' : 'Vermerk hinzufügen…'}
           testId={`staff-plan-add-${doctor.id}-${dateStr}`}
         />
       )}
     </div>
   );
-}
+});
