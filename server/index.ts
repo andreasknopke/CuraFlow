@@ -571,7 +571,10 @@ const corsOptions = {
   },
   credentials: true,
   methods: ['GET', 'POST', 'PUT', 'PATCH', 'DELETE', 'OPTIONS'],
-  allowedHeaders: ['Content-Type', 'Authorization', 'X-Requested-With', 'X-DB-Token'],
+  // X-Realtime-Client-Id: every /api/db request carries it (see
+  // src/lib/realtimeClientId.ts); omitting it here fails the CORS preflight and
+  // the browser blocks all database access.
+  allowedHeaders: ['Content-Type', 'Authorization', 'X-Requested-With', 'X-DB-Token', 'X-Realtime-Client-Id'],
 };
 
 // Handle preflight requests explicitly (same policy as the middleware below).
