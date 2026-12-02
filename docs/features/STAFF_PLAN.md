@@ -157,10 +157,13 @@ für die Planung gedacht ist:
   Ansicht. Ein Vermerk aus dem Wochenplan steht deshalb auch hier und in der
   Dienstbesetzung zur Verfügung (`useCellNotes`,
   `src/components/schedule/useCellNotes.ts`).
-- **Nur im Hover:** Der Text wird *nicht* als Zeile in die Zelle geschrieben —
-  eine Tagesspalte im Monat ist nur 44 px breit und die Zelle soll flach
-  bleiben. Er steht im Hover-Text jedes Chips der Zelle; eine leere Zelle
-  verrät ihn über das `+` („Vermerk bearbeiten…“).
+- **Sichtbarkeit:** Eine leere Zelle zeigt den Vermerk als *eine gekürzte
+  Zeile* („Kind krank“ → „Kin…“); der volle Text steht im Tooltip. Der Text
+  ersetzt dort das `+` und öffnet beim Klick dieselbe Auswahlliste (Dienst
+  eintragen oder Vermerk bearbeiten). Trägt die Zelle Chips, verrät ein
+  kleiner **„!“**-Badge am Chip, dass ein Vermerk existiert — der volle Text
+  steht im Hover-Titel des Chips. So bleibt das Monatsraster mit 44 px
+  Tagesspalten flach, ohne dass ein Vermerk unsichtbar wird.
 - In Excel- und PDF-Export steht der Vermerk als eigene Zeile in der Zelle
   (vor den Diensten des Tages) und hält die Zeile eines deaktivierten
   Mitarbeiters sichtbar.

@@ -355,16 +355,40 @@ describe('StaffPlanPage', () => {
   });
 
   describe('planner notes', () => {
-    it('keeps the note out of the cell and reveals it in the chip hover', async () => {
+    it('marks a chip whose cell carries a note and reveals the text in the hover', async () => {
       cellNotes = [{ id: 'n1', doctor_id: 'd1', date: today, content: 'Kongress' }];
       await renderPage();
 
       const cell = await screen.findByTestId(`staff-plan-cell-d1-${today}`);
-      // Der Vermerk ist keine Zeile in der Zelle — eine Monatsspalte ist 44 px breit.
+      // Der Vermerk ist keine Zeile in der Zelle — sie trägt einen Chip.
       expect(within(cell).queryByText('Kongress')).not.toBeInTheDocument();
 
       const chip = await screen.findByTestId(`staff-plan-entry-d1-${today}-s1`);
       expect(chip.getAttribute('title')).toContain('Kongress');
+      // Der "!"-Badge sagt, dass ein Vermerk existiert.
+      expect(within(chip).getByTestId('staff-plan-note-badge')).toBeInTheDocument();
+    });
+
+    it('shows the note as a truncated line in an empty cell and opens the picker', async () => {
+      const tomorrow = format(addDays(new Date(), 1), 'yyyy-MM-dd');
+      cellNotes = [{ id: 'n2', doctor_id: 'd2', date: tomorrow, content: 'Kind krank' }];
+      const user = userEvent.setup();
+      await renderPage();
+
+      await user.click(screen.getByTestId('staff-plan-granularity-day'));
+      await user.click(screen.getByTestId('staff-plan-nav-next'));
+
+      const note = await screen.findByTestId(`staff-plan-note-d2-${tomorrow}`);
+      expect(note).toHaveTextContent('Kind krank');
+      // Gekürzt dargestellt; der volle Text steht im Tooltip.
+      expect(note.getAttribute('title')).toBe('Kind krank');
+      // Der Vermerk ersetzt das "+" der leeren Zelle.
+      expect(screen.queryByTestId(`staff-plan-add-d2-${tomorrow}`)).not.toBeInTheDocument();
+
+      // Er öffnet dieselbe Auswahl und damit auch den Editor.
+      await user.click(note);
+      expect(await screen.findByTestId(`staff-plan-add-d2-${tomorrow}-note`))
+        .toHaveTextContent('Vermerk bearbeiten');
     });
 
     it('opens the editor for the cell from the chip menu', async () => {

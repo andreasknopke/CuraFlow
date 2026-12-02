@@ -198,6 +198,34 @@ const shiftTooltip = (
 const entryChipClassName = (colorClassName: string, compact: boolean): string =>
   `relative inline-flex max-w-full items-center gap-0.5 rounded border leading-none ${colorClassName} ${compact ? 'px-1 py-0.5 text-[10px]' : 'px-1.5 py-0.5 text-xs'}`;
 
+/**
+ * Empty cell that carries only a planner note.
+ *
+ * The note is shown as one truncated line, so a 44 px month column still
+ * signals "there is something written here"; the full text lives in the
+ * tooltip. The amber tint distinguishes it from a Dienst chip at a glance.
+ */
+const cellNoteClassName = (compact: boolean): string =>
+  `inline-flex min-w-0 max-w-full items-center rounded border border-dashed border-amber-200 bg-amber-50 leading-none text-amber-800 ${compact ? 'px-1 py-0.5 text-[10px]' : 'px-1.5 py-0.5 text-xs'}`;
+
+/**
+ * Visible hint on a chip whose cell carries a planner note.
+ *
+ * The note text itself is too long for a chip, so the "!" only says *that*
+ * something is written down; the chip tooltip holds the actual text.
+ */
+function CellNoteBadge() {
+  return (
+    <span
+      aria-hidden="true"
+      data-testid="staff-plan-note-badge"
+      className="ml-0.5 flex-shrink-0 rounded-full bg-amber-500 px-1 text-[8px] font-bold leading-[1.1] text-white"
+    >
+      !
+    </span>
+  );
+}
+
 interface EntryChipProps {
   label: string;
   title: string;
@@ -209,10 +237,12 @@ interface EntryChipProps {
   deviationTime?: string | null;
   /** Optional emoji marker of this entry. */
   marker?: string | null;
+  /** The cell carries a planner note; the tooltip reveals its text. */
+  hasNote?: boolean;
 }
 
 /** Day entry for viewers without write permission — not clickable. */
-function EntryChip({ label, title, colorClassName, customColor, compact, deviationTime = null, marker = null }: EntryChipProps) {
+function EntryChip({ label, title, colorClassName, customColor, compact, deviationTime = null, marker = null, hasNote = false }: EntryChipProps) {
   return (
     <span
       title={title}
@@ -225,6 +255,7 @@ function EntryChip({ label, title, colorClassName, customColor, compact, deviati
       {deviationTime && (
         <span className="flex-shrink-0 font-semibold text-red-600">{deviationTime}</span>
       )}
+      {hasNote && <CellNoteBadge />}
       <ShiftMarkerBadge marker={marker} />
     </span>
   );
@@ -721,8 +752,9 @@ export default function StaffPlanPage() {
   /**
    * Free-text notes per employee and day, shared with Wochenplan and
    * Dienstbesetzung. A Vermerk is not a Dienst: it takes no part in
-   * validation, has no colour and never becomes a chip. The cell only reveals
-   * it on hover — a monthly day column is 44 px wide.
+   * validation, has no colour and never becomes a chip. An empty cell shows
+   * it as a truncated line; a cell with chips only gets a "!" hint and the
+   * full text in the hover — a monthly day column is 44 px wide.
    */
   const cellNotes = useCellNotes(exportRange);
   const getCellNote = cellNotes.getNote;
@@ -1462,8 +1494,8 @@ const EmployeeDayCell = memo(function EmployeeDayCell({
           ? `${title} · Abweichend von ${timeDeviation.standardLabel}`
           : title;
         // Der Marker hängt am Eintrag, also auch hier — der Rechtsklick ist
-        // derselbe wie im Wochenplan. Der Vermerk der Zelle steht im Hover,
-        // weil er über den Chips im schmalen Monatsraster abgeschnitten wird.
+        // derselbe wie im Wochenplan. Der Vermerk der Zelle steht im Hover;
+        // der "!"-Badge am Chip verrät, dass es ihn gibt.
         const hoverTitle = note?.content ? `${chipTitle}\n${note.content}` : chipTitle;
         const markerTitle = canEdit
           ? [hoverTitle, 'Rechtsklick: Marker setzen'].filter(Boolean).join('\n')
@@ -1495,6 +1527,7 @@ const EmployeeDayCell = memo(function EmployeeDayCell({
               compact={compact}
               deviationTime={deviationTime}
               marker={entry.marker}
+              hasNote={Boolean(note?.content)}
             />
           );
         }
@@ -1522,6 +1555,7 @@ const EmployeeDayCell = memo(function EmployeeDayCell({
                 {deviationTime && (
                   <span className="flex-shrink-0 font-semibold text-red-600">{deviationTime}</span>
                 )}
+                {note?.content && <CellNoteBadge />}
                 <ShiftMarkerBadge marker={entry.marker} />
               </button>
             )}
@@ -1533,11 +1567,36 @@ const EmployeeDayCell = memo(function EmployeeDayCell({
           />
         );
       })}
+      {/* Leere Zelle mit Vermerk: der Text ersetzt das "+" und ist selbst der
+          Auslöser der Auswahl — so bleibt beides erreichbar, obwohl eine
+          Monatsspalte nur 44 px breit ist. Der volle Text steht im Tooltip,
+          die Zelle zeigt nur eine gekürzte Zeile. */}
+      {entries.length === 0 && note?.content && !canEdit && (
+        <span
+          title={note.content}
+          data-testid={`staff-plan-note-${doctor.id}-${dateStr}`}
+          className={cellNoteClassName(compact)}
+        >
+          <span className="min-w-0 truncate">{note.content}</span>
+        </span>
+      )}
+
       {canEdit && entries.length === 0 && (
         <ShiftPicker
           groups={picker.groups}
           notice={picker.notice}
-          // Leere Zelle: ein Wunsch färbt das "+" schon vor dem Öffnen.
+          // Ohne Vermerk bleibt es beim "+"; ein Wunsch färbt es schon vor
+          // dem Öffnen.
+          trigger={note?.content ? (
+            <button
+              type="button"
+              title={note.content}
+              data-testid={`staff-plan-note-${doctor.id}-${dateStr}`}
+              className={`${cellNoteClassName(compact)} cursor-pointer hover:border-amber-400 hover:bg-amber-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-400`}
+            >
+              <span className="min-w-0 truncate">{note.content}</span>
+            </button>
+          ) : undefined}
           triggerTone={picker.cellTone}
           onSelect={(position) => { onAssign(doctor.id, dateStr, position); }}
           onEditNote={() => { onEditNote(doctor.id, doctor.name, dateStr); }}
