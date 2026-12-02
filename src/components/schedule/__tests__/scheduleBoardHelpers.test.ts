@@ -1,8 +1,11 @@
 // @vitest-environment happy-dom
-import { describe, it, expect } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
+import { format } from 'date-fns';
+import { de } from 'date-fns/locale';
 import type { Doctor } from '@/types';
 import {
   getDoctorNameLabel,
+  getInitialScheduleState,
   fitNameFontSize,
   getShiftNameDisplay,
   getInitialNameMode,
@@ -285,5 +288,48 @@ describe('getInitialNameMode', () => {
   it('ignores invalid stored values', () => {
     expect(getInitialNameMode('bogus', 'also-bogus', false)).toBe('adaptive');
     expect(getInitialNameMode('bogus', 'also-bogus', true)).toBe('initials');
+  });
+});
+
+describe('getInitialScheduleState', () => {
+  afterEach(() => {
+    vi.useRealTimers();
+  });
+
+  it('starts on today when no date is given', () => {
+    vi.useFakeTimers().setSystemTime(new Date(2026, 6, 8, 9, 30));
+
+    const state = getInitialScheduleState(new URLSearchParams());
+
+    expect(format(state.currentDate, 'yyyy-MM-dd')).toBe('2026-07-08');
+    expect(state.viewMode).toBe('week');
+    expect(state.activeSectionTabId).toBe('main');
+  });
+
+  it('keeps today in its own month when the current week straddles a month boundary', () => {
+    // 2026-12-02 is a Tuesday; its week starts on 2026-11-30. Snapping the anchor
+    // to the week start would make a month view show "November 2026".
+    vi.useFakeTimers().setSystemTime(new Date(2026, 11, 2, 8, 0));
+
+    const state = getInitialScheduleState(new URLSearchParams());
+
+    expect(format(state.currentDate, 'yyyy-MM-dd')).toBe('2026-12-02');
+    expect(format(state.currentDate, 'MMMM yyyy', { locale: de })).toBe('Dezember 2026');
+  });
+
+  it('lets an explicit date and view win', () => {
+    const state = getInitialScheduleState(new URLSearchParams('date=2026-07-06&view=month&sectionTab=pool'));
+
+    expect(format(state.currentDate, 'yyyy-MM-dd')).toBe('2026-07-06');
+    expect(state.viewMode).toBe('month');
+    expect(state.activeSectionTabId).toBe('pool');
+  });
+
+  it('falls back to today for an unparsable date', () => {
+    vi.useFakeTimers().setSystemTime(new Date(2026, 6, 8, 9, 30));
+
+    const state = getInitialScheduleState(new URLSearchParams('date=not-a-date'));
+
+    expect(format(state.currentDate, 'yyyy-MM-dd')).toBe('2026-07-08');
   });
 });

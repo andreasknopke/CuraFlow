@@ -438,8 +438,10 @@ describe('ScheduleBoard rendering (Pre-PR 3.0B)', () => {
     renderBoard({ route: '/schedule' });
 
     await screen.findByTestId('schedule-toolbar');
+    // The anchor is the day the board landed on; each view derives its own window
+    // from it, so it is not snapped to the start of the week.
     expect(sessionStorage.getItem('curaflow_schedule_anchor')).toBe(
-      format(startOfWeek(new Date(), { weekStartsOn: 1 }), 'yyyy-MM-dd'),
+      format(new Date(), 'yyyy-MM-dd'),
     );
   });
 

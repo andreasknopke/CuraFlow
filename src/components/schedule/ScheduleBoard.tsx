@@ -3887,7 +3887,7 @@ export default function ScheduleBoard() {
         <Button 
             variant="outline" 
             data-testid="schedule-today"
-                        onClick={() => { setCurrentDate(viewMode === 'week' ? startOfWeek(new Date(), { weekStartsOn: 1 }) : viewMode === 'month' ? startOfMonth(new Date()) : new Date()); }}
+                        onClick={() => { setCurrentDate(new Date()); }}
             className="h-9"
             disabled={!!previewShifts}
             title={previewShifts ? 'Navigation im Preview-Modus gesperrt' : undefined}

@@ -1,5 +1,5 @@
 import type { CSSProperties } from 'react';
-import { isValid, startOfWeek } from 'date-fns';
+import { isValid } from 'date-fns';
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@/components/ui/tooltip';
 import type { Doctor, ShiftEntry, Workplace, WorkplaceTimeslot, WorkTimeModel } from '@/types';
 import type { CentralEmployee } from '@/types/master';
@@ -99,7 +99,11 @@ export const getInitialScheduleState = (
     const initialViewMode: ScheduleViewMode = rawView === 'day' || rawView === 'month' ? rawView : 'week';
 
     return {
-        currentDate: initialDate || startOfWeek(new Date(), { weekStartsOn: 1 }),
+        // The anchor is the day the user is looking at; every view derives its own
+        // window from it (`startOfWeek` / `startOfMonth`). Snapping the anchor to the
+        // week start here would move it into the previous month whenever the current
+        // week straddles a month boundary, which titles a month view with the wrong month.
+        currentDate: initialDate || new Date(),
         viewMode: initialViewMode,
         activeSectionTabId: searchParams.get('sectionTab') || 'main',
     };
