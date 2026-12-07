@@ -345,6 +345,11 @@ Semantics worth knowing:
   on-demand `refreshTenantTisowareAbsences` skips them too
   (`reason: 'import_disabled'`). Admin UI: `AdminSettings.tsx`,
   `data-testid="admin-settings-tisoware-import-mode"`.
+- Manual Tisoware import: `src/components/vacation/TisowareImportDialog.tsx`
+  (button in the Abwesenheiten header) → `POST /api/vacation/tisoware-refresh`
+  with `doctorIds` + `dateFrom`/`dateTo`; period presets are sent as explicit
+  ISO dates, "all employees" is sent without `doctorIds`. Period filtering is
+  an overlap test in `fetchTisowareAbsences` (`server/utils/tisowareImport.ts`).
 - Tenant groups deep dive: `docs/features/TENANT_GROUPS.md`.
 
 ## Feature: multi-tenancy

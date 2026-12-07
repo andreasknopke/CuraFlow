@@ -53,6 +53,24 @@ router.use(authMiddleware);
 // Cooldown store for the on-demand Tisoware refresh (per server process).
 const tisowareRefreshStore = createTisowareRefreshStore();
 
+/** Upper bound for the manual import dialog — a department, not the whole DB. */
+const MAX_MANUAL_IMPORT_DOCTORS = 500;
+
+/**
+ * Validate an optional `YYYY-MM-DD` body field.
+ *
+ * @returns the date, `undefined` when absent, `null` when malformed
+ */
+function parseOptionalIsoDate(raw: unknown): string | null | undefined {
+  if (raw == null || raw === '') return undefined;
+  const value = String(raw).trim();
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(value)) return null;
+  const parsed = new Date(`${value}T00:00:00Z`);
+  if (Number.isNaN(parsed.getTime())) return null;
+  // Reject rolled-over dates such as 2026-02-31.
+  return parsed.toISOString().slice(0, 10) === value ? value : null;
+}
+
 type ExtendedRequest = Request & {
   user?: { sub?: string; role?: string; doctor_id?: string; [key: string]: unknown };
 };
@@ -491,6 +509,12 @@ router.delete('/shift-days', requirePermission('can_manage_shift_vacation'), asy
  * `{ skipped: true, reason: 'cooldown' | 'no_payroll_id' |
  *   'no_linked_employees' | 'tisoware_unavailable' | 'import_disabled' }` —
  * the frontend ignores skips silently (the nightly cron is the safety net).
+ *
+ * Manual import (planner dialog): `doctorIds` selects an explicit set of
+ * employees and `dateFrom`/`dateTo` limit the period (ISO `YYYY-MM-DD`, both
+ * ends inclusive). Both are optional and validated here, the tenant scope is
+ * unchanged — selected IDs are resolved through `EmployeeTenantAssignment`, so
+ * a foreign id simply yields no payroll row.
  */
 router.post('/tisoware-refresh', async (req: Request, res: Response, next: NextFunction): Promise<void> => {
   try {
@@ -498,6 +522,26 @@ router.post('/tisoware-refresh', async (req: Request, res: Response, next: NextF
     const doctorId = body.doctorId == null || body.doctorId === ''
       ? null
       : String(body.doctorId);
+
+    const rawDoctorIds = Array.isArray(body.doctorIds) ? body.doctorIds : [];
+    const doctorIds = [...new Set(rawDoctorIds.map((id) => String(id ?? '').trim()).filter(Boolean))];
+    if (doctorIds.length > MAX_MANUAL_IMPORT_DOCTORS) {
+      res.status(422).json({
+        error: `Zu viele Mitarbeiter ausgewählt (max. ${MAX_MANUAL_IMPORT_DOCTORS}).`,
+      });
+      return;
+    }
+
+    const dateFrom = parseOptionalIsoDate(body.dateFrom);
+    const dateTo = parseOptionalIsoDate(body.dateTo);
+    if (dateFrom === null || dateTo === null) {
+      res.status(422).json({ error: 'Ungültiges Datum. Erwartet wird JJJJ-MM-TT.' });
+      return;
+    }
+    if (dateFrom && dateTo && dateFrom > dateTo) {
+      res.status(422).json({ error: 'Der Zeitraum beginnt nach seinem Ende.' });
+      return;
+    }
 
     const dbToken = (req.headers['x-db-token'] as string | undefined);
     const tenantId = await resolveTenantIdFromToken(db, dbToken);
@@ -516,6 +560,9 @@ router.post('/tisoware-refresh', async (req: Request, res: Response, next: NextF
       tenantId,
       tenantDb: dbToken ? getTenantDb(dbToken) : null,
       doctorId,
+      doctorIds,
+      dateFrom,
+      dateTo,
       createdBy: createdBy || null,
       store: tisowareRefreshStore,
     });

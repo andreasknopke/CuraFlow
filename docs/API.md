@@ -217,7 +217,18 @@ Content-Type: application/json
 
 // Alle Mandanten-Mitarbeiter aktualisieren (Jahresübersicht öffnen):
 {}
+
+// Manueller Import (Dialog „Tisoware-Import“): Auswahl + Zeitraum
+{ "doctorIds": ["doc-42", "doc-43"],
+  "dateFrom": "2026-01-01", "dateTo": "2026-03-31" }
 ```
+
+`doctorIds` ist optional und hat Vorrang vor `doctorId`; die IDs werden
+weiterhin über `EmployeeTenantAssignment` des aufrufenden Mandanten aufgelöst,
+fremde IDs liefern also einfach keine Personalnummer. `dateFrom`/`dateTo`
+sind optional (ISO `YYYY-MM-DD`, beide Grenzen inklusive) und begrenzen den
+Zeitraum; der Import übernimmt Abwesenheiten, die den Zeitraum **berühren**
+(nicht nur vollständig darin liegen). Maximal 500 `doctorIds` pro Aufruf.
 
 Antworten:
 
@@ -230,6 +241,9 @@ Antworten:
 // Übersprungen (kein Payroll-Link, Cooldown, Tisoware nicht erreichbar)
 { "skipped": true, "reason": "cooldown", "scope": "tenant:t-1:doctor:doc-42" }
 ```
+
+`scope` ist `single`, `selection` (manueller Import mit `doctorIds`) oder
+`all`.
 
 `reason` kann `cooldown` (erneuter Refresh < 60 s, steuerbar über
 `TISOWARE_REFRESH_COOLDOWN_SECONDS`), `no_payroll_id`,
