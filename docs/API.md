@@ -233,9 +233,14 @@ Antworten:
 
 `reason` kann `cooldown` (erneuter Refresh < 60 s, steuerbar über
 `TISOWARE_REFRESH_COOLDOWN_SECONDS`), `no_payroll_id`,
-`no_linked_employees` oder `tisoware_unavailable` sein. Übersprungene
-Refreshes sind für den Client unkritisch — der nächtliche Cron
+`no_linked_employees`, `tisoware_unavailable` oder `import_disabled` sein.
+Übersprungene Refreshes sind für den Client unkritisch — der nächtliche Cron
 (`TISOWARE_AUTO_IMPORT`) bleibt das Sicherheitsnetz.
+
+`import_disabled` bedeutet: Der Mandant hat den Tisoware-Import unter
+Admin → Einstellungen abgeschaltet (`SystemSetting` `tisoware_import_mode` =
+`never`). Der nächtliche Cron überspringt die Mitarbeiter dieses Mandanten
+ebenfalls.
 
 ---
 

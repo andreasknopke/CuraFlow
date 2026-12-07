@@ -853,8 +853,9 @@ app.listen(PORT, async () => {
   }, WISH_REMINDER_INTERVAL);
   console.log('⏰ Wish reminder cron enabled (hourly check, sends between 7-9 UTC)');
 
-  // Nightly Tisoware import cron (01:30 local time, all active employees, auto-resolve conflicts)
-  startTisowareCron(db);
+  // Nightly Tisoware import cron (01:30 local time, tenant policy decides
+  // which departments import, auto-resolve conflicts)
+  startTisowareCron(db, { getTenantDb });
   console.log('⏰ Tisoware nightly import cron enabled (01:30 daily, resolveConflicts=true)');
 
   // Nightly stammdat import cron (02:00 local time, exact matches + new

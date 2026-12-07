@@ -14,6 +14,11 @@
  * resolved via `EmployeeTenantAssignment` rows for the tenant, so a tenant
  * can never trigger an import for employees of another tenant.
  *
+ * A tenant whose department switched the automatic import off
+ * (`tisoware_import_mode = 'never'`, Admin → Einstellungen) is skipped as
+ * well — the module refreshes on open, so ignoring the policy here would make
+ * the switch meaningless.
+ *
  * A small cooldown (default 60 s, env `TISOWARE_REFRESH_COOLDOWN_SECONDS`,
  * 0 disables) prevents the UI from hammering the Tisoware MSSQL server when
  * views are toggled or the module is re-opened repeatedly.
@@ -21,6 +26,7 @@
 
 import type { Pool, RowDataPacket } from 'mysql2/promise';
 import { executeTisowareImport } from './tisowareImport.js';
+import { getTisowareImportMode } from './tisowareImportSettings.js';
 
 const DEFAULT_COOLDOWN_SECONDS = 60;
 
@@ -38,7 +44,7 @@ export type TisowareRefreshResult =
     }
   | {
       skipped: true;
-      reason: 'cooldown' | 'no_payroll_id' | 'no_linked_employees' | 'tisoware_unavailable';
+      reason: 'cooldown' | 'no_payroll_id' | 'no_linked_employees' | 'tisoware_unavailable' | 'import_disabled';
       scope?: string;
       message?: string;
     };
@@ -48,6 +54,8 @@ interface RefreshDeps {
   db: Pool;
   /** Resolved tenant id (db_tokens.id), already validated by the route */
   tenantId: string;
+  /** Tenant pool — used to read the tenant's `tisoware_import_mode` */
+  tenantDb?: Pool | null;
   /** Tenant-local Doctor.id; `null`/omitted refreshes all tenant employees */
   doctorId?: string | null;
   /** Who triggered the refresh (user sub/email) for the import audit trail */
@@ -88,19 +96,24 @@ function scopeKey(tenantId: string, doctorId: string | null): string {
  * Refresh Tisoware absences for one tenant employee (or all tenant
  * employees when `doctorId` is omitted) into `CentralAbsenceEntry`.
  *
- * Returns `{ skipped: true }` instead of throwing when the employee has no
- * payroll link, the cooldown is active, or Tisoware is unreachable — the
- * nightly cron remains the safety net, so an on-demand refresh must never
- * fail the caller's request.
+ * Returns `{ skipped: true }` instead of throwing when the department switched
+ * the import off, the employee has no payroll link, the cooldown is active, or
+ * Tisoware is unreachable — the nightly cron remains the safety net, so an
+ * on-demand refresh must never fail the caller's request.
  */
 export async function refreshTenantTisowareAbsences({
   db,
   tenantId,
+  tenantDb = null,
   doctorId = null,
   createdBy = null,
   store,
   now = Date.now(),
 }: RefreshDeps): Promise<TisowareRefreshResult> {
+  if (tenantDb && await getTisowareImportMode(tenantDb) === 'never') {
+    return { skipped: true, reason: 'import_disabled' };
+  }
+
   const cooldownSeconds = getTisowareRefreshCooldownSeconds();
   const scope = scopeKey(tenantId, doctorId);
 

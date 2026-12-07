@@ -26,7 +26,7 @@ import type { Request, Response, NextFunction } from 'express';
 import express from 'express';
 import { authMiddleware } from './auth.js';
 import { requirePermission } from '../utils/permissions.js';
-import { db } from '../index.js';
+import { db, getTenantDb } from '../index.js';
 import { resolveTenantIdFromToken } from '../utils/tenantGroups.js';
 import {
   fetchCentralAbsencesForDoctor,
@@ -484,12 +484,13 @@ router.delete('/shift-days', requirePermission('can_manage_shift_vacation'), asy
  * into the central `CentralAbsenceEntry` table (conflict resolution on).
  * It is a data sync, not a user edit, so it only requires a valid JWT +
  * tenant token — same auth surface as `GET /central-absences`. A short
- * cooldown per scope prevents hammering the Tisoware SQL server.
+ * cooldown per scope prevents hammering the Tisoware SQL server. A tenant that
+ * switched the automatic import off does not refresh on demand either.
  *
  * Response: `{ skipped: false, imported, ... }` on success or
  * `{ skipped: true, reason: 'cooldown' | 'no_payroll_id' |
- *   'no_linked_employees' | 'tisoware_unavailable' }` — the frontend
- * ignores skips silently (the nightly cron is the safety net).
+ *   'no_linked_employees' | 'tisoware_unavailable' | 'import_disabled' }` —
+ * the frontend ignores skips silently (the nightly cron is the safety net).
  */
 router.post('/tisoware-refresh', async (req: Request, res: Response, next: NextFunction): Promise<void> => {
   try {
@@ -513,6 +514,7 @@ router.post('/tisoware-refresh', async (req: Request, res: Response, next: NextF
     const result = await refreshTenantTisowareAbsences({
       db,
       tenantId,
+      tenantDb: dbToken ? getTenantDb(dbToken) : null,
       doctorId,
       createdBy: createdBy || null,
       store: tisowareRefreshStore,

@@ -338,6 +338,13 @@ Semantics worth knowing:
   `server/utils/masterImport.ts`; `AMBIGUOUS` entries stay manual in
   `src/master/pages/MasterStammdatImport.tsx`; disable with
   `STAMMDAT_AUTO_IMPORT=false`).
+- Tenant import policy: `server/utils/tisowareImportSettings.ts`
+  (`tisoware_import_mode` in the tenant `SystemSetting`, `daily`|`never`,
+  default `daily`). `startTisowareCron(db, { getTenantDb })` reads it per
+  active tenant and skips employees linked only to paused departments; the
+  on-demand `refreshTenantTisowareAbsences` skips them too
+  (`reason: 'import_disabled'`). Admin UI: `AdminSettings.tsx`,
+  `data-testid="admin-settings-tisoware-import-mode"`.
 - Tenant groups deep dive: `docs/features/TENANT_GROUPS.md`.
 
 ## Feature: multi-tenancy
