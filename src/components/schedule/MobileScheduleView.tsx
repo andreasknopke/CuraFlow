@@ -27,6 +27,8 @@ import { useViewStateBridge } from '@/hooks/useViewState';
 import type { ScheduleMobileViewState } from '@/types/viewPreferences';
 import { absenceAbbreviation, createShiftAbbreviationLookup } from '@/utils/shiftAbbreviation';
 import { orderCellShifts } from '@/utils/shiftStartOrder';
+import { orderSections } from '@/utils/sectionOrder';
+import { useSectionConfig } from '@/components/settings/SectionConfigDialog';
 import type { Doctor, ShiftEntry, Workplace, WorkplaceTimeslot } from '@/types';
 import { getWorkplaceCategoriesFromSettings } from '@/utils/workplaceCategoryUtils';
 import { normalizeScheduleRowPosition } from '@/components/schedule/scheduleShiftLookup';
@@ -69,6 +71,12 @@ interface CategoryGroup {
   shifts: ShiftEntry[];
   style: CategoryStyle;
 }
+
+/** Ein Block der Tagesansicht — Reihenfolge kommt aus der Panel-Konfiguration. */
+type DaySection =
+  | { key: string; title: string; kind: 'category'; group: CategoryGroup }
+  | { key: string; title: string; kind: 'absences' }
+  | { key: string; title: string; kind: 'other' };
 
 // ── Constants ──────────────────────────────────────────────────────────────
 
@@ -228,6 +236,26 @@ export default function MobileScheduleView({
         ),
         [dayShifts, workplaces]
     );
+
+    // Die Panel-Konfiguration (Einstellungen → Abschnitte) bestimmt auch auf
+    // dem Telefon die Reihenfolge der Blöcke — sonst wichen Handy und Desktop
+    // voneinander ab. Unbekannte Blöcke landen vor „Sonstiges".
+    const { getSectionName, getSectionOrder } = useSectionConfig();
+    const orderedDaySections = useMemo((): DaySection[] => {
+        const sections: DaySection[] = categoryGroups.map((group) => ({
+            key: `category:${group.categoryName}`,
+            title: group.categoryName,
+            kind: 'category',
+            group,
+        }));
+        if (absenceShifts.length > 0) {
+            sections.push({ key: 'absences', title: 'Abwesenheiten', kind: 'absences' });
+        }
+        if (otherShifts.length > 0) {
+            sections.push({ key: 'other', title: 'Sonstiges', kind: 'other' });
+        }
+        return orderSections(sections, getSectionOrder(), (section) => section.title);
+    }, [categoryGroups, absenceShifts, otherShifts, getSectionOrder]);
 
     const getDoctor = (id: string | undefined | null): Doctor | undefined => doctors.find(d => d.id === id);
 
@@ -478,75 +506,78 @@ export default function MobileScheduleView({
             {viewMode === 'day' && (
             <ScrollArea className="flex-1 p-4">
                 <div className="space-y-4">
-                    {/* Dynamic category sections (Dienste, Rotationen, custom areas, …) */}
-                    {categoryGroups.map(group => {
-                        const byPosition = new Map<string, ShiftEntry[]>();
-                        for (const shift of group.shifts) {
-                            const existing = byPosition.get(shift.position) ?? [];
-                            existing.push(shift);
-                            byPosition.set(shift.position, existing);
+                    {/* Dienste, Rotationen, eigene Bereiche, Abwesenheiten und
+                        Sonstiges — in der Reihenfolge der Panel-Konfiguration. */}
+                    {orderedDaySections.map((section) => {
+                        if (section.kind === 'category') {
+                            const byPosition = new Map<string, ShiftEntry[]>();
+                            for (const shift of section.group.shifts) {
+                                const existing = byPosition.get(shift.position) ?? [];
+                                existing.push(shift);
+                                byPosition.set(shift.position, existing);
+                            }
+
+                            return (
+                                <Card key={section.key}>
+                                    <CardHeader className="pb-2">
+                                        <CardTitle className={`text-sm flex items-center gap-2 ${section.group.style.headerColor}`}>
+                                            <MapPin className="w-4 h-4" />
+                                            {getSectionName(section.title)}
+                                        </CardTitle>
+                                    </CardHeader>
+                                    <CardContent className="space-y-3">
+                                        {Array.from(byPosition.entries()).map(([position, posShifts]) => (
+                                            <div key={position}>
+                                                {byPosition.size > 1 && (
+                                                    <div className="text-xs font-semibold text-slate-500 mb-1 uppercase tracking-wide">{position}</div>
+                                                )}
+                                                <div className="space-y-2">
+                                                    {posShifts.map(s => renderShiftCard(s, section.group.style.cardColor))}
+                                                </div>
+                                            </div>
+                                        ))}
+                                    </CardContent>
+                                </Card>
+                            );
+                        }
+
+                        if (section.kind === 'absences') {
+                            return (
+                                <Card key={section.key}>
+                                    <CardHeader className="pb-2">
+                                        <CardTitle className="text-sm flex items-center gap-2">
+                                            <User className="w-4 h-4 text-slate-600" />
+                                            {getSectionName('Abwesenheiten')}
+                                        </CardTitle>
+                                    </CardHeader>
+                                    <CardContent className="space-y-2">
+                                        {absenceShifts.map(s => {
+                                            let color = "bg-slate-100";
+                                            const displayPosition = normalizeScheduleRowPosition(s.position);
+                                            if (displayPosition === "Urlaub") color = "bg-green-50";
+                                            else if (displayPosition === "Krank") color = "bg-red-50";
+                                            else if (displayPosition === "Frei") color = "bg-yellow-50";
+                                            return renderShiftCard(s, color);
+                                        })}
+                                    </CardContent>
+                                </Card>
+                            );
                         }
 
                         return (
-                            <Card key={group.categoryName}>
+                            <Card key={section.key}>
                                 <CardHeader className="pb-2">
-                                    <CardTitle className={`text-sm flex items-center gap-2 ${group.style.headerColor}`}>
-                                        <MapPin className="w-4 h-4" />
-                                        {group.categoryName}
+                                    <CardTitle className="text-sm flex items-center gap-2 text-purple-600">
+                                        <Calendar className="w-4 h-4" />
+                                        {getSectionName('Sonstiges')}
                                     </CardTitle>
                                 </CardHeader>
-                                <CardContent className="space-y-3">
-                                    {Array.from(byPosition.entries()).map(([position, posShifts]) => (
-                                        <div key={position}>
-                                            {byPosition.size > 1 && (
-                                                <div className="text-xs font-semibold text-slate-500 mb-1 uppercase tracking-wide">{position}</div>
-                                            )}
-                                            <div className="space-y-2">
-                                                {posShifts.map(s => renderShiftCard(s, group.style.cardColor))}
-                                            </div>
-                                        </div>
-                                    ))}
+                                <CardContent className="space-y-2">
+                                    {otherShifts.map(s => renderShiftCard(s, "bg-purple-50"))}
                                 </CardContent>
                             </Card>
                         );
                     })}
-
-                    {/* Absences */}
-                    {absenceShifts.length > 0 && (
-                        <Card>
-                            <CardHeader className="pb-2">
-                                <CardTitle className="text-sm flex items-center gap-2">
-                                    <User className="w-4 h-4 text-slate-600" />
-                                    Abwesenheiten
-                                </CardTitle>
-                            </CardHeader>
-                            <CardContent className="space-y-2">
-                                {absenceShifts.map(s => {
-                                    let color = "bg-slate-100";
-                                    const displayPosition = normalizeScheduleRowPosition(s.position);
-                                    if (displayPosition === "Urlaub") color = "bg-green-50";
-                                    else if (displayPosition === "Krank") color = "bg-red-50";
-                                    else if (displayPosition === "Frei") color = "bg-yellow-50";
-                                    return renderShiftCard(s, color);
-                                })}
-                            </CardContent>
-                        </Card>
-                    )}
-
-                    {/* Other / Sonstiges */}
-                    {otherShifts.length > 0 && (
-                        <Card>
-                            <CardHeader className="pb-2">
-                                <CardTitle className="text-sm flex items-center gap-2 text-purple-600">
-                                    <Calendar className="w-4 h-4" />
-                                    Sonstiges
-                                </CardTitle>
-                            </CardHeader>
-                            <CardContent className="space-y-2">
-                                {otherShifts.map(s => renderShiftCard(s, "bg-purple-50"))}
-                            </CardContent>
-                        </Card>
-                    )}
 
                     {dayShifts.length === 0 && (
                         <div className="text-center py-12 text-slate-400">

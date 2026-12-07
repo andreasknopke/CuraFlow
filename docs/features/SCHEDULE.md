@@ -332,6 +332,9 @@ Voraussetzung: Viewport < 768px (oder DevTools Mobile)
 Erwartet:
   - MobileScheduleView wird gerendert statt ScheduleBoard
   - Kompakte Listenansicht
+  - Tagesansicht: Blöcke (Dienste, Rotationen, Abwesenheiten, Sonstiges, …)
+    stehen in der Reihenfolge der Abschnitts-Konfiguration (`section_config`),
+    wie auf dem Desktop
 ```
 
 ### T-SCH-07: Excel-Export

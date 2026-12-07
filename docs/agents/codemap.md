@@ -133,7 +133,7 @@ never read it whole.
 | Mutations (optimistic + undo) | `src/components/schedule/useScheduleMutations.ts` | `useScheduleMutations`, auto-Frei mutations |
 | View state / anchor | `src/hooks/useViewState.ts`, `src/utils/viewPreferences.ts`, `src/utils/scheduleAnchor.ts` | `useViewStateBridge`, `readScheduleAnchor`, `writeScheduleAnchor` |
 | Sorting / filters | `doctorSorting.ts`, `DoctorSortMenu.tsx`, `rowQualFilter.ts` | `sortDoctorsForDisplay`, `buildRowQualSets`, `matchesRowQualFilter` |
-| Sections / mobile | `sectionVisibility.ts`, `MobileScheduleView.tsx`, `useViewportBoundedHeight.ts` | `orderSections`, `isStickySectionAt` |
+| Sections / mobile | `sectionVisibility.ts`, `MobileScheduleView.tsx`, `useViewportBoundedHeight.ts` | `orderSections`, `isStickySectionAt`; mobile day view orders its blocks (`Dienste`, `Abwesenheiten`, `Sonstiges`, …) with `useSectionConfig().getSectionOrder()` + `orderSections`, same `section_config` as the board |
 | Pool (Springer) shifts | `poolShiftQueries.ts`, `PoolShiftEditDialog.tsx`, `poolTimeslotOptions.ts` | `api.getVisiblePoolShifts` → `/api/groups/visible-shifts` |
 | Timeslot picker | `TimeslotSelectionDialog.tsx`, `timeslotSelectionUtils.ts` | — |
 | Auto-fill | `autoFillEngine.ts`, `costFunction.ts`, `serviceFairness.ts` | `generateSuggestions`, `CostFunction`, `WEIGHTS`, `computeServiceHistory` |
