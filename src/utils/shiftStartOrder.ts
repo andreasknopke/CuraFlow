@@ -90,6 +90,28 @@ export function isManualCellOrder(shifts: readonly ShiftStartOrderEntry[]): bool
 }
 
 /**
+ * Do the entries of one cell span more than one effective start?
+ *
+ * The hand badge only makes sense when the clock could order the chips: if
+ * every entry resolves to the same start — or none resolves — the day order
+ * falls back to `order` anyway, so the manual override is invisible and the
+ * badge would be noise.
+ *
+ * Without a resolver the starts cannot be compared, so the answer is `true`
+ * (the badge keeps showing, as before).
+ */
+export function hasDifferingStarts<T extends ShiftStartOrderEntry>(
+  shifts: readonly T[],
+  startTimeOf?: ShiftStartResolver<T> | null,
+): boolean {
+  if (!startTimeOf) return true;
+  if (shifts.length <= 1) return false;
+
+  const first = shiftStartMinutes(startTimeOf(shifts[0]));
+  return shifts.some((shift) => shiftStartMinutes(startTimeOf(shift)) !== first);
+}
+
+/**
  * Display order of one cell: the planner's override when set, otherwise the
  * course of the day. Every view uses this, so a manual order set in the
  * Wochenplan shows up identically in the Dienstbesetzung and on mobile.

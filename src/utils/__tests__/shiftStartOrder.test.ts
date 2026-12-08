@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { shiftStartMinutes, sortShiftsByStartTime } from '../shiftStartOrder';
+import { hasDifferingStarts, shiftStartMinutes, sortShiftsByStartTime } from '../shiftStartOrder';
 
 interface Entry {
   id: string;
@@ -97,5 +97,46 @@ describe('sortShiftsByStartTime', () => {
     sortShiftsByStartTime(input, startOf);
 
     expect(input.map((entry) => entry.id)).toEqual(['b', 'a']);
+  });
+});
+
+describe('hasDifferingStarts', () => {
+  it('is true when the entries span more than one start', () => {
+    expect(hasDifferingStarts<Entry>(
+      [{ id: 'a', start_time: '07:00' }, { id: 'b', start_time: '13:00' }],
+      startOf,
+    )).toBe(true);
+  });
+
+  it('is false when every entry shares the same start', () => {
+    expect(hasDifferingStarts<Entry>(
+      [{ id: 'a', start_time: '07:00' }, { id: 'b', start_time: '07:00:00' }],
+      startOf,
+    )).toBe(false);
+  });
+
+  it('is false when no entry has a resolvable start', () => {
+    expect(hasDifferingStarts<Entry>(
+      [{ id: 'a' }, { id: 'b', start_time: null }],
+      startOf,
+    )).toBe(false);
+  });
+
+  it('is true when one entry has a start and another does not', () => {
+    expect(hasDifferingStarts<Entry>(
+      [{ id: 'a', start_time: '07:00' }, { id: 'b' }],
+      startOf,
+    )).toBe(true);
+  });
+
+  it('is false for a single entry', () => {
+    expect(hasDifferingStarts<Entry>([{ id: 'a', start_time: '07:00' }], startOf)).toBe(false);
+  });
+
+  it('is true without a resolver, so the badge keeps showing', () => {
+    expect(hasDifferingStarts<Entry>(
+      [{ id: 'a', start_time: '07:00' }, { id: 'b', start_time: '07:00' }],
+      undefined,
+    )).toBe(true);
   });
 });

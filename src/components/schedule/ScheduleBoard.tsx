@@ -5197,7 +5197,7 @@ export default function ScheduleBoard() {
                 </button>
               </>
             )}
-            {/* --- Chip order (only when it was set by hand) --- */}
+            {/* --- Chip order (only when set by hand and the starts differ) --- */}
             {currentWeekShiftLookup.manualOrderCells.has(getDatePositionKey(blockContextMenu.dateStr, blockContextMenu.position)) && (
               <>
                 <div className="border-t border-slate-100 my-2" />

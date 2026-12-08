@@ -1,5 +1,5 @@
 import { normalizeShiftPosition } from '@/utils/shiftPositionUtils';
-import { isManualCellOrder, orderCellShifts, type ShiftStartResolver } from '@/utils/shiftStartOrder';
+import { hasDifferingStarts, isManualCellOrder, orderCellShifts, type ShiftStartResolver } from '@/utils/shiftStartOrder';
 
 interface ShiftEntry {
     id: string;
@@ -30,8 +30,10 @@ interface ShiftLookup {
     byDatePosition: Map<string, ShiftEntry[]>;
     byId: Map<string, ShiftEntry>;
     /**
-     * `date__position` keys whose chips follow the planner's own order instead
-     * of the course of the day, so the cell can show its hand badge.
+     * `date__position` keys whose chips follow the planner's own order AND
+     * whose starts actually differ, so the cell shows its hand badge. A cell
+     * where every chip shares one start (or none resolves) falls back to
+     * `order` anyway — the override is invisible there.
      */
     manualOrderCells: Set<string>;
 }
@@ -67,7 +69,9 @@ export function createScheduleShiftLookup(
     }
 
     for (const [key, shiftsForCell] of byDatePosition) {
-        if (isManualCellOrder(shiftsForCell)) manualOrderCells.add(key);
+        if (isManualCellOrder(shiftsForCell) && hasDifferingStarts(shiftsForCell, startTimeOf)) {
+            manualOrderCells.add(key);
+        }
         const ordered = orderCellShifts(shiftsForCell, startTimeOf);
         shiftsForCell.length = 0;
         shiftsForCell.push(...ordered);
