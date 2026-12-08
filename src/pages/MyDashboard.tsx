@@ -172,8 +172,12 @@ export function AdminTasksSection({ allPendingWishes, isLoadingPending, doctors,
                                 }
                                 return (
                                     <div key={group.doctor?.id || 'unbekannt'} data-testid={`admin-task-group-${group.doctor?.id || 'unknown'}`} className="bg-surface border border-slate-200 rounded-lg p-3 shadow-sm hover:shadow-md transition-shadow grid grid-cols-[minmax(0,1fr)_auto] items-start min-w-0">
-                                        <div className="flex items-center gap-2 min-w-0 pb-2 pr-2">
-                                            <span className="font-semibold text-slate-800 truncate">
+                                        {/* Name immer in eigener Zeile über den Gruppen-
+                                            Buttons: bei breiten Buttons (drei Aktionen)
+                                            würde die Auto-Spalte den Namen sonst
+                                            verdrängen oder abschneiden. */}
+                                        <div className="col-span-2 flex items-center gap-2 min-w-0 pb-2 pr-2">
+                                            <span className="font-semibold text-slate-800 break-words">
                                                 {group.doctor?.name || 'Unbekannte Person'}
                                             </span>
                                             <Badge variant="secondary" className="bg-indigo-100 text-indigo-700 shrink-0">
@@ -181,7 +185,7 @@ export function AdminTasksSection({ allPendingWishes, isLoadingPending, doctors,
                                             </Badge>
                                         </div>
                                         {groupHasDecidable && (
-                                            <div className="flex flex-wrap justify-end gap-1.5 pb-2">
+                                            <div className="col-span-2 flex flex-wrap justify-end gap-1.5 pb-2">
                                                 {groupHasEnterable && (
                                                     <Button 
                                                         size="sm" 

@@ -110,6 +110,40 @@ describe('AdminTasksSection — grouped decisions', () => {
     expect(screen.queryByTestId('admin-task-group-approve-d1')).not.toBeInTheDocument();
   });
 
+  it('zeigt den Gruppennamen vollständig in eigener Zeile über den Sammel-Buttons an', async () => {
+    // Regression: bei breiten Buttons (drei Aktionen) wurde der Name in der
+    // Auto-Spalte verdrängt bzw. abgeschnitten. Er muss immer über den
+    // Buttons stehen und vollständig lesbar sein.
+    const longName = 'Dr. Maria Samantha Wahrschnowska-Langenazar';
+    renderWithProviders(
+      <AdminTasksSection
+        allPendingWishes={[wish('w1', 'service')]}
+        isLoadingPending={false}
+        doctors={[{ id: 'd1', name: longName, initials: 'MW', role: 'Facharzt' }]}
+        handleQuickDecision={handleQuickDecision}
+        handleBulkDecision={handleBulkDecision}
+        silentDeleteWishMutation={silentDeleteWishMutation}
+        isUpdating={false}
+        standardWindowByPosition={new Map()}
+      />,
+      { withAuthProvider: false },
+    );
+
+    const name = await screen.findByText(longName);
+    expect(name).not.toHaveClass('truncate');
+    // Eigene, über die volle Kartenbreite laufende Zeile (col-span-2 im Grid).
+    const nameRow = name.closest('div');
+    expect(nameRow).toHaveClass('col-span-2');
+    // Die Buttons stehen in einer darunterliegenden, ebenfalls vollen Zeile.
+    const buttonsRow = screen.getByTestId('admin-task-group-approve-d1').closest('div.flex');
+    expect(buttonsRow).toHaveClass('col-span-2');
+    if (nameRow && buttonsRow) {
+      expect(
+        nameRow.compareDocumentPosition(buttonsRow) & Node.DOCUMENT_POSITION_FOLLOWING,
+      ).toBeTruthy();
+    }
+  });
+
   it('lässt Storno-Anfragen bei den Sammel-Aktionen aus', async () => {
     const user = userEvent.setup();
     const pending = wish('w1', 'service');
