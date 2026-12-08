@@ -4,7 +4,7 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Switch } from '@/components/ui/switch';
 import { Checkbox } from '@/components/ui/checkbox';
-import { Settings, ShieldCheck, Mail } from 'lucide-react';
+import { Settings, ShieldCheck, Mail, RefreshCw } from 'lucide-react';
 import SectionConfigDialog from '@/components/settings/SectionConfigDialog';
 import type { SystemSetting, Workplace } from '@/types';
 
@@ -46,6 +46,9 @@ export default function AdminSettings() {
 
     const wishDeadlineMonths: string = settings.find((s: SystemSetting) => s.key === 'wish_deadline_months')?.value || '';
     const wishReminderEnabled: boolean = settings.find((s: SystemSetting) => s.key === 'wish_reminder_email_enabled')?.value === 'true';
+
+    // Tisoware absence import policy of this tenant (see server/utils/tisowareImportSettings.ts).
+    const tisowareImportEnabled: boolean = settings.find((s: SystemSetting) => s.key === 'tisoware_import_mode')?.value !== 'never';
 
     // Approval Settings
     const approvalSettingRaw: string | undefined = settings.find((s: SystemSetting) => s.key === 'wish_approval_rules')?.value ?? undefined;
@@ -175,6 +178,32 @@ export default function AdminSettings() {
                                 onCheckedChange={(checked: boolean | string) => { updateSettingMutation.mutate({
                                     key: 'absence_conflicts_show_unavailable',
                                     value: checked ? 'true' : 'false'
+                                }); }}
+                            />
+                        </div>
+                    </div>
+
+                    <div className="border p-4 rounded-lg bg-slate-50 space-y-3">
+                        <div className="space-y-0.5">
+                            <Label htmlFor="admin-settings-tisoware-import-mode" className="flex items-center gap-2 text-sm font-semibold text-slate-700">
+                                <RefreshCw className="w-4 h-4 text-blue-500" />
+                                Abwesenheiten-Import (Tisoware)
+                            </Label>
+                            <p className="text-xs text-slate-500">
+                                „Täglich“ übernimmt die Abwesenheiten jede Nacht um 01:30 Uhr.
+                                „Nie“ schaltet den Import für diesen Mandanten vollständig ab —
+                                auch beim Öffnen des Abwesenheitsmoduls.
+                            </p>
+                        </div>
+                        <div className="flex items-center justify-between">
+                            <span className="text-sm text-slate-700">Täglich automatisch importieren</span>
+                            <Switch
+                                id="admin-settings-tisoware-import-mode"
+                                data-testid="admin-settings-tisoware-import-mode"
+                                checked={tisowareImportEnabled}
+                                onCheckedChange={(checked: boolean | string) => { updateSettingMutation.mutate({
+                                    key: 'tisoware_import_mode',
+                                    value: checked ? 'daily' : 'never'
                                 }); }}
                             />
                         </div>

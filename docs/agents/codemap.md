@@ -133,7 +133,7 @@ never read it whole.
 | Mutations (optimistic + undo) | `src/components/schedule/useScheduleMutations.ts` | `useScheduleMutations`, auto-Frei mutations |
 | View state / anchor | `src/hooks/useViewState.ts`, `src/utils/viewPreferences.ts`, `src/utils/scheduleAnchor.ts` | `useViewStateBridge`, `readScheduleAnchor`, `writeScheduleAnchor` |
 | Sorting / filters | `doctorSorting.ts`, `DoctorSortMenu.tsx`, `rowQualFilter.ts` | `sortDoctorsForDisplay`, `buildRowQualSets`, `matchesRowQualFilter` |
-| Sections / mobile | `sectionVisibility.ts`, `MobileScheduleView.tsx`, `useViewportBoundedHeight.ts` | `orderSections`, `isStickySectionAt` |
+| Sections / mobile | `sectionVisibility.ts`, `MobileScheduleView.tsx`, `useViewportBoundedHeight.ts` | `orderSections`, `isStickySectionAt`; mobile day view orders its blocks (`Dienste`, `Abwesenheiten`, `Sonstiges`, …) with `useSectionConfig().getSectionOrder()` + `orderSections`, same `section_config` as the board |
 | Pool (Springer) shifts | `poolShiftQueries.ts`, `PoolShiftEditDialog.tsx`, `poolTimeslotOptions.ts` | `api.getVisiblePoolShifts` → `/api/groups/visible-shifts` |
 | Timeslot picker | `TimeslotSelectionDialog.tsx`, `timeslotSelectionUtils.ts` | — |
 | Auto-fill | `autoFillEngine.ts`, `costFunction.ts`, `serviceFairness.ts` | `generateSuggestions`, `CostFunction`, `WEIGHTS`, `computeServiceHistory` |
@@ -338,6 +338,18 @@ Semantics worth knowing:
   `server/utils/masterImport.ts`; `AMBIGUOUS` entries stay manual in
   `src/master/pages/MasterStammdatImport.tsx`; disable with
   `STAMMDAT_AUTO_IMPORT=false`).
+- Tenant import policy: `server/utils/tisowareImportSettings.ts`
+  (`tisoware_import_mode` in the tenant `SystemSetting`, `daily`|`never`,
+  default `daily`). `startTisowareCron(db, { getTenantDb })` reads it per
+  active tenant and skips employees linked only to paused departments; the
+  on-demand `refreshTenantTisowareAbsences` skips them too
+  (`reason: 'import_disabled'`). Admin UI: `AdminSettings.tsx`,
+  `data-testid="admin-settings-tisoware-import-mode"`.
+- Manual Tisoware import: `src/components/vacation/TisowareImportDialog.tsx`
+  (button in the Abwesenheiten header) → `POST /api/vacation/tisoware-refresh`
+  with `doctorIds` + `dateFrom`/`dateTo`; period presets are sent as explicit
+  ISO dates, "all employees" is sent without `doctorIds`. Period filtering is
+  an overlap test in `fetchTisowareAbsences` (`server/utils/tisowareImport.ts`).
 - Tenant groups deep dive: `docs/features/TENANT_GROUPS.md`.
 
 ## Feature: multi-tenancy

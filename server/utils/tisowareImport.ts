@@ -671,8 +671,7 @@ export function resetAbwkalDateColumnCache(): void {
  *
  * @param {(string|number)[]} psnrList - PERSTAMM.PSNR values to fetch absences for
  * @param {string} [dateFrom] - Optional start date (YYYYMMDD) — applied client-side after fetch
- * @param {string} [dateTo] - Optional end date (YYYYMMDD) — applied client-side after fetch
- * @param {number} [lookbackYears=3] - SQL-side lookback window in years. The cutoff is
+ * @param {string} [dateTo] - Optional end date (YYYYMMDD) — applied client-side after fetch * @param {number} [lookbackYears=3] - SQL-side lookback window in years. The cutoff is
  *   pushed into the WHERE clause so the result set stays small and current rows are
  *   never dropped by the proxy/driver row cap. Pass 0 to disable.
  * @returns {Promise<Array>} ABWKAL rows with normalized ABWDATVON/ABWDATBIS properties
@@ -765,14 +764,19 @@ export async function fetchTisowareAbsences(
     console.warn(`[Tisoware import] fetchTisowareAbsences: ${missingPsnrs.length} PSNRs have ZERO rows! First 20: [${missingPsnrs.slice(0, 20).join(',')}]`);
   }
 
-  // Client-side date filtering (since we can't use SQL WHERE with unknown column names)
+  // Client-side date filtering (since we can't use SQL WHERE with unknown column names).
+  // The window is an overlap test: an absence whose period *touches* the
+  // requested range is kept. Filtering by "fully contained in the range" would
+  // silently drop a holiday that starts in the previous week, so a monthly or
+  // yearly import would be missing rows at the boundaries.
   if (dateFrom || dateTo) {
     return rows.filter((row: Record<string, unknown>) => {
       const fromVal = row.ABWDATVON ? String(row.ABWDATVON).trim() : '';
       const toVal = row.ABWDATBIS ? String(row.ABWDATBIS).trim() : '';
       if (!fromVal) return false;
-      if (dateFrom && fromVal < dateFrom) return false;
-      if (dateTo && toVal > dateTo) return false;
+      const endVal = toVal || fromVal;
+      if (dateFrom && endVal < dateFrom) return false;
+      if (dateTo && fromVal > dateTo) return false;
       return true;
     });
   }
