@@ -10,8 +10,11 @@ import { scanAbsenceAssignmentConflicts, acknowledgeAbsenceAssignmentConflict } 
  *   showUnavailable: absence_conflicts_show_unavailable value (or undefined to omit)
  */
 function createTenantDb(data) {
+  const calls = [];
   return {
+    calls,
     async execute(sql) {
+      calls.push(sql);
       if (sql.includes('FROM Doctor')) {
         return [data.doctors ?? [], []];
       }
@@ -130,35 +133,26 @@ describe('scanAbsenceAssignmentConflicts', () => {
     expect(conflicts[0].absencePosition).toBe('Nicht verfügbar');
   });
 
-  it('hides "Nicht verfügbar" conflicts when the tenant disabled them', async () => {
+  it('suppresses the entire scan when the tenant disabled the conflict check', async () => {
     const tenantDb = createTenantDb({
       doctors: [{ id: 'doc-1', name: 'Müller', central_employee_id: 'emp-1' }],
       workplaces: [{ name: 'CT', allows_absence_overlap: false }],
       shifts: [{ id: 'shift-1', date: DAY, doctor_id: 'doc-1', position: 'CT' }],
       showUnavailable: 'false',
     });
-    // Umlaut/diacritic variants must be matched as well.
-    const masterDb = createMasterDb([{ employee_id: 'emp-1', date: DAY, position: 'nicht verfugbar' }]);
-
-    const conflicts = await scanAbsenceAssignmentConflicts(tenantDb, masterDb, { dateFrom: DAY });
-    expect(conflicts).toHaveLength(0);
-  });
-
-  it('keeps a same-day blocking absence when "Nicht verfügbar" is hidden', async () => {
-    const tenantDb = createTenantDb({
-      doctors: [{ id: 'doc-1', name: 'Müller', central_employee_id: 'emp-1' }],
-      workplaces: [{ name: 'CT', allows_absence_overlap: false }],
-      shifts: [{ id: 'shift-1', date: DAY, doctor_id: 'doc-1', position: 'CT' }],
-      showUnavailable: 'false',
-    });
+    // Even blocking absences (Krank) must not surface — the whole check is off,
+    // not just the "Nicht verfügbar" rows.
     const masterDb = createMasterDb([
       { employee_id: 'emp-1', date: DAY, position: 'Nicht verfügbar' },
       { employee_id: 'emp-1', date: DAY, position: 'Krank' },
     ]);
 
     const conflicts = await scanAbsenceAssignmentConflicts(tenantDb, masterDb, { dateFrom: DAY });
-    expect(conflicts).toHaveLength(1);
-    expect(conflicts[0].absencePosition).toBe('Krank');
+
+    expect(conflicts).toHaveLength(0);
+    // The scan returns before reading any tenant data (Doctor/Workplace/ShiftEntry).
+    const dataQueries = tenantDb.calls.filter((sql) => /FROM (Doctor|Workplace|ShiftEntry)\b/.test(sql));
+    expect(dataQueries).toHaveLength(0);
   });
 
   it('skips doctors that are not linked to a central employee', async () => {

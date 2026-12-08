@@ -30,9 +30,9 @@
  * tenant-local `AbsenceConflictAck` table, and the scan skips acknowledged
  * (doctor, date, absence position, workplace) tuples.
  *
- * Tenants can opt out of "Nicht verfügbar" conflicts via the
+ * Tenants can switch the whole post-login conflict reconciliation off via the
  * `absence_conflicts_show_unavailable` SystemSetting: the nightly import still
- * writes those absences, but they are not surfaced as conflicts to resolve.
+ * writes the absences, but the scan reports nothing and the UI shows no dialog.
  */
 
 import crypto from 'crypto';
@@ -53,16 +53,18 @@ const ABSENCE_RULE_DEFAULTS: Record<string, boolean> = {
   'Nicht verfügbar': true,
 };
 
-/** SystemSetting key controlling whether "Nicht verfügbar" conflicts surface. */
+/**
+ * SystemSetting key controlling whether the post-login conflict check runs at
+ * all. The key name is historical (it started as a "Nicht verfügbar"-only
+ * opt-out); a stored `false` now suppresses the entire scan.
+ */
 const SHOW_UNAVAILABLE_SETTING_KEY = 'absence_conflicts_show_unavailable';
 
 /**
- * Default for the "Nicht verfügbar" opt-out: enabled, preserving the previous
+ * Default for the conflict-check opt-out: enabled, preserving the previous
  * behaviour for tenants that never stored the setting.
  */
-const DEFAULT_SHOW_UNAVAILABLE = true;
-
-const UNAVAILABLE_POSITION = 'Nicht verfügbar';
+const DEFAULT_SHOW_CONFLICTS = true;
 
 /** One unresolved hard conflict between a central absence and an assignment. */
 export interface AbsenceAssignmentConflict {
@@ -117,8 +119,8 @@ function isBlockingPosition(position: unknown, rules: Record<string, boolean>): 
 interface ConflictScanSettings {
   /** Blocking rules per absence position. */
   rules: Record<string, boolean>;
-  /** Whether "Nicht verfügbar" absences are surfaced as conflicts. */
-  showUnavailable: boolean;
+  /** Whether the post-login conflict check runs (tenant opt-out). */
+  showConflicts: boolean;
 }
 
 /**
@@ -127,7 +129,7 @@ interface ConflictScanSettings {
  */
 async function loadConflictScanSettings(tenantDb: Pool): Promise<ConflictScanSettings> {
   let rules: Record<string, boolean> = { ...ABSENCE_RULE_DEFAULTS };
-  let showUnavailable = DEFAULT_SHOW_UNAVAILABLE;
+  let showConflicts = DEFAULT_SHOW_CONFLICTS;
   try {
     const [rows] = await tenantDb.execute<RowDataPacket[]>(
       "SELECT `key`, `value` FROM SystemSetting WHERE `key` IN ('absence_blocking_rules', ?)",
@@ -144,18 +146,13 @@ async function loadConflictScanSettings(tenantDb: Pool): Promise<ConflictScanSet
           // Corrupt JSON — keep the defaults.
         }
       } else if (row.key === SHOW_UNAVAILABLE_SETTING_KEY) {
-        showUnavailable = String(row.value) !== 'false';
+        showConflicts = String(row.value) !== 'false';
       }
     }
   } catch {
     // SystemSetting may not exist yet on a fresh tenant — defaults apply.
   }
-  return { rules, showUnavailable };
-}
-
-/** True when the position is the central "Nicht verfügbar" absence. */
-function isUnavailablePosition(position: unknown): boolean {
-  return normalizePosition(position) === normalizePosition(UNAVAILABLE_POSITION);
+  return { rules, showConflicts };
 }
 
 /**
@@ -233,6 +230,11 @@ export async function scanAbsenceAssignmentConflicts(
 ): Promise<AbsenceAssignmentConflict[]> {
   const dateFrom = options.dateFrom ?? new Date().toISOString().slice(0, 10);
 
+  // The tenant can switch the whole post-login check off in the admin area —
+  // then there is nothing to scan and no dialog to show.
+  const { rules, showConflicts } = await loadConflictScanSettings(tenantDb);
+  if (!showConflicts) return [];
+
   // 1. Linked doctors (the only ones that can carry a central absence).
   const [doctorRows] = await tenantDb.execute<RowDataPacket[]>(
     `SELECT id, name, central_employee_id
@@ -268,8 +270,6 @@ export async function scanAbsenceAssignmentConflicts(
       WHERE date >= ? AND doctor_id IS NOT NULL`,
     [dateFrom]
   );
-
-  const { rules, showUnavailable } = await loadConflictScanSettings(tenantDb);
 
   // Group assignments by (employee, date) so we can batch the central lookup.
   const employeeIds = new Set<string>();
@@ -307,9 +307,6 @@ export async function scanAbsenceAssignmentConflicts(
 
   const absenceByEmployeeDate = new Map<string, string>();
   for (const row of absenceRows) {
-    // Opt-out: "Nicht verfügbar" absences are ignored entirely, so a same-day
-    // blocking absence (e.g. Krank) still wins when both exist.
-    if (!showUnavailable && isUnavailablePosition(row.position)) continue;
     const key = `${String(row.employee_id)}|${String(row.date).slice(0, 10)}`;
     // Keep the strongest blocking position if several absences exist for a day.
     const existing = absenceByEmployeeDate.get(key);

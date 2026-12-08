@@ -160,17 +160,18 @@ export default function AdminSettings() {
                     <div className="border p-4 rounded-lg bg-slate-50 space-y-3">
                         <div className="space-y-0.5">
                             <Label htmlFor="admin-settings-show-unavailable-absence-conflicts" className="text-sm font-semibold text-slate-700">
-                                „Nicht verfügbar“-Konflikte in der Konfliktprüfung
+                                Konfliktprüfung nach dem Login
                             </Label>
                             <p className="text-xs text-slate-500">
-                                Nach dem nächtlichen Tisoware-Update zeigt die Konfliktprüfung Mitarbeiter an, die
-                                zentral als „Nicht verfügbar“ gemeldet, aber noch in einem Arbeitsplatz eingeteilt
-                                sind. Deaktivieren Sie diese Option, wenn solche Fälle nicht als Konflikt zum Lösen
-                                angezeigt werden sollen. Andere Abwesenheitsarten bleiben unberührt.
+                                Nach dem nächtlichen Tisoware-Update prüft CuraFlow zentrale Abwesenheiten
+                                (z. B. Krank, Urlaub, „Nicht verfügbar“) gegen die aktuellen
+                                Arbeitsplatz-Einteilungen und zeigt offene Konflikte nach dem Login als Dialog
+                                an. Deaktivieren Sie diese Option, um die Prüfung und den Dialog
+                                vollständig abzuschalten.
                             </p>
                         </div>
                         <div className="flex items-center justify-between">
-                            <span className="text-sm text-slate-700">„Nicht verfügbar“-Konflikte anzeigen</span>
+                            <span className="text-sm text-slate-700">Konflikte nach dem Login anzeigen</span>
                             <Switch
                                 id="admin-settings-show-unavailable-absence-conflicts"
                                 data-testid="admin-settings-show-unavailable-absence-conflicts"

@@ -14,12 +14,20 @@
  * change) never lingers. Keeping is persisted server-side in the tenant's
  * AbsenceConflictAck table.
  *
+ * The tenant can switch the whole check off in the admin area
+ * (`absence_conflicts_show_unavailable` SystemSetting). When it is off, the
+ * query never runs and no dialog is shown.
+ *
  * @module hooks/useAbsenceAssignmentConflicts
  */
 
 import { useCallback, useMemo, useState } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { api, db } from '@/api/client';
+import type { SystemSetting } from '@/types';
+
+/** SystemSetting key: tenant opt-out for the post-login conflict check. */
+const CONFLICT_CHECK_SETTING_KEY = 'absence_conflicts_show_unavailable';
 
 /** One unresolved hard conflict, mirroring the backend scan shape. */
 export interface AbsenceAssignmentConflict {
@@ -71,13 +79,26 @@ export function useAbsenceAssignmentConflicts(
   const [skippedIds, setSkippedIds] = useState<Set<string>>(new Set());
   const [resolvedIds, setResolvedIds] = useState<Set<string>>(new Set());
 
+  // Shared cache key with the admin settings page. Wait for the setting to
+  // settle so a disabled check never fires; while it loads (or on error) the
+  // default applies and the check runs.
+  const { data: systemSettings, isPending: settingsPending } = useQuery<SystemSetting[]>({
+    queryKey: ['systemSettings'],
+    queryFn: () => db.SystemSetting.list(),
+    enabled,
+    staleTime: 10 * 60 * 1000,
+    refetchOnWindowFocus: false,
+  });
+  const conflictChecksDisabled =
+    systemSettings?.find((s) => s.key === CONFLICT_CHECK_SETTING_KEY)?.value === 'false';
+
   const { data, isLoading } = useQuery({
     queryKey: ['absenceAssignmentConflicts'],
     queryFn: async (): Promise<AbsenceAssignmentConflict[]> => {
       const result = await api.getAbsenceAssignmentConflicts();
       return asConflicts(result);
     },
-    enabled,
+    enabled: enabled && !settingsPending && !conflictChecksDisabled,
     staleTime: 30 * 1000,
     refetchOnWindowFocus: false,
   });
