@@ -21,7 +21,7 @@ import { format } from 'date-fns';
 import { de } from 'date-fns/locale';
 
 import { db } from '@/api/client';
-import type { Doctor, ShiftEntry, WishRequest, Workplace, WorkplaceTimeslot } from '@/types';
+import type { Doctor, ShiftEntry, SystemSetting, WishRequest, Workplace, WorkplaceTimeslot } from '@/types';
 import { trackDbChange } from '@/components/utils/dbTracker';
 import { useShiftValidation } from '@/components/validation/useShiftValidation';
 import { useOverrideValidation } from '@/components/validation/useOverrideValidation';
@@ -30,6 +30,14 @@ import { planAutoFreiPlacement } from '@/utils/autoFrei';
 import { isWishOnDate } from '@/utils/wishRange';
 import { decideTimeslotPrompt } from '@/utils/serviceStaffingTimeslot';
 import { selectTimeslotsForDate } from '@/utils/timeslotDays';
+import { useShiftUndoJournal } from '@/hooks/useShiftUndoJournal';
+import {
+  AUTO_FREI_NOTE,
+  AUTO_FREI_POSITION,
+  findAutoFreiReplaceRequest,
+  type AutoFreiReplaceDecision,
+} from './autoFreiReplace';
+import { useAutoFreiReplace } from './useAutoFreiReplace';
 import {
   applyTimeslotSelectionToCreateData,
   applyTimeslotSelectionToUpdateData,
@@ -40,8 +48,6 @@ import { buildPoolTimeslotOptions, type PoolTimeslotOption } from './poolTimeslo
 export const DELETE_ASSIGNMENT = 'DELETE';
 
 /** Auto-generated Frei entries are recognised by this note (see utils/autoFrei). */
-const AUTO_FREI_POSITION = 'Frei';
-const AUTO_FREI_NOTE = 'Autom. Freizeitausgleich';
 
 export interface AssignShiftInput {
   /** ISO day, `yyyy-MM-dd`. */
@@ -80,6 +86,8 @@ export interface UseShiftAssignmentOptions {
   /** Whether the current user may write. */
   canEdit: boolean;
   user?: { id?: string; email?: string; name?: string } | null;
+  /** Tenant settings — only the auto-Frei auto-replace switch is read. */
+  systemSettings?: readonly SystemSetting[];
 }
 
 export interface UseShiftAssignmentReturn {
@@ -93,6 +101,12 @@ export interface UseShiftAssignmentReturn {
   confirmOverride: ReturnType<typeof useOverrideValidation>['confirmOverride'];
   cancelOverride: ReturnType<typeof useOverrideValidation>['cancelOverride'];
   setOverrideDialogOpen: ReturnType<typeof useOverrideValidation>['setOverrideDialogOpen'];
+  /** "Schritt zurück" over the last user actions, including their side effects. */
+  undo: () => Promise<void>;
+  canUndo: boolean;
+  isUndoing: boolean;
+  /** Spread into `<AutoFreiReplaceDialog>`. */
+  autoFreiDialogProps: ReturnType<typeof useAutoFreiReplace>['dialogProps'];
 }
 
 const CLOSED_TIMESLOT_DIALOG: TimeslotDialogState = {
@@ -145,9 +159,12 @@ export function useShiftAssignment({
   isPublicHoliday,
   canEdit,
   user,
+  systemSettings = [],
 }: UseShiftAssignmentOptions): UseShiftAssignmentReturn {
   const queryClient = useQueryClient();
   const [timeslotDialog, setTimeslotDialog] = useState<TimeslotDialogState>(CLOSED_TIMESLOT_DIALOG);
+  const undoJournal = useShiftUndoJournal({ queryKey: shiftsQueryKey });
+  const autoFreiReplace = useAutoFreiReplace({ settings: systemSettings });
 
   const { validate, checkCrossTenantConflicts } = useShiftValidation(shifts, {
     workplaces,
@@ -214,6 +231,7 @@ export function useShiftAssignment({
     onSuccess: (created, variables) => {
       trackDbChange();
       patchShiftList((list) => (created?.id ? [...list, created] : list));
+      undoJournal.recordCreated(created);
       refreshWishesAfterWrite(
         asString(created?.doctor_id) ?? asString(variables.doctor_id) ?? '',
         asString(created?.date) ?? asString(variables.date) ?? '',
@@ -225,7 +243,10 @@ export function useShiftAssignment({
   const updateShiftMutation = useMutation({
     mutationFn: ({ id, data }: { id: string; data: Record<string, unknown> }) =>
       db.ShiftEntry.update(id, data),
-    onSuccess: (updated, { id, data }) => {
+    // Capture the row before the write so "Schritt zurück" can restore it.
+    onMutate: ({ id }: { id: string; data: Record<string, unknown> }) =>
+      ({ previous: shifts.find((shift) => shift.id === id) }),
+    onSuccess: (updated, { id, data }, context) => {
       trackDbChange();
       const previous = shifts.find((shift) => shift.id === id);
       patchShiftList((list) =>
@@ -235,6 +256,7 @@ export function useShiftAssignment({
           return { ...shift, ...merged };
         }),
       );
+      undoJournal.recordUpdated(id, context?.previous ?? previous);
       refreshWishesAfterWrite(
         asString(updated?.doctor_id) ?? asString(data.doctor_id) ?? previous?.doctor_id ?? '',
         asString(updated?.date) ?? asString(data.date) ?? previous?.date ?? '',
@@ -245,9 +267,11 @@ export function useShiftAssignment({
 
   const deleteShiftMutation = useMutation({
     mutationFn: (id: string) => db.ShiftEntry.delete(id),
-    onSuccess: (_deleted, id) => {
+    onMutate: (id: string) => ({ previous: shifts.find((shift) => shift.id === id) }),
+    onSuccess: (_deleted, id, context) => {
       trackDbChange();
       patchShiftList((list) => list.filter((shift) => shift.id !== id));
+      undoJournal.recordDeleted(context?.previous);
     },
     onError: (error) => { reportError('Dienst entfernen', error); },
   });
@@ -286,7 +310,7 @@ export function useShiftAssignment({
 
   /** Removes the auto-generated Frei that belonged to a replaced/removed shift. */
   const cleanupAutoFrei = useCallback(
-    (doctorId: string, dateStr: string, position: string) => {
+    async (doctorId: string, dateStr: string, position: string) => {
       const plan = planAutoFreiPlacement({
         doctorId,
         dateStr,
@@ -296,19 +320,27 @@ export function useShiftAssignment({
         isPublicHoliday,
       });
       if (plan.kind === 'cleanup') {
-        deleteShiftMutation.mutate(plan.shift.id);
+        // A failed cleanup must not block the primary write.
+        await deleteShiftMutation.mutateAsync(plan.shift.id).catch(() => undefined);
       }
     },
     [deleteShiftMutation, isPublicHoliday, shifts, workplaces],
   );
 
   /**
-   * Books the Frei on the next working day for auto-off services. Mirrors the
-   * Dienstbesetzung behaviour, including the confirmation prompt when the next
-   * day already holds another entry.
+   * Books the Frei on the next working day for auto-off services. Whether an
+   * occupied day may be replaced was already answered before the write
+   * (`decideAutoFreiReplace`), so this only applies the outcome.
    */
   const applyAutoFrei = useCallback(
-    (doctorId: string, dateStr: string, position: string) => {
+    async (
+      doctorId: string,
+      dateStr: string,
+      position: string,
+      decision: AutoFreiReplaceDecision,
+    ) => {
+      if (!decision.proceed) return;
+
       const plan = planAutoFreiPlacement({
         doctorId,
         dateStr,
@@ -323,7 +355,7 @@ export function useShiftAssignment({
         (shift) => shift.date === plan.date && shift.doctor_id === doctorId,
       );
       if (!existing) {
-        createShiftMutation.mutate({
+        await createShiftMutation.mutateAsync({
           date: plan.date,
           position: AUTO_FREI_POSITION,
           doctor_id: doctorId,
@@ -331,13 +363,8 @@ export function useShiftAssignment({
         });
         return;
       }
-      if (existing.position === AUTO_FREI_POSITION) return;
-
-      const confirmed = window.confirm(
-        `Für den Folgetag (${formatDay(plan.date)}) existiert bereits ein Eintrag "${existing.position}". Soll dieser durch "Frei" ersetzt werden?`,
-      );
-      if (!confirmed) return;
-      updateShiftMutation.mutate({
+      if (existing.position === AUTO_FREI_POSITION || !decision.replace) return;
+      await updateShiftMutation.mutateAsync({
         id: existing.id,
         data: { position: AUTO_FREI_POSITION, note: AUTO_FREI_NOTE },
       });
@@ -345,31 +372,42 @@ export function useShiftAssignment({
     [createShiftMutation, isPublicHoliday, shifts, updateShiftMutation, workplaces],
   );
 
-  /** Writes the placement after every check has passed. */
+  /**
+   * Writes the placement. The auto-Frei question is asked *before* the first
+   * write, so "Abbrechen" leaves the plan untouched — every view gets that
+   * ordering from here.
+   */
   const executeAssignment = useCallback(
-    ({ date, position, doctorId, replaceShiftId }: AssignShiftInput, timeslotSelection: unknown) => {
-      const onSuccess = () => { applyAutoFrei(doctorId, date, position); };
+    async ({ date, position, doctorId, replaceShiftId }: AssignShiftInput, timeslotSelection: unknown) => {
+      const conflict = findAutoFreiReplaceRequest({
+        doctorId,
+        dateStr: date,
+        position,
+        shifts,
+        workplaces,
+        isPublicHoliday,
+      });
+      const decision = await autoFreiReplace.decide(conflict);
+      if (!decision.proceed) return;
 
       if (replaceShiftId) {
-        updateShiftMutation.mutate(
-          {
-            id: replaceShiftId,
-            data: applyTimeslotSelectionToUpdateData({ position, doctor_id: doctorId }, timeslotSelection),
-          },
-          { onSuccess },
-        );
+        await updateShiftMutation.mutateAsync({
+          id: replaceShiftId,
+          data: applyTimeslotSelectionToUpdateData({ position, doctor_id: doctorId }, timeslotSelection),
+        });
+        await applyAutoFrei(doctorId, date, position, decision);
         return;
       }
 
-      createShiftMutation.mutate(
+      await createShiftMutation.mutateAsync(
         applyTimeslotSelectionToCreateData(
           { date, position, doctor_id: doctorId },
           timeslotSelection,
         ),
-        { onSuccess },
       );
+      await applyAutoFrei(doctorId, date, position, decision);
     },
-    [applyAutoFrei, createShiftMutation, updateShiftMutation],
+    [applyAutoFrei, autoFreiReplace, createShiftMutation, isPublicHoliday, shifts, updateShiftMutation, workplaces],
   );
 
   const assignShift = useCallback(
@@ -416,16 +454,16 @@ export function useShiftAssignment({
               decision.action === 'override' ? decision.supervisorName : undefined,
             onConfirm: async (removeUnavailable?: boolean) => {
               if (decision.action !== 'override') {
-                executeAssignment(input, timeslotSelection);
+                await executeAssignment(input, timeslotSelection);
                 return;
               }
               if (removeUnavailable && decision.removableAbsence) {
-                await deleteShiftMutation.mutateAsync(decision.removableAbsence.shiftId);
+                await deleteShiftMutation.mutateAsync(decision.removableAbsence.shiftId).catch(() => undefined);
               }
               if (decision.rotationShiftId) {
-                deleteShiftMutation.mutate(decision.rotationShiftId);
+                await deleteShiftMutation.mutateAsync(decision.rotationShiftId).catch(() => undefined);
               }
-              executeAssignment(input, timeslotSelection);
+              await executeAssignment(input, timeslotSelection);
             },
           });
           if (!confirmed) return;
@@ -451,13 +489,18 @@ export function useShiftAssignment({
             doctorId,
             date: formatDay(date),
             position,
-            onConfirm: () => { executeAssignment(input, timeslotSelection); },
+            onConfirm: async () => { await executeAssignment(input, timeslotSelection); },
           });
           if (!confirmed) return;
           return;
         }
 
-        executeAssignment(input, timeslotSelection);
+        await executeAssignment(input, timeslotSelection);
+      };
+
+      // One user action = one undo group, whichever dialog it passed through.
+      const runAction = (selection: unknown) => {
+        void undoJournal.run(() => runValidation(selection));
       };
 
       const available = timeslotsFor(position, date);
@@ -466,11 +509,11 @@ export function useShiftAssignment({
       const decision = decideTimeslotPrompt(!replaceShiftId, available);
 
       if (decision.kind === 'none') {
-        void runValidation(null);
+        runAction(null);
         return;
       }
       if (decision.kind === 'preset') {
-        void runValidation(decision.timeslotId);
+        runAction(decision.timeslotId);
         return;
       }
 
@@ -478,7 +521,7 @@ export function useShiftAssignment({
         open: true,
         description: `${position} · ${formatDay(date)}`,
         options: buildPoolTimeslotOptions(available),
-        onResolved: (selection) => { void runValidation(selection); },
+        onResolved: runAction,
       });
     },
     [
@@ -490,6 +533,7 @@ export function useShiftAssignment({
       requestOverride,
       shifts,
       timeslotsFor,
+      undoJournal,
       validate,
       workplaces,
     ],
@@ -503,12 +547,14 @@ export function useShiftAssignment({
       }
       const shift = shifts.find((entry) => entry.id === shiftId);
       if (!shift) return;
-      if (shift.doctor_id) {
-        cleanupAutoFrei(shift.doctor_id, shift.date, shift.position);
-      }
-      deleteShiftMutation.mutate(shiftId);
+      void undoJournal.run(async () => {
+        if (shift.doctor_id) {
+          await cleanupAutoFrei(shift.doctor_id, shift.date, shift.position);
+        }
+        await deleteShiftMutation.mutateAsync(shiftId).catch(() => undefined);
+      });
     },
-    [canEdit, cleanupAutoFrei, deleteShiftMutation, shifts],
+    [canEdit, cleanupAutoFrei, deleteShiftMutation, shifts, undoJournal],
   );
 
   const closeTimeslotDialog = useCallback(() => { setTimeslotDialog(CLOSED_TIMESLOT_DIALOG); }, []);
@@ -540,5 +586,9 @@ export function useShiftAssignment({
     confirmOverride,
     cancelOverride,
     setOverrideDialogOpen,
+    undo: undoJournal.undo,
+    canUndo: undoJournal.canUndo,
+    isUndoing: undoJournal.isUndoing,
+    autoFreiDialogProps: autoFreiReplace.dialogProps,
   };
 }

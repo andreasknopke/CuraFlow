@@ -5,7 +5,7 @@ import { DragDropContext, Droppable, Draggable } from '@hello-pangea/dnd';
 import type { DragStart, BeforeCapture } from '@hello-pangea/dnd';
 import { format, addDays, subDays, startOfWeek, isSameDay, isSameWeek, startOfMonth, endOfMonth, addMonths, eachDayOfInterval, isValid } from 'date-fns';
 import { de } from 'date-fns/locale';
-import { ChevronLeft, ChevronRight, ChevronDown, Wand2, Loader2, Trash2, Eye, EyeOff, Layout, Calendar, LayoutList, StickyNote, AlertTriangle, Undo, ExternalLink, X, Lock, Unlock, Settings2, Globe2, Filter, Check, ChevronsUpDown, ShieldCheck } from 'lucide-react';
+import { ChevronLeft, ChevronRight, ChevronDown, Wand2, Loader2, Trash2, Eye, EyeOff, Layout, Calendar, LayoutList, StickyNote, AlertTriangle, ExternalLink, X, Lock, Unlock, Settings2, Globe2, Filter, Check, ChevronsUpDown, ShieldCheck } from 'lucide-react';
 import { toast } from "sonner";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { Command, CommandEmpty, CommandInput, CommandItem, CommandList } from "@/components/ui/command";
@@ -68,6 +68,9 @@ import { useOverrideValidation } from '@/components/validation/useOverrideValida
 import { useAllDoctorQualifications, useAllWorkplaceQualifications, useQualifications } from '@/hooks/useQualifications';
 import { buildRowQualSets, matchesRowQualFilter, getDoctorRowQualHint, getDoctorRowQualRingClass, rowKey as buildRowFilterKey } from '@/components/schedule/rowQualFilter';
 import OverrideConfirmDialog from '@/components/validation/OverrideConfirmDialog';
+import AutoFreiReplaceDialog from '@/components/schedule/AutoFreiReplaceDialog';
+import ShiftUndoButton from '@/components/schedule/ShiftUndoButton';
+import { useUndoShortcut } from '@/components/schedule/useUndoShortcut';
 import ConflictPanelSheet from './ConflictPanelSheet';
 import { useConflictScan } from '@/components/validation/useConflictScan';
 // trackDbChange removed - MySQL mode doesn't use auto-backup
@@ -498,13 +501,14 @@ export default function ScheduleBoard() {
       }
   };
 
+  // Ctrl+Z is bound by the shared shortcut so all three plan views behave the
+  // same; this effect only tracks the Ctrl state used for copy-drags.
+  const undoLastAction = useCallback(() => { void handleUndo(); }, [undoStack]);
+  useUndoShortcut(undoLastAction);
+
   useEffect(() => {
     const handleKeyDown = (e: KeyboardEvent): void => {
       if (e.key === 'Control') setIsCtrlPressed(true);
-      if ((e.ctrlKey || e.metaKey) && e.key === 'z') {
-          e.preventDefault();
-          handleUndo();
-      }
     };
     const handleKeyUp = (e: KeyboardEvent): void => {
       if (e.key === 'Control') setIsCtrlPressed(false);
@@ -2970,7 +2974,7 @@ export default function ScheduleBoard() {
     crossTenantConflicts: checkCrossTenantConflicts,
   }), [currentWeekShifts, allShifts, doctors, workplaces, systemSettings, isPublicHoliday, getScheduleBlock, validate, checkCrossTenantConflicts]);
 
-  const place = useSchedulePlacement({
+  const { place, autoFreiDialogProps } = useSchedulePlacement({
     getWorld: getPlacementWorld,
     createShifts: mutations.bulkCreateShiftsMutation,
     updateShift: mutations.updateShiftMutation,
@@ -2978,6 +2982,7 @@ export default function ScheduleBoard() {
     lockCells: lockCells,
     unlockCells: unlockCells,
     requestOverride,
+    systemSettings,
   });
 
   const { handleDragEnd } = useDragHandlers({
@@ -3872,17 +3877,13 @@ export default function ScheduleBoard() {
         <div className="flex flex-wrap items-center gap-2">
         {/* VoiceControl removed - moved to Layout */}
 
-        <Button 
-            variant="outline" 
-            size="icon"
-            data-testid="schedule-undo"
-            onClick={handleUndo}
-            disabled={undoStack.length === 0}
-            title="Rückgängig (Ctrl+Z)"
-            className={`h-9 w-9 ${undoStack.length > 0 ? "text-indigo-600 border-indigo-200 hover:bg-indigo-50" : "opacity-50"}`}
-        >
-            <Undo className="w-4 h-4" />
-        </Button>
+        {/* Same "Schritt zurück" as Dienstbesetzung and Mitarbeiterplan. */}
+        <ShiftUndoButton
+            canUndo={undoStack.length > 0}
+            isUndoing={false}
+            onUndo={undoLastAction}
+            testId="schedule-undo"
+        />
 
         <Button 
             variant="outline" 
@@ -5056,6 +5057,9 @@ export default function ScheduleBoard() {
           onConfirm={confirmOverride}
           onCancel={cancelOverride}
       />
+
+      {/* Same auto-Frei question as the Dienstbesetzung and Mitarbeiterplan. */}
+      <AutoFreiReplaceDialog {...autoFreiDialogProps} />
 
       {/* Personal staff order ("Individuell") — rendered here, not in the
           view menu, so closing the menu does not unmount it. */}

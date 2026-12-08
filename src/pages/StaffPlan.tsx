@@ -62,6 +62,9 @@ import StaffPlanNoteDialog from '@/components/schedule/StaffPlanNoteDialog';
 import { useCellNotes } from '@/components/schedule/useCellNotes';
 import TimeslotSelectionDialog from '@/components/schedule/TimeslotSelectionDialog';
 import { useShiftAssignment } from '@/components/schedule/useShiftAssignment';
+import AutoFreiReplaceDialog from '@/components/schedule/AutoFreiReplaceDialog';
+import ShiftUndoButton from '@/components/schedule/ShiftUndoButton';
+import { useUndoShortcut } from '@/components/schedule/useUndoShortcut';
 import ExportPrintMenu from '@/components/schedule/ExportPrintMenu';
 import { savePlanPdf } from '@/components/schedule/planPdf';
 import { splitServiceOptionsForEmployee, applyWishesToPickerGroups, type StaffPlanWishLike } from '@/components/schedule/staffPlanServiceOptions';
@@ -417,6 +420,15 @@ export default function StaffPlanPage() {
     staleTime: 60 * 1000,
   });
 
+  // Tenant settings: the auto-Frei auto-replace switch (dialogs) and the
+  // export label mode below.
+  const { data: systemSettings = [] } = useQuery({
+    queryKey: ['systemSettings'],
+    queryFn: () => db.SystemSetting.list(),
+    staleTime: 10 * 60 * 1000,
+    refetchOnWindowFocus: false,
+  });
+
   const {
     assignShift,
     removeShift,
@@ -428,6 +440,10 @@ export default function StaffPlanPage() {
     confirmOverride,
     cancelOverride,
     setOverrideDialogOpen,
+    undo,
+    canUndo,
+    isUndoing,
+    autoFreiDialogProps,
   } = useShiftAssignment({
     shifts: allShifts,
     doctors,
@@ -438,7 +454,12 @@ export default function StaffPlanPage() {
     isPublicHoliday,
     canEdit,
     user,
+    systemSettings,
   });
+
+  // Same "Schritt zurück" as the Dienstbesetzung and the Wochenplan.
+  const undoLastAction = useCallback(() => { void undo(); }, [undo]);
+  useUndoShortcut(undoLastAction);
 
   // ── Derived lookups ──────────────────────────────────────────────────────
 
@@ -731,13 +752,6 @@ export default function StaffPlanPage() {
   // Tenant-wide export formatting, configured in „Exportieren/Drucken →
   // Einstellungen". Controls whether cells carry the service name or its
   // abbreviation.
-  const { data: systemSettings = [] } = useQuery({
-    queryKey: ['systemSettings'],
-    queryFn: () => db.SystemSetting.list(),
-    staleTime: 10 * 60 * 1000,
-    refetchOnWindowFocus: false,
-  });
-
   const { staffPlanLabelMode } = getScheduleExportSettingsFromSettings(systemSettings);
 
   const exportRange = useMemo(
@@ -1085,6 +1099,12 @@ export default function StaffPlanPage() {
                 "Dienste" rather than the Wochenplan's default. */}
             {!isReadOnly && (
               <>
+                <ShiftUndoButton
+                  canUndo={canUndo}
+                  isUndoing={isUndoing}
+                  onUndo={undoLastAction}
+                  testId="staff-plan-undo"
+                />
                 <WorkplaceConfigDialog
                   defaultTab="Dienste"
                   triggerTestId="staff-plan-workplace-config"
@@ -1266,6 +1286,10 @@ export default function StaffPlanPage() {
         allowCustomEditing={false}
         onApply={applyTimeslotSelection}
       />
+
+      {/* Same question, same three answers as the Dienstbesetzung: it is asked
+          before the write, so "Abbrechen" leaves the plan untouched. */}
+      <AutoFreiReplaceDialog {...autoFreiDialogProps} />
 
       <StaffPlanNoteDialog {...cellNotes.dialogProps} />
 

@@ -19,6 +19,7 @@ import { format, parseISO } from 'date-fns';
 import { planAutoFreiPlacement } from '@/utils/autoFrei';
 import { getWorkplaceCategoriesFromSettings, workplaceAllowsMultiple } from '@/utils/workplaceCategoryUtils';
 import { resolvePlacement } from '@/components/validation/placement/placementDecision';
+import { AUTO_FREI_NOTE, AUTO_FREI_POSITION } from '../autoFreiReplace';
 import { ABSENCE_POSITIONS, NON_SERVICE_POSITIONS } from './types';
 import type {
   PlacementCell,
@@ -30,7 +31,6 @@ import type {
   PlacementWorld,
 } from './types';
 
-const AUTO_FREI_NOTE = 'Autom. Freizeitausgleich';
 const DEFAULT_ACTIVE_DAYS = [1, 2, 3, 4, 5];
 
 /** A shift is an absence entry rather than a service. */
@@ -263,14 +263,14 @@ function planAutoFreiCreate(
   const existing = world.allShifts.find((s) => s.date === plan.date && s.doctor_id === doctorId);
   if (!existing) {
     return {
-      operations: [{ op: 'create', data: { date: plan.date, position: 'Frei', doctor_id: doctorId, note: AUTO_FREI_NOTE } }],
+      operations: [{ op: 'create', data: { date: plan.date, position: AUTO_FREI_POSITION, doctor_id: doctorId, note: AUTO_FREI_NOTE } }],
       warnings,
     };
   }
   if (existing.position === 'Frei') return { operations: [], warnings };
 
   return {
-    operations: [{ op: 'update', id: existing.id!, data: { position: 'Frei', note: AUTO_FREI_NOTE } }],
+    operations: [{ op: 'update', id: existing.id!, data: { position: AUTO_FREI_POSITION, note: AUTO_FREI_NOTE } }],
     warnings,
     confirmation: {
       blockers: [
@@ -280,7 +280,8 @@ function planAutoFreiCreate(
       doctorId,
       doctorName: world.doctors.find((d) => d.id === doctorId)?.name,
       date: plan.date,
-      position: 'Frei',
+      position: AUTO_FREI_POSITION,
+      autoFreiReplace: { existingPosition: existing.position, replaceShiftId: existing.id! },
     },
   };
 }

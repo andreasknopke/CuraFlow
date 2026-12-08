@@ -71,6 +71,11 @@ export interface UseShiftUndoJournalResult {
   commit: () => void;
   /** Close the group without keeping it (action cancelled or failed). */
   discard: () => void;
+  /**
+   * Runs one user action as one undo group, so callers never open and close the
+   * group by hand. Every view gets the same grouping from this.
+   */
+  run: (action: () => Promise<void>) => Promise<void>;
   recordCreated: (row: unknown) => void;
   recordUpdated: (id: string, previous: unknown) => void;
   recordDeleted: (row: unknown) => void;
@@ -107,6 +112,15 @@ export function useShiftUndoJournal({
     if (!entry || isEmptyEntry(entry)) return;
     setStack((prev) => [...prev, entry].slice(-maxEntries));
   }, [maxEntries]);
+
+  const run = useCallback(async (action: () => Promise<void>) => {
+    begin();
+    try {
+      await action();
+    } finally {
+      commit();
+    }
+  }, [begin, commit]);
 
   const recordCreated = useCallback((row: unknown) => {
     const copy = snapshot(row);
@@ -178,6 +192,7 @@ export function useShiftUndoJournal({
     begin,
     commit,
     discard,
+    run,
     recordCreated,
     recordUpdated,
     recordDeleted,

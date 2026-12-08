@@ -15,8 +15,9 @@
 
 import { useCallback, useMemo } from 'react';
 import { toast } from 'sonner';
-import type { ShiftEntry } from '@/types';
+import type { ShiftEntry, SystemSetting } from '@/types';
 import { usePlacement, type ConfirmPort, type PlacementWrites, type PlacementOutcome } from './usePlacement';
+import { useAutoFreiReplace } from '../useAutoFreiReplace';
 import type { PlacementCell, PlacementRequest, PlacementWorld } from './types';
 
 type Mutator<TArgs, TResult> = {
@@ -28,6 +29,8 @@ export interface SchedulePlacementDeps {
   createShifts: Mutator<Partial<ShiftEntry>[], ShiftEntry[]>;
   updateShift: Mutator<{ id: string; data: Partial<ShiftEntry> }, ShiftEntry>;
   bulkDelete: Mutator<string[], unknown>;
+  /** Tenant settings — only the auto-Frei auto-replace switch is read. */
+  systemSettings?: readonly SystemSetting[];
   /** Claims the cells for the duration of the drop. False means someone is there. */
   lockCells: (cells: PlacementCell[]) => boolean;
   unlockCells: (cells: PlacementCell[]) => void;
@@ -74,8 +77,24 @@ export function useSchedulePlacement(deps: SchedulePlacementDeps) {
     [deps.createShifts, deps.updateShift, deps.bulkDelete],
   );
 
+  const autoFreiReplace = useAutoFreiReplace({ settings: deps.systemSettings });
+
   const confirm = useMemo<ConfirmPort>(
     () => async (confirmation) => {
+      // The auto-Frei next-day question is the same one the Dienstbesetzung and
+      // the Mitarbeiterplan ask, so it goes through the shared prompt instead of
+      // the generic override dialog.
+      if (confirmation.autoFreiReplace) {
+        const decision = await autoFreiReplace.decide({
+          date: confirmation.date,
+          position: confirmation.autoFreiReplace.existingPosition,
+        });
+        if (!decision.proceed) return { proceed: false };
+        return decision.replace
+          ? { proceed: true }
+          : { proceed: true, skipOperationIds: [confirmation.autoFreiReplace.replaceShiftId] };
+      }
+
       let removeAbsence = false;
       const { confirmed } = await deps.requestOverride({
         blockers: confirmation.blockers,
@@ -92,7 +111,7 @@ export function useSchedulePlacement(deps: SchedulePlacementDeps) {
       });
       return { proceed: confirmed, removeAbsence };
     },
-    [deps.requestOverride],
+    [autoFreiReplace, deps.requestOverride],
   );
 
   const place = usePlacement({
@@ -103,7 +122,7 @@ export function useSchedulePlacement(deps: SchedulePlacementDeps) {
     unlockCells: deps.unlockCells,
   });
 
-  return useCallback(
+  const placeRequest = useCallback(
     async (request: PlacementRequest): Promise<PlacementOutcome> => {
       const outcome = await place(request);
       report(outcome);
@@ -111,4 +130,10 @@ export function useSchedulePlacement(deps: SchedulePlacementDeps) {
     },
     [place],
   );
+
+  return {
+    place: placeRequest,
+    /** Render `<AutoFreiReplaceDialog {...autoFreiDialogProps} />` next to the board. */
+    autoFreiDialogProps: autoFreiReplace.dialogProps,
+  };
 }

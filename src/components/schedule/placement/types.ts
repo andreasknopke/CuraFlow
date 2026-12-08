@@ -83,6 +83,13 @@ export interface PlacementConfirmation {
   removableAbsenceShiftId?: string;
   rotationShiftId?: string;
   supervisorName?: string;
+  /**
+   * Set when the question is the auto-Frei next-day replacement, so the runtime
+   * asks it with the shared Ja/Nein/Abbrechen prompt instead of the generic
+   * override dialog. `replaceShiftId` is the entry on the next day that "Nein"
+   * leaves untouched.
+   */
+  autoFreiReplace?: { existingPosition: string; replaceShiftId: string };
 }
 
 /**

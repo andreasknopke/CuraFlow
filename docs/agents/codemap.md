@@ -296,16 +296,29 @@ Semantics worth knowing:
   all three views. The text is hover-only (`DraggableShift.noteText`,
   `hoverTitle` in the Mitarbeiterplan) and never becomes a chip.
 - Auto-Frei on the next day is planned by `src/utils/autoFrei.ts`
-  (`planAutoFreiPlacement`). In the Dienstbesetzung a belegter Folgetag asks
-  before any write: `AutoFreiReplaceDialog.tsx` (Ja/Nein/Abbrechen) driven by
-  `src/components/schedule/autoFreiReplace.ts` — tenant switch
-  `SystemSetting.auto_frei_auto_replace`, plus a session opt-in in
-  sessionStorage. The Wochenplan still uses `window.confirm`
-  (`useShiftAssignment.applyAutoFrei`).
-- Dienstbesetzung undo: `src/hooks/useShiftUndoJournal.ts` groups every write of
-  one user action (assignment, auto-Frei, released rotation, removed absence),
-  keeps the last three groups and patches the cached shift list. Triggered by
-  the toolbar button and Ctrl+Z.
+  (`planAutoFreiPlacement`). The "belegter Folgetag" question is asked **once**
+  for every view, because all three write the same `ShiftEntry` rows:
+  `src/components/schedule/autoFreiReplace.ts` owns the wording, the tenant
+  switch `SystemSetting.auto_frei_auto_replace`, the sessionStorage opt-in,
+  `findAutoFreiReplaceRequest` (does this placement raise the question?) and
+  `decideAutoFreiReplace` (proceed / replace). `useAutoFreiReplace.ts` owns the
+  pending prompt and the dialog props, so a view only calls `decide(conflict)`
+  before its first write and renders `<AutoFreiReplaceDialog {...dialogProps} />`.
+  Consumers: `ServiceStaffing.tsx`, `useShiftAssignment.ts` (Mitarbeiterplan) and
+  `useSchedulePlacement.ts` (Wochenplan drop, where `Nein` becomes
+  `skipOperationIds` so the next-day update is dropped instead of the whole plan).
+- Plan undo: `src/hooks/useShiftUndoJournal.ts` groups every write of one user
+  action (assignment, auto-Frei, released rotation, removed absence), keeps the
+  last three groups and patches the cached shift list. Its
+  `run(action)` wrapper is what makes one user action one group, so views must
+  not call `begin`/`commit` by hand. Triggered by `ShiftUndoButton.tsx` and
+  `useUndoShortcut.ts` (Ctrl+Z) — shared, not re-implemented per view.
+  Known asymmetry: the Wochenplan still keeps its own inverse-operation stack
+  inside `useScheduleMutations.ts` (fed by `setUndoStack`), because its write
+  paths (auto-fill, clear week, context menus) are not funnelled through one
+  choke point. Undo semantics must stay identical; if you change one recorder,
+  change the other, or migrate the board to `undoJournal.run` around each of
+  those paths.
 - Deep dive: `docs/features/STAFF_PLAN.md`.
 
 ## Feature: statistics

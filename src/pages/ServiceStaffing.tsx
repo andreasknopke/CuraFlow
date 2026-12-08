@@ -6,7 +6,7 @@ import { api, db } from "@/api/client";
 import { useAuth } from '@/components/AuthProvider';
 import { format, startOfMonth, endOfMonth, eachDayOfInterval, addMonths, subMonths, isWeekend, parseISO } from 'date-fns';
 import { de } from 'date-fns/locale';
-import { ChevronLeft, ChevronRight, Send, Globe2, Plus, Eye, Undo2 } from 'lucide-react';
+import { ChevronLeft, ChevronRight, Send, Globe2, Plus, Eye } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import {
     DropdownMenu,
@@ -34,14 +34,10 @@ import { getActiveTokenId } from '@/components/dbTokenStorage';
 import { isWishOnDate } from '@/utils/wishRange';
 import { isAutoFreiSource, planAutoFreiPlacement } from '@/utils/autoFrei';
 import AutoFreiReplaceDialog from '@/components/schedule/AutoFreiReplaceDialog';
-import {
-    AUTO_FREI_AUTO_REPLACE_SETTING_KEY,
-    isAutoFreiAutoReplaceEnabled,
-    readSessionAutoReplace,
-    writeSessionAutoReplace,
-    type AutoFreiReplaceAnswer,
-    type AutoFreiReplaceRequest,
-} from '@/components/schedule/autoFreiReplace';
+import ShiftUndoButton from '@/components/schedule/ShiftUndoButton';
+import { findAutoFreiReplaceRequest } from '@/components/schedule/autoFreiReplace';
+import { useAutoFreiReplace } from '@/components/schedule/useAutoFreiReplace';
+import { useUndoShortcut } from '@/components/schedule/useUndoShortcut';
 import { useShiftUndoJournal } from '@/hooks/useShiftUndoJournal';
 import { workplaceAllowsMultiple, getWorkplaceCategoriesFromSettings } from '@/utils/workplaceCategoryUtils';
 import { sortDoctorsForDisplay } from '@/utils/doctorSorting';
@@ -285,52 +281,19 @@ export default function ServiceStaffingPage() {
         [systemSettings],
     );
 
-    // Auto-Frei on the next working day: the tenant setting or a session opt-in
-    // replaces an existing entry without asking. The prompt is answered before
-    // any write, so "Abbrechen" leaves the plan untouched.
-    const [sessionAutoReplace, setSessionAutoReplace] = useState(readSessionAutoReplace);
-    const autoFreiAutoReplace = isAutoFreiAutoReplaceEnabled({
-        settingValue: systemSettings.find((s) => s.key === AUTO_FREI_AUTO_REPLACE_SETTING_KEY)?.value,
-        sessionAutoReplace,
-    });
-    const [autoFreiPrompt, setAutoFreiPrompt] = useState<{
-        request: AutoFreiReplaceRequest;
-        resolve: (answer: AutoFreiReplaceAnswer) => void;
-    } | null>(null);
-
-    const askAutoFreiReplace = useCallback((request: AutoFreiReplaceRequest) => (
-        new Promise<AutoFreiReplaceAnswer>((resolve) => {
-            setAutoFreiPrompt({ request, resolve });
-        })
-    ), []);
-
-    const answerAutoFreiPrompt = (answer: AutoFreiReplaceAnswer, rememberForSession: boolean) => {
-        if (rememberForSession && answer === 'yes') {
-            writeSessionAutoReplace(true);
-            setSessionAutoReplace(true);
-        }
-        const resolve = autoFreiPrompt?.resolve;
-        setAutoFreiPrompt(null);
-        resolve?.(answer);
-    };
+    // Auto-Frei on the next working day: shared with Wochenplan and
+    // Mitarbeiterplan (tenant switch, session opt-in, Ja/Nein/Abbrechen). The
+    // question is answered before any write, so "Abbrechen" leaves the plan
+    // untouched.
+    const autoFreiReplace = useAutoFreiReplace({ settings: systemSettings });
 
     // Undo of the last three user actions, including every side effect
     // (auto-Frei, released rotation, removed absence).
     const undoJournal = useShiftUndoJournal({ queryKey: shiftsQueryKey });
-    const undoLastAction = undoJournal.undo;
+    const undoLastAction = useCallback(() => { void undoJournal.undo(); }, [undoJournal.undo]);
 
-    // Ctrl+Z undoes the last action, mirroring the Wochenplan.
-    useEffect(() => {
-        const handleKeyDown = (event: KeyboardEvent) => {
-            if (!(event.ctrlKey || event.metaKey) || event.key.toLowerCase() !== 'z') return;
-            const target = event.target as HTMLElement | null;
-            if (target?.tagName === 'INPUT' || target?.tagName === 'TEXTAREA' || target?.isContentEditable) return;
-            event.preventDefault();
-            void undoLastAction();
-        };
-        window.addEventListener('keydown', handleKeyDown);
-        return () => window.removeEventListener('keydown', handleKeyDown);
-    }, [undoLastAction]);
+    // Same Ctrl+Z binding as the Wochenplan and the Mitarbeiterplan.
+    useUndoShortcut(undoLastAction);
 
     const { validateWithUI, validate, checkCrossTenantConflicts } = useShiftValidation(allShifts, {
         workplaces,
@@ -849,10 +812,9 @@ export default function ServiceStaffingPage() {
         // Das Zeitfenster wird — wie im Wochenplan — vor der Validierung
         // festgelegt, damit die Überlappungsprüfung den richtigen Slot nutzt.
         resolveTimeslotForAssignment(position, dateStr, willCreate, async (timeslotSelection) => {
-            // One user action = one undo group. Everything written between
-            // begin() and commit() is reverted together.
-            undoJournal.begin();
-            try {
+            // One user action = one undo group: everything written inside is
+            // reverted together, whichever dialogs it passed through.
+            await undoJournal.run(async () => {
                 const timeslotId = timeslotSelection && typeof timeslotSelection === 'object'
                     ? timeslotSelection.timeslotId ?? null
                     : (timeslotSelection ?? null);
@@ -928,13 +890,11 @@ export default function ServiceStaffingPage() {
 
                 // Keine Blocker - direkt ausführen
                 await assign(timeslotSelection);
-            } catch (error) {
-                // The mutations already reported the failure; the journal must
-                // still close so a partial action stays undoable.
+            }).catch((error) => {
+                // The mutations already reported the failure; the group is
+                // closed by `run` so a partial action stays undoable.
                 console.error('[ServiceStaffing] Zuweisung fehlgeschlagen:', error);
-            } finally {
-                undoJournal.commit();
-            }
+            });
         });
     };
 
@@ -945,25 +905,19 @@ export default function ServiceStaffingPage() {
 
         // The next working day may already hold an entry. Ask BEFORE writing so
         // "Abbrechen" really leaves the plan untouched (the old confirm ran
-        // after the write and could only skip the replacement).
-        const autoFreiPlan = planAutoFreiPlacement(autoFreiInput);
+        // after the write and could only skip the replacement). The question
+        // itself is shared with Wochenplan and Mitarbeiterplan.
         // Only ask when the click really writes a Dienst and therefore really
         // creates the automatic "Frei" on the next day.
         const writesEntry = allowsMultiple
             ? !allShifts.some(s => s.date === dateStr && s.position === position && s.doctor_id === doctorId)
             : (existingShift ? existingShift.doctor_id !== doctorId : true);
-        let replaceNextDay = true;
-        if (autoFreiPlan.kind === 'create' && doctorId !== 'DELETE' && writesEntry) {
-            const nextDayShift = allShifts.find(s => s.date === autoFreiPlan.date && s.doctor_id === doctorId);
-            if (nextDayShift && nextDayShift.position !== 'Frei' && !autoFreiAutoReplace) {
-                const answer = await askAutoFreiReplace({
-                    date: autoFreiPlan.date,
-                    position: nextDayShift.position,
-                });
-                if (answer === 'cancel') return;
-                replaceNextDay = answer === 'yes';
-            }
-        }
+        const conflict = doctorId !== 'DELETE' && writesEntry
+            ? findAutoFreiReplaceRequest(autoFreiInput)
+            : null;
+        const decision = await autoFreiReplace.decide(conflict);
+        if (!decision.proceed) return;
+        const replaceNextDay = decision.replace;
 
         // Helper to remove auto-generated Frei (zentrale Logik)
         const cleanupAutoFrei = async (docId) => {
@@ -1156,16 +1110,12 @@ export default function ServiceStaffingPage() {
                         />
                         {!isReadOnly && (
                             <>
-                                <Button
-                                    variant="outline"
-                                    size="icon"
-                                    onClick={() => { void undoJournal.undo(); }}
-                                    disabled={!undoJournal.canUndo || undoJournal.isUndoing}
-                                    title="Rückgängig (Ctrl+Z)"
-                                    data-testid="service-staffing-undo"
-                                >
-                                    <Undo2 className="w-4 h-4" />
-                                </Button>
+                                <ShiftUndoButton
+                                    canUndo={undoJournal.canUndo}
+                                    isUndoing={undoJournal.isUndoing}
+                                    onUndo={undoLastAction}
+                                    testId="service-staffing-undo"
+                                />
                                 <Button 
                                     onClick={() => {
                                         if (window.confirm(`Möchten Sie wirklich an alle Mitarbeiter ihre ${servicesCaption} für ${format(currentDate, 'MMMM yyyy', { locale: de })} per Email senden?`)) {
@@ -1772,12 +1722,7 @@ export default function ServiceStaffingPage() {
             <StaffPlanNoteDialog {...cellNotes.dialogProps} />
 
             {/* Auto-Frei asks before the write; "Abbrechen" writes nothing. */}
-            <AutoFreiReplaceDialog
-                open={autoFreiPrompt !== null}
-                dateLabel={autoFreiPrompt ? format(new Date(`${autoFreiPrompt.request.date}T00:00:00`), 'dd.MM.') : ''}
-                existingPosition={autoFreiPrompt?.request.position ?? ''}
-                onAnswer={answerAutoFreiPrompt}
-            />
+            <AutoFreiReplaceDialog {...autoFreiReplace.dialogProps} />
 
             <style>{`
                 @media print {

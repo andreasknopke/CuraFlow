@@ -6,11 +6,15 @@
  * whether it may be replaced — unless the tenant switched the automatic
  * replacement on, or the user opted in for the current session.
  *
- * This module owns the decision, the setting key and the session flag; the UI
- * (dialog) and the write path live in the caller.
+ * All three plan views (Wochenplan, Dienstbesetzung, Mitarbeiterplan) write the
+ * same rows, so the question is answered here once: `findAutoFreiReplaceRequest`
+ * detects it, `decideAutoFreiReplace` asks (or auto-approves) and returns what
+ * may be written. The dialog and the writes stay with the caller.
  *
  * @module schedule/autoFreiReplace
  */
+
+import { planAutoFreiPlacement, type AutoFreiShift, type AutoFreiWorkplace } from '@/utils/autoFrei';
 
 /** Tenant setting: replace the next day automatically, without asking. */
 export const AUTO_FREI_AUTO_REPLACE_SETTING_KEY = 'auto_frei_auto_replace';
@@ -63,4 +67,75 @@ export function writeSessionAutoReplace(enabled: boolean): void {
   } catch {
     // Storage unavailable — the prompt simply appears again next time.
   }
+}
+
+/** The position the auto-Frei generator books. */
+export const AUTO_FREI_POSITION = 'Frei';
+
+/** The note it books with. */
+export const AUTO_FREI_NOTE = 'Autom. Freizeitausgleich';
+
+export interface AutoFreiReplaceLookup<T extends AutoFreiShift> {
+  /** Employee whose placement would generate the Frei. */
+  doctorId: string;
+  /** ISO day of the placement. */
+  dateStr: string;
+  /** Workplace of the placement (its `auto_off` decides). */
+  position: string;
+  shifts: readonly T[];
+  workplaces: readonly AutoFreiWorkplace[];
+  isPublicHoliday?: (date: Date) => unknown;
+}
+
+/**
+ * The question this placement raises, or `null` when there is nothing to ask —
+ * either the workplace books no Frei, or the next working day is free.
+ */
+export function findAutoFreiReplaceRequest<T extends AutoFreiShift>({
+  doctorId,
+  dateStr,
+  position,
+  shifts,
+  workplaces,
+  isPublicHoliday,
+}: AutoFreiReplaceLookup<T>): AutoFreiReplaceRequest | null {
+  const plan = planAutoFreiPlacement({ doctorId, dateStr, position, shifts, workplaces, isPublicHoliday });
+  if (plan.kind !== 'create') return null;
+
+  const existing = shifts.find((shift) => shift.date === plan.date && shift.doctor_id === doctorId);
+  if (!existing || existing.position === AUTO_FREI_POSITION) return null;
+  return { date: plan.date, position: existing.position };
+}
+
+/** What the caller may write after the question was answered. */
+export interface AutoFreiReplaceDecision {
+  /** False only on "Abbrechen": nothing at all may be written. */
+  proceed: boolean;
+  /** Whether the occupied next day may be replaced with "Frei". */
+  replace: boolean;
+}
+
+/** Maps a raw answer to the write decision. */
+export function answerToDecision(answer: AutoFreiReplaceAnswer): AutoFreiReplaceDecision {
+  return { proceed: answer !== 'cancel', replace: answer === 'yes' };
+}
+
+/**
+ * Answers "may I replace the next day?" for one placement.
+ *
+ * @param conflict - result of `findAutoFreiReplaceRequest`; `null` skips the ask.
+ * @param autoReplace - tenant switch or session opt-in.
+ * @param ask - shows the prompt; only called when neither answers for us.
+ */
+export async function decideAutoFreiReplace({
+  conflict,
+  autoReplace,
+  ask,
+}: {
+  conflict: AutoFreiReplaceRequest | null;
+  autoReplace: boolean;
+  ask: (request: AutoFreiReplaceRequest) => Promise<AutoFreiReplaceAnswer>;
+}): Promise<AutoFreiReplaceDecision> {
+  if (!conflict || autoReplace) return { proceed: true, replace: true };
+  return answerToDecision(await ask(conflict));
 }
