@@ -171,7 +171,7 @@ export function AdminTasksSection({ allPendingWishes, isLoadingPending, doctors,
                                     group.wishes.push(wish);
                                 }
                                 return (
-                                    <div key={group.doctor?.id || 'unbekannt'} data-testid={`admin-task-group-${group.doctor?.id || 'unknown'}`} className="bg-surface border border-slate-200 rounded-lg p-3 shadow-sm hover:shadow-md transition-shadow grid grid-cols-[minmax(0,1fr)_auto] items-start min-w-0">
+                                    <div key={group.doctor?.id || 'unbekannt'} data-testid={`admin-task-group-${group.doctor?.id || 'unknown'}`} className="bg-surface border border-slate-200 rounded-lg p-3 shadow-sm hover:shadow-md transition-shadow grid grid-cols-[minmax(0,1fr)_auto] items-start self-start min-w-0">
                                         {/* Name immer in eigener Zeile über den Gruppen-
                                             Buttons: bei breiten Buttons (drei Aktionen)
                                             würde die Auto-Spalte den Namen sonst
