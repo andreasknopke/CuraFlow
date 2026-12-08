@@ -295,6 +295,17 @@ Semantics worth knowing:
   `ShiftMarkerMenu.onEditNote` under the emoji grid, i.e. the chip right-click in
   all three views. The text is hover-only (`DraggableShift.noteText`,
   `hoverTitle` in the Mitarbeiterplan) and never becomes a chip.
+- Auto-Frei on the next day is planned by `src/utils/autoFrei.ts`
+  (`planAutoFreiPlacement`). In the Dienstbesetzung a belegter Folgetag asks
+  before any write: `AutoFreiReplaceDialog.tsx` (Ja/Nein/Abbrechen) driven by
+  `src/components/schedule/autoFreiReplace.ts` — tenant switch
+  `SystemSetting.auto_frei_auto_replace`, plus a session opt-in in
+  sessionStorage. The Wochenplan still uses `window.confirm`
+  (`useShiftAssignment.applyAutoFrei`).
+- Dienstbesetzung undo: `src/hooks/useShiftUndoJournal.ts` groups every write of
+  one user action (assignment, auto-Frei, released rotation, removed absence),
+  keeps the last three groups and patches the cached shift list. Triggered by
+  the toolbar button and Ctrl+Z.
 - Deep dive: `docs/features/STAFF_PLAN.md`.
 
 ## Feature: statistics

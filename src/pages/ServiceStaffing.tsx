@@ -6,7 +6,7 @@ import { api, db } from "@/api/client";
 import { useAuth } from '@/components/AuthProvider';
 import { format, startOfMonth, endOfMonth, eachDayOfInterval, addMonths, subMonths, isWeekend, parseISO } from 'date-fns';
 import { de } from 'date-fns/locale';
-import { ChevronLeft, ChevronRight, Send, Globe2, Plus, Eye } from 'lucide-react';
+import { ChevronLeft, ChevronRight, Send, Globe2, Plus, Eye, Undo2 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import {
     DropdownMenu,
@@ -33,6 +33,16 @@ import { useAllDoctorQualifications, useAllWorkplaceQualifications, useQualifica
 import { getActiveTokenId } from '@/components/dbTokenStorage';
 import { isWishOnDate } from '@/utils/wishRange';
 import { isAutoFreiSource, planAutoFreiPlacement } from '@/utils/autoFrei';
+import AutoFreiReplaceDialog from '@/components/schedule/AutoFreiReplaceDialog';
+import {
+    AUTO_FREI_AUTO_REPLACE_SETTING_KEY,
+    isAutoFreiAutoReplaceEnabled,
+    readSessionAutoReplace,
+    writeSessionAutoReplace,
+    type AutoFreiReplaceAnswer,
+    type AutoFreiReplaceRequest,
+} from '@/components/schedule/autoFreiReplace';
+import { useShiftUndoJournal } from '@/hooks/useShiftUndoJournal';
 import { workplaceAllowsMultiple, getWorkplaceCategoriesFromSettings } from '@/utils/workplaceCategoryUtils';
 import { sortDoctorsForDisplay } from '@/utils/doctorSorting';
 import { useDoctorSortMode } from '@/hooks/useDoctorSortMode';
@@ -274,6 +284,53 @@ export default function ServiceStaffingPage() {
         () => getWorkplaceCategoriesFromSettings(systemSettings),
         [systemSettings],
     );
+
+    // Auto-Frei on the next working day: the tenant setting or a session opt-in
+    // replaces an existing entry without asking. The prompt is answered before
+    // any write, so "Abbrechen" leaves the plan untouched.
+    const [sessionAutoReplace, setSessionAutoReplace] = useState(readSessionAutoReplace);
+    const autoFreiAutoReplace = isAutoFreiAutoReplaceEnabled({
+        settingValue: systemSettings.find((s) => s.key === AUTO_FREI_AUTO_REPLACE_SETTING_KEY)?.value,
+        sessionAutoReplace,
+    });
+    const [autoFreiPrompt, setAutoFreiPrompt] = useState<{
+        request: AutoFreiReplaceRequest;
+        resolve: (answer: AutoFreiReplaceAnswer) => void;
+    } | null>(null);
+
+    const askAutoFreiReplace = useCallback((request: AutoFreiReplaceRequest) => (
+        new Promise<AutoFreiReplaceAnswer>((resolve) => {
+            setAutoFreiPrompt({ request, resolve });
+        })
+    ), []);
+
+    const answerAutoFreiPrompt = (answer: AutoFreiReplaceAnswer, rememberForSession: boolean) => {
+        if (rememberForSession && answer === 'yes') {
+            writeSessionAutoReplace(true);
+            setSessionAutoReplace(true);
+        }
+        const resolve = autoFreiPrompt?.resolve;
+        setAutoFreiPrompt(null);
+        resolve?.(answer);
+    };
+
+    // Undo of the last three user actions, including every side effect
+    // (auto-Frei, released rotation, removed absence).
+    const undoJournal = useShiftUndoJournal({ queryKey: shiftsQueryKey });
+    const undoLastAction = undoJournal.undo;
+
+    // Ctrl+Z undoes the last action, mirroring the Wochenplan.
+    useEffect(() => {
+        const handleKeyDown = (event: KeyboardEvent) => {
+            if (!(event.ctrlKey || event.metaKey) || event.key.toLowerCase() !== 'z') return;
+            const target = event.target as HTMLElement | null;
+            if (target?.tagName === 'INPUT' || target?.tagName === 'TEXTAREA' || target?.isContentEditable) return;
+            event.preventDefault();
+            void undoLastAction();
+        };
+        window.addEventListener('keydown', handleKeyDown);
+        return () => window.removeEventListener('keydown', handleKeyDown);
+    }, [undoLastAction]);
 
     const { validateWithUI, validate, checkCrossTenantConflicts } = useShiftValidation(allShifts, {
         workplaces,
@@ -606,7 +663,9 @@ export default function ServiceStaffingPage() {
 
     const updateShiftMutation = useMutation({
         mutationFn: ({ id, data }) => db.ShiftEntry.update(id, data),
-        onSuccess: (updatedShift, { id, data }) => {
+        // Capture the row before the write so undo can restore it.
+        onMutate: ({ id }) => ({ previous: allShifts.find(s => s.id === id) }),
+        onSuccess: (updatedShift, { id, data }, context) => {
             trackDbChange();
             applyShiftListUpdate((list) => list.map(s => {
                 if (s.id !== id) return s;
@@ -617,6 +676,7 @@ export default function ServiceStaffingPage() {
             }));
             const fullShift = { ...allShifts.find(s => s.id === id), ...data };
             refreshWishesAfterWrite();
+            if (context?.previous) undoJournal.recordUpdated(id, context.previous);
         },
         onError: (error) => reportMutationError('Dienst aktualisieren', error),
     });
@@ -627,15 +687,19 @@ export default function ServiceStaffingPage() {
             trackDbChange();
             applyShiftListUpdate((list) => [...list, createdShift]);
             refreshWishesAfterWrite();
+            undoJournal.recordCreated(createdShift);
         },
         onError: (error) => reportMutationError('Dienst eintragen', error),
     });
 
     const deleteShiftMutation = useMutation({
         mutationFn: (id) => db.ShiftEntry.delete(id),
-        onSuccess: (_deletedShift, id) => {
+        // Capture the full row before the delete so undo can recreate it.
+        onMutate: (id) => ({ previous: allShifts.find(s => s.id === id) }),
+        onSuccess: (_deletedShift, id, context) => {
             trackDbChange();
             applyShiftListUpdate((list) => list.filter(s => s.id !== id));
+            if (context?.previous) undoJournal.recordDeleted(context.previous);
         },
         onError: (error) => reportMutationError('Dienst entfernen', error),
     });
@@ -779,109 +843,142 @@ export default function ServiceStaffingPage() {
         const willCreate = doctorId !== 'DELETE' && (allowsMultiple ? !alreadyAssigned : !existingShift);
 
         const assign = (timeslotSelection) => {
-            executeAssignment(dateStr, position, doctorId, existingShift, shiftId, timeslotSelection);
+            return executeAssignment(dateStr, position, doctorId, existingShift, shiftId, timeslotSelection);
         };
 
         // Das Zeitfenster wird — wie im Wochenplan — vor der Validierung
         // festgelegt, damit die Überlappungsprüfung den richtigen Slot nutzt.
         resolveTimeslotForAssignment(position, dateStr, willCreate, async (timeslotSelection) => {
-            const timeslotId = timeslotSelection && typeof timeslotSelection === 'object'
-                ? timeslotSelection.timeslotId ?? null
-                : (timeslotSelection ?? null);
+            // One user action = one undo group. Everything written between
+            // begin() and commit() is reverted together.
+            undoJournal.begin();
+            try {
+                const timeslotId = timeslotSelection && typeof timeslotSelection === 'object'
+                    ? timeslotSelection.timeslotId ?? null
+                    : (timeslotSelection ?? null);
 
-            // Zentrale Validierung mit Override-Möglichkeit
-            if (doctorId !== 'DELETE') {
-                const validationResult = validate(doctorId, dateStr, position, {
-                    excludeShiftId: existingShift?.id,
-                    timeslotId,
-                });
-
-                // Bei Blockern: Override-Dialog anzeigen
-                if (validationResult.blockers.length > 0) {
-                    const decision = resolvePlacement(validationResult, {
-                        doctorId,
-                        dateStr,
-                        doctors,
-                        allShifts,
-                        workplaces,
-                    });
-                    const { confirmed } = await requestOverride({
-                        blockers: decision.blockers,
-                        warnings: decision.warnings,
-                        doctorId,
-                        doctorName: decision.doctorName,
-                        date: format(date, 'dd.MM.yyyy', { locale: de }),
-                        position,
-                        unavailableConflict: !!decision.removableAbsence,
-                        trainingSupervisor: decision.supervisorName,
-                        onConfirm: async (removeUnavailable?: boolean) => {
-                            if (removeUnavailable && decision.removableAbsence) {
-                                await deleteShiftMutation.mutateAsync(decision.removableAbsence.shiftId);
-                            }
-                            // Bei Rotationskonflikt die Rotation aus der Tenant-DB entfernen
-                            if (decision.rotationShiftId) {
-                                deleteShiftMutation.mutate(decision.rotationShiftId);
-                            }
-                            assign(timeslotSelection);
-                        },
+                // Zentrale Validierung mit Override-Möglichkeit
+                if (doctorId !== 'DELETE') {
+                    const validationResult = validate(doctorId, dateStr, position, {
+                        excludeShiftId: existingShift?.id,
+                        timeslotId,
                     });
 
-                    if (!confirmed) return;
-                    // If confirmed, the onConfirm callback already executed the action
-                    return;
+                    // Bei Blockern: Override-Dialog anzeigen
+                    if (validationResult.blockers.length > 0) {
+                        const decision = resolvePlacement(validationResult, {
+                            doctorId,
+                            dateStr,
+                            doctors,
+                            allShifts,
+                            workplaces,
+                        });
+                        const { confirmed } = await requestOverride({
+                            blockers: decision.blockers,
+                            warnings: decision.warnings,
+                            doctorId,
+                            doctorName: decision.doctorName,
+                            date: format(date, 'dd.MM.yyyy', { locale: de }),
+                            position,
+                            unavailableConflict: !!decision.removableAbsence,
+                            trainingSupervisor: decision.supervisorName,
+                            onConfirm: async (removeUnavailable?: boolean) => {
+                                if (removeUnavailable && decision.removableAbsence) {
+                                    await deleteShiftMutation.mutateAsync(decision.removableAbsence.shiftId).catch(() => undefined);
+                                }
+                                // Bei Rotationskonflikt die Rotation aus der Tenant-DB entfernen
+                                if (decision.rotationShiftId) {
+                                    await deleteShiftMutation.mutateAsync(decision.rotationShiftId).catch(() => undefined);
+                                }
+                                await assign(timeslotSelection);
+                            },
+                        });
+
+                        if (!confirmed) return;
+                        // If confirmed, the onConfirm callback already executed the action
+                        return;
+                    }
+
+                    // Warnungen anzeigen aber erlauben
+                    if (validationResult.warnings.length > 0) {
+                        const msg = validationResult.warnings.join('\n');
+                        alert(`Hinweis:\n${msg}`);
+                    }
+
+                    // Mandantenübergreifende Dienstkonflikt-Prüfung
+                    // Prüft, ob ein verwandter Mitarbeiter (mit shift_conflict=true)
+                    // in einem anderen Mandanten ebenfalls einen echten Dienst hat
+                    const crossConflicts = await checkCrossTenantConflicts(doctorId, dateStr);
+                    if (crossConflicts.length > 0) {
+                        const names = [...new Set(crossConflicts.map(c => c.related_employee_name))].join(', ');
+                        const doctor = doctors.find(d => d.id === doctorId);
+                        const { confirmed } = await requestOverride({
+                            blockers: [`Dienstkonflikt (mandantenübergreifend): „${names}" hat eine Beziehung mit aktiviertem Dienstkonflikt und ist am selben Tag in einem anderen Mandanten ebenfalls für einen Dienst eingeteilt.`],
+                            warnings: [],
+                            doctorId,
+                            doctorName: doctor?.name,
+                            date: format(date, 'dd.MM.yyyy', { locale: de }),
+                            position,
+                            onConfirm: async () => { await assign(timeslotSelection); }
+                        });
+                        if (!confirmed) return;
+                        return;
+                    }
                 }
 
-                // Warnungen anzeigen aber erlauben
-                if (validationResult.warnings.length > 0) {
-                    const msg = validationResult.warnings.join('\n');
-                    alert(`Hinweis:\n${msg}`);
-                }
-
-                // Mandantenübergreifende Dienstkonflikt-Prüfung
-                // Prüft, ob ein verwandter Mitarbeiter (mit shift_conflict=true)
-                // in einem anderen Mandanten ebenfalls einen echten Dienst hat
-                const crossConflicts = await checkCrossTenantConflicts(doctorId, dateStr);
-                if (crossConflicts.length > 0) {
-                    const names = [...new Set(crossConflicts.map(c => c.related_employee_name))].join(', ');
-                    const doctor = doctors.find(d => d.id === doctorId);
-                    const { confirmed } = await requestOverride({
-                        blockers: [`Dienstkonflikt (mandantenübergreifend): „${names}" hat eine Beziehung mit aktiviertem Dienstkonflikt und ist am selben Tag in einem anderen Mandanten ebenfalls für einen Dienst eingeteilt.`],
-                        warnings: [],
-                        doctorId,
-                        doctorName: doctor?.name,
-                        date: format(date, 'dd.MM.yyyy', { locale: de }),
-                        position,
-                        onConfirm: () => assign(timeslotSelection)
-                    });
-                    if (!confirmed) return;
-                    return;
-                }
+                // Keine Blocker - direkt ausführen
+                await assign(timeslotSelection);
+            } catch (error) {
+                // The mutations already reported the failure; the journal must
+                // still close so a partial action stays undoable.
+                console.error('[ServiceStaffing] Zuweisung fehlgeschlagen:', error);
+            } finally {
+                undoJournal.commit();
             }
-
-            // Keine Blocker - direkt ausführen
-            assign(timeslotSelection);
         });
     };
 
     // Hilfsfunktion für die eigentliche Zuweisung (nach Validierung/Override)
-    const executeAssignment = (dateStr, position, doctorId, existingShift, shiftId = null, timeslotSelection = null) => {
+    const executeAssignment = async (dateStr, position, doctorId, existingShift, shiftId = null, timeslotSelection = null) => {
         const autoFreiInput = { doctorId, dateStr, position, shifts: allShifts, workplaces, isPublicHoliday };
         const allowsMultiple = positionAllowsMultiple(position);
 
+        // The next working day may already hold an entry. Ask BEFORE writing so
+        // "Abbrechen" really leaves the plan untouched (the old confirm ran
+        // after the write and could only skip the replacement).
+        const autoFreiPlan = planAutoFreiPlacement(autoFreiInput);
+        // Only ask when the click really writes a Dienst and therefore really
+        // creates the automatic "Frei" on the next day.
+        const writesEntry = allowsMultiple
+            ? !allShifts.some(s => s.date === dateStr && s.position === position && s.doctor_id === doctorId)
+            : (existingShift ? existingShift.doctor_id !== doctorId : true);
+        let replaceNextDay = true;
+        if (autoFreiPlan.kind === 'create' && doctorId !== 'DELETE' && writesEntry) {
+            const nextDayShift = allShifts.find(s => s.date === autoFreiPlan.date && s.doctor_id === doctorId);
+            if (nextDayShift && nextDayShift.position !== 'Frei' && !autoFreiAutoReplace) {
+                const answer = await askAutoFreiReplace({
+                    date: autoFreiPlan.date,
+                    position: nextDayShift.position,
+                });
+                if (answer === 'cancel') return;
+                replaceNextDay = answer === 'yes';
+            }
+        }
+
         // Helper to remove auto-generated Frei (zentrale Logik)
-        const cleanupAutoFrei = (docId) => {
+        const cleanupAutoFrei = async (docId) => {
             const plan = planAutoFreiPlacement({ ...autoFreiInput, doctorId: docId });
             if (plan.kind === 'cleanup') {
-                deleteShiftMutation.mutate(plan.shift.id);
+                // A failed cleanup must not block the primary write.
+                await deleteShiftMutation.mutateAsync(plan.shift.id).catch(() => undefined);
             }
         };
 
-        const handlePostShiftLogic = () => {
+        const handlePostShiftLogic = async () => {
             const plan = planAutoFreiPlacement(autoFreiInput);
             if (plan.kind !== 'create' || doctorId === 'DELETE') return;
 
             const autoFreiDateStr = plan.date;
-            const nextDay = new Date(autoFreiDateStr);
 
             // Validierung für Auto-Frei (Mindestbesetzung prüfen)
             validateWithUI(doctorId, autoFreiDateStr, 'Frei');
@@ -889,34 +986,30 @@ export default function ServiceStaffingPage() {
             const existingNextDayShift = allShifts.find(s => s.date === autoFreiDateStr && s.doctor_id === doctorId);
 
             if (!existingNextDayShift) {
-                createShiftMutation.mutate({
+                await createShiftMutation.mutateAsync({
                     date: autoFreiDateStr,
                     position: 'Frei',
                     doctor_id: doctorId,
                     note: 'Autom. Freizeitausgleich'
                 });
-            } else if (existingNextDayShift.position !== 'Frei') {
-                if (window.confirm(`Für den Folgetag (${format(nextDay, 'dd.MM.')}) existiert bereits ein Eintrag "${existingNextDayShift.position}". Soll dieser durch "Frei" ersetzt werden?`)) {
-                    updateShiftMutation.mutate({
-                        id: existingNextDayShift.id,
-                        data: { position: 'Frei', note: 'Autom. Freizeitausgleich' }
-                    });
-                }
+            } else if (existingNextDayShift.position !== 'Frei' && replaceNextDay) {
+                await updateShiftMutation.mutateAsync({
+                    id: existingNextDayShift.id,
+                    data: { position: 'Frei', note: 'Autom. Freizeitausgleich' }
+                });
             }
         };
 
         if (doctorId === 'DELETE') {
             if (allowsMultiple && !shiftId) {
                 // Remove every entry in this multi-assignment cell.
-                allShifts
-                    .filter(s => s.date === dateStr && s.position === position)
-                    .forEach(s => {
-                        cleanupAutoFrei(s.doctor_id);
-                        deleteShiftMutation.mutate(s.id);
-                    });
+                for (const s of allShifts.filter(row => row.date === dateStr && row.position === position)) {
+                    await cleanupAutoFrei(s.doctor_id);
+                    await deleteShiftMutation.mutateAsync(s.id).catch(() => undefined);
+                }
             } else if (existingShift) {
-                cleanupAutoFrei(existingShift.doctor_id);
-                deleteShiftMutation.mutate(existingShift.id);
+                await cleanupAutoFrei(existingShift.doctor_id);
+                await deleteShiftMutation.mutateAsync(existingShift.id).catch(() => undefined);
             }
         } else if (allowsMultiple) {
             // Multi-assignment: add a new entry, but never duplicate the same
@@ -925,30 +1018,31 @@ export default function ServiceStaffingPage() {
                 s => s.date === dateStr && s.position === position && s.doctor_id === doctorId
             );
             if (!alreadyAssigned) {
-                createShiftMutation.mutate(
+                await createShiftMutation.mutateAsync(
                     applyTimeslotSelectionToCreateData(
                         { date: dateStr, position: position, doctor_id: doctorId },
                         timeslotSelection,
                     ),
-                    { onSuccess: handlePostShiftLogic },
                 );
+                await handlePostShiftLogic();
             }
         } else if (existingShift) {
             if (existingShift.doctor_id !== doctorId) {
-                cleanupAutoFrei(existingShift.doctor_id);
-                updateShiftMutation.mutate({
+                await cleanupAutoFrei(existingShift.doctor_id);
+                await updateShiftMutation.mutateAsync({
                     id: existingShift.id,
                     data: { doctor_id: doctorId }
-                }, { onSuccess: handlePostShiftLogic });
+                });
+                await handlePostShiftLogic();
             }
         } else {
-            createShiftMutation.mutate(
+            await createShiftMutation.mutateAsync(
                 applyTimeslotSelectionToCreateData(
                     { date: dateStr, position: position, doctor_id: doctorId },
                     timeslotSelection,
                 ),
-                { onSuccess: handlePostShiftLogic },
             );
+            await handlePostShiftLogic();
         }
     };
 
@@ -1062,6 +1156,16 @@ export default function ServiceStaffingPage() {
                         />
                         {!isReadOnly && (
                             <>
+                                <Button
+                                    variant="outline"
+                                    size="icon"
+                                    onClick={() => { void undoJournal.undo(); }}
+                                    disabled={!undoJournal.canUndo || undoJournal.isUndoing}
+                                    title="Rückgängig (Ctrl+Z)"
+                                    data-testid="service-staffing-undo"
+                                >
+                                    <Undo2 className="w-4 h-4" />
+                                </Button>
                                 <Button 
                                     onClick={() => {
                                         if (window.confirm(`Möchten Sie wirklich an alle Mitarbeiter ihre ${servicesCaption} für ${format(currentDate, 'MMMM yyyy', { locale: de })} per Email senden?`)) {
@@ -1666,6 +1770,14 @@ export default function ServiceStaffingPage() {
 
             {/* Planner note of one employee/day — reached from the chip menu. */}
             <StaffPlanNoteDialog {...cellNotes.dialogProps} />
+
+            {/* Auto-Frei asks before the write; "Abbrechen" writes nothing. */}
+            <AutoFreiReplaceDialog
+                open={autoFreiPrompt !== null}
+                dateLabel={autoFreiPrompt ? format(new Date(`${autoFreiPrompt.request.date}T00:00:00`), 'dd.MM.') : ''}
+                existingPosition={autoFreiPrompt?.request.position ?? ''}
+                onAnswer={answerAutoFreiPrompt}
+            />
 
             <style>{`
                 @media print {

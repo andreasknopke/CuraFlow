@@ -186,6 +186,33 @@ export default function AdminSettings() {
 
                     <div className="border p-4 rounded-lg bg-slate-50 space-y-3">
                         <div className="space-y-0.5">
+                            <Label htmlFor="admin-settings-auto-frei-auto-replace" className="text-sm font-semibold text-slate-700">
+                                Automatisches Frei am Folgetag
+                            </Label>
+                            <p className="text-xs text-slate-500">
+                                Dienste mit „Autom. Freistellen“ buchen am nächsten Werktag „Frei“.
+                                Ist dieser Tag bereits belegt, fragt CuraFlow normalerweise nach.
+                                Aktivieren Sie diese Option, um den Eintrag immer ohne Rückfrage
+                                durch „Frei“ zu ersetzen. Planer können das zusätzlich für ihre
+                                Sitzung im Dialog festlegen.
+                            </p>
+                        </div>
+                        <div className="flex items-center justify-between">
+                            <span className="text-sm text-slate-700">Belegten Folgetag ohne Rückfrage ersetzen</span>
+                            <Switch
+                                id="admin-settings-auto-frei-auto-replace"
+                                data-testid="admin-settings-auto-frei-auto-replace"
+                                checked={settings.find((s: SystemSetting) => s.key === 'auto_frei_auto_replace')?.value === 'true'}
+                                onCheckedChange={(checked: boolean | string) => { updateSettingMutation.mutate({
+                                    key: 'auto_frei_auto_replace',
+                                    value: checked ? 'true' : 'false'
+                                }); }}
+                            />
+                        </div>
+                    </div>
+
+                    <div className="border p-4 rounded-lg bg-slate-50 space-y-3">
+                        <div className="space-y-0.5">
                             <Label htmlFor="admin-settings-tisoware-import-mode" className="flex items-center gap-2 text-sm font-semibold text-slate-700">
                                 <RefreshCw className="w-4 h-4 text-blue-500" />
                                 Abwesenheiten-Import (Tisoware)
