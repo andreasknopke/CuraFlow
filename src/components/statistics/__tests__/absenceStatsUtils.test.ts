@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { computeAbsenceStats, computeMonthlyStats, averageWithoutOutliers, quartiles, outlierThresholds } from '../absenceStatsUtils';
+import { computeAbsenceStats, computeMonthlyStats, computeDoctorMonthlyHistory, averageWithoutOutliers, quartiles, outlierThresholds } from '../absenceStatsUtils';
 import type { Doctor, ShiftEntry } from '@/types';
 
 // ── Helpers ────────────────────────────────────────────────────────────────
@@ -611,5 +611,69 @@ describe('computeMonthlyStats', () => {
     const result = computeMonthlyStats(doctors, shifts, 2026, isPublicHoliday);
 
     expect(result[0].avgSick).toBe(1); // only 1 day counted
+  });
+});
+
+// ── computeDoctorMonthlyHistory ───────────────────────────────────────────
+
+describe('computeDoctorMonthlyHistory', () => {
+  const years = [2022, 2023, 2024, 2025, 2026];
+  const noHolidays = () => false;
+
+  it('returns one point per month for each year, chronologically', () => {
+    const result = computeDoctorMonthlyHistory('d1', [], years, noHolidays);
+
+    expect(result).toHaveLength(60);
+    expect(result[0].key).toBe('2022-01');
+    expect(result[0].label).toBe('Jan 22');
+    expect(result[59].key).toBe('2026-12');
+    expect(result[59].label).toBe('Dez 26');
+  });
+
+  it('counts Krank days only on working days and deduplicates', () => {
+    const shifts = [
+      makeShift({ id: 's1', doctor_id: 'd1', position: 'Krank', date: '2024-03-04' }), // Mon
+      makeShift({ id: 's2', doctor_id: 'd1', position: 'Krank', date: '2024-03-04' }), // duplicate
+      makeShift({ id: 's3', doctor_id: 'd1', position: 'Krank', date: '2024-03-09' }), // Sat
+    ];
+
+    const result = computeDoctorMonthlyHistory('d1', shifts, years, noHolidays);
+    const march = result.find((p) => p.key === '2024-03')!;
+
+    expect(march.sickDays).toBe(1); // weekend excluded, duplicate deduplicated
+  });
+
+  it('excludes public holidays from Krank days', () => {
+    const shifts = [
+      makeShift({ id: 's1', doctor_id: 'd1', position: 'Krank', date: '2026-01-01' }), // holiday
+    ];
+
+    const result = computeDoctorMonthlyHistory('d1', shifts, years, isPublicHoliday);
+    const january = result.find((p) => p.key === '2026-01')!;
+
+    expect(january.sickDays).toBe(0);
+  });
+
+  it('counts Dienstreise days including weekends', () => {
+    const shifts = [
+      makeShift({ id: 's1', doctor_id: 'd1', position: 'Dienstreise', date: '2024-03-09' }), // Sat
+      makeShift({ id: 's2', doctor_id: 'd1', position: 'Dienstreise', date: '2024-03-10' }), // Sun
+    ];
+
+    const result = computeDoctorMonthlyHistory('d1', shifts, years, noHolidays);
+    const march = result.find((p) => p.key === '2024-03')!;
+
+    expect(march.tripDays).toBe(2);
+  });
+
+  it('ignores shifts of other doctors and years outside the range', () => {
+    const shifts = [
+      makeShift({ id: 's1', doctor_id: 'd2', position: 'Krank', date: '2024-03-04' }),
+      makeShift({ id: 's2', doctor_id: 'd1', position: 'Krank', date: '2021-03-04' }),
+    ];
+
+    const result = computeDoctorMonthlyHistory('d1', shifts, years, noHolidays);
+
+    expect(result.every((p) => p.sickDays === 0 && p.tripDays === 0)).toBe(true);
   });
 });

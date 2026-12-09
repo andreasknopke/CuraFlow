@@ -1,6 +1,7 @@
 // @vitest-environment happy-dom
 import { describe, expect, it, vi, beforeEach } from 'vitest';
 import { render, screen, waitFor } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import AbsenceReport from '../AbsenceReport';
 
@@ -230,5 +231,21 @@ describe('AbsenceReport', () => {
     // No triangle alert icons should be visible
     const alerts = document.querySelectorAll('.lucide-triangle-alert');
     expect(alerts.length).toBe(0);
+  });
+
+  it('opens the 5-year history dialog when a doctor name is clicked', async () => {
+    const user = userEvent.setup();
+    renderAbsenceReport();
+
+    await waitFor(() => {
+      expect(getByTestIdOnce('absence-report-name-d1')).toBeTruthy();
+    });
+
+    await user.click(getByTestIdOnce('absence-report-name-d1'));
+
+    await waitFor(() => {
+      expect(screen.getByTestId('doctor-absence-history-dialog')).toBeTruthy();
+    });
+    expect(screen.getByText(/Fehlzeiten & Dienstreisen — Dr. Anna Adler/)).toBeTruthy();
   });
 });

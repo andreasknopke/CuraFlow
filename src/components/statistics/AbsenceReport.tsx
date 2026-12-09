@@ -20,6 +20,7 @@ import { useTeamRoles } from '@/components/settings/TeamRoleSettings';
 import { useHolidays } from '@/components/useHolidays';
 import { computeAbsenceStats, computeMonthlyStats } from '@/components/statistics/absenceStatsUtils';
 import type { AbsenceRow, AbsenceStats, MonthlyStatsPoint } from '@/components/statistics/absenceStatsUtils';
+import DoctorAbsenceHistoryDialog from '@/components/statistics/DoctorAbsenceHistoryDialog';
 import type { Doctor, ShiftEntry } from '@/types';
 
 // ── Constants ──────────────────────────────────────────────────────────────
@@ -67,6 +68,7 @@ function SortIcon({ column, activeKey, dir }: { column: SortKey; activeKey: Sort
 export default function AbsenceReport({ year, month }: { year: string; month: string }) {
   const [sortKey, setSortKey] = useState<SortKey>('name');
   const [sortDir, setSortDir] = useState<SortDir>('asc');
+  const [historyDoctor, setHistoryDoctor] = useState<{ id: string; name: string } | null>(null);
 
   const yearNum = parseInt(year, 10);
   const monthNum = month === 'all' ? 'all' : parseInt(month, 10);
@@ -381,7 +383,17 @@ export default function AbsenceReport({ year, month }: { year: string; month: st
                   const roleAvg = stats.roleAverages[row.role || '(ohne Funktion)'];
                   return (
                     <TableRow key={row.doctorId}>
-                      <TableCell className="font-medium">{row.name}</TableCell>
+                      <TableCell>
+                        <button
+                          type="button"
+                          className="font-medium text-left text-blue-700 hover:underline hover:text-blue-900 cursor-pointer"
+                          data-testid={`absence-report-name-${row.doctorId}`}
+                          title="5-Jahres-Verlauf anzeigen"
+                          onClick={() => setHistoryDoctor({ id: row.doctorId, name: row.name })}
+                        >
+                          {row.name}
+                        </button>
+                      </TableCell>
                       <TableCell>
                         <Badge variant="outline" className="text-xs">
                           {row.role || '—'}
@@ -445,6 +457,16 @@ export default function AbsenceReport({ year, month }: { year: string; month: st
             )}
           </div>
         )}
+
+        {/* 5-year per-doctor drill-down */}
+        <DoctorAbsenceHistoryDialog
+          doctorId={historyDoctor?.id ?? null}
+          doctorName={historyDoctor?.name ?? ''}
+          open={historyDoctor !== null}
+          onOpenChange={(open) => {
+            if (!open) setHistoryDoctor(null);
+          }}
+        />
       </CardContent>
     </Card>
   );
