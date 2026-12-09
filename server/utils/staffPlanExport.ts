@@ -29,6 +29,13 @@ export interface StaffPlanExportDoctor {
   is_active?: boolean | null;
 }
 
+/** A planner note for one employee/day (`StaffPlanCellNote`). */
+export interface StaffPlanExportNote {
+  doctor_id?: string | number | null;
+  date: string | Date;
+  content?: string | null;
+}
+
 export interface StaffPlanExportRow {
   /** Employee label in the first column. */
   label: string;
@@ -112,6 +119,8 @@ export interface BuildStaffPlanMatrixInput {
   /** Day columns in display order, `yyyy-MM-dd`. */
   dates: string[];
   shifts: StaffPlanExportShift[];
+  /** Planner notes; rendered as their own line in the cell. */
+  notes?: StaffPlanExportNote[];
   /** Renders the employee name for the label column. */
   labelFor: (doctor: StaffPlanExportDoctor) => string;
   /**
@@ -134,6 +143,7 @@ export function buildStaffPlanMatrix({
   doctors,
   dates,
   shifts,
+  notes = [],
   labelFor,
   labelForPosition = (position: string) => position,
 }: BuildStaffPlanMatrixInput): StaffPlanExportRow[] {
@@ -146,14 +156,26 @@ export function buildStaffPlanMatrix({
     else byCell.set(key, [shift]);
   }
 
+  // A note is planner information that belongs to the visible plan, so it is
+  // rendered before the day's positions — the same order the screen uses.
+  const noteByCell = new Map<string, string>();
+  for (const note of notes) {
+    if (note.doctor_id === null || note.doctor_id === undefined) continue;
+    const content = String(note.content ?? '').trim();
+    if (!content) continue;
+    noteByCell.set(`${String(note.doctor_id)}|${toExportDateKey(note.date)}`, content);
+  }
+
   const rows: StaffPlanExportRow[] = [];
   for (const doctor of doctors) {
     const cells: string[] = [];
     let isEmpty = true;
 
     for (const date of dates) {
-      const entries = byCell.get(`${String(doctor.id)}|${date}`) ?? [];
-      if (entries.length === 0) {
+      const cellKey = `${String(doctor.id)}|${date}`;
+      const entries = byCell.get(cellKey) ?? [];
+      const note = noteByCell.get(cellKey);
+      if (entries.length === 0 && !note) {
         cells.push('');
         continue;
       }
@@ -163,7 +185,7 @@ export function buildStaffPlanMatrix({
         .map((entry) => String(entry.position ?? '').trim())
         .filter(Boolean)
         .map(labelForPosition);
-      cells.push(positions.join('\n'));
+      cells.push([...(note ? [note] : []), ...positions].join('\n'));
     }
 
     if (doctor.is_active === false && isEmpty) continue;

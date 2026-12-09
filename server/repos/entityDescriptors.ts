@@ -600,14 +600,19 @@ export function registerAllEntityDescriptors(): void {
           WORKPLACE_CACHE, WORKPLACE_CACHE_TTL,
         });
         // A created shift answers the wishes of that day — close them and tell
-        // the employee (see utils/wishPlanSync). Best effort: never fail a write.
+        // the employee (see utils/wishPlanSync). Best effort: never fail a write
+        // and never make the batch wait for it.
         if (ctx.isTenantDb && Array.isArray(created)) {
           for (const entry of created as Record<string, unknown>[]) {
-            await syncWishesForPlannedShift(ctx.dbPool, {
+            void syncWishesForPlannedShift(ctx.dbPool, {
               id: entry.id as string | null,
               doctor_id: entry.doctor_id as string | null,
               date: entry.date as string | null,
               position: entry.position as string | null,
+            }).catch((error: unknown) => {
+              console.warn('[ShiftEntry] wish sync failed', {
+                reason: error instanceof Error ? error.message : 'unknown',
+              });
             });
           }
         }
@@ -622,8 +627,15 @@ export function registerAllEntityDescriptors(): void {
             WORKPLACE_CACHE, WORKPLACE_CACHE_TTL, ensureScheduleBlockTable,
           });
           // See wishPlanSync: a planned shift decides the day's open wishes.
+          // Best effort, so the write response does not wait for the wish
+          // bookkeeping and the employee notification.
           if (ctx.isTenantDb && result) {
-            await syncWishesForPlannedShift(ctx.dbPool, result as Record<string, unknown>);
+            void syncWishesForPlannedShift(ctx.dbPool, result as Record<string, unknown>)
+              .catch((error: unknown) => {
+                console.warn('[ShiftEntry] wish sync failed', {
+                  reason: error instanceof Error ? error.message : 'unknown',
+                });
+              });
           }
           return result;
         } catch (err) {

@@ -119,6 +119,56 @@ Die Auswahlliste bietet alle Dienste (Kategorie „Dienste“ sowie
 Abwesenheitsarten an. Sie sucht sowohl nach Kürzel als auch nach
 vollständigem Namen.
 
+Der **Hover-Text** eines Chips nennt, was die schmale Spalte nicht zeigen
+kann — und weil hier der Chip der Dienst *ist*, zusätzlich den
+ausgeschriebenen Namen (`buildShiftHoverTitle`, `src/utils/shiftHoverTitle.ts`):
+
+```
+Röntgen Früh (RFr) · Früh · 7-14
+```
+
+Reihenfolge: Name (Kürzel) · Zeitfenster · Arbeitszeit. Abwesenheiten nennen
+nur ihren Namen, Rotationen ohne eigenes Zeitfenster nur Name und Kürzel.
+Weicht die eingetragene Zeit vom Standardfenster ab, hängt der Chip wie gehabt
+„Abweichend von …“ an.
+
+Ein **Rechtsklick** auf einen Chip öffnet dieselbe Marker-Auswahl wie im
+Wochenplan und in der Dienstbesetzung (siehe
+[SCHEDULE → Marker](./SCHEDULE.md#marker-emoji)). Der Marker liegt am
+`ShiftEntry`, ist hier also derselbe Marker wie in den anderen Ansichten, und
+verschwindet mit dem Eintrag. Ein Mitarbeiter mit zwei Einträgen am Tag kann
+somit zwei verschiedene Marker tragen.
+
+### Vermerke
+
+Ein Mitarbeiter kann pro Tag einen **Vermerk** tragen — freier Text, der nur
+für die Planung gedacht ist:
+
+- **Erreichbar** in allen drei Planansichten über den Rechtsklick auf einen
+  Chip: das Marker-Menü bietet unter dem Emoji-Raster **„Vermerk
+  hinzufügen…“** an (`ShiftMarkerMenu.onEditNote`), bei vorhandenem Vermerk
+  **„Vermerk bearbeiten…“**. Im Mitarbeiterplan führt zusätzlich das `+` einer
+  leeren Zelle über **„Vermerk hinzufügen…“** am Fuß der Auswahlliste
+  (`ShiftPicker.onEditNote`) dorthin.
+- **Gespeichert** wird er in `StaffPlanCellNote` (eindeutig je `doctor_id` +
+  `date`), **nicht** als `ShiftEntry`: ein Vermerk ist kein Dienst, nimmt an
+  keiner Validierung teil und hat keine Farbe.
+- **Gemeinsam genutzt:** Der Schlüssel ist Mitarbeiter + Tag, nicht die
+  Ansicht. Ein Vermerk aus dem Wochenplan steht deshalb auch hier und in der
+  Dienstbesetzung zur Verfügung (`useCellNotes`,
+  `src/components/schedule/useCellNotes.ts`).
+- **Sichtbarkeit:** Eine leere Zelle zeigt den Vermerk als *eine gekürzte
+  Zeile* („Kind krank“ → „Kin…“); der volle Text steht im Tooltip. Der Text
+  ersetzt dort das `+` und öffnet beim Klick dieselbe Auswahlliste (Dienst
+  eintragen oder Vermerk bearbeiten). Trägt die Zelle Chips, verrät ein
+  kleiner **„!“**-Badge am Chip, dass ein Vermerk existiert — der volle Text
+  steht im Hover-Titel des Chips. So bleibt das Monatsraster mit 44 px
+  Tagesspalten flach, ohne dass ein Vermerk unsichtbar wird.
+- In Excel- und PDF-Export steht der Vermerk als eigene Zeile in der Zelle
+  (vor den Diensten des Tages) und hält die Zeile eines deaktivierten
+  Mitarbeiters sichtbar.
+- Schreibrecht: dieselbe Bedingung wie für das Einteilen (`canEdit`).
+
 ### Rotationen in der Auswahlliste
 
 Rotationen (Kategorie „Rotationen“) sind ein eigener Dienstplan und werden im
@@ -287,6 +337,11 @@ Dienstbesetzung:
 | Excel | `POST /api/schedule/export-staff-plan` — Zeilen sind Mitarbeiter, Spalten die sichtbaren Tage |
 | PDF | Client-seitig aus den Daten (`savePlanPdf`), kein Screenshot |
 | Drucken | `window.print()`; die Bedienleiste trägt `print:hidden` |
+
+Vermerke (`StaffPlanCellNote`) werden von beiden Dateien mitgeschrieben: die
+Route lädt sie für den Zeitraum und `buildStaffPlanMatrix` stellt sie den
+Diensten des Tages voran; das PDF ergänzt sie client-seitig, weil es die Zellen
+ohnehin aus denselben Daten baut.
 
 Der Excel-Export kann den bestehenden Wochenplan-Endpunkt nicht nutzen: der
 liefert Dienste als Zeilen. Die Matrix wird deshalb in

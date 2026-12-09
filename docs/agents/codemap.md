@@ -123,14 +123,17 @@ never read it whole.
 | Board shell, queries, view modes, export menu | `src/components/schedule/ScheduleBoard.tsx` | `ScheduleBoard`, `useQuery` keys `['shifts', from, to]`, `['doctors']`, `['systemSettings']` |
 | Shared board context | `src/components/schedule/ScheduleBoardContext.ts` | `ScheduleBoardContextValue`, `ScheduleBoardContext` |
 | Cell renderers | `src/components/schedule/useCellRenderers.tsx` | — |
+| Chip marker (emoji) | `src/components/schedule/ShiftMarkerMenu.tsx` | `SHIFT_MARKER_OPTIONS`, `ShiftMarkerMenu`, `ShiftMarkerBadge`; stored on `ShiftEntry.marker`, reset in `decideMoveRequest`; wired in Wochenplan, Dienstbesetzung and Mitarbeiterplan |
+| Chip hover text | `src/utils/shiftHoverTitle.ts` | `buildShiftHoverTitle` — Kürzel · Zeitfenster · Zeit; `includeFullName` for the Mitarbeiterplan |
+| Chip order in a multi-staff cell | `src/utils/shiftStartOrder.ts` | `sortShiftsByStartTime` (Früh → Spät → Nacht, `order` tie-break), `sortShiftsByManualOrder`, `isManualCellOrder` (reads `order_manual`), `orderCellShifts` — use this for rendering; wired via `createScheduleShiftLookup(…, { startTimeOf })`; server twin `getShiftStartTime`/`compareShiftsByStartTime` in `server/utils/scheduleNameLabels.js` |
 | Chip time label size/contrast | `src/components/schedule/DraggableShift.tsx` — `data-testid="shift-time-label"` |
-| Cell context menu (right click) | `ScheduleBoard.tsx` (`handleCellContextMenu`) + `src/hooks/useClampedMenuPosition.ts` — the menu is clamped to the viewport |
+| Cell context menu (right click) | `ScheduleBoard.tsx` (`handleCellContextMenu`) + `src/hooks/useClampedMenuPosition.ts` — the menu is clamped to the viewport. Offers block/unblock and info create/edit/delete; an existing info is rewritten via `updateInfoMutation` (`useScheduleMutations.ts`), never deleted and re-created. |
 | Drag start/end, drop decoding | `src/components/schedule/useDragHandlers.ts` | `useDragHandlers`, injected `place(request)`; decodes `sidebar-doc-*`, `shift-*`, `available__*`, `rotation-assignment-*` |
 | Drag primitives | `DraggableDoctor.tsx`, `DraggableShift.tsx`, `DroppableCell.tsx` | `@hello-pangea/dnd` ids |
 | Mutations (optimistic + undo) | `src/components/schedule/useScheduleMutations.ts` | `useScheduleMutations`, auto-Frei mutations |
 | View state / anchor | `src/hooks/useViewState.ts`, `src/utils/viewPreferences.ts`, `src/utils/scheduleAnchor.ts` | `useViewStateBridge`, `readScheduleAnchor`, `writeScheduleAnchor` |
 | Sorting / filters | `doctorSorting.ts`, `DoctorSortMenu.tsx`, `rowQualFilter.ts` | `sortDoctorsForDisplay`, `buildRowQualSets`, `matchesRowQualFilter` |
-| Sections / mobile | `sectionVisibility.ts`, `MobileScheduleView.tsx`, `useViewportBoundedHeight.ts` | `orderSections`, `isStickySectionAt` |
+| Sections / mobile | `sectionVisibility.ts`, `MobileScheduleView.tsx`, `useViewportBoundedHeight.ts` | `orderSections`, `isStickySectionAt`; mobile day view orders its blocks (`Dienste`, `Abwesenheiten`, `Sonstiges`, …) with `useSectionConfig().getSectionOrder()` + `orderSections`, same `section_config` as the board |
 | Pool (Springer) shifts | `poolShiftQueries.ts`, `PoolShiftEditDialog.tsx`, `poolTimeslotOptions.ts` | `api.getVisiblePoolShifts` → `/api/groups/visible-shifts` |
 | Timeslot picker | `TimeslotSelectionDialog.tsx`, `timeslotSelectionUtils.ts` | — |
 | Auto-fill | `autoFillEngine.ts`, `costFunction.ts`, `serviceFairness.ts` | `generateSuggestions`, `CostFunction`, `WEIGHTS`, `computeServiceHistory` |
@@ -285,6 +288,37 @@ Semantics worth knowing:
   `server/utils/ensureDefaultWorkplaceTimeslots.ts`, shared by both seeders and
   the rename migration) because its name shows up as a label in narrow columns.
   The Mitarbeiterplan legend explains the window names with their hours.
+- Planner notes (`StaffPlanCellNote`, keyed by employee + day) live in
+  `src/components/schedule/useCellNotes.ts` — one hook, shared by Wochenplan,
+  Dienstbesetzung and Mitarbeiterplan. `StaffPlanNoteDialog.tsx` edits them.
+  Entry points: `ShiftPicker.onEditNote` (empty cell in the Mitarbeiterplan) and
+  `ShiftMarkerMenu.onEditNote` under the emoji grid, i.e. the chip right-click in
+  all three views. The text is hover-only (`DraggableShift.noteText`,
+  `hoverTitle` in the Mitarbeiterplan) and never becomes a chip.
+- Auto-Frei on the next day is planned by `src/utils/autoFrei.ts`
+  (`planAutoFreiPlacement`). The "belegter Folgetag" question is asked **once**
+  for every view, because all three write the same `ShiftEntry` rows:
+  `src/components/schedule/autoFreiReplace.ts` owns the wording, the tenant
+  switch `SystemSetting.auto_frei_auto_replace`, the sessionStorage opt-in,
+  `findAutoFreiReplaceRequest` (does this placement raise the question?) and
+  `decideAutoFreiReplace` (proceed / replace). `useAutoFreiReplace.ts` owns the
+  pending prompt and the dialog props, so a view only calls `decide(conflict)`
+  before its first write and renders `<AutoFreiReplaceDialog {...dialogProps} />`.
+  Consumers: `ServiceStaffing.tsx`, `useShiftAssignment.ts` (Mitarbeiterplan) and
+  `useSchedulePlacement.ts` (Wochenplan drop, where `Nein` becomes
+  `skipOperationIds` so the next-day update is dropped instead of the whole plan).
+- Plan undo: `src/hooks/useShiftUndoJournal.ts` groups every write of one user
+  action (assignment, auto-Frei, released rotation, removed absence), keeps the
+  last three groups and patches the cached shift list. Its
+  `run(action)` wrapper is what makes one user action one group, so views must
+  not call `begin`/`commit` by hand. Triggered by `ShiftUndoButton.tsx` and
+  `useUndoShortcut.ts` (Ctrl+Z) — shared, not re-implemented per view.
+  Known asymmetry: the Wochenplan still keeps its own inverse-operation stack
+  inside `useScheduleMutations.ts` (fed by `setUndoStack`), because its write
+  paths (auto-fill, clear week, context menus) are not funnelled through one
+  choke point. Undo semantics must stay identical; if you change one recorder,
+  change the other, or migrate the board to `undoJournal.run` around each of
+  those paths.
 - Deep dive: `docs/features/STAFF_PLAN.md`.
 
 ## Feature: statistics
@@ -303,6 +337,17 @@ Semantics worth knowing:
 - Settings dialogs: `src/components/settings/*` (`WorkplaceConfigDialog`,
   `QualificationManagement`, `TeamRoleSettings`, `ShiftTimeRuleManager`,
   `ColorSettingsDialog`, `SectionConfigDialog`, `AppSettingsDialog`).
+- Arbeitszeit-Anteil (`Workplace.work_time_percentage`): rendered/edited in
+  `WorkplaceConfigDialog` and `TenantGroupManagement` (shared workplaces).
+  `flat_rate` (Pauschale) / `individual_billing` (individuelle Abrechnung)
+  force the effective share to 0 % — always read it via
+  `effectiveWorkTimeFactor` in `src/utils/workTimeBilling.ts` (server twin:
+  `server/utils/workTimeBilling.ts`), never from the raw column.
+- Stunden zählen (drei Stellen, müssen übereinstimmen): `buildShiftInterval`
+  (`scheduleBoardHelpers.tsx`, Wochenplan-Zeitkonto), `shiftToInterval`
+  (`WorkingTimeReport.tsx`) und `shiftToInterval` (`server/routes/master.ts`).
+  Alle gewichten die Dauer mit `effectiveWorkTimeFactor`. Es gibt **keinen**
+  `service_type === 2`-Sonderfall mehr; Rufbereitschaft zählt anteilig.
 - Master app: `src/master/pages/*`, `MasterApp.tsx`, `MasterLayout.tsx`,
   `MasterAuthProvider.tsx`.
 - Server routes: `server/routes/admin.ts` (migrations, logs, tokens),
@@ -317,6 +362,18 @@ Semantics worth knowing:
   `server/utils/masterImport.ts`; `AMBIGUOUS` entries stay manual in
   `src/master/pages/MasterStammdatImport.tsx`; disable with
   `STAMMDAT_AUTO_IMPORT=false`).
+- Tenant import policy: `server/utils/tisowareImportSettings.ts`
+  (`tisoware_import_mode` in the tenant `SystemSetting`, `daily`|`never`,
+  default `daily`). `startTisowareCron(db, { getTenantDb })` reads it per
+  active tenant and skips employees linked only to paused departments; the
+  on-demand `refreshTenantTisowareAbsences` skips them too
+  (`reason: 'import_disabled'`). Admin UI: `AdminSettings.tsx`,
+  `data-testid="admin-settings-tisoware-import-mode"`.
+- Manual Tisoware import: `src/components/vacation/TisowareImportDialog.tsx`
+  (button in the Abwesenheiten header) → `POST /api/vacation/tisoware-refresh`
+  with `doctorIds` + `dateFrom`/`dateTo`; period presets are sent as explicit
+  ISO dates, "all employees" is sent without `doctorIds`. Period filtering is
+  an overlap test in `fetchTisowareAbsences` (`server/utils/tisowareImport.ts`).
 - Tenant groups deep dive: `docs/features/TENANT_GROUPS.md`.
 
 ## Feature: multi-tenancy
@@ -352,6 +409,11 @@ Semantics worth knowing:
 - Client: `src/components/PlanUpdateListener.tsx` maps entity → query keys
   (`ENTITY_QUERY_KEYS`). A new entity without an entry invalidates only the
   default `['shifts']` keys.
+- Own-write echo: `/api/db` writes carry `x-realtime-client-id`
+  (`src/lib/realtimeClientId.ts`), the router puts it into `EntityContext`
+  (`originClientId`), and `broadcastPlanUpdate` echoes it. The listener skips
+  `['shifts']` for the writer's own event — `useShiftAssignment` patched that
+  cache already, and a refetch would reload up to 5,000 rows per cell edit.
 - Server gate: `server/utils/realtime.ts` — `PLAN_SYNC_ENTITIES` (read via
   `isPlanSyncEntity`). An entity missing from that set is never broadcast.
 

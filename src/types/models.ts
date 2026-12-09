@@ -51,7 +51,12 @@ export interface Workplace extends Auditable {
   allows_multiple: boolean;
   timeslots_enabled: boolean;
   default_overlap_tolerance_minutes: number;
+  /** Share of the Dienst that counts as working time. */
   work_time_percentage: number;
+  /** Settled as a lump sum — overrides `work_time_percentage` with 0. */
+  flat_rate?: boolean;
+  /** Billed individually outside the plan — overrides `work_time_percentage` with 0. */
+  individual_billing?: boolean;
   affects_availability: boolean;
   allows_rotation_concurrently?: boolean;
   allows_consecutive_days?: boolean;
@@ -80,6 +85,14 @@ export interface ShiftEntry extends Auditable {
   break_minutes?: number | null;
   is_free_text: boolean;
   free_text_value?: string | null;
+  /** Optional plan marker (emoji) for this employee in this cell. */
+  marker?: string | null;
+  /**
+   * The planner set the chip order of this cell by hand (in-cell drag) instead
+   * of following the shift start. Non-null/true disables the chronological
+   * sort for the whole cell.
+   */
+  order_manual?: boolean | number | null;
   isPreview?: boolean;
   order: number;
   /** Set on central-absence entries imported from Tisoware or other tenants. Absent on local-only entries. */
@@ -235,6 +248,23 @@ export interface StaffingPlanNote extends Auditable {
   doctor_id: string;
   year: number;
   note: string;
+}
+
+// ── Mitarbeiterplan cell note ──────────────────────────────────────────────
+
+/**
+ * Free-text note for one employee on one day, shared by the plan views.
+ *
+ * Deliberately separate from `ShiftEntry` (it is not a Dienst and takes no part
+ * in validation or staffing) and from `ScheduleNote` (which is keyed by
+ * date + position and has no employee). Keyed by employee + day, not by view.
+ */
+export interface StaffPlanCellNote extends Auditable {
+  id: string;
+  doctor_id: string;
+  /** ISO day, `yyyy-MM-dd`. */
+  date: string;
+  content: string;
 }
 
 // ── Shift time rule ────────────────────────────────────────────────────────

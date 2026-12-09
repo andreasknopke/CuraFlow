@@ -706,6 +706,8 @@ export async function runMasterMigrations(dbPool: Pool): Promise<Array<{migratio
         optimal_staff INT NOT NULL DEFAULT 1,
         default_overlap_tolerance_minutes INT DEFAULT 15,
         work_time_percentage DECIMAL(5,2) DEFAULT 100.00,
+        flat_rate TINYINT(1) NOT NULL DEFAULT 0,
+        individual_billing TINYINT(1) NOT NULL DEFAULT 0,
         service_type INT DEFAULT NULL,
         auto_off TINYINT(1) DEFAULT 0,
         allows_rotation_concurrently TINYINT(1) DEFAULT 0,
@@ -847,6 +849,16 @@ export async function runMasterMigrations(dbPool: Pool): Promise<Array<{migratio
 
   await run('add_shared_workplace_work_time_percentage', async () => {
     const changed = await addColumnIfMissing('shared_workplace', 'work_time_percentage', 'DECIMAL(5,2) DEFAULT 100.00');
+    return changed || SKIPPED;
+  }, { duplicateCodes: ['ER_DUP_FIELDNAME'], duplicateReason: 'Spalte bereits vorhanden', skippedReason: 'Spalte bereits vorhanden' });
+
+  await run('add_shared_workplace_flat_rate', async () => {
+    const changed = await addColumnIfMissing('shared_workplace', 'flat_rate', 'TINYINT(1) NOT NULL DEFAULT 0');
+    return changed || SKIPPED;
+  }, { duplicateCodes: ['ER_DUP_FIELDNAME'], duplicateReason: 'Spalte bereits vorhanden', skippedReason: 'Spalte bereits vorhanden' });
+
+  await run('add_shared_workplace_individual_billing', async () => {
+    const changed = await addColumnIfMissing('shared_workplace', 'individual_billing', 'TINYINT(1) NOT NULL DEFAULT 0');
     return changed || SKIPPED;
   }, { duplicateCodes: ['ER_DUP_FIELDNAME'], duplicateReason: 'Spalte bereits vorhanden', skippedReason: 'Spalte bereits vorhanden' });
 

@@ -201,13 +201,17 @@ export function useQualifications() {
       {} as Record<string, Qualification[]>,
     );
 
-  // id → qualification lookup map
-  const qualificationMap: Record<string, Qualification> = qualifications.reduce(
-    (acc, q) => {
-      if (q.id !== undefined) acc[String(q.id)] = q;
-      return acc;
-    },
-    {} as Record<string, Qualification>,
+  // id → qualification lookup map. Memoised: consumers pass it as a prop and
+  // re-render their whole list when it changes identity.
+  const qualificationMap: Record<string, Qualification> = useMemo(
+    () => qualifications.reduce(
+      (acc, q) => {
+        if (q.id !== undefined) acc[String(q.id)] = q;
+        return acc;
+      },
+      {} as Record<string, Qualification>,
+    ),
+    [qualifications],
   );
 
   return {
@@ -380,15 +384,19 @@ export function useAllWorkplaceQualifications() {
     queryFn: () => db.WorkplaceQualification.list(),
   });
 
-  // Group by workplace_id
-  const byWorkplace = (allWorkplaceQualifications).reduce(
-    (acc, wq) => {
-      const key = String(wq.workplace_id ?? '');
-      if (!acc[key]) acc[key] = [];
-      acc[key].push(wq);
-      return acc;
-    },
-    {} as Record<string, WorkplaceQualification[]>,
+  // Group by workplace_id. Memoised for the same reason as `qualificationMap`:
+  // the plan grid takes it as a prop and re-renders every row when it changes.
+  const byWorkplace = useMemo(
+    () => allWorkplaceQualifications.reduce(
+      (acc, wq) => {
+        const key = String(wq.workplace_id ?? '');
+        if (!acc[key]) acc[key] = [];
+        acc[key].push(wq);
+        return acc;
+      },
+      {} as Record<string, WorkplaceQualification[]>,
+    ),
+    [allWorkplaceQualifications],
   );
 
   const getRequiredQualificationIds = (workplaceId: string): string[] => {

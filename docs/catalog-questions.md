@@ -254,7 +254,7 @@ jemanden zu einem Knopf, den es für ihn nicht gibt.
 - [x] `schedule.undo` · Seite `Schedule`
   - Frage: „Rückgängig"
   - Auch: „Letzte Änderung zurücknehmen"
-  - Erwartet: Öffne Wochenplan. → Klicke in der Werkzeugleiste auf den Pfeil-nach-links-Knopf [ Symbol Undo ] mit dem Tooltip „Rückgängig (Ctrl+Z)“ — oder drücke Strg+Z.
+  - Erwartet: Öffne Wochenplan. → Klicke in der Werkzeugleiste auf den Pfeil-nach-links-Knopf [ Symbol Undo2 ] mit dem Tooltip „Rückgängig (Ctrl+Z)“ — oder drücke Strg+Z.
   - Wer darf das: Nur Admins mit der Berechtigung „Dienstplan bearbeiten“
   - Hinweis: Rückgängig gilt nur für die laufende Sitzung; nach dem Neuladen ist der Verlauf leer.
 - [x] `schedule.block_cell` · Seite `Schedule`

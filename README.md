@@ -199,7 +199,7 @@ Die Anwendung wird über Umgebungsvariablen konfiguriert.
 | `ENCRYPTION_KEY` | Schlüssel für die Verschlüsselung von Mandanten-Datenbankzugangsdaten |
 | `SMTP_HOST` / `SMTP_PORT` / `SMTP_USER` / `SMTP_PASS` | Konfiguration für E-Mail-Versand (Verifizierung, Benachrichtigungen) |
 | `VITE_JITSI_BASE_URL` | **DEPRECATED** – CoWork wurde abgeschaltet; wird nicht mehr ausgewertet |
-| `TISOWARE_AUTO_IMPORT` | Nächtlichen Tisoware-Automatik-Import deaktivieren (`false`; Standard: aktiv) |
+| `TISOWARE_AUTO_IMPORT` | Nächtlichen Tisoware-Automatik-Import deaktivieren (`false`; Standard: aktiv). Pro Mandant zusätzlich unter Admin → Einstellungen abschaltbar, ohne den Import für alle Mandanten zu stoppen |
 | `STAMMDAT_AUTO_IMPORT` | Nächtlichen Stammdaten-Automatik-Import deaktivieren (`false`; Standard: aktiv) – migriert automatisch nur eindeutige Treffer und neue Mitarbeitende, uneindeutige bleiben manuell |
 | `CURAFLOW_MIGRATE_DEFAULT_PASSWORD` | Pflicht-Variable für Benutzer-Migrationen (mindestens 12 Zeichen) |
 

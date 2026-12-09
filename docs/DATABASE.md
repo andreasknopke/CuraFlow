@@ -40,12 +40,13 @@ CuraFlow verwendet **MySQL 8** als Datenspeicher. Die Datenhaltung ist **multi-t
 | Master | `CostCenter` / `TenantCostCenter` / `EmployeeCostCenter` | Kostenstellen |
 | Tenant | `Doctor` | Mitarbeitende im Dienstplan |
 | Tenant | `Workplace` | Arbeitsbereiche (CT, MRT, Dienste, …) |
-| Tenant | `ShiftEntry` | Dienstplan-Einträge |
+| Tenant | `ShiftEntry` | Dienstplan-Einträge (`marker`, `order_manual` = manuelle Chip-Reihenfolge der Zelle) |
 | Tenant | `WishRequest` | Dienstwünsche |
 | Tenant | `TrainingRotation` | Weiterbildungs-Rotationen |
 | Tenant | `ScheduleRule` | Planungsregeln (derzeit ohne aktives Feature) |
 | Tenant | `ColorSetting` | Farbschemata |
 | Tenant | `ScheduleNote` | Tagesnotizen im Plan |
+| Tenant | `StaffPlanCellNote` | Vermerke je Mitarbeiter/Tag (alle Planansichten) |
 | Tenant | `SystemSetting` | Systemkonfiguration (Key-Value) |
 | Tenant | `CustomHoliday` | Kundenspezifische Feiertage |
 | Tenant | `StaffingPlanEntry` | Stellenplan (VK-Anteile/Statuscodes) |
@@ -366,6 +367,8 @@ CREATE TABLE IF NOT EXISTS Workplace (
   timeslots_enabled TINYINT(1) DEFAULT 0,
   default_overlap_tolerance_minutes INT DEFAULT 15,
   work_time_percentage DECIMAL(5,2) DEFAULT 100.00,
+  flat_rate TINYINT(1) NOT NULL DEFAULT 0,
+  individual_billing TINYINT(1) NOT NULL DEFAULT 0,
   service_type INT DEFAULT NULL,
   affects_availability TINYINT(1) DEFAULT 1,
   allows_absence_overlap TINYINT(1) DEFAULT 0,
@@ -378,7 +381,11 @@ CREATE TABLE IF NOT EXISTS Workplace (
 ) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci
 ```
 
-**Ergänzte Spalten (Migrationen):** `auto_off`, `allows_rotation_concurrently`, `show_in_service_plan`, `active_days`, `time`, `allows_consecutive_days`.
+**Ergänzte Spalten (Migrationen):** `auto_off`, `allows_rotation_concurrently`, `show_in_service_plan`, `active_days`, `time`, `allows_consecutive_days`, `flat_rate`, `individual_billing`.
+
+`flat_rate` (Pauschale) und `individual_billing` (individuelle Abrechnung)
+überschreiben den `work_time_percentage` mit **0 %**, ohne den gespeicherten
+Wert zu verändern — beim Abwählen gilt wieder der eingetragene Prozentsatz.
 
 ---
 
@@ -395,6 +402,7 @@ CREATE TABLE IF NOT EXISTS ShiftEntry (
   start_time TIME DEFAULT NULL,
   end_time TIME DEFAULT NULL,
   break_minutes INT DEFAULT NULL,
+  marker VARCHAR(16) DEFAULT NULL,  -- optionaler Emoji-Marker am Chip
   created_date DATETIME(3) DEFAULT CURRENT_TIMESTAMP(3),
   updated_date DATETIME(3) DEFAULT CURRENT_TIMESTAMP(3) ON UPDATE CURRENT_TIMESTAMP(3),
   created_by VARCHAR(255) DEFAULT 'seed',
@@ -427,6 +435,10 @@ CREATE TABLE IF NOT EXISTS ShiftEntry (
 ### `ScheduleNote` — Tagesnotizen im Plan
 
 `id` (PK), `date` (NOT NULL), `note`, `created_date`, `updated_date`, `created_by`.
+
+### `StaffPlanCellNote` — Vermerke je Mitarbeiter und Tag
+
+`id` (PK), `doctor_id` (NOT NULL), `date` (NOT NULL), `content`, `created_date`, `updated_date`, `created_by` — UNIQUE `(doctor_id, date)`. Freitext je Mitarbeiter und Tag; kein `ShiftEntry`, nimmt an keiner Validierung teil. Der Schlüssel ist Mitarbeiter + Tag, nicht die Ansicht: Wochenplan, Dienstbesetzung und Mitarbeiterplan lesen und schreiben dieselbe Zeile. Sichtbar ist der Text nur im Hover eines Chips (und im Export des Mitarbeiterplans).
 
 ### `SystemSetting` — Systemkonfiguration
 

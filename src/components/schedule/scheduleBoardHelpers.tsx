@@ -1,11 +1,12 @@
 import type { CSSProperties } from 'react';
-import { isValid, startOfWeek } from 'date-fns';
+import { isValid } from 'date-fns';
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@/components/ui/tooltip';
 import type { Doctor, ShiftEntry, Workplace, WorkplaceTimeslot, WorkTimeModel } from '@/types';
 import type { CentralEmployee } from '@/types/master';
 import { isScheduleNameMode, type DoctorSortMode, type ScheduleNameMode } from '@/types/schedule';
 import { resolveDoctorTargetDailyHours } from '@/components/schedule/doctorWorkTime';
 import { splitDoctorName } from '@/utils/doctorSorting';
+import { effectiveWorkTimeFactor } from '@/utils/workTimeBilling';
 import { selectTimeslotsForDate } from '@/utils/timeslotDays';
 import { formatCompactTimeRange } from '@/utils/timeRange';
 import { resolveShiftTimeDeviation, type ShiftTimeDeviation as ShiftTimeDeviationResult } from '@/utils/shiftTimeDeviation';
@@ -98,7 +99,11 @@ export const getInitialScheduleState = (
     const initialViewMode: ScheduleViewMode = rawView === 'day' || rawView === 'month' ? rawView : 'week';
 
     return {
-        currentDate: initialDate || startOfWeek(new Date(), { weekStartsOn: 1 }),
+        // The anchor is the day the user is looking at; every view derives its own
+        // window from it (`startOfWeek` / `startOfMonth`). Snapping the anchor to the
+        // week start here would move it into the previous month whenever the current
+        // week straddles a month boundary, which titles a month view with the wrong month.
+        currentDate: initialDate || new Date(),
         viewMode: initialViewMode,
         activeSectionTabId: searchParams.get('sectionTab') || 'main',
     };
@@ -555,7 +560,7 @@ const getTimeslotDerivedTimeRange = (timeslot: WorkplaceTimeslot | undefined | n
     }
 
     const slotDurationMinutes = end - start;
-    const workTimeFactor = (workplace?.work_time_percentage ?? 100) / 100;
+    const workTimeFactor = effectiveWorkTimeFactor(workplace);
     const scaledWorkMinutes = Math.round(slotDurationMinutes * workTimeFactor);
     const isFullDaysOff = doctor?.part_time_model === 'full_days_off';
     const doctorDailyMinutes = isFullDaysOff ? null : getDoctorTargetDailyMinutes(doctor, workTimeModelMap, centralEmployeesById);
@@ -581,6 +586,14 @@ const getTimeslotDerivedTimeRange = (timeslot: WorkplaceTimeslot | undefined | n
     };
 };
 
+/**
+ * Zeitintervall eines Eintrags für die Stundenzählung.
+ *
+ * Die Dauer kommt aus dem Eintrag (eigene Zeiten → Zeitfenster → Tagesziel),
+ * der **Arbeitszeit-Anteil des Arbeitsplatzes** wird in allen drei Fällen
+ * angewendet. Vorher fehlte er bei eigenen Zeiten und beim Tagesziel, weshalb
+ * der Prozentsatz bei Diensten ohne Zeitfenster wirkungslos war.
+ */
 export const buildShiftInterval = (shift: ShiftEntry, doctor: Doctor, workplace: Workplace, timeslot: WorkplaceTimeslot | undefined | null, workTimeModelMap: Map<string, WorkTimeModel>, centralEmployeesById: Map<string, CentralEmployee>): { start: number; end: number } | null => {
     if (shift.start_time && shift.end_time) {
         const start = parseTimeToMinutes(shift.start_time);
@@ -591,14 +604,17 @@ export const buildShiftInterval = (shift: ShiftEntry, doctor: Doctor, workplace:
             }
 
             const breakMinutes = Number(shift.break_minutes) || 0;
+            const presenceMinutes = Math.max(start, end - breakMinutes) - start;
             return {
                 start,
-                end: Math.max(start, end - breakMinutes),
+                end: start + (presenceMinutes * effectiveWorkTimeFactor(workplace)),
             };
         }
     }
 
     if (timeslot?.start_time && timeslot?.end_time) {
+        // getTimeslotDerivedTimeRange wendet den Anteil bereits an (und deckelt
+        // zusätzlich auf das Teilzeit-Tagesziel) — hier nicht erneut skalieren.
         const timeRange = getTimeslotDerivedTimeRange(timeslot, doctor, workplace, workTimeModelMap, centralEmployeesById);
         if (timeRange) {
             return {
@@ -611,9 +627,10 @@ export const buildShiftInterval = (shift: ShiftEntry, doctor: Doctor, workplace:
     const fallbackHours = getDoctorTargetDailyHours(doctor, workTimeModelMap, centralEmployeesById);
     if (!fallbackHours) return null;
 
+    const fallbackMinutes = fallbackHours * 60 * effectiveWorkTimeFactor(workplace);
     return {
         start: 8 * 60,
-        end: (8 * 60) + (fallbackHours * 60),
+        end: (8 * 60) + fallbackMinutes,
     };
 };
 
@@ -923,8 +940,8 @@ export const LateAvailabilityBadge = ({ tooltip, compact = false }: { tooltip: s
             <TooltipTrigger asChild>
                 <span
                     className={compact
-                        ? 'absolute -top-1 -left-1 z-20 flex h-3.5 w-3.5 items-center justify-center rounded-full bg-slate-900/80 text-[9px] leading-none text-white cursor-help'
-                        : 'ml-1 inline-flex h-4 w-4 flex-shrink-0 items-center justify-center rounded-full bg-slate-900/80 text-[10px] leading-none text-white cursor-help'}
+                        ? 'absolute -top-1 -left-1 z-20 flex h-3.5 w-3.5 items-center justify-center rounded-full bg-black/60 text-[9px] leading-none text-white cursor-help'
+                        : 'ml-1 inline-flex h-4 w-4 flex-shrink-0 items-center justify-center rounded-full bg-black/60 text-[10px] leading-none text-white cursor-help'}
                     aria-label={tooltip ?? undefined}
                 >
                     🌙

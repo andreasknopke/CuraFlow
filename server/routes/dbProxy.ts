@@ -67,6 +67,7 @@ const TENANT_BASE_TABLES = [
   'ScheduleRule',
   'ColorSetting',
   'ScheduleNote',
+  'StaffPlanCellNote',
   'SystemSetting',
   'CustomHoliday',
   'StaffingPlanEntry',
@@ -324,6 +325,10 @@ const ensureWorkplaceStaffColumns = async (dbPool: any, cacheKey: any) => {
       ['min_staff', 'INT DEFAULT 1'],
       ['optimal_staff', 'INT DEFAULT 1'],
       ['consecutive_days_mode', "VARCHAR(20) DEFAULT 'allowed'"],
+      // Billing modes: Pauschale / individuelle Abrechnung. Both set the
+      // effective Arbeitszeit-Anteil to 0 % without touching the stored value.
+      ['flat_rate', 'TINYINT(1) NOT NULL DEFAULT 0'],
+      ['individual_billing', 'TINYINT(1) NOT NULL DEFAULT 0'],
     ]);
 
     // Migrate legacy boolean values if the new column was just added
@@ -510,6 +515,7 @@ router.post('/', async (req: Request, res: Response, next: NextFunction) => {
           email: creq.user?.email || 'system',
         },
         userEmail: creq.user?.email,
+        originClientId: req.headers['x-realtime-client-id'] as string | undefined,
         data,
         bulkData: effectiveAction === 'bulkCreate' && Array.isArray(data) ? data : undefined,
         bulkIds: effectiveAction === 'bulkDelete' && Array.isArray(ids) ? (ids as unknown[]).map(String) : undefined,

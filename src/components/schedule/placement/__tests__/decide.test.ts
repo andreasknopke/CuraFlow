@@ -269,8 +269,28 @@ describe('move placement', () => {
     expect(ops).toContainEqual({
       op: 'update',
       id: 'mv',
-      data: { date: '2026-09-08', position: 'Station B', order: 0, timeslot_id: null },
+      data: { date: '2026-09-08', position: 'Station B', order: 0, marker: null, timeslot_id: null },
     });
+  });
+
+  it('drops the marker when the chip moves to another cell', async () => {
+    const plan = await decidePlacement(
+      world({ shifts: [makeShift({ id: 'mv', marker: '🌙' })] }),
+      move('mv'),
+    );
+    const update = (plan as { operations: { op: string; data?: Record<string, unknown> }[] }).operations
+      .find((operation) => operation.op === 'update');
+    expect(update?.data).toMatchObject({ marker: null });
+  });
+
+  it('keeps the marker on a same-cell reorder', async () => {
+    const plan = await decidePlacement(
+      world({ shifts: [makeShift({ id: 'mv', marker: '🌙' })] }),
+      move('mv', { date: '2026-09-07', position: 'Station A' }),
+    );
+    const update = (plan as { operations: { op: string; data?: Record<string, unknown> }[] }).operations
+      .find((operation) => operation.op === 'update');
+    expect(update?.data).not.toHaveProperty('marker');
   });
 
   it('deletes the shift that occupied the target cell', async () => {
@@ -378,8 +398,32 @@ describe('auto-frei on placement', () => {
       create('doc-1', { date: '2026-09-07' }),
     );
     expect(plan.kind).toBe('confirm');
-    const confirmations = (plan as { confirmations: { blockers: string[] }[] }).confirmations;
+    const confirmations = (
+      plan as {
+        confirmations: {
+          blockers: string[];
+          autoFreiReplace?: { existingPosition: string; replaceShiftId: string };
+        }[];
+      }
+    ).confirmations;
     expect(confirmations[0].blockers[0]).toContain('bereits ein Eintrag');
+  });
+
+  it('flags the replacement confirmation so the shared auto-Frei dialog can ask', async () => {
+    const plan = await decidePlacement(
+      world({
+        workplaces: [makeWorkplace('Station A', { auto_off: true })],
+        allShifts: [makeShift({ id: 'next', date: '2026-09-08', doctor_id: 'doc-1', position: 'Station B' })],
+      }),
+      create('doc-1', { date: '2026-09-07' }),
+    );
+    const confirmations = (
+      plan as { confirmations: { autoFreiReplace?: { existingPosition: string; replaceShiftId: string } }[] }
+    ).confirmations;
+    expect(confirmations[0].autoFreiReplace).toEqual({
+      existingPosition: 'Station B',
+      replaceShiftId: 'next',
+    });
   });
 
   it('warns about staffing on the auto-off day', async () => {

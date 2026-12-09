@@ -23,16 +23,20 @@ export interface PlacementWrites {
   createMany(data: Record<string, unknown>[]): Promise<void>;
   update(id: string, data: Record<string, unknown>): Promise<void>;
   remove(ids: string[]): Promise<void>;
-  reorder(updates: { id: string; order: number }[]): Promise<void>;
+  reorder(updates: { id: string; order: number; order_manual?: boolean }[]): Promise<void>;
 }
 
 /**
  * The question the module asks before writing. It returns a decision; it never
  * invokes a callback and never renders a dialog.
+ *
+ * `skipOperationIds` lets an answer cancel a single planned write while the rest
+ * of the plan proceeds — "Nein" on the auto-Frei question keeps the next day as
+ * it is.
  */
 export type ConfirmPort = (
   confirmation: PlacementConfirmation,
-) => Promise<{ proceed: boolean; removeAbsence?: boolean }>;
+) => Promise<{ proceed: boolean; removeAbsence?: boolean; skipOperationIds?: string[] }>;
 
 export type PlacementOutcome =
   | { status: 'applied'; operations: PlacementOperation[]; warnings: string[] }
@@ -106,9 +110,11 @@ export async function executePlacement(deps: PlacementDeps, request: PlacementRe
 
     if (plan.kind === 'confirm') {
       const alreadyRemoved = new Set<string>();
+      const skipped = new Set<string>();
       for (const confirmation of plan.confirmations) {
         const decision = await confirm(confirmation);
         if (!decision.proceed) return { status: 'cancelled' };
+        for (const id of decision.skipOperationIds ?? []) skipped.add(id);
         const preDelete = preDeleteIds(confirmation, true, decision.removeAbsence);
         if (preDelete.length > 0) {
           await writes.remove(preDelete);
@@ -119,7 +125,11 @@ export async function executePlacement(deps: PlacementDeps, request: PlacementRe
       // the same shift is never deleted twice. Only entries the user actually
       // authorized removal for may be dropped — declining to remove an absence
       // leaves it in the plan.
-      operations = operations.filter((op) => !(op.op === 'delete' && alreadyRemoved.has(op.id)));
+      operations = operations.filter((op) => {
+        if (op.op === 'delete' && alreadyRemoved.has(op.id)) return false;
+        if (skipped.size > 0 && 'id' in op && typeof op.id === 'string' && skipped.has(op.id)) return false;
+        return true;
+      });
     }
 
     await applyOperations(operations, writes);

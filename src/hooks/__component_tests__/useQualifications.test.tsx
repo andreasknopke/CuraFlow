@@ -2,6 +2,7 @@ import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import { renderHook, waitFor } from '@testing-library/react';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import {
+  useAllWorkplaceQualifications,
   useQualifications,
   DEFAULT_QUALIFICATIONS,
   initializeDefaultQualifications,
@@ -21,6 +22,7 @@ vi.mock('@/api/client', () => ({
       delete: vi.fn(),
     },
     WorkplaceQualification: {
+      list: vi.fn(),
       filter: vi.fn(),
       delete: vi.fn(),
     },
@@ -197,6 +199,44 @@ describe('useQualifications', () => {
 
     await waitFor(() => { expect(result.current.isLoading).toBe(false); });
     expect(result.current.qualifications).toEqual([]);
+  });
+});
+
+describe('qualification lookup identity', () => {
+  beforeEach(() => {
+    vi.clearAllMocks();
+  });
+
+  it('keeps qualificationMap stable across re-renders', async () => {
+    (db.Qualification.list as any).mockResolvedValue([{ id: 1, name: 'Facharzt', order: 0 }]);
+
+    const { result, rerender } = renderHook(() => useQualifications(), {
+      wrapper: createWrapper(),
+    });
+    await waitFor(() => { expect(result.current.isLoading).toBe(false); });
+
+    const first = result.current.qualificationMap;
+    rerender();
+
+    // The plan grid hands this map to memoised rows; a new identity on every
+    // render would re-render all 2,700 cells.
+    expect(result.current.qualificationMap).toBe(first);
+  });
+
+  it('keeps byWorkplace stable across re-renders', async () => {
+    (db.WorkplaceQualification.list as any).mockResolvedValue([
+      { id: 'wq-1', workplace_id: 'w1', qualification_id: 'q1', is_mandatory: true },
+    ]);
+
+    const { result, rerender } = renderHook(() => useAllWorkplaceQualifications(), {
+      wrapper: createWrapper(),
+    });
+    await waitFor(() => { expect(result.current.isLoading).toBe(false); });
+
+    const first = result.current.byWorkplace;
+    rerender();
+
+    expect(result.current.byWorkplace).toBe(first);
   });
 });
 

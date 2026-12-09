@@ -150,6 +150,60 @@ describe('buildStaffPlanMatrix', () => {
 
     expect(rows[0].cells[0]).toBe('Röntgen Früh');
   });
+
+  describe('planner notes', () => {
+    it('writes a note into an otherwise empty cell', () => {
+      const rows = buildStaffPlanMatrix({
+        doctors: [doctor('d1', 1)],
+        dates: DATES,
+        shifts: [],
+        notes: [{ doctor_id: 'd1', date: '2026-10-27', content: 'Kongress' }],
+        labelFor,
+      });
+
+      expect(rows[0].cells).toEqual(['', 'Kongress', '']);
+      expect(rows[0].isEmpty).toBe(false);
+    });
+
+    it('puts the note before the day’s positions', () => {
+      const rows = buildStaffPlanMatrix({
+        doctors: [doctor('d1', 1)],
+        dates: DATES,
+        shifts: [{ date: '2026-10-26', position: 'Spätdienst', doctor_id: 'd1' }],
+        notes: [{ doctor_id: 'd1', date: '2026-10-26', content: 'nur bis 18 Uhr' }],
+        labelFor,
+      });
+
+      expect(rows[0].cells[0]).toBe('nur bis 18 Uhr\nSpätdienst');
+    });
+
+    it('drops blank notes and notes of other employees', () => {
+      const rows = buildStaffPlanMatrix({
+        doctors: [doctor('d1', 1)],
+        dates: DATES,
+        shifts: [],
+        notes: [
+          { doctor_id: 'd1', date: '2026-10-26', content: '   ' },
+          { doctor_id: 'd2', date: '2026-10-27', content: 'Kongress' },
+        ],
+        labelFor,
+      });
+
+      expect(rows[0].cells).toEqual(['', '', '']);
+    });
+
+    it('renders ISO date strings from the database', () => {
+      const rows = buildStaffPlanMatrix({
+        doctors: [doctor('d1', 1)],
+        dates: DATES,
+        shifts: [],
+        notes: [{ doctor_id: 'd1', date: '2026-10-28T00:00:00.000Z', content: 'Kongress' }],
+        labelFor,
+      });
+
+      expect(rows[0].cells[2]).toBe('Kongress');
+    });
+  });
 });
 
 describe('parsePositionLabels', () => {

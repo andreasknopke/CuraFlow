@@ -544,8 +544,8 @@ test.describe('Schedule', () => {
     await expect(page.getByTestId('app-shell')).toBeVisible();
     await expect(page).not.toHaveURL(/\/authlogin/);
 
-    // {{icon:Undo}}
-    await expect(page.locator('svg.lucide-undo').first()).toBeVisible();
+    // {{icon:Undo2}}
+    await expect(page.locator('svg.lucide-undo2').first()).toBeVisible();
   });
 
   test('schedule.clear_week — Woche leeren', async ({ page }) => {

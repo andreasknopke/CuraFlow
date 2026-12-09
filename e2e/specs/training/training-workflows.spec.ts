@@ -142,6 +142,9 @@ test.describe('training workflows', () => {
 
       await trainingPage.openTransferDialog();
       await trainingPage.chooseTransferMode('from-date');
+      // The dialog defaults to today and clamps "ab Datum" to 31 December of that
+      // year, so a rotation created in January would fall outside the default window.
+      await trainingPage.setTransferDate(startDateString);
       await expect(trainingPage.transferPreviewButton).toHaveText(/\([1-9]/);
       await trainingPage.showTransferPreview();
       await expect(trainingPage.transferDialog.getByText(modality, { exact: true }).first()).toBeVisible();

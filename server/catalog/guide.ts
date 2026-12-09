@@ -416,7 +416,7 @@ export const guide: Record<string, GuideEntry> = {
     'schedule.undo': {
         steps: [
             'Öffne **Wochenplan**.',
-            'Klicke in der Werkzeugleiste auf den Pfeil-nach-links-Knopf {{icon:Undo}} mit dem Tooltip „Rückgängig (Ctrl+Z)“ — oder drücke Strg+Z.',
+            'Klicke in der Werkzeugleiste auf den Pfeil-nach-links-Knopf {{icon:Undo2}} mit dem Tooltip „Rückgängig (Ctrl+Z)“ — oder drücke Strg+Z.',
         ],
         note: 'Rückgängig gilt nur für die laufende Sitzung; nach dem Neuladen ist der Verlauf leer.',
     },

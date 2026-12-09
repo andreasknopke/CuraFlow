@@ -877,7 +877,7 @@ Prüfen: `[ ]` Seite richtig · `[ ]` Schritte richtig · `[ ]` Aliase passend �
 **Antwort:**
 
 1. Öffne Wochenplan.
-2. Klicke in der Werkzeugleiste auf den Pfeil-nach-links-Knopf [ Symbol Undo ] mit dem Tooltip „Rückgängig (Ctrl+Z)“ — oder drücke Strg+Z.
+2. Klicke in der Werkzeugleiste auf den Pfeil-nach-links-Knopf [ Symbol Undo2 ] mit dem Tooltip „Rückgängig (Ctrl+Z)“ — oder drücke Strg+Z.
 
 > Rückgängig gilt nur für die laufende Sitzung; nach dem Neuladen ist der Verlauf leer.
 

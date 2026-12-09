@@ -5,6 +5,7 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { useAbsenceAssignmentConflicts } from '../useAbsenceAssignmentConflicts';
 
 const deleteShift = vi.fn();
+const listSettings = vi.fn();
 
 vi.mock('@/api/client', () => ({
   api: {
@@ -13,6 +14,7 @@ vi.mock('@/api/client', () => ({
   },
   db: {
     ShiftEntry: { delete: (...args: unknown[]) => deleteShift(...args) },
+    SystemSetting: { list: (...args: unknown[]) => listSettings(...args) },
   },
 }));
 
@@ -34,6 +36,7 @@ describe('useAbsenceAssignmentConflicts', () => {
   beforeEach(() => {
     vi.clearAllMocks();
     vi.mocked(api.getAbsenceAssignmentConflicts).mockResolvedValue({ data: CONFLICTS });
+    listSettings.mockResolvedValue([]);
   });
 
   it('exposes the loaded conflicts and the first as current', async () => {
@@ -89,5 +92,24 @@ describe('useAbsenceAssignmentConflicts', () => {
     renderHook(() => useAbsenceAssignmentConflicts(false), { wrapper });
     await new Promise((r) => setTimeout(r, 10));
     expect(api.getAbsenceAssignmentConflicts).not.toHaveBeenCalled();
+  });
+
+  it('does not fetch when the tenant disabled the conflict check', async () => {
+    listSettings.mockResolvedValue([
+      { id: '1', key: 'absence_conflicts_show_unavailable', value: 'false' },
+    ]);
+    renderHook(() => useAbsenceAssignmentConflicts(true), { wrapper });
+    await waitFor(() => expect(listSettings).toHaveBeenCalled());
+    await new Promise((r) => setTimeout(r, 50));
+    expect(api.getAbsenceAssignmentConflicts).not.toHaveBeenCalled();
+  });
+
+  it('fetches when the conflict check setting is explicitly enabled', async () => {
+    listSettings.mockResolvedValue([
+      { id: '1', key: 'absence_conflicts_show_unavailable', value: 'true' },
+    ]);
+    const { result } = renderHook(() => useAbsenceAssignmentConflicts(true), { wrapper });
+    await waitFor(() => expect(result.current.conflicts).toHaveLength(2));
+    expect(api.getAbsenceAssignmentConflicts).toHaveBeenCalled();
   });
 });

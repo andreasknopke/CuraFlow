@@ -15,6 +15,7 @@ import { AlertTriangle, Info, Trash2, Plus } from 'lucide-react';
 import DoctorYearView from '@/components/vacation/DoctorYearView';
 import VacationOverview from '@/components/vacation/VacationOverview';
 import AppSettingsDialog from '@/components/settings/AppSettingsDialog';
+import TisowareImportDialog from '@/components/vacation/TisowareImportDialog';
 import ConflictDialog, { categorizeConflict } from '@/components/vacation/ConflictDialog';
 import AbsenceRequestActionDialog from '@/components/vacation/AbsenceRequestActionDialog';
 import AbsenceEntryChoiceDialog from '@/components/vacation/AbsenceEntryChoiceDialog';
@@ -1708,6 +1709,15 @@ export default function VacationPage() {
                         <Wand2 className="w-4 h-4 mr-2" />
                         Stellenplan-Sync
                     </Button>
+                    <TisowareImportDialog
+                        doctors={visibleDoctors.map((doctor) => ({
+                            id: doctor.id,
+                            name: doctor.name,
+                            role: doctor.role,
+                        }))}
+                        defaultDoctorId={selectedDoctorId}
+                        displayedYear={selectedYear}
+                    />
                     <AppSettingsDialog />
                 </>
             )}

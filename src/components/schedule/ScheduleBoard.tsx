@@ -5,7 +5,7 @@ import { DragDropContext, Droppable, Draggable } from '@hello-pangea/dnd';
 import type { DragStart, BeforeCapture } from '@hello-pangea/dnd';
 import { format, addDays, subDays, startOfWeek, isSameDay, isSameWeek, startOfMonth, endOfMonth, addMonths, eachDayOfInterval, isValid } from 'date-fns';
 import { de } from 'date-fns/locale';
-import { ChevronLeft, ChevronRight, ChevronDown, Wand2, Loader2, Trash2, Eye, EyeOff, Layout, Calendar, LayoutList, StickyNote, AlertTriangle, Undo, ExternalLink, X, Lock, Unlock, Settings2, Globe2, Filter, Check, ChevronsUpDown, ShieldCheck } from 'lucide-react';
+import { ChevronLeft, ChevronRight, ChevronDown, Wand2, Loader2, Trash2, Eye, EyeOff, Layout, Calendar, LayoutList, StickyNote, AlertTriangle, ExternalLink, X, Lock, Unlock, Settings2, Globe2, Filter, Check, ChevronsUpDown, ShieldCheck } from 'lucide-react';
 import { toast } from "sonner";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { Command, CommandEmpty, CommandInput, CommandItem, CommandList } from "@/components/ui/command";
@@ -38,6 +38,8 @@ import DraggableDoctor from './DraggableDoctor';
 import DroppableCell from './DroppableCell';
 import PoolShiftEditDialog from './PoolShiftEditDialog';
 import TimeslotSelectionDialog from './TimeslotSelectionDialog';
+import StaffPlanNoteDialog from './StaffPlanNoteDialog';
+import { useCellNotes } from './useCellNotes';
 import RotationAssignmentDialog from './RotationAssignmentDialog';
 import RotationDemandDialog from './RotationDemandDialog';
 import WorkplaceConfigDialog from '@/components/settings/WorkplaceConfigDialog';
@@ -66,6 +68,9 @@ import { useOverrideValidation } from '@/components/validation/useOverrideValida
 import { useAllDoctorQualifications, useAllWorkplaceQualifications, useQualifications } from '@/hooks/useQualifications';
 import { buildRowQualSets, matchesRowQualFilter, getDoctorRowQualHint, getDoctorRowQualRingClass, rowKey as buildRowFilterKey } from '@/components/schedule/rowQualFilter';
 import OverrideConfirmDialog from '@/components/validation/OverrideConfirmDialog';
+import AutoFreiReplaceDialog from '@/components/schedule/AutoFreiReplaceDialog';
+import ShiftUndoButton from '@/components/schedule/ShiftUndoButton';
+import { useUndoShortcut } from '@/components/schedule/useUndoShortcut';
 import ConflictPanelSheet from './ConflictPanelSheet';
 import { useConflictScan } from '@/components/validation/useConflictScan';
 // trackDbChange removed - MySQL mode doesn't use auto-backup
@@ -92,7 +97,8 @@ import { useTeamRoles } from '@/components/settings/TeamRoleSettings';
 import { getWorkplaceCategoriesFromSettings, getWorkplaceCategoryNames, workplaceAllowsMultiple } from '@/utils/workplaceCategoryUtils';
 import { isNonWorkingShiftPosition } from '@/utils/shiftPositionUtils';
 import { applyAlwaysVisibleRowsToSections, parseAlwaysVisibleRows, ALWAYS_VISIBLE_ROWS_KEY } from '@/components/schedule/sectionVisibility';
-import { createScheduleShiftLookup, getShiftsForScheduleCell, normalizeScheduleRowPosition } from '@/components/schedule/scheduleShiftLookup';
+import { createScheduleShiftLookup, getShiftsForScheduleCell, normalizeScheduleRowPosition, getDatePositionKey } from '@/components/schedule/scheduleShiftLookup';
+import { sortShiftsByStartTime } from '@/utils/shiftStartOrder';
 import { resolveTimeslotDays, selectTimeslotsForDate, selectTimeslotsForDates, timeslotDaysLabel } from '@/utils/timeslotDays';
 import { buildInitialCustomTimeslotEndMinutesByOption, buildInitialCustomTimeslotStartMinutesByOption } from '@/components/schedule/timeslotSelectionUtils';
 import {
@@ -140,8 +146,11 @@ const STATIC_SECTIONS = {
         rows: ["Verfügbar"]
     },
     "Abwesenheiten": {
-        headerColor: "bg-slate-200 text-slate-800 dark:bg-slate-600/30 dark:text-slate-100",
-        rowColor: "bg-slate-50/50 dark:bg-slate-400/5",
+        // No `dark:` pair here: `slate` is themed and already inverts with the
+        // theme, so `bg-slate-200 text-slate-800` is a light band with dark
+        // text by day and a lifted band with light text at night.
+        headerColor: "bg-slate-200 text-slate-800",
+        rowColor: "bg-slate-50/50",
         rows: ["Frei", "Krank", "Urlaub", "Dienstreise", "Nicht verfügbar"]
     },
     "Dienste": {
@@ -492,13 +501,14 @@ export default function ScheduleBoard() {
       }
   };
 
+  // Ctrl+Z is bound by the shared shortcut so all three plan views behave the
+  // same; this effect only tracks the Ctrl state used for copy-drags.
+  const undoLastAction = useCallback(() => { void handleUndo(); }, [undoStack]);
+  useUndoShortcut(undoLastAction);
+
   useEffect(() => {
     const handleKeyDown = (e: KeyboardEvent): void => {
       if (e.key === 'Control') setIsCtrlPressed(true);
-      if ((e.ctrlKey || e.metaKey) && e.key === 'z') {
-          e.preventDefault();
-          handleUndo();
-      }
     };
     const handleKeyUp = (e: KeyboardEvent): void => {
       if (e.key === 'Control') setIsCtrlPressed(false);
@@ -583,9 +593,10 @@ export default function ScheduleBoard() {
         )
     );
 
-    // Admin feature: double-click a doctor in sidebar to highlight their shifts in the week plan
+    // Double-click a doctor in the sidebar to highlight their chips in the
+    // plan. Open to every role: reading the plan is not an admin task, and
+    // the selection is local UI state that writes nothing.
     const [selectedDoctorId, setSelectedDoctorId] = useState<string | null>(null);
-    const isAdmin = user?.role === 'admin';
     const handleDoctorDoubleClick = useCallback((doctorId: string) => {
         setSelectedDoctorId(prev => prev === doctorId ? null : doctorId);
     }, []);
@@ -797,6 +808,11 @@ export default function ScheduleBoard() {
     placeholderData: keepPreviousData,
     staleTime: 30 * 1000, // 30 seconds cache
   });
+
+  // Planner notes ("Vermerke") per employee and day — the same rows the
+  // Mitarbeiterplan writes. Here they never become a chip; the chip hover
+  // carries the text.
+  const cellNotes = useCellNotes(fetchRange);
 
     const { data: visiblePoolData } = useQuery<VisiblePoolShiftsResponse>({
         queryKey: ['pool', 'visible-shifts', fetchRange.start, fetchRange.end],
@@ -1758,6 +1774,7 @@ export default function ScheduleBoard() {
     createBlockMutation,
     deleteBlockMutation,
     createInfoMutation,
+    updateInfoMutation,
     deleteInfoMutation,
   } = mutations;
 
@@ -1818,13 +1835,21 @@ export default function ScheduleBoard() {
 
   const handleInfoCell = () => {
     if (!blockContextMenu) return;
-    const { dateStr, position, timeslotId } = blockContextMenu;
-    createInfoMutation.mutate({
-      date: dateStr,
-      position,
-      timeslot_id: timeslotId || null,
-      reason: infoReasonInput.trim() || null,
-    });
+    const { dateStr, position, timeslotId, existingInfo } = blockContextMenu;
+    const reason = infoReasonInput.trim() || null;
+    // An existing info is rewritten in place: deleting and re-creating it
+    // would change its id, its author and its position in the realtime feed
+    // for a plain text correction.
+    if (existingInfo) {
+      updateInfoMutation.mutate({ id: existingInfo.id, reason });
+    } else {
+      createInfoMutation.mutate({
+        date: dateStr,
+        position,
+        timeslot_id: timeslotId || null,
+        reason,
+      });
+    }
     setBlockContextMenu(null);
     setBlockReasonInput('');
     setInfoReasonInput('');
@@ -1833,6 +1858,28 @@ export default function ScheduleBoard() {
   const handleDeleteInfoCell = () => {
     if (!blockContextMenu?.existingInfo) return;
     deleteInfoMutation.mutate(blockContextMenu.existingInfo.id);
+    setBlockContextMenu(null);
+    setBlockReasonInput('');
+    setInfoReasonInput('');
+  };
+
+  /**
+   * Drops a hand-set chip order and returns the cell to the course of the day
+   * (Früh → Spät → Nacht). Without this a manual order could never be undone.
+   */
+  const handleResetCellOrder = () => {
+    if (!blockContextMenu) return;
+    const { dateStr, position } = blockContextMenu;
+    const cellShifts = (currentWeekShifts as any[]).filter(
+      (shift: any) => shift.date === dateStr && shift.position === position,
+    );
+    const ordered = sortShiftsByStartTime(cellShifts, shiftStartTimeOf);
+    const updates = ordered.map((shift: any, index: number) => ({
+      id: shift.id as string,
+      order: index,
+      order_manual: false,
+    }));
+    void place({ kind: 'reorder', updates });
     setBlockContextMenu(null);
     setBlockReasonInput('');
     setInfoReasonInput('');
@@ -2188,8 +2235,6 @@ export default function ScheduleBoard() {
       });
   }, [deleteShiftMutation, scanConflicts]);
 
-        const currentWeekShiftLookup = useMemo(() => createScheduleShiftLookup(currentWeekShifts as Array<{ id: string; date: string; position: string; order?: number; timeslot_id?: string; doctor_id?: string }>), [currentWeekShifts]);
-
         const currentWeekShiftDates = useMemo(() => new Set(currentWeekShifts.map((shift: any) => shift.date)), [currentWeekShifts]);
 
         const currentWeekShiftPositionsByDate = useMemo(() => {
@@ -2210,6 +2255,33 @@ export default function ScheduleBoard() {
         const doctorById = useMemo(() => new Map(doctors.map((doctor) => [doctor.id, doctor])), [doctors]);
 
         const workplaceByName = useMemo(() => new Map(workplaces.map((workplace: any) => [workplace.name, workplace])), [workplaces]);
+
+        /**
+         * Start of an entry, exactly as the cell shows it: the entry's own
+         * start, else its Zeitfenster's (FTE scaling never moves the start,
+         * see getTimeslotDerivedTimeRange). Legacy entries without a timeslot
+         * run on their workplace's first window, like getShiftTimeWindow.
+         */
+        const shiftStartTimeOf = useCallback((shift: { start_time?: string | null; timeslot_id?: string | null; position: string }): string | null => {
+            if (shift.start_time) return shift.start_time;
+            if (shift.timeslot_id) {
+                const timeslot = (workplaceTimeslots as any[]).find((entry) => entry.id === shift.timeslot_id);
+                return timeslot?.start_time ?? null;
+            }
+            const workplace = workplaceByName.get(shift.position) as any;
+            if (!workplace?.timeslots_enabled) return null;
+            const slots = (workplaceTimeslotsByWorkplaceId as any).get(workplace.id) || [];
+            return slots[0]?.start_time ?? null;
+        }, [workplaceByName, workplaceTimeslots, workplaceTimeslotsByWorkplaceId]);
+
+        // Chips inside one Dienst follow the day (Früh → Spät → Nacht).
+        const currentWeekShiftLookup = useMemo(
+            () => createScheduleShiftLookup(
+                currentWeekShifts as Array<{ id: string; date: string; position: string; order?: number; start_time?: string | null; timeslot_id?: string; doctor_id?: string }>,
+                { startTimeOf: shiftStartTimeOf },
+            ),
+            [currentWeekShifts, shiftStartTimeOf],
+        );
 
     // Only the windows that apply on the given day are offered. Weekday- and
     // holiday-specific rows override all-day rows with the same label (see
@@ -2699,7 +2771,10 @@ export default function ScheduleBoard() {
             if (isNonWorkingShiftPosition(shift.position)) continue;
 
             const workplace = workplaces.find((wp: any) => wp.name === shift.position);
-            if (workplace?.service_type === 2) continue;
+            // Rufbereitschaft wird NICHT pauschal verworfen: ihr Anteil
+            // (work_time_percentage, Pauschale, individuelle Abrechnung)
+            // entscheidet, wie viel zählt. Vorher fiel RB komplett aus der
+            // Summe, weshalb der Prozentsatz wirkungslos wirkte.
             if (workplace?.affects_availability === false) continue;
 
             const groupKey = `${shift.doctor_id}__${shift.date}`;
@@ -2899,7 +2974,7 @@ export default function ScheduleBoard() {
     crossTenantConflicts: checkCrossTenantConflicts,
   }), [currentWeekShifts, allShifts, doctors, workplaces, systemSettings, isPublicHoliday, getScheduleBlock, validate, checkCrossTenantConflicts]);
 
-  const place = useSchedulePlacement({
+  const { place, autoFreiDialogProps } = useSchedulePlacement({
     getWorld: getPlacementWorld,
     createShifts: mutations.bulkCreateShiftsMutation,
     updateShift: mutations.updateShiftMutation,
@@ -2907,6 +2982,7 @@ export default function ScheduleBoard() {
     lockCells: lockCells,
     unlockCells: unlockCells,
     requestOverride,
+    systemSettings,
   });
 
   const { handleDragEnd } = useDragHandlers({
@@ -2939,6 +3015,7 @@ export default function ScheduleBoard() {
     rotationAssignments,
     queryClient,
     getScheduleBlock,
+    shiftStartTimeOf,
     resolveTimeslotSelection,
     isAutoOffPosition,
     validate,
@@ -3324,6 +3401,8 @@ export default function ScheduleBoard() {
     handleShiftTimeslotEdit,
     getFairnessInfo,
     getShiftWishMarker,
+    getCellNote: cellNotes.getNote,
+    openCellNoteEditor: cellNotes.openEditor,
     getDoctorQualIds,
     getWpRequiredQualIds,
     getWpExcludedQualIds,
@@ -3376,6 +3455,8 @@ export default function ScheduleBoard() {
     handleShiftTimeslotEdit,
     getFairnessInfo,
     getShiftWishMarker,
+    cellNotes.getNote,
+    cellNotes.openEditor,
     getDoctorQualIds,
     getWpRequiredQualIds,
     getWpExcludedQualIds,
@@ -3612,6 +3693,7 @@ export default function ScheduleBoard() {
                                                       blockReason={getScheduleBlock(dateStr, rowName, rowTimeslotId)?.reason as any}
                                                       infoReason={getScheduleInfo(dateStr, rowName, rowTimeslotId)?.reason as any}
                                                       isOccupied={isOccupied}
+                                                      isManualOrder={currentWeekShiftLookup.manualOrderCells.has(getDatePositionKey(dateStr, rowName))}
                                                       onContextMenu={(e: any) => { handleCellContextMenu(e, dateStr, rowName, rowTimeslotId); }}
                                                       baseClassName={rowTint ? rowTint.className : (customStyle ? '' : section.rowColor)}
                                                       baseStyle={rowTint ? rowTint.style : {}}
@@ -3774,6 +3856,7 @@ export default function ScheduleBoard() {
               shifts={allShifts}
               doctors={doctors}
               workplaces={workplaces}
+              workplaceTimeslots={workplaceTimeslots as WorkplaceTimeslot[]}
               systemSettings={systemSettings}
               isPublicHoliday={isPublicHoliday}
               isSchoolHoliday={isSchoolHoliday}
@@ -3794,22 +3877,18 @@ export default function ScheduleBoard() {
         <div className="flex flex-wrap items-center gap-2">
         {/* VoiceControl removed - moved to Layout */}
 
-        <Button 
-            variant="outline" 
-            size="icon"
-            data-testid="schedule-undo"
-            onClick={handleUndo}
-            disabled={undoStack.length === 0}
-            title="Rückgängig (Ctrl+Z)"
-            className={`h-9 w-9 ${undoStack.length > 0 ? "text-indigo-600 border-indigo-200 hover:bg-indigo-50" : "opacity-50"}`}
-        >
-            <Undo className="w-4 h-4" />
-        </Button>
+        {/* Same "Schritt zurück" as Dienstbesetzung and Mitarbeiterplan. */}
+        <ShiftUndoButton
+            canUndo={undoStack.length > 0}
+            isUndoing={false}
+            onUndo={undoLastAction}
+            testId="schedule-undo"
+        />
 
         <Button 
             variant="outline" 
             data-testid="schedule-today"
-                        onClick={() => { setCurrentDate(viewMode === 'week' ? startOfWeek(new Date(), { weekStartsOn: 1 }) : viewMode === 'month' ? startOfMonth(new Date()) : new Date()); }}
+                        onClick={() => { setCurrentDate(new Date()); }}
             className="h-9"
             disabled={!!previewShifts}
             title={previewShifts ? 'Navigation im Preview-Modus gesperrt' : undefined}
@@ -4369,7 +4448,8 @@ export default function ScheduleBoard() {
                                         showTimeAccount={timeDisplayMode !== 'none'}
                                         hintRingClass={doctorHintRingClass}
                                         hintKind={doctorHint}
-                                        onDoubleClick={isAdmin ? handleDoctorDoubleClick : undefined}
+                                        onDoubleClick={handleDoctorDoubleClick}
+                                        isSelected={selectedDoctorId === doctor.id}
                                     />
                                 );
                             })}
@@ -4403,10 +4483,14 @@ export default function ScheduleBoard() {
                     const isSchoolHol = isSchoolHoliday(day);
 
                     let bgClass = '';
-                    if (isToday) bgClass = 'bg-yellow-50/30 dark:bg-yellow-400/10 border-x-2 border-t-2 border-x-yellow-400 border-t-yellow-400 border-b border-b-slate-200 text-yellow-900 dark:text-yellow-200';
+                    // Warm washes (orange = weekend, yellow = today) turn into
+                    // muddy brown when mixed onto the dark surface, so the dark
+                    // theme uses a neutral lift instead; today is already
+                    // marked by its yellow frame.
+                    if (isToday) bgClass = 'bg-yellow-50/30 dark:bg-white/[0.03] border-x-2 border-t-2 border-x-yellow-400 border-t-yellow-400 border-b border-b-slate-200 text-yellow-900 dark:text-yellow-200';
                     else if (isHoliday) bgClass = 'bg-blue-100 text-blue-900 dark:bg-blue-400/15 dark:text-blue-100';
                     else if (isSchoolHol) bgClass = 'bg-green-100 text-green-900 dark:bg-emerald-400/15 dark:text-emerald-100';
-                    else if ([0,6].includes(day.getDay())) bgClass = 'bg-orange-50/50';
+                    else if ([0,6].includes(day.getDay())) bgClass = 'bg-orange-50/50 dark:bg-white/[0.04]';
 
                     // Validation Logic
                     const dateStr = format(day, 'yyyy-MM-dd');
@@ -4774,6 +4858,7 @@ export default function ScheduleBoard() {
                                         blockReason={getScheduleBlock(dateStr, rowName, rowTimeslotId)?.reason as any}
                                         infoReason={getScheduleInfo(dateStr, rowName, rowTimeslotId)?.reason as any}
                                         isOccupied={isOccupied}
+                                        isManualOrder={currentWeekShiftLookup.manualOrderCells.has(getDatePositionKey(dateStr, rowName))}
                                         onContextMenu={(e: any) => { handleCellContextMenu(e, dateStr, rowName, rowTimeslotId); }}
                                         baseClassName={rowTint ? rowTint.className : (customStyle ? '' : section.rowColor)}
                                         baseStyle={rowTint ? rowTint.style : {}}
@@ -4850,7 +4935,10 @@ export default function ScheduleBoard() {
                                                                         let wishClass = "";
                                                                         const isCurrentUser = user?.doctor_id && doc.id === user.doctor_id;
                                                                         const isSelectedDoctor = selectedDoctorId != null && doc.id === selectedDoctorId;
-                                                                        if (isCurrentUser && highlightMyName) wishClass = "ring-2 ring-red-500 ring-offset-1 z-10";
+                                                                        // Ein ausgewählter Mitarbeiter bekommt den roten Rahmen; die
+                                                                        // eigene Hervorhebung pausiert, solange eine Auswahl besteht
+                                                                        // (sonst wären zwei Personen gleichzeitig rot).
+                                                                        if (isCurrentUser && highlightMyName && selectedDoctorId == null) wishClass = "ring-2 ring-red-500 ring-offset-1 z-10";
                                                                         if (isSelectedDoctor) wishClass = "ring-2 ring-red-500 ring-offset-1 z-10";
                                                                         if (!wishClass) {
                                                                             wishClass = baseWishClass;
@@ -4971,6 +5059,9 @@ export default function ScheduleBoard() {
           onCancel={cancelOverride}
       />
 
+      {/* Same auto-Frei question as the Dienstbesetzung and Mitarbeiterplan. */}
+      <AutoFreiReplaceDialog {...autoFreiDialogProps} />
+
       {/* Personal staff order ("Individuell") — rendered here, not in the
           view menu, so closing the menu does not unmount it. */}
       {doctorOrder.dialog}
@@ -5001,6 +5092,9 @@ export default function ScheduleBoard() {
           suggestedWindow={timeslotSelectionDialog.suggestedWindow ?? null}
           onApply={handleTimeslotDialogApply}
       />
+
+      {/* Planner note of one employee/day — reached from the chip menu. */}
+      <StaffPlanNoteDialog {...cellNotes.dialogProps} />
 
       {/* Schedule Block & Info Context Menu */}
       {blockContextMenu && (
@@ -5062,9 +5156,28 @@ export default function ScheduleBoard() {
                   <span className="flex items-center justify-center w-4 h-4 rounded-full bg-blue-400 text-white text-[10px] font-bold">i</span>
                   {blockContextMenu.existingInfo.reason || 'Kein Text'}
                 </div>
+                {/* Bearbeiten statt löschen + neu anlegen. */}
+                <input
+                  type="text"
+                  placeholder="Info-Text (z.B. Wartung ab 8:00)"
+                  value={infoReasonInput}
+                  onChange={(e) => { setInfoReasonInput(e.target.value); }}
+                  onKeyDown={(e) => { if (e.key === 'Enter') handleInfoCell(); }}
+                  className="w-full text-sm border border-slate-200 rounded px-2 py-1 mb-1.5 focus:outline-none focus:ring-1 focus:ring-blue-300"
+                  data-testid="cell-info-edit"
+                />
+                <button
+                  onClick={handleInfoCell}
+                  disabled={infoReasonInput.trim() === (blockContextMenu.existingInfo.reason || '').trim()}
+                  className="w-full text-left px-3 py-1.5 text-sm rounded hover:bg-blue-50 text-blue-700 flex items-center gap-2 disabled:opacity-40 disabled:hover:bg-transparent"
+                  data-testid="cell-info-save"
+                >
+                  <span className="flex items-center justify-center w-4 h-4 rounded-full bg-blue-400 text-white text-[10px] font-bold">i</span>
+                  Info speichern
+                </button>
                 <button
                   onClick={handleDeleteInfoCell}
-                  className="w-full text-left px-3 py-1.5 text-sm rounded hover:bg-blue-50 text-blue-700 flex items-center gap-2"
+                  className="w-full text-left px-3 py-1.5 text-sm rounded hover:bg-red-50 text-red-700 flex items-center gap-2"
                 >
                   <span className="flex items-center justify-center w-4 h-4 rounded-full bg-blue-400 text-white text-[10px] font-bold">i</span>
                   Info entfernen
@@ -5086,6 +5199,25 @@ export default function ScheduleBoard() {
                 >
                   <span className="flex items-center justify-center w-4 h-4 rounded-full bg-blue-400 text-white text-[10px] font-bold">i</span>
                   Info hinterlegen
+                </button>
+              </>
+            )}
+            {/* --- Chip order (only when set by hand and the starts differ) --- */}
+            {currentWeekShiftLookup.manualOrderCells.has(getDatePositionKey(blockContextMenu.dateStr, blockContextMenu.position)) && (
+              <>
+                <div className="border-t border-slate-100 my-2" />
+                <div className="text-xs text-slate-400 mb-1 font-medium">Reihenfolge</div>
+                <div className="text-[11px] text-slate-500 mb-1.5 flex items-center gap-1.5">
+                  <span aria-hidden="true">✋</span>
+                  Manuell festgelegt
+                </div>
+                <button
+                  onClick={handleResetCellOrder}
+                  className="w-full text-left px-3 py-1.5 text-sm rounded hover:bg-slate-100 text-slate-700 flex items-center gap-2"
+                  data-testid="cell-order-reset"
+                >
+                  <span aria-hidden="true">↕</span>
+                  Nach Schichtbeginn sortieren
                 </button>
               </>
             )}

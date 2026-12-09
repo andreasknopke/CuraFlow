@@ -136,7 +136,7 @@ const SYMBOL_ONLY: AssistantAnswer = {
         status: 'draft',
         audience: { kind: 'everyone', label: 'Alle angemeldeten Benutzer' },
         steps: [
-            'Klicke {{icon:Undo}}.',
+            'Klicke {{icon:Undo2}}.',
             'Klicke {{icon:Eye}}.',
             'Klicke {{icon:Award}}.',
             'Klicke {{icon:Settings2}}.',
@@ -369,7 +369,7 @@ describe('AssistantWidget', () => {
 
         // The chip carries the lucide name as its title, so a reader can match
         // the glyph. A name missing from ICON_MAP shows "?" instead.
-        for (const name of ['Undo', 'Eye', 'Award', 'Settings2']) {
+        for (const name of ['Undo2', 'Eye', 'Award', 'Settings2']) {
             const chip = screen.getByTitle(name);
             expect(chip.textContent).not.toBe('?');
             expect(chip.querySelector('svg')).not.toBeNull();

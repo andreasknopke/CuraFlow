@@ -29,13 +29,15 @@ interface DroppableCellProps {
   testId?: string | undefined;
   infoReason?: string | undefined;
   isOccupied?: boolean | undefined;
+  /** Chips of this cell follow the planner's own order, not the clock. */
+  isManualOrder?: boolean | undefined;
 }
 
 export default function DroppableCell({ 
     id, isToday, isWeekend, isDisabled, isReadOnly, disabledText, children, 
     isAlternate, baseClassName, baseStyle, isTrainingHighlight, renderClone,
   isBlocked, blockReason, onContextMenu, isCompact = false, testId,
-  infoReason, isOccupied
+  infoReason, isOccupied, isManualOrder = false
 }: DroppableCellProps) {
   const cellRef = useRef<HTMLDivElement | null>(null);
   const [cellWidth, setCellWidth] = useState<number | null>(null);
@@ -88,8 +90,8 @@ export default function DroppableCell({
           ${isTrainingHighlight && !effectiveDisabled ? 'ring-2 ring-amber-400 bg-amber-50 dark:bg-amber-400/10 border-amber-300 shadow-inner' : ''}
           ${!effectiveDisabled && snapshot.isDraggingOver ? 'border-indigo-300 ring-2 ring-indigo-300 z-10 transition-none' : (
               !effectiveDisabled && !isTrainingHighlight ? (
-                isToday ? 'bg-yellow-50/30 border-x-2 border-x-yellow-400 border-y border-y-grid' : (
-                    isWeekend ? 'bg-orange-50/50 border-grid' : (
+                isToday ? 'bg-yellow-50/30 dark:bg-white/[0.03] border-x-2 border-x-yellow-400 border-y border-y-grid' : (
+                    isWeekend ? 'bg-orange-50/50 dark:bg-white/[0.04] border-grid' : (
                         baseClassName ? `${baseClassName} border-grid` : (isAlternate ? 'bg-slate-50/80 border-grid' : 'bg-surface border-grid')
                     )
                 )
@@ -149,6 +151,25 @@ export default function DroppableCell({
                 </TooltipTrigger>
                 <TooltipContent side="top" className="max-w-[250px] text-xs bg-blue-900 text-white border-blue-700 shadow-lg">
                   <p>{infoReason}</p>
+                </TooltipContent>
+              </Tooltip>
+            </TooltipProvider>
+          )}
+
+          {/* Hand badge: the chips were deliberately ordered by hand, not by
+              the clock. Dragging inside the cell restores the day order. */}
+          {isManualOrder && (
+            <TooltipProvider delayDuration={300}>
+              <Tooltip>
+                <TooltipTrigger asChild>
+                  <div className="absolute bottom-0.5 right-0.5 z-20 cursor-help" data-testid="cell-manual-order-badge">
+                    <span className="flex items-center justify-center w-4 h-4 rounded-full bg-slate-500/90 text-white text-[9px] leading-none shadow-sm">
+                      ✋
+                    </span>
+                  </div>
+                </TooltipTrigger>
+                <TooltipContent side="top" className="max-w-[250px] text-xs">
+                  <p>Reihenfolge manuell festgelegt</p>
                 </TooltipContent>
               </Tooltip>
             </TooltipProvider>

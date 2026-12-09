@@ -19,6 +19,70 @@ describe('schedule shift lookup', () => {
         }).map((shift) => shift.id)).toEqual(['early', 'late']);
     });
 
+    it('orders a Dienst cell by shift start when a resolver is given', () => {
+        // The cell was filled in reverse (Nacht first), so only the start time
+        // can put the day back in order.
+        const shiftLookup = createScheduleShiftLookup(
+            [
+                { id: 'nacht', date: '2026-05-26', position: 'CT', doctor_id: 'doc-1', order: 0, start_time: '21:00:00' },
+                { id: 'frueh', date: '2026-05-26', position: 'CT', doctor_id: 'doc-2', order: 1, start_time: '07:00:00' },
+                { id: 'spaet', date: '2026-05-26', position: 'CT', doctor_id: 'doc-3', order: 2, start_time: '13:00:00' },
+            ],
+            { startTimeOf: (shift) => shift.start_time },
+        );
+
+        expect(getShiftsForScheduleCell({
+            shiftLookup,
+            dateStr: '2026-05-26',
+            rowName: 'CT',
+        }).map((shift) => shift.id)).toEqual(['frueh', 'spaet', 'nacht']);
+    });
+
+    it('flags a hand-ordered cell for the badge only when the starts differ', () => {
+        const shiftLookup = createScheduleShiftLookup(
+            [
+                { id: 'a', date: '2026-05-26', position: 'CT', doctor_id: 'doc-1', order: 1, start_time: '07:00', order_manual: true },
+                { id: 'b', date: '2026-05-26', position: 'CT', doctor_id: 'doc-2', order: 0, start_time: '13:00', order_manual: true },
+            ],
+            { startTimeOf: (shift) => shift.start_time },
+        );
+
+        expect(shiftLookup.manualOrderCells.has('2026-05-26__CT')).toBe(true);
+    });
+
+    it('hides the badge when every chip of a hand-ordered cell shares one start', () => {
+        const shiftLookup = createScheduleShiftLookup(
+            [
+                { id: 'a', date: '2026-05-26', position: 'CT', doctor_id: 'doc-1', order: 1, start_time: '07:00', order_manual: true },
+                { id: 'b', date: '2026-05-26', position: 'CT', doctor_id: 'doc-2', order: 0, start_time: '07:00', order_manual: true },
+            ],
+            { startTimeOf: (shift) => shift.start_time },
+        );
+
+        expect(shiftLookup.manualOrderCells.has('2026-05-26__CT')).toBe(false);
+    });
+
+    it('hides the badge when no chip of a hand-ordered cell has a resolvable start', () => {
+        const shiftLookup = createScheduleShiftLookup(
+            [
+                { id: 'a', date: '2026-05-26', position: 'CT', doctor_id: 'doc-1', order: 1, order_manual: true },
+                { id: 'b', date: '2026-05-26', position: 'CT', doctor_id: 'doc-2', order: 0, order_manual: true },
+            ],
+            { startTimeOf: (shift) => shift.start_time },
+        );
+
+        expect(shiftLookup.manualOrderCells.has('2026-05-26__CT')).toBe(false);
+    });
+
+    it('keeps the badge when no start resolver is given', () => {
+        const shiftLookup = createScheduleShiftLookup([
+            { id: 'a', date: '2026-05-26', position: 'CT', doctor_id: 'doc-1', order: 1, order_manual: true },
+            { id: 'b', date: '2026-05-26', position: 'CT', doctor_id: 'doc-2', order: 0, order_manual: true },
+        ]);
+
+        expect(shiftLookup.manualOrderCells.has('2026-05-26__CT')).toBe(true);
+    });
+
     it('limits shifts to the requested timeslot row', () => {
         const shiftLookup = createScheduleShiftLookup(shifts);
 

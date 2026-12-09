@@ -1,10 +1,13 @@
 import { normalizeShiftPosition } from '@/utils/shiftPositionUtils';
+import { hasDifferingStarts, isManualCellOrder, orderCellShifts, type ShiftStartResolver } from '@/utils/shiftStartOrder';
 
 interface ShiftEntry {
     id: string;
     date: string;
     position: string;
     order?: number;
+    order_manual?: boolean | number | null;
+    start_time?: string | null;
     timeslot_id?: string;
     doctor_id?: string;
 }
@@ -26,11 +29,30 @@ export function normalizeScheduleRowPosition(position: unknown): string {
 interface ShiftLookup {
     byDatePosition: Map<string, ShiftEntry[]>;
     byId: Map<string, ShiftEntry>;
+    /**
+     * `date__position` keys whose chips follow the planner's own order AND
+     * whose starts actually differ, so the cell shows its hand badge. A cell
+     * where every chip shares one start (or none resolves) falls back to
+     * `order` anyway — the override is invisible there.
+     */
+    manualOrderCells: Set<string>;
 }
 
-export function createScheduleShiftLookup(shifts: ShiftEntry[] = []): ShiftLookup {
+interface ShiftLookupOptions {
+    /**
+     * Effective start of one entry. When given, the chips of a cell follow the
+     * day (Früh → Spät → Nacht) instead of their insertion order.
+     */
+    startTimeOf?: ShiftStartResolver<ShiftEntry>;
+}
+
+export function createScheduleShiftLookup(
+    shifts: ShiftEntry[] = [],
+    { startTimeOf }: ShiftLookupOptions = {},
+): ShiftLookup {
     const byDatePosition = new Map<string, ShiftEntry[]>();
     const byId = new Map<string, ShiftEntry>();
+    const manualOrderCells = new Set<string>();
 
     for (const shift of shifts) {
         if (!shift?.date || !shift?.position) continue;
@@ -46,11 +68,16 @@ export function createScheduleShiftLookup(shifts: ShiftEntry[] = []): ShiftLooku
         }
     }
 
-    for (const shiftsForCell of byDatePosition.values()) {
-        shiftsForCell.sort((a, b) => (a.order || 0) - (b.order || 0));
+    for (const [key, shiftsForCell] of byDatePosition) {
+        if (isManualCellOrder(shiftsForCell) && hasDifferingStarts(shiftsForCell, startTimeOf)) {
+            manualOrderCells.add(key);
+        }
+        const ordered = orderCellShifts(shiftsForCell, startTimeOf);
+        shiftsForCell.length = 0;
+        shiftsForCell.push(...ordered);
     }
 
-    return { byDatePosition, byId };
+    return { byDatePosition, byId, manualOrderCells };
 }
 
 export function getDatePositionKey(dateStr: string, positionName: string): string {

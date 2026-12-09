@@ -32,12 +32,14 @@ interface DraggableDoctorProps {
   showTimeAccount?: boolean;
   hintRingClass?: string | null;
   hintKind?: 'preferred' | 'discouraged' | null;
+  /** This doctor is the one whose chips carry the red ring in the plan. */
+  isSelected?: boolean;
   onDoubleClick?: (doctorId: string) => void;
 }
 
 // ── Component ───────────────────────────────────────────────────────────────
 
-export default function DraggableDoctor({ doctor, index, style, isDragDisabled, isBeingDragged, compactLabel, isCompactMode = false, displayName, workTimeModel, centralEmployee = null, plannedHours, targetHours, showTimeAccount = false, hintRingClass = null, hintKind = null, onDoubleClick }: DraggableDoctorProps) {
+export default function DraggableDoctor({ doctor, index, style, isDragDisabled, isBeingDragged, compactLabel, isCompactMode = false, displayName, workTimeModel, centralEmployee = null, plannedHours, targetHours, showTimeAccount = false, hintRingClass = null, hintKind = null, isSelected = false, onDoubleClick }: DraggableDoctorProps) {
   const chipLabel = compactLabel || doctor.initials || doctor.name.substring(0, 3);
   // Falls back to the stored name; the list label only differs in last-name mode.
   const listName = displayName ?? doctor.name;
@@ -50,6 +52,12 @@ export default function DraggableDoctor({ doctor, index, style, isDragDisabled, 
     : hintKind === 'discouraged'
       ? 'Sollte nicht (möglich, aber ungünstig)'
       : null;
+
+  // Without this the planner can see red chips but has no way to find out
+  // whose selection caused them — and therefore no way to switch it off.
+  const doubleClickHint = onDoubleClick
+    ? (isSelected ? 'Doppelklick: Markierung aufheben' : 'Doppelklick: im Plan hervorheben')
+    : null;
 
   // The role colour is a configured pastel pair; painting it through
   // `cf-tint` lets the dark theme keep the hue without the glare.
@@ -79,9 +87,13 @@ export default function DraggableDoctor({ doctor, index, style, isDragDisabled, 
           height: isCompact ? '49px' : undefined,
         };
 
+        // The selection ring wins over the qualification hint: two ring
+        // utilities on one element give an unpredictable colour.
+        const ringClass = isSelected ? 'ring-2 ring-red-500 ring-offset-1' : (hintRingClass || '');
+
         const containerClass = isCompact
           ? 'flex items-center justify-center mb-2'
-          : `flex items-center rounded-md shadow-sm border border-slate-200 hover:opacity-90 transition-colors select-none mb-2 ${chipPaint.className} ${hintRingClass || ''}`;
+          : `flex items-center rounded-md shadow-sm border border-slate-200 hover:opacity-90 transition-colors select-none mb-2 ${chipPaint.className} ${ringClass}`;
 
         return (
           <div
@@ -91,7 +103,7 @@ export default function DraggableDoctor({ doctor, index, style, isDragDisabled, 
             data-testid={`schedule-sidebar-doctor-${doctor.id}`}
             className={containerClass}
             style={containerStyle}
-            title={!isCompact ? (hintTitle as string | undefined) : undefined}
+            title={isCompact ? undefined : ([hintTitle, doubleClickHint].filter(Boolean).join(' — ') || undefined)}
             onDoubleClick={onDoubleClick ? (e) => { e.stopPropagation(); onDoubleClick(doctor.id); } : undefined}
           >
             {isCompact ? (

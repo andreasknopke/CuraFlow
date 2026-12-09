@@ -2,6 +2,12 @@ import { expect, type Locator, type Page } from '@playwright/test';
 
 import { expectNoDatabaseProblemToast } from '../support/uiAssertions';
 
+/** Month captions rendered by the `de` locale used by the transfer calendar. */
+const GERMAN_MONTHS = [
+  'Januar', 'Februar', 'März', 'April', 'Mai', 'Juni',
+  'Juli', 'August', 'September', 'Oktober', 'November', 'Dezember',
+];
+
 export class TrainingPage {
   readonly page: Page;
   readonly root: Locator;
@@ -11,6 +17,7 @@ export class TrainingPage {
   readonly doctorSelectTrigger: Locator;
   readonly transferButton: Locator;
   readonly transferDialog: Locator;
+  readonly transferDateTrigger: Locator;
   readonly transferPreviewButton: Locator;
   readonly transferConfirmButton: Locator;
 
@@ -23,6 +30,7 @@ export class TrainingPage {
     this.doctorSelectTrigger = page.getByTestId('training-doctor-select-trigger');
     this.transferButton = page.getByTestId('training-transfer-button');
     this.transferDialog = page.getByTestId('training-transfer-dialog');
+    this.transferDateTrigger = this.transferDialog.getByTestId('training-transfer-date-trigger');
     this.transferPreviewButton = page.getByTestId('training-transfer-preview');
     this.transferConfirmButton = page.getByTestId('training-transfer-confirm');
   }
@@ -86,6 +94,37 @@ export class TrainingPage {
   async chooseTransferMode(mode: 'day' | 'week' | 'from-date') {
     const testId = mode === 'from-date' ? 'training-transfer-mode-from-date' : `training-transfer-mode-${mode}`;
     await this.page.getByTestId(testId).click();
+  }
+
+  /**
+   * Selects a concrete start date in the "Alles ab Datum" calendar.
+   * The calendar is rendered in a popover that is portaled outside the dialog,
+   * so it is addressed by role. Target dates are never in the past, therefore
+   * paging only has to move forward.
+   */
+  async setTransferDate(date: string) {
+    const [year, month, dayOfMonth] = date.split('-');
+    const targetCaption = `${GERMAN_MONTHS[Number(month) - 1]} ${year}`;
+    const grid = this.page.getByRole('grid');
+    const nextMonth = this.page.getByRole('button', { name: /next month|nächster monat/i });
+    // shadcn overrides the react-day-picker day classes, so outside days are
+    // detected by their `day-outside` class instead of an `rdp-*` one.
+    const dayButton = grid.locator(`button:not(.day-outside):not([disabled])`, {
+      hasText: new RegExp(`^${Number(dayOfMonth)}$`),
+    });
+
+    await this.transferDateTrigger.click();
+    await expect(nextMonth).toBeVisible();
+
+    for (let guard = 0; guard < 24; guard += 1) {
+      if ((await grid.ariaSnapshot()).includes(targetCaption)) break;
+      await nextMonth.click();
+    }
+
+    await expect(grid).toHaveAccessibleName(targetCaption, { timeout: 2_000 });
+    await dayButton.click();
+    // Selecting a day closes the popover; if it stayed open nothing was picked.
+    await expect(this.page.getByRole('grid')).toHaveCount(0);
   }
 
   async showTransferPreview() {

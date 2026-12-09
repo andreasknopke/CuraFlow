@@ -21,6 +21,7 @@ import {
 } from '@/components/ui/dropdown-menu';
 import { TableScrollRegion } from '@/components/ui/table-scroll-region';
 import EmployeeSelect from '@/components/staff/EmployeeSelect';
+import { ShiftMarkerBadge, ShiftMarkerMenu } from '@/components/schedule/ShiftMarkerMenu';
 import { useHolidays } from '@/components/useHolidays';
 import { useShiftValidation } from '@/components/validation/useShiftValidation';
 import { resolvePlacement } from '@/components/validation/placement/placementDecision';
@@ -32,6 +33,12 @@ import { useAllDoctorQualifications, useAllWorkplaceQualifications, useQualifica
 import { getActiveTokenId } from '@/components/dbTokenStorage';
 import { isWishOnDate } from '@/utils/wishRange';
 import { isAutoFreiSource, planAutoFreiPlacement } from '@/utils/autoFrei';
+import AutoFreiReplaceDialog from '@/components/schedule/AutoFreiReplaceDialog';
+import ShiftUndoButton from '@/components/schedule/ShiftUndoButton';
+import { findAutoFreiReplaceRequest } from '@/components/schedule/autoFreiReplace';
+import { useAutoFreiReplace } from '@/components/schedule/useAutoFreiReplace';
+import { useUndoShortcut } from '@/components/schedule/useUndoShortcut';
+import { useShiftUndoJournal } from '@/hooks/useShiftUndoJournal';
 import { workplaceAllowsMultiple, getWorkplaceCategoriesFromSettings } from '@/utils/workplaceCategoryUtils';
 import { sortDoctorsForDisplay } from '@/utils/doctorSorting';
 import { useDoctorSortMode } from '@/hooks/useDoctorSortMode';
@@ -40,14 +47,19 @@ import { DoctorSortSection, useDoctorOrderDialog } from '@/components/schedule/D
 import { decideTimeslotPrompt } from '@/utils/serviceStaffingTimeslot';
 import { selectTimeslotsForDate } from '@/utils/timeslotDays';
 import { UNASSIGNED_SELECTION, resolveSingleSelectAction } from '@/utils/serviceStaffingSelection';
+import { filterByDutyRoles } from '@/utils/serviceStaffingCandidates';
 import {
     formatServiceStaffingName,
+    formatServiceStaffingTimeRange,
     readServiceStaffingDetailMode,
     readServiceStaffingNameMode,
     resolveServiceStaffingDetail,
     writeServiceStaffingDetailMode,
     writeServiceStaffingNameMode,
 } from '@/utils/serviceStaffingView';
+import { resolveShiftAbbreviation } from '@/utils/shiftAbbreviation';
+import { buildShiftHoverTitle } from '@/utils/shiftHoverTitle';
+import { orderCellShifts } from '@/utils/shiftStartOrder';
 import { SCHEDULE_TIME_DISPLAY_OPTIONS } from '@/utils/scheduleTimeDisplay';
 import { resolveShiftTimeDeviation } from '@/utils/shiftTimeDeviation';
 import { resolveStaffingWishRanking, sortByStaffingWishRank } from '@/components/schedule/staffingWishRanking';
@@ -56,6 +68,8 @@ import type { ScheduleNameMode, ScheduleTimeDisplayMode } from '@/types/schedule
 import type { ServiceStaffingViewState } from '@/types/viewPreferences';
 import PoolShiftEditDialog from '@/components/schedule/PoolShiftEditDialog';
 import TimeslotSelectionDialog from '@/components/schedule/TimeslotSelectionDialog';
+import StaffPlanNoteDialog from '@/components/schedule/StaffPlanNoteDialog';
+import { useCellNotes } from '@/components/schedule/useCellNotes';
 import { buildPoolTimeslotOptions } from '@/components/schedule/poolTimeslotOptions';
 import { applyTimeslotSelectionToCreateData } from '@/components/schedule/scheduleBoardHelpers';
 import ExportPrintMenu from '@/components/schedule/ExportPrintMenu';
@@ -161,6 +175,11 @@ export default function ServiceStaffingPage() {
         keepPreviousData: true,
     });
 
+    // Planner notes ("Vermerke") per employee and day — the same rows the
+    // Mitarbeiterplan writes. Here they never become a chip; the chip hover
+    // carries the text.
+    const cellNotes = useCellNotes(fetchRange);
+
     const { data: visiblePoolData } = useQuery({
         queryKey: ['pool', 'visible-shifts', dbTokenId, fetchRange.start, fetchRange.end],
         queryFn: () => api.getVisiblePoolShifts({ from: fetchRange.start, to: fetchRange.end }),
@@ -247,6 +266,12 @@ export default function ServiceStaffingPage() {
         [workplaceTimeslots],
     );
 
+    /** Workplace by service name — the cell columns are keyed by that name. */
+    const workplaceByName = useMemo(
+        () => new Map(workplaces.map((workplace) => [workplace.name, workplace])),
+        [workplaces],
+    );
+
     const { data: systemSettings = [] } = useQuery({
         queryKey: ['systemSettings'],
         queryFn: () => db.SystemSetting.list(),
@@ -255,6 +280,20 @@ export default function ServiceStaffingPage() {
         () => getWorkplaceCategoriesFromSettings(systemSettings),
         [systemSettings],
     );
+
+    // Auto-Frei on the next working day: shared with Wochenplan and
+    // Mitarbeiterplan (tenant switch, session opt-in, Ja/Nein/Abbrechen). The
+    // question is answered before any write, so "Abbrechen" leaves the plan
+    // untouched.
+    const autoFreiReplace = useAutoFreiReplace({ settings: systemSettings });
+
+    // Undo of the last three user actions, including every side effect
+    // (auto-Frei, released rotation, removed absence).
+    const undoJournal = useShiftUndoJournal({ queryKey: shiftsQueryKey });
+    const undoLastAction = useCallback(() => { void undoJournal.undo(); }, [undoJournal.undo]);
+
+    // Same Ctrl+Z binding as the Wochenplan and the Mitarbeiterplan.
+    useUndoShortcut(undoLastAction);
 
     const { validateWithUI, validate, checkCrossTenantConflicts } = useShiftValidation(allShifts, {
         workplaces,
@@ -560,7 +599,7 @@ export default function ServiceStaffingPage() {
     // ============================================================
     /** Die Server-Logik (utils/wishPlanSync) entscheidet den Wunsch des Tages. */
     const refreshWishesAfterWrite = () => {
-        queryClient.invalidateQueries(['wishes']);
+        queryClient.invalidateQueries({ queryKey: ['wishes'] });
     };
 
     const reportMutationError = (action, error) => {
@@ -570,13 +609,13 @@ export default function ServiceStaffingPage() {
             description: 'Falls das Problem wiederholt auftritt, bitte einen Administrator informieren.',
         });
         // Force a fresh read so the UI reflects the real server state.
-        queryClient.invalidateQueries(['shifts']);
-        queryClient.invalidateQueries(['wishes']);
+        queryClient.invalidateQueries({ queryKey: ['shifts'] });
+        queryClient.invalidateQueries({ queryKey: ['wishes'] });
     };
 
     // Apply a write directly to the cached shift list so the board reflects the
     // change immediately, without waiting for the full (up to 5,000-row)
-    // refetch that invalidateQueries(['shifts']) would trigger. The realtime
+    // refetch that invalidating `['shifts']` would trigger. The realtime
     // PlanUpdateListener reconciles the cache with the server afterwards.
     const applyShiftListUpdate = (updater) => {
         queryClient.setQueryData(shiftsQueryKey, (old) => {
@@ -587,7 +626,9 @@ export default function ServiceStaffingPage() {
 
     const updateShiftMutation = useMutation({
         mutationFn: ({ id, data }) => db.ShiftEntry.update(id, data),
-        onSuccess: (updatedShift, { id, data }) => {
+        // Capture the row before the write so undo can restore it.
+        onMutate: ({ id }) => ({ previous: allShifts.find(s => s.id === id) }),
+        onSuccess: (updatedShift, { id, data }, context) => {
             trackDbChange();
             applyShiftListUpdate((list) => list.map(s => {
                 if (s.id !== id) return s;
@@ -598,6 +639,7 @@ export default function ServiceStaffingPage() {
             }));
             const fullShift = { ...allShifts.find(s => s.id === id), ...data };
             refreshWishesAfterWrite();
+            if (context?.previous) undoJournal.recordUpdated(id, context.previous);
         },
         onError: (error) => reportMutationError('Dienst aktualisieren', error),
     });
@@ -608,18 +650,25 @@ export default function ServiceStaffingPage() {
             trackDbChange();
             applyShiftListUpdate((list) => [...list, createdShift]);
             refreshWishesAfterWrite();
+            undoJournal.recordCreated(createdShift);
         },
         onError: (error) => reportMutationError('Dienst eintragen', error),
     });
 
     const deleteShiftMutation = useMutation({
         mutationFn: (id) => db.ShiftEntry.delete(id),
-        onSuccess: (_deletedShift, id) => {
+        // Capture the full row before the delete so undo can recreate it.
+        onMutate: (id) => ({ previous: allShifts.find(s => s.id === id) }),
+        onSuccess: (_deletedShift, id, context) => {
             trackDbChange();
             applyShiftListUpdate((list) => list.filter(s => s.id !== id));
+            if (context?.previous) undoJournal.recordDeleted(context.previous);
         },
         onError: (error) => reportMutationError('Dienst entfernen', error),
     });
+
+    /** Right-click menu for the emoji marker of one employee chip. */
+    const [markerMenu, setMarkerMenu] = useState(null);
 
     // Does this position (workplace) allow multiple staff on the same day?
     const positionAllowsMultiple = (position) => {
@@ -648,6 +697,21 @@ export default function ServiceStaffingPage() {
     };
 
     /**
+     * Hover-Text eines Chips: Dienst-Kürzel, Zeitfenster und Arbeitszeit.
+     * Der Chip selbst trägt nur den Namen (und je nach Einstellung eine Zeit).
+     */
+    const shiftHoverTitle = (position, shift) => {
+        const timeslot = shift?.timeslot_id ? timeslotById.get(shift.timeslot_id) : null;
+        const workplace = workplaceByName.get(position);
+        return buildShiftHoverTitle({
+            position,
+            abbreviation: resolveShiftAbbreviation(workplace ?? { name: position }),
+            timeslotLabel: timeslot?.label,
+            timeRange: formatServiceStaffingTimeRange(shift, timeslot),
+        });
+    };
+
+    /**
      * Weicht die eingetragene Arbeitszeit vom Zeitfenster ab? Wird rot
      * dargestellt, damit eine individuell geänderte Zeit auffällt.
      */
@@ -658,6 +722,28 @@ export default function ServiceStaffingPage() {
             ? { start_time: timeslot.start_time, end_time: timeslot.end_time }
             : null);
     };
+
+    /** Start of an entry, exactly as the cell shows it (own time, else timeslot). */
+    const shiftStartTimeOf = (shift) => {
+        if (shift?.start_time) return shift.start_time;
+        const timeslot = shift?.timeslot_id ? timeslotById.get(shift.timeslot_id) : null;
+        if (timeslot?.start_time) return timeslot.start_time;
+        const workplace = workplaceByName.get(shift?.position);
+        if (!workplace?.timeslots_enabled) return null;
+        return (timeslotsByWorkplaceId.get(workplace.id) || [])[0]?.start_time ?? null;
+    };
+
+    /**
+     * Einträge einer Zelle: normalerweise in Schichtreihenfolge (Früh → Spät →
+     * Nacht), damit ein Dienst mit mehreren Mitarbeitern den Tagesablauf
+     * abbildet. Hat der Planer die Reihenfolge im Wochenplan per Drag & Drop
+     * selbst festgelegt, gilt diese — sonst würden beide Ansichten
+     * widersprechen.
+     */
+    const shiftsInCell = (dateStr, position) => orderCellShifts(
+        allShifts.filter(s => s.date === dateStr && s.position === position),
+        shiftStartTimeOf,
+    );
 
     /**
      * Fragt — wie im Wochenplan — das Arbeitszeitfenster ab, bevor ein neuer
@@ -720,109 +806,133 @@ export default function ServiceStaffingPage() {
         const willCreate = doctorId !== 'DELETE' && (allowsMultiple ? !alreadyAssigned : !existingShift);
 
         const assign = (timeslotSelection) => {
-            executeAssignment(dateStr, position, doctorId, existingShift, shiftId, timeslotSelection);
+            return executeAssignment(dateStr, position, doctorId, existingShift, shiftId, timeslotSelection);
         };
 
         // Das Zeitfenster wird — wie im Wochenplan — vor der Validierung
         // festgelegt, damit die Überlappungsprüfung den richtigen Slot nutzt.
         resolveTimeslotForAssignment(position, dateStr, willCreate, async (timeslotSelection) => {
-            const timeslotId = timeslotSelection && typeof timeslotSelection === 'object'
-                ? timeslotSelection.timeslotId ?? null
-                : (timeslotSelection ?? null);
+            // One user action = one undo group: everything written inside is
+            // reverted together, whichever dialogs it passed through.
+            await undoJournal.run(async () => {
+                const timeslotId = timeslotSelection && typeof timeslotSelection === 'object'
+                    ? timeslotSelection.timeslotId ?? null
+                    : (timeslotSelection ?? null);
 
-            // Zentrale Validierung mit Override-Möglichkeit
-            if (doctorId !== 'DELETE') {
-                const validationResult = validate(doctorId, dateStr, position, {
-                    excludeShiftId: existingShift?.id,
-                    timeslotId,
-                });
-
-                // Bei Blockern: Override-Dialog anzeigen
-                if (validationResult.blockers.length > 0) {
-                    const decision = resolvePlacement(validationResult, {
-                        doctorId,
-                        dateStr,
-                        doctors,
-                        allShifts,
-                        workplaces,
-                    });
-                    const { confirmed } = await requestOverride({
-                        blockers: decision.blockers,
-                        warnings: decision.warnings,
-                        doctorId,
-                        doctorName: decision.doctorName,
-                        date: format(date, 'dd.MM.yyyy', { locale: de }),
-                        position,
-                        unavailableConflict: !!decision.removableAbsence,
-                        trainingSupervisor: decision.supervisorName,
-                        onConfirm: async (removeUnavailable?: boolean) => {
-                            if (removeUnavailable && decision.removableAbsence) {
-                                await deleteShiftMutation.mutateAsync(decision.removableAbsence.shiftId);
-                            }
-                            // Bei Rotationskonflikt die Rotation aus der Tenant-DB entfernen
-                            if (decision.rotationShiftId) {
-                                deleteShiftMutation.mutate(decision.rotationShiftId);
-                            }
-                            assign(timeslotSelection);
-                        },
+                // Zentrale Validierung mit Override-Möglichkeit
+                if (doctorId !== 'DELETE') {
+                    const validationResult = validate(doctorId, dateStr, position, {
+                        excludeShiftId: existingShift?.id,
+                        timeslotId,
                     });
 
-                    if (!confirmed) return;
-                    // If confirmed, the onConfirm callback already executed the action
-                    return;
+                    // Bei Blockern: Override-Dialog anzeigen
+                    if (validationResult.blockers.length > 0) {
+                        const decision = resolvePlacement(validationResult, {
+                            doctorId,
+                            dateStr,
+                            doctors,
+                            allShifts,
+                            workplaces,
+                        });
+                        const { confirmed } = await requestOverride({
+                            blockers: decision.blockers,
+                            warnings: decision.warnings,
+                            doctorId,
+                            doctorName: decision.doctorName,
+                            date: format(date, 'dd.MM.yyyy', { locale: de }),
+                            position,
+                            unavailableConflict: !!decision.removableAbsence,
+                            trainingSupervisor: decision.supervisorName,
+                            onConfirm: async (removeUnavailable?: boolean) => {
+                                if (removeUnavailable && decision.removableAbsence) {
+                                    await deleteShiftMutation.mutateAsync(decision.removableAbsence.shiftId).catch(() => undefined);
+                                }
+                                // Bei Rotationskonflikt die Rotation aus der Tenant-DB entfernen
+                                if (decision.rotationShiftId) {
+                                    await deleteShiftMutation.mutateAsync(decision.rotationShiftId).catch(() => undefined);
+                                }
+                                await assign(timeslotSelection);
+                            },
+                        });
+
+                        if (!confirmed) return;
+                        // If confirmed, the onConfirm callback already executed the action
+                        return;
+                    }
+
+                    // Warnungen anzeigen aber erlauben
+                    if (validationResult.warnings.length > 0) {
+                        const msg = validationResult.warnings.join('\n');
+                        alert(`Hinweis:\n${msg}`);
+                    }
+
+                    // Mandantenübergreifende Dienstkonflikt-Prüfung
+                    // Prüft, ob ein verwandter Mitarbeiter (mit shift_conflict=true)
+                    // in einem anderen Mandanten ebenfalls einen echten Dienst hat
+                    const crossConflicts = await checkCrossTenantConflicts(doctorId, dateStr);
+                    if (crossConflicts.length > 0) {
+                        const names = [...new Set(crossConflicts.map(c => c.related_employee_name))].join(', ');
+                        const doctor = doctors.find(d => d.id === doctorId);
+                        const { confirmed } = await requestOverride({
+                            blockers: [`Dienstkonflikt (mandantenübergreifend): „${names}" hat eine Beziehung mit aktiviertem Dienstkonflikt und ist am selben Tag in einem anderen Mandanten ebenfalls für einen Dienst eingeteilt.`],
+                            warnings: [],
+                            doctorId,
+                            doctorName: doctor?.name,
+                            date: format(date, 'dd.MM.yyyy', { locale: de }),
+                            position,
+                            onConfirm: async () => { await assign(timeslotSelection); }
+                        });
+                        if (!confirmed) return;
+                        return;
+                    }
                 }
 
-                // Warnungen anzeigen aber erlauben
-                if (validationResult.warnings.length > 0) {
-                    const msg = validationResult.warnings.join('\n');
-                    alert(`Hinweis:\n${msg}`);
-                }
-
-                // Mandantenübergreifende Dienstkonflikt-Prüfung
-                // Prüft, ob ein verwandter Mitarbeiter (mit shift_conflict=true)
-                // in einem anderen Mandanten ebenfalls einen echten Dienst hat
-                const crossConflicts = await checkCrossTenantConflicts(doctorId, dateStr);
-                if (crossConflicts.length > 0) {
-                    const names = [...new Set(crossConflicts.map(c => c.related_employee_name))].join(', ');
-                    const doctor = doctors.find(d => d.id === doctorId);
-                    const { confirmed } = await requestOverride({
-                        blockers: [`Dienstkonflikt (mandantenübergreifend): „${names}" hat eine Beziehung mit aktiviertem Dienstkonflikt und ist am selben Tag in einem anderen Mandanten ebenfalls für einen Dienst eingeteilt.`],
-                        warnings: [],
-                        doctorId,
-                        doctorName: doctor?.name,
-                        date: format(date, 'dd.MM.yyyy', { locale: de }),
-                        position,
-                        onConfirm: () => assign(timeslotSelection)
-                    });
-                    if (!confirmed) return;
-                    return;
-                }
-            }
-
-            // Keine Blocker - direkt ausführen
-            assign(timeslotSelection);
+                // Keine Blocker - direkt ausführen
+                await assign(timeslotSelection);
+            }).catch((error) => {
+                // The mutations already reported the failure; the group is
+                // closed by `run` so a partial action stays undoable.
+                console.error('[ServiceStaffing] Zuweisung fehlgeschlagen:', error);
+            });
         });
     };
 
     // Hilfsfunktion für die eigentliche Zuweisung (nach Validierung/Override)
-    const executeAssignment = (dateStr, position, doctorId, existingShift, shiftId = null, timeslotSelection = null) => {
+    const executeAssignment = async (dateStr, position, doctorId, existingShift, shiftId = null, timeslotSelection = null) => {
         const autoFreiInput = { doctorId, dateStr, position, shifts: allShifts, workplaces, isPublicHoliday };
         const allowsMultiple = positionAllowsMultiple(position);
 
+        // The next working day may already hold an entry. Ask BEFORE writing so
+        // "Abbrechen" really leaves the plan untouched (the old confirm ran
+        // after the write and could only skip the replacement). The question
+        // itself is shared with Wochenplan and Mitarbeiterplan.
+        // Only ask when the click really writes a Dienst and therefore really
+        // creates the automatic "Frei" on the next day.
+        const writesEntry = allowsMultiple
+            ? !allShifts.some(s => s.date === dateStr && s.position === position && s.doctor_id === doctorId)
+            : (existingShift ? existingShift.doctor_id !== doctorId : true);
+        const conflict = doctorId !== 'DELETE' && writesEntry
+            ? findAutoFreiReplaceRequest(autoFreiInput)
+            : null;
+        const decision = await autoFreiReplace.decide(conflict);
+        if (!decision.proceed) return;
+        const replaceNextDay = decision.replace;
+
         // Helper to remove auto-generated Frei (zentrale Logik)
-        const cleanupAutoFrei = (docId) => {
+        const cleanupAutoFrei = async (docId) => {
             const plan = planAutoFreiPlacement({ ...autoFreiInput, doctorId: docId });
             if (plan.kind === 'cleanup') {
-                deleteShiftMutation.mutate(plan.shift.id);
+                // A failed cleanup must not block the primary write.
+                await deleteShiftMutation.mutateAsync(plan.shift.id).catch(() => undefined);
             }
         };
 
-        const handlePostShiftLogic = () => {
+        const handlePostShiftLogic = async () => {
             const plan = planAutoFreiPlacement(autoFreiInput);
             if (plan.kind !== 'create' || doctorId === 'DELETE') return;
 
             const autoFreiDateStr = plan.date;
-            const nextDay = new Date(autoFreiDateStr);
 
             // Validierung für Auto-Frei (Mindestbesetzung prüfen)
             validateWithUI(doctorId, autoFreiDateStr, 'Frei');
@@ -830,34 +940,30 @@ export default function ServiceStaffingPage() {
             const existingNextDayShift = allShifts.find(s => s.date === autoFreiDateStr && s.doctor_id === doctorId);
 
             if (!existingNextDayShift) {
-                createShiftMutation.mutate({
+                await createShiftMutation.mutateAsync({
                     date: autoFreiDateStr,
                     position: 'Frei',
                     doctor_id: doctorId,
                     note: 'Autom. Freizeitausgleich'
                 });
-            } else if (existingNextDayShift.position !== 'Frei') {
-                if (window.confirm(`Für den Folgetag (${format(nextDay, 'dd.MM.')}) existiert bereits ein Eintrag "${existingNextDayShift.position}". Soll dieser durch "Frei" ersetzt werden?`)) {
-                    updateShiftMutation.mutate({
-                        id: existingNextDayShift.id,
-                        data: { position: 'Frei', note: 'Autom. Freizeitausgleich' }
-                    });
-                }
+            } else if (existingNextDayShift.position !== 'Frei' && replaceNextDay) {
+                await updateShiftMutation.mutateAsync({
+                    id: existingNextDayShift.id,
+                    data: { position: 'Frei', note: 'Autom. Freizeitausgleich' }
+                });
             }
         };
 
         if (doctorId === 'DELETE') {
             if (allowsMultiple && !shiftId) {
                 // Remove every entry in this multi-assignment cell.
-                allShifts
-                    .filter(s => s.date === dateStr && s.position === position)
-                    .forEach(s => {
-                        cleanupAutoFrei(s.doctor_id);
-                        deleteShiftMutation.mutate(s.id);
-                    });
+                for (const s of allShifts.filter(row => row.date === dateStr && row.position === position)) {
+                    await cleanupAutoFrei(s.doctor_id);
+                    await deleteShiftMutation.mutateAsync(s.id).catch(() => undefined);
+                }
             } else if (existingShift) {
-                cleanupAutoFrei(existingShift.doctor_id);
-                deleteShiftMutation.mutate(existingShift.id);
+                await cleanupAutoFrei(existingShift.doctor_id);
+                await deleteShiftMutation.mutateAsync(existingShift.id).catch(() => undefined);
             }
         } else if (allowsMultiple) {
             // Multi-assignment: add a new entry, but never duplicate the same
@@ -866,30 +972,31 @@ export default function ServiceStaffingPage() {
                 s => s.date === dateStr && s.position === position && s.doctor_id === doctorId
             );
             if (!alreadyAssigned) {
-                createShiftMutation.mutate(
+                await createShiftMutation.mutateAsync(
                     applyTimeslotSelectionToCreateData(
                         { date: dateStr, position: position, doctor_id: doctorId },
                         timeslotSelection,
                     ),
-                    { onSuccess: handlePostShiftLogic },
                 );
+                await handlePostShiftLogic();
             }
         } else if (existingShift) {
             if (existingShift.doctor_id !== doctorId) {
-                cleanupAutoFrei(existingShift.doctor_id);
-                updateShiftMutation.mutate({
+                await cleanupAutoFrei(existingShift.doctor_id);
+                await updateShiftMutation.mutateAsync({
                     id: existingShift.id,
                     data: { doctor_id: doctorId }
-                }, { onSuccess: handlePostShiftLogic });
+                });
+                await handlePostShiftLogic();
             }
         } else {
-            createShiftMutation.mutate(
+            await createShiftMutation.mutateAsync(
                 applyTimeslotSelectionToCreateData(
                     { date: dateStr, position: position, doctor_id: doctorId },
                     timeslotSelection,
                 ),
-                { onSuccess: handlePostShiftLogic },
             );
+            await handlePostShiftLogic();
         }
     };
 
@@ -946,7 +1053,7 @@ export default function ServiceStaffingPage() {
                     const shifts = crossTenantShiftsByCell.get(`${wp.id}|${dateStr}`) || [];
                     return shifts.map((shift) => shift.employee_name).filter(Boolean).join('\n');
                 }
-                const cellShifts = allShifts.filter((s) => s.date === dateStr && s.position === type.id);
+                const cellShifts = shiftsInCell(dateStr, type.id);
                 return cellShifts.map((shift) => {
                     const doc = doctors.find((entry) => entry.id === shift.doctor_id);
                     const name = doc ? doctorDisplayName(doc) : shift.doctor_id;
@@ -1003,6 +1110,12 @@ export default function ServiceStaffingPage() {
                         />
                         {!isReadOnly && (
                             <>
+                                <ShiftUndoButton
+                                    canUndo={undoJournal.canUndo}
+                                    isUndoing={undoJournal.isUndoing}
+                                    onUndo={undoLastAction}
+                                    testId="service-staffing-undo"
+                                />
                                 <Button 
                                     onClick={() => {
                                         if (window.confirm(`Möchten Sie wirklich an alle Mitarbeiter ihre ${servicesCaption} für ${format(currentDate, 'MMMM yyyy', { locale: de })} per Email senden?`)) {
@@ -1162,7 +1275,7 @@ export default function ServiceStaffingPage() {
                                             );
                                         }
 
-                                        const cellShifts = allShifts.filter(s => s.date === dateStr && s.position === type.id);
+                                        const cellShifts = shiftsInCell(dateStr, type.id);
                                         const isMulti = !!type.allows_multiple;
                                         const assignedDoctorId = isMulti ? undefined : getAssignedDoctorId(day, type.id);
                                         const assignedIds = new Set(cellShifts.map(s => s.doctor_id));
@@ -1204,20 +1317,24 @@ export default function ServiceStaffingPage() {
                                                 if (!hasMandatory) return false;
                                             }
 
-                                            // Legacy role-based restrictions (fallback if no qualification requirements set)
-                                            if (!hasQualRequirements) {
-                                                const allowedRoles = ALLOWED_ROLES[type.id];
-                                                if (allowedRoles && !allowedRoles.includes(doc.role)) return false;
-                                            }
-
                                             return true;
                                         });
+
+                                        // Legacy role restriction ("kann Vordergrunddienst" /
+                                        // "kann Hintergrunddienst"). It only applies when the Dienst
+                                        // has no qualification rules of its own, and it must never
+                                        // empty the picker: an unconfigured capability list or role
+                                        // names that do not match the TeamRole names leave the list
+                                        // untouched (see filterByDutyRoles).
+                                        const roleFilteredDoctors = hasQualRequirements
+                                            ? baseDoctors
+                                            : filterByDutyRoles(baseDoctors, ALLOWED_ROLES[type.id]);
 
                                         // "Sollte nicht": Filter out doctors with discouraged qualifications,
                                         // but keep them as fallback if no other doctors are available
                                         let afterDiscouragedFilter;
                                         if (discouragedQualIds.length > 0) {
-                                            const nonDiscouraged = baseDoctors.filter(doc => {
+                                            const nonDiscouraged = roleFilteredDoctors.filter(doc => {
                                                 if (assignedIds.has(doc.id)) return true;
                                                 const docQualIds = getDoctorQualIds(doc.id);
                                                 return !discouragedQualIds.some(qid => docQualIds.includes(qid));
@@ -1225,9 +1342,9 @@ export default function ServiceStaffingPage() {
                                             // Use non-discouraged list if it has at least one selectable doctor,
                                             // otherwise fall back to full list (with warnings)
                                             const hasNonDiscouragedChoices = nonDiscouraged.some(d => !assignedIds.has(d.id));
-                                            afterDiscouragedFilter = hasNonDiscouragedChoices ? nonDiscouraged : baseDoctors;
+                                            afterDiscouragedFilter = hasNonDiscouragedChoices ? nonDiscouraged : roleFilteredDoctors;
                                         } else {
-                                            afterDiscouragedFilter = baseDoctors;
+                                            afterDiscouragedFilter = roleFilteredDoctors;
                                         }
 
                                         // "Sollte": Filter to only doctors with preferred qualifications,
@@ -1312,6 +1429,12 @@ export default function ServiceStaffingPage() {
                                                 </td>
                                             );
                                         }
+
+                                        // Einzelbesetzung zeigt die Person im Auswahlfeld statt in
+                                        // einem Chip; der Marker hängt dann am Feld.
+                                        const singleAssignedShift = !isMulti && assignedDoctorId
+                                            ? cellShifts.find(s => s.doctor_id === assignedDoctorId)
+                                            : null;
                                         
                                         return (
                                             <td key={type.id} className="px-4 py-1" data-testid={`service-staffing-cell-${dateStr}-${type.id.replace(/\s+/g, '_')}`}>
@@ -1321,14 +1444,34 @@ export default function ServiceStaffingPage() {
                                                         const detailLabel = shiftDetailLabel(shift);
                                                         const deviation = shiftTimeDeviation(shift);
                                                         const color = roleColor(doc?.role);
+                                                        // Hover trägt, was der Chip nicht zeigen kann.
+                                                        const chipTitle = [
+                                                            shiftHoverTitle(type.id, shift),
+                                                            // Der Vermerk der Zelle erscheint nur im Hover.
+                                                            cellNotes.getNote(shift.doctor_id, dateStr)?.content,
+                                                            isReadOnly ? null : 'Rechtsklick: Marker setzen',
+                                                        ].filter(Boolean).join('\n');
                                                         return (
                                                             <span
                                                                 key={shift.id}
-                                                                className="inline-flex items-start gap-1 text-xs px-1.5 py-0.5 rounded border max-w-full"
+                                                                className="relative inline-flex items-start gap-1 text-xs px-1.5 py-0.5 rounded border max-w-full"
                                                                 style={{
                                                                     backgroundColor: color.bg,
                                                                     color: color.text,
                                                                     borderColor: color.bg,
+                                                                }}
+                                                                title={chipTitle || undefined}
+                                                                onContextMenu={isReadOnly ? undefined : (event) => {
+                                                                    event.preventDefault();
+                                                                    setMarkerMenu({
+                                                                        shiftId: shift.id,
+                                                                        marker: shift.marker ?? null,
+                                                                        doctorId: shift.doctor_id,
+                                                                        doctorName: doc ? doc.name : shift.doctor_id,
+                                                                        date: dateStr,
+                                                                        x: event.clientX,
+                                                                        y: event.clientY,
+                                                                    });
                                                                 }}
                                                             >
                                                                 <span className="flex min-w-0 flex-col leading-tight">
@@ -1353,11 +1496,34 @@ export default function ServiceStaffingPage() {
                                                                         ×
                                                                     </button>
                                                                 )}
+                                                                <ShiftMarkerBadge marker={shift.marker} />
                                                             </span>
                                                         );
                                                     })}
                                                     {/* Once a chip exists, the picker shrinks to a "+" so the cell stays one row high. */}
                                                     {(!isMulti || !isReadOnly || cellShifts.length === 0) && (
+                                                        <span
+                                                            className={isMulti ? 'contents' : 'relative flex w-full'}
+                                                            title={[
+                                                                singleAssignedShift ? shiftHoverTitle(type.id, singleAssignedShift) : null,
+                                                                singleAssignedShift
+                                                                    ? cellNotes.getNote(singleAssignedShift.doctor_id, dateStr)?.content
+                                                                    : null,
+                                                                singleAssignedShift && !isReadOnly ? 'Rechtsklick: Marker setzen' : null,
+                                                            ].filter(Boolean).join('\n') || undefined}
+                                                            onContextMenu={singleAssignedShift && !isReadOnly ? (event) => {
+                                                                event.preventDefault();
+                                                                setMarkerMenu({
+                                                                    shiftId: singleAssignedShift.id,
+                                                                    marker: singleAssignedShift.marker ?? null,
+                                                                    doctorId: singleAssignedShift.doctor_id,
+                                                                    doctorName: assignedDoctor ? assignedDoctor.name : singleAssignedShift.doctor_id,
+                                                                    date: dateStr,
+                                                                    x: event.clientX,
+                                                                    y: event.clientY,
+                                                                });
+                                                            } : undefined}
+                                                        >
                                                         <EmployeeSelect
                                                             disabled={isReadOnly}
                                                             value={isMulti ? 'unassigned' : (assignedDoctorId || 'unassigned')}
@@ -1454,6 +1620,8 @@ export default function ServiceStaffingPage() {
                                                                 }),
                                                             ]}
                                                         />
+                                                        {singleAssignedShift && <ShiftMarkerBadge marker={singleAssignedShift.marker} />}
+                                                        </span>
                                                     )}
                                                 </div>
                                                 <div className="hidden print:block text-sm">
@@ -1530,6 +1698,31 @@ export default function ServiceStaffingPage() {
                 shift={poolEditDialog.shift}
                 busyEmployeeIds={poolEditDialog.date ? (busyCentralIdsByDate[poolEditDialog.date] || new Set()) : new Set()}
             />
+
+            {/* Emoji marker of one employee chip (right click) */}
+            <ShiftMarkerMenu
+                open={markerMenu !== null}
+                position={markerMenu}
+                marker={markerMenu?.marker ?? null}
+                onSelect={(marker) => {
+                    if (markerMenu?.shiftId) {
+                        updateShiftMutation.mutate({ id: markerMenu.shiftId, data: { marker } });
+                    }
+                }}
+                onClose={() => setMarkerMenu(null)}
+                onEditNote={markerMenu
+                    ? () => { cellNotes.openEditor(markerMenu.doctorId, markerMenu.doctorName, markerMenu.date); }
+                    : null}
+                noteActionLabel={cellNotes.getNote(markerMenu?.doctorId, markerMenu?.date)
+                    ? 'Vermerk bearbeiten…'
+                    : 'Vermerk hinzufügen…'}
+            />
+
+            {/* Planner note of one employee/day — reached from the chip menu. */}
+            <StaffPlanNoteDialog {...cellNotes.dialogProps} />
+
+            {/* Auto-Frei asks before the write; "Abbrechen" writes nothing. */}
+            <AutoFreiReplaceDialog {...autoFreiReplace.dialogProps} />
 
             <style>{`
                 @media print {

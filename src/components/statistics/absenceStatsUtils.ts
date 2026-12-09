@@ -238,6 +238,110 @@ const MONTH_LABELS = [
   'Jul', 'Aug', 'Sep', 'Okt', 'Nov', 'Dez',
 ];
 
+// ── Per-doctor multi-year history ─────────────────────────────────────────
+
+/** Arithmetic mean of a numeric series (0 for an empty series). */
+export function computeMean(values: number[]): number {
+  if (values.length === 0) return 0;
+  return values.reduce((sum, v) => sum + v, 0) / values.length;
+}
+
+/**
+ * Least-squares linear trend over a numeric series (x = index).
+ * Returns one trend value per input value, same length.
+ */
+export function computeLinearTrend(values: number[]): number[] {
+  const n = values.length;
+  if (n === 0) return [];
+  if (n === 1) return [values[0]];
+
+  let sumX = 0;
+  let sumY = 0;
+  let sumXY = 0;
+  let sumX2 = 0;
+  for (let x = 0; x < n; x++) {
+    const y = values[x];
+    sumX += x;
+    sumY += y;
+    sumXY += x * y;
+    sumX2 += x * x;
+  }
+
+  const denominator = n * sumX2 - sumX * sumX;
+  if (denominator === 0) return values.map(() => sumY / n);
+
+  const slope = (n * sumXY - sumX * sumY) / denominator;
+  const intercept = (sumY - slope * sumX) / n;
+  return values.map((_, x) => intercept + slope * x);
+}
+
+/** A single monthly data point of one doctor's absence history. */
+
+/** A single monthly data point of one doctor's absence history. */
+export interface DoctorMonthlyHistoryPoint {
+  /** Month key "YYYY-MM". */
+  key: string;
+  /** Axis label, e.g. "Mär 24". */
+  label: string;
+  /** Krank days in this month (working days only, deduplicated). */
+  sickDays: number;
+  /** Dienstreise days in this month (all calendar days, deduplicated). */
+  tripDays: number;
+}
+
+/**
+ * Computes a per-month Krank/Dienstreise history for a single doctor over the
+ * given years. Krank counts only working days (Mon–Fri, not a public holiday),
+ * Dienstreise counts every calendar day — same rules as computeAbsenceStats.
+ *
+ * Returns one point per month of each year, ordered chronologically,
+ * including months without data.
+ */
+export function computeDoctorMonthlyHistory(
+  doctorId: string,
+  shifts: ShiftEntry[],
+  years: number[],
+  isPublicHoliday: (dateStr: string) => boolean,
+): DoctorMonthlyHistoryPoint[] {
+  const yearSet = new Set(years);
+  // key "YYYY-MM" → distinct sick/trip dates
+  const buckets = new Map<string, { sick: Set<string>; trip: Set<string> }>();
+  for (const year of years) {
+    for (let m = 1; m <= 12; m++) {
+      buckets.set(`${year}-${String(m).padStart(2, '0')}`, { sick: new Set(), trip: new Set() });
+    }
+  }
+
+  for (const shift of shifts) {
+    if (shift.doctor_id !== doctorId) continue;
+    const year = parseInt(shift.date.slice(0, 4), 10);
+    if (!yearSet.has(year)) continue;
+    const bucket = buckets.get(shift.date.slice(0, 7));
+    if (!bucket) continue;
+
+    const norm = normalizeShiftPosition(shift.position);
+    if (norm === 'krank') {
+      if (!isWeekend(shift.date) && !isPublicHoliday(shift.date)) {
+        bucket.sick.add(shift.date);
+      }
+    } else if (norm === 'dienstreise') {
+      bucket.trip.add(shift.date);
+    }
+  }
+
+  return Array.from(buckets.entries())
+    .sort(([a], [b]) => a.localeCompare(b))
+    .map(([key, bucket]) => {
+      const [y, m] = key.split('-');
+      return {
+        key,
+        label: `${MONTH_LABELS[parseInt(m, 10) - 1]} ${y.slice(2)}`,
+        sickDays: bucket.sick.size,
+        tripDays: bucket.trip.size,
+      };
+    });
+}
+
 /**
  * Computes per-month average sick & trip days across all doctors,
  * both with and without outlier exclusion (IQR).

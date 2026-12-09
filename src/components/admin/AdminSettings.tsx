@@ -4,7 +4,7 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Switch } from '@/components/ui/switch';
 import { Checkbox } from '@/components/ui/checkbox';
-import { Settings, ShieldCheck, Mail } from 'lucide-react';
+import { Settings, ShieldCheck, Mail, RefreshCw } from 'lucide-react';
 import SectionConfigDialog from '@/components/settings/SectionConfigDialog';
 import type { SystemSetting, Workplace } from '@/types';
 
@@ -46,6 +46,9 @@ export default function AdminSettings() {
 
     const wishDeadlineMonths: string = settings.find((s: SystemSetting) => s.key === 'wish_deadline_months')?.value || '';
     const wishReminderEnabled: boolean = settings.find((s: SystemSetting) => s.key === 'wish_reminder_email_enabled')?.value === 'true';
+
+    // Tisoware absence import policy of this tenant (see server/utils/tisowareImportSettings.ts).
+    const tisowareImportEnabled: boolean = settings.find((s: SystemSetting) => s.key === 'tisoware_import_mode')?.value !== 'never';
 
     // Approval Settings
     const approvalSettingRaw: string | undefined = settings.find((s: SystemSetting) => s.key === 'wish_approval_rules')?.value ?? undefined;
@@ -157,17 +160,18 @@ export default function AdminSettings() {
                     <div className="border p-4 rounded-lg bg-slate-50 space-y-3">
                         <div className="space-y-0.5">
                             <Label htmlFor="admin-settings-show-unavailable-absence-conflicts" className="text-sm font-semibold text-slate-700">
-                                „Nicht verfügbar“-Konflikte in der Konfliktprüfung
+                                Konfliktprüfung nach dem Login
                             </Label>
                             <p className="text-xs text-slate-500">
-                                Nach dem nächtlichen Tisoware-Update zeigt die Konfliktprüfung Mitarbeiter an, die
-                                zentral als „Nicht verfügbar“ gemeldet, aber noch in einem Arbeitsplatz eingeteilt
-                                sind. Deaktivieren Sie diese Option, wenn solche Fälle nicht als Konflikt zum Lösen
-                                angezeigt werden sollen. Andere Abwesenheitsarten bleiben unberührt.
+                                Nach dem nächtlichen Tisoware-Update prüft CuraFlow zentrale Abwesenheiten
+                                (z. B. Krank, Urlaub, „Nicht verfügbar“) gegen die aktuellen
+                                Arbeitsplatz-Einteilungen und zeigt offene Konflikte nach dem Login als Dialog
+                                an. Deaktivieren Sie diese Option, um die Prüfung und den Dialog
+                                vollständig abzuschalten.
                             </p>
                         </div>
                         <div className="flex items-center justify-between">
-                            <span className="text-sm text-slate-700">„Nicht verfügbar“-Konflikte anzeigen</span>
+                            <span className="text-sm text-slate-700">Konflikte nach dem Login anzeigen</span>
                             <Switch
                                 id="admin-settings-show-unavailable-absence-conflicts"
                                 data-testid="admin-settings-show-unavailable-absence-conflicts"
@@ -175,6 +179,59 @@ export default function AdminSettings() {
                                 onCheckedChange={(checked: boolean | string) => { updateSettingMutation.mutate({
                                     key: 'absence_conflicts_show_unavailable',
                                     value: checked ? 'true' : 'false'
+                                }); }}
+                            />
+                        </div>
+                    </div>
+
+                    <div className="border p-4 rounded-lg bg-slate-50 space-y-3">
+                        <div className="space-y-0.5">
+                            <Label htmlFor="admin-settings-auto-frei-auto-replace" className="text-sm font-semibold text-slate-700">
+                                Automatisches Frei am Folgetag
+                            </Label>
+                            <p className="text-xs text-slate-500">
+                                Dienste mit „Autom. Freistellen“ buchen am nächsten Werktag „Frei“.
+                                Ist dieser Tag bereits belegt, fragt CuraFlow normalerweise nach.
+                                Aktivieren Sie diese Option, um den Eintrag immer ohne Rückfrage
+                                durch „Frei“ zu ersetzen. Planer können das zusätzlich für ihre
+                                Sitzung im Dialog festlegen.
+                            </p>
+                        </div>
+                        <div className="flex items-center justify-between">
+                            <span className="text-sm text-slate-700">Belegten Folgetag ohne Rückfrage ersetzen</span>
+                            <Switch
+                                id="admin-settings-auto-frei-auto-replace"
+                                data-testid="admin-settings-auto-frei-auto-replace"
+                                checked={settings.find((s: SystemSetting) => s.key === 'auto_frei_auto_replace')?.value === 'true'}
+                                onCheckedChange={(checked: boolean | string) => { updateSettingMutation.mutate({
+                                    key: 'auto_frei_auto_replace',
+                                    value: checked ? 'true' : 'false'
+                                }); }}
+                            />
+                        </div>
+                    </div>
+
+                    <div className="border p-4 rounded-lg bg-slate-50 space-y-3">
+                        <div className="space-y-0.5">
+                            <Label htmlFor="admin-settings-tisoware-import-mode" className="flex items-center gap-2 text-sm font-semibold text-slate-700">
+                                <RefreshCw className="w-4 h-4 text-blue-500" />
+                                Abwesenheiten-Import (Tisoware)
+                            </Label>
+                            <p className="text-xs text-slate-500">
+                                „Täglich“ übernimmt die Abwesenheiten jede Nacht um 01:30 Uhr.
+                                „Nie“ schaltet den Import für diesen Mandanten vollständig ab —
+                                auch beim Öffnen des Abwesenheitsmoduls.
+                            </p>
+                        </div>
+                        <div className="flex items-center justify-between">
+                            <span className="text-sm text-slate-700">Täglich automatisch importieren</span>
+                            <Switch
+                                id="admin-settings-tisoware-import-mode"
+                                data-testid="admin-settings-tisoware-import-mode"
+                                checked={tisowareImportEnabled}
+                                onCheckedChange={(checked: boolean | string) => { updateSettingMutation.mutate({
+                                    key: 'tisoware_import_mode',
+                                    value: checked ? 'daily' : 'never'
                                 }); }}
                             />
                         </div>

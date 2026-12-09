@@ -210,6 +210,37 @@ Negative Wünsche (`avoid_service`, `no_service`) kennen kein „eintragen“ �
 können nur vorgemerkt oder abgelehnt werden, weil sich daraus kein Dienst
 erzeugen lässt.
 
+### Sammel-Entscheidungen pro Mitarbeiter
+
+Die Aufgabenliste gruppiert die offenen Wünsche je Mitarbeiter. Neben den
+Einzel-Buttons bietet jede Karte drei Aktionen für die ganze Gruppe:
+
+| Aktion | Umfang | Wirkung |
+|---|---|---|
+| **Alle eintragen** | nur positive Wünsche | schreibt je Tag einen Dienst (`approved`) |
+| **Alle merken** | alle entscheidbaren Wünsche, auch negative | `noted`: raus aus den Aufgaben, sichtbar im Plan |
+| **Alle ablehnen** | alle entscheidbaren Wünsche | `rejected` |
+
+Storno-Anfragen (`cancellation_requested`) bleiben bei allen drei Aktionen
+außen vor — sie haben eigene Buttons („Stornieren“/„Behalten“), weil eine
+Sammel-Aktion ihre Sonderbedeutung nicht abbilden kann.
+
+### Entschieden wird mit gezielten Refreshes
+
+Jede Entscheidung im Dashboard schreibt **ein** `WishRequest.update` und
+invalidiert danach nur die betroffenen Listen (`allPendingWishes`, `wishes`;
+`shifts` ausschließlich bei `approved`, weil nur dann ein Dienst entsteht).
+Eine Gruppen-Entscheidung („Alle eintragen“, „Alle merken“, „Alle ablehnen“)
+schreibt nacheinander und refresht **einmal** für die ganze Gruppe.
+
+Wichtig ist die Filter-Form: TanStack Query **v5** liest `filters.queryKey`. Ein
+nacktes Array (`invalidateQueries(['wishes'])`) hat kein `queryKey` und matcht
+deshalb **jede** Query im Cache — ein Klick lud das komplette Dashboard (Ärzte,
+Dienste, Wünsche, Arbeitsplätze, Zeitfenster, Benachrichtigungen, Abwesenheiten,
+News) neu. Nach etwa acht bis zehn Wünschen lief das in das API-Rate-Limit
+(„Too many requests“) und das Board wirkte eingefroren.
+`src/__tests__/queryInvalidationFilters.test.ts` verhindert einen Rückfall.
+
 ### Entscheiden außerhalb der Vertragslaufzeit
 
 Außerhalb des Arbeitsvertrags wird **nichts Neues** eingetragen — der Klick auf
