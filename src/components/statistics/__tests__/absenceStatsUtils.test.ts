@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { computeAbsenceStats, computeMonthlyStats, computeDoctorMonthlyHistory, averageWithoutOutliers, quartiles, outlierThresholds } from '../absenceStatsUtils';
+import { computeAbsenceStats, computeMonthlyStats, computeDoctorMonthlyHistory, computeMean, computeLinearTrend, averageWithoutOutliers, quartiles, outlierThresholds } from '../absenceStatsUtils';
 import type { Doctor, ShiftEntry } from '@/types';
 
 // ── Helpers ────────────────────────────────────────────────────────────────
@@ -675,5 +675,48 @@ describe('computeDoctorMonthlyHistory', () => {
     const result = computeDoctorMonthlyHistory('d1', shifts, years, noHolidays);
 
     expect(result.every((p) => p.sickDays === 0 && p.tripDays === 0)).toBe(true);
+  });
+});
+
+// ── computeMean / computeLinearTrend ──────────────────────────────────────
+
+describe('computeMean', () => {
+  it('returns 0 for an empty series', () => {
+    expect(computeMean([])).toBe(0);
+  });
+
+  it('computes the arithmetic mean', () => {
+    expect(computeMean([1, 2, 3, 4])).toBe(2.5);
+  });
+});
+
+describe('computeLinearTrend', () => {
+  it('returns an empty array for an empty series', () => {
+    expect(computeLinearTrend([])).toEqual([]);
+  });
+
+  it('returns the single value for a one-point series', () => {
+    expect(computeLinearTrend([3])).toEqual([3]);
+  });
+
+  it('fits a perfect straight line exactly', () => {
+    // y = 2x + 1
+    const values = [1, 3, 5, 7];
+    expect(computeLinearTrend(values)).toEqual([1, 3, 5, 7]);
+  });
+
+  it('returns a flat line at the mean for a constant series', () => {
+    expect(computeLinearTrend([4, 4, 4, 4])).toEqual([4, 4, 4, 4]);
+  });
+
+  it('produces one value per input and least-squares slope for noisy data', () => {
+    const values = [0, 2, 1, 3];
+    const trend = computeLinearTrend(values);
+    expect(trend).toHaveLength(values.length);
+    // slope = 0.8, intercept = 0.3 → [0.3, 1.1, 1.9, 2.7]
+    expect(trend[0]).toBeCloseTo(0.3);
+    expect(trend[1]).toBeCloseTo(1.1);
+    expect(trend[2]).toBeCloseTo(1.9);
+    expect(trend[3]).toBeCloseTo(2.7);
   });
 });

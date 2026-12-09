@@ -240,6 +240,43 @@ const MONTH_LABELS = [
 
 // ── Per-doctor multi-year history ─────────────────────────────────────────
 
+/** Arithmetic mean of a numeric series (0 for an empty series). */
+export function computeMean(values: number[]): number {
+  if (values.length === 0) return 0;
+  return values.reduce((sum, v) => sum + v, 0) / values.length;
+}
+
+/**
+ * Least-squares linear trend over a numeric series (x = index).
+ * Returns one trend value per input value, same length.
+ */
+export function computeLinearTrend(values: number[]): number[] {
+  const n = values.length;
+  if (n === 0) return [];
+  if (n === 1) return [values[0]];
+
+  let sumX = 0;
+  let sumY = 0;
+  let sumXY = 0;
+  let sumX2 = 0;
+  for (let x = 0; x < n; x++) {
+    const y = values[x];
+    sumX += x;
+    sumY += y;
+    sumXY += x * y;
+    sumX2 += x * x;
+  }
+
+  const denominator = n * sumX2 - sumX * sumX;
+  if (denominator === 0) return values.map(() => sumY / n);
+
+  const slope = (n * sumXY - sumX * sumY) / denominator;
+  const intercept = (sumY - slope * sumX) / n;
+  return values.map((_, x) => intercept + slope * x);
+}
+
+/** A single monthly data point of one doctor's absence history. */
+
 /** A single monthly data point of one doctor's absence history. */
 export interface DoctorMonthlyHistoryPoint {
   /** Month key "YYYY-MM". */
