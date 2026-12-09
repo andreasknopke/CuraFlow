@@ -262,7 +262,7 @@ export const capabilities: Capability[] = [
         ],
         module: 'schedule',
         status: 'verified',
-        verifiedAt: '71465b0',
+        verifiedAt: '6159cc3',
         verifiedRules: ['qualification_requirements', 'absence_conflict', 'timeslot_overlap'],
         tenantScope: 'tenant',
         requiredPermission: 'can_edit_schedule',
