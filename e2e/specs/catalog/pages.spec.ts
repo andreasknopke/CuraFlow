@@ -74,6 +74,14 @@ test.describe('StaffPlan' + ' — Seite rendert', () => {
   });
 });
 
+test.describe('Statistics' + ' — Seite rendert', () => {
+  test('/statistics', async ({ page }) => {
+    await page.goto('/statistics');
+    await expect(page.getByTestId('app-shell')).toBeVisible();
+    await expect(page).not.toHaveURL(/\/authlogin/);
+  });
+});
+
 test.describe('Training' + ' — Seite rendert', () => {
   test('/training', async ({ page }) => {
     await page.goto('/training');

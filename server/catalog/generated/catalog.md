@@ -407,7 +407,7 @@ Generated from `server/catalog/capabilities.ts`. Do not edit.
 - **UI:** `/Schedule`
 - **Tenant scope:** tenant
 - **Permission:** `can_manage_master_data`
-- **Also called:** Kürzel ändern, Kürzel festlegen, Arbeitsplatz bearbeiten, Dienst bearbeiten, Diensteinstellungen ändern
+- **Also called:** Kürzel ändern, Kürzel festlegen, Arbeitsplatz bearbeiten, Dienst bearbeiten, Diensteinstellungen ändern, Arbeitszeit-Anteil ändern, Pauschale setzen
 - **Params:** `workplace`
 - **Endpoints:** `POST /api/db`
 
@@ -1388,7 +1388,7 @@ Generated from `server/catalog/capabilities.ts`. Do not edit.
 - **UI:** `/Admin`
 - **Tenant scope:** global
 - **Permission:** `can_manage_system`
-- **Also called:** Datenbank-Statistik, Datenbankgröße anzeigen, Datenbank-Auslastung
+- **Also called:** Datenbankstatistik, Datenbankgröße anzeigen, Datenbank-Auslastung
 - **Params:** 
 - **Endpoints:** `GET /api/admin/database/stats`
 
@@ -1450,8 +1450,8 @@ Generated from `server/catalog/capabilities.ts`. Do not edit.
 - **Module:** vacation
 - **UI:** `/Vacation`
 - **Tenant scope:** tenant
-- **Also called:** Tisoware-Abgleich anstoßen, Abwesenheiten aktualisieren, Import erneut ausführen
-- **Params:** 
+- **Also called:** Tisoware-Abgleich anstoßen, Abwesenheiten aktualisieren, Import erneut ausführen, Tisoware-Import starten, Abwesenheiten manuell importieren
+- **Params:** `doctorIds`, `dateFrom`, `dateTo`
 - **Endpoints:** `POST /api/vacation/tisoware-refresh`
 
 **Effects:** 
@@ -2310,5 +2310,83 @@ Generated from `server/catalog/capabilities.ts`. Do not edit.
 - **Also called:** Namen in Logs auflösen, Log-IDs zuordnen, Beteiligte ermitteln
 - **Params:** `ids`
 - **Endpoints:** `POST /api/admin/logs/resolve-names`
+
+**Effects:** 
+
+## `admin.tisoware_import_policy` — Switch the tenant Tisoware absence import between daily and never.
+
+- **Status:** draft
+- **Module:** admin
+- **UI:** `/Admin`
+- **Tenant scope:** tenant
+- **Permission:** `can_manage_system`
+- **Also called:** Tisoware-Import abschalten, Import deaktivieren, Tisoware-Import täglich, Abwesenheitsimport stoppen
+- **Params:** `mode`
+- **Endpoints:** `POST /api/db`
+
+**Effects:** 
+
+## `theme.select` — Switch the interface between light, dark and system, dim the day palette, or pick a colour theme from the profile.
+
+- **Status:** draft
+- **Module:** theme
+- **UI:** `/Schedule`
+- **Tenant scope:** tenant
+- **Also called:** Design wählen, Design auswählen, Farbschema wählen, Farbpalette wählen, Theme wechseln, Dunkelmodus einschalten, Hellen Modus, Helligkeit anpassen, Nachtmodus
+- **Params:** `mode`, `brightness`, `theme`
+- **Endpoints:** `PATCH /api/auth/me`
+
+**Effects:** 
+
+## `statistics.absence_history` — Open a doctor's five-year Krank/Dienstreise history chart from the Fehlzeiten report.
+
+- **Status:** draft
+- **Module:** statistics
+- **UI:** `/Statistics`
+- **Tenant scope:** tenant
+- **Also called:** Fehlzeiten-Verlauf, Krankheitsverlauf anzeigen, 5-Jahres-Verlauf, Abwesenheitshistorie
+- **Params:** `doctor`
+- **Endpoints:** `POST /api/db`
+
+**Effects:** 
+
+## `shift.marker` — Attach an emoji marker (sick leave, holiday, congress, …) to a shift chip.
+
+- **Status:** draft
+- **Module:** shift
+- **UI:** `/Schedule`
+- **Tenant scope:** tenant
+- **Permission:** `can_edit_schedule`
+- **Also called:** Marker setzen, Emoji an den Dienst, Dienst markieren, Dienst-Marker
+- **Params:** `doctor`, `date`, `position`, `marker`
+- **Endpoints:** `POST /api/db`
+
+**Requires (structural):**
+- A shift chip exists in the cell.
+
+**Effects:** 
+
+## `schedule.planner_note` — Write a planner note for one employee and day; the note is shared by all three plan views.
+
+- **Status:** draft
+- **Module:** schedule
+- **UI:** `/Schedule`
+- **Tenant scope:** tenant
+- **Permission:** `can_edit_schedule`
+- **Also called:** Vermerk hinzufügen, Vermerk bearbeiten, Planungsnotiz, Vermerk für den Mitarbeiter
+- **Params:** `doctor`, `date`, `text`
+- **Endpoints:** `POST /api/db`
+
+**Effects:** 
+
+## `schedule.highlight_employee` — Highlight every chip of one employee with a red ring by double-clicking their name.
+
+- **Status:** draft
+- **Module:** schedule
+- **UI:** `/Schedule`
+- **Tenant scope:** tenant
+- **Also called:** Mitarbeiter hervorheben, Mitarbeiter im Plan hervorheben, Chips hervorheben, Mitarbeiter markieren
+- **Params:** `doctor`
+- **Endpoints:** `POST /api/db`
 
 **Effects:** 

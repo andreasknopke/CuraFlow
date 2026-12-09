@@ -856,6 +856,8 @@ export const capabilities: Capability[] = [
             'Arbeitsplatz bearbeiten',
             'Dienst bearbeiten',
             'Diensteinstellungen ändern',
+            'Arbeitszeit-Anteil ändern',
+            'Pauschale setzen',
         ],
         module: 'schedule',
         status: 'draft',
@@ -2246,7 +2248,7 @@ export const capabilities: Capability[] = [
         id: 'admin.database_stats',
         ui: 'Admin',
         summary: 'Read the size and usage statistics of the database.',
-        aliases: ['Datenbank-Statistik', 'Datenbankgröße anzeigen', 'Datenbank-Auslastung'],
+        aliases: ['Datenbankstatistik', 'Datenbankgröße anzeigen', 'Datenbank-Auslastung'],
         module: 'admin',
         status: 'draft',
         tenantScope: 'global',
@@ -2317,11 +2319,11 @@ export const capabilities: Capability[] = [
         id: 'vacation.tisoware_refresh',
         ui: 'Vacation',
         summary: 'Trigger an on-demand refresh of central absences from Tisoware.',
-        aliases: ['Tisoware-Abgleich anstoßen', 'Abwesenheiten aktualisieren', 'Import erneut ausführen'],
+        aliases: ['Tisoware-Abgleich anstoßen', 'Abwesenheiten aktualisieren', 'Import erneut ausführen', 'Tisoware-Import starten', 'Abwesenheiten manuell importieren'],
         module: 'vacation',
         status: 'draft',
         tenantScope: 'tenant',
-        params: [],
+        params: ['doctorIds', 'dateFrom', 'dateTo'],
         preconditions: [],
         effects: [],
         endpoints: ['POST /api/vacation/tisoware-refresh'],
@@ -3392,5 +3394,134 @@ export const capabilities: Capability[] = [
         preconditions: [],
         effects: [],
         endpoints: ['POST /api/admin/logs/resolve-names'],
+    },
+
+    {
+        // Admin → Einstellungen → „Täglich automatisch importieren“. Writes the
+        // tenant's own `SystemSetting` row through `/api/db`, not the global
+        // settings route, which is why it carries its own entry.
+        id: 'admin.tisoware_import_policy',
+        ui: 'Admin',
+        summary: 'Switch the tenant Tisoware absence import between daily and never.',
+        aliases: ['Tisoware-Import abschalten', 'Import deaktivieren', 'Tisoware-Import täglich', 'Abwesenheitsimport stoppen'],
+        module: 'admin',
+        status: 'draft',
+        tenantScope: 'tenant',
+        requiredPermission: 'can_manage_system',
+        params: ['mode'],
+        preconditions: [],
+        effects: [],
+        endpoints: ['POST /api/db'],
+        dispatch: 'entity SystemSetting, action update',
+    },
+
+    /* ── Appearance ─────────────────────────────────────────────────────── */
+
+    {
+        // Two entry points, one function: the header sun/moon control
+        // (`ThemeToggle`) switches light/dark and is browser-local, and the
+        // sidebar entry „Design wählen“ (`ThemeSelector`) picks the colour
+        // theme and stores it on the profile. They are one entry because the
+        // header control has no server call at all — the schema requires a
+        // route, and `PATCH /api/auth/me` is the one that actually persists a
+        // design choice. The guide names both paths separately.
+        id: 'theme.select',
+        ui: 'Schedule',
+        summary: 'Switch the interface between light, dark and system, dim the day palette, or pick a colour theme from the profile.',
+        aliases: [
+            'Design wählen',
+            'Design auswählen',
+            'Farbschema wählen',
+            'Farbpalette wählen',
+            'Theme wechseln',
+            'Dunkelmodus einschalten',
+            'Hellen Modus',
+            'Helligkeit anpassen',
+            'Nachtmodus',
+        ],
+        module: 'theme',
+        status: 'draft',
+        tenantScope: 'tenant',
+        params: ['mode', 'brightness', 'theme'],
+        preconditions: [],
+        effects: [],
+        endpoints: ['PATCH /api/auth/me'],
+    },
+
+    /* ── Statistics ─────────────────────────────────────────────────────── */
+
+    {
+        id: 'statistics.absence_history',
+        ui: 'Statistics',
+        summary: "Open a doctor's five-year Krank/Dienstreise history chart from the Fehlzeiten report.",
+        aliases: ['Fehlzeiten-Verlauf', 'Krankheitsverlauf anzeigen', '5-Jahres-Verlauf', 'Abwesenheitshistorie'],
+        module: 'statistics',
+        status: 'draft',
+        tenantScope: 'tenant',
+        params: ['doctor'],
+        preconditions: [],
+        effects: [],
+        endpoints: ['POST /api/db'],
+        dispatch: 'entity ShiftEntry, action list',
+    },
+
+    /* ── Plan annotations ───────────────────────────────────────────────── */
+
+    {
+        id: 'shift.marker',
+        ui: 'Schedule',
+        summary: 'Attach an emoji marker (sick leave, holiday, congress, …) to a shift chip.',
+        aliases: ['Marker setzen', 'Emoji an den Dienst', 'Dienst markieren', 'Dienst-Marker'],
+        module: 'shift',
+        status: 'draft',
+        tenantScope: 'tenant',
+        requiredPermission: 'can_edit_schedule',
+        params: ['doctor', 'date', 'position', 'marker'],
+        preconditions: [
+            {
+                kind: 'structural',
+                op: 'requires',
+                fact: 'shift',
+                args: { doctor: 'doctor', date: 'date' },
+                gloss: 'A shift chip exists in the cell.',
+            },
+        ],
+        effects: [],
+        endpoints: ['POST /api/db'],
+        dispatch: 'entity ShiftEntry, action update',
+    },
+    {
+        // The note hangs on employee + day (`StaffPlanCellNote`), not on a
+        // shift, so it is shared by all three plan views.
+        id: 'schedule.planner_note',
+        ui: 'Schedule',
+        summary: 'Write a planner note for one employee and day; the note is shared by all three plan views.',
+        aliases: ['Vermerk hinzufügen', 'Vermerk bearbeiten', 'Planungsnotiz', 'Vermerk für den Mitarbeiter'],
+        module: 'schedule',
+        status: 'draft',
+        tenantScope: 'tenant',
+        requiredPermission: 'can_edit_schedule',
+        params: ['doctor', 'date', 'text'],
+        preconditions: [],
+        effects: [],
+        endpoints: ['POST /api/db'],
+        dispatch: 'entity StaffPlanCellNote, action create',
+    },
+    {
+        // Client-only: double-click on an employee rings that person's chips
+        // red. Nothing is written, so the entry cites the route the chips are
+        // read from — the same anchor `schedule.time_display` uses.
+        id: 'schedule.highlight_employee',
+        ui: 'Schedule',
+        summary: 'Highlight every chip of one employee with a red ring by double-clicking their name.',
+        aliases: ['Mitarbeiter hervorheben', 'Mitarbeiter im Plan hervorheben', 'Chips hervorheben', 'Mitarbeiter markieren'],
+        module: 'schedule',
+        status: 'draft',
+        tenantScope: 'tenant',
+        params: ['doctor'],
+        preconditions: [],
+        effects: [],
+        endpoints: ['POST /api/db'],
+        dispatch: 'entity ShiftEntry, action list',
     },
 ];

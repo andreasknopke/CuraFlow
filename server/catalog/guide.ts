@@ -107,7 +107,7 @@ export const guide: Record<string, GuideEntry> = {
             'Ziehe einen Mitarbeiter aus der Seitenleiste in die gewünschte Zelle.',
             'Alternativ in **Dienstbesetzung**: auf die Zelle klicken und die Person im Dropdown wählen.',
         ],
-        note: 'Hat der Dienst mehrere Zeitfenster, fragt ein Dialog direkt nach dem Ziehen, welches gilt. Meldet die Prüfung ein Problem, kommt vor dem Speichern eine Rückfrage zum Überschreiben. Besteht für den Tag ein Dienstwunsch, wird er bei der Zuweisung automatisch genehmigt.',
+        note: 'Hat der Dienst mehrere Zeitfenster, fragt ein Dialog direkt nach dem Ziehen, welches gilt. Meldet die Prüfung ein Problem, kommt vor dem Speichern eine Rückfrage zum Überschreiben. Besteht für den Tag ein Dienstwunsch, wird er bei der Zuweisung automatisch genehmigt. Ist der Folgetag bereits belegt, fragt vorher ein Dialog „Folgetag bereits belegt“, ob der Auto-Frei-Eintrag den vorhandenen Dienst ersetzen soll.',
         prerequisites: [
             { capability: 'staff.create' },
             { capability: 'workplace.create' },
@@ -118,6 +118,7 @@ export const guide: Record<string, GuideEntry> = {
             'Öffne **Wochenplan**.',
             'Ziehe den bestehenden Eintrag auf den neuen Tag oder Arbeitsplatz.',
         ],
+        note: 'Ziehst du einen Chip innerhalb derselben Zelle, legst du damit die Reihenfolge der Chips von Hand fest. Ein ✋ unten rechts an der Zelle mit dem Tooltip „Reihenfolge manuell festgelegt“ zeigt das an.',
         prerequisites: [
             { capability: 'staff.create' },
             { capability: 'workplace.create' },
@@ -195,8 +196,9 @@ export const guide: Record<string, GuideEntry> = {
             'Öffne **Abwesenheiten**.',
             'Wähle oben den Status, zum Beispiel „Urlaub“.',
             'Klicke den ersten Tag des Zeitraums, dann den letzten.',
+            'Bei einem Status, der auch als Wunsch möglich ist, entscheidest du als Admin im Dialog: „Als Wunsch eintragen“ (wartet auf Genehmigung) oder „Direkt eintragen“ (steht sofort im Plan).',
         ],
-        note: 'Ein einzelner Klick setzt nur diesen Tag; erneutes Klicken entfernt den Eintrag wieder.',
+        note: 'Ein einzelner Klick setzt nur diesen Tag; erneutes Klicken entfernt den Eintrag wieder. Wer schreibgeschützt arbeitet, bekommt den Auswahldialog nicht und trägt immer einen Wunsch ein.',
         prerequisites: [
             { capability: 'staff.create' },
         ],
@@ -375,7 +377,7 @@ export const guide: Record<string, GuideEntry> = {
             'Fahre mit der Maus über den Eintrag und klicke das Zahnrad in der Zeile — sein Titel lautet „<Name> bearbeiten“.',
             'Ändere das Feld „Kürzel“ und klicke auf „Speichern“.',
         ],
-        note: 'Das Kürzel hat 1–4 Zeichen und wirkt nur im Mitarbeiterplan; bleibt das Feld leer, wird es automatisch aus der Bezeichnung abgeleitet.',
+        note: 'Das Kürzel hat 1–4 Zeichen und wirkt nur im Mitarbeiterplan; bleibt das Feld leer, wird es automatisch aus der Bezeichnung abgeleitet. Derselbe Dialog setzt auch den „Arbeitszeit-Anteil“ in Prozent und die Abrechnungsart: „Pauschale“ oder „Individuelle Abrechnung“ setzen den Anteil für die Statistik auf 0 %, der eingetragene Prozentwert bleibt aber gespeichert.',
         prerequisites: [
             { capability: 'workplace.create' },
         ],
@@ -415,10 +417,10 @@ export const guide: Record<string, GuideEntry> = {
     },
     'schedule.undo': {
         steps: [
-            'Öffne **Wochenplan**.',
+            'Öffne **Wochenplan**, **Mitarbeiterplan** oder **Dienstbesetzung**.',
             'Klicke in der Werkzeugleiste auf den Pfeil-nach-links-Knopf {{icon:Undo2}} mit dem Tooltip „Rückgängig (Ctrl+Z)“ — oder drücke Strg+Z.',
         ],
-        note: 'Rückgängig gilt nur für die laufende Sitzung; nach dem Neuladen ist der Verlauf leer.',
+        note: 'Rückgängig gilt nur für die laufende Sitzung und merkt sich die letzten drei Aktionen; nach dem Neuladen ist der Verlauf leer.',
     },
     'schedule.block_cell': {
         steps: [
@@ -443,7 +445,7 @@ export const guide: Record<string, GuideEntry> = {
             'Trage unter „Info“ den Text ein, zum Beispiel „Wartung ab 8:00“.',
             'Klicke auf „Info hinterlegen“.',
         ],
-        note: 'Eine Info erscheint als blaues „i“ und blockiert nichts.',
+        note: 'Eine Info erscheint als blaues „i“ und blockiert nichts. Rechtsklick auf eine Zelle mit vorhandener Info ändert den Text — sie wird überschrieben, nicht doppelt angelegt.',
     },
     'schedule.clear_day': {
         steps: [
@@ -755,6 +757,14 @@ export const guide: Record<string, GuideEntry> = {
             'Wähle den Tab „Einstellungen“.',
             'Ändere die gewünschten Werte und speichere.',
         ],
+    },
+    'admin.tisoware_import_policy': {
+        steps: [
+            'Öffne **Adminbereich**.',
+            'Wähle den Tab „Einstellungen“ und scrolle zum Block „Abwesenheiten-Import (Tisoware)“.',
+            'Schalte den Regler „Täglich automatisch importieren“ aus — „Nie“ stoppt den nächtlichen Lauf und den manuellen Import für diesen Mandanten, bereits importierte Abwesenheiten bleiben stehen.',
+        ],
+        note: 'Der Schalter gilt pro Mandant. Ein erneutes Einschalten holt nichts nach; das passiert erst beim nächsten Lauf oder über „Tisoware-Import“ in den Abwesenheiten.',
     },
 
     /* ── Certificates ─────────────────────────────────────────────────────── */
@@ -1283,10 +1293,11 @@ export const guide: Record<string, GuideEntry> = {
     'vacation.tisoware_refresh': {
         steps: [
             'Öffne **Abwesenheiten**.',
-            'Wähle oben rechts in der Umschaltung „Einzelansicht“ und wähle die Person im Dropdown „Person auswählen“.',
-            'Es gibt keinen eigenen Knopf dafür: die zentralen Abwesenheiten werden bei genau diesem Wechsel automatisch neu geladen.',
+            'Klicke in der Kopfzeile auf {{button:Tisoware-Import}}.',
+            'Im Dialog wähle die Mitarbeiter und den Zeitraum: „Ganzes Jahr“, „Aktueller Monat“ oder „Eigener Zeitraum“.',
+            'Klicke auf „Import starten“.',
         ],
-        note: 'Im Tab „Jahresübersicht“ wird dasselbe für alle Mitarbeiter des Mandanten ausgelöst. Der nächtliche Import bleibt das Sicherheitsnetz.',
+        note: 'Das holt die zentralen Abwesenheiten sofort, statt auf den nächtlichen Lauf zu warten. Ist der Import für den Mandanten abgeschaltet (Adminbereich, Tab „Einstellungen“, Schalter „Abwesenheiten-Import (Tisoware)“), wird nichts geladen. Der Wechsel auf „Einzelansicht“ lädt weiterhin automatisch die gewählte Person.',
     },
     'absence.conflict_scan': {
         steps: [
@@ -1447,9 +1458,9 @@ export const guide: Record<string, GuideEntry> = {
         steps: [
             'Öffne **Mein Dashboard** und scrolle zu **Meine Aufgaben**.',
             'Klicke beim Wunsch auf {{button:Eintragen}}, {{button:Merken}} oder {{button:Ablehnen}}.',
-            'Für alle Wünsche einer Person nutzt du {{button:Alle eintragen}} bzw. {{button:Alle ablehnen}} am Kartenkopf.',
+            'Für alle Wünsche einer Person nutzt du am Kartenkopf {{button:Alle eintragen}} bzw. {{button:Alle ablehnen}} — daneben steht „Alle merken“.',
         ],
-        note: '„Eintragen“ gibt es nur bei positiven Wünschen — ein Vermeidungswunsch landet nicht im Plan, dafür gibt es „Merken“ und „Ablehnen“. Bei einer Storno-Anfrage heißen die Knöpfe „OK“ und „Behalten“.',
+        note: '„Eintragen“ gibt es nur bei positiven Wünschen — ein Vermeidungswunsch landet nicht im Plan, dafür gibt es „Merken“ und „Ablehnen“. „Alle merken“ nimmt die Wünsche aus den Aufgaben, ohne sie zu genehmigen. Bei einer Storno-Anfrage heißen die Knöpfe „OK“ und „Behalten“; die drei Sammel-Aktionen lassen Storno-Anfragen außen vor.',
     },
     'dashboard.wish_delete': {
         steps: [
@@ -1561,5 +1572,58 @@ export const guide: Record<string, GuideEntry> = {
             'Klicke die bestehende Springer-Einteilung an.',
             'Klicke im Dialog auf {{button:Löschen}}.',
         ],
+    },
+
+    /* ── Appearance ─────────────────────────────────────────────────────── */
+
+    'theme.select': {
+        steps: [
+            'Für hell/dunkel: klicke oben rechts in der Kopfzeile auf den Sonne/Mond-Knopf {{icon:Sun}} links neben dem Konto-Menü — er öffnet das Menü „Design“.',
+            'Wähle im Menü „Design“ zwischen „Hell“, „Dunkel“ und „System“; im hellen Modus stellst du unter „Helligkeit (Tag)“ zusätzlich „Normal“, „Gedämpft“ oder „Sehr gedämpft“ ein.',
+            'Für eine andere Farbwelt: klicke in der Seitenleiste unten auf „Design wählen“ und wähle im Dialog „Design auswählen“ ein Design aus der Liste.',
+            'Klicke {{button:Speichern}}.',
+        ],
+        note: 'Der Sonne/Mond-Knopf merkt sich die Wahl in diesem Browser; das Design im Dialog hängt am Konto und gilt nach der Anmeldung auf jedem Gerät. Im dunklen Modus bleibt die Helligkeitsliste sichtbar, ist aber inaktiv.',
+    },
+
+    /* ── Statistics ─────────────────────────────────────────────────────── */
+
+    'statistics.absence_history': {
+        steps: [
+            'Öffne **Statistik** und wähle den Tab {{tab:Fehlzeiten}}.',
+            'Klicke in der Tabelle auf den Namen eines Mitarbeiters — sein Tooltip heißt „5-Jahres-Verlauf anzeigen“.',
+            'Im Dialog siehst du den Monatsverlauf der letzten fünf Jahre mit den Serien „Krank“ und „Dienstreise“ sowie je einer Trendlinie.',
+        ],
+        note: 'Krank zählt nur Arbeitstage, Dienstreise alle Kalendertage. Die Linien zeigen den Verlauf, die gestrichelte Linie den Durchschnitt der letzten fünf Jahre.',
+    },
+
+    /* ── Plan annotations ───────────────────────────────────────────────── */
+
+    'shift.marker': {
+        steps: [
+            'Öffne **Wochenplan**.',
+            'Rechtsklick auf den Dienst-Chip, den du markieren willst.',
+            'Wähle im Menü ein Emoji, zum Beispiel „Krank“ oder „Fortbildung“.',
+        ],
+        note: 'Der Marker hängt am Eintrag selbst und verschwindet mit ihm. „Kein Marker“ im selben Menü entfernt ihn wieder. Die Emoji-Reihe hat bewusst keine feste Bedeutung — die Palette ist die eigene Sprache der Planung. In **Mitarbeiterplan** und **Dienstbesetzung** funktioniert derselbe Rechtsklick.',
+        prerequisites: [
+            { capability: 'shift.assign', text: 'Im Plan steht ein Dienst-Chip, den du markieren kannst.' },
+        ],
+    },
+    'schedule.planner_note': {
+        steps: [
+            'Öffne **Wochenplan** (oder **Mitarbeiterplan** bzw. **Dienstbesetzung**).',
+            'Rechtsklick auf den Dienst-Chip und wähle im Menü „Vermerk hinzufügen…“.',
+            'Im Dialog „Vermerk“ trage den Text ein und klicke {{button:Speichern}}.',
+        ],
+        note: 'Ein Vermerk gehört zu Mitarbeiter und Tag, nicht zu einem Eintrag: er steht deshalb in allen drei Planansichten. Im **Mitarbeiterplan** führt auch das Plus einer leeren Zelle über „Vermerk hinzufügen…“ zum selben Dialog. Der Text erscheint nur beim Überfahren, nicht als Chip.',
+    },
+    'schedule.highlight_employee': {
+        steps: [
+            'Öffne **Wochenplan**.',
+            'Doppelklicke auf den Namen eines Mitarbeiters in der Seitenleiste oder in der Zeilenüberschrift.',
+            'Seine Chips bekommen einen roten Rand; ein zweiter Doppelklick hebt die Markierung wieder auf.',
+        ],
+        note: 'Die Markierung gilt nur für dich und verschwindet beim Neuladen der Seite.',
     },
 };

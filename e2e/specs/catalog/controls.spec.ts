@@ -5,7 +5,7 @@
  * capability claims. A renamed button, a moved tab or a removed symbol fails
  * here, which is the failure a changed label is supposed to cause.
  *
- * 98 capabilities, 159 controls, 11 pages.
+ * 102 capabilities, 164 controls, 12 pages.
  *
  * A failure on a control that only exists inside a dialog is not a bug in
  * this file: the guide is then missing the step that opens the dialog.
@@ -93,7 +93,7 @@ test.describe('Admin', () => {
     await page.getByRole('tab', { name: 'Einstellungen' }).first().click();
   });
 
-  test('admin.database_stats — Datenbank-Statistik', async ({ page }) => {
+  test('admin.database_stats — Datenbankstatistik', async ({ page }) => {
     await page.goto('/admin');
     await expect(page.getByTestId('app-shell')).toBeVisible();
     await expect(page).not.toHaveURL(/\/authlogin/);
@@ -658,6 +658,24 @@ test.describe('Schedule', () => {
 
     // {{icon:Settings}} — im Dialog, hier nicht sichtbar
   });
+
+  test('theme.select — Design wählen', async ({ page }) => {
+    await page.goto('/schedule');
+    await expect(page.getByTestId('app-shell')).toBeVisible();
+    await expect(page).not.toHaveURL(/\/authlogin/);
+
+    // {{icon:Sun}}
+    await expect(page.locator('svg.lucide-sun').first()).toBeVisible();
+    // {{button:Speichern}} — im Dialog, hier nicht sichtbar
+  });
+
+  test('schedule.planner_note — Vermerk hinzufügen', async ({ page }) => {
+    await page.goto('/schedule');
+    await expect(page.getByTestId('app-shell')).toBeVisible();
+    await expect(page).not.toHaveURL(/\/authlogin/);
+
+    // {{button:Speichern}} — im Dialog, hier nicht sichtbar
+  });
 });
 
 test.describe('ServiceStaffing', () => {
@@ -995,6 +1013,18 @@ test.describe('StaffPlan', () => {
   });
 });
 
+test.describe('Statistics', () => {
+  // /statistics
+  test('statistics.absence_history — Fehlzeiten-Verlauf', async ({ page }) => {
+    await page.goto('/statistics');
+    await expect(page.getByTestId('app-shell')).toBeVisible();
+    await expect(page).not.toHaveURL(/\/authlogin/);
+
+    // {{tab:Fehlzeiten}}
+    await page.getByRole('tab', { name: 'Fehlzeiten' }).first().click();
+  });
+});
+
 test.describe('Vacation', () => {
   // /vacation
   test('vacation.settings — Einstellungen der Abwesenheiten', async ({ page }) => {
@@ -1004,5 +1034,14 @@ test.describe('Vacation', () => {
 
     // {{icon:Settings}}
     await expect(page.locator('svg.lucide-settings').first()).toBeVisible();
+  });
+
+  test('vacation.tisoware_refresh — Tisoware-Abgleich anstoßen', async ({ page }) => {
+    await page.goto('/vacation');
+    await expect(page.getByTestId('app-shell')).toBeVisible();
+    await expect(page).not.toHaveURL(/\/authlogin/);
+
+    // {{button:Tisoware-Import}}
+    await expect(page.getByRole('button', { name: 'Tisoware-Import' }).first()).toBeVisible();
   });
 });

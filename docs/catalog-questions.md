@@ -10,7 +10,7 @@ weicht der Assistent davon ab, ist der Katalog falsch, nicht die Frage.
 Abgehakte Einträge (`[x]`) bleiben beim Neuerzeugen erhalten — setz dein Kreuz
 direkt in die Kästchen, `npm run catalog:questions` überschreibt es nicht.
 
-**174 Einträge** in 13 Modulen, 56 bereits abgehakt.
+**180 Einträge** in 16 Modulen, 56 bereits abgehakt.
 
 Ohne Schritte (7): `auth.disable_2fa`, `staff.notify`, `staff.send_email`, `group.shared_workplace_quotas`, `rotation.assignment_release`, `auth.verify_session`, `auth.my_groups` — hier ist die richtige Antwort „dazu habe ich keine Anleitung".
 
@@ -23,18 +23,21 @@ jemanden zu einem Knopf, den es für ihn nicht gibt.
 | Modul | Einträge |
 |---|---|
 | `staff` | 25 |
-| `schedule` | 35 |
+| `schedule` | 37 |
 | `rotation` | 14 |
 | `absence` | 7 |
 | `wish` | 5 |
 | `auth` | 18 |
 | `vacation` | 9 |
 | `privacy` | 2 |
-| `admin` | 21 |
+| `admin` | 22 |
 | `groups` | 26 |
 | `workplace` | 8 |
 | `notifications` | 3 |
 | `notification` | 1 |
+| `theme` | 1 |
+| `statistics` | 1 |
+| `shift` | 1 |
 
 ## `staff` (25)
 
@@ -192,7 +195,7 @@ jemanden zu einem Knopf, den es für ihn nicht gibt.
   - Voraussetzung: Mitarbeiter bearbeiten
   - Hinweis: Der Schalter ist ausgegraut, solange in den Stammdaten keine E-Mail-Adresse hinterlegt ist.
 
-## `schedule` (35)
+## `schedule` (37)
 
 - [x] `shift.assign` · Seite `Schedule`
   - Frage: „Dienst eintragen"
@@ -200,13 +203,14 @@ jemanden zu einem Knopf, den es für ihn nicht gibt.
   - Erwartet: Öffne Wochenplan. → Ziehe einen Mitarbeiter aus der Seitenleiste in die gewünschte Zelle. → Alternativ in Dienstbesetzung: auf die Zelle klicken und die Person im Dropdown wählen.
   - Wer darf das: Nur Admins mit der Berechtigung „Dienstplan bearbeiten“
   - Voraussetzung: Mitarbeiter anlegen · Arbeitsplatz anlegen
-  - Hinweis: Hat der Dienst mehrere Zeitfenster, fragt ein Dialog direkt nach dem Ziehen, welches gilt. Meldet die Prüfung ein Problem, kommt vor dem Speichern eine Rückfrage zum Überschreiben. Besteht für den Tag ein Dienstwunsch, wird er bei der Zuweisung automatisch genehmigt.
+  - Hinweis: Hat der Dienst mehrere Zeitfenster, fragt ein Dialog direkt nach dem Ziehen, welches gilt. Meldet die Prüfung ein Problem, kommt vor dem Speichern eine Rückfrage zum Überschreiben. Besteht für den Tag ein Dienstwunsch, wird er bei der Zuweisung automatisch genehmigt. Ist der Folgetag bereits belegt, fragt vorher ein Dialog „Folgetag bereits belegt“, ob der Auto-Frei-Eintrag den vorhandenen Dienst ersetzen soll.
 - [x] `shift.move` · Seite `Schedule`
   - Frage: „Dienst verschieben"
   - Auch: „Dienst umbuchen"
   - Erwartet: Öffne Wochenplan. → Ziehe den bestehenden Eintrag auf den neuen Tag oder Arbeitsplatz.
   - Wer darf das: Nur Admins mit der Berechtigung „Dienstplan bearbeiten“
   - Voraussetzung: Mitarbeiter anlegen · Arbeitsplatz anlegen
+  - Hinweis: Ziehst du einen Chip innerhalb derselben Zelle, legst du damit die Reihenfolge der Chips von Hand fest. Ein ✋ unten rechts an der Zelle mit dem Tooltip „Reihenfolge manuell festgelegt“ zeigt das an.
 - [x] `shift.delete` · Seite `Schedule`
   - Frage: „Dienst löschen"
   - Auch: „Dienst entfernen"
@@ -237,7 +241,7 @@ jemanden zu einem Knopf, den es für ihn nicht gibt.
   - Erwartet: Öffne Wochenplan. → Klicke das Zahnrad [ Symbol Settings ] in der Werkzeugleiste — der Dialog heißt „Konfiguration: Arbeitsplätze & Dienste“. → Wähle oben den Tab des Dienstes, zum Beispiel „Dienste“. → Fahre mit der Maus über den Eintrag und klicke das Zahnrad in der Zeile — sein Titel lautet „<Name> bearbeiten“. → Ändere das Feld „Kürzel“ und klicke auf „Speichern“.
   - Wer darf das: Nur Admins mit der Berechtigung „Stammdaten verwalten“
   - Voraussetzung: Arbeitsplatz anlegen
-  - Hinweis: Das Kürzel hat 1–4 Zeichen und wirkt nur im Mitarbeiterplan; bleibt das Feld leer, wird es automatisch aus der Bezeichnung abgeleitet.
+  - Hinweis: Das Kürzel hat 1–4 Zeichen und wirkt nur im Mitarbeiterplan; bleibt das Feld leer, wird es automatisch aus der Bezeichnung abgeleitet. Derselbe Dialog setzt auch den „Arbeitszeit-Anteil“ in Prozent und die Abrechnungsart: „Pauschale“ oder „Individuelle Abrechnung“ setzen den Anteil für die Statistik auf 0 %, der eingetragene Prozentwert bleibt aber gespeichert.
 - [x] `schedule.autofill` · Seite `Schedule`
   - Frage: „Auto-Fill"
   - Auch: „Vorschläge generieren"
@@ -254,9 +258,9 @@ jemanden zu einem Knopf, den es für ihn nicht gibt.
 - [x] `schedule.undo` · Seite `Schedule`
   - Frage: „Rückgängig"
   - Auch: „Letzte Änderung zurücknehmen"
-  - Erwartet: Öffne Wochenplan. → Klicke in der Werkzeugleiste auf den Pfeil-nach-links-Knopf [ Symbol Undo2 ] mit dem Tooltip „Rückgängig (Ctrl+Z)“ — oder drücke Strg+Z.
+  - Erwartet: Öffne Wochenplan, Mitarbeiterplan oder Dienstbesetzung. → Klicke in der Werkzeugleiste auf den Pfeil-nach-links-Knopf [ Symbol Undo2 ] mit dem Tooltip „Rückgängig (Ctrl+Z)“ — oder drücke Strg+Z.
   - Wer darf das: Nur Admins mit der Berechtigung „Dienstplan bearbeiten“
-  - Hinweis: Rückgängig gilt nur für die laufende Sitzung; nach dem Neuladen ist der Verlauf leer.
+  - Hinweis: Rückgängig gilt nur für die laufende Sitzung und merkt sich die letzten drei Aktionen; nach dem Neuladen ist der Verlauf leer.
 - [x] `schedule.block_cell` · Seite `Schedule`
   - Frage: „Zelle sperren"
   - Auch: „Arbeitsplatz sperren"
@@ -273,7 +277,7 @@ jemanden zu einem Knopf, den es für ihn nicht gibt.
   - Auch: „Zellinfo eintragen"
   - Erwartet: Öffne Wochenplan. → Rechtsklick auf die Zelle. → Trage unter „Info“ den Text ein, zum Beispiel „Wartung ab 8:00“. → Klicke auf „Info hinterlegen“.
   - Wer darf das: Nur Admins mit der Berechtigung „Dienstplan bearbeiten“
-  - Hinweis: Eine Info erscheint als blaues „i“ und blockiert nichts.
+  - Hinweis: Eine Info erscheint als blaues „i“ und blockiert nichts. Rechtsklick auf eine Zelle mit vorhandener Info ändert den Text — sie wird überschrieben, nicht doppelt angelegt.
 - [x] `schedule.clear_day` · Seite `Schedule`
   - Frage: „Tag leeren"
   - Auch: „Tag freiräumen"
@@ -406,6 +410,18 @@ jemanden zu einem Knopf, den es für ihn nicht gibt.
   - Auch: „Ferien anzeigen"
   - Erwartet: Öffne Wochenplan — Feiertage und Schulferien erscheinen automatisch als markierte Tage.
   - Wer darf das: Alle angemeldeten Benutzer
+- [ ] `schedule.planner_note` · Seite `Schedule`
+  - Frage: „Vermerk hinzufügen"
+  - Auch: „Vermerk bearbeiten"
+  - Erwartet: Öffne Wochenplan (oder Mitarbeiterplan bzw. Dienstbesetzung). → Rechtsklick auf den Dienst-Chip und wähle im Menü „Vermerk hinzufügen…“. → Im Dialog „Vermerk“ trage den Text ein und klicke [ Button „Speichern" ].
+  - Wer darf das: Nur Admins mit der Berechtigung „Dienstplan bearbeiten“
+  - Hinweis: Ein Vermerk gehört zu Mitarbeiter und Tag, nicht zu einem Eintrag: er steht deshalb in allen drei Planansichten. Im Mitarbeiterplan führt auch das Plus einer leeren Zelle über „Vermerk hinzufügen…“ zum selben Dialog. Der Text erscheint nur beim Überfahren, nicht als Chip.
+- [ ] `schedule.highlight_employee` · Seite `Schedule`
+  - Frage: „Mitarbeiter hervorheben"
+  - Auch: „Mitarbeiter im Plan hervorheben"
+  - Erwartet: Öffne Wochenplan. → Doppelklicke auf den Namen eines Mitarbeiters in der Seitenleiste oder in der Zeilenüberschrift. → Seine Chips bekommen einen roten Rand; ein zweiter Doppelklick hebt die Markierung wieder auf.
+  - Wer darf das: Alle angemeldeten Benutzer
+  - Hinweis: Die Markierung gilt nur für dich und verschwindet beim Neuladen der Seite.
 
 ## `rotation` (14)
 
@@ -492,10 +508,10 @@ jemanden zu einem Knopf, den es für ihn nicht gibt.
 - [ ] `absence.create` · Seite `Vacation`
   - Frage: „Abwesenheit eintragen"
   - Auch: „Krankmeldung erfassen"
-  - Erwartet: Öffne Abwesenheiten. → Wähle oben den Status, zum Beispiel „Urlaub“. → Klicke den ersten Tag des Zeitraums, dann den letzten.
+  - Erwartet: Öffne Abwesenheiten. → Wähle oben den Status, zum Beispiel „Urlaub“. → Klicke den ersten Tag des Zeitraums, dann den letzten. → Bei einem Status, der auch als Wunsch möglich ist, entscheidest du als Admin im Dialog: „Als Wunsch eintragen“ (wartet auf Genehmigung) oder „Direkt eintragen“ (steht sofort im Plan).
   - Wer darf das: Alle angemeldeten Benutzer
   - Voraussetzung: Mitarbeiter anlegen
-  - Hinweis: Ein einzelner Klick setzt nur diesen Tag; erneutes Klicken entfernt den Eintrag wieder.
+  - Hinweis: Ein einzelner Klick setzt nur diesen Tag; erneutes Klicken entfernt den Eintrag wieder. Wer schreibgeschützt arbeitet, bekommt den Auswahldialog nicht und trägt immer einen Wunsch ein.
 - [ ] `absence.cancel` · Seite `Vacation`
   - Frage: „Abwesenheit stornieren"
   - Auch: „Krankmeldung zurücknehmen"
@@ -556,9 +572,9 @@ jemanden zu einem Knopf, den es für ihn nicht gibt.
 - [ ] `dashboard.wish_decision` · Seite `MyDashboard`
   - Frage: „Wunsch im Dashboard entscheiden"
   - Auch: „Wunsch im Dashboard eintragen"
-  - Erwartet: Öffne Mein Dashboard und scrolle zu Meine Aufgaben. → Klicke beim Wunsch auf [ Button „Eintragen" ], [ Button „Merken" ] oder [ Button „Ablehnen" ]. → Für alle Wünsche einer Person nutzt du [ Button „Alle eintragen" ] bzw. [ Button „Alle ablehnen" ] am Kartenkopf.
+  - Erwartet: Öffne Mein Dashboard und scrolle zu Meine Aufgaben. → Klicke beim Wunsch auf [ Button „Eintragen" ], [ Button „Merken" ] oder [ Button „Ablehnen" ]. → Für alle Wünsche einer Person nutzt du am Kartenkopf [ Button „Alle eintragen" ] bzw. [ Button „Alle ablehnen" ] — daneben steht „Alle merken“.
   - Wer darf das: Nur Admins mit der Berechtigung „Dienstwünsche genehmigen“
-  - Hinweis: „Eintragen“ gibt es nur bei positiven Wünschen — ein Vermeidungswunsch landet nicht im Plan, dafür gibt es „Merken“ und „Ablehnen“. Bei einer Storno-Anfrage heißen die Knöpfe „OK“ und „Behalten“.
+  - Hinweis: „Eintragen“ gibt es nur bei positiven Wünschen — ein Vermeidungswunsch landet nicht im Plan, dafür gibt es „Merken“ und „Ablehnen“. „Alle merken“ nimmt die Wünsche aus den Aufgaben, ohne sie zu genehmigen. Bei einer Storno-Anfrage heißen die Knöpfe „OK“ und „Behalten“; die drei Sammel-Aktionen lassen Storno-Anfragen außen vor.
 - [ ] `dashboard.wish_delete` · Seite `MyDashboard`
   - Frage: „Wunsch im Dashboard löschen"
   - Auch: „Ohne Benachrichtigung löschen"
@@ -719,9 +735,9 @@ jemanden zu einem Knopf, den es für ihn nicht gibt.
 - [ ] `vacation.tisoware_refresh` · Seite `Vacation`
   - Frage: „Tisoware-Abgleich anstoßen"
   - Auch: „Abwesenheiten aktualisieren"
-  - Erwartet: Öffne Abwesenheiten. → Wähle oben rechts in der Umschaltung „Einzelansicht“ und wähle die Person im Dropdown „Person auswählen“. → Es gibt keinen eigenen Knopf dafür: die zentralen Abwesenheiten werden bei genau diesem Wechsel automatisch neu geladen.
+  - Erwartet: Öffne Abwesenheiten. → Klicke in der Kopfzeile auf [ Button „Tisoware-Import" ]. → Im Dialog wähle die Mitarbeiter und den Zeitraum: „Ganzes Jahr“, „Aktueller Monat“ oder „Eigener Zeitraum“. → Klicke auf „Import starten“.
   - Wer darf das: Alle angemeldeten Benutzer
-  - Hinweis: Im Tab „Jahresübersicht“ wird dasselbe für alle Mitarbeiter des Mandanten ausgelöst. Der nächtliche Import bleibt das Sicherheitsnetz.
+  - Hinweis: Das holt die zentralen Abwesenheiten sofort, statt auf den nächtlichen Lauf zu warten. Ist der Import für den Mandanten abgeschaltet (Adminbereich, Tab „Einstellungen“, Schalter „Abwesenheiten-Import (Tisoware)“), wird nichts geladen. Der Wechsel auf „Einzelansicht“ lädt weiterhin automatisch die gewählte Person.
 
 ## `privacy` (2)
 
@@ -737,7 +753,7 @@ jemanden zu einem Knopf, den es für ihn nicht gibt.
   - Erwartet: Klicke oben rechts auf deinen Namen. → Wähle „Persönliche Daten“ — dort kannst du deine gespeicherten Daten einsehen.
   - Wer darf das: Alle angemeldeten Benutzer
 
-## `admin` (21)
+## `admin` (22)
 
 - [ ] `admin.list_users` · Seite `Admin`
   - Frage: „Benutzer verwalten"
@@ -792,7 +808,7 @@ jemanden zu einem Knopf, den es für ihn nicht gibt.
   - Erwartet: Öffne Adminbereich. → Wähle den Tab [ Tab „Einstellungen" ].
   - Wer darf das: Nur Admins mit der Berechtigung „System-Einstellungen & Datenbank“
 - [ ] `admin.database_stats` · Seite `Admin`
-  - Frage: „Datenbank-Statistik"
+  - Frage: „Datenbankstatistik"
   - Auch: „Datenbankgröße anzeigen"
   - Erwartet: Öffne Adminbereich. → Wähle den Tab [ Tab „Datenbank" ] — die Größen- und Nutzungsstatistik ist dort sichtbar.
   - Wer darf das: Nur Admins mit der Berechtigung „System-Einstellungen & Datenbank“
@@ -848,6 +864,12 @@ jemanden zu einem Knopf, den es für ihn nicht gibt.
   - Erwartet: Öffne Adminbereich. → Wähle den Tab [ Tab „Logs" ]. → Öffne bei einem Eintrag „Details“ — der Block „Aufgelöst“ zeigt E-Mail und Namen statt der internen IDs.
   - Wer darf das: Nur Admins mit der Berechtigung „System-Einstellungen & Datenbank“
   - Hinweis: Nur Super-Admins erhalten Namen; alle anderen sehen in den Details weiterhin die IDs.
+- [ ] `admin.tisoware_import_policy` · Seite `Admin`
+  - Frage: „Tisoware-Import abschalten"
+  - Auch: „Import deaktivieren"
+  - Erwartet: Öffne Adminbereich. → Wähle den Tab „Einstellungen“ und scrolle zum Block „Abwesenheiten-Import (Tisoware)“. → Schalte den Regler „Täglich automatisch importieren“ aus — „Nie“ stoppt den nächtlichen Lauf und den manuellen Import für diesen Mandanten, bereits importierte Abwesenheiten bleiben stehen.
+  - Wer darf das: Nur Admins mit der Berechtigung „System-Einstellungen & Datenbank“
+  - Hinweis: Der Schalter gilt pro Mandant. Ein erneutes Einschalten holt nichts nach; das passiert erst beim nächsten Lauf oder über „Tisoware-Import“ in den Abwesenheiten.
 
 ## `groups` (26)
 
@@ -1060,6 +1082,34 @@ jemanden zu einem Knopf, den es für ihn nicht gibt.
   - Erwartet: Öffne Mein Dashboard und scrolle zu Planänderungen. → Klicke bei einer Änderung auf den Haken — oder oben auf [ Button „Alles abhaken" ].
   - Wer darf das: Nur Admins
 
+## `theme` (1)
+
+- [ ] `theme.select` · Seite `Schedule`
+  - Frage: „Design wählen"
+  - Auch: „Design auswählen"
+  - Erwartet: Für hell/dunkel: klicke oben rechts in der Kopfzeile auf den Sonne/Mond-Knopf [ Symbol Sun ] links neben dem Konto-Menü — er öffnet das Menü „Design“. → Wähle im Menü „Design“ zwischen „Hell“, „Dunkel“ und „System“; im hellen Modus stellst du unter „Helligkeit (Tag)“ zusätzlich „Normal“, „Gedämpft“ oder „Sehr gedämpft“ ein. → Für eine andere Farbwelt: klicke in der Seitenleiste unten auf „Design wählen“ und wähle im Dialog „Design auswählen“ ein Design aus der Liste. → Klicke [ Button „Speichern" ].
+  - Wer darf das: Alle angemeldeten Benutzer
+  - Hinweis: Der Sonne/Mond-Knopf merkt sich die Wahl in diesem Browser; das Design im Dialog hängt am Konto und gilt nach der Anmeldung auf jedem Gerät. Im dunklen Modus bleibt die Helligkeitsliste sichtbar, ist aber inaktiv.
+
+## `statistics` (1)
+
+- [ ] `statistics.absence_history` · Seite `Statistics`
+  - Frage: „Fehlzeiten-Verlauf"
+  - Auch: „Krankheitsverlauf anzeigen"
+  - Erwartet: Öffne Statistik und wähle den Tab [ Tab „Fehlzeiten" ]. → Klicke in der Tabelle auf den Namen eines Mitarbeiters — sein Tooltip heißt „5-Jahres-Verlauf anzeigen“. → Im Dialog siehst du den Monatsverlauf der letzten fünf Jahre mit den Serien „Krank“ und „Dienstreise“ sowie je einer Trendlinie.
+  - Wer darf das: Nur Admins
+  - Hinweis: Krank zählt nur Arbeitstage, Dienstreise alle Kalendertage. Die Linien zeigen den Verlauf, die gestrichelte Linie den Durchschnitt der letzten fünf Jahre.
+
+## `shift` (1)
+
+- [ ] `shift.marker` · Seite `Schedule`
+  - Frage: „Marker setzen"
+  - Auch: „Emoji an den Dienst"
+  - Erwartet: Öffne Wochenplan. → Rechtsklick auf den Dienst-Chip, den du markieren willst. → Wähle im Menü ein Emoji, zum Beispiel „Krank“ oder „Fortbildung“.
+  - Wer darf das: Nur Admins mit der Berechtigung „Dienstplan bearbeiten“
+  - Voraussetzung: Im Plan steht ein Dienst-Chip, den du markieren kannst.
+  - Hinweis: Der Marker hängt am Eintrag selbst und verschwindet mit ihm. „Kein Marker“ im selben Menü entfernt ihn wieder. Die Emoji-Reihe hat bewusst keine feste Bedeutung — die Palette ist die eigene Sprache der Planung. In Mitarbeiterplan und Dienstbesetzung funktioniert derselbe Rechtsklick.
+
 ---
 
 ## Rückfragen statt Antworten
@@ -1183,7 +1233,7 @@ Zum Einfügen in den Assistenten, eine Frage pro Zeile.
 98. Benutzer bearbeiten?
 99. Benutzer löschen?
 100. Einstellungen anzeigen?
-101. Datenbank-Statistik?
+101. Datenbankstatistik?
 102. Protokolle anzeigen?
 103. Jahresurlaubsanspruch anzeigen?
 104. Schichturlaubsanspruch anzeigen?
@@ -1257,3 +1307,9 @@ Zum Einfügen in den Assistenten, eine Frage pro Zeile.
 172. Migrationsstatus anzeigen?
 173. Arbeitsplatz umbenennen?
 174. Namen in Logs auflösen?
+175. Tisoware-Import abschalten?
+176. Design wählen?
+177. Fehlzeiten-Verlauf?
+178. Marker setzen?
+179. Vermerk hinzufügen?
+180. Mitarbeiter hervorheben?

@@ -104,6 +104,15 @@ const DECLARED: Record<string, AudienceKind> = {
     'rotation.assignment_edit': 'rotation-admin',
     'rotation.assignment_delete': 'rotation-admin',
     'rotation.assignment_release': 'rotation-admin',
+    /* The chip highlight is a read-only aid the sidebar offers to every role —
+     * `6ca8988`/`44061de` deliberately opened it beyond admins. */
+    'schedule.highlight_employee': 'everyone',
+
+    /* ── Statistik ──────────────────────────────────────────────────────────
+     * The sidebar link sits inside `!isReadOnly` (src/Layout.tsx), so the
+     * Fehlzeiten report and its drill-down are admin-only even though the query
+     * goes through the unguarded `/api/db`. */
+    'statistics.absence_history': 'admin',
 
     /* ── Mitarbeiterplan / Dienstbesetzung ──────────────────────────────────
      * Same split as the Wochenplan: per-user view settings and the export menu
@@ -146,6 +155,9 @@ const DECLARED: Record<string, AudienceKind> = {
     'push.config': 'everyone',
     'push.subscribe': 'everyone',
     'push.unsubscribe': 'everyone',
+    /* The header sun/moon control and the sidebar "Design wählen" entry are
+     * personal preferences and sit outside every `!isReadOnly` block. */
+    'theme.select': 'everyone',
 
     /* ── Mein Dashboard ─────────────────────────────────────────────────────
      * The task list, the absence requests and the per-employee switches are all

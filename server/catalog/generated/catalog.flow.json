@@ -356,7 +356,9 @@
         "Kürzel festlegen",
         "Arbeitsplatz bearbeiten",
         "Dienst bearbeiten",
-        "Diensteinstellungen ändern"
+        "Diensteinstellungen ändern",
+        "Arbeitszeit-Anteil ändern",
+        "Pauschale setzen"
       ],
       "module": "schedule",
       "status": "draft",
@@ -1364,9 +1366,9 @@
     },
     {
       "id": "admin.database_stats",
-      "label": "Datenbank-Statistik",
+      "label": "Datenbankstatistik",
       "aliases": [
-        "Datenbank-Statistik",
+        "Datenbankstatistik",
         "Datenbankgröße anzeigen",
         "Datenbank-Auslastung"
       ],
@@ -1433,7 +1435,9 @@
       "aliases": [
         "Tisoware-Abgleich anstoßen",
         "Abwesenheiten aktualisieren",
-        "Import erneut ausführen"
+        "Import erneut ausführen",
+        "Tisoware-Import starten",
+        "Abwesenheiten manuell importieren"
       ],
       "module": "vacation",
       "status": "draft",
@@ -2332,6 +2336,95 @@
       "status": "draft",
       "tenantScope": "global",
       "summary": "Resolve the opaque ids of the audit log to employee names, super-admins only."
+    },
+    {
+      "id": "admin.tisoware_import_policy",
+      "label": "Tisoware-Import abschalten",
+      "aliases": [
+        "Tisoware-Import abschalten",
+        "Import deaktivieren",
+        "Tisoware-Import täglich",
+        "Abwesenheitsimport stoppen"
+      ],
+      "module": "admin",
+      "status": "draft",
+      "tenantScope": "tenant",
+      "summary": "Switch the tenant Tisoware absence import between daily and never."
+    },
+    {
+      "id": "theme.select",
+      "label": "Design wählen",
+      "aliases": [
+        "Design wählen",
+        "Design auswählen",
+        "Farbschema wählen",
+        "Farbpalette wählen",
+        "Theme wechseln",
+        "Dunkelmodus einschalten",
+        "Hellen Modus",
+        "Helligkeit anpassen",
+        "Nachtmodus"
+      ],
+      "module": "theme",
+      "status": "draft",
+      "tenantScope": "tenant",
+      "summary": "Switch the interface between light, dark and system, dim the day palette, or pick a colour theme from the profile."
+    },
+    {
+      "id": "statistics.absence_history",
+      "label": "Fehlzeiten-Verlauf",
+      "aliases": [
+        "Fehlzeiten-Verlauf",
+        "Krankheitsverlauf anzeigen",
+        "5-Jahres-Verlauf",
+        "Abwesenheitshistorie"
+      ],
+      "module": "statistics",
+      "status": "draft",
+      "tenantScope": "tenant",
+      "summary": "Open a doctor's five-year Krank/Dienstreise history chart from the Fehlzeiten report."
+    },
+    {
+      "id": "shift.marker",
+      "label": "Marker setzen",
+      "aliases": [
+        "Marker setzen",
+        "Emoji an den Dienst",
+        "Dienst markieren",
+        "Dienst-Marker"
+      ],
+      "module": "shift",
+      "status": "draft",
+      "tenantScope": "tenant",
+      "summary": "Attach an emoji marker (sick leave, holiday, congress, …) to a shift chip."
+    },
+    {
+      "id": "schedule.planner_note",
+      "label": "Vermerk hinzufügen",
+      "aliases": [
+        "Vermerk hinzufügen",
+        "Vermerk bearbeiten",
+        "Planungsnotiz",
+        "Vermerk für den Mitarbeiter"
+      ],
+      "module": "schedule",
+      "status": "draft",
+      "tenantScope": "tenant",
+      "summary": "Write a planner note for one employee and day; the note is shared by all three plan views."
+    },
+    {
+      "id": "schedule.highlight_employee",
+      "label": "Mitarbeiter hervorheben",
+      "aliases": [
+        "Mitarbeiter hervorheben",
+        "Mitarbeiter im Plan hervorheben",
+        "Chips hervorheben",
+        "Mitarbeiter markieren"
+      ],
+      "module": "schedule",
+      "status": "draft",
+      "tenantScope": "tenant",
+      "summary": "Highlight every chip of one employee with a red ring by double-clicking their name."
     }
   ]
 }

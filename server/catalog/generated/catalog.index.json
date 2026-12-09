@@ -406,7 +406,9 @@
         "Kürzel festlegen",
         "Arbeitsplatz bearbeiten",
         "Dienst bearbeiten",
-        "Diensteinstellungen ändern"
+        "Diensteinstellungen ändern",
+        "Arbeitszeit-Anteil ändern",
+        "Pauschale setzen"
       ],
       "module": "schedule",
       "status": "draft",
@@ -1569,7 +1571,7 @@
       "id": "admin.database_stats",
       "summary": "Read the size and usage statistics of the database.",
       "aliases": [
-        "Datenbank-Statistik",
+        "Datenbankstatistik",
         "Datenbankgröße anzeigen",
         "Datenbank-Auslastung"
       ],
@@ -1646,7 +1648,9 @@
       "aliases": [
         "Tisoware-Abgleich anstoßen",
         "Abwesenheiten aktualisieren",
-        "Import erneut ausführen"
+        "Import erneut ausführen",
+        "Tisoware-Import starten",
+        "Abwesenheiten manuell importieren"
       ],
       "module": "vacation",
       "status": "draft",
@@ -2700,6 +2704,107 @@
         "POST /api/admin/logs/resolve-names"
       ],
       "requiredPermission": "can_manage_system"
+    },
+    {
+      "id": "admin.tisoware_import_policy",
+      "summary": "Switch the tenant Tisoware absence import between daily and never.",
+      "aliases": [
+        "Tisoware-Import abschalten",
+        "Import deaktivieren",
+        "Tisoware-Import täglich",
+        "Abwesenheitsimport stoppen"
+      ],
+      "module": "admin",
+      "status": "draft",
+      "endpoints": [
+        "POST /api/db"
+      ],
+      "requiredPermission": "can_manage_system"
+    },
+    {
+      "id": "theme.select",
+      "summary": "Switch the interface between light, dark and system, dim the day palette, or pick a colour theme from the profile.",
+      "aliases": [
+        "Design wählen",
+        "Design auswählen",
+        "Farbschema wählen",
+        "Farbpalette wählen",
+        "Theme wechseln",
+        "Dunkelmodus einschalten",
+        "Hellen Modus",
+        "Helligkeit anpassen",
+        "Nachtmodus"
+      ],
+      "module": "theme",
+      "status": "draft",
+      "endpoints": [
+        "PATCH /api/auth/me"
+      ],
+      "requiredPermission": null
+    },
+    {
+      "id": "statistics.absence_history",
+      "summary": "Open a doctor's five-year Krank/Dienstreise history chart from the Fehlzeiten report.",
+      "aliases": [
+        "Fehlzeiten-Verlauf",
+        "Krankheitsverlauf anzeigen",
+        "5-Jahres-Verlauf",
+        "Abwesenheitshistorie"
+      ],
+      "module": "statistics",
+      "status": "draft",
+      "endpoints": [
+        "POST /api/db"
+      ],
+      "requiredPermission": null
+    },
+    {
+      "id": "shift.marker",
+      "summary": "Attach an emoji marker (sick leave, holiday, congress, …) to a shift chip.",
+      "aliases": [
+        "Marker setzen",
+        "Emoji an den Dienst",
+        "Dienst markieren",
+        "Dienst-Marker"
+      ],
+      "module": "shift",
+      "status": "draft",
+      "endpoints": [
+        "POST /api/db"
+      ],
+      "requiredPermission": "can_edit_schedule"
+    },
+    {
+      "id": "schedule.planner_note",
+      "summary": "Write a planner note for one employee and day; the note is shared by all three plan views.",
+      "aliases": [
+        "Vermerk hinzufügen",
+        "Vermerk bearbeiten",
+        "Planungsnotiz",
+        "Vermerk für den Mitarbeiter"
+      ],
+      "module": "schedule",
+      "status": "draft",
+      "endpoints": [
+        "POST /api/db"
+      ],
+      "requiredPermission": "can_edit_schedule"
+    },
+    {
+      "id": "schedule.highlight_employee",
+      "summary": "Highlight every chip of one employee with a red ring by double-clicking their name.",
+      "aliases": [
+        "Mitarbeiter hervorheben",
+        "Mitarbeiter im Plan hervorheben",
+        "Chips hervorheben",
+        "Mitarbeiter markieren"
+      ],
+      "module": "schedule",
+      "status": "draft",
+      "endpoints": [
+        "POST /api/db"
+      ],
+      "requiredPermission": null
     }
   ]
 }
