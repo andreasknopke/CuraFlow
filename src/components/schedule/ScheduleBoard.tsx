@@ -136,6 +136,7 @@ import { useDragHandlers } from './useDragHandlers';
 import { useSchedulePlacement } from './placement/useSchedulePlacement';
 import type { PlacementCell, PlacementWorld } from './placement/types';
 import { useCellRenderers } from './useCellRenderers';
+import { isSuggestionWish, type SuggestionWish } from './wishSuggestions';
 import { ScheduleBoardContext, type ScheduleBoardContextValue } from './ScheduleBoardContext';
 // import VoiceControl from './VoiceControl';
 
@@ -536,6 +537,13 @@ export default function ScheduleBoard() {
           return saved ? JSON.parse(saved) : true;
     } catch { return true; }
   });
+
+  /**
+   * Offene Dienstwünsche als gestrichelten Vorschlag in der Dienstzelle.
+   * Aus per Default: der Plan zeigt die Besetzung, Hinweise sind eine
+   * bewusste Zusatzinformation.
+   */
+  const [showWishSuggestions, setShowWishSuggestions] = useState(false);
   
   const [hiddenRows, setHiddenRows] = useState<string[]>(() => {
       if (user?.schedule_hidden_rows && Array.isArray(user.schedule_hidden_rows)) return user.schedule_hidden_rows;
@@ -756,11 +764,12 @@ export default function ScheduleBoard() {
             setViewMode(stored.viewMode);
         }
         if (stored.sectionTab) setActiveSectionTabId(stored.sectionTab);
+        setShowWishSuggestions(stored.showWishSuggestions === true);
     }, []);
     useViewStateBridge<ScheduleViewState>(
         'schedule',
-        { viewMode: 'week', sectionTab: 'main' },
-        { viewMode, sectionTab: activeSectionTabId },
+        { viewMode: 'week', sectionTab: 'main', showWishSuggestions: false },
+        { viewMode, sectionTab: activeSectionTabId, showWishSuggestions },
         seedScheduleView,
         { adoptStored: !hasUrlViewState },
     );
@@ -2985,6 +2994,45 @@ export default function ScheduleBoard() {
     systemSettings,
   });
 
+  // ── Dienstwünsche als Vorschläge ─────────────────────────────────────────
+  // Wer an dem Tag schon einen Eintrag hat, bekommt keinen zweiten Vorschlag:
+  // ein Wunsch ist eine Schicht, keine Zusatzaufgabe.
+  const busyDoctorIdsByDate = useMemo(() => {
+    const map = new Map<string, Set<string>>();
+    for (const shift of allShifts ?? []) {
+      if (!shift?.date || !shift?.doctor_id) continue;
+      const day = String(shift.date).slice(0, 10);
+      const set = map.get(day) ?? new Set<string>();
+      set.add(shift.doctor_id);
+      map.set(day, set);
+    }
+    return map;
+  }, [allShifts]);
+
+  // Nur positive Dienstwünsche, die noch keine Zelle belegen.
+  const wishSuggestionCandidates = useMemo(
+    () => (wishes as SuggestionWish[]).filter((wish) => isSuggestionWish(wish)),
+    [wishes],
+  );
+
+  /**
+   * Ein Klick auf einen Vorschlag läuft durch das Platzierungsmodul — also
+   * durch dieselbe Validierung, denselben Override-Dialog und dieselbe
+   * Auto-Frei-Logik wie ein Drop. Kein eigener Schreibpfad.
+   */
+  const acceptWishSuggestion = useCallback((
+    doctorId: string,
+    date: string,
+    position: string,
+    timeslotId: string | null,
+  ) => {
+    void place({
+      kind: 'create',
+      source: { kind: 'available', doctorId },
+      target: { date, position, timeslotId },
+    });
+  }, [place]);
+
   const { handleDragEnd } = useDragHandlers({
     isReadOnly,
     user,
@@ -3378,6 +3426,10 @@ export default function ScheduleBoard() {
     isMonthView,
     isDayView: viewMode === 'day',
     isEmbeddedSchedule,
+    showWishSuggestions,
+    wishSuggestionCandidates,
+    busyDoctorIdsByDate,
+    acceptWishSuggestion,
     setRotationDemandDialog,
     setRotationAssignmentDialog,
     crossTenantShiftsByCell,
@@ -3432,6 +3484,10 @@ export default function ScheduleBoard() {
     isMonthView,
     viewMode,
     isEmbeddedSchedule,
+    showWishSuggestions,
+    wishSuggestionCandidates,
+    busyDoctorIdsByDate,
+    acceptWishSuggestion,
     setRotationDemandDialog,
     setRotationAssignmentDialog,
     crossTenantShiftsByCell,
@@ -3861,6 +3917,8 @@ export default function ScheduleBoard() {
               isPublicHoliday={isPublicHoliday}
               isSchoolHoliday={isSchoolHoliday}
               currentUserDoctorId={(user as { doctor_id?: string | null } | null)?.doctor_id ?? null}
+              wishes={wishSuggestionCandidates}
+              showWishSuggestions={showWishSuggestions}
           />
       );
   }
@@ -4103,6 +4161,13 @@ export default function ScheduleBoard() {
                            onCheckedChange={setHighlightMyName}
                        >
                            Eigenen Namen hervorheben
+                       </DropdownMenuCheckboxItem>
+                       <DropdownMenuCheckboxItem
+                           checked={showWishSuggestions}
+                           onCheckedChange={(checked) => { setShowWishSuggestions(checked === true); }}
+                           data-testid="schedule-show-wish-suggestions"
+                       >
+                           Dienstwünsche als Vorschläge anzeigen
                        </DropdownMenuCheckboxItem>
                        <DropdownMenuSeparator />
                        <DropdownMenuSub>

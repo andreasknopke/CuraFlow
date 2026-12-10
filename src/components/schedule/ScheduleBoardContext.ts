@@ -8,6 +8,7 @@ import type { Doctor, ShiftEntry, Workplace, WorkplaceTimeslot, WorkTimeModel, S
 import type { CentralEmployee } from '@/types/master';
 import type { ScheduleNameMode, ScheduleTimeDisplayMode } from '@/types/schedule';
 import type { QueryClient } from '@tanstack/react-query';
+import type { SuggestionWish } from './wishSuggestions';
 
 // ── ScheduleBoard shared-context types ─────────────────────────────
 //
@@ -56,6 +57,20 @@ export interface ScheduleBoardContextValue {
   isMonthView: boolean;
   isDayView: boolean;
   isEmbeddedSchedule: boolean;
+
+  /** Offene Dienstwünsche als Vorschlag in der Dienstzelle anzeigen. */
+  showWishSuggestions: boolean;
+  /** Kandidaten: positiver Dienstwunsch, Status vermerkt oder ausstehend. */
+  wishSuggestionCandidates: SuggestionWish[];
+  /** Mitarbeiter mit einem Eintrag je Tag (Map Tag → Set von doctor_id). */
+  busyDoctorIdsByDate: Map<string, Set<string>>;
+  /** Klick auf einen Vorschlag — dieselbe Zuordnung wie ein Drop. */
+  acceptWishSuggestion: (
+    doctorId: string,
+    date: string,
+    position: string,
+    timeslotId: string | null,
+  ) => void;
 
   // State setters
   setRotationDemandDialog: Dispatch<SetStateAction<any>>;

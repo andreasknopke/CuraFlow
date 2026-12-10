@@ -124,7 +124,7 @@ vi.mock('@/api/client', () => ({
     Workplace: { list: () => Promise.resolve(workplaces) },
     WorkplaceTimeslot: { list: () => Promise.resolve(workplaceTimeslots) },
     ShiftEntry: { filter: () => Promise.resolve(shiftsOverride ?? shiftsFixture()), update: updateShiftEntry },
-    WishRequest: { filter: () => Promise.resolve([]) },
+    WishRequest: { filter: () => Promise.resolve(wishesOverride) },
     StaffPlanCellNote: {
       filter: () => Promise.resolve(cellNotes),
       create: createCellNote,
@@ -280,6 +280,9 @@ function shiftsFixture() {
 /** Replaces the seeded shift list for one test (e.g. a stored marker). */
 let shiftsOverride: ReturnType<typeof shiftsFixture> | null = null;
 
+/** Wishes returned by `WishRequest.filter`; empty unless a test seeds them. */
+let wishesOverride: unknown[] = [];
+
 async function renderPage() {
   const { default: StaffPlanPage } = await import('@/pages/StaffPlan');
   // AuthProvider is mocked, so the wrapper must not mount the real one.
@@ -305,6 +308,7 @@ describe('StaffPlanPage', () => {
     deleteCellNote.mockClear();
     updateShiftEntry.mockClear();
     shiftsOverride = null;
+    wishesOverride = [];
     isReadOnly = false;
     profileExtras = {};
     localStorage.clear();
@@ -1095,6 +1099,132 @@ describe('StaffPlanPage', () => {
     expect(call[2]?.positionLabels?.['Röntgen Früh']).toBe('RFr');
     // Absences keep their fixed code, not a derived label of the name.
     expect(call[2]?.positionLabels?.Urlaub).toBe('U');
+  });
+});
+
+describe('StaffPlanPage — Dienstwünsche als Vorschläge', () => {
+  /** A noted wish of d2 for tomorrow, which has no entry in the fixture. */
+  const tomorrow = () => format(addDays(new Date(), 1), 'yyyy-MM-dd');
+
+  beforeEach(() => {
+    assignShift.mockReset();
+    removeShift.mockReset();
+    updateMe.mockClear();
+    systemSettings = [];
+    colorSettings = [];
+    cellNotes = [];
+    isReadOnly = false;
+    profileExtras = {};
+    shiftsOverride = null;
+    wishesOverride = [];
+    localStorage.clear();
+  });
+
+  async function showSuggestions() {
+    const user = userEvent.setup();
+    await renderPage();
+    await screen.findByText('Anna Meyer');
+    await user.click(screen.getByTestId('staff-plan-view-settings'));
+    await user.click(await screen.findByTestId('staff-plan-show-wish-suggestions'));
+    return user;
+  }
+
+  it('offers the switch in the view menu', async () => {
+    const user = userEvent.setup();
+    await renderPage();
+    await screen.findByText('Anna Meyer');
+
+    await user.click(screen.getByTestId('staff-plan-view-settings'));
+
+    expect(await screen.findByTestId('staff-plan-show-wish-suggestions'))
+      .toHaveTextContent('Dienstwünsche als Vorschläge anzeigen');
+  });
+
+  it('shows a wanted service as a suggestion in a free cell', async () => {
+    const date = tomorrow();
+    wishesOverride = [{
+      id: 'w1', doctor_id: 'd2', date, type: 'service', position: 'Röntgen Früh',
+      status: 'noted', priority: 'medium',
+    }];
+    await showSuggestions();
+
+    const cell = await screen.findByTestId(`staff-plan-cell-d2-${date}`);
+    expect(within(cell).getByTestId(`staff-plan-wish-suggestion-d2-${date}-Röntgen Früh`))
+      .toBeInTheDocument();
+  });
+
+  it('treats an open (pending) wish the same way', async () => {
+    const date = tomorrow();
+    wishesOverride = [{
+      id: 'w2', doctor_id: 'd2', date, type: 'service', position: 'Röntgen Früh',
+      status: 'pending', priority: 'medium',
+    }];
+    await showSuggestions();
+
+    const cell = await screen.findByTestId(`staff-plan-cell-d2-${date}`);
+    expect(within(cell).getByTestId(`staff-plan-wish-suggestion-d2-${date}-Röntgen Früh`))
+      .toBeInTheDocument();
+  });
+
+  it('ignores wishes in a cell that already holds an entry', async () => {
+    wishesOverride = [{
+      id: 'w3', doctor_id: 'd2', date: today, type: 'service', position: 'Röntgen Früh',
+      status: 'noted', priority: 'medium',
+    }];
+    await showSuggestions();
+
+    // d2 has "Urlaub" today, so the day is taken.
+    const cell = await screen.findByTestId(`staff-plan-cell-d2-${today}`);
+    expect(within(cell).queryByTestId(`staff-plan-wish-suggestion-d2-${today}-Röntgen Früh`))
+      .not.toBeInTheDocument();
+  });
+
+  it('ignores avoidance and no-service wishes', async () => {
+    const date = tomorrow();
+    wishesOverride = [
+      { id: 'w4', doctor_id: 'd2', date, type: 'avoid_service', position: 'Röntgen Früh', status: 'noted' },
+      { id: 'w5', doctor_id: 'd2', date, type: 'no_service', position: null, status: 'noted' },
+    ];
+    await showSuggestions();
+
+    const cell = await screen.findByTestId(`staff-plan-cell-d2-${date}`);
+    expect(within(cell).queryByTestId(`staff-plan-wish-suggestion-d2-${date}-Röntgen Früh`))
+      .not.toBeInTheDocument();
+  });
+
+  it('assigns the service when the suggestion is clicked', async () => {
+    const date = tomorrow();
+    wishesOverride = [{
+      id: 'w6', doctor_id: 'd2', date, type: 'service', position: 'Röntgen Früh',
+      status: 'noted', priority: 'medium',
+    }];
+    const user = await showSuggestions();
+
+    const cell = await screen.findByTestId(`staff-plan-cell-d2-${date}`);
+    await user.click(within(cell).getByTestId(`staff-plan-wish-suggestion-d2-${date}-Röntgen Früh`));
+
+    expect(assignShift).toHaveBeenCalledWith({
+      date,
+      position: 'Röntgen Früh',
+      doctorId: 'd2',
+    });
+  });
+
+  it('remembers the switch as view state', async () => {
+    const user = userEvent.setup();
+    await renderPage();
+    await screen.findByText('Anna Meyer');
+
+    updateMe.mockClear();
+    await user.click(screen.getByTestId('staff-plan-view-settings'));
+    await user.click(await screen.findByTestId('staff-plan-show-wish-suggestions'));
+
+    await vi.waitFor(() => {
+      const stored = updateMe.mock.calls
+        .map(([patch]) => patch?.view_preferences as { staffPlan?: { showWishSuggestions?: boolean } } | undefined)
+        .find((preferences) => preferences?.staffPlan);
+      expect(stored?.staffPlan?.showWishSuggestions).toBe(true);
+    });
   });
 });
 

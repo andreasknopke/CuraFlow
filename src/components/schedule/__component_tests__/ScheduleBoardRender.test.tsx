@@ -1209,3 +1209,75 @@ describe('ScheduleBoard rendering (Pre-PR 3.0B)', () => {
     expect(undoButton).toBeDisabled();
   });
 });
+
+/**
+ * Open service wishes ("Merken"/"Alle merken" on the dashboard) show up as a
+ * dashed suggestion chip in the Dienstzelle — but only in a cell that can take
+ * another entry, and only when the planner switched the hints on.
+ */
+describe('ScheduleBoard — Dienstwünsche als Vorschläge', () => {
+  /** Same board, plus one noted wish for a Dienst with a free cell. */
+  function createSeedWithWish() {
+    const entities = createSeedEntities();
+    return {
+      ...entities,
+      // Notaufnahme is occupied by doc-1 on FOCUS_DATE; the wish targets doc-3
+      // in a Dienst that has no entry that day.
+      WishRequest: [
+        {
+          id: 'wish-1',
+          doctor_id: 'doc-3',
+          date: '2026-07-07',
+          type: 'service',
+          position: 'MRT',
+          status: 'noted',
+          priority: 'medium',
+        },
+      ],
+    };
+  }
+
+  it('shows no suggestion while the switch is off', async () => {
+    renderBoard({ entities: createSeedWithWish() });
+    await screen.findByTestId('schedule-toolbar');
+
+    // The switch lives in "Ansicht anpassen", which needs a portal-rendered
+    // dropdown; the default is off, so the chip must not exist at all.
+    expect(screen.queryByTestId('schedule-wish-suggestion-wish-1')).not.toBeInTheDocument();
+  });
+
+  it('shows the wish as a suggestion in a free cell when the account switched it on', async () => {
+    // Route without view/date params, so the stored view state is adopted; the
+    // period comes from the session anchor like in the other tests.
+    sessionStorage.setItem('curaflow_schedule_anchor', FOCUS_DATE);
+
+    renderBoard({ entities: createSeedWithWish(), route: '/schedule' });
+    await screen.findByTestId('schedule-toolbar');
+    await userEvent.click(screen.getByTitle('Ansicht anpassen'));
+    await userEvent.click(await screen.findByTestId('schedule-show-wish-suggestions'));
+
+    const chip = await screen.findByTestId('schedule-wish-suggestion-wish-1');
+    // Read as a proposal, never as an assignment: the hover names the status.
+    expect(chip.getAttribute('title')).toContain('vermerkt');
+  });
+
+  it('hides the suggestion when the employee already works that day', async () => {
+    sessionStorage.setItem('curaflow_schedule_anchor', FOCUS_DATE);
+    const entities = createSeedWithWish();
+    renderBoard({
+      entities: {
+        ...entities,
+        // doc-2 already works CT on 2026-07-07, so the same person must not be
+        // suggested for a second Dienst that day.
+        WishRequest: [{ ...entities.WishRequest[0], doctor_id: 'doc-2' }],
+      },
+      route: '/schedule',
+    });
+    await screen.findByTestId('schedule-toolbar');
+    await userEvent.click(screen.getByTitle('Ansicht anpassen'));
+    await userEvent.click(await screen.findByTestId('schedule-show-wish-suggestions'));
+
+    // The switch is on and the cell is free, but the person is taken all day.
+    expect(screen.queryByTestId('schedule-wish-suggestion-wish-1')).not.toBeInTheDocument();
+  });
+});

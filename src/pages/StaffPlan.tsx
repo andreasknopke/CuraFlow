@@ -68,6 +68,8 @@ import { useUndoShortcut } from '@/components/schedule/useUndoShortcut';
 import ExportPrintMenu from '@/components/schedule/ExportPrintMenu';
 import { savePlanPdf } from '@/components/schedule/planPdf';
 import { splitServiceOptionsForEmployee, applyWishesToPickerGroups, type StaffPlanWishLike } from '@/components/schedule/staffPlanServiceOptions';
+import WishSuggestionChip from '@/components/schedule/WishSuggestionChip';
+import { describeSuggestion, suggestionsForEmployeeDay } from '@/components/schedule/wishSuggestions';
 import { DoctorSortSection, useDoctorOrderDialog } from '@/components/schedule/DoctorSortMenu';
 import { formatCompactTimeRange } from '@/utils/timeRange';
 import { buildShiftHoverTitle } from '@/utils/shiftHoverTitle';
@@ -292,6 +294,12 @@ export default function StaffPlanPage() {
    * switch it on once and keep it (the choice is remembered like the period).
    */
   const [showRotations, setShowRotations] = useState(false);
+  /**
+   * Offene Dienstwünsche (vermerkt/ausstehend) als Vorschlag in einer leeren
+   * Zelle. Aus per Default: der Plan ist ein Dienstplan, kein Wunschzettel —
+   * wer die Hinweise will, schaltet sie einmal ein.
+   */
+  const [showWishSuggestions, setShowWishSuggestions] = useState(false);
 
   // Remember the chosen granularity, period and rotation switch for this user.
   // The bridge seeds these states once from the account value, then persists
@@ -301,11 +309,12 @@ export default function StaffPlanPage() {
     const restored = parseISO(stored.anchor);
     setAnchor(Number.isNaN(restored.getTime()) ? new Date() : restored);
     setShowRotations(stored.showRotations === true);
+    setShowWishSuggestions(stored.showWishSuggestions === true);
   }, []);
   useViewStateBridge<StaffPlanViewState>(
     'staffPlan',
-    { granularity: 'week', anchor: format(new Date(), 'yyyy-MM-dd'), showRotations: false },
-    { granularity, anchor: format(anchor, 'yyyy-MM-dd'), showRotations },
+    { granularity: 'week', anchor: format(new Date(), 'yyyy-MM-dd'), showRotations: false, showWishSuggestions: false },
+    { granularity, anchor: format(anchor, 'yyyy-MM-dd'), showRotations, showWishSuggestions },
     seedViewState,
   );
 
@@ -1155,6 +1164,20 @@ export default function StaffPlanPage() {
 
                 <DropdownMenuSeparator />
                 <DropdownMenuLabel className="text-xs font-normal text-slate-500">
+                  Hinweise im Plan
+                </DropdownMenuLabel>
+                {/* Offene Dienstwünsche erscheinen als gestrichelter Vorschlag
+                    in der leeren Zelle — ein Hinweis, keine Zuweisung. */}
+                <DropdownMenuCheckboxItem
+                  checked={showWishSuggestions}
+                  onCheckedChange={(checked) => { setShowWishSuggestions(checked === true); }}
+                  data-testid="staff-plan-show-wish-suggestions"
+                >
+                  Dienstwünsche als Vorschläge anzeigen
+                </DropdownMenuCheckboxItem>
+
+                <DropdownMenuSeparator />
+                <DropdownMenuLabel className="text-xs font-normal text-slate-500">
                   Zeitdarstellung
                 </DropdownMenuLabel>
                 <DropdownMenuRadioGroup
@@ -1250,6 +1273,7 @@ export default function StaffPlanPage() {
                 onAssign={handleAssignShift}
                 onReplace={handleReplaceShift}
                 onRemove={handleRemoveShift}
+                showWishSuggestions={showWishSuggestions}
                 onEditNote={handleEditNote}
                 onEditMarker={setMarkerMenu}
               />
@@ -1340,6 +1364,8 @@ interface EmployeeDayCellProps {
   wishes: StaffPlanWishLike[];
   /** Planner note for this employee/day; not a Dienst. */
   note: StaffPlanCellNote | null;
+  /** Offene Dienstwünsche als Vorschlag in einer leeren Zelle anzeigen. */
+  showWishSuggestions: boolean;
   /** Opens the note editor for this cell. */
   onEditNote: (doctorId: string, doctorName: string, dateStr: string) => void;
   /** Opens the emoji-marker menu of one entry at the pointer. */
@@ -1370,6 +1396,8 @@ interface EmployeeRowProps {
   onAssign: (doctorId: string, dateStr: string, position: string) => void;
   onReplace: (doctorId: string, entry: ShiftEntry, position: string) => void;
   onRemove: (shiftId: string) => void;
+  /** Offene Dienstwünsche als Vorschlag in einer leeren Zelle anzeigen. */
+  showWishSuggestions: boolean;
   onEditNote: (doctorId: string, doctorName: string, dateStr: string) => void;
   onEditMarker: (input: {
     shiftId: string;
@@ -1403,6 +1431,7 @@ const EmployeeRow = memo(function EmployeeRow({
   onAssign,
   onReplace,
   onRemove,
+  showWishSuggestions,
   onEditNote,
   onEditMarker,
 }: EmployeeRowProps) {
@@ -1443,6 +1472,7 @@ const EmployeeRow = memo(function EmployeeRow({
             chipLabelMode={chipLabelMode}
             wishes={cell.wishes}
             note={cell.note}
+            showWishSuggestions={showWishSuggestions}
             onEditNote={onEditNote}
             onEditMarker={onEditMarker}
           />
@@ -1476,6 +1506,7 @@ const EmployeeDayCell = memo(function EmployeeDayCell({
   chipLabelMode,
   wishes,
   note,
+  showWishSuggestions,
   onEditNote,
   onEditMarker,
 }: EmployeeDayCellProps) {
@@ -1483,6 +1514,15 @@ const EmployeeDayCell = memo(function EmployeeDayCell({
   const picker = useMemo(
     () => applyWishesToPickerGroups(pickerGroups, wishes),
     [pickerGroups, wishes],
+  );
+
+  // Nur in einer leeren Zelle: der Mitarbeiterplan hält einen Eintrag pro Tag,
+  // ein Vorschlag neben einem bestehenden Dienst wäre ein zweiter Dienst.
+  const suggestions = useMemo(
+    () => (showWishSuggestions && entries.length === 0
+      ? suggestionsForEmployeeDay(wishes, doctor.id, dateStr)
+      : []),
+    [showWishSuggestions, entries.length, wishes, doctor.id, dateStr],
   );
 
   return (
@@ -1608,6 +1648,23 @@ const EmployeeDayCell = memo(function EmployeeDayCell({
           <span className="min-w-0 truncate">{note.content}</span>
         </span>
       )}
+
+      {/* Vorschläge offener Dienstwünsche: gestrichelt und nur in einer leeren
+          Zelle. Ein Klick läuft durch dieselbe Zuordnung wie eine Auswahl im
+          Picker (Validierung, Override-Dialog, Auto-Frei). */}
+      {suggestions.map((suggestion) => {
+        const position = String(suggestion.position ?? '');
+        return (
+          <WishSuggestionChip
+            key={`wish-suggestion-${position}`}
+            label={abbreviationFor(position)}
+            title={describeSuggestion(suggestion, { interactive: canEdit })}
+            onClick={canEdit ? () => { onAssign(doctor.id, dateStr, position); } : undefined}
+            testId={`staff-plan-wish-suggestion-${doctor.id}-${dateStr}-${position}`}
+            compact={compact}
+          />
+        );
+      })}
 
       {canEdit && entries.length === 0 && (
         <ShiftPicker

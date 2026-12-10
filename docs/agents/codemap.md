@@ -218,6 +218,14 @@ Semantics worth knowing:
   (`parseApprovalRules`, `getServiceWishStatus`), `wishCellResolution.ts`,
   `wishQualificationFilter.ts`, `wishPreferences.ts`, `WishReminderStatus.tsx`.
 - Shared helpers: `src/utils/wishGrouping.ts`, `wishRange.ts`, `wishStatus.ts`.
+- Offene Wünsche als Vorschlag in den Plänen: `src/components/schedule/wishSuggestions.ts`
+  (`suggestionsForServiceCell`, `suggestionsForEmployeeDay`, `isSuggestionWish`,
+  `cellHasRoom`, `describeSuggestion`) + `WishSuggestionChip.tsx`. Gilt für `noted`
+  **und** `pending`, nur positive Dienstwünsche, und nur bei Platz in der Zelle
+  (leer oder `workplaceAllowsMultiple`). Schalter: `showWishSuggestions` in den
+  `view_preferences` der Seiten `schedule`, `serviceStaffing`, `staffPlan`.
+  Ein Klick läuft über `place({ kind: 'create', … })` bzw. `assignShift` — kein
+  eigener Schreibpfad.
 - Server: `WishRequest` entity descriptor → `server/repos/entityDescriptors.ts`;
   `server/utils/wishPlanSync.ts` (`resolveWishDecisions`,
   `syncWishesForPlannedShift`), `wishReminder.ts` (`checkAndSendWishReminders`),

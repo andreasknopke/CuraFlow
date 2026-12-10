@@ -10,6 +10,7 @@ import { ChevronLeft, ChevronRight, Send, Globe2, Plus, Eye } from 'lucide-react
 import { Button } from '@/components/ui/button';
 import {
     DropdownMenu,
+    DropdownMenuCheckboxItem,
     DropdownMenuContent,
     DropdownMenuLabel,
     DropdownMenuRadioGroup,
@@ -63,6 +64,12 @@ import { orderCellShifts } from '@/utils/shiftStartOrder';
 import { SCHEDULE_TIME_DISPLAY_OPTIONS } from '@/utils/scheduleTimeDisplay';
 import { resolveShiftTimeDeviation } from '@/utils/shiftTimeDeviation';
 import { resolveStaffingWishRanking, sortByStaffingWishRank } from '@/components/schedule/staffingWishRanking';
+import WishSuggestionChip from '@/components/schedule/WishSuggestionChip';
+import {
+    describeSuggestion,
+    suggestionsForServiceCell,
+    type SuggestionWish,
+} from '@/components/schedule/wishSuggestions';
 import { NAME_MODE_OPTIONS } from '@/components/schedule/scheduleBoardHelpers';
 import type { ScheduleNameMode, ScheduleTimeDisplayMode } from '@/types/schedule';
 import type { ServiceStaffingViewState } from '@/types/viewPreferences';
@@ -101,6 +108,9 @@ export default function ServiceStaffingPage() {
     // gespeichert — sie gelten pro Browser, nicht pro Mandant.
     const [nameMode, setNameMode] = useState<ScheduleNameMode>(() => readServiceStaffingNameMode());
     const [detailMode, setDetailMode] = useState<ScheduleTimeDisplayMode>(() => readServiceStaffingDetailMode());
+    // Offene Dienstwünsche als Vorschlag in der Zelle. Aus per Default: der
+    // Planer soll selbst entscheiden, ob die Zellen zusätzlich Hinweise tragen.
+    const [showWishSuggestions, setShowWishSuggestions] = useState(false);
     useEffect(() => { writeServiceStaffingNameMode(nameMode); }, [nameMode]);
     useEffect(() => { writeServiceStaffingDetailMode(detailMode); }, [detailMode]);
 
@@ -114,6 +124,7 @@ export default function ServiceStaffingPage() {
         if (SCHEDULE_TIME_DISPLAY_OPTIONS.some((option) => option.value === stored.detailMode)) {
             setDetailMode(stored.detailMode as ScheduleTimeDisplayMode);
         }
+        setShowWishSuggestions(stored.showWishSuggestions === true);
     }, []);
     useViewStateBridge<ServiceStaffingViewState>(
         'serviceStaffing',
@@ -121,8 +132,9 @@ export default function ServiceStaffingPage() {
             anchor: format(new Date(), 'yyyy-MM-dd'),
             nameMode: readServiceStaffingNameMode(),
             detailMode: readServiceStaffingDetailMode(),
+            showWishSuggestions: false,
         },
-        { anchor: format(currentDate, 'yyyy-MM-dd'), nameMode, detailMode },
+        { anchor: format(currentDate, 'yyyy-MM-dd'), nameMode, detailMode, showWishSuggestions },
         seedServiceStaffingView,
     );
     // Zeitfenster-Dialog für Dienste mit mehreren Arbeitszeitfenstern.
@@ -746,6 +758,25 @@ export default function ServiceStaffingPage() {
     );
 
     /**
+     * Wer an einem Tag schon einen Eintrag hat. Ein Vorschlag darf keinen
+     * zweiten Dienst desselben Tages anbieten — die Person ist dann verplant.
+     */
+    const busyDoctorIdsByDate = useMemo(() => {
+        const map = new Map<string, Set<string>>();
+        for (const shift of allShifts) {
+            if (!shift?.date || !shift?.doctor_id) continue;
+            const day = String(shift.date).slice(0, 10);
+            const set = map.get(day) ?? new Set<string>();
+            set.add(shift.doctor_id);
+            map.set(day, set);
+        }
+        return map;
+    }, [allShifts]);
+
+    const suggestionWishes = wishes as SuggestionWish[];
+    const noBusyDoctors = useMemo(() => new Set<string>(), []);
+
+    /**
      * Fragt — wie im Wochenplan — das Arbeitszeitfenster ab, bevor ein neuer
      * Dienst-Eintrag entsteht. Bestehende Einträge behalten ihr Zeitfenster,
      * deshalb wird nur beim Anlegen gefragt. Ein einziges Zeitfenster wird
@@ -1184,6 +1215,13 @@ export default function ServiceStaffingPage() {
                                         </DropdownMenuRadioGroup>
                                     </DropdownMenuSubContent>
                                 </DropdownMenuSub>
+                                <DropdownMenuCheckboxItem
+                                    checked={showWishSuggestions}
+                                    onCheckedChange={(checked) => setShowWishSuggestions(checked === true)}
+                                    data-testid="service-staffing-show-wish-suggestions"
+                                >
+                                    Dienstwünsche als Vorschläge anzeigen
+                                </DropdownMenuCheckboxItem>
                             </DropdownMenuContent>
                         </DropdownMenu>
                     </div>
@@ -1435,7 +1473,20 @@ export default function ServiceStaffingPage() {
                                         const singleAssignedShift = !isMulti && assignedDoctorId
                                             ? cellShifts.find(s => s.doctor_id === assignedDoctorId)
                                             : null;
-                                        
+
+                                        // Offene Dienstwünsche, die genau in diese
+                                        // Zelle passen: leer oder Mehrfachbesetzung.
+                                        const cellSuggestions = showWishSuggestions
+                                            ? suggestionsForServiceCell(suggestionWishes, {
+                                                date: dateStr,
+                                                position: type.id,
+                                                assignedDoctorIds: new Set(cellShifts.map((entry) => entry.doctor_id)),
+                                                busyDoctorIds: busyDoctorIdsByDate.get(dateStr) ?? noBusyDoctors,
+                                                allowsMultiple: isMulti,
+                                                occupancy: cellShifts.length,
+                                            })
+                                            : [];
+
                                         return (
                                             <td key={type.id} className="px-4 py-1" data-testid={`service-staffing-cell-${dateStr}-${type.id.replace(/\s+/g, '_')}`}>
                                                 <div className="print:hidden flex flex-wrap items-center gap-1">
@@ -1498,6 +1549,21 @@ export default function ServiceStaffingPage() {
                                                                 )}
                                                                 <ShiftMarkerBadge marker={shift.marker} />
                                                             </span>
+                                                        );
+                                                    })}
+                                                    {/* Vorschläge offener Dienstwünsche: gestrichelt, nicht
+                                                        Teil der Besetzung. Ein Klick läuft durch dieselbe
+                                                        Zuordnung wie jede andere Zuweisung. */}
+                                                    {cellSuggestions.map((suggestion) => {
+                                                        const suggestedDoctor = doctors.find(d => d.id === suggestion.doctor_id);
+                                                        return (
+                                                            <WishSuggestionChip
+                                                                key={`wish-suggestion-${suggestion.id}`}
+                                                                label={suggestedDoctor ? doctorDisplayName(suggestedDoctor) : String(suggestion.doctor_id ?? '')}
+                                                                title={describeSuggestion(suggestion, { interactive: !isReadOnly })}
+                                                                onClick={isReadOnly ? undefined : () => handleAssignment(day, type.id, suggestion.doctor_id)}
+                                                                testId={`service-staffing-wish-suggestion-${suggestion.id}`}
+                                                            />
                                                         );
                                                     })}
                                                     {/* Once a chip exists, the picker shrinks to a "+" so the cell stays one row high. */}

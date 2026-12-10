@@ -250,6 +250,41 @@ verlängert, während die Urlaubsplanung schon gelaufen ist. Umgesetzt über
 `isBlockedByContract = isOutsideContract && !(canApprove && wish)` in
 `WishRequestDialog.tsx` und dieselbe Bedingung in `WishList.handleDateClick`.
 
+### Offene Wünsche als Vorschlag in den Plänen
+
+„Merken“ und „Alle merken“ setzen einen Wunsch auf `noted`, ohne einen Dienst zu
+erzeugen. Bis der Planer entscheidet, erscheint der Wunsch dort, wo er landen
+würde — als gestrichelter Chip:
+
+| Ansicht | Ort des Vorschlags | Klick |
+|---|---|---|
+| Wochenplan | Dienstzelle/Zeile, Person als Chip | legt den Dienst an (`place({ kind: 'create' })`) |
+| Dienstbesetzung | Dienstzelle, Person als Chip | dieselbe Zuordnung wie eine Auswahl im Picker |
+| Mitarbeiterplan | Zelle der Person, Dienst als Chip | `assignShift` wie eine Auswahl im Picker |
+| Wochenplan (Telefon) | eigener Block der Tagesliste | nur Anzeige — zugewiesen wird am Desktop |
+
+Regeln (`src/components/schedule/wishSuggestions.ts`, rein und ohne UI):
+
+- Nur **positive** Dienstwünsche mit konkretem Dienst; `avoid_service` und
+  `no_service` sagen, was *nicht* eingetragen werden soll.
+- Status `noted` **und** `pending` — beides heißt „noch nicht entschieden“.
+- Die Zelle muss Platz haben: leer **oder** der Dienst erlaubt
+  Mehrfachbesetzung (`workplaceAllowsMultiple`, also inklusive der eigenen
+  Dienst-Kategorien des Mandanten).
+- Eine Person bekommt höchstens einen Vorschlag pro Zelle und gar keinen, wenn
+  sie an dem Tag schon einen Eintrag hat (ein Wunsch ist eine Schicht, keine
+  Zusatzaufgabe). Hohe Priorität steht oben.
+- Ein Wunsch mit Zeitraum gilt für jeden Tag des Zeitraums (`isWishOnDate`).
+
+Sichtbarkeit: Schalter **„Dienstwünsche als Vorschläge anzeigen“** unter
+„Ansicht anpassen“ in allen drei Ansichten, gespeichert pro Konto in
+`view_preferences` (`schedule`, `serviceStaffing`, `staffPlan` →
+`showWishSuggestions`). Vorgabe: **aus** — der Plan zeigt die Besetzung, der
+Hinweis ist eine bewusste Zusatzinformation.
+
+Ein Vorschlag belegt **nichts**: er zählt in keiner Besetzung, wird nicht
+exportiert und erzeugt beim Anzeigen keinen Datensatz.
+
 ### Wunsch und tatsächliche Einteilung
 
 Wird eine Person für einen Tag eingeplant, entscheidet der Plan den Wunsch:

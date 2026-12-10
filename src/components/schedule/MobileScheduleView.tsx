@@ -30,8 +30,14 @@ import { orderCellShifts } from '@/utils/shiftStartOrder';
 import { orderSections } from '@/utils/sectionOrder';
 import { useSectionConfig } from '@/components/settings/SectionConfigDialog';
 import type { Doctor, ShiftEntry, Workplace, WorkplaceTimeslot } from '@/types';
-import { getWorkplaceCategoriesFromSettings } from '@/utils/workplaceCategoryUtils';
+import { getWorkplaceCategoriesFromSettings, workplaceAllowsMultiple } from '@/utils/workplaceCategoryUtils';
 import { normalizeScheduleRowPosition } from '@/components/schedule/scheduleShiftLookup';
+import WishSuggestionChip from '@/components/schedule/WishSuggestionChip';
+import {
+    describeSuggestion,
+    suggestionsForServiceCell,
+    type SuggestionWish,
+} from '@/components/schedule/wishSuggestions';
 
 // ── Local types ────────────────────────────────────────────────────────────
 
@@ -59,6 +65,10 @@ interface MobileScheduleViewProps {
   isSchoolHoliday: (date: Date) => HolidayResult | null;
   /** Eigene Mitarbeiterzuordnung — Vorauswahl für Woche und Monat. */
   currentUserDoctorId?: string | null;
+  /** Offene Dienstwünsche, die als Vorschlag erscheinen dürfen. */
+  wishes?: SuggestionWish[];
+  /** Anzeige-Schalter aus „Ansicht anpassen". */
+  showWishSuggestions?: boolean;
 }
 
 interface CategoryStyle {
@@ -118,6 +128,8 @@ export default function MobileScheduleView({
     isPublicHoliday,
     isSchoolHoliday,
     currentUserDoctorId = null,
+    wishes = [],
+    showWishSuggestions = false,
 }: MobileScheduleViewProps) {
     const [viewMode, setViewMode] = useState<MobileViewMode>('day');
     const [selectedDay, setSelectedDay] = useState<Date>(() => {
@@ -389,6 +401,50 @@ export default function MobileScheduleView({
     const isHoliday = isPublicHoliday(selectedDay);
     const isSchoolHol = isSchoolHoliday(selectedDay);
 
+    /**
+     * Dienstwünsche, die an diesem Tag in eine freie Zelle passen würden.
+     * Die Telefonansicht zeigt sie nur — zugewiesen wird auf dem Desktop.
+     */
+    const daySuggestions = useMemo(() => {
+        if (!showWishSuggestions) return [];
+        const busy = new Set<string>();
+        for (const shift of dayShifts) {
+            if (shift.doctor_id) busy.add(shift.doctor_id);
+        }
+        const positions = [...new Set(
+            wishes
+                .map((wish) => wish.position)
+                .filter((position): position is string => Boolean(position)),
+        )];
+        const seen = new Set<string>();
+        const result: Array<{ wish: SuggestionWish; position: string }> = [];
+        for (const position of positions) {
+            const workplace = workplaces.find((entry) => entry.name === position);
+            const shiftsInPosition = dayShifts.filter((shift) => shift.position === position);
+            const assignedDoctorIds = new Set<string>();
+            for (const shift of shiftsInPosition) {
+                if (shift.doctor_id) assignedDoctorIds.add(shift.doctor_id);
+            }
+            const fitting = suggestionsForServiceCell(wishes, {
+                date: selectedDateStr,
+                position,
+                assignedDoctorIds,
+                busyDoctorIds: busy,
+                allowsMultiple: workplace
+                    ? workplaceAllowsMultiple(workplace, getWorkplaceCategoriesFromSettings(systemSettings))
+                    : false,
+                occupancy: shiftsInPosition.length,
+            });
+            for (const wish of fitting) {
+                const key = `${wish.doctor_id}|${position}`;
+                if (seen.has(key)) continue;
+                seen.add(key);
+                result.push({ wish, position });
+            }
+        }
+        return result;
+    }, [showWishSuggestions, wishes, dayShifts, workplaces, systemSettings, selectedDateStr]);
+
     return (
         <div className="flex flex-col h-full bg-slate-50">
             {/* Header with Date Navigation */}
@@ -506,6 +562,31 @@ export default function MobileScheduleView({
             {viewMode === 'day' && (
             <ScrollArea className="flex-1 p-4">
                 <div className="space-y-4">
+                    {/* Offene Dienstwünsche: gestrichelt, nicht Teil der
+                        Besetzung. Zugewiesen wird auf dem Desktop. */}
+                    {daySuggestions.length > 0 && (
+                        <Card data-testid="mobile-wish-suggestions">
+                            <CardHeader className="pb-2">
+                                <CardTitle className="text-sm flex items-center gap-2 text-indigo-600">
+                                    <MapPin className="w-4 h-4" />
+                                    Dienstwünsche (Vorschläge)
+                                </CardTitle>
+                            </CardHeader>
+                            <CardContent className="space-y-2">
+                                {daySuggestions.map(({ wish, position }) => {
+                                    const doctor = getDoctor(wish.doctor_id);
+                                    return (
+                                        <WishSuggestionChip
+                                            key={`mobile-wish-suggestion-${wish.doctor_id}-${position}`}
+                                            label={`${doctor?.name ?? String(wish.doctor_id ?? '')} · ${abbreviationFor(position)}`}
+                                            title={describeSuggestion(wish, { interactive: false })}
+                                            testId={`mobile-wish-suggestion-${wish.doctor_id}-${position}`}
+                                        />
+                                    );
+                                })}
+                            </CardContent>
+                        </Card>
+                    )}
                     {/* Dienste, Rotationen, eigene Bereiche, Abwesenheiten und
                         Sonstiges — in der Reihenfolge der Panel-Konfiguration. */}
                     {orderedDaySections.map((section) => {

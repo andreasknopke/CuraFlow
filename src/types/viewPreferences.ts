@@ -43,6 +43,11 @@ export interface StaffPlanViewState extends ViewPageState {
    * the seed still tolerates a stored value without the key.
    */
   showRotations: boolean;
+  /**
+   * Offene Dienstwünsche (vermerkt/ausstehend) als Vorschlag in der Zelle
+   * anzeigen. Nur ein Hinweis: der Planer entscheidet per Klick.
+   */
+  showWishSuggestions: boolean;
 }
 
 /**
@@ -55,6 +60,8 @@ export interface StaffPlanViewState extends ViewPageState {
 export interface ScheduleViewState extends ViewPageState {
   viewMode: 'day' | 'week' | 'month';
   sectionTab: string;
+  /** Offene Dienstwünsche als Vorschlag in der Dienstzelle anzeigen. */
+  showWishSuggestions: boolean;
 }
 
 /**
@@ -80,6 +87,8 @@ export interface ServiceStaffingViewState extends ViewPageState {
   anchor: string;
   nameMode: string;
   detailMode: string;
+  /** Offene Dienstwünsche als Vorschlag in der Dienstzelle anzeigen. */
+  showWishSuggestions: boolean;
 }
 
 /** Urlaubsplanung: year, person, mode and the selected category. */
