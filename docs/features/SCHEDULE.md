@@ -10,7 +10,8 @@
 - **Drag-and-Drop**: Mitarbeitende auf Dienste ziehen, Einträge verschieben
 - **Abschnitte**: Anwesenheiten, Abwesenheiten, Dienste, Rotationen, Sonstiges
 - **Arbeitsbereiche** (Zeilen im Plan): CT, MRT, Angiographie, Vordergrund, Hintergrund etc.
-- **Freitext-Zellen**: Benutzerdefinierte Texte statt Mitarbeitername
+- **Freitext-Zellen**: Benutzerdefinierte Texte statt Mitarbeitername; in der
+  Monatsansicht öffnet ein Klick auf die Zelle den Notiz-Dialog
 - **Undo/Redo**: Bis zu 10 Schritte zurücknehmbar
 - **Feiertags-Anzeige**: Feiertage und Schulferien farblich hervorgehoben
 - **Besetzungsvalidierung**: Warnung bei Unter-/Überbesetzung
