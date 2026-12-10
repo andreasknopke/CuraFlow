@@ -211,6 +211,33 @@ export const getNoServiceWishStatus = (
   return rules.no_service_requires_approval === false ? 'approved' : 'pending';
 };
 
+/** A wish as needed to decide the dialog's pre-checked services. */
+export interface WishPrecheckEntry {
+  type?: string | null;
+  position?: string | null;
+}
+
+/**
+ * Services pre-checked when the wish dialog opens for a date.
+ *
+ * A day that already carries service wishes keeps exactly those — adding the
+ * active filter's default on top made a stored wish look duplicated. A day
+ * without wishes keeps the filter/default pre-selection; a multi-day drag
+ * keeps it too, because per-day wishes would be ambiguous there.
+ */
+export const resolvePrecheckedPositions = (
+  dayWishes: WishPrecheckEntry[],
+  defaultPositions: string[],
+  isSingleDay: boolean,
+): string[] => {
+  if (!isSingleDay) return [...defaultPositions];
+
+  const stored = dayWishes
+    .filter((wish) => (wish.type === 'service' || wish.type === 'avoid_service') && wish.position)
+    .map((wish) => wish.position as string);
+  return stored.length > 0 ? [...new Set(stored)] : [...defaultPositions];
+};
+
 /** One desired WishRequest row: date × (position | no_service). */
 export interface WishSubmissionTarget {
   date: string; // 'yyyy-MM-dd'

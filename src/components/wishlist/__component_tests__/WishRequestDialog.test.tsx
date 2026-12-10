@@ -21,6 +21,7 @@ const DATE = new Date('2026-08-05T00:00:00.000Z');
 const POSITIONS = [
   { value: 'CT', label: 'CT', windows: [{ label: 'Früh', start: '07:00:00', end: '15:00:00' }] },
   { value: 'MRT', label: 'MRT', windows: [] },
+  { value: 'SPAET', label: 'Spät', windows: [{ label: 'Spät', start: '12:00:00', end: '18:00:00' }] },
 ];
 
 function timeValue(testId: string): string {
@@ -133,6 +134,49 @@ describe('WishRequestDialog requested time window', () => {
     expect(payload.requested_time_window_end).toBe('');
   });
 
+  it('follows the standard window when the selected service changes', async () => {
+    const user = userEvent.setup();
+    renderDialog();
+
+    await user.click(await screen.findByTestId('wish-time-window-toggle'));
+    expect(timeValue('wish-time-window-start')).toBe('07:00');
+    expect(timeValue('wish-time-window-end')).toBe('15:00');
+
+    // Früh abwählen, Spät anwählen → das Fenster muss der Spätschicht folgen.
+    await user.click(screen.getByRole('checkbox', { name: /^CT/ }));
+    await user.click(screen.getByRole('checkbox', { name: /^Spät/ }));
+
+    expect(timeValue('wish-time-window-start')).toBe('12:00');
+    expect(timeValue('wish-time-window-end')).toBe('18:00');
+  });
+
+  it('empties the window when the selected service has no standard window', async () => {
+    const user = userEvent.setup();
+    renderDialog();
+
+    await user.click(await screen.findByTestId('wish-time-window-toggle'));
+    await user.click(screen.getByRole('checkbox', { name: /^CT/ }));
+    await user.click(screen.getByRole('checkbox', { name: /^MRT/ }));
+
+    expect(timeValue('wish-time-window-start')).toBe('');
+    expect(timeValue('wish-time-window-end')).toBe('');
+  });
+
+  it('keeps a manually edited window when the selected service changes', async () => {
+    const user = userEvent.setup();
+    renderDialog();
+
+    await user.click(await screen.findByTestId('wish-time-window-toggle'));
+    fireEvent.change(screen.getByTestId('wish-time-window-start'), { target: { value: '09:00' } });
+    fireEvent.change(screen.getByTestId('wish-time-window-end'), { target: { value: '17:00' } });
+
+    await user.click(screen.getByRole('checkbox', { name: /^CT/ }));
+    await user.click(screen.getByRole('checkbox', { name: /^Spät/ }));
+
+    expect(timeValue('wish-time-window-start')).toBe('09:00');
+    expect(timeValue('wish-time-window-end')).toBe('17:00');
+  });
+
   it('saves a selected service as a negative wish', async () => {
     const user = userEvent.setup();
     const { onSave } = renderDialog();
@@ -148,6 +192,52 @@ describe('WishRequestDialog requested time window', () => {
       requested_time_window_start: '',
       requested_time_window_end: '',
     }));
+  });
+});
+
+/**
+ * A day that already carries wishes must not gain an extra automatic
+ * pre-selection, and the dialog has to show which services are already stored.
+ */
+describe('WishRequestDialog stored services', () => {
+  const EXISTING_WISH = {
+    id: 'w1',
+    date: '2026-08-05',
+    type: 'service',
+    position: 'CT',
+    status: 'pending',
+    priority: 'medium',
+  };
+
+  beforeEach(() => {
+    mocks.systemSettings.mockResolvedValue([]);
+  });
+
+  it('checks only the stored service, not the default position', async () => {
+    renderDialog({ wish: EXISTING_WISH, activePosition: 'SPAET', initialDraft: { positions: ['CT'] } });
+
+    expect(await screen.findByRole('checkbox', { name: /^CT/ })).toBeChecked();
+    expect(screen.getByRole('checkbox', { name: /^Spät/ })).not.toBeChecked();
+  });
+
+  it('marks the stored service and labels newly added ones', async () => {
+    const user = userEvent.setup();
+    renderDialog({ wish: EXISTING_WISH, initialDraft: { positions: ['CT'] } });
+
+    expect(await screen.findByText('eingetragen')).toBeInTheDocument();
+    expect(screen.queryByText('neu')).not.toBeInTheDocument();
+
+    await user.click(screen.getByRole('checkbox', { name: /^Spät/ }));
+
+    expect(screen.getByText('eingetragen')).toBeInTheDocument();
+    expect(screen.getByText('neu')).toBeInTheDocument();
+  });
+
+  it('shows no stored marker for a new wish', async () => {
+    renderDialog();
+
+    expect(await screen.findByRole('checkbox', { name: /^CT/ })).toBeChecked();
+    expect(screen.queryByText('eingetragen')).not.toBeInTheDocument();
   });
 });
 

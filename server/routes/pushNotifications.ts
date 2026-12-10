@@ -11,6 +11,8 @@ import {
   savePushSubscription,
 } from '../utils/pushSubscriptions.js';
 import { getVapidPublicKey, isWebPushConfigured, sendPushToUser } from '../utils/webPush.js';
+import { checkAdminPermission } from '../utils/permissions.js';
+import { isPushAccountEligible } from '../utils/pushEligibility.js';
 import { authMiddleware } from './auth.js';
 
 interface PushRequest extends Request {
@@ -36,9 +38,18 @@ interface PushAccount {
   userId: string;
   tenantId: string;
   doctorId: string | null;
+  /** Holds an approval permission, so approval queues reach this account. */
+  canReceiveApprovals: boolean;
+  /** The account receives at least one push category. */
+  availableForAccount: boolean;
 }
 
-/** Tenant context plus the staff link — push needs both, so every route resolves them the same way. */
+/**
+ * Tenant context plus everything push needs to decide eligibility. Approval
+ * pushes are addressed by permission, so an account without a staff profile may
+ * still qualify — that is why the old `doctorId`-only guard was wrong for
+ * planning accounts.
+ */
 async function loadPushAccount(req: PushRequest): Promise<PushAccount | null> {
   const context = await resolvePushContext(req);
   if (!context) return null;
@@ -48,7 +59,20 @@ async function loadPushAccount(req: PushRequest): Promise<PushAccount | null> {
     [context.userId],
   ) as [Array<{ doctor_id: string | null }>, unknown];
 
-  return { ...context, doctorId: users[0]?.doctor_id ?? null };
+  const [wishApprover, absenceApprover] = await Promise.all([
+    checkAdminPermission(db, context.userId, 'can_approve_wishes'),
+    checkAdminPermission(db, context.userId, 'can_approve_absence'),
+  ]);
+
+  const doctorId = users[0]?.doctor_id ?? null;
+  const canReceiveApprovals = wishApprover.allowed || absenceApprover.allowed;
+
+  return {
+    ...context,
+    doctorId,
+    canReceiveApprovals,
+    availableForAccount: isPushAccountEligible({ linkedToStaff: Boolean(doctorId), canReceiveApprovals }),
+  };
 }
 
 router.get('/config', async (req: Request, res: Response, next: NextFunction): Promise<void> => {
@@ -63,6 +87,7 @@ router.get('/config', async (req: Request, res: Response, next: NextFunction): P
       enabled: isWebPushConfigured(),
       publicKey: getVapidPublicKey(),
       linkedToStaff: Boolean(account.doctorId),
+      availableForAccount: account.availableForAccount,
     });
   } catch (error) {
     next(error);
@@ -85,6 +110,7 @@ router.get('/status', async (req: Request, res: Response, next: NextFunction): P
     res.json({
       enabled: isWebPushConfigured(),
       linkedToStaff: Boolean(account.doctorId),
+      availableForAccount: account.availableForAccount,
       subscriptions: await countPushSubscriptions(db, account.userId, account.tenantId),
     });
   } catch (error) {
@@ -105,8 +131,8 @@ router.post('/test', async (req: Request, res: Response, next: NextFunction): Pr
       res.status(403).json({ error: 'Kein Zugriff auf den ausgewählten Mandanten' });
       return;
     }
-    if (!account.doctorId) {
-      res.status(422).json({ error: 'Dem Konto ist kein Mitarbeitendenprofil zugeordnet' });
+    if (!account.availableForAccount) {
+      res.status(422).json({ error: 'Dieses Konto erhält keine Push-Mitteilungen: weder ein Mitarbeiterprofil noch eine Freigabe-Berechtigung ist hinterlegt' });
       return;
     }
 
@@ -134,8 +160,8 @@ router.post('/subscriptions', async (req: Request, res: Response, next: NextFunc
       res.status(403).json({ error: 'Kein Zugriff auf den ausgewählten Mandanten' });
       return;
     }
-    if (!account.doctorId) {
-      res.status(422).json({ error: 'Dem Konto ist kein Mitarbeitendenprofil zugeordnet' });
+    if (!account.availableForAccount) {
+      res.status(422).json({ error: 'Dieses Konto erhält keine Push-Mitteilungen: weder ein Mitarbeiterprofil noch eine Freigabe-Berechtigung ist hinterlegt' });
       return;
     }
 

@@ -29,7 +29,13 @@ export interface MutationResponse {
 export interface PushConfig {
   enabled: boolean;
   publicKey: string | null;
+  /** The account has an `app_users.doctor_id` staff link. */
   linkedToStaff: boolean;
+  /**
+   * The account receives at least one push category: a staff link for personal
+   * messages, or an approval permission for the planning queues.
+   */
+  availableForAccount: boolean;
 }
 
 /** Subscription body accepted by POST /api/push/subscriptions (no extra fields allowed) */
@@ -42,6 +48,7 @@ export interface PushSubscriptionPayload {
 export interface PushStatusInfo {
   enabled: boolean;
   linkedToStaff: boolean;
+  availableForAccount: boolean;
   subscriptions: number;
 }
 

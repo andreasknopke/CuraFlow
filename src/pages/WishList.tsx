@@ -26,7 +26,7 @@ import { useAllDoctorQualifications, useAllWorkplaceQualifications } from '@/hoo
 import { useIsMobile } from '@/hooks/use-mobile';
 import { useViewStateBridge } from '@/hooks/useViewState';
 import { filterQualifiedWishServiceTypes } from '@/components/wishlist/wishQualificationFilter';
-import { buildSubmissionDiff, describeServiceWindows, formatServiceWindows, getNoServiceWishStatus, getServiceWishStatus, parseApprovalRules, resolveDefaultTimeWindow, resolveRequestedTimeWindow } from '@/components/wishlist/wishSubmission';
+import { buildSubmissionDiff, describeServiceWindows, formatServiceWindows, getNoServiceWishStatus, getServiceWishStatus, parseApprovalRules, resolveDefaultTimeWindow, resolvePrecheckedPositions, resolveRequestedTimeWindow } from '@/components/wishlist/wishSubmission';
 import type { WorkplaceTimeslot } from '@/types';
 import type { WishListViewState } from '@/types/viewPreferences';
 import { selectTimeslotsForDate } from '@/utils/timeslotDays';
@@ -888,17 +888,14 @@ export default function WishListPage() {
         const targetDateKeys = dragDateKeys && dragDateKeys.length > 1 ? dragDateKeys : [dateStr];
         const dateWishes = relevantDoctorWishes.filter(w => targetDateKeys.some(key => isWishOnDate(w, key)));
 
-        // Vorbefüllung der Dienst-Auswahl: die gefilterten Dienste (bzw. der
-        // bevorzugte Dienst bei „Alle anzeigen") + bestehende service-Wünsche
-        // (nur beim Einzeltag; bei Drag-Range wäre die Auswahl mehrdeutig).
-        const precheckedPositions = new Set(scopedTabs);
-        if (targetDateKeys.length === 1) {
-            for (const w of dateWishes) {
-                if (['service', 'avoid_service'].includes(w.type) && w.position) {
-                    precheckedPositions.add(w.position);
-                }
-            }
-        }
+        // Vorbefüllung der Dienst-Auswahl: bestehende Dienstwünsche des Tages,
+        // sonst die gefilterten Dienste (bzw. der bevorzugte Dienst bei „Alle
+        // anzeigen"). Hat der Tag schon Wünsche, darf kein weiterer Dienst
+        // automatisch vorausgewählt werden — sonst sähe ein bereits
+        // eingetragener Wunsch beim erneuten Öffnen doppelt belegt aus.
+        const precheckedPositions = new Set(
+            resolvePrecheckedPositions(dateWishes, scopedTabs, targetDateKeys.length === 1),
+        );
 
         setDialogState({
             isOpen: true,

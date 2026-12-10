@@ -344,12 +344,17 @@ Antwort `201 Created`: `{ "enabled": true }`
 
 ```json
 GET /api/push/status
-{ "enabled": true, "linkedToStaff": true, "subscriptions": 1 }
+{ "enabled": true, "linkedToStaff": true, "availableForAccount": true, "subscriptions": 1 }
 ```
 
 `enabled: false` = fehlende VAPID-Konfiguration auf dem Server,
 `linkedToStaff: false` = Konto ohne Mitarbeiterprofil, `subscriptions: 0` = kein
-registriertes Gerät. `POST /api/push/test` liefert die Zustellzähler
+registriertes Gerät. `availableForAccount` sagt, ob das Konto überhaupt
+Mitteilungen empfangen kann: mit Mitarbeiterprofil (persönliche Kategorien) oder
+mit `can_approve_wishes`/`can_approve_absence` (Freigabe-Warteschlangen). Ein
+reines Planungskonto ohne Mitarbeiterprofil ist damit pushtauglich. Ist
+`availableForAccount: false`, antworten `POST /subscriptions` und
+`POST /push/test` mit HTTP 422. `POST /api/push/test` liefert die Zustellzähler
 (`subscriptions`, `delivered`, `removed`, `failed`) und antwortet mit HTTP 404,
 wenn kein Abonnement gespeichert ist.
 

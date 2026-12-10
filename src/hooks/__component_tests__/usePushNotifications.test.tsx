@@ -43,7 +43,7 @@ describe('usePushNotifications', () => {
   beforeEach(() => {
     vi.resetAllMocks();
     subscription.unsubscribe.mockResolvedValue(true);
-    api.getPushConfig.mockResolvedValue({ enabled: true, publicKey: 'AQID', linkedToStaff: true });
+    api.getPushConfig.mockResolvedValue({ enabled: true, publicKey: 'AQID', linkedToStaff: true, availableForAccount: true });
     pushManager.getSubscription.mockResolvedValue(null);
   });
 
@@ -58,11 +58,42 @@ describe('usePushNotifications', () => {
     await waitFor(() => { expect(result.current.status).toBe('unsupported'); });
   });
 
-  it('reports unavailable when the account is not linked to a staff profile', async () => {
+  it('reports unavailable with the account reason when nothing would be delivered', async () => {
     stubBrowser('default');
-    api.getPushConfig.mockResolvedValue({ enabled: true, publicKey: 'AQID', linkedToStaff: false });
+    api.getPushConfig.mockResolvedValue({
+      enabled: true, publicKey: 'AQID', linkedToStaff: false, availableForAccount: false,
+    });
     const { result } = renderHook(() => usePushNotifications());
     await waitFor(() => { expect(result.current.status).toBe('unavailable'); });
+    expect(result.current.unavailableReason).toBe('account');
+  });
+
+  it('reports unavailable with the server reason when VAPID keys are missing', async () => {
+    stubBrowser('default');
+    api.getPushConfig.mockResolvedValue({
+      enabled: false, publicKey: null, linkedToStaff: true, availableForAccount: true,
+    });
+    const { result } = renderHook(() => usePushNotifications());
+    await waitFor(() => { expect(result.current.status).toBe('unavailable'); });
+    expect(result.current.unavailableReason).toBe('server');
+  });
+
+  it('reports unavailable with the device reason when the status request fails', async () => {
+    stubBrowser('default');
+    api.getPushConfig.mockRejectedValue(new Error('403'));
+    const { result } = renderHook(() => usePushNotifications());
+    await waitFor(() => { expect(result.current.status).toBe('unavailable'); });
+    expect(result.current.unavailableReason).toBe('device');
+  });
+
+  it('allows an approval-only account without a staff link', async () => {
+    stubBrowser('granted');
+    api.getPushConfig.mockResolvedValue({
+      enabled: true, publicKey: 'AQID', linkedToStaff: false, availableForAccount: true,
+    });
+    const { result } = renderHook(() => usePushNotifications());
+    await waitFor(() => { expect(result.current.status).toBe('off'); });
+    expect(result.current.unavailableReason).toBeNull();
   });
 
   it('reports denied when the browser permission is blocked', async () => {

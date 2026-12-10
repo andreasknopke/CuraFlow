@@ -21,7 +21,7 @@ import {
   DialogTitle,
 } from '@/components/ui/dialog';
 import { useToast } from '@/components/ui/use-toast';
-import { usePushNotifications, type PushStatus } from '@/hooks/usePushNotifications';
+import { usePushNotifications, type PushStatus, type PushUnavailableReason } from '@/hooks/usePushNotifications';
 import type { PushCategory, PushPreferences, PushTestResult } from '@/types';
 
 type PushCategoryGroup = 'own' | 'planning';
@@ -86,8 +86,14 @@ const DEFAULT_PREFERENCES: PushPreferences = {
 
 const STATUS_HINTS: Partial<Record<PushStatus, string>> = {
   denied: 'Benachrichtigungen sind in den Browser-Einstellungen blockiert.',
-  unavailable: 'Push-Benachrichtigungen sind für dieses Konto nicht verfügbar.',
   unsupported: 'Ihr Browser unterstützt keine Push-Benachrichtigungen.',
+};
+
+/** Why push is unavailable, named explicitly — there is no per-user kill switch. */
+const UNAVAILABLE_HINTS: Record<PushUnavailableReason, string> = {
+  server: 'Push ist auf dem Server nicht eingerichtet. Bitte wenden Sie sich an die IT.',
+  account: 'Diesem Konto ist kein Mitarbeiterprofil zugeordnet und es hat keine Freigabe-Berechtigung.',
+  device: 'Push-Status konnte nicht geladen werden. Bitte die Seite neu laden.',
 };
 
 function describeDelivery(result: PushTestResult): string {
@@ -100,7 +106,7 @@ function describeDelivery(result: PushTestResult): string {
 function PushNotificationSettingsContent() {
   const { user, updateMe } = useAuth();
   const { toast } = useToast();
-  const { status, isBusy, enable, disable, sendTest } = usePushNotifications();
+  const { status, unavailableReason, isBusy, enable, disable, sendTest } = usePushNotifications();
   const [isSaving, setIsSaving] = React.useState(false);
   const [isTesting, setIsTesting] = React.useState(false);
 
@@ -178,7 +184,9 @@ function PushNotificationSettingsContent() {
             <div>
               <p className="text-sm font-medium text-slate-700">Push auf diesem Gerät</p>
               <p className="text-xs text-slate-500">
-                {STATUS_HINTS[status] ?? 'Aktiviert Benachrichtigungen in diesem Browser.'}
+                {status === 'unavailable' && unavailableReason
+                  ? UNAVAILABLE_HINTS[unavailableReason]
+                  : STATUS_HINTS[status] ?? 'Aktiviert Benachrichtigungen in diesem Browser.'}
               </p>
             </div>
           </div>

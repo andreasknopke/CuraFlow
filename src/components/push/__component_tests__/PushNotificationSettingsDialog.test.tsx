@@ -1,15 +1,16 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { fireEvent, render, screen, waitFor } from '@testing-library/react';
-import type { PushStatus } from '@/hooks/usePushNotifications';
+import type { PushStatus, PushUnavailableReason } from '@/hooks/usePushNotifications';
 
 const pushMock = vi.hoisted(() => {
   const state: {
     status: PushStatus;
+    unavailableReason: PushUnavailableReason | null;
     isBusy: boolean;
     enable: ReturnType<typeof vi.fn>;
     disable: ReturnType<typeof vi.fn>;
     sendTest: ReturnType<typeof vi.fn>;
-  } = { status: 'on', isBusy: false, enable: vi.fn(), disable: vi.fn(), sendTest: vi.fn() };
+  } = { status: 'on', unavailableReason: null, isBusy: false, enable: vi.fn(), disable: vi.fn(), sendTest: vi.fn() };
   return state;
 });
 vi.mock('@/hooks/usePushNotifications', () => ({
@@ -52,6 +53,7 @@ function renderDialog() {
 beforeEach(() => {
   vi.clearAllMocks();
   pushMock.status = 'on';
+  pushMock.unavailableReason = null;
   authMock.user = { push_preferences: { shift_changes: true, wish_decisions: false } };
 });
 
@@ -113,5 +115,29 @@ describe('PushNotificationSettingsDialog', () => {
 
     await waitFor(() => { expect(pushMock.disable).toHaveBeenCalledTimes(1); });
     expect(pushMock.enable).not.toHaveBeenCalled();
+  });
+
+  it('names the server configuration as the reason when push is disabled there', () => {
+    pushMock.status = 'unavailable';
+    pushMock.unavailableReason = 'server';
+    renderDialog();
+
+    expect(screen.getByText(/auf dem Server nicht eingerichtet/)).toBeInTheDocument();
+  });
+
+  it('names the missing staff link and permission as the reason for a plain account', () => {
+    pushMock.status = 'unavailable';
+    pushMock.unavailableReason = 'account';
+    renderDialog();
+
+    expect(screen.getByText(/kein Mitarbeiterprofil zugeordnet/)).toBeInTheDocument();
+  });
+
+  it('distinguishes a failed status request from an account restriction', () => {
+    pushMock.status = 'unavailable';
+    pushMock.unavailableReason = 'device';
+    renderDialog();
+
+    expect(screen.getByText(/Seite neu laden/)).toBeInTheDocument();
   });
 });

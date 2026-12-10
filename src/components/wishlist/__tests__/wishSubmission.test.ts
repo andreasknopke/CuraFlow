@@ -9,6 +9,7 @@ import {
   normalizeTimeValue,
   parseApprovalRules,
   resolveDefaultTimeWindow,
+  resolvePrecheckedPositions,
   resolveRequestedTimeWindow,
   type ExistingWishLike,
   type WishApprovalRules,
@@ -292,6 +293,41 @@ describe('describeRequestedWindow', () => {
     expect(
       describeRequestedWindow({ start: '07:00', end: '15:00' }, { start: '07:00:00', end: '15:00:00' }),
     ).toEqual({ window: '07:00–15:00', standard: null });
+  });
+});
+
+describe('resolvePrecheckedPositions', () => {
+  it('keeps the filter/default pre-selection on a day without wishes', () => {
+    expect(resolvePrecheckedPositions([], ['NB'], true)).toEqual(['NB']);
+  });
+
+  it('checks only the stored services when the day already has wishes', () => {
+    const dayWishes = [
+      { type: 'service', position: 'Frueh' },
+      { type: 'no_service', position: null },
+    ];
+
+    // Der Standarddienst NB darf nicht zusätzlich vorausgewählt werden.
+    expect(resolvePrecheckedPositions(dayWishes, ['NB'], true)).toEqual(['Frueh']);
+  });
+
+  it('deduplicates stored services', () => {
+    const dayWishes = [
+      { type: 'service', position: 'Frueh' },
+      { type: 'avoid_service', position: 'Frueh' },
+    ];
+
+    expect(resolvePrecheckedPositions(dayWishes, [], true)).toEqual(['Frueh']);
+  });
+
+  it('ignores wishes without a position', () => {
+    expect(resolvePrecheckedPositions([{ type: 'no_service', position: null }], ['NB'], true)).toEqual(['NB']);
+  });
+
+  it('keeps the filter pre-selection for a multi-day drag', () => {
+    const dayWishes = [{ type: 'service', position: 'Frueh' }];
+
+    expect(resolvePrecheckedPositions(dayWishes, ['NB'], false)).toEqual(['NB']);
   });
 });
 
