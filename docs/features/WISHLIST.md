@@ -256,7 +256,7 @@ verlängert, während die Urlaubsplanung schon gelaufen ist. Umgesetzt über
 erzeugen. Bis der Planer entscheidet, erscheint der Wunsch dort, wo er landen
 würde — als gestrichelter Chip:
 
-| Ansicht | Ort des Vorschlags | Klick |
+| Ansicht | Ort des Vorschlags | Klick (nach „Ja“) |
 |---|---|---|
 | Wochenplan | Dienstzelle/Zeile, Person als Chip | legt den Dienst an (`place({ kind: 'create' })`) |
 | Dienstbesetzung | Dienstzelle, Person als Chip | dieselbe Zuordnung wie eine Auswahl im Picker |
@@ -275,6 +275,22 @@ Regeln (`src/components/schedule/wishSuggestions.ts`, rein und ohne UI):
   sie an dem Tag schon einen Eintrag hat (ein Wunsch ist eine Schicht, keine
   Zusatzaufgabe). Hohe Priorität steht oben.
 - Ein Wunsch mit Zeitraum gilt für jeden Tag des Zeitraums (`isWishOnDate`).
+
+Ein Klick auf einen Vorschlag schreibt **nie sofort**. Er öffnet die Rückfrage
+„Mitarbeiter hier eintragen?“ (`WishSuggestionDialog`):
+
+| Antwort | Wirkung |
+|---|---|
+| **Ja** | der normale Zuordnungspfad der Ansicht läuft (Validierung, Override-Dialog, Zeitfenster, Auto-Frei) |
+| **Nein (Wunsch verwerfen)** | setzt den Wunsch auf `rejected`; es entsteht kein Dienst |
+| **Abbrechen** | nichts — kein Dienst, kein Statuswechsel |
+
+„Nein“ wird nur angeboten, wenn das Konto `can_approve_wishes` hat — das
+Schreiben eines Entscheids verlangt diese Berechtigung, und in einer
+schreibgeschützten Ansicht ist der Chip ohnehin kein Button. Die Frage und die
+Auslegung der Antwort liegen in `wishSuggestionPrompt.ts`, der Dialog in
+`WishSuggestionDialog.tsx`, der gemeinsame Schreibvorgang für „Nein“ in
+`useWishSuggestionPrompt.ts`.
 
 Sichtbarkeit: Schalter **„Dienstwünsche als Vorschläge anzeigen“** unter
 „Ansicht anpassen“ in allen drei Ansichten, gespeichert pro Konto in

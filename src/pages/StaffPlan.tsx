@@ -63,6 +63,8 @@ import { useCellNotes } from '@/components/schedule/useCellNotes';
 import TimeslotSelectionDialog from '@/components/schedule/TimeslotSelectionDialog';
 import { useShiftAssignment } from '@/components/schedule/useShiftAssignment';
 import AutoFreiReplaceDialog from '@/components/schedule/AutoFreiReplaceDialog';
+import WishSuggestionDialog from '@/components/schedule/WishSuggestionDialog';
+import { useWishSuggestionPrompt } from '@/components/schedule/useWishSuggestionPrompt';
 import ShiftUndoButton from '@/components/schedule/ShiftUndoButton';
 import { useUndoShortcut } from '@/components/schedule/useUndoShortcut';
 import ExportPrintMenu from '@/components/schedule/ExportPrintMenu';
@@ -468,6 +470,29 @@ export default function StaffPlanPage() {
 
   // Same "Schritt zurück" as the Dienstbesetzung and the Wochenplan.
   const undoLastAction = useCallback(() => { void undo(); }, [undo]);
+
+  /**
+   * Ein Vorschlag wird nicht sofort eingetragen: erst fragen (Ja / Nein
+   * verwirft den Wunsch / Abbrechen), dann den normalen Schreibpfad benutzen.
+   */
+  const wishSuggestionPrompt = useWishSuggestionPrompt();
+  const assignFromSuggestion = useCallback(async (
+    doctorId: string,
+    dateStr: string,
+    suggestion: StaffPlanWishLike,
+  ) => {
+    const position = String(suggestion.position ?? '');
+    if (!position) return;
+    const insert = await wishSuggestionPrompt.confirm({
+      wishId: String(suggestion.id ?? ''),
+      doctorId,
+      doctorName: doctors.find((doctor) => doctor.id === doctorId)?.name ?? '',
+      position,
+      date: dateStr,
+      canDiscard: can('can_approve_wishes'),
+    });
+    if (insert) assignShift({ date: dateStr, position, doctorId });
+  }, [wishSuggestionPrompt, doctors, can, assignShift]);
   useUndoShortcut(undoLastAction);
 
   // ── Derived lookups ──────────────────────────────────────────────────────
@@ -1274,6 +1299,7 @@ export default function StaffPlanPage() {
                 onReplace={handleReplaceShift}
                 onRemove={handleRemoveShift}
                 showWishSuggestions={showWishSuggestions}
+                onAssignSuggestion={assignFromSuggestion}
                 onEditNote={handleEditNote}
                 onEditMarker={setMarkerMenu}
               />
@@ -1315,6 +1341,9 @@ export default function StaffPlanPage() {
       {/* Same question, same three answers as the Dienstbesetzung: it is asked
           before the write, so "Abbrechen" leaves the plan untouched. */}
       <AutoFreiReplaceDialog {...autoFreiDialogProps} />
+
+      {/* Ein Vorschlag wird nicht sofort eingetragen — erst diese Rückfrage. */}
+      <WishSuggestionDialog {...wishSuggestionPrompt.dialogProps} />
 
       <StaffPlanNoteDialog {...cellNotes.dialogProps} />
 
@@ -1366,6 +1395,8 @@ interface EmployeeDayCellProps {
   note: StaffPlanCellNote | null;
   /** Offene Dienstwünsche als Vorschlag in einer leeren Zelle anzeigen. */
   showWishSuggestions: boolean;
+  /** Einen Vorschlag eintragen — fragt vorher nach. */
+  onAssignSuggestion: (doctorId: string, dateStr: string, suggestion: StaffPlanWishLike) => void;
   /** Opens the note editor for this cell. */
   onEditNote: (doctorId: string, doctorName: string, dateStr: string) => void;
   /** Opens the emoji-marker menu of one entry at the pointer. */
@@ -1398,6 +1429,8 @@ interface EmployeeRowProps {
   onRemove: (shiftId: string) => void;
   /** Offene Dienstwünsche als Vorschlag in einer leeren Zelle anzeigen. */
   showWishSuggestions: boolean;
+  /** Einen Vorschlag eintragen — fragt vorher nach. */
+  onAssignSuggestion: (doctorId: string, dateStr: string, suggestion: StaffPlanWishLike) => void;
   onEditNote: (doctorId: string, doctorName: string, dateStr: string) => void;
   onEditMarker: (input: {
     shiftId: string;
@@ -1432,6 +1465,7 @@ const EmployeeRow = memo(function EmployeeRow({
   onReplace,
   onRemove,
   showWishSuggestions,
+  onAssignSuggestion,
   onEditNote,
   onEditMarker,
 }: EmployeeRowProps) {
@@ -1473,6 +1507,7 @@ const EmployeeRow = memo(function EmployeeRow({
             wishes={cell.wishes}
             note={cell.note}
             showWishSuggestions={showWishSuggestions}
+            onAssignSuggestion={onAssignSuggestion}
             onEditNote={onEditNote}
             onEditMarker={onEditMarker}
           />
@@ -1507,6 +1542,7 @@ const EmployeeDayCell = memo(function EmployeeDayCell({
   wishes,
   note,
   showWishSuggestions,
+  onAssignSuggestion,
   onEditNote,
   onEditMarker,
 }: EmployeeDayCellProps) {
@@ -1659,7 +1695,7 @@ const EmployeeDayCell = memo(function EmployeeDayCell({
             key={`wish-suggestion-${position}`}
             label={abbreviationFor(position)}
             title={describeSuggestion(suggestion, { interactive: canEdit })}
-            onClick={canEdit ? () => { onAssign(doctor.id, dateStr, position); } : undefined}
+            onClick={canEdit ? () => { onAssignSuggestion(doctor.id, dateStr, suggestion); } : undefined}
             testId={`staff-plan-wish-suggestion-${doctor.id}-${dateStr}-${position}`}
             compact={compact}
           />

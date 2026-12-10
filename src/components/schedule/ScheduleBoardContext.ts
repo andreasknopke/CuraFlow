@@ -64,9 +64,9 @@ export interface ScheduleBoardContextValue {
   wishSuggestionCandidates: SuggestionWish[];
   /** Mitarbeiter mit einem Eintrag je Tag (Map Tag → Set von doctor_id). */
   busyDoctorIdsByDate: Map<string, Set<string>>;
-  /** Klick auf einen Vorschlag — dieselbe Zuordnung wie ein Drop. */
+  /** Klick auf einen Vorschlag — fragt nach und schreibt dann wie ein Drop. */
   acceptWishSuggestion: (
-    doctorId: string,
+    suggestion: SuggestionWish,
     date: string,
     position: string,
     timeslotId: string | null,

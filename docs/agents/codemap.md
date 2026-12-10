@@ -224,7 +224,9 @@ Semantics worth knowing:
   **und** `pending`, nur positive Dienstwünsche, und nur bei Platz in der Zelle
   (leer oder `workplaceAllowsMultiple`). Schalter: `showWishSuggestions` in den
   `view_preferences` der Seiten `schedule`, `serviceStaffing`, `staffPlan`.
-  Ein Klick läuft über `place({ kind: 'create', … })` bzw. `assignShift` — kein
+  Ein Klick fragt zuerst (`wishSuggestionPrompt.ts` + `WishSuggestionDialog.tsx`
+  + `useWishSuggestionPrompt.ts`: Ja / Nein verwirft / Abbrechen) und schreibt
+  erst bei „Ja“ über `place({ kind: 'create', … })` bzw. `assignShift` — kein
   eigener Schreibpfad.
 - Server: `WishRequest` entity descriptor → `server/repos/entityDescriptors.ts`;
   `server/utils/wishPlanSync.ts` (`resolveWishDecisions`,

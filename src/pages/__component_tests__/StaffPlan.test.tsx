@@ -45,6 +45,11 @@ const deleteCellNote = vi.fn((_id: string) => Promise.resolve({}));
 /** Marker writes go through the shared ShiftEntry client. */
 const updateShiftEntry = vi.fn((_id: string, data: Record<string, unknown>) => Promise.resolve({ id: _id, ...data }));
 
+/** Wish decisions written by the suggestion prompt ("Nein (Wunsch verwerfen)"). */
+const updateWishRequest = vi.fn(
+  (_id: string, data: Record<string, unknown>) => Promise.resolve({ id: _id, ...data }),
+);
+
 /** SystemSetting rows the page and the export settings dialog read. */
 let systemSettings: Array<{ id: string; key: string; value: string }> = [];
 
@@ -124,7 +129,7 @@ vi.mock('@/api/client', () => ({
     Workplace: { list: () => Promise.resolve(workplaces) },
     WorkplaceTimeslot: { list: () => Promise.resolve(workplaceTimeslots) },
     ShiftEntry: { filter: () => Promise.resolve(shiftsOverride ?? shiftsFixture()), update: updateShiftEntry },
-    WishRequest: { filter: () => Promise.resolve(wishesOverride) },
+    WishRequest: { filter: () => Promise.resolve(wishesOverride), update: updateWishRequest },
     StaffPlanCellNote: {
       filter: () => Promise.resolve(cellNotes),
       create: createCellNote,
@@ -307,6 +312,7 @@ describe('StaffPlanPage', () => {
     updateCellNote.mockClear();
     deleteCellNote.mockClear();
     updateShiftEntry.mockClear();
+    updateWishRequest.mockClear();
     shiftsOverride = null;
     wishesOverride = [];
     isReadOnly = false;
@@ -1192,7 +1198,7 @@ describe('StaffPlanPage — Dienstwünsche als Vorschläge', () => {
       .not.toBeInTheDocument();
   });
 
-  it('assigns the service when the suggestion is clicked', async () => {
+  it('asks before it writes anything', async () => {
     const date = tomorrow();
     wishesOverride = [{
       id: 'w6', doctor_id: 'd2', date, type: 'service', position: 'Röntgen Früh',
@@ -1203,11 +1209,69 @@ describe('StaffPlanPage — Dienstwünsche als Vorschläge', () => {
     const cell = await screen.findByTestId(`staff-plan-cell-d2-${date}`);
     await user.click(within(cell).getByTestId(`staff-plan-wish-suggestion-d2-${date}-Röntgen Früh`));
 
-    expect(assignShift).toHaveBeenCalledWith({
-      date,
-      position: 'Röntgen Früh',
-      doctorId: 'd2',
+    const dialog = await screen.findByTestId('wish-suggestion-dialog');
+    expect(dialog).toHaveTextContent('Mitarbeiter hier eintragen?');
+    expect(dialog).toHaveTextContent('Bruno Kern');
+    // Der Klick allein schreibt nichts.
+    expect(assignShift).not.toHaveBeenCalled();
+  });
+
+  it('assigns the service after "Ja"', async () => {
+    const date = tomorrow();
+    wishesOverride = [{
+      id: 'w6', doctor_id: 'd2', date, type: 'service', position: 'Röntgen Früh',
+      status: 'noted', priority: 'medium',
+    }];
+    const user = await showSuggestions();
+
+    const cell = await screen.findByTestId(`staff-plan-cell-d2-${date}`);
+    await user.click(within(cell).getByTestId(`staff-plan-wish-suggestion-d2-${date}-Röntgen Früh`));
+    await user.click(await screen.findByTestId('wish-suggestion-insert'));
+
+    await vi.waitFor(() => {
+      expect(assignShift).toHaveBeenCalledWith({
+        date,
+        position: 'Röntgen Früh',
+        doctorId: 'd2',
+      });
     });
+  });
+
+  it('discards the wish after "Nein" without writing a shift', async () => {
+    const date = tomorrow();
+    wishesOverride = [{
+      id: 'w6', doctor_id: 'd2', date, type: 'service', position: 'Röntgen Früh',
+      status: 'noted', priority: 'medium',
+    }];
+    const user = await showSuggestions();
+
+    const cell = await screen.findByTestId(`staff-plan-cell-d2-${date}`);
+    await user.click(within(cell).getByTestId(`staff-plan-wish-suggestion-d2-${date}-Röntgen Früh`));
+    await user.click(await screen.findByTestId('wish-suggestion-discard'));
+
+    await vi.waitFor(() => {
+      expect(updateWishRequest).toHaveBeenCalledWith('w6', { status: 'rejected', user_viewed: false });
+    });
+    expect(assignShift).not.toHaveBeenCalled();
+  });
+
+  it('leaves everything untouched after "Abbrechen"', async () => {
+    const date = tomorrow();
+    wishesOverride = [{
+      id: 'w6', doctor_id: 'd2', date, type: 'service', position: 'Röntgen Früh',
+      status: 'noted', priority: 'medium',
+    }];
+    const user = await showSuggestions();
+
+    const cell = await screen.findByTestId(`staff-plan-cell-d2-${date}`);
+    await user.click(within(cell).getByTestId(`staff-plan-wish-suggestion-d2-${date}-Röntgen Früh`));
+    await user.click(await screen.findByTestId('wish-suggestion-cancel'));
+
+    await vi.waitFor(() => {
+      expect(screen.queryByTestId('wish-suggestion-dialog')).not.toBeInTheDocument();
+    });
+    expect(assignShift).not.toHaveBeenCalled();
+    expect(updateWishRequest).not.toHaveBeenCalled();
   });
 
   it('remembers the switch as view state', async () => {

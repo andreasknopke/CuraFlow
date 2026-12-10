@@ -69,6 +69,8 @@ import { useAllDoctorQualifications, useAllWorkplaceQualifications, useQualifica
 import { buildRowQualSets, matchesRowQualFilter, getDoctorRowQualHint, getDoctorRowQualRingClass, rowKey as buildRowFilterKey } from '@/components/schedule/rowQualFilter';
 import OverrideConfirmDialog from '@/components/validation/OverrideConfirmDialog';
 import AutoFreiReplaceDialog from '@/components/schedule/AutoFreiReplaceDialog';
+import WishSuggestionDialog from '@/components/schedule/WishSuggestionDialog';
+import { useWishSuggestionPrompt } from '@/components/schedule/useWishSuggestionPrompt';
 import ShiftUndoButton from '@/components/schedule/ShiftUndoButton';
 import { useUndoShortcut } from '@/components/schedule/useUndoShortcut';
 import ConflictPanelSheet from './ConflictPanelSheet';
@@ -528,6 +530,8 @@ export default function ScheduleBoard() {
   }, [undoStack]);
 
     const { isReadOnly, user, updateMe, can: _can } = useAuth();
+  /** „Nein (Wunsch verwerfen)“ setzt den Status und braucht diese Berechtigung. */
+  const canApproveWishes = _can('can_approve_wishes');
 
   // Load saved settings from user profile or localStorage fallback
   const [showSidebar, setShowSidebar] = useState(() => {
@@ -3016,22 +3020,36 @@ export default function ScheduleBoard() {
   );
 
   /**
-   * Ein Klick auf einen Vorschlag läuft durch das Platzierungsmodul — also
-   * durch dieselbe Validierung, denselben Override-Dialog und dieselbe
+   * Ein Klick auf einen Vorschlag fragt zuerst nach: eintragen, Wunsch
+   * verwerfen oder abbrechen. „Ja“ läuft dann durch das Platzierungsmodul —
+   * also durch dieselbe Validierung, denselben Override-Dialog und dieselbe
    * Auto-Frei-Logik wie ein Drop. Kein eigener Schreibpfad.
    */
-  const acceptWishSuggestion = useCallback((
-    doctorId: string,
+  const wishSuggestionPrompt = useWishSuggestionPrompt();
+  const acceptWishSuggestion = useCallback(async (
+    suggestion: SuggestionWish,
     date: string,
     position: string,
     timeslotId: string | null,
   ) => {
+    const doctorId = String(suggestion.doctor_id ?? '');
+    if (!doctorId) return;
+    const insert = await wishSuggestionPrompt.confirm({
+      wishId: String(suggestion.id ?? ''),
+      doctorId,
+      doctorName: doctorById.get(doctorId)?.name ?? '',
+      position,
+      date,
+      // „Verwerfen“ schreibt den Status und verlangt can_approve_wishes.
+      canDiscard: canApproveWishes,
+    });
+    if (!insert) return;
     void place({
       kind: 'create',
       source: { kind: 'available', doctorId },
       target: { date, position, timeslotId },
     });
-  }, [place]);
+  }, [place, wishSuggestionPrompt, doctorById, canApproveWishes]);
 
   const { handleDragEnd } = useDragHandlers({
     isReadOnly,
@@ -5126,6 +5144,9 @@ export default function ScheduleBoard() {
 
       {/* Same auto-Frei question as the Dienstbesetzung and Mitarbeiterplan. */}
       <AutoFreiReplaceDialog {...autoFreiDialogProps} />
+
+      {/* Ein Vorschlag wird nicht sofort eingetragen — erst diese Rückfrage. */}
+      <WishSuggestionDialog {...wishSuggestionPrompt.dialogProps} />
 
       {/* Personal staff order ("Individuell") — rendered here, not in the
           view menu, so closing the menu does not unmount it. */}

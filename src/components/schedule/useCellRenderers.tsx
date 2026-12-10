@@ -1192,7 +1192,7 @@ export function useCellRenderers(ctx: ScheduleBoardContextValue) {
                 label={suggestedDoctor ? getDoctorNameLabel(suggestedDoctor, nameMode) : String(suggestion.doctor_id ?? '')}
                 title={describeSuggestion(suggestion, { interactive: !isReadOnly })}
                 onClick={isReadOnly ? undefined : () => {
-                    acceptWishSuggestion(String(suggestion.doctor_id), dateStr, rowName, timeslotId);
+                    acceptWishSuggestion(suggestion, dateStr, rowName, timeslotId);
                 }}
                 testId={`schedule-wish-suggestion-${suggestion.id}`}
                 compact={isMonthView}

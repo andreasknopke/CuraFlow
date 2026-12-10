@@ -35,6 +35,8 @@ import { getActiveTokenId } from '@/components/dbTokenStorage';
 import { isWishOnDate } from '@/utils/wishRange';
 import { isAutoFreiSource, planAutoFreiPlacement } from '@/utils/autoFrei';
 import AutoFreiReplaceDialog from '@/components/schedule/AutoFreiReplaceDialog';
+import WishSuggestionDialog from '@/components/schedule/WishSuggestionDialog';
+import { useWishSuggestionPrompt } from '@/components/schedule/useWishSuggestionPrompt';
 import ShiftUndoButton from '@/components/schedule/ShiftUndoButton';
 import { findAutoFreiReplaceRequest } from '@/components/schedule/autoFreiReplace';
 import { useAutoFreiReplace } from '@/components/schedule/useAutoFreiReplace';
@@ -775,6 +777,27 @@ export default function ServiceStaffingPage() {
 
     const suggestionWishes = wishes as SuggestionWish[];
     const noBusyDoctors = useMemo(() => new Set<string>(), []);
+
+    /**
+     * Ein Vorschlag wird nicht sofort eingetragen: erst fragen (Ja / Nein
+     * verwirft den Wunsch / Abbrechen), dann den normalen Zuordnungspfad
+     * benutzen — gleiche Validierung und gleiche Dialoge wie eine Auswahl.
+     */
+    const wishSuggestionPrompt = useWishSuggestionPrompt();
+    const acceptSuggestion = async (day: Date, position: string, suggestion: SuggestionWish) => {
+        const doctorId = String(suggestion.doctor_id ?? '');
+        if (!doctorId) return;
+        const insert = await wishSuggestionPrompt.confirm({
+            wishId: String(suggestion.id ?? ''),
+            doctorId,
+            doctorName: doctors.find((entry) => entry.id === doctorId)?.name ?? '',
+            position,
+            date: format(day, 'yyyy-MM-dd'),
+            canDiscard: can('can_approve_wishes'),
+        });
+        if (!insert) return;
+        handleAssignment(day, position, doctorId);
+    };
 
     /**
      * Fragt — wie im Wochenplan — das Arbeitszeitfenster ab, bevor ein neuer
@@ -1561,7 +1584,7 @@ export default function ServiceStaffingPage() {
                                                                 key={`wish-suggestion-${suggestion.id}`}
                                                                 label={suggestedDoctor ? doctorDisplayName(suggestedDoctor) : String(suggestion.doctor_id ?? '')}
                                                                 title={describeSuggestion(suggestion, { interactive: !isReadOnly })}
-                                                                onClick={isReadOnly ? undefined : () => handleAssignment(day, type.id, suggestion.doctor_id)}
+                                                                onClick={isReadOnly ? undefined : () => { void acceptSuggestion(day, type.id, suggestion); }}
                                                                 testId={`service-staffing-wish-suggestion-${suggestion.id}`}
                                                             />
                                                         );
@@ -1789,6 +1812,7 @@ export default function ServiceStaffingPage() {
 
             {/* Auto-Frei asks before the write; "Abbrechen" writes nothing. */}
             <AutoFreiReplaceDialog {...autoFreiReplace.dialogProps} />
+            <WishSuggestionDialog {...wishSuggestionPrompt.dialogProps} />
 
             <style>{`
                 @media print {

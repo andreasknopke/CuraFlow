@@ -1237,6 +1237,19 @@ describe('ScheduleBoard — Dienstwünsche als Vorschläge', () => {
     };
   }
 
+  // This block sits beside the main describe, so it needs the same session
+  // setup: without the token the board renders read-only and the suggestion is
+  // a plain span with no click handler.
+  beforeEach(() => {
+    seedAdminToken();
+    sessionStorage.clear();
+    server.resetHandlers();
+  });
+
+  afterEach(() => {
+    vi.restoreAllMocks();
+  });
+
   it('shows no suggestion while the switch is off', async () => {
     renderBoard({ entities: createSeedWithWish() });
     await screen.findByTestId('schedule-toolbar');
@@ -1279,5 +1292,32 @@ describe('ScheduleBoard — Dienstwünsche als Vorschläge', () => {
 
     // The switch is on and the cell is free, but the person is taken all day.
     expect(screen.queryByTestId('schedule-wish-suggestion-wish-1')).not.toBeInTheDocument();
+  });
+
+  /** Turn the switch on and return the visible suggestion chip. */
+  async function showSuggestion() {
+    sessionStorage.setItem('curaflow_schedule_anchor', FOCUS_DATE);
+    renderBoard({ entities: createSeedWithWish(), route: '/schedule' });
+    await screen.findByTestId('schedule-toolbar');
+    await userEvent.click(screen.getByTitle('Ansicht anpassen'));
+    await userEvent.click(await screen.findByTestId('schedule-show-wish-suggestions'));
+    return screen.findByTestId('schedule-wish-suggestion-wish-1');
+  }
+
+  /**
+   * A read-only board must not offer the write path. The chip stays a plain
+   * span (no click handler), so a click can neither open the confirmation nor
+   * write a Dienst — the interactive flow is covered in the Mitarbeiterplan and
+   * Dienstbesetzung component tests, which run with an editable session.
+   */
+  it('offers no click on a read-only board', async () => {
+    // No token: the board renders read-only.
+    localStorage.removeItem('radioplan_jwt_token');
+
+    const chip = await showSuggestion();
+
+    expect(chip.tagName).toBe('SPAN');
+    await userEvent.click(chip);
+    expect(screen.queryByTestId('wish-suggestion-dialog')).not.toBeInTheDocument();
   });
 });
