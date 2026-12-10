@@ -95,6 +95,10 @@ export default function WishRequestDialog({
 }: WishRequestDialogProps) {
     const dialogContentRef = useRef<HTMLDivElement | null>(null);
     const [timeWindowOpen, setTimeWindowOpen] = useState(false);
+    /** True once the times were edited by hand (or a saved window was opened). */
+    const timeWindowTouchedRef = useRef(false);
+    /** Services already stored as a wish when the dialog was opened. */
+    const [persistedPositions, setPersistedPositions] = useState<string[]>([]);
     const [formData, setFormData] = useState<WishFormData>({
         type: 'service',
         positions: [],
@@ -156,6 +160,23 @@ export default function WishRequestDialog({
         // Werten wird das Arbeitszeit-Fenster automatisch aufgeklappt.
         setTimeWindowOpen(!!(normalizeTimeValue(wish?.requested_time_window_start) && normalizeTimeValue(wish?.requested_time_window_end)));
 
+        // Ein gespeichertes Zeitfenster hat der Nutzer bewusst gewählt; ein nur
+        // vorbelegtes Standardfenster darf weiter dem gewählten Dienst folgen.
+        timeWindowTouchedRef.current = !!(
+            normalizeTimeValue(wish?.requested_time_window_start) && normalizeTimeValue(wish?.requested_time_window_end)
+        );
+
+        // Bereits gespeicherte Dienste dieses Tages — im Dialog sind sie von den
+        // in dieser Sitzung neu gewählten unterscheidbar (Badge/Farbe).
+        const targetDateStr = wish?.date || (date ? format(date, 'yyyy-MM-dd') : '');
+        const persisted = new Set<string>();
+        for (const entry of [...(rangeWishes ?? []), ...(wish ? [wish] : [])]) {
+            if (!supportsServicePositions(entry.type) || !entry.position) continue;
+            if (entry.date && targetDateStr && entry.date !== targetDateStr) continue;
+            persisted.add(entry.position);
+        }
+        setPersistedPositions([...persisted]);
+
         if (wish) {
             const isNoServiceWish = wish.type === 'no_service';
             setFormData({
@@ -187,7 +208,7 @@ export default function WishRequestDialog({
                 requested_time_window_end: initialDefault?.end || ''
             });
         }
-    }, [isOpen, wish, activePosition, initialDraft, date, positions]);
+    }, [isOpen, wish, activePosition, initialDraft, date, positions, rangeWishes]);
 
     // Standard-Arbeitszeitfenster des aktuell gewählten Dienstes (für Hinweis).
     const defaultTimeWindow = useMemo(
@@ -211,6 +232,25 @@ export default function WishRequestDialog({
         if (requestedWindowLabel) return requestedWindowLabel;
         return 'Kein Standard-Zeitfenster hinterlegt';
     }, [requestedWindowLabel, defaultTimeWindow]);
+
+    /**
+     * Wechsel der gewählten Dienste. Solange der Nutzer die Arbeitszeit nicht
+     * von Hand geändert hat, folgt sie weiter dem Standardfenster des (ersten)
+     * gewählten Dienstes — der Wechsel von Früh auf Spät darf nicht die
+     * Früh-Zeiten stehen lassen.
+     */
+    const changePositions = (nextPositions: string[], patch: Partial<WishFormData> = {}) => {
+        setFormData((prev) => {
+            const merged: WishFormData = { ...prev, ...patch, positions: nextPositions };
+            if (timeWindowTouchedRef.current) return merged;
+            const nextDefault = resolveDefaultTimeWindow(nextPositions, positions);
+            return {
+                ...merged,
+                requested_time_window_start: nextDefault?.start ?? '',
+                requested_time_window_end: nextDefault?.end ?? '',
+            };
+        });
+    };
 
     // Mehrere-Tage-Auswahl: der Header-Toggle schaltet den Zeitraum ein/aus.
     const applyRangeEnabled = (enabled: boolean) => {
@@ -352,11 +392,10 @@ export default function WishRequestDialog({
                         <RadioGroup 
                             value={formData.type} 
                             onValueChange={(val) => {
-                                setFormData({
-                                    ...formData,
-                                    type: val,
-                                    positions: formData.positions.filter(p => p !== NO_SERVICE_OPTION),
-                                });
+                                changePositions(
+                                    formData.positions.filter(p => p !== NO_SERVICE_OPTION),
+                                    { type: val },
+                                );
                             }}
                             className="flex flex-col gap-2 sm:flex-row sm:flex-wrap sm:gap-x-4 sm:gap-y-2"
                             disabled={(isReadOnly && !isAdmin) || isBlockedByDeadline || isBlockedByContract}
@@ -390,7 +429,7 @@ export default function WishRequestDialog({
                                             className="shrink-0"
                                             checked={formData.positions.includes(NO_SERVICE_OPTION)}
                                             onCheckedChange={(checked) => {
-                                                setFormData({ ...formData, positions: checked === true ? [NO_SERVICE_OPTION] : [] });
+                                                changePositions(checked === true ? [NO_SERVICE_OPTION] : []);
                                             }}
                                             disabled={(isReadOnly && !isAdmin) || isBlockedByDeadline || isBlockedByContract}
                                         />
@@ -399,10 +438,12 @@ export default function WishRequestDialog({
                                 )}
                                 {positions.map(option => {
                                     const windowLabel = formatServiceWindows(option.windows);
+                                    const isChecked = formData.positions.includes(option.value);
+                                    const wasStored = isChecked && persistedPositions.includes(option.value);
                                     return (
                                     <label
                                         key={option.value}
-                                        className="flex items-start gap-2 cursor-pointer rounded-md border border-slate-200 bg-surface px-2 py-1.5 text-sm text-slate-700 hover:bg-slate-50 select-none"
+                                        className={`flex items-start gap-2 cursor-pointer rounded-md border bg-surface px-2 py-1.5 text-sm text-slate-700 select-none ${wasStored ? 'border-emerald-400' : 'border-slate-200 hover:bg-slate-50'}`}
                                     >
                                         <Checkbox
                                             className="mt-0.5 shrink-0"
@@ -411,7 +452,7 @@ export default function WishRequestDialog({
                                                 const next = checked === true
                                                     ? [...formData.positions.filter(p => p !== NO_SERVICE_OPTION), option.value]
                                                     : formData.positions.filter(p => p !== option.value);
-                                                setFormData({ ...formData, positions: next });
+                                                changePositions(next);
                                             }}
                                             disabled={(isReadOnly && !isAdmin) || isBlockedByDeadline || isBlockedByContract}
                                         />
@@ -427,6 +468,16 @@ export default function WishRequestDialog({
                                                 </span>
                                             )}
                                         </span>
+                                        {/* Bereits gespeichert vs. in dieser Sitzung neu
+                                            gewählt — Farbe allein reicht nicht, der Text
+                                            macht den Unterschied vorlesbar. */}
+                                        {isChecked && (
+                                            <span
+                                                className={`mt-0.5 shrink-0 rounded px-1.5 text-[10px] font-medium leading-5 ${wasStored ? 'bg-emerald-100 text-emerald-800' : 'bg-slate-200 text-slate-600'}`}
+                                            >
+                                                {wasStored ? 'eingetragen' : 'neu'}
+                                            </span>
+                                        )}
                                     </label>
                                     );
                                 })}
@@ -525,7 +576,10 @@ export default function WishRequestDialog({
                                                 data-testid="wish-time-window-start"
                                                 type="time"
                                                 value={formData.requested_time_window_start || ''}
-                                                onChange={(e) => { setFormData({ ...formData, requested_time_window_start: e.target.value }); }}
+                                                onChange={(e) => {
+                                                    timeWindowTouchedRef.current = true;
+                                                    setFormData({ ...formData, requested_time_window_start: e.target.value });
+                                                }}
                                                 disabled={(isReadOnly && !isAdmin) || isBlockedByDeadline || isBlockedByContract}
                                                 className="bg-surface"
                                             />
@@ -537,7 +591,10 @@ export default function WishRequestDialog({
                                                 data-testid="wish-time-window-end"
                                                 type="time"
                                                 value={formData.requested_time_window_end || ''}
-                                                onChange={(e) => { setFormData({ ...formData, requested_time_window_end: e.target.value }); }}
+                                                onChange={(e) => {
+                                                    timeWindowTouchedRef.current = true;
+                                                    setFormData({ ...formData, requested_time_window_end: e.target.value });
+                                                }}
                                                 disabled={(isReadOnly && !isAdmin) || isBlockedByDeadline || isBlockedByContract}
                                                 className="bg-surface"
                                             />
