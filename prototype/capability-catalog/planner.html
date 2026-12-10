@@ -1,0 +1,999 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Capability catalog — is it plannable?</title>
+<style>
+  :root {
+    --ink: #1a1d21;
+    --muted: #6b7280;
+    --line: #e5e7eb;
+    --bg: #fbfbfc;
+    --accent: #0f766e;
+    --accent-soft: #ccfbf1;
+    --warn: #b45309;
+    --warn-soft: #fef3c7;
+    --ok: #15803d;
+    --ok-soft: #dcfce7;
+    --bad: #b91c1c;
+    --bad-soft: #fee2e2;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    padding: 40px 24px 96px;
+    background: var(--bg);
+    color: var(--ink);
+    font: 15px/1.6 ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
+  }
+  main { max-width: 940px; margin: 0 auto; }
+  h1 { font-size: 26px; line-height: 1.25; margin: 0 0 10px; letter-spacing: -0.01em; }
+  h2 { font-size: 13px; text-transform: uppercase; letter-spacing: 0.08em; color: var(--muted); margin: 0 0 12px; font-weight: 600; }
+  p.lede { color: var(--muted); margin: 0 0 8px; max-width: 62ch; }
+  section { margin-top: 36px; }
+  .card {
+    background: #fff;
+    border: 1px solid var(--line);
+    border-radius: 10px;
+    padding: 20px;
+  }
+  .question {
+    border-left: 3px solid var(--accent);
+    background: #fff;
+    padding: 18px 20px;
+    border-radius: 0 10px 10px 0;
+    border-top: 1px solid var(--line);
+    border-right: 1px solid var(--line);
+    border-bottom: 1px solid var(--line);
+  }
+  .question strong { color: var(--accent); }
+  .row { display: flex; gap: 10px; flex-wrap: wrap; align-items: center; }
+  label.field { display: flex; flex-direction: column; gap: 4px; font-size: 12px; color: var(--muted); }
+  select, button {
+    font: inherit;
+    border-radius: 7px;
+    border: 1px solid var(--line);
+    background: #fff;
+    padding: 7px 11px;
+    color: var(--ink);
+  }
+  select { min-width: 120px; }
+  button { cursor: pointer; transition: background 120ms, border-color 120ms; }
+  button:hover:not(:disabled) { border-color: #c8ccd2; background: #fafafa; }
+  button:disabled { opacity: 0.45; cursor: not-allowed; }
+  button.primary { background: var(--accent); border-color: var(--accent); color: #fff; font-weight: 500; }
+  button.primary:hover:not(:disabled) { background: #0d655e; }
+  button.small { padding: 4px 9px; font-size: 13px; }
+  .chip {
+    display: inline-block;
+    padding: 2px 8px;
+    border-radius: 999px;
+    font-size: 12px;
+    font-weight: 500;
+    border: 1px solid transparent;
+  }
+  .chip.ok { background: var(--ok-soft); color: var(--ok); }
+  .chip.bad { background: var(--bad-soft); color: var(--bad); }
+  .chip.warn { background: var(--warn-soft); color: var(--warn); }
+  .chip.accent { background: var(--accent-soft); color: var(--accent); }
+  .chip.plain { background: #f3f4f6; color: var(--muted); }
+  .plan-step {
+    display: flex;
+    gap: 14px;
+    padding: 14px 0;
+    border-bottom: 1px solid var(--line);
+  }
+  .plan-step:last-child { border-bottom: 0; }
+  .plan-num {
+    flex: 0 0 26px;
+    height: 26px;
+    border-radius: 50%;
+    background: var(--accent);
+    color: #fff;
+    font-size: 13px;
+    font-weight: 600;
+    display: grid;
+    place-items: center;
+    margin-top: 1px;
+  }
+  .plan-body { flex: 1; min-width: 0; }
+  .plan-id { font-family: ui-monospace, "SF Mono", Menlo, monospace; font-size: 14px; font-weight: 600; }
+  .plan-bind { color: var(--muted); font-size: 13px; margin-top: 2px; }
+  .plan-why { margin-top: 8px; font-size: 13px; color: var(--muted); }
+  .plan-why .why-line { display: block; margin-top: 2px; }
+  .plan-why b { color: var(--ink); font-weight: 600; }
+  table { width: 100%; border-collapse: collapse; font-size: 14px; }
+  th {
+    text-align: left;
+    font-size: 11px;
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+    color: var(--muted);
+    font-weight: 600;
+    padding: 0 10px 8px 0;
+    border-bottom: 1px solid var(--line);
+  }
+  td { padding: 9px 10px 9px 0; border-bottom: 1px solid var(--line); vertical-align: top; }
+  tr:last-child td { border-bottom: 0; }
+  code {
+    font-family: ui-monospace, "SF Mono", Menlo, monospace;
+    font-size: 12.5px;
+    background: #f3f4f6;
+    padding: 1.5px 5px;
+    border-radius: 4px;
+  }
+  .tabs { display: flex; gap: 4px; flex-wrap: wrap; margin-bottom: 18px; }
+  .tab {
+    border: 1px solid var(--line);
+    background: #fff;
+    border-radius: 7px;
+    padding: 7px 12px;
+    font-size: 13.5px;
+    cursor: pointer;
+    color: var(--muted);
+  }
+  .tab.active { border-color: var(--accent); color: var(--accent); background: var(--accent-soft); font-weight: 500; }
+  .scenario-desc { color: var(--muted); font-size: 14px; margin: 0 0 16px; max-width: 64ch; }
+  .step-list { list-style: none; padding: 0; margin: 0; display: flex; flex-direction: column; gap: 8px; }
+  .step-list li { display: flex; align-items: center; gap: 10px; font-size: 14px; }
+  .step-list li.done { color: var(--muted); }
+  .step-list li.done .step-label { text-decoration: line-through; }
+  .facts-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 6px 18px; }
+  .fact { font-family: ui-monospace, "SF Mono", Menlo, monospace; font-size: 12.5px; color: #374151; }
+  .facts-empty { color: var(--muted); font-size: 14px; }
+  .subhead { font-size: 12px; text-transform: uppercase; letter-spacing: 0.06em; color: var(--muted); font-weight: 600; margin: 20px 0 8px; }
+  .subhead:first-child { margin-top: 0; }
+  .verdict { border-radius: 8px; padding: 14px 16px; font-size: 14px; margin-bottom: 18px; }
+  .verdict.found { background: var(--ok-soft); color: #14532d; }
+  .verdict.none { background: var(--bad-soft); color: #7f1d1d; }
+  .verdict.trunc { background: var(--warn-soft); color: #78350f; }
+  .verdict b { font-weight: 600; }
+  .note { font-size: 13px; color: var(--muted); margin-top: 14px; }
+  .note b { color: var(--ink); }
+</style>
+</head>
+<body>
+<main>
+
+  <h1>Capability catalog — is it plannable?</h1>
+  <p class="lede">A throwaway prototype. It is not connected to CuraFlow, it uses invented doctors, and it is safe to delete.</p>
+
+  <div class="question" style="margin-top: 20px;">
+    <strong>The question.</strong> ADR-0002 proposes describing CuraFlow as a catalog of <em>capabilities</em> —
+    each declaring its params, preconditions and effects — so an LLM agent can compose work-flow plans from the
+    catalog instead of reading the source code. This demo tests one thing: <em>does that shape carry enough
+    information for a planner to produce a correct multi-step plan, including the awkward cases where a goal is
+    blocked by a missing qualification or an absence?</em>
+    <br><br>
+    The dark panel is the machine's view (facts only, no prose). Everything else is the same model in plain
+    language. If the planner finds good plans from the facts alone, the catalog shape works. If it needs
+    information the catalog does not carry, the shape is wrong.
+  </div>
+
+  <section>
+    <h2>The goal</h2>
+    <div class="card">
+      <div class="row">
+        <label class="field">Doctor
+          <select id="goal-doctor"></select>
+        </label>
+        <label class="field">Date
+          <select id="goal-date"></select>
+        </label>
+        <label class="field">Position
+          <select id="goal-position"></select>
+        </label>
+        <button class="primary" id="plan-btn" style="margin-top: 18px;">Find a plan</button>
+      </div>
+      <div class="note" id="goal-note"></div>
+    </div>
+  </section>
+
+  <section>
+    <h2>Plan</h2>
+    <div class="card" id="plan-panel">
+      <p class="facts-empty">Pick a goal above and press “Find a plan”.</p>
+    </div>
+  </section>
+
+  <section>
+    <h2>Current state — what the machine believes</h2>
+    <div class="card" id="facts-panel"></div>
+  </section>
+
+  <section>
+    <h2>Current state — plain language</h2>
+    <div class="card">
+      <div class="subhead">Doctors</div>
+      <table id="doctors-table"><thead><tr><th>Doctor</th><th>Qualifications</th><th>Shifts</th><th>Absences</th></tr></thead><tbody></tbody></table>
+    </div>
+  </section>
+
+  <section>
+    <h2>Free play — press anything</h2>
+    <div class="card">
+      <p class="lede" style="margin-bottom: 16px;">Every capability in the catalog, as a button. Buttons that are greyed out cannot run right now, and the reason is the precondition that failed.</p>
+      <div id="freeplay"></div>
+      <div class="row" style="margin-top: 18px;">
+        <button id="reset-btn">Reset to initial state</button>
+      </div>
+    </div>
+  </section>
+
+  <section>
+    <h2>Guided walkthroughs</h2>
+    <div class="card">
+      <div class="tabs" id="tabs"></div>
+      <p class="scenario-desc" id="scenario-desc"></p>
+      <ul class="step-list" id="step-list"></ul>
+      <div class="row" style="margin-top: 18px;">
+        <button class="primary" id="scenario-start">Start this walkthrough</button>
+      </div>
+    </div>
+  </section>
+
+</main>
+
+<script>
+/* ============================================================================
+ * PURE MODULE — the part worth keeping.
+ * No DOM, no document, no event handlers. Everything below could be lifted
+ * into server/catalog/ and driven by a test or a real consumer unchanged.
+ * ==========================================================================*/
+
+/* ---- The world the demo reasons about (invented data) ---- */
+const WORLD = {
+  doctors: [
+    { id: 'weber',   name: 'Dr. Weber',   qualifications: ['Früh'] },
+    { id: 'schmidt', name: 'Dr. Schmidt', qualifications: ['Früh', 'Spät'] },
+    { id: 'okafor',  name: 'Dr. Okafor',  qualifications: ['Spät', 'Nacht'] },
+  ],
+  dates: ['2026-11-02', '2026-11-03', '2026-11-04'],
+  positions: ['Früh', 'Spät', 'Nacht'],
+};
+
+/* ---- The catalog under test: 11 schedule-core capabilities ---- */
+const CATALOG = {
+  catalogVersion: 1,
+  capabilities: [
+    {
+      id: 'staff.qualify',
+      summary: 'Record that a doctor holds the qualification for a position.',
+      params: ['doctor', 'position'],
+      preconditions: [
+        { kind: 'forbids', fact: 'qualified', args: { doctor: 'doctor', position: 'position' },
+          gloss: 'Doctor does not hold the qualification already.' },
+      ],
+      effects: [
+        { op: 'add', fact: 'qualified', args: { doctor: 'doctor', position: 'position' } },
+      ],
+      tenantScope: 'tenant',
+      endpoints: ['PATCH /api/db/doctors'],
+    },
+    {
+      id: 'shift.assign',
+      summary: 'Place a doctor into a position on a date.',
+      params: ['doctor', 'date', 'position'],
+      preconditions: [
+        { kind: 'requires', fact: 'qualified', args: { doctor: 'doctor', position: 'position' },
+          ruleId: 'qualification.required', gloss: 'Doctor holds the qualification for this position.' },
+        { kind: 'forbids', fact: 'absent', args: { doctor: 'doctor', date: 'date' },
+          ruleId: 'availability.absent', gloss: 'Doctor is not absent that day.' },
+        { kind: 'forbids', fact: 'shift', args: { doctor: 'doctor', date: 'date' },
+          ruleId: 'availability.occupied', gloss: 'Doctor does not already hold a shift that day.' },
+      ],
+      effects: [
+        { op: 'add', fact: 'shift', args: { doctor: 'doctor', date: 'date', position: 'position' } },
+      ],
+      tenantScope: 'tenant',
+      endpoints: ['POST /api/db/shifts'],
+    },
+    {
+      id: 'shift.move',
+      summary: 'Move a doctor’s existing shift from one date to another.',
+      params: ['doctor', 'fromDate', 'toDate'],
+      preconditions: [
+        { kind: 'requires', fact: 'shift', args: { doctor: 'doctor', date: 'fromDate' },
+          ruleId: 'shift.exists', gloss: 'Doctor holds a shift on the origin date.' },
+        { kind: 'forbids', fact: 'absent', args: { doctor: 'doctor', date: 'toDate' },
+          ruleId: 'availability.absent', gloss: 'Doctor is not absent on the destination date.' },
+        { kind: 'forbids', fact: 'shift', args: { doctor: 'doctor', date: 'toDate' },
+          ruleId: 'availability.occupied', gloss: 'Doctor has no shift yet on the destination date.' },
+      ],
+      effects: [
+        { op: 'remove', fact: 'shift', args: { doctor: 'doctor', date: 'fromDate' } },
+        { op: 'add',    fact: 'shift', args: { doctor: 'doctor', date: 'toDate' } },
+      ],
+      tenantScope: 'tenant',
+      endpoints: ['PATCH /api/schedule/shift'],
+    },
+    {
+      id: 'shift.delete',
+      summary: 'Remove a doctor’s shift from a date.',
+      params: ['doctor', 'date'],
+      preconditions: [
+        { kind: 'requires', fact: 'shift', args: { doctor: 'doctor', date: 'date' },
+          ruleId: 'shift.exists', gloss: 'Doctor holds a shift on that date.' },
+      ],
+      effects: [
+        { op: 'remove', fact: 'shift', args: { doctor: 'doctor', date: 'date' } },
+      ],
+      tenantScope: 'tenant',
+      endpoints: ['DELETE /api/db/shifts'],
+    },
+    {
+      id: 'rotation.apply',
+      summary: 'Apply a recurring rotation, placing the doctor into a position.',
+      params: ['doctor', 'date', 'position'],
+      preconditions: [
+        { kind: 'requires', fact: 'qualified', args: { doctor: 'doctor', position: 'position' },
+          ruleId: 'qualification.required', gloss: 'Doctor holds the qualification for this position.' },
+        { kind: 'forbids', fact: 'absent', args: { doctor: 'doctor', date: 'date' },
+          ruleId: 'availability.absent', gloss: 'Doctor is not absent that day.' },
+        { kind: 'forbids', fact: 'shift', args: { doctor: 'doctor', date: 'date' },
+          ruleId: 'availability.occupied', gloss: 'Doctor has no shift that day yet.' },
+      ],
+      effects: [
+        { op: 'add', fact: 'shift', args: { doctor: 'doctor', date: 'date', position: 'position' } },
+      ],
+      tenantScope: 'cross-tenant',
+      endpoints: ['POST /api/rotations/apply'],
+    },
+    {
+      id: 'absence.create',
+      summary: 'Record that a doctor is absent on a date.',
+      params: ['doctor', 'date'],
+      preconditions: [
+        { kind: 'forbids', fact: 'absent', args: { doctor: 'doctor', date: 'date' },
+          gloss: 'Doctor is not already absent that day.' },
+        { kind: 'forbids', fact: 'shift', args: { doctor: 'doctor', date: 'date' },
+          ruleId: 'absence.noShift', gloss: 'Doctor holds no shift that day — remove it first.' },
+      ],
+      effects: [
+        { op: 'add', fact: 'absent', args: { doctor: 'doctor', date: 'date' } },
+      ],
+      tenantScope: 'tenant',
+      endpoints: ['POST /api/absence-requests'],
+    },
+    {
+      id: 'absence.cancel',
+      summary: 'Clear a recorded absence for a doctor on a date.',
+      params: ['doctor', 'date'],
+      preconditions: [
+        { kind: 'requires', fact: 'absent', args: { doctor: 'doctor', date: 'date' },
+          gloss: 'Doctor is in fact absent that day.' },
+      ],
+      effects: [
+        { op: 'remove', fact: 'absent', args: { doctor: 'doctor', date: 'date' } },
+      ],
+      tenantScope: 'tenant',
+      endpoints: ['DELETE /api/absence-requests'],
+    },
+    {
+      id: 'wish.create',
+      summary: 'Record a doctor’s wish for a date.',
+      params: ['doctor', 'date'],
+      preconditions: [
+        { kind: 'forbids', fact: 'wish', args: { doctor: 'doctor', date: 'date' },
+          gloss: 'No wish recorded for that date yet.' },
+      ],
+      effects: [
+        { op: 'add', fact: 'wish', args: { doctor: 'doctor', date: 'date' } },
+      ],
+      tenantScope: 'tenant',
+      endpoints: ['POST /api/db/wishes'],
+    },
+    {
+      id: 'wish.approve',
+      summary: 'Approve a doctor’s wish for a date.',
+      params: ['doctor', 'date'],
+      preconditions: [
+        { kind: 'requires', fact: 'wish', args: { doctor: 'doctor', date: 'date' },
+          ruleId: 'wish.exists', gloss: 'A wish was recorded for that date.' },
+        { kind: 'forbids', fact: 'wishApproved', args: { doctor: 'doctor', date: 'date' },
+          gloss: 'The wish is not approved already.' },
+      ],
+      effects: [
+        { op: 'add', fact: 'wishApproved', args: { doctor: 'doctor', date: 'date' } },
+      ],
+      tenantScope: 'tenant',
+      endpoints: ['PATCH /api/db/wishes'],
+    },
+    {
+      id: 'wish.deny',
+      summary: 'Discard a doctor’s wish for a date.',
+      params: ['doctor', 'date'],
+      preconditions: [
+        { kind: 'requires', fact: 'wish', args: { doctor: 'doctor', date: 'date' },
+          ruleId: 'wish.exists', gloss: 'A wish was recorded for that date.' },
+      ],
+      effects: [
+        { op: 'remove', fact: 'wish', args: { doctor: 'doctor', date: 'date' } },
+      ],
+      tenantScope: 'tenant',
+      endpoints: ['DELETE /api/db/wishes'],
+    },
+    {
+      id: 'shift.swap',
+      summary: 'Swap two doctors’ shifts on the same date.',
+      params: ['doctorA', 'doctorB', 'date'],
+      preconditions: [
+        { kind: 'requires', fact: 'shift', args: { doctor: 'doctorA', date: 'date' },
+          ruleId: 'shift.exists', gloss: 'First doctor holds a shift that day.' },
+        { kind: 'requires', fact: 'shift', args: { doctor: 'doctorB', date: 'date' },
+          ruleId: 'shift.exists', gloss: 'Second doctor holds a shift that day.' },
+        { kind: 'forbids', fact: 'absent', args: { doctor: 'doctorA', date: 'date' },
+          ruleId: 'availability.absent', gloss: 'First doctor is not absent.' },
+        { kind: 'forbids', fact: 'absent', args: { doctor: 'doctorB', date: 'date' },
+          ruleId: 'availability.absent', gloss: 'Second doctor is not absent.' },
+      ],
+      effects: [
+        { op: 'swap', fact: 'shift', a: { doctor: 'doctorA', date: 'date' }, b: { doctor: 'doctorB', date: 'date' } },
+      ],
+      tenantScope: 'tenant',
+      endpoints: ['POST /api/schedule/swap'],
+    },
+  ],
+};
+
+/* ---- Facts: the only thing the machine sees ---- */
+const FACT_ORDER = {
+  qualified: ['doctor', 'position'],
+  absent: ['doctor', 'date'],
+  shift: ['doctor', 'date', 'position'],
+  wish: ['doctor', 'date'],
+  wishApproved: ['doctor', 'date'],
+};
+
+function factKey(fact, values) {
+  return `${fact}(${values.join(',')})`;
+}
+
+function parseFact(key) {
+  const open = key.indexOf('(');
+  return { fact: key.slice(0, open), values: key.slice(open + 1, -1).split(',') };
+}
+
+/** Does the state know this fact? Missing args are wildcards. */
+function holds(state, fact, args) {
+  const order = FACT_ORDER[fact];
+  if (!order) throw new Error(`unknown fact: ${fact}`);
+  const values = order.map((name) => args[name]);
+  const complete = values.every((v) => v !== undefined);
+  if (complete) return state.facts.has(factKey(fact, values));
+  for (const key of state.facts) {
+    const parsed = parseFact(key);
+    if (parsed.fact !== fact) continue;
+    const matches = values.every((v, i) => v === undefined || v === parsed.values[i]);
+    if (matches) return true;
+  }
+  return false;
+}
+
+function createState(seed = {}) {
+  const facts = new Set();
+  for (const s of seed.shifts || []) facts.add(factKey('shift', [s.doctor, s.date, s.position]));
+  for (const a of seed.absences || []) facts.add(factKey('absent', [a.doctor, a.date]));
+  for (const w of seed.wishes || []) facts.add(factKey('wish', [w.doctor, w.date]));
+  for (const q of seed.qualifications || []) facts.add(factKey('qualified', [q.doctor, q.position]));
+  for (const doctor of WORLD.doctors) {
+    for (const position of seed.qualifications?.[doctor.id] || doctor.qualifications) {
+      facts.add(factKey('qualified', [doctor.id, position]));
+    }
+  }
+  return { facts };
+}
+
+/** Substitute param names for bound values. */
+function resolve(args, binding) {
+  const out = {};
+  for (const [name, ref] of Object.entries(args)) out[name] = binding[ref] ?? ref;
+  return out;
+}
+
+/** Which preconditions of this action fail in this state? */
+function unmetPreconditions(state, action) {
+  const unmet = [];
+  for (const pre of action.capability.preconditions) {
+    const args = resolve(pre.args, action.binding);
+    const satisfied = holds(state, pre.fact, args);
+    const ok = pre.kind === 'requires' ? satisfied : !satisfied;
+    if (!ok) unmet.push(pre);
+  }
+  return unmet;
+}
+
+function isLegal(state, action) {
+  return unmetPreconditions(state, action).length === 0;
+}
+
+function apply(state, action) {
+  const facts = new Set(state.facts);
+  for (const effect of action.capability.effects) {
+    if (effect.op === 'add') {
+      facts.add(factKey(effect.fact, Object.values(resolve(effect.args, action.binding))));
+    } else if (effect.op === 'remove') {
+      const args = resolve(effect.args, action.binding);
+      const order = FACT_ORDER[effect.fact];
+      const values = order.map((n) => args[n]);
+      if (values.every((v) => v !== undefined)) {
+        facts.delete(factKey(effect.fact, values));
+      } else {
+        for (const key of [...facts]) {
+          const parsed = parseFact(key);
+          if (parsed.fact !== effect.fact) continue;
+          if (values.every((v, i) => v === undefined || v === parsed.values[i])) facts.delete(key);
+        }
+      }
+    } else if (effect.op === 'swap') {
+      const a = resolve(effect.a, action.binding);
+      const b = resolve(effect.b, action.binding);
+      const sa = [...facts].filter((k) => {
+        const p = parseFact(k);
+        return p.fact === 'shift' && p.values[0] === a.doctor && p.values[1] === a.date;
+      });
+      const sb = [...facts].filter((k) => {
+        const p = parseFact(k);
+        return p.fact === 'shift' && p.values[0] === b.doctor && p.values[1] === b.date;
+      });
+      for (const k of [...sa, ...sb]) facts.delete(k);
+      for (const k of sa) {
+        const p = parseFact(k);
+        facts.add(factKey('shift', [b.doctor, b.date, p.values[2]]));
+      }
+      for (const k of sb) {
+        const p = parseFact(k);
+        facts.add(factKey('shift', [a.doctor, a.date, p.values[2]]));
+      }
+    }
+  }
+  return { facts };
+}
+
+function stateKey(state) {
+  return [...state.facts].sort().join('|');
+}
+
+function goalHolds(state, goal) {
+  return goal.every((g) => holds(state, g.fact, g.args));
+}
+
+/**
+ * Ground the catalog into concrete actions. The domain is deliberately narrow:
+ * the doctors mentioned in the goal, every date, every position. That keeps the
+ * search small while still letting the planner discover repair steps.
+ */
+function groundActions(goal) {
+  const doctors = [...new Set(goal.map((g) => g.args.doctor).filter(Boolean))];
+  const dates = WORLD.dates;
+  const positions = WORLD.positions;
+  const actions = [];
+
+  for (const capability of CATALOG.capabilities) {
+    const p = capability.params;
+    if (p.join() === 'doctor,position') {
+      for (const doctor of doctors) for (const position of positions)
+        actions.push({ capability, binding: { doctor, position } });
+    } else if (p.join() === 'doctor,date,position') {
+      for (const doctor of doctors) for (const date of dates) for (const position of positions)
+        actions.push({ capability, binding: { doctor, date, position } });
+    } else if (p.join() === 'doctor,fromDate,toDate') {
+      for (const doctor of doctors) for (const fromDate of dates) for (const toDate of dates)
+        if (fromDate !== toDate) actions.push({ capability, binding: { doctor, fromDate, toDate } });
+    } else if (p.join() === 'doctor,date') {
+      for (const doctor of doctors) for (const date of dates)
+        actions.push({ capability, binding: { doctor, date } });
+    } else if (p.join() === 'doctorA,doctorB,date') {
+      for (const a of doctors) for (const b of doctors) for (const date of dates)
+        if (a !== b) actions.push({ capability, binding: { doctorA: a, doctorB: b, date } });
+    }
+  }
+  return actions;
+}
+
+/** Breadth-first search: shortest plan, or null. */
+function findPlan(initial, goal, options = {}) {
+  const maxDepth = options.maxDepth ?? 4;
+  const maxExpansions = options.maxExpansions ?? 20000;
+  const actions = groundActions(goal);
+  let expansions = 0;
+
+  if (goalHolds(initial, goal)) return { steps: [], truncated: false };
+
+  const seen = new Set([stateKey(initial)]);
+  let frontier = [{ state: initial, steps: [] }];
+
+  for (let depth = 0; depth < maxDepth; depth++) {
+    const next = [];
+    for (const node of frontier) {
+      for (const action of actions) {
+        if (++expansions > maxExpansions) return { steps: null, truncated: true };
+        if (!isLegal(node.state, action)) continue;
+        const state = apply(node.state, action);
+        const key = stateKey(state);
+        if (seen.has(key)) continue;
+        seen.add(key);
+        const steps = [...node.steps, action];
+        if (goalHolds(state, goal)) return { steps, truncated: false };
+        next.push({ state, steps });
+      }
+    }
+    if (next.length === 0) break;
+    frontier = next;
+  }
+  return { steps: null, truncated: false };
+}
+
+/**
+ * Post-hoc attribution: for the final step's preconditions, say whether they
+ * held from the start or which earlier step established them. This is the
+ * "why" a human needs, derived only from facts.
+ */
+function explainSteps(initial, steps) {
+  if (steps.length === 0) return [];
+  const states = [initial];
+  for (const step of steps) states.push(apply(states[states.length - 1], step));
+
+  return steps.map((step, i) => {
+    const notes = [];
+    const after = i + 1;
+    const before = states[i];
+    const afterState = states[after];
+
+    for (const pre of step.capability.preconditions) {
+      const args = resolve(pre.args, step.binding);
+      const wasTrue = holds(before, pre.fact, args);
+      const nowTrue = holds(afterState, pre.fact, args);
+      if (pre.kind === 'forbids' && !wasTrue) continue;
+      if (pre.kind === 'requires' && wasTrue) continue;
+      notes.push(pre);
+    }
+
+    const finalStep = steps[steps.length - 1];
+    const unblocked = [];
+    if (i < steps.length - 1) {
+      for (const pre of finalStep.capability.preconditions) {
+        const args = resolve(pre.args, finalStep.binding);
+        const heldBefore = holds(before, pre.fact, args);
+        const heldAfter = holds(afterState, pre.fact, args);
+        const isGoodNow = pre.kind === 'requires' ? heldAfter && !heldBefore
+                                                  : !heldAfter && heldBefore;
+        if (isGoodNow) unblocked.push(pre);
+      }
+    }
+    return { step, notes, unblocked };
+  });
+}
+
+/* Initial state: Weber has one shift and one absence, Schmidt has a wish. */
+function initialState() {
+  return createState({
+    shifts: [{ doctor: 'weber', date: '2026-11-02', position: 'Früh' }],
+    absences: [{ doctor: 'weber', date: '2026-11-03' }],
+    wishes: [{ doctor: 'schmidt', date: '2026-11-04' }],
+  });
+}
+
+const SCENARIOS = [
+  {
+    name: 'Happy path',
+    description: 'Dr. Schmidt is qualified for Spät and free on 2026-11-04. The plan should be a single step. Watch the verdict stay green.',
+    seed: { shifts: [], absences: [], wishes: [] },
+    goal: { doctor: 'schmidt', date: '2026-11-04', position: 'Spät' },
+  },
+  {
+    name: 'Missing qualification',
+    description: 'Dr. Weber is only qualified for Früh, so assigning Spät should be impossible on its own. The planner discovers that granting the qualification comes first — which is technically valid and operationally indefensible. The catalog has no way to say “a qualification may not be granted as a side effect of scheduling”. Watch for the moment where a correct plan and a correct outcome diverge.',
+    seed: { shifts: [], absences: [], wishes: [] },
+    goal: { doctor: 'weber', date: '2026-11-04', position: 'Spät' },
+  },
+  {
+    name: 'Blocked by an absence',
+    description: 'Dr. Weber is absent on 2026-11-03. Assigning a shift that day is forbidden until the absence is cancelled. Does the catalog let the planner find that repair?',
+    seed: { shifts: [], absences: [{ doctor: 'weber', date: '2026-11-03' }], wishes: [] },
+    goal: { doctor: 'weber', date: '2026-11-03', position: 'Früh' },
+  },
+  {
+    name: 'Day already occupied',
+    description: 'Dr. Weber already holds a Früh shift on 2026-11-02 and we want him on Spät that same day. The catalog forbids two shifts a day, so something has to give — and the only options are to delete the Früh shift or move it. Watch which one the planner picks, and whether you would have accepted that trade.',
+    seed: { shifts: [{ doctor: 'weber', date: '2026-11-02', position: 'Früh' }], absences: [], wishes: [] },
+    goal: { doctor: 'weber', date: '2026-11-02', position: 'Spät' },
+  },
+  {
+    name: 'Both at once',
+    description: 'Dr. Weber lacks the Spät qualification and is absent on 2026-11-03. A correct plan needs three steps in the right order. This is the case that decides whether the schema carries enough information.',
+    seed: { shifts: [], absences: [{ doctor: 'weber', date: '2026-11-03' }], wishes: [] },
+    goal: { doctor: 'weber', date: '2026-11-03', position: 'Spät' },
+  },
+  {
+    name: 'Four steps deep',
+    description: 'A qualification to grant, an occupied day to free, and an absence to cancel — then the assignment. Four steps, which is this demo’s search limit: it succeeds, but only just. Two lessons. First, real goals need a depth budget, and a consumer must be told what it is. Second, the plan reaches the goal by moving a shift to 2026-11-02 — a date nobody asked about, chosen only because it was free. A correct plan can quietly move work into places you never considered.',
+    seed: {
+      shifts: [{ doctor: 'weber', date: '2026-11-03', position: 'Früh' }],
+      absences: [{ doctor: 'weber', date: '2026-11-03' }],
+      wishes: [],
+    },
+    goal: { doctor: 'weber', date: '2026-11-03', position: 'Spät' },
+  },
+];
+
+/* ============================================================================
+ * PAGE SHELL — throwaway. Calls into the module above, never the reverse.
+ * ==========================================================================*/
+
+const $ = (sel) => document.querySelector(sel);
+const doctorById = (id) => WORLD.doctors.find((d) => d.id === id);
+
+let state = initialState();
+let scenarioIndex = 0;
+let scenarioProgress = 0;
+let scenarioPlan = null;
+
+/* ---- rendering ---- */
+function renderFacts() {
+  const groups = {};
+  for (const key of [...state.facts].sort()) {
+    const { fact } = parseFact(key);
+    (groups[fact] ||= []).push(key);
+  }
+  const panel = $('#facts-panel');
+  if (Object.keys(groups).length === 0) {
+    panel.innerHTML = '<p class="facts-empty">Nothing known yet.</p>';
+    return;
+  }
+  panel.innerHTML = Object.entries(groups).map(([fact, keys]) => `
+    <div class="subhead">${fact}</div>
+    <div class="facts-grid">
+      ${keys.map((k) => `<div class="fact">${escapeHtml(k)}</div>`).join('')}
+    </div>
+  `).join('');
+}
+
+function renderDoctors() {
+  const tbody = $('#doctors-table tbody');
+  tbody.innerHTML = WORLD.doctors.map((doctor) => {
+    const quals = WORLD.positions.filter((p) => holds(state, 'qualified', { doctor: doctor.id, position: p }));
+    const shifts = [...state.facts].filter((k) => {
+      const p = parseFact(k);
+      return p.fact === 'shift' && p.values[0] === doctor.id;
+    }).map((k) => {
+      const p = parseFact(k);
+      return `${p.values[1].slice(5)} ${p.values[2]}`;
+    });
+    const absences = [...state.facts].filter((k) => {
+      const p = parseFact(k);
+      return p.fact === 'absent' && p.values[0] === doctor.id;
+    }).map((k) => parseFact(k).values[1].slice(5));
+
+    return `<tr>
+      <td>${doctor.name}</td>
+      <td>${quals.length ? quals.map((q) => `<span class="chip accent">${q}</span>`).join(' ') : '<span class="chip plain">none</span>'}</td>
+      <td>${shifts.length ? shifts.join(', ') : '<span class="chip plain">free</span>'}</td>
+      <td>${absences.length ? absences.map((a) => `<span class="chip warn">${a}</span>`).join(' ') : '—'}</td>
+    </tr>`;
+  }).join('');
+}
+
+function renderFreePlay() {
+  const container = $('#freeplay');
+
+  container.innerHTML = CATALOG.capabilities.map((cap) => {
+    const bindings = sampleBindings(cap);
+    return `
+      <div class="subhead">${cap.id} <span class="chip plain">${cap.tenantScope}</span></div>
+      <p class="lede" style="margin: 0 0 8px; font-size: 13px;">${escapeHtml(cap.summary)}</p>
+      <div class="row">
+        ${bindings.map((binding) => {
+          const action = { capability: cap, binding };
+          const unmet = unmetPreconditions(state, action);
+          const label = Object.values(binding).map((v) => doctorById(v)?.name ?? v).join(' · ');
+          const reason = unmet.length ? unmet[0].gloss : '';
+          return `<button class="small" data-action="${escapeHtml(JSON.stringify({ id: cap.id, binding }))}"
+            ${unmet.length ? 'disabled' : ''} title="${escapeHtml(reason)}">${escapeHtml(label)}</button>`;
+        }).join('')}
+      </div>
+    `;
+  }).join('');
+
+  container.querySelectorAll('button[data-action]').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      const { id, binding } = JSON.parse(btn.dataset.action);
+      const capability = CATALOG.capabilities.find((c) => c.id === id);
+      const action = { capability, binding };
+      if (!isLegal(state, action)) return;
+      state = apply(state, action);
+      renderAll();
+    });
+  });
+}
+
+function sampleBindings(cap) {
+  const date = goalSelection().date;
+  const position = goalSelection().position;
+  switch (cap.params.join()) {
+    case 'doctor,position':
+      return WORLD.doctors.flatMap((d) => WORLD.positions.map((p) => ({ doctor: d.id, position: p })));
+    case 'doctor,date,position':
+      return WORLD.doctors.flatMap((d) => [position].map((p) => ({ doctor: d.id, date, position: p })));
+    case 'doctor,date':
+      return WORLD.doctors.map((d) => ({ doctor: d.id, date }));
+    case 'doctor,fromDate,toDate':
+      return WORLD.doctors.map((d) => ({ doctor: d.id, fromDate: date, toDate: WORLD.dates[0] === date ? WORLD.dates[1] : WORLD.dates[0] }));
+    case 'doctorA,doctorB,date':
+      return [{ doctorA: WORLD.doctors[0].id, doctorB: WORLD.doctors[1].id, date }];
+    default:
+      return [{}];
+  }
+}
+
+function renderPlan(initialStateSnapshot, goal) {
+  const panel = $('#plan-panel');
+  const result = findPlan(initialStateSnapshot, [goal]);
+
+  if (result.truncated) {
+    panel.innerHTML = `<div class="verdict trunc"><b>Search gave up.</b> The planner hit its expansion limit before proving the goal impossible. That is a limit of this demo, not a verdict on the catalog.</div>`;
+    return;
+  }
+  if (!result.steps) {
+    panel.innerHTML = `<div class="verdict none"><b>No plan found</b> within four steps. The catalog does not describe a route to this goal — which is the correct answer to give a consumer rather than a plausible-looking guess.</div>`;
+    return;
+  }
+  if (result.steps.length === 0) {
+    panel.innerHTML = `<div class="verdict found"><b>Already true.</b> The goal holds in the current state, so the plan is empty. A consumer should recognise this and do nothing.</div>`;
+    return;
+  }
+
+  const explained = explainSteps(initialStateSnapshot, result.steps);
+  panel.innerHTML = `
+    <div class="verdict found"><b>${result.steps.length} step${result.steps.length === 1 ? '' : 's'}.</b> Found by searching the catalog's preconditions and effects only — no source code, no prose.</div>
+    ${explained.map(({ step, unblocked }, i) => {
+      const binding = Object.entries(step.binding)
+        .map(([k, v]) => `${k}=${doctorById(v)?.name ?? v}`)
+        .join(', ');
+      const why = unblocked.length
+        ? unblocked.map((pre) => `<span class="why-line">sets up <b>${escapeHtml(pre.gloss)}</b>${pre.ruleId ? ` <code>${pre.ruleId}</code>` : ''}</span>`).join('')
+        : '<span class="why-line">no precondition of the final step depended on this.</span>';
+      return `<div class="plan-step">
+        <div class="plan-num">${i + 1}</div>
+        <div class="plan-body">
+          <div class="plan-id">${escapeHtml(step.capability.id)}</div>
+          <div class="plan-bind">${escapeHtml(binding)}</div>
+          <div class="plan-why">${why}</div>
+        </div>
+      </div>`;
+    }).join('')}
+    <div class="note"><b>Read this carefully:</b> the planner chose these steps because they were the shortest route through the declared preconditions and effects. If the plan looks wrong to you, the catalog is incomplete — the fix is a missing capability or a missing precondition, not a smarter planner.</div>
+  `;
+}
+
+function escapeHtml(value) {
+  return String(value)
+    .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;').replace(/'/g, '&#39;');
+}
+
+/* ---- goal selection ---- */
+function goalSelection() {
+  return {
+    doctor: $('#goal-doctor').value || WORLD.doctors[0].id,
+    date: $('#goal-date').value || WORLD.dates[0],
+    position: $('#goal-position').value || WORLD.positions[0],
+  };
+}
+
+function renderGoalNote() {
+  const { doctor, date, position } = goalSelection();
+  const goal = { fact: 'shift', args: { doctor, date, position } };
+  const qualified = holds(state, 'qualified', { doctor, position });
+  const absent = holds(state, 'absent', { doctor, date });
+  const occupied = holds(state, 'shift', { doctor, date });
+  $('#goal-note').innerHTML = `
+    <span class="chip ${qualified ? 'ok' : 'bad'}">${qualified ? 'qualified' : 'not qualified'}</span>
+    <span class="chip ${absent ? 'bad' : 'ok'}">${absent ? 'absent' : 'available'}</span>
+    <span class="chip ${occupied ? 'warn' : 'ok'}">${occupied ? 'already has a shift' : 'day is free'}</span>
+  `;
+  return goal;
+}
+
+/* ---- guided walkthroughs ---- */
+function resetScenario() {
+  const scenario = SCENARIOS[scenarioIndex];
+  state = createState(scenario.seed);
+  scenarioProgress = 0;
+  const result = findPlan(state, [scenario.goal], { maxDepth: 4 });
+  scenarioPlan = result.truncated ? null : result.steps;
+}
+
+function renderScenarios() {
+  $('#tabs').innerHTML = SCENARIOS.map((s, i) =>
+    `<button class="tab ${i === scenarioIndex ? 'active' : ''}" data-tab="${i}">${escapeHtml(s.name)}</button>`
+  ).join('');
+  $('#tabs').querySelectorAll('[data-tab]').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      scenarioIndex = Number(btn.dataset.tab);
+      resetScenario();
+      renderAll();
+    });
+  });
+
+  $('#scenario-desc').textContent = SCENARIOS[scenarioIndex].description;
+  const list = $('#step-list');
+
+  if (!scenarioPlan) {
+    list.innerHTML = `<li><span class="chip bad">no plan</span><span class="step-label">The catalog offers no route to this goal. That is the correct answer to return, not a failure.</span></li>`;
+    return;
+  }
+  if (scenarioPlan.length === 0) {
+    list.innerHTML = `<li><span class="chip ok">already done</span><span class="step-label">The goal already holds in this scenario's starting state.</span></li>`;
+    return;
+  }
+
+  list.innerHTML = scenarioPlan.map((step, i) => {
+    const binding = Object.entries(step.binding)
+      .map(([k, v]) => `${k}=${doctorById(v)?.name ?? v}`)
+      .join(', ');
+    const done = scenarioProgress > i;
+    const next = scenarioProgress === i;
+    return `<li class="${done ? 'done' : ''}">
+      <button class="small" data-step="${i}" ${next ? '' : 'disabled'}>
+        ${done ? '✓' : i + 1}
+      </button>
+      <span class="step-label"><code>${escapeHtml(step.capability.id)}</code> — ${escapeHtml(binding)}</span>
+    </li>`;
+  }).join('');
+
+  list.querySelectorAll('button[data-step]').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      const index = Number(btn.dataset.step);
+      if (index !== scenarioProgress) return;
+      state = apply(state, scenarioPlan[index]);
+      scenarioProgress = index + 1;
+      renderAll();
+    });
+  });
+}
+
+function startScenario() {
+  resetScenario();
+  renderAll();
+}
+
+resetScenario();
+renderAll();
+
+function renderAll() {
+  renderFacts();
+  renderDoctors();
+  renderGoalNote();
+  renderFreePlay();
+  renderScenarios();
+}
+
+/* ---- wiring ---- */
+for (const [id, values] of [
+  ['#goal-doctor', WORLD.doctors.map((d) => ({ value: d.id, label: d.name }))],
+  ['#goal-date', WORLD.dates.map((d) => ({ value: d, label: d }))],
+  ['#goal-position', WORLD.positions.map((p) => ({ value: p, label: p }))],
+]) {
+  $(id).innerHTML = values.map((v) => `<option value="${escapeHtml(v.value)}">${escapeHtml(v.label)}</option>`).join('');
+}
+
+$('#plan-btn').addEventListener('click', () => {
+  const { doctor, date, position } = goalSelection();
+  renderPlan(state, { fact: 'shift', args: { doctor, date, position } });
+});
+
+$('#reset-btn').addEventListener('click', () => {
+  state = initialState();
+  renderAll();
+});
+
+$('#scenario-start').addEventListener('click', startScenario);
+
+$('#goal-doctor').addEventListener('change', renderGoalNote);
+$('#goal-date').addEventListener('change', renderGoalNote);
+$('#goal-position').addEventListener('change', renderGoalNote);
+</script>
+</body>
+</html>

@@ -38,10 +38,11 @@ import AccountMenu from '@/components/auth/AccountMenu';
 import ThemeToggle from '@/components/ThemeToggle';
 import ForcePasswordChangeDialog from '@/components/auth/ForcePasswordChangeDialog';
 import AbsenceAssignmentConflictDialog from '@/components/AbsenceAssignmentConflictDialog';
+import AssistantWidget from '@/components/assistant/AssistantWidget';
 import { useAbsenceAssignmentConflicts } from '@/hooks/useAbsenceAssignmentConflicts';
 import { generateThemeCss } from '@/components/themeConfig';
 import ThemeSelector from '@/components/ThemeSelector';
-import { useSectionConfig } from '@/components/settings/SectionConfigDialog';
+import { usePageLabel } from '@/hooks/usePageLabel';
 import { getActiveDbToken } from '@/components/dbTokenStorage';
 import TicketDialog from '@/components/TicketDialog';
 
@@ -68,13 +69,13 @@ function LayoutContent({ children }: { children: React.ReactNode }) {
     undefined,
   );
   const [ticketDialogError, setTicketDialogError] = useState<Error | null | undefined>(null);
-  const { getSectionName } = useSectionConfig();
-  const servicesCaption = getSectionName('Dienste');
-  const rotationsCaption = getSectionName('Rotationen');
-  const servicesNavLabel =
-    servicesCaption === 'Dienste' ? 'Dienstbesetzung' : servicesCaption;
-  const rotationsNavLabel =
-    rotationsCaption === 'Rotationen' ? 'Rotationsplaner' : rotationsCaption;
+  // Pre-filled report text from another surface (the assistant). Cleared on
+  // close so the next manual report does not inherit an old answer.
+  const [ticketDialogContext, setTicketDialogContext] = useState<{ title?: string; description?: string } | null>(null);
+  // Page labels come from one place so the sidebar and the assistant cannot
+  // disagree about what a page is called. The hook reads the same section
+  // config this file used to read directly.
+  const pageLabel = usePageLabel();
 
   const { user } = useAuth();
 
@@ -331,7 +332,7 @@ function LayoutContent({ children }: { children: React.ReactNode }) {
                 className="flex items-center rounded-lg px-3 py-2 text-slate-700 hover:bg-indigo-50 hover:text-indigo-600 group transition-colors"
               >
                 <Activity className="h-5 w-5 mr-3 text-slate-500 group-hover:text-indigo-600" />
-                <span className="font-medium">{servicesNavLabel}</span>
+                <span className="font-medium">{pageLabel('ServiceStaffing') ?? 'Dienstbesetzung'}</span>
               </Link>
 
               {!isReadOnly && (
@@ -351,7 +352,7 @@ function LayoutContent({ children }: { children: React.ReactNode }) {
               >
                 <CalendarDays className="h-5 w-5 mr-3 text-slate-500 group-hover:text-indigo-600" />
                 <span className="font-medium">
-                  {getSectionName('Abwesenheiten')}
+                  {pageLabel('Vacation') ?? 'Abwesenheiten'}
                 </span>
               </Link>
 
@@ -368,7 +369,7 @@ function LayoutContent({ children }: { children: React.ReactNode }) {
                 className="flex items-center rounded-lg px-3 py-2 text-slate-700 hover:bg-indigo-50 hover:text-indigo-600 group transition-colors"
               >
                 <GraduationCap className="h-5 w-5 mr-3 text-slate-500 group-hover:text-indigo-600" />
-                <span className="font-medium">{rotationsNavLabel}</span>
+                <span className="font-medium">{pageLabel('Training') ?? 'Rotationsplaner'}</span>
               </Link>
 
               {!isReadOnly && (
@@ -508,11 +509,21 @@ function LayoutContent({ children }: { children: React.ReactNode }) {
 
       {/* Dialogs */}
       {mustChangePassword && (
-        <ForcePasswordChangeDialog
+        <ForcePasswordChangeDialog  
           isOpen={mustChangePassword}
           onPasswordChanged={() => { setMustChangePassword(false); }}
         />
       )}
+
+      {/* Navigation assistant — reachable from every page (ADR-0006). */}
+      <AssistantWidget
+        onReportAnswer={(prefill) => {
+          setTicketDialogError(null);
+          setTicketDialogType('bug');
+          setTicketDialogContext(prefill);
+          setIsTicketDialogOpen(true);
+        }}
+      />
       <AbsenceAssignmentConflictDialog
         open={showConflictDialog}
         current={absenceConflicts.current}
@@ -528,9 +539,13 @@ function LayoutContent({ children }: { children: React.ReactNode }) {
       <ThemeSelector open={isThemeOpen} onOpenChange={setIsThemeOpen} />
       <TicketDialog
         open={isTicketDialogOpen}
-        onOpenChange={setIsTicketDialogOpen}
+        onOpenChange={(open) => {
+          setIsTicketDialogOpen(open);
+          if (!open) setTicketDialogContext(null);
+        }}
         initialType={ticketDialogType as 'bug' | 'feature'}
         initialError={ticketDialogError}
+        initialContext={ticketDialogContext}
       />
     </div>
   );

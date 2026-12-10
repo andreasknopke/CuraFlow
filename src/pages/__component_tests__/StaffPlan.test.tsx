@@ -1,7 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { screen, within, fireEvent } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { format, startOfWeek, addDays } from 'date-fns';
+import { format, startOfWeek, endOfWeek, addDays } from 'date-fns';
 
 import { renderWithProviders } from '@/test-utils/renderWithProviders';
 
@@ -201,6 +201,27 @@ vi.mock('@/components/schedule/useShiftAssignment', () => ({
 
 const today = format(new Date(), 'yyyy-MM-dd');
 
+/** Index of today inside a Monday-first week: Monday = 0 … Sunday = 6. */
+const todayIndexInWeek = (new Date().getDay() + 6) % 7;
+
+/**
+ * The date the fixture puts the rotation on (s3).
+ *
+ * It has to be visible in the default week view, whose columns are Monday to
+ * Sunday of the week containing today — and it must not be today, because the
+ * tests that click today's cells expect exactly one entry there.
+ *
+ * "today + 3" satisfied neither on every weekday: from Friday onwards it lands
+ * in the *next* week, so those assertions only passed Monday to Thursday. The
+ * +3 is kept as the rotation into the same week, wrapping around the Sunday
+ * end. If the app ever allows the week to start on another day, derive this
+ * from `startOfWeek` the way the page does.
+ */
+const rotationDay = format(
+  addDays(startOfWeek(new Date(), { weekStartsOn: 1 }), (todayIndexInWeek + 3) % 7),
+  'yyyy-MM-dd',
+);
+
 /** One Zeitfenster for "Röntgen Früh", so the chip label modes have data. */
 const workplaceTimeslots = [
   {
@@ -242,13 +263,14 @@ function shiftsFixture() {
       marker: null as string | null,
     },
     {
-      // Kept three days out so the tests that operate on today's cells are
-      // unaffected; it only proves a rotation reaches the export legend.
+      // Kept on another day of the same week so the tests that operate on
+      // today's cells are unaffected; it only proves a rotation reaches the
+      // export legend.
       // It runs on the auto-created "Standard" window, like every workplace
       // that never had its windows configured.
       id: 's3',
       doctor_id: 'd1',
-      date: format(addDays(new Date(), 3), 'yyyy-MM-dd'),
+      date: rotationDay,
       position: 'CT Rotation',
       timeslot_id: 'ts2',
     },
@@ -562,8 +584,9 @@ describe('StaffPlanPage', () => {
     await user.click(screen.getByTestId('staff-plan-view-settings'));
     await user.click(await screen.findByRole('menuitemradio', { name: 'Nachname (A-Z)' }));
 
-    // Kern sorts before Meyer, so the row order flips.
-    expect(rowNames()).toEqual(['Bruno Kern', 'Anna Meyer']);
+    // Kern sorts before Meyer, so the row order flips — and the label follows
+    // the sort: the word on screen is the word the row was ordered by.
+    expect(rowNames()).toEqual(['Kern, Bruno', 'Meyer, Anna']);
     expect(updateMe).toHaveBeenCalledWith({ schedule_doctor_sort_mode: 'lastName' });
     expect(container).toBeTruthy();
   });
@@ -572,9 +595,9 @@ describe('StaffPlanPage', () => {
     localStorage.setItem('radioplan_doctorSortMode', JSON.stringify('lastName'));
 
     await renderPage();
-    await screen.findByText('Anna Meyer');
+    await screen.findByText('Kern, Bruno');
 
-    expect(rowNames()).toEqual(['Bruno Kern', 'Anna Meyer']);
+    expect(rowNames()).toEqual(['Kern, Bruno', 'Meyer, Anna']);
   });
 
   it('applies the planner\'s own order on first render', async () => {
@@ -1075,6 +1098,21 @@ describe('StaffPlanPage', () => {
   });
 });
 
+describe('fixture dates', () => {
+  it('keeps the rotation inside the visible week, on another day than today', () => {
+    // The suite renders the week view by default, so an entry outside the
+    // current week is invisible and its assertions fail for the wrong reason.
+    // "today + 3" only held Monday–Thursday; this pins the invariant instead of
+    // the offset, which is what made the failure look like a broken feature.
+    const weekStart = format(startOfWeek(new Date(), { weekStartsOn: 1 }), 'yyyy-MM-dd');
+    const weekEnd = format(endOfWeek(new Date(), { weekStartsOn: 1 }), 'yyyy-MM-dd');
+
+    expect(rotationDay >= weekStart).toBe(true);
+    expect(rotationDay <= weekEnd).toBe(true);
+    expect(rotationDay).not.toBe(today);
+  });
+});
+
 /**
  * Rotations are a separate roster: they are not offered in the cell picker
  * unless the planner asks for them in the header. The switch is remembered like
@@ -1167,10 +1205,9 @@ describe('StaffPlanPage — rotations in the cell picker', () => {
     await renderPage();
     await screen.findByText('Anna Meyer');
 
-    // s3 (CT Rotation, today + 3) comes from the Wochenplan. Its chip carries
-    // the workplace's short_name, not the full name — that is what the planner
-    // reads in a narrow column.
-    const rotationDay = format(addDays(new Date(), 3), 'yyyy-MM-dd');
+    // s3 (CT Rotation, another day of this week) comes from the Wochenplan. Its
+    // chip carries the workplace's short_name, not the full name — that is what
+    // the planner reads in a narrow column.
     const cell = screen.getByTestId(`staff-plan-cell-d1-${rotationDay}`);
     expect(within(cell).getByRole('button', { name: 'CT' })).toBeInTheDocument();
     // Not the generic label mode fallback: the full name only appears in the
@@ -1183,7 +1220,6 @@ describe('StaffPlanPage — rotations in the cell picker', () => {
     await renderPage();
     await screen.findByText('Anna Meyer');
 
-    const rotationDay = format(addDays(new Date(), 3), 'yyyy-MM-dd');
     const chip = screen.getByTestId(`staff-plan-entry-d1-${rotationDay}-s3`);
 
     // In "Zeitfenster" mode the chip shows the window, and the default window
@@ -1229,11 +1265,15 @@ function rowNames(): string[] {
 }
 
 /**
- * First non-empty day cell of a PDF row, so a test can assert the label that
- * reached the file instead of the on-screen chip.
+ * The exported cell of one employee on the column that holds `dayIndex`
+ * (Monday-first, matching `todayIndexInWeek`).
+ *
+ * Deliberately not "the first non-empty cell": the fixture carries a second
+ * entry on another day of the same week, so a positional lookup would assert
+ * against whichever entry happens to come first in the week.
  */
-function pdfCellOf(label: string): string {
+function pdfCellOf(label: string, dayIndex: number = todayIndexInWeek): string {
   const [model] = savePlanPdf.mock.calls[0];
   const row = model.sections[0].rows.find((entry) => entry.label === label);
-  return (row?.cells ?? []).find((cell) => cell.length > 0) ?? '';
+  return row?.cells?.[dayIndex] ?? '';
 }

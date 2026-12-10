@@ -25,6 +25,8 @@ import scheduleRouter from './routes/schedule.js';
 import holidaysRouter from './routes/holidays.js';
 import staffRouter from './routes/staff.js';
 import voiceRouter from './routes/voice.js';
+import catalogRouter from './routes/catalog.js';
+import assistantRouter from './routes/assistant.js';
 import adminRouter from './routes/admin.js';
 import atomicRouter from './routes/atomic.js';
 import masterRouter, { syncMasterDataForEmployees, getStammdatConfig } from './routes/master.js';
@@ -661,6 +663,16 @@ const pushTestLimiter = rateLimit({
   legacyHeaders: false,
 });
 
+// Each assistant request may call the LLM, so the burst is small but generous
+// enough to type a few questions in a row.
+const assistantLimiter = rateLimit({
+  windowMs: 1 * 60 * 1000,
+  max: 20,
+  message: { error: 'Zu viele Fragen an den Assistenten. Bitte kurz warten.' },
+  standardHeaders: true,
+  legacyHeaders: false,
+});
+
 app.use('/api/', generalLimiter);
 app.use('/api/auth/me', internalAuthLimiter);
 app.use('/api/auth/presence', internalAuthLimiter);
@@ -738,6 +750,8 @@ app.use('/api/staff', staffRouter);
 app.use('/api/vacation', vacationRouter);
 app.use('/api/absence-requests', absenceRequestsRouter);
 app.use('/api/voice', voiceRouter);
+app.use('/api/catalog', catalogRouter);
+app.use('/api/assistant', assistantLimiter, assistantRouter);
 app.use('/api/admin', adminRouter);
 app.use('/api/atomic', atomicRouter);
 app.use('/api/master', masterRouter);

@@ -55,6 +55,38 @@ jobs:
       - name: Run ${{ matrix.name }}
         run: ${{ matrix.command }}
 
+  # The catalog gates are the only thing keeping the catalog true, so they run
+  # on every PR rather than when someone remembers. Node 24 because the
+  # generator imports TypeScript directly; full history because the expiry gate
+  # compares each `verifiedAt` commit to HEAD and a shallow clone cannot.
+  catalog:
+    name: catalog
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: |
+            package-lock.json
+            server/package-lock.json
+
+      - name: Install root dependencies
+        run: npm ci
+
+      - name: Install server dependencies
+        run: npm --prefix server ci
+
+      - name: Verify the catalog
+        run: npm run catalog:check
+
   coverage-advisory:
     name: coverage-advisory
     runs-on: ubuntu-latest

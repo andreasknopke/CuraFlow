@@ -89,6 +89,44 @@ export const lastNameOf = (name: string = ''): string => splitDoctorName(name).l
 const firstNameOf = (name: string = ''): string => splitDoctorName(name).firstName ?? '';
 
 /**
+ * The display label for a staff list, following the active sort order.
+ *
+ * When a list is sorted by last name, showing "Sandra Müller" makes the reader
+ * scan the wrong word: every entry starts with a different first name, so the
+ * column looks unsorted even though it is. The list therefore switches to
+ * surname-first — but only in `lastName` mode. Under `fullName` the stored name
+ * is exactly what the sort used, and under `order` the list claims no order at
+ * all.
+ *
+ * The surname/first-name boundary comes from the same heuristics as the sort
+ * (`splitDoctorName`), so the word shown first is always the word the entry was
+ * sorted by: comma → text before it, one word → that word, otherwise the last
+ * word.
+ *
+ * Two details deliberately differ from `splitDoctorName`:
+ *
+ * - The stored spelling of an entry that already reads "Nachname, Vorname" is
+ *   returned untouched. Rewriting it would only risk changing spacing or a
+ *   particle the reader already knows.
+ * - Everything that is not the surname is kept, so "Jan Patrick Roesner" reads
+ *   "Roesner, Jan Patrick" rather than dropping the middle name.
+ */
+export const doctorListName = (name: string | null | undefined, mode: DoctorSortMode): string => {
+  const trimmed = String(name ?? '').trim();
+  if (!trimmed || mode !== 'lastName') return trimmed;
+
+  // Already surname-first — the typed form is the target form.
+  if (trimmed.indexOf(',') > 0) return trimmed;
+
+  const parts = trimmed.split(/\s+/).filter(Boolean);
+  if (parts.length === 1) return parts[0];
+
+  const lastName = parts[parts.length - 1];
+  const rest = parts.slice(0, -1).join(' ');
+  return `${lastName}, ${rest}`;
+};
+
+/**
  * Sorts a list of doctors alphabetically by name, then by initials.
  * Returns a new array — does not mutate the input.
  */

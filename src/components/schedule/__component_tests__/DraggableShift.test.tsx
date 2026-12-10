@@ -188,7 +188,6 @@ describe('DraggableShift time label legibility', () => {
     expect(label.className).toContain('text-red-600');
     expect(label.className).toContain('font-semibold');
   });
-
   describe('marker', () => {
     it('renders the marker as a badge', () => {
       renderShift({ compactLabel: 'SM', marker: '🌙' });

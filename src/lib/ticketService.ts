@@ -5,9 +5,12 @@
  * Automatically attaches system info, user context, and console logs.
  *
  * @module lib/ticketService
- * @unused Currently no active UI component calls this service.
- *         The ticket submission UI was removed / never deployed.
- *         If re-enabled, verify TICKET_API_KEY and endpoint URL.
+ * @used `TicketDialog` is rendered by `Layout`, and `main.tsx` calls
+ *       `initConsoleCapture()`. Reports therefore leave the browser in normal
+ *       operation, which means the payload is a privacy surface, not a
+ *       hypothetical one: the last 50 console entries go with every report.
+ *       The dialog lists what is transmitted; keep that list in step with
+ *       `createTicket`.
  */
 
 // ─── Types ───────────────────────────────────────────────────────────────────

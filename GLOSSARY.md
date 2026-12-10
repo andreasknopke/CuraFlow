@@ -1,4 +1,4 @@
-# CuraFlow — Domain Glossary (CONTEXT.md)
+# CuraFlow — Domain Glossary
 
 Developer and AI-assistant glossary. These terms name the domain concepts and the seams of the codebase; use them in code, comments, and discussion. Started 2026-09-01 during the architecture review that deepened shift validation.
 
@@ -50,3 +50,28 @@ For "where does X live?" start with [docs/agents/codemap.md](docs/agents/codemap
 - **`EntityContext`**: everything an adapter needs, resolved by the router (request-scoped pool, master pool `masterDb`, `isTenantDb`/`dbToken` for central-routing entities, cache key, realtime scope, actor, action, data/id/filters). Adapters never import a pool — the seam has two adapters: MySQL in prod, in-memory fakes in tests.
 - **Central-routing entities (ShiftEntry)**: an entity whose writes route to the central store reads `masterDb`/`isTenantDb`/`dbToken` from the context and reports its own delete audit (`audit: 'none'`), because the central-vs-tenant delete distinction is beyond the descriptor's audit styles. Conflicts surface as `ProxyError(409, …, body)` so the central error handler serialises the payload.
 - **`writeAuditLog` / `enrichAuditDetails` (`utils/auditLog.ts`)**: the shared audit path, extracted from the route so `admin.ts`, `atomic.ts` and the registry use one implementation without importing the route (which pulls in `server/index.ts` MySQL config at load time).
+
+## Capability catalog (2026-10)
+
+- **Capability**: one thing a user can accomplish in CuraFlow, named in domain terms and described independently of the endpoints that implement it — e.g. "assign a doctor to a workplace position on a date". A capability declares its params, preconditions, effects and tenant scope; the routes behind it are an attribute (`endpoints`), never the definition. One capability may span several routes and several modules; one route is rarely one capability.
+  _Avoid_: function, endpoint, API operation, action
+- **Capability catalog**: the published set of capabilities, generated from `server/catalog/capabilities.ts` into `catalog.json` + `catalog.schema.json`, with three projections (`catalog.flow.json`, `catalog.index.json`, `catalog.navigator.json`) and a `catalog.md` rendering. Served via `GET /api/catalog` and an MCP server. Its consumers are the flow-planning agent, the ticket-analysis agent and the in-app chatbot; see ADR-0002, ADR-0003 and ADR-0005.
+  _Avoid_: API docs, API reference, endpoint list
+- **UI anchor**: the page key from `src/pages.config.ts` (`Schedule`, `Staff`, `WishList`, …) that shows a capability, carried as `ui` and answered by the navigator projection to the question *where do I find this?*. A nullable value, because a capability without a page is a real gap. Not a URL and not a description: only a key that resolves against the registry is checkable, and a check that cannot fail is decoration (ADR-0005).
+  _Avoid_: deep link, route, screen description
+- **Guide entry**: the German click-path that reaches a capability, authored in `server/catalog/guide.ts` and joined into the navigator projection by capability id. Separate from the capability because it changes when the UI is reworded, not when the domain changes. Coverage is reported, not enforced: a capability without a verified path is an honest gap, not a defect (ADR-0006).
+  _Avoid_: instructions, help text, documentation
+- **Navigation assistant**: the in-app panel that answers *where do I find this function?* from the navigator projection. A model may choose **which** capability a question refers to, but the answer's label, page and steps always come from the catalog — never from the model. It cannot execute anything (ADR-0006).
+  _Avoid_: chatbot (the vendor term), agent, copilot, voice control (that is the retired ElevenLabs feature)
+- **Capability sequence**: an ordered list of capabilities, each bound to concrete arguments, that reaches a goal — what the flow planner produces from the catalog.
+  _Avoid_: workflow plan, work-flow plan (Ticketsystem owns **Workflow** and means a department's current, pre-introduction way of working; see ADR-0003)
+- **Current flow (Ist-Flow)**: a department's actual way of working today, before CuraFlow is introduced. Lives in Ticketsystem, derived from transcripts and sessions. **CuraFlow's catalog has no role in it.**
+  _Avoid_: Workflow (that is Ticketsystem's term for the same thing — use it there, not here)
+- **Target flow (Soll-Flow)**: the proposed future way of working, generated in Ticketsystem *from* the capability catalog with the current flow as context. Each current-flow step maps to a capability, to a `gap`, or to "stays manual".
+  _Avoid_: Soll-Workflow, ideal flow
+- **Capability predicate**: a structured clause in a capability's preconditions or effects, drawn from a small closed vocabulary (`requires`/`forbids`/`consumes`/`produces`/`sets`) and citing a rule id from `src/components/validation/rules/` where one applies, plus a one-line human gloss. Small and closed on purpose: it must be machine-checkable and human-legible at the same time.
+  _Avoid_: rule, constraint (when you mean a catalog predicate)
+- **Structural precondition**: a clause that decides whether a capability *applies* at all — `shift.delete` needs a shift to delete. Carries no severity and no rule id, and cannot be overridden.
+  _Avoid_: requirement, constraint
+- **Validation rule precondition**: a clause that a capability can violate while remaining meaningful — a missing qualification, a vacation overshoot. Cites a rule id from `src/components/validation/rules/` and carries that rule's severity (`blocker`/`warning`). Today these rules are enforced in the frontend only; the API accepts writes they would have flagged.
+  _Avoid_: check, restriction

@@ -81,7 +81,7 @@ import {
   useAllWorkplaceQualifications,
   useQualifications,
 } from '@/hooks/useQualifications';
-import { sortDoctorsForDisplay } from '@/utils/doctorSorting';
+import { doctorListName, sortDoctorsForDisplay } from '@/utils/doctorSorting';
 import { downloadExcelFile } from '@/utils/excelDownload';
 import {
   STAFF_PLAN_CHIP_LABEL_OPTIONS,
@@ -984,7 +984,7 @@ export default function StaffPlanPage() {
    */
   const handleExportPdf = () => {
     const pdfRows = rows.map((doctor) => ({
-      label: doctor.name,
+      label: doctorListName(doctor.name, doctorSortMode),
       cells: days.map((day) => {
         const dateStr = format(day, 'yyyy-MM-dd');
         const entries = shiftsByCell.get(cellKey(doctor.id, dateStr)) ?? [];
@@ -1236,6 +1236,7 @@ export default function StaffPlanPage() {
               <EmployeeRow
                 key={doctor.id}
                 doctor={doctor}
+                listName={doctorListName(doctor.name, doctorSortMode)}
                 cells={rowCellsByDoctor.get(doctor.id) ?? NO_CELLS}
                 columnWidth={columnWidth}
                 compact={compactChips}
@@ -1353,6 +1354,8 @@ interface EmployeeDayCellProps {
 
 interface EmployeeRowProps {
   doctor: Doctor;
+  /** Row header label; follows the active sort order ("Müller, Sandra"). */
+  listName: string;
   /** Pre-built cell data; keeps its identity while the row is unchanged. */
   cells: StaffPlanRowCell[];
   columnWidth: number;
@@ -1386,6 +1389,7 @@ interface EmployeeRowProps {
  */
 const EmployeeRow = memo(function EmployeeRow({
   doctor,
+  listName,
   cells,
   columnWidth,
   compact,
@@ -1409,7 +1413,7 @@ const EmployeeRow = memo(function EmployeeRow({
         className="table-pin-left border-r border-slate-200 bg-surface px-3 py-1.5 text-left font-medium text-slate-800 group-hover:bg-slate-50"
       >
         <span className="flex min-w-0 flex-col leading-tight">
-          <span className="truncate">{doctor.name}</span>
+          <span className="truncate">{listName}</span>
           {doctor.initials && (
             <span className="text-[10px] font-normal text-slate-400">{doctor.initials}</span>
           )}

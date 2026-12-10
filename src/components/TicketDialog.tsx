@@ -13,6 +13,12 @@ interface TicketDialogProps {
   onOpenChange: (open: boolean) => void;
   initialType?: 'bug' | 'feature';
   initialError?: Error | null;
+  /**
+   * Pre-filled title and description from the caller, e.g. a wrong assistant
+   * answer. Both stay editable — the reporter is the one who decides what is
+   * sent, and the text can contain a name they may want to remove.
+   */
+  initialContext?: { title?: string; description?: string } | null;
 }
 
 function resolveUserName(user: Record<string, unknown> | null): string | undefined {
@@ -35,7 +41,7 @@ function resolveUserName(user: Record<string, unknown> | null): string | undefin
  * Öffnet direkt einen Dialog im CuraFlow-Design.
  * System-, Nutzer- und Mandanten-Informationen werden automatisch übermittelt.
  */
-export default function TicketDialog({ open, onOpenChange, initialType = 'bug', initialError = null }: TicketDialogProps) {
+export default function TicketDialog({ open, onOpenChange, initialType = 'bug', initialError = null, initialContext = null }: TicketDialogProps) {
   const { user } = useAuth();
   const [type, setType] = useState<'bug' | 'feature'>(initialType || 'bug');
   const [title, setTitle] = useState('');
@@ -44,6 +50,17 @@ export default function TicketDialog({ open, onOpenChange, initialType = 'bug', 
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [status, setStatus] = useState<'form' | 'success' | 'error'>('form');
   const [resultMessage, setResultMessage] = useState('');
+
+  // Vorbefüllung aus einem Kontext (z.B. falsche Assistenten-Antwort).
+  // Keyed on the object identity the caller passes, so reopening with a new
+  // report replaces the fields instead of leaving the previous text behind.
+  React.useEffect(() => {
+    if (!initialContext) return;
+    setStatus('form');
+    setResultMessage('');
+    if (initialContext.title !== undefined) setTitle(initialContext.title);
+    if (initialContext.description !== undefined) setDescription(initialContext.description);
+  }, [initialContext]);
 
   // Bei Fehler (Crash) Vorbefüllung
   React.useEffect(() => {
@@ -218,6 +235,13 @@ export default function TicketDialog({ open, onOpenChange, initialType = 'bug', 
                   <li>Mandant (Tenant)</li>
                   <li>Browser & Betriebssystem</li>
                   <li>IP-Adresse (serverseitig)</li>
+                  {/*
+                    The last 50 console entries are attached to every report
+                    (ticketService.createTicket → collectConsoleLogs). Leaving
+                    this out of the list would make the disclosure incomplete,
+                    and client-side logs can carry names and identifiers.
+                  */}
+                  <li>Die letzten 50 Einträge der Browser-Konsole</li>
                 </ul>
               </div>
 

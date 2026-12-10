@@ -40,6 +40,20 @@ docs/             → Architecture and feature documentation
 - **`server/` is TypeScript.** The Express backend is TypeScript, compiled with `tsc` to `dist/` and started via `node dist/index.js`. New server code (routes, utilities, migrations, scripts) uses `.ts`. A small amount of legacy `.js` may still exist (`allowJs` is enabled in `server/tsconfig.json`) — do not add new `.js` files. Type definitions for server-derived data shapes live in `src/types/`.
 - **Root config files** (`vite.config.ts`, `tailwind.config.js`, `eslint.config.js`, `postcss.config.js`) follow their respective tooling conventions.
 
+## Agent skills
+
+### Issue tracker
+
+Issues and specs live as GitHub issues in `andreasknopke/CuraFlow`, managed with the `gh` CLI. See `docs/agents/issue-tracker.md`.
+
+### Domain docs
+
+Single-context: `GLOSSARY.md` at the repo root plus `docs/adr/`. See `docs/agents/domain.md`.
+
+### Catalog maintenance
+
+When a code change drifts from the capability catalog, run `npm run catalog:diagnose` and follow its tiers — regenerate `deterministic` failures, ask before resolving `decision` failures. See `docs/agents/catalog-maintenance.md`.
+
 ---
 
 ## 1. Think Before Coding

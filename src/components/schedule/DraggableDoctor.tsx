@@ -18,6 +18,13 @@ interface DraggableDoctorProps {
   isBeingDragged?: boolean;
   compactLabel?: string | null;
   isCompactMode?: boolean;
+  /**
+   * Name shown in the card body. The board passes the label that matches the
+   * active sort order ("Nachname, Vorname" when sorting by surname); without it
+   * the stored name is used. Optional so the component stays usable without
+   * that knowledge.
+   */
+  displayName?: string;
   workTimeModel?: WorkTimeModel | null;
   centralEmployee?: CentralEmployee | null;
   plannedHours?: number | undefined;
@@ -32,8 +39,10 @@ interface DraggableDoctorProps {
 
 // ── Component ───────────────────────────────────────────────────────────────
 
-export default function DraggableDoctor({ doctor, index, style, isDragDisabled, isBeingDragged, compactLabel, isCompactMode = false, workTimeModel, centralEmployee = null, plannedHours, targetHours, showTimeAccount = false, hintRingClass = null, hintKind = null, isSelected = false, onDoubleClick }: DraggableDoctorProps) {
+export default function DraggableDoctor({ doctor, index, style, isDragDisabled, isBeingDragged, compactLabel, isCompactMode = false, displayName, workTimeModel, centralEmployee = null, plannedHours, targetHours, showTimeAccount = false, hintRingClass = null, hintKind = null, isSelected = false, onDoubleClick }: DraggableDoctorProps) {
   const chipLabel = compactLabel || doctor.initials || doctor.name.substring(0, 3);
+  // Falls back to the stored name; the list label only differs in last-name mode.
+  const listName = displayName ?? doctor.name;
   const resolvedTargetHours = targetHours ?? resolveDoctorTargetWeeklyHours(doctor, workTimeModel, centralEmployee);
   const planned = plannedHours || 0;
   const pct = resolvedTargetHours ? (planned / resolvedTargetHours) * 100 : null;
@@ -118,7 +127,7 @@ export default function DraggableDoctor({ doctor, index, style, isDragDisabled, 
                   {chipLabel || <User size={12} />}
                 </div>
                 <div className="flex-1 min-w-0 px-2 py-1.5">
-                  <span className="text-sm font-medium truncate block">{doctor.name}</span>
+                  <span className="text-sm font-medium truncate block">{listName}</span>
                   {showTimeAccount && resolvedTargetHours !== null && (
                     <div className="flex items-center gap-1 text-[10px] leading-tight mt-0.5">
                       <Clock size={9} className="text-slate-400 flex-shrink-0" />

@@ -102,6 +102,15 @@ ELEVENLABS_API_KEY=your_elevenlabs_key
 # (vLLM, OpenAI-kompatible API, ohne Auth – z.B. lokal gehostet)
 LLM_VISION_BASE_URL=http://localhost:8000/v1
 LLM_VISION_MODEL=Qwen2.5-VL-7B-Instruct
+
+# Optional: Modell für den Navigations-Assistenten (/api/assistant/ask).
+# Fällt auf LLM_VISION_* zurück, wenn nicht gesetzt. Ein API-Key wird nur
+# gesendet, wenn er konfiguriert ist – ein lokales vLLM braucht keinen.
+# Achtung: manche Anbieter erwarten /v1 am Ende der Basis-URL, andere nicht.
+# DeepSeek: https://api.deepseek.com (ohne /v1), Modell deepseek-flash.
+LLM_CHAT_BASE_URL=https://api.deepseek.com
+LLM_CHAT_MODEL=deepseek-flash
+LLM_CHAT_API_KEY=your_llm_key
 ```
 
 ### Backend starten
@@ -203,6 +212,7 @@ Nach dem Start:
 | `MYSQL_PASSWORD` | ✅ | Datenbankpasswort |
 | `MYSQL_DATABASE` | ✅ | Datenbankname |
 | `JWT_SECRET` | ✅ | Geheimer Schlüssel für JWT (min. 32 Zeichen) |
+| `CATALOG_SERVICE_TOKEN` | ☐ | Opakes Token für den Maschinen-Zugriff auf `/api/catalog`, `/api/catalog/flow` und `/api/catalog/index` (min. 32 Zeichen). Läuft nicht ab; Rotation durch Ändern des Werts auf beiden Seiten. Ohne diesen Wert ist dort nur eine JWT-Session zugelassen. Siehe [ADR-0004](adr/0004-catalog-service-token.md). |
 | `PORT` | ☐ | Server-Port (Standard: `3000`) |
 | `NODE_ENV` | ☐ | `development` oder `production` |
 | `VITE_API_URL` | ✅ (FE) | URL des Backends (für Frontend-Build) |
@@ -222,6 +232,9 @@ Nach dem Start:
 | `CURAFLOW_MIGRATE_USERS_JSON` | ☐ | Nur für `POST /api/admin/migrate-users`: JSON-Array der zu importierenden Bestandskonten (`[{"name":"…","email":"…","role":"user"}]`). Ohne die Variable antwortet der Endpunkt mit 400 – es gibt keine eingebaute Namensliste mehr. |
 | `CURAFLOW_MIGRATE_DEFAULT_PASSWORD` | ☐ | Nur für `POST /api/admin/migrate-users`: Startpasswort für die importierten Konten. Pflicht, sobald die Migration genutzt wird; muss die Passwortrichtlinie erfüllen. |
 | `LLM_VISION_BASE_URL` | ☐ | OpenAI-kompatible Basis-URL eines lokalen Vision-LLM (z.B. vLLM `http://localhost:8000/v1`). Aktiviert die automatische Prüfung hochgeladener Qualifikations-Zertifikate. |
+| `LLM_CHAT_BASE_URL` | ☐ | Basis-URL für den Navigations-Assistenten (`/api/assistant/ask`). Fällt auf `LLM_VISION_BASE_URL` zurück, wenn nicht gesetzt. Siehe [ADR-0006](adr/0006-assistant-names-capabilities.md). |
+| `LLM_CHAT_MODEL` | ☐ | Modellname für den Assistenten. Fällt auf `LLM_VISION_MODEL` zurück. Ohne Modell antwortet der Assistent rein über Alias-Abgleich. |
+| `LLM_CHAT_API_KEY` | ☐ | API-Key für den Assistenten, wird als `Authorization: Bearer …` gesendet. Nur nötig für gehostete Anbieter; ein lokales vLLM braucht keinen und bekommt dann auch keinen Header. Fällt auf `LLM_VISION_API_KEY` zurück. |
 | `LLM_VISION_MODEL` | ☐ | Modellname, der dem Endpoint übergeben wird (z.B. `Qwen2.5-VL-7B-Instruct`). |
 | `VAPID_PUBLIC_KEY` | ☐ | Public Key für Web-Push (aus `npx web-push generate-vapid-keys`). Ohne ihn ist Push komplett aus: alle Konten melden „Push ist auf dem Server nicht eingerichtet“. |
 | `VAPID_PRIVATE_KEY` | ☐ | Private Key für Web-Push (aus demselben Befehl). |

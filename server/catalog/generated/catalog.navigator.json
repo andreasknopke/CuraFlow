@@ -1,0 +1,4833 @@
+{
+  "catalogVersion": 1,
+  "capabilities": [
+    {
+      "id": "staff.qualify",
+      "label": "Qualifikation erteilen",
+      "aliases": [
+        "Qualifikation erteilen",
+        "Qualifikation zuweisen",
+        "Mitarbeiter qualifizieren"
+      ],
+      "summary": "Record that a doctor holds a qualification for a position.",
+      "module": "staff",
+      "ui": "Staff",
+      "pageLabel": "Team",
+      "status": "draft",
+      "audience": {
+        "kind": "admin",
+        "label": "Nur Admins mit der Berechtigung „Stammdaten verwalten“"
+      },
+      "prerequisites": [
+        {
+          "text": "Mitarbeiter anlegen",
+          "capabilityId": "staff.create"
+        },
+        {
+          "text": "Die Qualifikation, die zugewiesen werden soll, ist angelegt.",
+          "capabilityId": "qualification.create"
+        }
+      ],
+      "steps": [
+        "Öffne **Team**.",
+        "Gehe zur {{tab:Qualifikationen}}.",
+        "Klicke in die Zelle aus Mitarbeiter und Qualifikation — ein Klick setzt sie, ein weiterer entfernt sie."
+      ],
+      "note": "Neue Qualifikationen selbst legst du über den Qualifikations-Manager oben rechts an."
+    },
+    {
+      "id": "qualification.list",
+      "label": "Qualifikations-Manager finden",
+      "aliases": [
+        "Qualifikations-Manager finden",
+        "Qualifikationen verwalten",
+        "Qualifikationsliste anzeigen",
+        "Qualifikationen einsehen"
+      ],
+      "summary": "Open the qualification manager and browse the qualifications defined for the tenant.",
+      "module": "staff",
+      "ui": "Staff",
+      "pageLabel": "Team",
+      "status": "draft",
+      "audience": {
+        "kind": "admin",
+        "label": "Nur Admins mit der Berechtigung „Stammdaten verwalten“"
+      },
+      "prerequisites": [],
+      "steps": [
+        "Öffne **Team**.",
+        "Klicke oben rechts in der Kopfzeile auf das Symbol {{icon:Award}} mit dem Tooltip „Qualifikationen verwalten“ — es steht links neben „Teammitglied hinzufügen“.",
+        "Der Dialog **Qualifikationen verwalten** listet alle Qualifikationen des Mandanten, nach Kategorien gruppiert."
+      ],
+      "note": "Nicht zu verwechseln mit dem Tab „Qualifikationen“ darunter — der zeigt die Matrix, wer welche Qualifikation hat."
+    },
+    {
+      "id": "qualification.create",
+      "label": "Neue Qualifikation anlegen",
+      "aliases": [
+        "Neue Qualifikation anlegen",
+        "Qualifikation erstellen",
+        "Qualifikation hinzufügen",
+        "Qualifikation definieren"
+      ],
+      "summary": "Define a new qualification with name, short label, category and badge colour.",
+      "module": "staff",
+      "ui": "Staff",
+      "pageLabel": "Team",
+      "status": "draft",
+      "audience": {
+        "kind": "admin",
+        "label": "Nur Admins mit der Berechtigung „Stammdaten verwalten“"
+      },
+      "prerequisites": [],
+      "steps": [
+        "Öffne **Team**.",
+        "Klicke oben rechts auf das Symbol {{icon:Award}} mit dem Tooltip „Qualifikationen verwalten“.",
+        "Klicke im Dialog auf „Neue Qualifikation hinzufügen“.",
+        "Trage Name, Kürzel, optional Beschreibung, Kategorie und Badge-Farbe ein und speichere."
+      ],
+      "note": "Bleibt das Kürzel leer, werden die ersten drei Buchstaben des Namens in Großbuchstaben verwendet."
+    },
+    {
+      "id": "qualification.update",
+      "label": "Qualifikation bearbeiten",
+      "aliases": [
+        "Qualifikation bearbeiten",
+        "Zertifikatspflicht festlegen",
+        "Gültigkeit von Zertifikaten festlegen",
+        "Zertifikat nur für einen bestimmten Zeitraum",
+        "Zertifikatslaufzeit festlegen",
+        "Zertifikat für Qualifikation erforderlich",
+        "Qualifikation ändern"
+      ],
+      "summary": "Edit a qualification, including whether it requires a certificate and how long that certificate is valid.",
+      "module": "staff",
+      "ui": "Staff",
+      "pageLabel": "Team",
+      "status": "draft",
+      "audience": {
+        "kind": "admin",
+        "label": "Nur Admins mit der Berechtigung „Stammdaten verwalten“"
+      },
+      "prerequisites": [
+        {
+          "text": "Die Qualifikation, um die es geht, ist angelegt.",
+          "capabilityId": "qualification.create"
+        }
+      ],
+      "steps": [
+        "Öffne **Team**.",
+        "Klicke oben rechts auf das Symbol {{icon:Award}} mit dem Tooltip „Qualifikationen verwalten“.",
+        "Klicke beim Eintrag auf das Stift-Symbol, um „Qualifikation bearbeiten“ zu öffnen.",
+        "Schalte „Zertifikat erforderlich“ ein und wähle das Nachweis-Modell: „Einzelnachweis“ oder „Grundnachweis + Verlängerung“.",
+        "Trage die Gültigkeit in Monaten ein und speichere."
+      ],
+      "note": "Bei „Grundnachweis + Verlängerung“ kommen ein zweites Gültigkeitsfeld und die beiden Bezeichnungen für Grundnachweis und Verlängerung dazu. Danach muss jeder Mitarbeiter mit dieser Qualifikation einen Nachweis hochladen."
+    },
+    {
+      "id": "qualification.delete",
+      "label": "Qualifikation löschen",
+      "aliases": [
+        "Qualifikation löschen",
+        "Qualifikation entfernen",
+        "Qualifikation streichen"
+      ],
+      "summary": "Delete a qualification together with its assignments to employees and workplaces.",
+      "module": "staff",
+      "ui": "Staff",
+      "pageLabel": "Team",
+      "status": "draft",
+      "audience": {
+        "kind": "admin",
+        "label": "Nur Admins mit der Berechtigung „Stammdaten verwalten“"
+      },
+      "prerequisites": [
+        {
+          "text": "Neue Qualifikation anlegen",
+          "capabilityId": "qualification.create"
+        }
+      ],
+      "steps": [
+        "Öffne **Team**.",
+        "Klicke oben rechts auf das Symbol {{icon:Award}} mit dem Tooltip „Qualifikationen verwalten“.",
+        "Klicke beim Eintrag auf das Papierkorb-Symbol und bestätige „Qualifikation löschen?“ mit „Löschen“."
+      ],
+      "note": "Die Zuordnungen zu Mitarbeitern und Arbeitsplätzen werden mitgelöscht."
+    },
+    {
+      "id": "shift.assign",
+      "label": "Dienst eintragen",
+      "aliases": [
+        "Dienst eintragen",
+        "Mitarbeiter einteilen",
+        "Mitarbeiter auf Arbeitsplatz ziehen",
+        "Dienst zuweisen",
+        "Besetzung"
+      ],
+      "summary": "Place a doctor into a position on a date.",
+      "module": "schedule",
+      "ui": "Schedule",
+      "pageLabel": "Wochenplan",
+      "status": "verified",
+      "audience": {
+        "kind": "admin",
+        "label": "Nur Admins mit der Berechtigung „Dienstplan bearbeiten“"
+      },
+      "prerequisites": [
+        {
+          "text": "Mitarbeiter anlegen",
+          "capabilityId": "staff.create"
+        },
+        {
+          "text": "Arbeitsplatz anlegen",
+          "capabilityId": "workplace.create"
+        }
+      ],
+      "steps": [
+        "Öffne **Wochenplan**.",
+        "Ziehe einen Mitarbeiter aus der Seitenleiste in die gewünschte Zelle.",
+        "Alternativ in **Dienstbesetzung**: auf die Zelle klicken und die Person im Dropdown wählen."
+      ],
+      "note": "Hat der Dienst mehrere Zeitfenster, fragt ein Dialog direkt nach dem Ziehen, welches gilt. Meldet die Prüfung ein Problem, kommt vor dem Speichern eine Rückfrage zum Überschreiben. Besteht für den Tag ein Dienstwunsch, wird er bei der Zuweisung automatisch genehmigt. Ist der Folgetag bereits belegt, fragt vorher ein Dialog „Folgetag bereits belegt“, ob der Auto-Frei-Eintrag den vorhandenen Dienst ersetzen soll."
+    },
+    {
+      "id": "shift.move",
+      "label": "Dienst verschieben",
+      "aliases": [
+        "Dienst verschieben",
+        "Dienst umbuchen",
+        "Eintrag umtragen"
+      ],
+      "summary": "Move a doctor's existing shift from one date to another.",
+      "module": "schedule",
+      "ui": "Schedule",
+      "pageLabel": "Wochenplan",
+      "status": "draft",
+      "audience": {
+        "kind": "admin",
+        "label": "Nur Admins mit der Berechtigung „Dienstplan bearbeiten“"
+      },
+      "prerequisites": [
+        {
+          "text": "Mitarbeiter anlegen",
+          "capabilityId": "staff.create"
+        },
+        {
+          "text": "Arbeitsplatz anlegen",
+          "capabilityId": "workplace.create"
+        }
+      ],
+      "steps": [
+        "Öffne **Wochenplan**.",
+        "Ziehe den bestehenden Eintrag auf den neuen Tag oder Arbeitsplatz."
+      ],
+      "note": "Ziehst du einen Chip innerhalb derselben Zelle, legst du damit die Reihenfolge der Chips von Hand fest. Ein ✋ unten rechts an der Zelle mit dem Tooltip „Reihenfolge manuell festgelegt“ zeigt das an."
+    },
+    {
+      "id": "shift.delete",
+      "label": "Dienst löschen",
+      "aliases": [
+        "Dienst löschen",
+        "Dienst entfernen",
+        "Eintrag austragen"
+      ],
+      "summary": "Remove a doctor's shift from a date.",
+      "module": "schedule",
+      "ui": "Schedule",
+      "pageLabel": "Wochenplan",
+      "status": "draft",
+      "audience": {
+        "kind": "admin",
+        "label": "Nur Admins mit der Berechtigung „Dienstplan bearbeiten“"
+      },
+      "prerequisites": [
+        {
+          "text": "In der Zeile steht bereits ein Eintrag, den du entfernen kannst.",
+          "capabilityId": null
+        }
+      ],
+      "steps": [
+        "Öffne **Mitarbeiterplan**.",
+        "Klicke den Eintrag in der Zelle, um die Dienstauswahl zu öffnen.",
+        "Klicke in der Auswahl auf „Entfernen“ — nur dieser eine Eintrag wird entfernt."
+      ],
+      "note": "Im **Wochenplan** gibt es keinen Einzeleintrag: „Tag leeren“ und „Zeile leeren“ entfernen mehrere Einträge. In der **Dienstbesetzung** entfernt auch das × neben einem Eintrag nur diesen."
+    },
+    {
+      "id": "rotation.apply",
+      "label": "Rotation anwenden",
+      "aliases": [
+        "Rotation anwenden",
+        "Rotation eintragen",
+        "Turnus übernehmen"
+      ],
+      "summary": "Apply a recurring rotation, placing the doctor into a position.",
+      "module": "rotation",
+      "ui": "Training",
+      "pageLabel": "Rotationsplaner",
+      "status": "draft",
+      "audience": {
+        "kind": "admin",
+        "label": "Nur Admins mit der Berechtigung „Verbünde & Rotationen verwalten“"
+      },
+      "prerequisites": [
+        {
+          "text": "Verbund anlegen",
+          "capabilityId": "group.create"
+        },
+        {
+          "text": "Mitarbeiter anlegen",
+          "capabilityId": "staff.create"
+        }
+      ],
+      "steps": [
+        "Öffne **Rotationsplaner**.",
+        "Trage die Rotation im Kalender ein: Starttag, dann Endtag.",
+        "Übertrage sie über den Transfer-Button in den Wochenplan."
+      ],
+      "note": "Beim Transfer wird geprüft, ob die Person abwesend ist oder Konflikte entstehen."
+    },
+    {
+      "id": "absence.create",
+      "label": "Abwesenheit eintragen",
+      "aliases": [
+        "Abwesenheit eintragen",
+        "Krankmeldung erfassen",
+        "Frei eintragen",
+        "Urlaub eintragen",
+        "krankschreiben",
+        "krankmelden"
+      ],
+      "summary": "Record that a doctor is absent on a date.",
+      "module": "absence",
+      "ui": "Vacation",
+      "pageLabel": "Abwesenheiten",
+      "status": "draft",
+      "audience": {
+        "kind": "everyone",
+        "label": "Alle angemeldeten Benutzer"
+      },
+      "prerequisites": [
+        {
+          "text": "Mitarbeiter anlegen",
+          "capabilityId": "staff.create"
+        }
+      ],
+      "steps": [
+        "Öffne **Abwesenheiten**.",
+        "Wähle oben den Status, zum Beispiel „Urlaub“.",
+        "Klicke den ersten Tag des Zeitraums, dann den letzten.",
+        "Bei einem Status, der auch als Wunsch möglich ist, entscheidest du als Admin im Dialog: „Als Wunsch eintragen“ (wartet auf Genehmigung) oder „Direkt eintragen“ (steht sofort im Plan)."
+      ],
+      "note": "Ein einzelner Klick setzt nur diesen Tag; erneutes Klicken entfernt den Eintrag wieder. Wer schreibgeschützt arbeitet, bekommt den Auswahldialog nicht und trägt immer einen Wunsch ein."
+    },
+    {
+      "id": "absence.cancel",
+      "label": "Abwesenheit stornieren",
+      "aliases": [
+        "Abwesenheit stornieren",
+        "Krankmeldung zurücknehmen",
+        "Frei austragen"
+      ],
+      "summary": "Clear a recorded absence for a doctor on a date.",
+      "module": "absence",
+      "ui": "Vacation",
+      "pageLabel": "Abwesenheiten",
+      "status": "draft",
+      "audience": {
+        "kind": "everyone",
+        "label": "Alle angemeldeten Benutzer"
+      },
+      "prerequisites": [
+        {
+          "text": "Für den Mitarbeiter ist an diesen Tagen eine Abwesenheit eingetragen.",
+          "capabilityId": "absence.create"
+        }
+      ],
+      "steps": [
+        "Öffne **Abwesenheiten**.",
+        "Wähle oben den Status „Löschen“.",
+        "Klicke die Tage, die ausgetragen werden sollen."
+      ],
+      "note": null
+    },
+    {
+      "id": "absence.approve",
+      "label": "Abwesenheit genehmigen",
+      "aliases": [
+        "Abwesenheit genehmigen",
+        "Krankmeldung genehmigen",
+        "Urlaubsantrag genehmigen",
+        "Abwesenheit ablehnen"
+      ],
+      "summary": "Approve or reject an absence request.",
+      "module": "absence",
+      "ui": "Vacation",
+      "pageLabel": "Abwesenheiten",
+      "status": "draft",
+      "audience": {
+        "kind": "admin",
+        "label": "Nur Admins mit der Berechtigung „Abwesenheitsanträge freigeben“"
+      },
+      "prerequisites": [
+        {
+          "text": "Für den Tag liegt ein offener Abwesenheitsantrag vor.",
+          "capabilityId": null
+        }
+      ],
+      "steps": [
+        "Öffne **Abwesenheiten**.",
+        "Wähle oben rechts in der Umschaltung „Einzelansicht“ und wähle die Person im Dropdown „Person auswählen“.",
+        "Klicke den Tag mit dem offenen Antrag an — es öffnet sich der Dialog „Antrag bearbeiten“.",
+        "Klicke dort auf „Genehmigen“ (trägt die Abwesenheit ein) oder „Ablehnen“."
+      ],
+      "note": "Der Tag bleibt ohne offenen Antrag normal klickbar — dort wird eine Abwesenheit eingetragen, statt einen Antrag zu entscheiden."
+    },
+    {
+      "id": "wish.create",
+      "label": "Wunsch eintragen",
+      "aliases": [
+        "Wunsch eintragen",
+        "Wunsch erfassen",
+        "Wunschkiste befüllen"
+      ],
+      "summary": "Record a doctor's wish for a date.",
+      "module": "wish",
+      "ui": "WishList",
+      "pageLabel": "Wunschkiste",
+      "status": "draft",
+      "audience": {
+        "kind": "everyone",
+        "label": "Alle angemeldeten Benutzer"
+      },
+      "prerequisites": [
+        {
+          "text": "Mitarbeiter anlegen",
+          "capabilityId": "staff.create"
+        },
+        {
+          "text": "Mindestens ein Dienst ist in der Konfiguration angelegt — sonst gibt es keinen Dienst-Tab.",
+          "capabilityId": "workplace.create"
+        }
+      ],
+      "steps": [
+        "Öffne **Wunschkiste**.",
+        "Wähle den Dienst-Tab, zum Beispiel Vordergrund oder Hintergrund.",
+        "Wähle den Wunschtyp „Dienstwunsch“ oder „Kein Dienst“.",
+        "Klicke den gewünschten Tag im Kalender."
+      ],
+      "note": "Wünsche stehen zunächst auf „Ausstehend“ und müssen von einem Admin genehmigt werden."
+    },
+    {
+      "id": "wish.approve",
+      "label": "Wunsch genehmigen",
+      "aliases": [
+        "Wunsch genehmigen",
+        "Wunsch bestätigen",
+        "Wunsch zusagen"
+      ],
+      "summary": "Approve a doctor's wish for a date.",
+      "module": "wish",
+      "ui": "WishList",
+      "pageLabel": "Wunschkiste",
+      "status": "draft",
+      "audience": {
+        "kind": "admin",
+        "label": "Nur Admins mit der Berechtigung „Dienstwünsche genehmigen“"
+      },
+      "prerequisites": [
+        {
+          "text": "Für den Tag ist ein Wunsch eingetragen, der noch auf „Ausstehend“ steht.",
+          "capabilityId": "wish.create"
+        }
+      ],
+      "steps": [
+        "Öffne **Wunschkiste**.",
+        "Wähle den Mitarbeiter und klicke den betroffenen Tag an.",
+        "Setze im Dialog den Status auf „Genehmigt“ und speichere."
+      ],
+      "note": "Bei einem Dienstwunsch kann der Dienst automatisch eingetragen werden, wenn die Einstellung aktiv ist."
+    },
+    {
+      "id": "wish.deny",
+      "label": "Wunsch ablehnen",
+      "aliases": [
+        "Wunsch ablehnen",
+        "Wunsch verwerfen",
+        "Wunsch absagen"
+      ],
+      "summary": "Discard a doctor's wish for a date.",
+      "module": "wish",
+      "ui": "WishList",
+      "pageLabel": "Wunschkiste",
+      "status": "draft",
+      "audience": {
+        "kind": "admin",
+        "label": "Nur Admins mit der Berechtigung „Dienstwünsche genehmigen“"
+      },
+      "prerequisites": [
+        {
+          "text": "Für den Tag ist ein Wunsch eingetragen, der noch auf „Ausstehend“ steht.",
+          "capabilityId": "wish.create"
+        }
+      ],
+      "steps": [
+        "Öffne **Wunschkiste**.",
+        "Wähle den Mitarbeiter und klicke den betroffenen Tag an.",
+        "Setze im Dialog den Status auf „Abgelehnt“ und speichere."
+      ],
+      "note": null
+    },
+    {
+      "id": "staff.create",
+      "label": "Mitarbeiter anlegen",
+      "aliases": [
+        "Mitarbeiter anlegen",
+        "Mitarbeiter hinzufügen",
+        "Neuen Mitarbeiter erfassen",
+        "Teammitglied hinzufügen"
+      ],
+      "summary": "Create a new employee record.",
+      "module": "staff",
+      "ui": "Staff",
+      "pageLabel": "Team",
+      "status": "draft",
+      "audience": {
+        "kind": "admin",
+        "label": "Nur Admins mit der Berechtigung „Stammdaten verwalten“"
+      },
+      "prerequisites": [],
+      "steps": [
+        "Öffne **Team**.",
+        "Klicke {{button:Teammitglied hinzufügen}}.",
+        "Fülle Name, Kürzel, Rolle und E-Mail aus und speichere."
+      ],
+      "note": null
+    },
+    {
+      "id": "staff.bulk_login",
+      "label": "Logins anlegen",
+      "aliases": [
+        "Logins anlegen",
+        "Login anlegen",
+        "Zugänge für Mitarbeiter anlegen",
+        "Teammitglied einladen"
+      ],
+      "summary": "Create user accounts for employees that have an email address but no login yet.",
+      "module": "auth",
+      "ui": "Staff",
+      "pageLabel": "Team",
+      "status": "draft",
+      "audience": {
+        "kind": "admin",
+        "label": "Nur Admins mit der Berechtigung „Benutzer verwalten“"
+      },
+      "prerequisites": [
+        {
+          "text": "Mitarbeiter bearbeiten",
+          "capabilityId": "staff.update"
+        }
+      ],
+      "steps": [
+        "Öffne **Team**.",
+        "Klicke oben auf {{button:Logins anlegen}}.",
+        "Wähle im Dialog die Personen mit hinterlegter E-Mail-Adresse, vergib ein Passwort und starte das Anlegen."
+      ],
+      "note": "Angeboten werden nur Personen, die eine E-Mail-Adresse haben und noch keinen Zugang besitzen. Das Passwort gilt für alle in diesem Durchlauf angelegten Konten."
+    },
+    {
+      "id": "staff.update",
+      "label": "Mitarbeiter bearbeiten",
+      "aliases": [
+        "Mitarbeiter bearbeiten",
+        "Mitarbeiterdaten ändern",
+        "Stammdaten pflegen",
+        "Teammitglied bearbeiten"
+      ],
+      "summary": "Change an employee's stored details.",
+      "module": "staff",
+      "ui": "Staff",
+      "pageLabel": "Team",
+      "status": "draft",
+      "audience": {
+        "kind": "admin",
+        "label": "Nur Admins mit der Berechtigung „Stammdaten verwalten“"
+      },
+      "prerequisites": [
+        {
+          "text": "Mitarbeiter anlegen",
+          "capabilityId": "staff.create"
+        }
+      ],
+      "steps": [
+        "Öffne **Team**.",
+        "Bleib im Tab {{tab:Mitarbeiterliste}} — die Mitarbeiter stehen dort als Karten untereinander.",
+        "Klicke rechts in der Karte des Mitarbeiters auf den kleinen Stift {{icon:Pencil}} — sein Tooltip lautet „Teammitglied bearbeiten“.",
+        "Ändere die Felder im Dialog und klicke auf {{button:Speichern}}."
+      ],
+      "note": "Qualifikationen ändern sich nicht in diesem Dialog, sondern im Tab „Qualifikationen“ oder über den Stift im Abschnitt **Zertifikate**."
+    },
+    {
+      "id": "staff.role_settings",
+      "label": "Funktionen verwalten",
+      "aliases": [
+        "Funktionen verwalten",
+        "Team-Funktionen verwalten",
+        "Rollen verwalten",
+        "Rolle anlegen",
+        "Berechtigungen je Rolle festlegen"
+      ],
+      "summary": "Define the team roles (Funktionen) and which permissions each one carries.",
+      "module": "staff",
+      "ui": "Staff",
+      "pageLabel": "Team",
+      "status": "draft",
+      "audience": {
+        "kind": "admin",
+        "label": "Nur Admins mit der Berechtigung „Stammdaten verwalten“"
+      },
+      "prerequisites": [],
+      "steps": [
+        "Öffne **Team**.",
+        "Klicke oben rechts in der Kopfzeile auf das Zahnrad-Symbol {{icon:Settings2}} mit dem Tooltip „Funktionen verwalten“.",
+        "Lege im Dialog „Team-Funktionen verwalten“ eine Rolle an oder bearbeite eine bestehende — Name, Beschreibung und die Berechtigungen der Rolle."
+      ],
+      "note": "Die Rollen bestimmen, was ein Teammitglied im Plan darf; die Berechtigungen der Benutzerkonten stehen im **Adminbereich** unter „Benutzer & Rollen“."
+    },
+    {
+      "id": "staff.link_central",
+      "label": "Mitarbeiter verknüpfen",
+      "aliases": [
+        "Mitarbeiter verknüpfen",
+        "Zentrale Verknüpfung herstellen",
+        "Mitarbeiter zuordnen"
+      ],
+      "summary": "Link a local employee to their central employee record.",
+      "module": "staff",
+      "ui": "Staff",
+      "pageLabel": "Team",
+      "status": "draft",
+      "audience": {
+        "kind": "admin",
+        "label": "Nur Admins mit der Berechtigung „Mitarbeiter-Verknüpfung“"
+      },
+      "prerequisites": [
+        {
+          "text": "Mitarbeiter anlegen",
+          "capabilityId": "staff.create"
+        },
+        {
+          "text": "In der Zentrale ist ein Mitarbeiter angelegt, dem du zuordnen kannst.",
+          "capabilityId": null
+        }
+      ],
+      "steps": [
+        "Öffne **Team**.",
+        "Bleib im Tab {{tab:Mitarbeiterliste}} — die Mitarbeiter stehen dort als Karten untereinander.",
+        "Klicke rechts in der Karte des Mitarbeiters auf den kleinen Stift {{icon:Pencil}} — sein Tooltip lautet „Teammitglied bearbeiten“.",
+        "Scrolle im Dialog zum Abschnitt **Zentrale Verknüpfung** und wähle im Dropdown den zentralen Mitarbeiter.",
+        "Klicke unten im Dialog auf {{button:Speichern}}."
+      ],
+      "note": null
+    },
+    {
+      "id": "certificate.upload",
+      "label": "Zertifikat hochladen",
+      "aliases": [
+        "Zertifikat hochladen",
+        "Qualifikationsnachweis hochladen",
+        "Nachweis erfassen"
+      ],
+      "summary": "Upload a qualification certificate for an employee.",
+      "module": "staff",
+      "ui": "Staff",
+      "pageLabel": "Team",
+      "status": "draft",
+      "audience": {
+        "kind": "admin",
+        "label": "Nur Admins mit der Berechtigung „Stammdaten verwalten“"
+      },
+      "prerequisites": [
+        {
+          "text": "Mitarbeiter anlegen",
+          "capabilityId": "staff.create"
+        },
+        {
+          "text": "Die Qualifikation verlangt einen Nachweis — sonst erscheint das Upload-Feld gar nicht.",
+          "capabilityId": "qualification.update"
+        }
+      ],
+      "steps": [
+        "Öffne **Team**.",
+        "Bleib im Tab {{tab:Mitarbeiterliste}} — die Mitarbeiter stehen dort als Karten untereinander.",
+        "Klicke rechts in der Karte des Mitarbeiters auf den kleinen Stift {{icon:Pencil}} — sein Tooltip lautet „Teammitglied bearbeiten“.",
+        "Scrolle im Dialog zum Abschnitt **Zertifikate**.",
+        "Klicke auf {{button:Datei wählen}} oder ziehe die Datei in das Feld.",
+        "Bestätige die erkannten Angaben und klicke auf {{button:Hochladen}}."
+      ],
+      "note": null
+    },
+    {
+      "id": "certificate.expiring",
+      "label": "Ablaufende Zertifikate",
+      "aliases": [
+        "Ablaufende Zertifikate",
+        "Qualifikationen laufen ab",
+        "Nachweise prüfen"
+      ],
+      "summary": "List qualification certificates that expire soon.",
+      "module": "staff",
+      "ui": "Staff",
+      "pageLabel": "Team",
+      "status": "draft",
+      "audience": {
+        "kind": "admin",
+        "label": "Nur Admins"
+      },
+      "prerequisites": [],
+      "steps": [
+        "Öffne **Team**.",
+        "Wähle den Tab {{tab:Qualifikationen}} — eine Zelle mit gelbem Warndreieck heißt: Nachweis fehlt oder ist abgelaufen.",
+        "Für das genaue Datum: zurück zum Tab {{tab:Mitarbeiterliste}} und in der Karte des Mitarbeiters auf den Stift {{icon:Pencil}} mit dem Tooltip „Teammitglied bearbeiten“ — im Abschnitt **Zertifikate** steht je Nachweis ein Badge wie „Läuft in 30 Tagen ab“."
+      ],
+      "note": null
+    },
+    {
+      "id": "schedule.export",
+      "label": "Dienstplan exportieren",
+      "aliases": [
+        "Dienstplan exportieren",
+        "Plan herunterladen",
+        "Dienstplan als Datei"
+      ],
+      "summary": "Export the duty roster as a file.",
+      "module": "schedule",
+      "ui": "Schedule",
+      "pageLabel": "Wochenplan",
+      "status": "draft",
+      "audience": {
+        "kind": "admin",
+        "label": "Nur Admins mit der Berechtigung „Dienstplan bearbeiten“"
+      },
+      "prerequisites": [],
+      "steps": [
+        "Öffne **Wochenplan**.",
+        "Öffne {{menu:Exportieren/Drucken}} in der Werkzeugleiste.",
+        "Wähle Zeitraum und Format und starte den Export."
+      ],
+      "note": null
+    },
+    {
+      "id": "schedule.email_roster",
+      "label": "Dienstplan versenden",
+      "aliases": [
+        "Dienstplan versenden",
+        "Dienstplan per E-Mail senden",
+        "Plan per E-Mail schicken",
+        "E-Mails senden"
+      ],
+      "summary": "Email each employee their assigned duties for a month.",
+      "module": "schedule",
+      "ui": "ServiceStaffing",
+      "pageLabel": "Dienstbesetzung",
+      "status": "draft",
+      "audience": {
+        "kind": "admin",
+        "label": "Nur Admins mit der Berechtigung „Dienstplan-E-Mails versenden“"
+      },
+      "prerequisites": [],
+      "steps": [
+        "Öffne **Dienstbesetzung**.",
+        "Wähle Monat und Jahr.",
+        "Klicke oben rechts auf den Senden-Button — er heißt „<Abschnitt> senden“, zum Beispiel „Dienste senden“."
+      ],
+      "note": "Jede Person erhält eine eigene Mail mit ihren Diensten; ohne konfigurierten Mailversand antwortet der Server mit 503."
+    },
+    {
+      "id": "workplace.create",
+      "label": "Arbeitsplatz anlegen",
+      "aliases": [
+        "Arbeitsplatz anlegen",
+        "Dienst anlegen",
+        "Position erstellen",
+        "Demonstrationen und Konsile definieren",
+        "Demonstrationen und Konsile konfigurieren",
+        "Dienste definieren und konfigurieren",
+        "Dienste konfigurieren"
+      ],
+      "summary": "Create a workplace that shifts can be assigned to.",
+      "module": "schedule",
+      "ui": "Schedule",
+      "pageLabel": "Wochenplan",
+      "status": "draft",
+      "audience": {
+        "kind": "admin",
+        "label": "Nur Admins mit der Berechtigung „Stammdaten verwalten“"
+      },
+      "prerequisites": [],
+      "steps": [
+        "Öffne **Wochenplan**.",
+        "Klicke das Zahnrad {{icon:Settings}} in der Werkzeugleiste — der Dialog heißt „Konfiguration: Arbeitsplätze & Dienste“.",
+        "Wähle oben den Tab für den Bereich, zum Beispiel „Rotationen“, „Demonstrationen & Konsile“ oder „Dienste“.",
+        "Klicke unten in der Liste auf {{button:Neu anlegen}} und trage Name, Kürzel und die Tage ein."
+      ],
+      "note": "Derselbe Dialog steckt auch hinter dem Zahnrad in Dienstbesetzung und Mitarbeiterplan."
+    },
+    {
+      "id": "workplace.update",
+      "label": "Kürzel ändern",
+      "aliases": [
+        "Kürzel ändern",
+        "Kürzel festlegen",
+        "Arbeitsplatz bearbeiten",
+        "Dienst bearbeiten",
+        "Diensteinstellungen ändern",
+        "Arbeitszeit-Anteil ändern",
+        "Pauschale setzen"
+      ],
+      "summary": "Edit a workplace or duty, including the short name the staff plan shows.",
+      "module": "schedule",
+      "ui": "Schedule",
+      "pageLabel": "Wochenplan",
+      "status": "draft",
+      "audience": {
+        "kind": "admin",
+        "label": "Nur Admins mit der Berechtigung „Stammdaten verwalten“"
+      },
+      "prerequisites": [
+        {
+          "text": "Arbeitsplatz anlegen",
+          "capabilityId": "workplace.create"
+        }
+      ],
+      "steps": [
+        "Öffne **Wochenplan**.",
+        "Klicke das Zahnrad {{icon:Settings}} in der Werkzeugleiste — der Dialog heißt „Konfiguration: Arbeitsplätze & Dienste“.",
+        "Wähle oben den Tab des Dienstes, zum Beispiel „Dienste“.",
+        "Fahre mit der Maus über den Eintrag und klicke das Zahnrad in der Zeile — sein Titel lautet „<Name> bearbeiten“.",
+        "Ändere das Feld „Kürzel“ und klicke auf „Speichern“."
+      ],
+      "note": "Das Kürzel hat 1–4 Zeichen und wirkt nur im Mitarbeiterplan; bleibt das Feld leer, wird es automatisch aus der Bezeichnung abgeleitet. Derselbe Dialog setzt auch den „Arbeitszeit-Anteil“ in Prozent und die Abrechnungsart: „Pauschale“ oder „Individuelle Abrechnung“ setzen den Anteil für die Statistik auf 0 %, der eingetragene Prozentwert bleibt aber gespeichert."
+    },
+    {
+      "id": "schedule.autofill",
+      "label": "Auto-Fill",
+      "aliases": [
+        "Auto-Fill",
+        "Vorschläge generieren",
+        "Plan automatisch füllen",
+        "Dienste vorschlagen lassen"
+      ],
+      "summary": "Generate filling suggestions for the open duties of a period.",
+      "module": "schedule",
+      "ui": "Schedule",
+      "pageLabel": "Wochenplan",
+      "status": "draft",
+      "audience": {
+        "kind": "admin",
+        "label": "Nur Admins mit der Berechtigung „Dienstplan bearbeiten“"
+      },
+      "prerequisites": [
+        {
+          "text": "Arbeitsplatz anlegen",
+          "capabilityId": "workplace.create"
+        },
+        {
+          "text": "Mitarbeiter anlegen",
+          "capabilityId": "staff.create"
+        }
+      ],
+      "steps": [
+        "Öffne **Wochenplan**.",
+        "Klicke in der Werkzeugleiste auf den Knopf mit dem Namen „Auto-Fill“ — während der Berechnung heißt er „Berechne…“.",
+        "Wähle im Menü „Vorschläge generieren“, ob alle Kategorien oder nur eine gefüllt werden sollen."
+      ],
+      "note": "Es wird nichts gespeichert, bevor du die Vorschläge übernimmst."
+    },
+    {
+      "id": "schedule.preview_confirm",
+      "label": "Vorschläge übernehmen",
+      "aliases": [
+        "Vorschläge übernehmen",
+        "Vorschläge verwerfen",
+        "Auto-Fill bestätigen",
+        "Vorschläge annehmen"
+      ],
+      "summary": "Accept or discard the generated filling suggestions.",
+      "module": "schedule",
+      "ui": "Schedule",
+      "pageLabel": "Wochenplan",
+      "status": "draft",
+      "audience": {
+        "kind": "admin",
+        "label": "Nur Admins mit der Berechtigung „Dienstplan bearbeiten“"
+      },
+      "prerequisites": [],
+      "steps": [
+        "Öffne **Wochenplan**.",
+        "Klicke in der Werkzeugleiste auf den Knopf „Auto-Fill“ und wähle „Vorschläge generieren“.",
+        "In der Leiste erscheint die Anzahl der Vorschläge.",
+        "Klicke {{button:Alle übernehmen}} oder {{button:Verwerfen}}."
+      ],
+      "note": "Solange die Vorschau läuft, sind Ansichtswechsel und weitere Planung gesperrt."
+    },
+    {
+      "id": "schedule.undo",
+      "label": "Rückgängig",
+      "aliases": [
+        "Rückgängig",
+        "Letzte Änderung zurücknehmen",
+        "Rückgängig machen",
+        "Undo"
+      ],
+      "summary": "Undo the last change to the board.",
+      "module": "schedule",
+      "ui": "Schedule",
+      "pageLabel": "Wochenplan",
+      "status": "draft",
+      "audience": {
+        "kind": "admin",
+        "label": "Nur Admins mit der Berechtigung „Dienstplan bearbeiten“"
+      },
+      "prerequisites": [],
+      "steps": [
+        "Öffne **Wochenplan**, **Mitarbeiterplan** oder **Dienstbesetzung**.",
+        "Klicke in der Werkzeugleiste auf den Pfeil-nach-links-Knopf {{icon:Undo2}} mit dem Tooltip „Rückgängig (Ctrl+Z)“ — oder drücke Strg+Z."
+      ],
+      "note": "Rückgängig gilt nur für die laufende Sitzung und merkt sich die letzten drei Aktionen; nach dem Neuladen ist der Verlauf leer."
+    },
+    {
+      "id": "schedule.block_cell",
+      "label": "Zelle sperren",
+      "aliases": [
+        "Zelle sperren",
+        "Arbeitsplatz sperren",
+        "Zelle blockieren",
+        "Sperrung eintragen"
+      ],
+      "summary": "Lock a cell so no one can be planned into it, with a reason.",
+      "module": "schedule",
+      "ui": "Schedule",
+      "pageLabel": "Wochenplan",
+      "status": "draft",
+      "audience": {
+        "kind": "admin",
+        "label": "Nur Admins mit der Berechtigung „Dienstplan bearbeiten“"
+      },
+      "prerequisites": [],
+      "steps": [
+        "Öffne **Wochenplan**.",
+        "Rechtsklick auf die Zelle, die gesperrt werden soll.",
+        "Trage eine Begründung ein, zum Beispiel „Wartung“.",
+        "Klicke auf „Zelle sperren“."
+      ],
+      "note": "Eine gesperrte Zelle zeigt ein Schloss und nimmt keine Einteilung an."
+    },
+    {
+      "id": "schedule.unblock_cell",
+      "label": "Sperrung aufheben",
+      "aliases": [
+        "Sperrung aufheben",
+        "Zelle entsperren",
+        "Sperre entfernen",
+        "Blockierung lösen"
+      ],
+      "summary": "Remove a lock from a cell.",
+      "module": "schedule",
+      "ui": "Schedule",
+      "pageLabel": "Wochenplan",
+      "status": "draft",
+      "audience": {
+        "kind": "admin",
+        "label": "Nur Admins mit der Berechtigung „Dienstplan bearbeiten“"
+      },
+      "prerequisites": [],
+      "steps": [
+        "Öffne **Wochenplan**.",
+        "Rechtsklick auf die gesperrte Zelle.",
+        "Klicke auf „Sperrung aufheben“."
+      ],
+      "note": null
+    },
+    {
+      "id": "schedule.info_add",
+      "label": "Info hinterlegen",
+      "aliases": [
+        "Info hinterlegen",
+        "Zellinfo eintragen",
+        "Hinweis in Zelle",
+        "Info an Zelle"
+      ],
+      "summary": "Attach a short informational note to a cell.",
+      "module": "schedule",
+      "ui": "Schedule",
+      "pageLabel": "Wochenplan",
+      "status": "draft",
+      "audience": {
+        "kind": "admin",
+        "label": "Nur Admins mit der Berechtigung „Dienstplan bearbeiten“"
+      },
+      "prerequisites": [],
+      "steps": [
+        "Öffne **Wochenplan**.",
+        "Rechtsklick auf die Zelle.",
+        "Trage unter „Info“ den Text ein, zum Beispiel „Wartung ab 8:00“.",
+        "Klicke auf „Info hinterlegen“."
+      ],
+      "note": "Eine Info erscheint als blaues „i“ und blockiert nichts. Rechtsklick auf eine Zelle mit vorhandener Info ändert den Text — sie wird überschrieben, nicht doppelt angelegt."
+    },
+    {
+      "id": "schedule.clear_day",
+      "label": "Tag leeren",
+      "aliases": [
+        "Tag leeren",
+        "Tag freiräumen",
+        "Alle Einträge des Tages löschen",
+        "Tag zurücksetzen"
+      ],
+      "summary": "Remove every entry of one day in a row.",
+      "module": "schedule",
+      "ui": "Schedule",
+      "pageLabel": "Wochenplan",
+      "status": "draft",
+      "audience": {
+        "kind": "admin",
+        "label": "Nur Admins mit der Berechtigung „Dienstplan bearbeiten“"
+      },
+      "prerequisites": [],
+      "steps": [
+        "Öffne **Wochenplan**.",
+        "Fahre über die Tagesüberschrift der Spalte, bis rechts ein kleines Papierkorb-Symbol mit dem Tooltip „Tag leeren“ erscheint.",
+        "Klicke es an und bestätige die Rückfrage."
+      ],
+      "note": "Das räumt den ganzen Tag über alle Zeilen hinweg — also die gesamte Spalte, nicht einen einzelnen Eintrag und nicht eine Zeile. Abwesenheiten (Frei, Krank, Urlaub, Schichturlaub, Dienstreise) bleiben erhalten. Für einen einzelnen Eintrag nimm den **Mitarbeiterplan** oder die **Dienstbesetzung**."
+    },
+    {
+      "id": "schedule.clear_row",
+      "label": "Zeile leeren",
+      "aliases": [
+        "Zeile leeren",
+        "Arbeitsplatz leeren",
+        "Ganze Zeile freiräumen",
+        "Zeile zurücksetzen"
+      ],
+      "summary": "Remove every entry of one row across the visible period.",
+      "module": "schedule",
+      "ui": "Schedule",
+      "pageLabel": "Wochenplan",
+      "status": "draft",
+      "audience": {
+        "kind": "admin",
+        "label": "Nur Admins mit der Berechtigung „Dienstplan bearbeiten“"
+      },
+      "prerequisites": [],
+      "steps": [
+        "Öffne **Wochenplan**.",
+        "Fahre über den Zeilenkopf links, bis neben Filter und Auge das Papierkorb-Symbol mit dem Tooltip „Zeile leeren“ erscheint.",
+        "Klicke es an und bestätige die Rückfrage."
+      ],
+      "note": "Das leert diese Position für die **ganze angezeigte Woche** — in der Wochenansicht also sieben Tage, nicht nur den anvisierten Tag."
+    },
+    {
+      "id": "schedule.clear_week",
+      "label": "Woche leeren",
+      "aliases": [
+        "Woche leeren",
+        "Wochenplan leeren",
+        "Ganze Woche freiräumen",
+        "Woche zurücksetzen"
+      ],
+      "summary": "Remove every entry of the displayed week.",
+      "module": "schedule",
+      "ui": "Schedule",
+      "pageLabel": "Wochenplan",
+      "status": "draft",
+      "audience": {
+        "kind": "admin",
+        "label": "Nur Admins mit der Berechtigung „Dienstplan bearbeiten“"
+      },
+      "prerequisites": [],
+      "steps": [
+        "Öffne **Wochenplan**.",
+        "Klicke in der Werkzeugleiste auf {{button:Leeren}}.",
+        "Bestätige die Rückfrage."
+      ],
+      "note": "Das entfernt alle Einträge der angezeigten Woche — nicht nur einer Zeile."
+    },
+    {
+      "id": "schedule.note",
+      "label": "Notiz erfassen",
+      "aliases": [
+        "Notiz erfassen",
+        "Freitext eintragen",
+        "Bemerkung erfassen",
+        "Hinweis in Sonstiges"
+      ],
+      "summary": "Write a free-text note into a cell of the \"Sonstiges\" row.",
+      "module": "schedule",
+      "ui": "Schedule",
+      "pageLabel": "Wochenplan",
+      "status": "draft",
+      "audience": {
+        "kind": "admin",
+        "label": "Nur Admins mit der Berechtigung „Dienstplan bearbeiten“"
+      },
+      "prerequisites": [],
+      "steps": [
+        "Öffne **Wochenplan**.",
+        "Gehe zur Zeile „Sonstiges“ — nur dort sind Zellen frei beschreibbar.",
+        "Klicke in die Zelle und tippe den Text."
+      ],
+      "note": "Der Text wird beim Verlassen der Zelle gespeichert."
+    },
+    {
+      "id": "schedule.conflict_check",
+      "label": "Regelprüfung",
+      "aliases": [
+        "Regelprüfung",
+        "Regelkonformität prüfen",
+        "Konflikte prüfen",
+        "Plan auf Fehler prüfen"
+      ],
+      "summary": "Check the visible period against the validation rules.",
+      "module": "schedule",
+      "ui": "Schedule",
+      "pageLabel": "Wochenplan",
+      "status": "draft",
+      "audience": {
+        "kind": "everyone",
+        "label": "Alle angemeldeten Benutzer"
+      },
+      "prerequisites": [],
+      "steps": [
+        "Öffne **Wochenplan**.",
+        "Klicke in der Werkzeugleiste auf {{button:Regelprüfung}}."
+      ],
+      "note": "Gefundene Konflikte erscheinen als Liste; die Zahl neben dem Knopf zeigt, wie viele es sind."
+    },
+    {
+      "id": "schedule.view_switch",
+      "label": "Ansicht wechseln",
+      "aliases": [
+        "Ansicht wechseln",
+        "Tagesansicht",
+        "Wochenansicht",
+        "Monatsansicht",
+        "Ansicht ändern"
+      ],
+      "summary": "Switch the board between day, week and month view.",
+      "module": "schedule",
+      "ui": "Schedule",
+      "pageLabel": "Wochenplan",
+      "status": "draft",
+      "audience": {
+        "kind": "everyone",
+        "label": "Alle angemeldeten Benutzer"
+      },
+      "prerequisites": [],
+      "steps": [
+        "Öffne **Wochenplan**.",
+        "Nutze oben rechts die Umschaltung mit den Symbolen für Monat, Woche und Tag."
+      ],
+      "note": "Der Wechsel springt auf den Anfang des gewählten Zeitraums."
+    },
+    {
+      "id": "schedule.time_display",
+      "label": "Zeitkonten-Information",
+      "aliases": [
+        "Zeitkonten-Information",
+        "Arbeitszeit anzeigen",
+        "Uhrzeit im Plan anzeigen",
+        "Zeitfenster anzeigen",
+        "Ansicht anpassen im Wochenplan"
+      ],
+      "summary": "Choose whether a plan cell shows no time, the exact time or the timeslot name.",
+      "module": "schedule",
+      "ui": "Schedule",
+      "pageLabel": "Wochenplan",
+      "status": "draft",
+      "audience": {
+        "kind": "everyone",
+        "label": "Alle angemeldeten Benutzer"
+      },
+      "prerequisites": [],
+      "steps": [
+        "Öffne **Wochenplan**.",
+        "Klicke in der Werkzeugleiste auf das Augen-Symbol {{icon:Eye}} mit dem Tooltip „Ansicht anpassen“.",
+        "Wähle unter „Zeitkonten-Information“ zwischen „Aus“, „Genaue Zeit“ und „Zeitfenster“."
+      ],
+      "note": "Die Einstellung gilt nur für deinen Browser, nicht für das ganze Team."
+    },
+    {
+      "id": "schedule.doctor_sort",
+      "label": "Sortierung im Wochenplan ändern",
+      "aliases": [
+        "Sortierung im Wochenplan ändern",
+        "Mitarbeiter im Wochenplan sortieren",
+        "Wochenplan nach Nachname sortieren"
+      ],
+      "summary": "Order the staff list of the Wochenplan by team order, name or surname.",
+      "module": "schedule",
+      "ui": "Schedule",
+      "pageLabel": "Wochenplan",
+      "status": "draft",
+      "audience": {
+        "kind": "everyone",
+        "label": "Alle angemeldeten Benutzer"
+      },
+      "prerequisites": [],
+      "steps": [
+        "Öffne **Wochenplan**.",
+        "Klicke in der Werkzeugleiste auf das Augen-Symbol {{icon:Eye}} mit dem Tooltip „Ansicht anpassen“.",
+        "Öffne das Untermenü „Mitarbeiter sortieren“ und wähle „Teamsortierung“, „Name (A-Z)“, „Nachname (A-Z)“ oder „Individuell (eigene Reihenfolge)“."
+      ],
+      "note": "Bei „Nachname (A-Z)“ zeigt die Liste den Namen als „Nachname, Vorname“. Die Sortierung gilt für dein Konto, nicht für das ganze Team."
+    },
+    {
+      "id": "staff.doctor_sort",
+      "label": "Sortierung im Team ändern",
+      "aliases": [
+        "Sortierung im Team ändern",
+        "Mitarbeiter im Team sortieren",
+        "Team nach Nachname sortieren",
+        "Reihenfolge der Mitarbeiter im Team ändern",
+        "Ansicht anpassen im Team"
+      ],
+      "summary": "Order the employee list of the Team page by team order, name or surname.",
+      "module": "staff",
+      "ui": "Staff",
+      "pageLabel": "Team",
+      "status": "draft",
+      "audience": {
+        "kind": "everyone",
+        "label": "Alle angemeldeten Benutzer"
+      },
+      "prerequisites": [],
+      "steps": [
+        "Öffne **Team**.",
+        "Klicke oben rechts auf das Augen-Symbol {{icon:Eye}} mit dem Tooltip „Ansicht anpassen“.",
+        "Wähle unter „Mitarbeiter sortieren“ zwischen „Teamsortierung“, „Name (A-Z)“, „Nachname (A-Z)“ und „Individuell (eigene Reihenfolge)“."
+      ],
+      "note": "Bei „Nachname (A-Z)“ zeigt die Liste den Namen als „Nachname, Vorname“. Die Sortierung gilt für dein Konto, nicht für das ganze Team."
+    },
+    {
+      "id": "staff_plan.doctor_sort",
+      "label": "Sortierung im Mitarbeiterplan ändern",
+      "aliases": [
+        "Sortierung im Mitarbeiterplan ändern",
+        "Mitarbeiter im Mitarbeiterplan sortieren",
+        "Mitarbeiterplan nach Nachname sortieren"
+      ],
+      "summary": "Order the employee rows of the Mitarbeiterplan by team order, name or surname.",
+      "module": "schedule",
+      "ui": "StaffPlan",
+      "pageLabel": "Mitarbeiterplan",
+      "status": "draft",
+      "audience": {
+        "kind": "everyone",
+        "label": "Alle angemeldeten Benutzer"
+      },
+      "prerequisites": [],
+      "steps": [
+        "Öffne **Mitarbeiterplan**.",
+        "Klicke oben rechts auf das Augen-Symbol {{icon:Eye}} mit dem Tooltip „Ansicht anpassen“.",
+        "Wähle unter „Mitarbeiter sortieren“ zwischen „Teamsortierung“, „Name (A-Z)“, „Nachname (A-Z)“ und „Individuell (eigene Reihenfolge)“."
+      ],
+      "note": "Bei „Nachname (A-Z)“ zeigt der Zeilenkopf den Namen als „Nachname, Vorname“ — auch im PDF-Export. Die Sortierung gilt für dein Konto, nicht für das ganze Team."
+    },
+    {
+      "id": "service_staffing.doctor_sort",
+      "label": "Sortierung in der Dienstbesetzung ändern",
+      "aliases": [
+        "Sortierung in der Dienstbesetzung ändern",
+        "Mitarbeiter in der Dienstbesetzung sortieren",
+        "Dienstbesetzung nach Nachname sortieren"
+      ],
+      "summary": "Order the employee list of the Dienstbesetzung by team order, name or surname.",
+      "module": "schedule",
+      "ui": "ServiceStaffing",
+      "pageLabel": "Dienstbesetzung",
+      "status": "draft",
+      "audience": {
+        "kind": "everyone",
+        "label": "Alle angemeldeten Benutzer"
+      },
+      "prerequisites": [],
+      "steps": [
+        "Öffne **Dienstbesetzung**.",
+        "Klicke oben rechts auf das Augen-Symbol {{icon:Eye}} mit dem Tooltip „Ansicht anpassen“.",
+        "Wähle unter „Mitarbeiter sortieren“ zwischen „Teamsortierung“, „Name (A-Z)“, „Nachname (A-Z)“ und „Individuell (eigene Reihenfolge)“."
+      ],
+      "note": "Die Sortierung gilt für dein Konto, nicht für das ganze Team."
+    },
+    {
+      "id": "staff_plan.view_options",
+      "label": "Ansicht anpassen im Mitarbeiterplan",
+      "aliases": [
+        "Ansicht anpassen im Mitarbeiterplan",
+        "Einstellungen im Mitarbeiterplan",
+        "Rotationen im Mitarbeiterplan anzeigen"
+      ],
+      "summary": "Choose which entries the Mitarbeiterplan cells offer, such as rotations next to services.",
+      "module": "schedule",
+      "ui": "StaffPlan",
+      "pageLabel": "Mitarbeiterplan",
+      "status": "draft",
+      "audience": {
+        "kind": "everyone",
+        "label": "Alle angemeldeten Benutzer"
+      },
+      "prerequisites": [],
+      "steps": [
+        "Öffne **Mitarbeiterplan**.",
+        "Klicke oben rechts auf das Augen-Symbol {{icon:Eye}} mit dem Tooltip „Ansicht anpassen“.",
+        "Unter „Auswahl in den Zellen“ schaltest du die Rotationen zu den Diensten dazu."
+      ],
+      "note": "Darüber steht „Mitarbeiter sortieren“ — das ist eine eigene Einstellung, nicht Teil der Zellauswahl."
+    },
+    {
+      "id": "service_staffing.view_options",
+      "label": "Ansicht anpassen in der Dienstbesetzung",
+      "aliases": [
+        "Ansicht anpassen in der Dienstbesetzung",
+        "Namensdarstellung in der Dienstbesetzung",
+        "Arbeitszeiten in der Dienstbesetzung anzeigen"
+      ],
+      "summary": "Choose how the Dienstbesetzung shows working times and names.",
+      "module": "schedule",
+      "ui": "ServiceStaffing",
+      "pageLabel": "Dienstbesetzung",
+      "status": "draft",
+      "audience": {
+        "kind": "everyone",
+        "label": "Alle angemeldeten Benutzer"
+      },
+      "prerequisites": [],
+      "steps": [
+        "Öffne **Dienstbesetzung**.",
+        "Klicke oben rechts auf das Augen-Symbol {{icon:Eye}} mit dem Tooltip „Ansicht anpassen“.",
+        "Wähle „Arbeitszeiten anzeigen“ oder „Namensdarstellung“ und dann die gewünschte Variante."
+      ],
+      "note": "Beide Einstellungen gelten nur für deinen Browser, nicht für das ganze Team."
+    },
+    {
+      "id": "service_staffing.workplace_config",
+      "label": "Dienst anlegen in der Dienstbesetzung",
+      "aliases": [
+        "Dienst anlegen in der Dienstbesetzung",
+        "Arbeitsplatz anlegen in der Dienstbesetzung",
+        "Dienste konfigurieren in der Dienstbesetzung",
+        "Zahnrad in der Dienstbesetzung"
+      ],
+      "summary": "Create and edit duties and workplaces from the Dienstbesetzung toolbar.",
+      "module": "schedule",
+      "ui": "ServiceStaffing",
+      "pageLabel": "Dienstbesetzung",
+      "status": "draft",
+      "audience": {
+        "kind": "admin",
+        "label": "Nur Admins"
+      },
+      "prerequisites": [],
+      "steps": [
+        "Öffne **Dienstbesetzung**.",
+        "Klicke in der Werkzeugleiste auf das Zahnrad {{icon:Settings}} — der Dialog heißt „Konfiguration: Arbeitsplätze & Dienste“ und steht auf dem Tab „Dienste“.",
+        "Klicke unten in der Liste auf {{button:Neu anlegen}} und trage Name, Kürzel und die Tage ein."
+      ],
+      "note": "Derselbe Dialog steckt auch hinter dem Zahnrad in Wochenplan und Mitarbeiterplan — die Dienste sind mandantenweit dieselben."
+    },
+    {
+      "id": "service_staffing.colors",
+      "label": "Farben anpassen in der Dienstbesetzung",
+      "aliases": [
+        "Farben anpassen in der Dienstbesetzung",
+        "Farbeinstellungen in der Dienstbesetzung",
+        "Farben in der Dienstbesetzung ändern"
+      ],
+      "summary": "Recolour roles and duties from the Dienstbesetzung toolbar.",
+      "module": "schedule",
+      "ui": "ServiceStaffing",
+      "pageLabel": "Dienstbesetzung",
+      "status": "draft",
+      "audience": {
+        "kind": "admin",
+        "label": "Nur Admins mit der Berechtigung „Dienstplan bearbeiten“"
+      },
+      "prerequisites": [],
+      "steps": [
+        "Öffne **Dienstbesetzung**.",
+        "Klicke in der Werkzeugleiste auf das Paletten-Symbol {{icon:Palette}} mit dem Tooltip „Farben anpassen“.",
+        "Wähle für jeden Eintrag eine Farbe — die Änderung wird sofort gespeichert."
+      ],
+      "note": "Die Farben gelten für den ganzen Mandanten und sind dieselben wie im Wochenplan."
+    },
+    {
+      "id": "service_staffing.export",
+      "label": "Dienstbesetzung exportieren",
+      "aliases": [
+        "Dienstbesetzung exportieren",
+        "Dienstbesetzung drucken",
+        "Exportieren in der Dienstbesetzung",
+        "Dienstbesetzung als Datei"
+      ],
+      "summary": "Export or print the Dienstbesetzung for the shown month.",
+      "module": "schedule",
+      "ui": "ServiceStaffing",
+      "pageLabel": "Dienstbesetzung",
+      "status": "draft",
+      "audience": {
+        "kind": "everyone",
+        "label": "Alle angemeldeten Benutzer"
+      },
+      "prerequisites": [],
+      "steps": [
+        "Öffne **Dienstbesetzung**.",
+        "Klicke in der Werkzeugleiste auf {{menu:Exportieren/Drucken}}.",
+        "Wähle Zeitraum und Format und starte den Export."
+      ],
+      "note": "Exportiert wird der Monat, den du oben ausgewählt hast."
+    },
+    {
+      "id": "staff_plan.workplace_config",
+      "label": "Dienst anlegen im Mitarbeiterplan",
+      "aliases": [
+        "Dienst anlegen im Mitarbeiterplan",
+        "Arbeitsplatz anlegen im Mitarbeiterplan",
+        "Dienste konfigurieren im Mitarbeiterplan",
+        "Zahnrad im Mitarbeiterplan"
+      ],
+      "summary": "Create and edit duties and workplaces from the Mitarbeiterplan toolbar.",
+      "module": "schedule",
+      "ui": "StaffPlan",
+      "pageLabel": "Mitarbeiterplan",
+      "status": "draft",
+      "audience": {
+        "kind": "admin",
+        "label": "Nur Admins"
+      },
+      "prerequisites": [],
+      "steps": [
+        "Öffne **Mitarbeiterplan**.",
+        "Klicke in der Werkzeugleiste auf das Zahnrad {{icon:Settings}} — der Dialog heißt „Konfiguration: Arbeitsplätze & Dienste“ und steht direkt auf dem Tab „Dienste“.",
+        "Klicke unten in der Liste auf {{button:Neu anlegen}} und trage Name, Kürzel und die Tage ein."
+      ],
+      "note": "Es ist derselbe Dialog wie im Wochenplan — die Dienste sind mandantenweit dieselben, hier fehlt nur der Umweg über einen anderen Tab."
+    },
+    {
+      "id": "staff_plan.colors",
+      "label": "Farben anpassen im Mitarbeiterplan",
+      "aliases": [
+        "Farben anpassen im Mitarbeiterplan",
+        "Farbeinstellungen im Mitarbeiterplan",
+        "Farben im Mitarbeiterplan ändern"
+      ],
+      "summary": "Recolour roles and duties from the Mitarbeiterplan toolbar.",
+      "module": "schedule",
+      "ui": "StaffPlan",
+      "pageLabel": "Mitarbeiterplan",
+      "status": "draft",
+      "audience": {
+        "kind": "admin",
+        "label": "Nur Admins mit der Berechtigung „Dienstplan bearbeiten“"
+      },
+      "prerequisites": [],
+      "steps": [
+        "Öffne **Mitarbeiterplan**.",
+        "Klicke in der Werkzeugleiste auf das Paletten-Symbol {{icon:Palette}} mit dem Tooltip „Farben anpassen“.",
+        "Wähle für jeden Eintrag eine Farbe — die Änderung wird sofort gespeichert."
+      ],
+      "note": "Die Farben gelten für den ganzen Mandanten und sind dieselben wie im Wochenplan."
+    },
+    {
+      "id": "schedule.colors",
+      "label": "Farben anpassen",
+      "aliases": [
+        "Farben anpassen",
+        "Farbeinstellungen",
+        "Farben ändern",
+        "Farben zuweisen",
+        "Farbe für Arbeitsplatz"
+      ],
+      "summary": "Recolour roles, workplaces, rotations, absences and sections for the whole tenant.",
+      "module": "schedule",
+      "ui": "Schedule",
+      "pageLabel": "Wochenplan",
+      "status": "draft",
+      "audience": {
+        "kind": "admin",
+        "label": "Nur Admins mit der Berechtigung „Dienstplan bearbeiten“"
+      },
+      "prerequisites": [
+        {
+          "text": "Arbeitsplatz anlegen",
+          "capabilityId": "workplace.create"
+        }
+      ],
+      "steps": [
+        "Öffne **Wochenplan**.",
+        "Klicke in der Werkzeugleiste auf das Paletten-Symbol {{icon:Palette}} („Farben anpassen“).",
+        "Wähle oben den Bereich — {{tab:Funktionen}}, {{tab:Arbeitsplätze}}, {{tab:Rotationen}}, {{tab:Abwesenheiten}} oder {{tab:Bereiche}}.",
+        "Wähle für jeden Eintrag eine Farbe. Die Änderung wird sofort gespeichert."
+      ],
+      "note": "Die Farben gelten für den ganzen Mandanten — alle sehen den Plan so. Zurücksetzen stellt die Standardfarbe je Eintrag wieder her."
+    },
+    {
+      "id": "schedule.sections",
+      "label": "Panel-Konfiguration",
+      "aliases": [
+        "Panel-Konfiguration",
+        "Bereiche anpassen",
+        "Abschnitte sortieren",
+        "Bereiche umbenennen",
+        "Bereiche ausblenden"
+      ],
+      "summary": "Rename, reorder and show or hide the panel sections of the board.",
+      "module": "schedule",
+      "ui": "Schedule",
+      "pageLabel": "Wochenplan",
+      "status": "draft",
+      "audience": {
+        "kind": "admin",
+        "label": "Nur Admins mit der Berechtigung „Dienstplan bearbeiten“"
+      },
+      "prerequisites": [],
+      "steps": [
+        "Öffne **Wochenplan**.",
+        "Klicke in der Werkzeugleiste auf das Zahnrad {{icon:Settings2}} — der Dialog heißt „Panel-Konfiguration“.",
+        "Ziehe die Bereiche in die gewünschte Reihenfolge.",
+        "Blende Bereiche aus, die du nicht brauchst."
+      ],
+      "note": "Ein umbenannter Bereich heißt danach überall so — auch in der Seitenleiste und in den Antworten des Assistenten."
+    },
+    {
+      "id": "vacation.settings",
+      "label": "Einstellungen der Abwesenheiten",
+      "aliases": [
+        "Einstellungen der Abwesenheiten",
+        "Allgemeine Einstellungen",
+        "Abwesenheits-Einstellungen ändern",
+        "Schulferien anzeigen einstellen"
+      ],
+      "summary": "Open the general settings of the absences page, including conflict rules and display options.",
+      "module": "vacation",
+      "ui": "Vacation",
+      "pageLabel": "Abwesenheiten",
+      "status": "draft",
+      "audience": {
+        "kind": "admin",
+        "label": "Nur Admins mit der Berechtigung „Stammdaten verwalten“"
+      },
+      "prerequisites": [],
+      "steps": [
+        "Öffne **Abwesenheiten**.",
+        "Klicke in der Kopfzeile auf das Zahnrad-Symbol {{icon:Settings}} mit dem Tooltip „Einstellungen“.",
+        "Im Dialog „Allgemeine Einstellungen“ findest du die Tabs „Allgemein“ und „Konfliktregeln“ — Schulferien, anzuzeigende Abwesenheitstypen, Darstellung der Jahresübersicht und die Grenzwerte für Verfügbarkeit."
+      ],
+      "note": "Die Änderungen gelten für den ganzen Mandanten, nicht nur für deinen Browser."
+    },
+    {
+      "id": "vacation.entitlement.set",
+      "label": "Urlaubsanspruch setzen",
+      "aliases": [
+        "Urlaubsanspruch setzen",
+        "Urlaubstage festlegen",
+        "Anspruch pflegen"
+      ],
+      "summary": "Set the vacation entitlement of an employee for a year.",
+      "module": "vacation",
+      "ui": "Vacation",
+      "pageLabel": "Abwesenheiten",
+      "status": "draft",
+      "audience": {
+        "kind": "admin",
+        "label": "Nur Admins mit der Berechtigung „Schichturlaub & Übertrag verwalten“"
+      },
+      "prerequisites": [
+        {
+          "text": "Mitarbeiter anlegen",
+          "capabilityId": "staff.create"
+        }
+      ],
+      "steps": [
+        "Öffne **Abwesenheiten**.",
+        "Wähle den Mitarbeiter und das Jahr.",
+        "Trage den Urlaubsanspruch ein und speichere."
+      ],
+      "note": null
+    },
+    {
+      "id": "auth.login",
+      "label": "Anmelden",
+      "aliases": [
+        "Anmelden",
+        "Einloggen",
+        "Login",
+        "Anmeldung"
+      ],
+      "summary": "Sign in with email address and password.",
+      "module": "auth",
+      "ui": "AuthLogin",
+      "pageLabel": "Anmeldung",
+      "status": "draft",
+      "audience": {
+        "kind": "everyone",
+        "label": "Alle angemeldeten Benutzer"
+      },
+      "prerequisites": [],
+      "steps": [
+        "Öffne die **Anmeldung**.",
+        "Gib E-Mail-Adresse und Passwort ein.",
+        "Klicke auf „Anmelden“."
+      ],
+      "note": "Bei aktiver Zwei-Faktor-Authentifizierung folgt ein zweiter Schritt mit E-Mail-Code."
+    },
+    {
+      "id": "auth.logout",
+      "label": "Abmelden",
+      "aliases": [
+        "Abmelden",
+        "Ausloggen",
+        "Logout"
+      ],
+      "summary": "End the current session and return to the login screen.",
+      "module": "auth",
+      "ui": "Home",
+      "pageLabel": "Start",
+      "status": "draft",
+      "audience": {
+        "kind": "everyone",
+        "label": "Alle angemeldeten Benutzer"
+      },
+      "prerequisites": [],
+      "steps": [
+        "Klicke unten in der Seitenleiste auf „Abmelden“."
+      ],
+      "note": null
+    },
+    {
+      "id": "auth.change_password",
+      "label": "Passwort ändern",
+      "aliases": [
+        "Passwort ändern",
+        "Passwort wechseln",
+        "Passwort erneuern"
+      ],
+      "summary": "Change your own account password.",
+      "module": "auth",
+      "ui": "Home",
+      "pageLabel": "Start",
+      "status": "draft",
+      "audience": {
+        "kind": "everyone",
+        "label": "Alle angemeldeten Benutzer"
+      },
+      "prerequisites": [],
+      "steps": [
+        "Klicke oben rechts auf deinen Namen — das Menü klappt auf.",
+        "Wähle darin „Einstellungen“ — der Dialog **Einstellungen** öffnet sich.",
+        "Klicke im Dialog auf {{button:Passwort ändern}}.",
+        "Trage im Dialog „Passwort ändern“ das aktuelle und das neue Passwort ein und bestätige."
+      ],
+      "note": "Das neue Passwort braucht mindestens 12 Zeichen mit Groß-/Kleinbuchstaben, einer Zahl und einem Sonderzeichen."
+    },
+    {
+      "id": "auth.setup_2fa",
+      "label": "Zwei-Faktor einrichten",
+      "aliases": [
+        "Zwei-Faktor einrichten",
+        "2FA aktivieren",
+        "Zwei-Faktor-Authentifizierung"
+      ],
+      "summary": "Enable two-factor authentication for your account.",
+      "module": "auth",
+      "ui": "Home",
+      "pageLabel": "Start",
+      "status": "draft",
+      "audience": {
+        "kind": "everyone",
+        "label": "Alle angemeldeten Benutzer"
+      },
+      "prerequisites": [],
+      "steps": [
+        "Klicke oben rechts auf deinen Namen — das Menü klappt auf.",
+        "Wähle darin „Einstellungen“ — der Dialog **Einstellungen** öffnet sich.",
+        "Klicke im Dialog auf {{button:Zwei-Faktor einrichten}}.",
+        "Klicke auf „Einrichtung starten“, hinterlege den Schlüssel in deiner Authenticator-App und gib den 6-stelligen Code ein.",
+        "Klicke auf „Aktivieren“."
+      ],
+      "note": "Nach der Einrichtung verlangt jede Anmeldung einen zusätzlichen Code."
+    },
+    {
+      "id": "data.issue_report",
+      "label": "Datenfehler melden",
+      "aliases": [
+        "Datenfehler melden",
+        "Datenproblem melden",
+        "Fehlerhafte Daten melden"
+      ],
+      "summary": "Report incorrect personal data to the current tenant's administrators.",
+      "module": "privacy",
+      "ui": "Home",
+      "pageLabel": "Start",
+      "status": "draft",
+      "audience": {
+        "kind": "everyone",
+        "label": "Alle angemeldeten Benutzer"
+      },
+      "prerequisites": [],
+      "steps": [
+        "Klicke oben rechts auf deinen Namen.",
+        "Öffne „Persönliche Daten“.",
+        "Beschreibe, welche Daten fehlerhaft sind, und sende die Meldung ab."
+      ],
+      "note": "Die Meldung geht an die Administratoren des Mandanten, nicht an den zentralen Support."
+    },
+    {
+      "id": "admin.list_users",
+      "label": "Benutzer verwalten",
+      "aliases": [
+        "Benutzer verwalten",
+        "Benutzer anzeigen",
+        "Benutzer & Rollen"
+      ],
+      "summary": "List the application users and their roles.",
+      "module": "admin",
+      "ui": "Admin",
+      "pageLabel": "Adminbereich",
+      "status": "draft",
+      "audience": {
+        "kind": "admin",
+        "label": "Nur Admins mit der Berechtigung „System-Einstellungen & Datenbank“"
+      },
+      "prerequisites": [],
+      "steps": [
+        "Öffne **Adminbereich**.",
+        "Wähle den Tab „Benutzer & Rollen“."
+      ],
+      "note": null
+    },
+    {
+      "id": "admin.reset_password",
+      "label": "Passwort zurücksetzen",
+      "aliases": [
+        "Passwort zurücksetzen",
+        "Benutzerpasswort zurücksetzen",
+        "Passwort neu setzen"
+      ],
+      "summary": "Reset another user's password.",
+      "module": "admin",
+      "ui": "Admin",
+      "pageLabel": "Adminbereich",
+      "status": "draft",
+      "audience": {
+        "kind": "admin",
+        "label": "Nur Admins mit der Berechtigung „Benutzer verwalten“"
+      },
+      "prerequisites": [],
+      "steps": [
+        "Öffne **Adminbereich**.",
+        "Wähle den Tab „Benutzer & Rollen“.",
+        "Wähle den Benutzer und setze das Passwort zurück."
+      ],
+      "note": null
+    },
+    {
+      "id": "admin.db_backup",
+      "label": "Backup erstellen",
+      "aliases": [
+        "Backup erstellen",
+        "Datenbank sichern",
+        "Datenbank-Backup"
+      ],
+      "summary": "Create a backup of the database.",
+      "module": "admin",
+      "ui": "Admin",
+      "pageLabel": "Adminbereich",
+      "status": "draft",
+      "audience": {
+        "kind": "admin",
+        "label": "Nur Admins mit der Berechtigung „System-Einstellungen & Datenbank“"
+      },
+      "prerequisites": [],
+      "steps": [
+        "Öffne **Adminbereich**.",
+        "Wähle den Tab „Datenbank“.",
+        "Starte das Backup."
+      ],
+      "note": null
+    },
+    {
+      "id": "admin.run_migrations",
+      "label": "Migrationen ausführen",
+      "aliases": [
+        "Migrationen ausführen",
+        "Datenbank aktualisieren",
+        "Schema aktualisieren"
+      ],
+      "summary": "Apply pending database migrations.",
+      "module": "admin",
+      "ui": "Admin",
+      "pageLabel": "Adminbereich",
+      "status": "draft",
+      "audience": {
+        "kind": "admin",
+        "label": "Nur Admins mit der Berechtigung „System-Einstellungen & Datenbank“"
+      },
+      "prerequisites": [],
+      "steps": [
+        "Öffne **Adminbereich**.",
+        "Wähle den Tab „Datenbank“.",
+        "Führe die ausstehenden Migrationen aus."
+      ],
+      "note": "Migrationen ändern das Datenbankschema; ein Backup vorher ist empfehlenswert."
+    },
+    {
+      "id": "admin.db_token",
+      "label": "DB-Token erstellen",
+      "aliases": [
+        "DB-Token erstellen",
+        "Datenbank-Zugang anlegen",
+        "Datenbank-Token"
+      ],
+      "summary": "Create an access token for a tenant database.",
+      "module": "admin",
+      "ui": "Admin",
+      "pageLabel": "Adminbereich",
+      "status": "draft",
+      "audience": {
+        "kind": "admin",
+        "label": "Nur Admins mit der Berechtigung „System-Einstellungen & Datenbank“"
+      },
+      "prerequisites": [],
+      "steps": [
+        "Öffne **Adminbereich**.",
+        "Wähle den Tab „Datenbank“.",
+        "Lege ein neues DB-Token für den Mandanten an."
+      ],
+      "note": null
+    },
+    {
+      "id": "admin.settings",
+      "label": "Einstellungen ändern",
+      "aliases": [
+        "Einstellungen ändern",
+        "Systemeinstellungen",
+        "Einstellungen speichern"
+      ],
+      "summary": "Change central system settings.",
+      "module": "admin",
+      "ui": "Admin",
+      "pageLabel": "Adminbereich",
+      "status": "draft",
+      "audience": {
+        "kind": "admin",
+        "label": "Nur Admins mit der Berechtigung „System-Einstellungen & Datenbank“"
+      },
+      "prerequisites": [],
+      "steps": [
+        "Öffne **Adminbereich**.",
+        "Wähle den Tab „Einstellungen“.",
+        "Ändere die gewünschten Werte und speichere."
+      ],
+      "note": null
+    },
+    {
+      "id": "certificate.analyze",
+      "label": "Zertifikat analysieren",
+      "aliases": [
+        "Zertifikat analysieren",
+        "Laufzeit erkennen",
+        "Zertifikat auswerten"
+      ],
+      "summary": "Extract the validity period and metadata from an uploaded certificate.",
+      "module": "staff",
+      "ui": "Staff",
+      "pageLabel": "Team",
+      "status": "draft",
+      "audience": {
+        "kind": "admin",
+        "label": "Nur Admins"
+      },
+      "prerequisites": [
+        {
+          "text": "Mitarbeiter anlegen",
+          "capabilityId": "staff.create"
+        }
+      ],
+      "steps": [
+        "Öffne **Team**.",
+        "Bleib im Tab {{tab:Mitarbeiterliste}} — die Mitarbeiter stehen dort als Karten untereinander.",
+        "Klicke rechts in der Karte des Mitarbeiters auf den kleinen Stift {{icon:Pencil}} — sein Tooltip lautet „Teammitglied bearbeiten“.",
+        "Scrolle im Dialog zum Abschnitt **Zertifikate**.",
+        "Lade das Zertifikat hoch; die Laufzeit wird automatisch erkannt."
+      ],
+      "note": null
+    },
+    {
+      "id": "certificate.remind",
+      "label": "Zertifikats-Erinnerung senden",
+      "aliases": [
+        "Zertifikats-Erinnerung senden",
+        "Ablauf erinnern",
+        "Erinnerungen versenden"
+      ],
+      "summary": "Send expiry reminders for certificates that run out soon.",
+      "module": "staff",
+      "ui": "Staff",
+      "pageLabel": "Team",
+      "status": "draft",
+      "audience": {
+        "kind": "admin",
+        "label": "Nur Admins"
+      },
+      "prerequisites": [
+        {
+          "text": "Mindestens eine Qualifikation verlangt einen Nachweis — sonst gibt es nichts zu erinnern.",
+          "capabilityId": "qualification.update"
+        }
+      ],
+      "steps": [
+        "Öffne **Team**.",
+        "Wähle den Tab {{tab:Qualifikationen}}.",
+        "Klicke oben rechts in der Karte **Qualifikations-Matrix** auf {{button:Zertifikats-Erinnerung}}.",
+        "Im Dialog wähle die Mitarbeiter aus und klicke auf {{button:Erinnerung senden}}."
+      ],
+      "note": "Ohne konfigurierten Mailversand antwortet der Server mit einem Fehler."
+    },
+    {
+      "id": "vacation.carry_over",
+      "label": "Urlaub übertragen",
+      "aliases": [
+        "Urlaub übertragen",
+        "Resturlaub übertragen",
+        "Urlaubstage übernehmen"
+      ],
+      "summary": "Carry leftover vacation days over into the next year.",
+      "module": "vacation",
+      "ui": "Vacation",
+      "pageLabel": "Abwesenheiten",
+      "status": "draft",
+      "audience": {
+        "kind": "admin",
+        "label": "Nur Admins mit der Berechtigung „Schichturlaub & Übertrag verwalten“"
+      },
+      "prerequisites": [],
+      "steps": [
+        "Öffne **Abwesenheiten**.",
+        "Wähle oben rechts in der Umschaltung „Einzelansicht“ und wähle die Person im Dropdown „Person auswählen“.",
+        "Öffne unter dem Kalender den Kasten für Schichturlaub und klicke auf „Rest ins Folgejahr (<Jahr>) übertragen“.",
+        "Bestätige im Dialog „Schichturlaub ins Folgejahr übertragen?“ mit „N Tag(e) übertragen“."
+      ],
+      "note": "Übertragen wird nur Schichturlaub; regulärer Urlaub bleibt unberührt. Übertragener Schichturlaub verfällt am 31.03. des Folgejahres."
+    },
+    {
+      "id": "vacation.record_shift_days",
+      "label": "Schichturlaub eintragen",
+      "aliases": [
+        "Schichturlaub eintragen",
+        "Schichttag markieren",
+        "Schichturlaub erfassen"
+      ],
+      "summary": "Mark a day as shift vacation, consuming shift-vacation entitlement.",
+      "module": "vacation",
+      "ui": "Vacation",
+      "pageLabel": "Abwesenheiten",
+      "status": "draft",
+      "audience": {
+        "kind": "admin",
+        "label": "Nur Admins mit der Berechtigung „Schichturlaub & Übertrag verwalten“"
+      },
+      "prerequisites": [],
+      "steps": [
+        "Öffne **Abwesenheiten**.",
+        "Wähle oben rechts in der Umschaltung „Einzelansicht“ und wähle die Person im Dropdown „Person auswählen“.",
+        "Wähle in der Status-Reihe über dem Kalender „Schichturlaub“.",
+        "Klicke die Tage an, die als Schichturlaub zählen sollen."
+      ],
+      "note": "Gespeichert wird die Abwesenheit „Urlaub“ mit einer zusätzlichen Schichturlaub-Markierung. Ist das reguläre Urlaubskontingent erschöpft, springt der Plan automatisch auf Schichturlaub und sagt es dir."
+    },
+    {
+      "id": "group.create",
+      "label": "Verbund anlegen",
+      "aliases": [
+        "Verbund anlegen",
+        "Verbund erstellen",
+        "Rotationsverbund anlegen",
+        "Rotationsverbund erstellen",
+        "Turnus definieren",
+        "Gruppe anlegen",
+        "Pool erstellen"
+      ],
+      "summary": "Create a cross-department pool (Verbund) of tenants, dienst or rotation.",
+      "module": "groups",
+      "ui": "Admin",
+      "pageLabel": "Adminbereich",
+      "status": "draft",
+      "audience": {
+        "kind": "admin",
+        "label": "Nur Admins mit der Berechtigung „Verbünde & Rotationen verwalten“"
+      },
+      "prerequisites": [],
+      "steps": [
+        "Öffne **Adminbereich**.",
+        "Wähle den Tab {{tab:Verbünde}}.",
+        "Klicke oben rechts auf {{button:Verbund anlegen}}.",
+        "Wähle im Dialog „Verbund anlegen“ unter „Verbund-Typ“ die Karte „Dienst-Verbund“ oder „Rotationsverbund“ — darunter steht jeweils, wofür der Verbund gedacht ist.",
+        "Trage unter „Name“ den Namen ein, „Beschreibung“ ist freiwillig, und lass den Schalter „Aktiv“ eingeschaltet — sonst erscheint der Verbund in keiner Auswahl.",
+        "Klicke {{button:Speichern}}."
+      ],
+      "note": "Der Verbund ist danach leer. Beim Rotationsverbund steht die Reihenfolge auch im Infokasten „Aufbau eines Rotationsverbunds“: erst den Springerpool-Mandanten mit Rolle „Springerpool“ hinzufügen (genau einer), dann die Stations-Mandanten mit Rolle „Station“, dann pro Station die Rotationen anlegen, zuletzt je Rotation die Zeitfenster."
+    },
+    {
+      "id": "group.assign_pool_shift",
+      "label": "Pool-Dienst eintragen",
+      "aliases": [
+        "Pool-Dienst eintragen",
+        "Verbund-Dienst zuweisen",
+        "Gruppendienst zuweisen"
+      ],
+      "summary": "Assign a pool shift to an employee across tenants.",
+      "module": "groups",
+      "ui": "ServiceStaffing",
+      "pageLabel": "Dienstbesetzung",
+      "status": "draft",
+      "audience": {
+        "kind": "admin",
+        "label": "Nur Admins mit der Berechtigung „Pool-Dienste besetzen“"
+      },
+      "prerequisites": [
+        {
+          "text": "Verbund anlegen",
+          "capabilityId": "group.create"
+        },
+        {
+          "text": "Gemeinsamen Arbeitsplatz anlegen",
+          "capabilityId": "group.shared_workplace_create"
+        }
+      ],
+      "steps": [
+        "Öffne **Dienstbesetzung**.",
+        "Klicke eine Zelle in einer Gruppen-Spalte an.",
+        "Wähle den Mitarbeiter im Dialog und speichere."
+      ],
+      "note": "Der Dienst gilt verbundweit; es wird geprüft, ob die Person abwesend ist oder Konflikte entstehen."
+    },
+    {
+      "id": "workplace.link",
+      "label": "Arbeitsplatz verknüpfen",
+      "aliases": [
+        "Arbeitsplatz verknüpfen",
+        "Arbeitsplatz-Link erstellen",
+        "Arbeitsplätze verknüpfen"
+      ],
+      "summary": "Link a workplace between two tenants so they share one position.",
+      "module": "workplace",
+      "ui": "Admin",
+      "pageLabel": "Adminbereich",
+      "status": "draft",
+      "audience": {
+        "kind": "admin",
+        "label": "Nur Admins mit der Berechtigung „Arbeitsplatz-Links verwalten“"
+      },
+      "prerequisites": [],
+      "steps": [
+        "Öffne **Adminbereich**.",
+        "Wähle den Tab „Arbeitsplatz-Links“.",
+        "Verknüpfe Arbeitsplätze zweier Mandanten miteinander."
+      ],
+      "note": null
+    },
+    {
+      "id": "staff.unlink_central",
+      "label": "Verknüpfung aufheben",
+      "aliases": [
+        "Verknüpfung aufheben",
+        "Mitarbeiter-Verknüpfung lösen",
+        "Zentrale Verknüpfung trennen"
+      ],
+      "summary": "Unlink a local employee from their central employee record.",
+      "module": "staff",
+      "ui": "Staff",
+      "pageLabel": "Team",
+      "status": "draft",
+      "audience": {
+        "kind": "admin",
+        "label": "Nur Admins mit der Berechtigung „Mitarbeiter-Verknüpfung“"
+      },
+      "prerequisites": [
+        {
+          "text": "Mitarbeiter anlegen",
+          "capabilityId": "staff.create"
+        },
+        {
+          "text": "Der Mitarbeiter ist bereits mit der Zentrale verknüpft — sonst gibt es nichts zu trennen.",
+          "capabilityId": "staff.link_central"
+        }
+      ],
+      "steps": [
+        "Öffne **Team**.",
+        "Bleib im Tab {{tab:Mitarbeiterliste}} — die Mitarbeiter stehen dort als Karten untereinander.",
+        "Klicke rechts in der Karte des Mitarbeiters auf den kleinen Stift {{icon:Pencil}} — sein Tooltip lautet „Teammitglied bearbeiten“.",
+        "Scrolle im Dialog zum Abschnitt **Zentrale Verknüpfung** und klicke rechts daneben auf {{button:Trennen}}.",
+        "Klicke unten im Dialog auf {{button:Speichern}} — erst damit ist die Verknüpfung wirklich gelöst."
+      ],
+      "note": "„Trennen“ leert nur das Feld; ohne Speichern bleibt die Verknüpfung bestehen."
+    },
+    {
+      "id": "schedule.export_staff_plan",
+      "label": "Mitarbeiterplan exportieren",
+      "aliases": [
+        "Mitarbeiterplan exportieren",
+        "Personalplan herunterladen",
+        "Mitarbeiterplan als Datei",
+        "Exportieren und Drucken im Mitarbeiterplan",
+        "Mitarbeiterplan drucken"
+      ],
+      "summary": "Export the staff plan (Mitarbeiterplan) as a file.",
+      "module": "schedule",
+      "ui": "StaffPlan",
+      "pageLabel": "Mitarbeiterplan",
+      "status": "draft",
+      "audience": {
+        "kind": "everyone",
+        "label": "Alle angemeldeten Benutzer"
+      },
+      "prerequisites": [],
+      "steps": [
+        "Öffne **Mitarbeiterplan**.",
+        "Öffne das Menü „Exportieren/Drucken“.",
+        "Wähle Zeitraum und Format und starte den Export."
+      ],
+      "note": null
+    },
+    {
+      "id": "schedule.staff_plan_period",
+      "label": "Mitarbeiterplan Ansicht wechseln",
+      "aliases": [
+        "Mitarbeiterplan Ansicht wechseln",
+        "Zeitraum im Mitarbeiterplan wechseln",
+        "Monat im Mitarbeiterplan anzeigen",
+        "Mitarbeiterplan Monatsansicht",
+        "Mitarbeiterplan Tag Woche Monat"
+      ],
+      "summary": "Choose whether the staff plan's columns span a day, a week or a month.",
+      "module": "schedule",
+      "ui": "StaffPlan",
+      "pageLabel": "Mitarbeiterplan",
+      "status": "draft",
+      "audience": {
+        "kind": "everyone",
+        "label": "Alle angemeldeten Benutzer"
+      },
+      "prerequisites": [
+        {
+          "text": "Mitarbeiter anlegen",
+          "capabilityId": "staff.create"
+        }
+      ],
+      "steps": [
+        "Öffne **Mitarbeiterplan**.",
+        "Klicke oben rechts in der Gruppe „Zeitraum“ auf den Knopf „Monat“ — links daneben stehen „Tag“ und „Woche“.",
+        "Blättere mit den Pfeilen neben dem Zeitraum oder springe über „Dieser Monat“ zurück zum aktuellen Monat."
+      ],
+      "note": "Die Spalten werden dadurch schmaler und die Einträge auf Kürzel zusammengefasst; gespeichert wird nichts. Für den Monat als Datei nimm „Exportieren/Drucken“."
+    },
+    {
+      "id": "holiday.list",
+      "label": "Feiertage anzeigen",
+      "aliases": [
+        "Feiertage anzeigen",
+        "Ferien anzeigen",
+        "Feiertagskalender"
+      ],
+      "summary": "List the public and school holidays of a year.",
+      "module": "schedule",
+      "ui": "Schedule",
+      "pageLabel": "Wochenplan",
+      "status": "draft",
+      "audience": {
+        "kind": "everyone",
+        "label": "Alle angemeldeten Benutzer"
+      },
+      "prerequisites": [],
+      "steps": [
+        "Öffne **Wochenplan** — Feiertage und Schulferien erscheinen automatisch als markierte Tage."
+      ],
+      "note": null
+    },
+    {
+      "id": "absence.conflict_scan",
+      "label": "Abwesenheitskonflikte anzeigen",
+      "aliases": [
+        "Abwesenheitskonflikte anzeigen",
+        "Abwesenheitskonflikte scannen",
+        "Krank trotz Dienst"
+      ],
+      "summary": "List hard conflicts between a central absence and an existing assignment.",
+      "module": "absence",
+      "ui": null,
+      "pageLabel": null,
+      "status": "draft",
+      "audience": {
+        "kind": "admin",
+        "label": "Nur Admins mit der Berechtigung „Dienstplan bearbeiten“"
+      },
+      "prerequisites": [],
+      "steps": [
+        "Nach der Anmeldung erscheint bei Konflikten das Fenster **Konfliktauflösung**, das alle Fälle zentraler Abwesenheit trotz Einteilung auflistet."
+      ],
+      "note": null
+    },
+    {
+      "id": "absence.conflict_acknowledge",
+      "label": "Konflikt beibehalten",
+      "aliases": [
+        "Konflikt beibehalten",
+        "Dienst trotz Krankheit behalten",
+        "Konflikt bestätigen"
+      ],
+      "summary": "Keep an assignment despite the conflicting central absence.",
+      "module": "absence",
+      "ui": null,
+      "pageLabel": null,
+      "status": "draft",
+      "audience": {
+        "kind": "admin",
+        "label": "Nur Admins mit der Berechtigung „Dienstplan bearbeiten“"
+      },
+      "prerequisites": [],
+      "steps": [
+        "Im Fenster **Konfliktauflösung** klicke „Beibehalten“, um die Einteilung trotz zentraler Abwesenheit zu behalten."
+      ],
+      "note": "Das Beibehalten wird serverseitig bestätigt und taucht nicht erneut auf."
+    },
+    {
+      "id": "push.config",
+      "label": "Benachrichtigungskonfiguration",
+      "aliases": [
+        "Benachrichtigungskonfiguration",
+        "Push-Einstellungen prüfen",
+        "Benachrichtigungen einrichten"
+      ],
+      "summary": "Read whether web push is configured and whether the account is staff-linked.",
+      "module": "notifications",
+      "ui": "Home",
+      "pageLabel": "Start",
+      "status": "draft",
+      "audience": {
+        "kind": "everyone",
+        "label": "Alle angemeldeten Benutzer"
+      },
+      "prerequisites": [],
+      "steps": [
+        "Klicke oben rechts auf deinen Namen — das Menü klappt auf.",
+        "Wähle darin „Einstellungen“ — der Dialog **Einstellungen** öffnet sich.",
+        "Klicke im Dialog auf {{button:Benachrichtigungen}} — dort steht der Push-Status."
+      ],
+      "note": null
+    },
+    {
+      "id": "push.subscribe",
+      "label": "Push aktivieren",
+      "aliases": [
+        "Push aktivieren",
+        "Benachrichtigungen aktivieren",
+        "Gerät anmelden"
+      ],
+      "summary": "Register this device to receive web push notifications.",
+      "module": "notifications",
+      "ui": "Home",
+      "pageLabel": "Start",
+      "status": "draft",
+      "audience": {
+        "kind": "everyone",
+        "label": "Alle angemeldeten Benutzer"
+      },
+      "prerequisites": [],
+      "steps": [
+        "Klicke oben rechts auf deinen Namen — das Menü klappt auf.",
+        "Wähle darin „Einstellungen“ — der Dialog **Einstellungen** öffnet sich.",
+        "Klicke im Dialog auf {{button:Benachrichtigungen}}.",
+        "Aktiviere im Dialog „Push auf diesem Gerät“."
+      ],
+      "note": null
+    },
+    {
+      "id": "push.unsubscribe",
+      "label": "Push deaktivieren",
+      "aliases": [
+        "Push deaktivieren",
+        "Benachrichtigungen deaktivieren",
+        "Push für dieses Gerät abschalten"
+      ],
+      "summary": "Remove this device from web push notifications.",
+      "module": "notifications",
+      "ui": "Home",
+      "pageLabel": "Start",
+      "status": "draft",
+      "audience": {
+        "kind": "everyone",
+        "label": "Alle angemeldeten Benutzer"
+      },
+      "prerequisites": [],
+      "steps": [
+        "Klicke oben rechts auf deinen Namen — das Menü klappt auf.",
+        "Wähle darin „Einstellungen“ — der Dialog **Einstellungen** öffnet sich.",
+        "Klicke im Dialog auf {{button:Benachrichtigungen}}.",
+        "Deaktiviere im Dialog „Push auf diesem Gerät“."
+      ],
+      "note": null
+    },
+    {
+      "id": "group.edit",
+      "label": "Verbund bearbeiten",
+      "aliases": [
+        "Verbund bearbeiten",
+        "Verbund umbenennen",
+        "Rotationsverbund umbenennen",
+        "Rotationsverbund bearbeiten",
+        "Gruppe bearbeiten"
+      ],
+      "summary": "Rename or reconfigure a cross-department pool (Verbund).",
+      "module": "groups",
+      "ui": "Admin",
+      "pageLabel": "Adminbereich",
+      "status": "draft",
+      "audience": {
+        "kind": "admin",
+        "label": "Nur Admins mit der Berechtigung „Verbünde & Rotationen verwalten“"
+      },
+      "prerequisites": [],
+      "steps": [
+        "Öffne **Adminbereich**.",
+        "Wähle den Tab {{tab:Verbünde}}.",
+        "Wähle den Verbund und klicke {{button:Bearbeiten}}.",
+        "Ändere die Angaben und speichere."
+      ],
+      "note": null
+    },
+    {
+      "id": "group.delete",
+      "label": "Verbund löschen",
+      "aliases": [
+        "Verbund löschen",
+        "Verbund entfernen",
+        "Rotationsverbund löschen",
+        "Gruppe löschen"
+      ],
+      "summary": "Delete a cross-department pool (Verbund).",
+      "module": "groups",
+      "ui": "Admin",
+      "pageLabel": "Adminbereich",
+      "status": "draft",
+      "audience": {
+        "kind": "admin",
+        "label": "Nur Admins mit der Berechtigung „Verbünde & Rotationen verwalten“"
+      },
+      "prerequisites": [],
+      "steps": [
+        "Öffne **Adminbereich**.",
+        "Wähle den Tab {{tab:Verbünde}}.",
+        "Wähle den Verbund und klicke {{button:Löschen}}."
+      ],
+      "note": null
+    },
+    {
+      "id": "group.central_wishes_create",
+      "label": "Verbund-Wunsch eintragen",
+      "aliases": [
+        "Verbund-Wunsch eintragen",
+        "Pool-Wunsch erfassen",
+        "Zentralen Wunsch erstellen"
+      ],
+      "summary": "Record a wish for a cross-tenant pool service.",
+      "module": "groups",
+      "ui": "WishList",
+      "pageLabel": "Wunschkiste",
+      "status": "draft",
+      "audience": {
+        "kind": "everyone",
+        "label": "Alle angemeldeten Benutzer"
+      },
+      "prerequisites": [],
+      "steps": [
+        "Öffne **Wunschkiste**.",
+        "Wähle einen Verbunddienst-Tab.",
+        "Wähle den Wunschtyp und klicke den gewünschten Tag."
+      ],
+      "note": "Verbund-Wünsche werden zentral gespeichert und stehen allen Mandanten des Verbunds zur Verfügung."
+    },
+    {
+      "id": "group.central_wishes_approve",
+      "label": "Verbund-Wunsch genehmigen",
+      "aliases": [
+        "Verbund-Wunsch genehmigen",
+        "Pool-Wunsch entscheiden",
+        "Zentralen Wunsch bearbeiten"
+      ],
+      "summary": "Approve or reject a cross-tenant pool wish.",
+      "module": "groups",
+      "ui": "WishList",
+      "pageLabel": "Wunschkiste",
+      "status": "draft",
+      "audience": {
+        "kind": "admin",
+        "label": "Nur Admins mit der Berechtigung „Dienstwünsche genehmigen“"
+      },
+      "prerequisites": [],
+      "steps": [
+        "Öffne **Wunschkiste**.",
+        "Wähle den Mitarbeiter und klicke den Verbund-Wunsch an.",
+        "Setze im Dialog den Status auf „Genehmigt“ oder „Abgelehnt“ und speichere."
+      ],
+      "note": null
+    },
+    {
+      "id": "vacation.central_absences",
+      "label": "Zentrale Abwesenheiten anzeigen",
+      "aliases": [
+        "Zentrale Abwesenheiten anzeigen",
+        "Abwesenheiten einsehen",
+        "Zentralen Urlaub anzeigen"
+      ],
+      "summary": "Read the central absence rows of an employee for a year.",
+      "module": "vacation",
+      "ui": "Vacation",
+      "pageLabel": "Abwesenheiten",
+      "status": "draft",
+      "audience": {
+        "kind": "everyone",
+        "label": "Alle angemeldeten Benutzer"
+      },
+      "prerequisites": [],
+      "steps": [
+        "Öffne **Abwesenheiten** — zentrale (Tisoware-)Abwesenheiten erscheinen im Plan mit Kennzeichnung."
+      ],
+      "note": null
+    },
+    {
+      "id": "staff.list",
+      "label": "Mitarbeiterliste",
+      "aliases": [
+        "Mitarbeiterliste",
+        "Mitarbeiter anzeigen",
+        "Personalübersicht"
+      ],
+      "summary": "List every employee of the current tenant.",
+      "module": "staff",
+      "ui": "Staff",
+      "pageLabel": "Team",
+      "status": "draft",
+      "audience": {
+        "kind": "everyone",
+        "label": "Alle angemeldeten Benutzer"
+      },
+      "prerequisites": [],
+      "steps": [
+        "Öffne **Team**.",
+        "Wähle den Tab {{tab:Mitarbeiterliste}}."
+      ],
+      "note": null
+    },
+    {
+      "id": "staff.central_employees",
+      "label": "Zentrale Mitarbeiter durchsuchen",
+      "aliases": [
+        "Zentrale Mitarbeiter durchsuchen",
+        "Zentrale Mitarbeiterliste anzeigen",
+        "Zentrale Stammdaten anzeigen"
+      ],
+      "summary": "Browse the central employee directory to link a local employee.",
+      "module": "staff",
+      "ui": "Staff",
+      "pageLabel": "Team",
+      "status": "draft",
+      "audience": {
+        "kind": "admin",
+        "label": "Nur Admins"
+      },
+      "prerequisites": [
+        {
+          "text": "Mitarbeiter anlegen",
+          "capabilityId": "staff.create"
+        }
+      ],
+      "steps": [
+        "Öffne **Team**.",
+        "Bleib im Tab {{tab:Mitarbeiterliste}} — die Mitarbeiter stehen dort als Karten untereinander.",
+        "Klicke rechts in der Karte des Mitarbeiters auf den kleinen Stift {{icon:Pencil}} — sein Tooltip lautet „Teammitglied bearbeiten“.",
+        "Scrolle im Dialog zum Abschnitt **Zentrale Verknüpfung** — das Dropdown durchsucht das zentrale Mitarbeiterverzeichnis."
+      ],
+      "note": null
+    },
+    {
+      "id": "certificate.check",
+      "label": "Zertifikat prüfen",
+      "aliases": [
+        "Zertifikat prüfen",
+        "Nachweis validieren",
+        "Zertifikatsprüfung"
+      ],
+      "summary": "Validate a certificate file before it is uploaded.",
+      "module": "staff",
+      "ui": "Staff",
+      "pageLabel": "Team",
+      "status": "draft",
+      "audience": {
+        "kind": "admin",
+        "label": "Nur Admins"
+      },
+      "prerequisites": [
+        {
+          "text": "Mitarbeiter anlegen",
+          "capabilityId": "staff.create"
+        }
+      ],
+      "steps": [
+        "Öffne **Team**.",
+        "Bleib im Tab {{tab:Mitarbeiterliste}} — die Mitarbeiter stehen dort als Karten untereinander.",
+        "Klicke rechts in der Karte des Mitarbeiters auf den kleinen Stift {{icon:Pencil}} — sein Tooltip lautet „Teammitglied bearbeiten“.",
+        "Scrolle im Dialog zum Abschnitt **Zertifikate**.",
+        "Klicke auf {{button:Datei wählen}} — die KI-Prüfung startet automatisch und gibt den Upload erst frei, wenn ein passendes Zertifikat erkannt wurde.",
+        "Klicke auf {{button:Hochladen}}, nachdem die Prüfung den Upload freigegeben hat."
+      ],
+      "note": "Erkennt die Prüfung kein passendes Zertifikat, bleibt „Hochladen“ gesperrt; über das Funken-Symbol startest du die Prüfung erneut."
+    },
+    {
+      "id": "certificate.list",
+      "label": "Zertifikate anzeigen",
+      "aliases": [
+        "Zertifikate anzeigen",
+        "Nachweise auflisten",
+        "Zertifikatsübersicht"
+      ],
+      "summary": "List the qualification certificates of the current tenant.",
+      "module": "staff",
+      "ui": "Staff",
+      "pageLabel": "Team",
+      "status": "draft",
+      "audience": {
+        "kind": "admin",
+        "label": "Nur Admins"
+      },
+      "prerequisites": [
+        {
+          "text": "Mitarbeiter anlegen",
+          "capabilityId": "staff.create"
+        }
+      ],
+      "steps": [
+        "Öffne **Team**.",
+        "Bleib im Tab {{tab:Mitarbeiterliste}} — die Mitarbeiter stehen dort als Karten untereinander.",
+        "Klicke rechts in der Karte des Mitarbeiters auf den kleinen Stift {{icon:Pencil}} — sein Tooltip lautet „Teammitglied bearbeiten“.",
+        "Scrolle im Dialog zum Abschnitt **Zertifikate**.",
+        "Dort sind alle Nachweise des Mitarbeiters gelistet."
+      ],
+      "note": null
+    },
+    {
+      "id": "auth.register_user",
+      "label": "Benutzer anlegen",
+      "aliases": [
+        "Benutzer anlegen",
+        "Benutzerkonto erstellen",
+        "Neuen Benutzer erfassen"
+      ],
+      "summary": "Create a new application user.",
+      "module": "admin",
+      "ui": "Admin",
+      "pageLabel": "Adminbereich",
+      "status": "draft",
+      "audience": {
+        "kind": "admin",
+        "label": "Nur Admins mit der Berechtigung „Benutzer verwalten“"
+      },
+      "prerequisites": [],
+      "steps": [
+        "Öffne **Adminbereich**.",
+        "Wähle den Tab {{tab:Benutzer & Rollen}}.",
+        "Klicke {{button:Neuer Benutzer}} und fülle Name, E-Mail, Passwort und Rolle aus.",
+        "Klicke {{button:Erstellen}}."
+      ],
+      "note": "Ein neues Passwort wird generiert und zusammen mit einem Verifizierungslink per E-Mail versendet."
+    },
+    {
+      "id": "auth.trusted_devices",
+      "label": "Vertrauenswürdige Geräte",
+      "aliases": [
+        "Vertrauenswürdige Geräte",
+        "Geräte anzeigen",
+        "Angemeldete Geräte"
+      ],
+      "summary": "List the devices trusted for the current account.",
+      "module": "auth",
+      "ui": "Home",
+      "pageLabel": "Start",
+      "status": "draft",
+      "audience": {
+        "kind": "everyone",
+        "label": "Alle angemeldeten Benutzer"
+      },
+      "prerequisites": [],
+      "steps": [
+        "Klicke oben rechts auf deinen Namen — das Menü klappt auf.",
+        "Wähle darin „Einstellungen“ — der Dialog **Einstellungen** öffnet sich.",
+        "Klicke im Dialog auf {{button:Vertraute Geräte}}."
+      ],
+      "note": null
+    },
+    {
+      "id": "auth.disable_2fa",
+      "label": "Zwei-Faktor deaktivieren",
+      "aliases": [
+        "Zwei-Faktor deaktivieren",
+        "2FA deaktivieren",
+        "Zwei-Faktor-Authentifizierung ausschalten"
+      ],
+      "summary": "Turn off two-factor authentication for your account.",
+      "module": "auth",
+      "ui": "Home",
+      "pageLabel": "Start",
+      "status": "draft",
+      "audience": {
+        "kind": "everyone",
+        "label": "Alle angemeldeten Benutzer"
+      },
+      "prerequisites": [],
+      "steps": [],
+      "note": null
+    },
+    {
+      "id": "auth.view_profile",
+      "label": "Eigenes Profil anzeigen",
+      "aliases": [
+        "Eigenes Profil anzeigen",
+        "Mein Profil",
+        "Kontodaten anzeigen"
+      ],
+      "summary": "Read your own account profile.",
+      "module": "auth",
+      "ui": "Home",
+      "pageLabel": "Start",
+      "status": "draft",
+      "audience": {
+        "kind": "everyone",
+        "label": "Alle angemeldeten Benutzer"
+      },
+      "prerequisites": [],
+      "steps": [
+        "Klicke oben rechts auf deinen Namen — das Menü klappt auf.",
+        "Wähle darin „Persönliche Daten“."
+      ],
+      "note": null
+    },
+    {
+      "id": "auth.update_profile",
+      "label": "Eigenes Profil bearbeiten",
+      "aliases": [
+        "Eigenes Profil bearbeiten",
+        "Profil ändern",
+        "Kontodaten ändern"
+      ],
+      "summary": "Change your own account profile.",
+      "module": "auth",
+      "ui": "Home",
+      "pageLabel": "Start",
+      "status": "draft",
+      "audience": {
+        "kind": "everyone",
+        "label": "Alle angemeldeten Benutzer"
+      },
+      "prerequisites": [],
+      "steps": [
+        "Klicke oben rechts auf deinen Namen — das Menü klappt auf.",
+        "Wähle darin „Persönliche Daten“ und ändere die Angaben."
+      ],
+      "note": null
+    },
+    {
+      "id": "auth.read_personal_data",
+      "label": "Eigene Daten einsehen",
+      "aliases": [
+        "Eigene Daten einsehen",
+        "Persönliche Daten anzeigen",
+        "Datenauskunft"
+      ],
+      "summary": "Export the personal data stored about you.",
+      "module": "privacy",
+      "ui": "Home",
+      "pageLabel": "Start",
+      "status": "draft",
+      "audience": {
+        "kind": "everyone",
+        "label": "Alle angemeldeten Benutzer"
+      },
+      "prerequisites": [],
+      "steps": [
+        "Klicke oben rechts auf deinen Namen.",
+        "Wähle „Persönliche Daten“ — dort kannst du deine gespeicherten Daten einsehen."
+      ],
+      "note": null
+    },
+    {
+      "id": "auth.remove_trusted_device",
+      "label": "Gerät entfernen",
+      "aliases": [
+        "Gerät entfernen",
+        "Vertrauenswürdiges Gerät löschen",
+        "Gerät abmelden"
+      ],
+      "summary": "Remove a device trusted for your account.",
+      "module": "auth",
+      "ui": "Home",
+      "pageLabel": "Start",
+      "status": "draft",
+      "audience": {
+        "kind": "everyone",
+        "label": "Alle angemeldeten Benutzer"
+      },
+      "prerequisites": [],
+      "steps": [
+        "Klicke oben rechts auf deinen Namen — das Menü klappt auf.",
+        "Wähle darin „Einstellungen“ — der Dialog **Einstellungen** öffnet sich.",
+        "Klicke im Dialog auf {{button:Vertraute Geräte}}.",
+        "Klicke beim Gerät auf {{button:Gerät entfernen}}."
+      ],
+      "note": null
+    },
+    {
+      "id": "auth.update_user",
+      "label": "Benutzer bearbeiten",
+      "aliases": [
+        "Benutzer bearbeiten",
+        "Benutzerdaten ändern",
+        "Rolle zuweisen"
+      ],
+      "summary": "Change another user's details or role.",
+      "module": "admin",
+      "ui": "Admin",
+      "pageLabel": "Adminbereich",
+      "status": "draft",
+      "audience": {
+        "kind": "admin",
+        "label": "Nur Admins mit der Berechtigung „Benutzer verwalten“"
+      },
+      "prerequisites": [],
+      "steps": [
+        "Öffne **Adminbereich**.",
+        "Wähle den Tab {{tab:Benutzer & Rollen}}.",
+        "Klicke den Benutzer an, um den Dialog „Benutzer bearbeiten“ zu öffnen.",
+        "Ändere die Felder und klicke {{button:Speichern}}."
+      ],
+      "note": null
+    },
+    {
+      "id": "auth.delete_user",
+      "label": "Benutzer löschen",
+      "aliases": [
+        "Benutzer löschen",
+        "Benutzerkonto entfernen",
+        "Benutzer deaktivieren"
+      ],
+      "summary": "Delete an application user.",
+      "module": "admin",
+      "ui": "Admin",
+      "pageLabel": "Adminbereich",
+      "status": "draft",
+      "audience": {
+        "kind": "admin",
+        "label": "Nur Admins mit der Berechtigung „Benutzer verwalten“"
+      },
+      "prerequisites": [],
+      "steps": [
+        "Öffne **Adminbereich**.",
+        "Wähle den Tab {{tab:Benutzer & Rollen}}.",
+        "Klicke in der Zeile des Benutzers auf das Papierkorb-Symbol und bestätige das Löschen."
+      ],
+      "note": null
+    },
+    {
+      "id": "admin.read_settings",
+      "label": "Einstellungen anzeigen",
+      "aliases": [
+        "Einstellungen anzeigen",
+        "Systemeinstellungen lesen",
+        "Konfiguration anzeigen"
+      ],
+      "summary": "Read the central system settings.",
+      "module": "admin",
+      "ui": "Admin",
+      "pageLabel": "Adminbereich",
+      "status": "draft",
+      "audience": {
+        "kind": "admin",
+        "label": "Nur Admins mit der Berechtigung „System-Einstellungen & Datenbank“"
+      },
+      "prerequisites": [],
+      "steps": [
+        "Öffne **Adminbereich**.",
+        "Wähle den Tab {{tab:Einstellungen}}."
+      ],
+      "note": null
+    },
+    {
+      "id": "admin.database_stats",
+      "label": "Datenbankstatistik",
+      "aliases": [
+        "Datenbankstatistik",
+        "Datenbankgröße anzeigen",
+        "Datenbank-Auslastung"
+      ],
+      "summary": "Read the size and usage statistics of the database.",
+      "module": "admin",
+      "ui": "Admin",
+      "pageLabel": "Adminbereich",
+      "status": "draft",
+      "audience": {
+        "kind": "admin",
+        "label": "Nur Admins mit der Berechtigung „System-Einstellungen & Datenbank“"
+      },
+      "prerequisites": [],
+      "steps": [
+        "Öffne **Adminbereich**.",
+        "Wähle den Tab {{tab:Datenbank}} — die Größen- und Nutzungsstatistik ist dort sichtbar."
+      ],
+      "note": null
+    },
+    {
+      "id": "admin.view_logs",
+      "label": "Protokolle anzeigen",
+      "aliases": [
+        "Protokolle anzeigen",
+        "Logs einsehen",
+        "Aktivitäten prüfen"
+      ],
+      "summary": "Read the master-database audit log.",
+      "module": "admin",
+      "ui": "Admin",
+      "pageLabel": "Adminbereich",
+      "status": "draft",
+      "audience": {
+        "kind": "admin",
+        "label": "Nur Admins mit der Berechtigung „System-Einstellungen & Datenbank“"
+      },
+      "prerequisites": [],
+      "steps": [
+        "Öffne **Adminbereich**.",
+        "Wähle den Tab {{tab:Logs}}."
+      ],
+      "note": null
+    },
+    {
+      "id": "vacation.read_central_entitlement",
+      "label": "Jahresurlaubsanspruch anzeigen",
+      "aliases": [
+        "Jahresurlaubsanspruch anzeigen",
+        "Zentralen Urlaubsanspruch einsehen",
+        "Urlaubsanspruch aus Tisoware"
+      ],
+      "summary": "Read the central annual vacation entitlement of every linked employee of the tenant.",
+      "module": "vacation",
+      "ui": "Vacation",
+      "pageLabel": "Abwesenheiten",
+      "status": "draft",
+      "audience": {
+        "kind": "everyone",
+        "label": "Alle angemeldeten Benutzer"
+      },
+      "prerequisites": [],
+      "steps": [
+        "Öffne **Abwesenheiten**.",
+        "Wähle oben rechts in der Umschaltung „Einzelansicht“ und wähle die Person im Dropdown „Person auswählen“.",
+        "Der Jahresurlaubsanspruch steht unter dem Kalender im Urlaubskonto."
+      ],
+      "note": null
+    },
+    {
+      "id": "vacation.read_entitlement",
+      "label": "Schichturlaubsanspruch anzeigen",
+      "aliases": [
+        "Schichturlaubsanspruch anzeigen",
+        "Urlaubskonto einsehen",
+        "Anspruch abfragen"
+      ],
+      "summary": "Read the shift-vacation entitlement of an employee for a year.",
+      "module": "vacation",
+      "ui": "Vacation",
+      "pageLabel": "Abwesenheiten",
+      "status": "draft",
+      "audience": {
+        "kind": "everyone",
+        "label": "Alle angemeldeten Benutzer"
+      },
+      "prerequisites": [],
+      "steps": [
+        "Öffne **Abwesenheiten**.",
+        "Wähle oben rechts in der Umschaltung „Einzelansicht“ und wähle die Person im Dropdown „Person auswählen“.",
+        "Der Schichturlaubsanspruch steht unter dem Kalender im Schichturlaub-Kasten."
+      ],
+      "note": null
+    },
+    {
+      "id": "vacation.remove_shift_day",
+      "label": "Schichturlaubstag entfernen",
+      "aliases": [
+        "Schichturlaubstag entfernen",
+        "Schichttag austragen",
+        "Schichturlaub zurücknehmen"
+      ],
+      "summary": "Clear a marked shift-vacation day.",
+      "module": "vacation",
+      "ui": "Vacation",
+      "pageLabel": "Abwesenheiten",
+      "status": "draft",
+      "audience": {
+        "kind": "admin",
+        "label": "Nur Admins mit der Berechtigung „Schichturlaub & Übertrag verwalten“"
+      },
+      "prerequisites": [],
+      "steps": [
+        "Öffne **Abwesenheiten**.",
+        "Wähle oben rechts in der Umschaltung „Einzelansicht“ und wähle die Person im Dropdown „Person auswählen“.",
+        "Wähle in der Status-Reihe „Schichturlaub“ und klicke den markierten Tag erneut an.",
+        "Bei vergangenen Tagen fragt ein Bestätigungsdialog „Schichturlaub-Markierung entfernen?“ nach — bestätige ihn."
+      ],
+      "note": "Der Tag bleibt als Urlaub stehen; nur die Schichturlaub-Markierung fällt weg."
+    },
+    {
+      "id": "vacation.tisoware_refresh",
+      "label": "Tisoware-Abgleich anstoßen",
+      "aliases": [
+        "Tisoware-Abgleich anstoßen",
+        "Abwesenheiten aktualisieren",
+        "Import erneut ausführen",
+        "Tisoware-Import starten",
+        "Abwesenheiten manuell importieren"
+      ],
+      "summary": "Trigger an on-demand refresh of central absences from Tisoware.",
+      "module": "vacation",
+      "ui": "Vacation",
+      "pageLabel": "Abwesenheiten",
+      "status": "draft",
+      "audience": {
+        "kind": "everyone",
+        "label": "Alle angemeldeten Benutzer"
+      },
+      "prerequisites": [],
+      "steps": [
+        "Öffne **Abwesenheiten**.",
+        "Klicke in der Kopfzeile auf {{button:Tisoware-Import}}.",
+        "Im Dialog wähle die Mitarbeiter und den Zeitraum: „Ganzes Jahr“, „Aktueller Monat“ oder „Eigener Zeitraum“.",
+        "Klicke auf „Import starten“."
+      ],
+      "note": "Das holt die zentralen Abwesenheiten sofort, statt auf den nächtlichen Lauf zu warten. Ist der Import für den Mandanten abgeschaltet (Adminbereich, Tab „Einstellungen“, Schalter „Abwesenheiten-Import (Tisoware)“), wird nichts geladen. Der Wechsel auf „Einzelansicht“ lädt weiterhin automatisch die gewählte Person."
+    },
+    {
+      "id": "staff.notify",
+      "label": "Mitarbeiter benachrichtigen",
+      "aliases": [
+        "Mitarbeiter benachrichtigen",
+        "Mitteilung senden",
+        "Nachricht an Mitarbeiter"
+      ],
+      "summary": "Send a notification to selected employees.",
+      "module": "staff",
+      "ui": "ServiceStaffing",
+      "pageLabel": "Dienstbesetzung",
+      "status": "draft",
+      "audience": {
+        "kind": "admin",
+        "label": "Nur Admins mit der Berechtigung „Dienstplan-E-Mails versenden“"
+      },
+      "prerequisites": [],
+      "steps": [],
+      "note": null
+    },
+    {
+      "id": "staff.send_email",
+      "label": "E-Mail senden",
+      "aliases": [
+        "E-Mail senden",
+        "Nachricht versenden",
+        "E-Mail verfassen"
+      ],
+      "summary": "Send a free-form email to a recipient.",
+      "module": "staff",
+      "ui": "ServiceStaffing",
+      "pageLabel": "Dienstbesetzung",
+      "status": "draft",
+      "audience": {
+        "kind": "admin",
+        "label": "Nur Admins mit der Berechtigung „Dienstplan-E-Mails versenden“"
+      },
+      "prerequisites": [],
+      "steps": [],
+      "note": null
+    },
+    {
+      "id": "certificate.download",
+      "label": "Zertifikat herunterladen",
+      "aliases": [
+        "Zertifikat herunterladen",
+        "Nachweis öffnen",
+        "Zertifikat anzeigen"
+      ],
+      "summary": "Download an uploaded qualification certificate.",
+      "module": "staff",
+      "ui": "Staff",
+      "pageLabel": "Team",
+      "status": "draft",
+      "audience": {
+        "kind": "admin",
+        "label": "Nur Admins"
+      },
+      "prerequisites": [
+        {
+          "text": "Mitarbeiter anlegen",
+          "capabilityId": "staff.create"
+        },
+        {
+          "text": "Für den Mitarbeiter ist bereits ein Zertifikat hochgeladen.",
+          "capabilityId": "certificate.upload"
+        }
+      ],
+      "steps": [
+        "Öffne **Team**.",
+        "Bleib im Tab {{tab:Mitarbeiterliste}} — die Mitarbeiter stehen dort als Karten untereinander.",
+        "Klicke rechts in der Karte des Mitarbeiters auf den kleinen Stift {{icon:Pencil}} — sein Tooltip lautet „Teammitglied bearbeiten“.",
+        "Scrolle im Dialog zum Abschnitt **Zertifikate**.",
+        "Klicke beim Zertifikat auf das Augen-Symbol mit dem Titel „Anzeigen“ und lade die Datei im Dialog herunter."
+      ],
+      "note": null
+    },
+    {
+      "id": "certificate.delete",
+      "label": "Zertifikat löschen",
+      "aliases": [
+        "Zertifikat löschen",
+        "Nachweis entfernen",
+        "Zertifikat entfernen"
+      ],
+      "summary": "Delete an uploaded qualification certificate.",
+      "module": "staff",
+      "ui": "Staff",
+      "pageLabel": "Team",
+      "status": "draft",
+      "audience": {
+        "kind": "admin",
+        "label": "Nur Admins"
+      },
+      "prerequisites": [
+        {
+          "text": "Mitarbeiter anlegen",
+          "capabilityId": "staff.create"
+        },
+        {
+          "text": "Für den Mitarbeiter ist bereits ein Zertifikat hochgeladen.",
+          "capabilityId": "certificate.upload"
+        }
+      ],
+      "steps": [
+        "Öffne **Team**.",
+        "Bleib im Tab {{tab:Mitarbeiterliste}} — die Mitarbeiter stehen dort als Karten untereinander.",
+        "Klicke rechts in der Karte des Mitarbeiters auf den kleinen Stift {{icon:Pencil}} — sein Tooltip lautet „Teammitglied bearbeiten“.",
+        "Scrolle im Dialog zum Abschnitt **Zertifikate**.",
+        "Klicke beim Zertifikat auf das Papierkorb-Symbol und bestätige im Dialog „Zertifikat löschen?“ mit „Löschen“."
+      ],
+      "note": null
+    },
+    {
+      "id": "certificate.update",
+      "label": "Zertifikat bearbeiten",
+      "aliases": [
+        "Zertifikat bearbeiten",
+        "Nachweis anpassen",
+        "Laufzeit korrigieren"
+      ],
+      "summary": "Change the dates, note or evidence role of an uploaded certificate.",
+      "module": "staff",
+      "ui": "Staff",
+      "pageLabel": "Team",
+      "status": "draft",
+      "audience": {
+        "kind": "admin",
+        "label": "Nur Admins"
+      },
+      "prerequisites": [
+        {
+          "text": "Mitarbeiter anlegen",
+          "capabilityId": "staff.create"
+        },
+        {
+          "text": "Für den Mitarbeiter ist bereits ein Zertifikat hochgeladen.",
+          "capabilityId": "certificate.upload"
+        }
+      ],
+      "steps": [
+        "Öffne **Team**.",
+        "Bleib im Tab {{tab:Mitarbeiterliste}} — die Mitarbeiter stehen dort als Karten untereinander.",
+        "Klicke rechts in der Karte des Mitarbeiters auf den kleinen Stift {{icon:Pencil}} — sein Tooltip lautet „Teammitglied bearbeiten“.",
+        "Scrolle im Dialog zum Abschnitt **Zertifikate**.",
+        "Klicke beim Zertifikat das Kalender-Symbol mit dem Titel „Daten bearbeiten“.",
+        "Passe Ausstellungsdatum, Ablaufdatum oder Notiz an und klicke auf {{button:Speichern}}."
+      ],
+      "note": null
+    },
+    {
+      "id": "group.list",
+      "label": "Verbünde anzeigen",
+      "aliases": [
+        "Verbünde anzeigen",
+        "Rotationen anzeigen",
+        "Rotationsverbünde anzeigen",
+        "Turnusse anzeigen",
+        "Gruppen auflisten",
+        "Pools anzeigen"
+      ],
+      "summary": "List the cross-department pools (Verbünde) you can access.",
+      "module": "groups",
+      "ui": "Admin",
+      "pageLabel": "Adminbereich",
+      "status": "draft",
+      "audience": {
+        "kind": "admin",
+        "label": "Nur Admins"
+      },
+      "prerequisites": [],
+      "steps": [
+        "Öffne **Adminbereich**.",
+        "Wähle den Tab {{tab:Verbünde}} — links siehst du alle Dienst- und Rotationsverbünde."
+      ],
+      "note": null
+    },
+    {
+      "id": "group.central_absences",
+      "label": "Verbund-Abwesenheiten anzeigen",
+      "aliases": [
+        "Verbund-Abwesenheiten anzeigen",
+        "Pool-Abwesenheiten",
+        "Zentrale Abwesenheiten des Verbunds"
+      ],
+      "summary": "List central absences across all tenants of your pools.",
+      "module": "groups",
+      "ui": "ServiceStaffing",
+      "pageLabel": "Dienstbesetzung",
+      "status": "draft",
+      "audience": {
+        "kind": "everyone",
+        "label": "Alle angemeldeten Benutzer"
+      },
+      "prerequisites": [],
+      "steps": [
+        "Öffne **Dienstbesetzung**.",
+        "Klicke einen Verbund-Dienst an.",
+        "Im Dialog „Pool-Dienst bearbeiten“ fehlen Mitarbeiter, die in einem anderen Mandanten des Verbunds an diesem Tag abwesend sind."
+      ],
+      "note": "So bleibt eine Abwesenheit aus Mandant A sichtbar, wenn du in Mandant B einen Pool-Dienst besetzt."
+    },
+    {
+      "id": "group.central_wishes_list",
+      "label": "Verbund-Wünsche anzeigen",
+      "aliases": [
+        "Verbund-Wünsche anzeigen",
+        "Pool-Wünsche anzeigen",
+        "Zentrale Wünsche anzeigen"
+      ],
+      "summary": "List the cross-tenant pool wishes.",
+      "module": "groups",
+      "ui": "WishList",
+      "pageLabel": "Wunschkiste",
+      "status": "draft",
+      "audience": {
+        "kind": "everyone",
+        "label": "Alle angemeldeten Benutzer"
+      },
+      "prerequisites": [],
+      "steps": [
+        "Öffne **Wunschkiste** — Verbund-Wünsche erscheinen in den Verbunddienst-Tabs."
+      ],
+      "note": null
+    },
+    {
+      "id": "workplace.links_list",
+      "label": "Arbeitsplatz-Links anzeigen",
+      "aliases": [
+        "Arbeitsplatz-Links anzeigen",
+        "Verknüpfungen anzeigen",
+        "Arbeitsplatz-Verknüpfungen auflisten"
+      ],
+      "summary": "List the workplace links between tenants.",
+      "module": "workplace",
+      "ui": "Admin",
+      "pageLabel": "Adminbereich",
+      "status": "draft",
+      "audience": {
+        "kind": "admin",
+        "label": "Nur Admins mit der Berechtigung „Arbeitsplatz-Links verwalten“"
+      },
+      "prerequisites": [],
+      "steps": [
+        "Öffne **Adminbereich**.",
+        "Wähle den Tab {{tab:Arbeitsplatz-Links}}."
+      ],
+      "note": null
+    },
+    {
+      "id": "absence_request.list",
+      "label": "Abwesenheitsanträge anzeigen",
+      "aliases": [
+        "Abwesenheitsanträge anzeigen",
+        "Eingegangene Abwesenheitsanträge",
+        "Urlaubsanträge einsehen"
+      ],
+      "summary": "List absence requests for the current tenant.",
+      "module": "absence",
+      "ui": "MyDashboard",
+      "pageLabel": "Mein Dashboard",
+      "status": "draft",
+      "audience": {
+        "kind": "admin",
+        "label": "Nur Admins"
+      },
+      "prerequisites": [],
+      "steps": [
+        "Öffne **Mein Dashboard**.",
+        "Unter den Abwesenheitsanträgen siehst du die Anträge des Mandanten."
+      ],
+      "note": null
+    },
+    {
+      "id": "absence_request.mark_viewed",
+      "label": "Antrag als gesehen markieren",
+      "aliases": [
+        "Antrag als gesehen markieren",
+        "Antrag gelesen",
+        "Antrag als erledigt markieren"
+      ],
+      "summary": "Mark an absence request as viewed.",
+      "module": "absence",
+      "ui": "MyDashboard",
+      "pageLabel": "Mein Dashboard",
+      "status": "draft",
+      "audience": {
+        "kind": "admin",
+        "label": "Nur Admins"
+      },
+      "prerequisites": [],
+      "steps": [
+        "Öffne **Mein Dashboard**.",
+        "Klicke den Antrag an, um ihn als gesehen zu markieren."
+      ],
+      "note": null
+    },
+    {
+      "id": "dashboard.wish_decision",
+      "label": "Wunsch im Dashboard entscheiden",
+      "aliases": [
+        "Wunsch im Dashboard entscheiden",
+        "Wunsch im Dashboard eintragen",
+        "Wunsch merken im Dashboard",
+        "Wunsch im Dashboard ablehnen",
+        "Alle Wünsche eines Mitarbeiters entscheiden",
+        "Storno-Anfrage ablehnen",
+        "Dienst am gewünschten Tag eintragen"
+      ],
+      "summary": "Decide a pending wish from the task list: enter it, note it or reject it.",
+      "module": "wish",
+      "ui": "MyDashboard",
+      "pageLabel": "Mein Dashboard",
+      "status": "draft",
+      "audience": {
+        "kind": "admin",
+        "label": "Nur Admins mit der Berechtigung „Dienstwünsche genehmigen“"
+      },
+      "prerequisites": [],
+      "steps": [
+        "Öffne **Mein Dashboard** und scrolle zu **Meine Aufgaben**.",
+        "Klicke beim Wunsch auf {{button:Eintragen}}, {{button:Merken}} oder {{button:Ablehnen}}.",
+        "Für alle Wünsche einer Person nutzt du am Kartenkopf {{button:Alle eintragen}} bzw. {{button:Alle ablehnen}} — daneben steht „Alle merken“."
+      ],
+      "note": "„Eintragen“ gibt es nur bei positiven Wünschen — ein Vermeidungswunsch landet nicht im Plan, dafür gibt es „Merken“ und „Ablehnen“. „Alle merken“ nimmt die Wünsche aus den Aufgaben, ohne sie zu genehmigen. Bei einer Storno-Anfrage heißen die Knöpfe „OK“ und „Behalten“; die drei Sammel-Aktionen lassen Storno-Anfragen außen vor."
+    },
+    {
+      "id": "dashboard.wish_delete",
+      "label": "Wunsch im Dashboard löschen",
+      "aliases": [
+        "Wunsch im Dashboard löschen",
+        "Ohne Benachrichtigung löschen",
+        "Storno-Anfrage bestätigen"
+      ],
+      "summary": "Delete a wish from the dashboard without notifying the employee.",
+      "module": "wish",
+      "ui": "MyDashboard",
+      "pageLabel": "Mein Dashboard",
+      "status": "draft",
+      "audience": {
+        "kind": "admin",
+        "label": "Nur Admins mit der Berechtigung „Dienstwünsche genehmigen“"
+      },
+      "prerequisites": [],
+      "steps": [
+        "Öffne **Mein Dashboard** und scrolle zu **Meine Aufgaben**.",
+        "Klicke beim Wunsch auf den Knopf mit dem Tooltip „Ohne Benachrichtigung löschen“ und bestätige die Rückfrage."
+      ],
+      "note": "Der Wunsch verschwindet, ohne dass die Person eine Nachricht bekommt. „OK“ bei einer Storno-Anfrage macht dasselbe."
+    },
+    {
+      "id": "dashboard.notifications_ack",
+      "label": "Benachrichtigungen im Dashboard abhaken",
+      "aliases": [
+        "Benachrichtigungen im Dashboard abhaken",
+        "Alles abhaken",
+        "Planänderungen abhaken"
+      ],
+      "summary": "Acknowledge plan changes, one at a time or all at once.",
+      "module": "notification",
+      "ui": "MyDashboard",
+      "pageLabel": "Mein Dashboard",
+      "status": "draft",
+      "audience": {
+        "kind": "admin",
+        "label": "Nur Admins"
+      },
+      "prerequisites": [],
+      "steps": [
+        "Öffne **Mein Dashboard** und scrolle zu **Planänderungen**.",
+        "Klicke bei einer Änderung auf den Haken — oder oben auf {{button:Alles abhaken}}."
+      ],
+      "note": null
+    },
+    {
+      "id": "dashboard.email_alerts",
+      "label": "E-Mail Alerts im Dashboard",
+      "aliases": [
+        "E-Mail Alerts im Dashboard",
+        "E-Mail Benachrichtigungen einschalten",
+        "Benachrichtigungs-E-Mails abschalten"
+      ],
+      "summary": "Switch the notification emails for the selected employee on or off.",
+      "module": "staff",
+      "ui": "MyDashboard",
+      "pageLabel": "Mein Dashboard",
+      "status": "draft",
+      "audience": {
+        "kind": "admin",
+        "label": "Nur Admins"
+      },
+      "prerequisites": [
+        {
+          "text": "Mitarbeiter bearbeiten",
+          "capabilityId": "staff.update"
+        }
+      ],
+      "steps": [
+        "Öffne **Mein Dashboard**.",
+        "Schalte oben rechts den Schalter „E-Mail Alerts“ um."
+      ],
+      "note": "Der Schalter ist ausgegraut, solange in den Stammdaten keine E-Mail-Adresse hinterlegt ist."
+    },
+    {
+      "id": "group.members_list",
+      "label": "Verbund-Mitglieder anzeigen",
+      "aliases": [
+        "Verbund-Mitglieder anzeigen",
+        "Mandanten des Verbunds auflisten",
+        "Verbund-Teilnehmer einsehen"
+      ],
+      "summary": "List the tenants of a pool group together with their role.",
+      "module": "groups",
+      "ui": "Admin",
+      "pageLabel": "Adminbereich",
+      "status": "draft",
+      "audience": {
+        "kind": "admin",
+        "label": "Nur Admins"
+      },
+      "prerequisites": [],
+      "steps": [
+        "Öffne **Adminbereich**.",
+        "Wähle den Tab {{tab:Verbünde}} und wähle einen Dienst-Verbund.",
+        "Unter „Mandanten im Verbund“ siehst du die Mitglieder."
+      ],
+      "note": null
+    },
+    {
+      "id": "group.member_add",
+      "label": "Mandant zum Verbund hinzufügen",
+      "aliases": [
+        "Mandant zum Verbund hinzufügen",
+        "Verbund erweitern",
+        "Rotationsteilnehmer hinzufügen",
+        "Mandanten zur Rotation hinzufügen",
+        "Tenant aufnehmen"
+      ],
+      "summary": "Add a tenant to a pool group as member or observer.",
+      "module": "groups",
+      "ui": "Admin",
+      "pageLabel": "Adminbereich",
+      "status": "draft",
+      "audience": {
+        "kind": "admin",
+        "label": "Nur Admins mit der Berechtigung „Verbünde & Rotationen verwalten“"
+      },
+      "prerequisites": [],
+      "steps": [
+        "Öffne **Adminbereich**.",
+        "Wähle den Tab {{tab:Verbünde}} und wähle einen Dienst-Verbund.",
+        "Wähle unter „Mandanten im Verbund“ den Mandanten und klicke {{button:Mandant hinzufügen}}."
+      ],
+      "note": null
+    },
+    {
+      "id": "group.member_remove",
+      "label": "Mandant aus Verbund entfernen",
+      "aliases": [
+        "Mandant aus Verbund entfernen",
+        "Verbund verkleinern",
+        "Rotationsteilnehmer entfernen",
+        "Mandanten aus Rotation entfernen",
+        "Tenant austragen"
+      ],
+      "summary": "Remove a tenant from a pool group.",
+      "module": "groups",
+      "ui": "Admin",
+      "pageLabel": "Adminbereich",
+      "status": "draft",
+      "audience": {
+        "kind": "admin",
+        "label": "Nur Admins mit der Berechtigung „Verbünde & Rotationen verwalten“"
+      },
+      "prerequisites": [],
+      "steps": [
+        "Öffne **Adminbereich**.",
+        "Wähle den Tab {{tab:Verbünde}} und wähle einen Dienst-Verbund.",
+        "Klicke in der Mitgliederzeile auf {{button:Entfernen}}."
+      ],
+      "note": null
+    },
+    {
+      "id": "group.shared_workplace_create",
+      "label": "Gemeinsamen Arbeitsplatz anlegen",
+      "aliases": [
+        "Gemeinsamen Arbeitsplatz anlegen",
+        "Verbund-Arbeitsplatz erstellen",
+        "Pool-Arbeitsplatz hinzufügen"
+      ],
+      "summary": "Create a shared workplace inside a pool group.",
+      "module": "groups",
+      "ui": "Admin",
+      "pageLabel": "Adminbereich",
+      "status": "draft",
+      "audience": {
+        "kind": "admin",
+        "label": "Nur Admins"
+      },
+      "prerequisites": [],
+      "steps": [
+        "Öffne **Adminbereich**.",
+        "Wähle den Tab {{tab:Verbünde}} und wähle einen Dienst-Verbund.",
+        "Klicke unter „Gemeinsame Dienste“ auf {{button:Dienst anlegen}}."
+      ],
+      "note": "Der Dienst erscheint später im Cross-Department-Pool des Dienstplans."
+    },
+    {
+      "id": "group.shared_workplace_edit",
+      "label": "Gemeinsamen Arbeitsplatz ändern",
+      "aliases": [
+        "Gemeinsamen Arbeitsplatz ändern",
+        "Verbund-Arbeitsplatz bearbeiten",
+        "Pool-Arbeitsplatz umbenennen"
+      ],
+      "summary": "Rename or reconfigure a shared workplace of a pool group.",
+      "module": "groups",
+      "ui": "Admin",
+      "pageLabel": "Adminbereich",
+      "status": "draft",
+      "audience": {
+        "kind": "admin",
+        "label": "Nur Admins"
+      },
+      "prerequisites": [],
+      "steps": [
+        "Öffne **Adminbereich**.",
+        "Wähle den Tab {{tab:Verbünde}} und wähle einen Dienst-Verbund.",
+        "Klicke in der Zeile des Dienstes auf {{button:Bearbeiten}}."
+      ],
+      "note": null
+    },
+    {
+      "id": "group.shared_workplace_delete",
+      "label": "Gemeinsamen Arbeitsplatz löschen",
+      "aliases": [
+        "Gemeinsamen Arbeitsplatz löschen",
+        "Verbund-Arbeitsplatz entfernen",
+        "Pool-Arbeitsplatz streichen"
+      ],
+      "summary": "Delete a shared workplace from a pool group.",
+      "module": "groups",
+      "ui": "Admin",
+      "pageLabel": "Adminbereich",
+      "status": "draft",
+      "audience": {
+        "kind": "admin",
+        "label": "Nur Admins"
+      },
+      "prerequisites": [],
+      "steps": [
+        "Öffne **Adminbereich**.",
+        "Wähle den Tab {{tab:Verbünde}} und wähle einen Dienst-Verbund.",
+        "Klicke in der Zeile des Dienstes auf {{button:Löschen}}."
+      ],
+      "note": null
+    },
+    {
+      "id": "group.shared_workplace_qualifications",
+      "label": "Qualifikationen für Arbeitsplatz festlegen",
+      "aliases": [
+        "Qualifikationen für Arbeitsplatz festlegen",
+        "Pflichtqualifikationen im Verbund",
+        "Ausschlussqualifikationen pflegen"
+      ],
+      "summary": "Require or exclude qualification names on a shared workplace.",
+      "module": "groups",
+      "ui": "Admin",
+      "pageLabel": "Adminbereich",
+      "status": "draft",
+      "audience": {
+        "kind": "admin",
+        "label": "Nur Admins"
+      },
+      "prerequisites": [],
+      "steps": [
+        "Öffne **Adminbereich**.",
+        "Wähle den Tab {{tab:Verbünde}} und wähle einen Dienst-Verbund.",
+        "Klicke in der Zeile des Dienstes auf {{button:Qualifikationen}}, um die Pflicht-Qualifikationen festzulegen."
+      ],
+      "note": null
+    },
+    {
+      "id": "group.shared_workplace_quotas",
+      "label": "Stellenplan für Arbeitsplatz pflegen",
+      "aliases": [
+        "Stellenplan für Arbeitsplatz pflegen",
+        "Sollbesetzung im Verbund",
+        "Quoten setzen"
+      ],
+      "summary": "Read and replace the staffing quotas of a shared workplace.",
+      "module": "groups",
+      "ui": null,
+      "pageLabel": null,
+      "status": "draft",
+      "audience": {
+        "kind": "admin",
+        "label": "Nur Admins"
+      },
+      "prerequisites": [],
+      "steps": [],
+      "note": null
+    },
+    {
+      "id": "group.shared_workplace_timeslots",
+      "label": "Zeitfenster im Verbund pflegen",
+      "aliases": [
+        "Zeitfenster im Verbund pflegen",
+        "Arbeitsplatz-Zeiten festlegen",
+        "Dienstzeiten hinzufügen"
+      ],
+      "summary": "Manage the timeslots a shared workplace offers.",
+      "module": "groups",
+      "ui": "Admin",
+      "pageLabel": "Adminbereich",
+      "status": "draft",
+      "audience": {
+        "kind": "admin",
+        "label": "Nur Admins"
+      },
+      "prerequisites": [],
+      "steps": [
+        "Öffne **Adminbereich**.",
+        "Wähle den Tab {{tab:Verbünde}} und wähle einen Dienst-Verbund.",
+        "Klicke in der Zeile des Dienstes auf {{button:Zeitfenster}} und dann {{button:Zeitfenster hinzufügen}}."
+      ],
+      "note": null
+    },
+    {
+      "id": "group.eligible_staff",
+      "label": "Geeignete Mitarbeiter anzeigen",
+      "aliases": [
+        "Geeignete Mitarbeiter anzeigen",
+        "Qualifizierte Besetzung im Verbund",
+        "Passende Mitarbeiter suchen"
+      ],
+      "summary": "List the group employees whose qualifications satisfy a shared workplace.",
+      "module": "groups",
+      "ui": null,
+      "pageLabel": null,
+      "status": "draft",
+      "audience": {
+        "kind": "admin",
+        "label": "Nur Admins"
+      },
+      "prerequisites": [],
+      "steps": [
+        "Öffne **Dienstbesetzung**.",
+        "Klicke einen Verbund-Dienst an.",
+        "Die Mitarbeiterauswahl im Dialog „Pool-Dienst bearbeiten“ zeigt nur Personen, deren Qualifikationen den gemeinsamen Arbeitsplatz erfüllen."
+      ],
+      "note": "Wer an dem Tag abwesend oder bereits eingeteilt ist, fehlt zusätzlich in der Liste."
+    },
+    {
+      "id": "group.qualification_names",
+      "label": "Qualifikationsnamen des Verbunds",
+      "aliases": [
+        "Qualifikationsnamen des Verbunds",
+        "Qualifikationen auflisten",
+        "Qualifikationsauswahl anzeigen"
+      ],
+      "summary": "List the qualification names used across the tenants of a pool group.",
+      "module": "groups",
+      "ui": "Admin",
+      "pageLabel": "Adminbereich",
+      "status": "draft",
+      "audience": {
+        "kind": "admin",
+        "label": "Nur Admins"
+      },
+      "prerequisites": [],
+      "steps": [
+        "Öffne **Adminbereich**.",
+        "Wähle den Tab {{tab:Verbünde}} und wähle einen Dienst-Verbund.",
+        "Die Qualifikationsnamen des Verbunds stehen im Dialog „Pflicht-Qualifikationen“ ({{button:Qualifikationen}})."
+      ],
+      "note": null
+    },
+    {
+      "id": "group.schedule",
+      "label": "Verbund-Dienstplan anzeigen",
+      "aliases": [
+        "Verbund-Dienstplan anzeigen",
+        "Pool-Dienste lesen",
+        "Geteilte Dienste einsehen"
+      ],
+      "summary": "Read the pool shifts a group shares for a date range.",
+      "module": "groups",
+      "ui": "ServiceStaffing",
+      "pageLabel": "Dienstbesetzung",
+      "status": "draft",
+      "audience": {
+        "kind": "everyone",
+        "label": "Alle angemeldeten Benutzer"
+      },
+      "prerequisites": [
+        {
+          "text": "Verbund anlegen",
+          "capabilityId": "group.create"
+        }
+      ],
+      "steps": [
+        "Öffne **Dienstbesetzung** — die geteilten Dienste des Verbunds sind dort sichtbar."
+      ],
+      "note": null
+    },
+    {
+      "id": "group.visible_shifts",
+      "label": "Geteilte Dienste anzeigen",
+      "aliases": [
+        "Geteilte Dienste anzeigen",
+        "Pool-Dienste im Plan",
+        "Verbund-Dienste einblenden"
+      ],
+      "summary": "Read the shared shift entries that belong on the active tenant schedule.",
+      "module": "groups",
+      "ui": "ServiceStaffing",
+      "pageLabel": "Dienstbesetzung",
+      "status": "draft",
+      "audience": {
+        "kind": "everyone",
+        "label": "Alle angemeldeten Benutzer"
+      },
+      "prerequisites": [],
+      "steps": [
+        "Öffne **Dienstbesetzung** — Verbund-Dienste erscheinen als eigene Spalten."
+      ],
+      "note": null
+    },
+    {
+      "id": "group.pool_shift_create",
+      "label": "Pool-Dienst anlegen",
+      "aliases": [
+        "Pool-Dienst anlegen",
+        "Geteilten Dienst anlegen",
+        "Verbund-Dienst erstellen"
+      ],
+      "summary": "Create a pool shift for one day and workplace in a group.",
+      "module": "groups",
+      "ui": "ServiceStaffing",
+      "pageLabel": "Dienstbesetzung",
+      "status": "draft",
+      "audience": {
+        "kind": "admin",
+        "label": "Nur Admins mit der Berechtigung „Pool-Dienste besetzen“"
+      },
+      "prerequisites": [
+        {
+          "text": "Gemeinsamen Arbeitsplatz anlegen",
+          "capabilityId": "group.shared_workplace_create"
+        }
+      ],
+      "steps": [
+        "Öffne **Dienstbesetzung**.",
+        "Fahre in der gewünschten Zelle über die Dienstliste — rechts erscheint ein gestricheltes Plus.",
+        "Klicke dieses Plus, wähle im Dialog „Pool-Dienst bearbeiten“ Person und Zeitfenster und speichere."
+      ],
+      "note": null
+    },
+    {
+      "id": "group.pool_shift_edit",
+      "label": "Pool-Dienst ändern",
+      "aliases": [
+        "Pool-Dienst ändern",
+        "Geteilten Dienst umtragen",
+        "Verbund-Dienst bearbeiten"
+      ],
+      "summary": "Change a pool shift in a group, such as its timeslot or note.",
+      "module": "groups",
+      "ui": "ServiceStaffing",
+      "pageLabel": "Dienstbesetzung",
+      "status": "draft",
+      "audience": {
+        "kind": "admin",
+        "label": "Nur Admins mit der Berechtigung „Pool-Dienste besetzen“"
+      },
+      "prerequisites": [],
+      "steps": [
+        "Öffne **Dienstbesetzung**.",
+        "Klicke eine Verbund-Zelle an.",
+        "Ändere im Dialog „Pool-Dienst bearbeiten“ den Dienst und speichere."
+      ],
+      "note": null
+    },
+    {
+      "id": "group.pool_shift_delete",
+      "label": "Pool-Dienst löschen",
+      "aliases": [
+        "Pool-Dienst löschen",
+        "Geteilten Dienst entfernen",
+        "Verbund-Dienst streichen"
+      ],
+      "summary": "Delete a pool shift from a group.",
+      "module": "groups",
+      "ui": "ServiceStaffing",
+      "pageLabel": "Dienstbesetzung",
+      "status": "draft",
+      "audience": {
+        "kind": "admin",
+        "label": "Nur Admins mit der Berechtigung „Pool-Dienste besetzen“"
+      },
+      "prerequisites": [],
+      "steps": [
+        "Öffne **Dienstbesetzung**.",
+        "Klicke die Verbund-Zelle an.",
+        "Lösche den Pool-Dienst im Dialog."
+      ],
+      "note": null
+    },
+    {
+      "id": "group.central_wish_delete",
+      "label": "Zentralen Wunsch löschen",
+      "aliases": [
+        "Zentralen Wunsch löschen",
+        "Verbund-Wunsch entfernen",
+        "Wunsch im Verbund streichen"
+      ],
+      "summary": "Delete a cross-tenant wish of the group.",
+      "module": "groups",
+      "ui": "WishList",
+      "pageLabel": "Wunschkiste",
+      "status": "draft",
+      "audience": {
+        "kind": "admin",
+        "label": "Nur Admins mit der Berechtigung „Dienstwünsche genehmigen“"
+      },
+      "prerequisites": [],
+      "steps": [
+        "Öffne **Wunschkiste**.",
+        "Wähle den Verbund-Wunsch und lösche ihn."
+      ],
+      "note": null
+    },
+    {
+      "id": "rotation.workplace_list",
+      "label": "Rotationsplätze anzeigen",
+      "aliases": [
+        "Rotationsplätze anzeigen",
+        "Rotationszeilen auflisten",
+        "Rotationen des Verbunds"
+      ],
+      "summary": "List the rotation workplaces of a group.",
+      "module": "rotation",
+      "ui": "Admin",
+      "pageLabel": "Adminbereich",
+      "status": "draft",
+      "audience": {
+        "kind": "admin",
+        "label": "Nur Admins"
+      },
+      "prerequisites": [],
+      "steps": [
+        "Öffne **Adminbereich**.",
+        "Wähle den Tab {{tab:Verbünde}} und wähle einen Rotationsverbund.",
+        "Unter „Rotationen“ siehst du die Rotationsplätze."
+      ],
+      "note": null
+    },
+    {
+      "id": "rotation.workplace_create",
+      "label": "Rotationsplatz anlegen",
+      "aliases": [
+        "Rotationsplatz anlegen",
+        "Rotationszeile erstellen"
+      ],
+      "summary": "Add a rotation workplace (a station row such as \"Gyn 1\") to a rotation group.",
+      "module": "rotation",
+      "ui": "Admin",
+      "pageLabel": "Adminbereich",
+      "status": "draft",
+      "audience": {
+        "kind": "admin",
+        "label": "Nur Admins"
+      },
+      "prerequisites": [
+        {
+          "text": "Verbund anlegen",
+          "capabilityId": "group.create"
+        },
+        {
+          "text": "Mandant zum Verbund hinzufügen",
+          "capabilityId": "group.member_add"
+        }
+      ],
+      "steps": [
+        "Öffne **Adminbereich**.",
+        "Wähle den Tab {{tab:Verbünde}} und wähle links den Rotationsverbund.",
+        "Klicke im Abschnitt „Rotationen“ auf {{button:Rotation anlegen}}.",
+        "Trage im Dialog „Rotation anlegen“ unter „Name“ den Namen der Arbeitsplatzzeile ein, zum Beispiel „Gyn 1“.",
+        "Wähle unter „Station (Mandant)“, zu welcher Station die Rotation gehört, und entscheide über „Zeitfenster aktivieren“ und „Aktiv“.",
+        "Klicke {{button:Speichern}}."
+      ],
+      "note": "Das Stations-Feld bietet nur Mandanten mit Rolle „Station“ an und bleibt sonst auf „Keine Stations-Mandanten — zuerst hinzufügen“ stehen. Zeitfenster legst du erst nach dem Speichern an, über {{button:Zeitfenster}} in der Zeile."
+    },
+    {
+      "id": "rotation.workplace_edit",
+      "label": "Rotationsplatz ändern",
+      "aliases": [
+        "Rotationsplatz ändern",
+        "Rotationszeile bearbeiten",
+        "Zielmandant der Rotation setzen"
+      ],
+      "summary": "Rename a rotation workplace or point it at another ward tenant.",
+      "module": "rotation",
+      "ui": "Admin",
+      "pageLabel": "Adminbereich",
+      "status": "draft",
+      "audience": {
+        "kind": "admin",
+        "label": "Nur Admins"
+      },
+      "prerequisites": [],
+      "steps": [
+        "Öffne **Adminbereich**.",
+        "Wähle den Tab {{tab:Verbünde}} und wähle einen Rotationsverbund.",
+        "Klicke in der Zeile der Rotation auf {{button:Bearbeiten}}."
+      ],
+      "note": null
+    },
+    {
+      "id": "rotation.workplace_delete",
+      "label": "Rotationsplatz löschen",
+      "aliases": [
+        "Rotationsplatz löschen",
+        "Rotationszeile streichen"
+      ],
+      "summary": "Delete a rotation workplace from a group.",
+      "module": "rotation",
+      "ui": "Admin",
+      "pageLabel": "Adminbereich",
+      "status": "draft",
+      "audience": {
+        "kind": "admin",
+        "label": "Nur Admins"
+      },
+      "prerequisites": [],
+      "steps": [
+        "Öffne **Adminbereich**.",
+        "Wähle den Tab {{tab:Verbünde}} und wähle einen Rotationsverbund.",
+        "Klicke in der Zeile der Rotation auf {{button:Löschen}}."
+      ],
+      "note": null
+    },
+    {
+      "id": "rotation.workplace_timeslots",
+      "label": "Rotationsdienste pflegen",
+      "aliases": [
+        "Rotationsdienste pflegen",
+        "Frühdienst-Zeiten der Rotation",
+        "Zeitfenster der Rotation"
+      ],
+      "summary": "Manage the Früh-, Mittel- and Spätdienst timeslots of a rotation workplace.",
+      "module": "rotation",
+      "ui": "Admin",
+      "pageLabel": "Adminbereich",
+      "status": "draft",
+      "audience": {
+        "kind": "admin",
+        "label": "Nur Admins"
+      },
+      "prerequisites": [],
+      "steps": [
+        "Öffne **Adminbereich**.",
+        "Wähle den Tab {{tab:Verbünde}} und wähle einen Rotationsverbund.",
+        "Klicke in der Zeile der Rotation auf {{button:Zeitfenster}} und dann {{button:Zeitfenster hinzufügen}}."
+      ],
+      "note": null
+    },
+    {
+      "id": "rotation.demand_create",
+      "label": "Springer anfordern",
+      "aliases": [
+        "Springer anfordern",
+        "Bedarfsanmeldung stellen",
+        "Rotation besetzen anfragen"
+      ],
+      "summary": "Request a Springer for a rotation workplace on a date.",
+      "module": "rotation",
+      "ui": "Schedule",
+      "pageLabel": "Wochenplan",
+      "status": "draft",
+      "audience": {
+        "kind": "rotation-admin",
+        "label": "Rotations-Admin des Verbunds oder Admin"
+      },
+      "prerequisites": [
+        {
+          "text": "Verbund anlegen",
+          "capabilityId": "group.create"
+        }
+      ],
+      "steps": [
+        "Öffne **Wochenplan**.",
+        "Klicke auf die Zelle des Rotationsplatzes.",
+        "Klicke im Dialog auf {{button:Bedarf anmelden}} und bestätige."
+      ],
+      "note": null
+    },
+    {
+      "id": "rotation.demand_list",
+      "label": "Bedarfsanmeldungen anzeigen",
+      "aliases": [
+        "Bedarfsanmeldungen anzeigen",
+        "Springer-Anfragen auflisten",
+        "Rotation-Bedarf einsehen"
+      ],
+      "summary": "List rotation demands for a date range and status.",
+      "module": "rotation",
+      "ui": "Schedule",
+      "pageLabel": "Wochenplan",
+      "status": "draft",
+      "audience": {
+        "kind": "everyone",
+        "label": "Alle angemeldeten Benutzer"
+      },
+      "prerequisites": [],
+      "steps": [
+        "Öffne **Wochenplan** — bestehende Bedarfsanmeldungen erscheinen an den Rotationszellen."
+      ],
+      "note": null
+    },
+    {
+      "id": "rotation.demand_cancel",
+      "label": "Bedarfsanmeldung zurückziehen",
+      "aliases": [
+        "Bedarfsanmeldung zurückziehen",
+        "Springer-Anfrage ablehnen",
+        "Rotation-Bedarf stornieren"
+      ],
+      "summary": "Cancel or reject a rotation demand.",
+      "module": "rotation",
+      "ui": "Schedule",
+      "pageLabel": "Wochenplan",
+      "status": "draft",
+      "audience": {
+        "kind": "rotation-admin",
+        "label": "Rotations-Admin des Verbunds oder Admin"
+      },
+      "prerequisites": [],
+      "steps": [
+        "Öffne **Wochenplan**.",
+        "Klicke auf die Zelle mit bestehendem Bedarf.",
+        "Klicke im Dialog auf {{button:Bedarf zurückziehen}}."
+      ],
+      "note": null
+    },
+    {
+      "id": "rotation.visible",
+      "label": "Sichtbare Rotationen anzeigen",
+      "aliases": [
+        "Sichtbare Rotationen anzeigen",
+        "Rotationsplan lesen",
+        "Springer-Einsätze einsehen"
+      ],
+      "summary": "Read the rotation workplaces, assignments and demands visible to the active tenant.",
+      "module": "rotation",
+      "ui": "Schedule",
+      "pageLabel": "Wochenplan",
+      "status": "draft",
+      "audience": {
+        "kind": "everyone",
+        "label": "Alle angemeldeten Benutzer"
+      },
+      "prerequisites": [],
+      "steps": [
+        "Öffne **Wochenplan** — Rotationsplätze und Springer-Einsätze des Verbunds erscheinen in den Rotationsspalten."
+      ],
+      "note": null
+    },
+    {
+      "id": "rotation.assignment_release",
+      "label": "Springer freigeben",
+      "aliases": [
+        "Springer freigeben",
+        "Einsatz freimelden",
+        "Rotationseinsatz zurückgeben"
+      ],
+      "summary": "Release a Springer assignment from the ward side so the pool stops offering it.",
+      "module": "rotation",
+      "ui": "Schedule",
+      "pageLabel": "Wochenplan",
+      "status": "draft",
+      "audience": {
+        "kind": "rotation-admin",
+        "label": "Rotations-Admin des Verbunds oder Admin"
+      },
+      "prerequisites": [],
+      "steps": [],
+      "note": null
+    },
+    {
+      "id": "rotation.assignment_create",
+      "label": "Springer einteilen",
+      "aliases": [
+        "Springer einteilen",
+        "Rotationseinsatz vergeben",
+        "Springer zuordnen"
+      ],
+      "summary": "Assign a Springer to a rotation workplace on a date.",
+      "module": "rotation",
+      "ui": "Schedule",
+      "pageLabel": "Wochenplan",
+      "status": "draft",
+      "audience": {
+        "kind": "rotation-admin",
+        "label": "Rotations-Admin des Verbunds oder Admin"
+      },
+      "prerequisites": [
+        {
+          "text": "Verbund anlegen",
+          "capabilityId": "group.create"
+        },
+        {
+          "text": "Mitarbeiter anlegen",
+          "capabilityId": "staff.create"
+        }
+      ],
+      "steps": [
+        "Öffne **Wochenplan**.",
+        "Klicke die Zelle des Rotationsplatzes an und öffne den Dialog „Springer einteilen“.",
+        "Wähle den Mitarbeiter und klicke {{button:Speichern}}."
+      ],
+      "note": "Besteht ein offener Bedarf, wird er bei der Einteilung automatisch erfüllt."
+    },
+    {
+      "id": "rotation.assignment_edit",
+      "label": "Springer umplanen",
+      "aliases": [
+        "Springer umplanen",
+        "Einsatz ändern",
+        "Springer-Einteilung bearbeiten"
+      ],
+      "summary": "Change a Springer assignment, such as its timeslot, note or time window.",
+      "module": "rotation",
+      "ui": "Schedule",
+      "pageLabel": "Wochenplan",
+      "status": "draft",
+      "audience": {
+        "kind": "rotation-admin",
+        "label": "Rotations-Admin des Verbunds oder Admin"
+      },
+      "prerequisites": [],
+      "steps": [
+        "Öffne **Wochenplan**.",
+        "Klicke die bestehende Springer-Einteilung an.",
+        "Ändere im Dialog „Springer-Einteilung bearbeiten“ Zeitfenster oder Notiz und klicke {{button:Speichern}}."
+      ],
+      "note": null
+    },
+    {
+      "id": "rotation.assignment_delete",
+      "label": "Springer entfernen",
+      "aliases": [
+        "Springer entfernen",
+        "Einsatz streichen",
+        "Einteilung aufheben"
+      ],
+      "summary": "Remove a Springer assignment from a rotation workplace.",
+      "module": "rotation",
+      "ui": "Schedule",
+      "pageLabel": "Wochenplan",
+      "status": "draft",
+      "audience": {
+        "kind": "rotation-admin",
+        "label": "Rotations-Admin des Verbunds oder Admin"
+      },
+      "prerequisites": [],
+      "steps": [
+        "Öffne **Wochenplan**.",
+        "Klicke die bestehende Springer-Einteilung an.",
+        "Klicke im Dialog auf {{button:Löschen}}."
+      ],
+      "note": null
+    },
+    {
+      "id": "workplace.link_edit",
+      "label": "Arbeitsplatz-Link ändern",
+      "aliases": [
+        "Arbeitsplatz-Link ändern",
+        "Verknüpfung bearbeiten",
+        "Partner-Arbeitsplatz anpassen"
+      ],
+      "summary": "Change a workplace link between two tenant workplaces.",
+      "module": "workplace",
+      "ui": "Admin",
+      "pageLabel": "Adminbereich",
+      "status": "draft",
+      "audience": {
+        "kind": "admin",
+        "label": "Nur Admins mit der Berechtigung „Arbeitsplatz-Links verwalten“"
+      },
+      "prerequisites": [],
+      "steps": [
+        "Öffne **Adminbereich**.",
+        "Wähle den Tab {{tab:Arbeitsplatz-Links}}.",
+        "Wähle die Verknüpfung und bearbeite sie."
+      ],
+      "note": null
+    },
+    {
+      "id": "workplace.link_delete",
+      "label": "Arbeitsplatz-Link löschen",
+      "aliases": [
+        "Arbeitsplatz-Link löschen",
+        "Verknüpfung entfernen",
+        "Partner-Arbeitsplatz trennen"
+      ],
+      "summary": "Delete a workplace link.",
+      "module": "workplace",
+      "ui": "Admin",
+      "pageLabel": "Adminbereich",
+      "status": "draft",
+      "audience": {
+        "kind": "admin",
+        "label": "Nur Admins mit der Berechtigung „Arbeitsplatz-Links verwalten“"
+      },
+      "prerequisites": [],
+      "steps": [
+        "Öffne **Adminbereich**.",
+        "Wähle den Tab {{tab:Arbeitsplatz-Links}}.",
+        "Wähle die Verknüpfung und lösche sie."
+      ],
+      "note": null
+    },
+    {
+      "id": "workplace.link_member_add",
+      "label": "Arbeitsplatz als Link-Seite hinzufügen",
+      "aliases": [
+        "Arbeitsplatz als Link-Seite hinzufügen",
+        "Seite zum Link hinzufügen",
+        "Partner-Arbeitsplatz aufnehmen"
+      ],
+      "summary": "Add a tenant workplace as a participating side of a link.",
+      "module": "workplace",
+      "ui": "Admin",
+      "pageLabel": "Adminbereich",
+      "status": "draft",
+      "audience": {
+        "kind": "admin",
+        "label": "Nur Admins mit der Berechtigung „Arbeitsplatz-Links verwalten“"
+      },
+      "prerequisites": [],
+      "steps": [
+        "Öffne **Adminbereich**.",
+        "Wähle den Tab {{tab:Arbeitsplatz-Links}}.",
+        "Wähle die Verknüpfung und füge den Arbeitsplatz über {{button:Hinzufügen}} hinzu."
+      ],
+      "note": null
+    },
+    {
+      "id": "workplace.link_member_remove",
+      "label": "Arbeitsplatz aus Link entfernen",
+      "aliases": [
+        "Arbeitsplatz aus Link entfernen",
+        "Arbeitsplatz aus Link lösen",
+        "Partner-Arbeitsplatz austragen"
+      ],
+      "summary": "Remove a workplace from a link.",
+      "module": "workplace",
+      "ui": "Admin",
+      "pageLabel": "Adminbereich",
+      "status": "draft",
+      "audience": {
+        "kind": "admin",
+        "label": "Nur Admins mit der Berechtigung „Arbeitsplatz-Links verwalten“"
+      },
+      "prerequisites": [],
+      "steps": [
+        "Öffne **Adminbereich**.",
+        "Wähle den Tab {{tab:Arbeitsplatz-Links}}.",
+        "Wähle die Verknüpfung und entferne den Arbeitsplatz aus der Verknüpfung."
+      ],
+      "note": null
+    },
+    {
+      "id": "workplace.tenant_workplaces",
+      "label": "Arbeitsplätze eines Mandanten anzeigen",
+      "aliases": [
+        "Arbeitsplätze eines Mandanten anzeigen",
+        "Arbeitsplatz-Auswahl laden",
+        "Mandanten-Arbeitsplätze auflisten"
+      ],
+      "summary": "List the workplaces of a tenant for the link dropdown.",
+      "module": "workplace",
+      "ui": "Admin",
+      "pageLabel": "Adminbereich",
+      "status": "draft",
+      "audience": {
+        "kind": "admin",
+        "label": "Nur Admins mit der Berechtigung „Arbeitsplatz-Links verwalten“"
+      },
+      "prerequisites": [],
+      "steps": [
+        "Öffne **Adminbereich**.",
+        "Wähle den Tab {{tab:Arbeitsplatz-Links}}.",
+        "Im Dialog der Verknüpfung wählst du den Mandanten und seinen Arbeitsplatz aus dem Dropdown."
+      ],
+      "note": null
+    },
+    {
+      "id": "workplace.visible_links",
+      "label": "Partner-Besetzung anzeigen",
+      "aliases": [
+        "Partner-Besetzung anzeigen",
+        "Verknüpfte Arbeitsplätze einsehen",
+        "Link-Besetzung lesen"
+      ],
+      "summary": "Read the staffing of linked partner workplaces for a date range.",
+      "module": "workplace",
+      "ui": "Schedule",
+      "pageLabel": "Wochenplan",
+      "status": "draft",
+      "audience": {
+        "kind": "everyone",
+        "label": "Alle angemeldeten Benutzer"
+      },
+      "prerequisites": [],
+      "steps": [
+        "Öffne **Wochenplan** — die Besetzung verknüpfter Partner-Arbeitsplätze erscheint in den Partner-Spalten."
+      ],
+      "note": null
+    },
+    {
+      "id": "auth.verify_session",
+      "label": "Sitzung prüfen",
+      "aliases": [
+        "Sitzung prüfen",
+        "Anmeldung verifizieren",
+        "Sitzung verifizieren"
+      ],
+      "summary": "Check whether the current session token is still valid.",
+      "module": "auth",
+      "ui": "Home",
+      "pageLabel": "Start",
+      "status": "draft",
+      "audience": {
+        "kind": "everyone",
+        "label": "Alle angemeldeten Benutzer"
+      },
+      "prerequisites": [],
+      "steps": [],
+      "note": null
+    },
+    {
+      "id": "auth.my_tenants",
+      "label": "Meine Mandanten anzeigen",
+      "aliases": [
+        "Meine Mandanten anzeigen",
+        "Mandantenauswahl laden",
+        "Zugängliche Mandanten"
+      ],
+      "summary": "List the tenants the current user may access.",
+      "module": "auth",
+      "ui": "Home",
+      "pageLabel": "Start",
+      "status": "draft",
+      "audience": {
+        "kind": "everyone",
+        "label": "Alle angemeldeten Benutzer"
+      },
+      "prerequisites": [],
+      "steps": [
+        "Melde dich an.",
+        "Im Dialog **Mandanten-Auswahl** siehst du alle Mandanten, auf die dein Konto Zugriff hat.",
+        "Mit dem Suchfeld „Mandant suchen…“ filterst du die Liste nach Name, Beschreibung oder Host."
+      ],
+      "note": null
+    },
+    {
+      "id": "auth.activate_tenant",
+      "label": "Mandant aktivieren",
+      "aliases": [
+        "Mandant aktivieren",
+        "Mandant wechseln",
+        "Mandanten-Token holen"
+      ],
+      "summary": "Activate one of the user tenants and receive a tenant token.",
+      "module": "auth",
+      "ui": "Home",
+      "pageLabel": "Start",
+      "status": "draft",
+      "audience": {
+        "kind": "everyone",
+        "label": "Alle angemeldeten Benutzer"
+      },
+      "prerequisites": [],
+      "steps": [
+        "Melde dich an.",
+        "Wähle im Dialog **Mandanten-Auswahl** den gewünschten Mandanten aus."
+      ],
+      "note": "Bei genau einem zugeordneten Mandanten wird er automatisch aktiviert; die Auswahl lädt den passenden Datenbank-Token und lädt die Seite neu."
+    },
+    {
+      "id": "auth.my_groups",
+      "label": "Verbünde des Benutzers",
+      "aliases": [
+        "Verbünde des Benutzers",
+        "Gruppen des Benutzers",
+        "Verbund-Auswahl laden"
+      ],
+      "summary": "List the pool groups the current user may view.",
+      "module": "auth",
+      "ui": "Home",
+      "pageLabel": "Start",
+      "status": "draft",
+      "audience": {
+        "kind": "everyone",
+        "label": "Alle angemeldeten Benutzer"
+      },
+      "prerequisites": [],
+      "steps": [],
+      "note": null
+    },
+    {
+      "id": "auth.verify_2fa_login",
+      "label": "Zweiten Faktor bestätigen",
+      "aliases": [
+        "Zweiten Faktor bestätigen",
+        "2FA-Anmeldung abschließen",
+        "Einmalcode eingeben"
+      ],
+      "summary": "Exchange a pending two-factor token plus a valid second factor for a session.",
+      "module": "auth",
+      "ui": "AuthLogin",
+      "pageLabel": "Anmeldung",
+      "status": "draft",
+      "audience": {
+        "kind": "everyone",
+        "label": "Alle angemeldeten Benutzer"
+      },
+      "prerequisites": [],
+      "steps": [
+        "Melde dich mit E-Mail-Adresse und Passwort an.",
+        "Gib den 6-stelligen Code aus deiner Authenticator-App ein.",
+        "Klicke auf „Anmelden“."
+      ],
+      "note": "Ist der E-Mail-Code als zweiter Faktor erlaubt, kannst du stattdessen „E-Mail-Code“ wählen."
+    },
+    {
+      "id": "auth.send_2fa_email_code",
+      "label": "Einmalcode per E-Mail senden",
+      "aliases": [
+        "Einmalcode per E-Mail senden",
+        "2FA-Code zusenden",
+        "Bestätigungscode anfordern"
+      ],
+      "summary": "Send a one-time login code to the user email address.",
+      "module": "auth",
+      "ui": "AuthLogin",
+      "pageLabel": "Anmeldung",
+      "status": "draft",
+      "audience": {
+        "kind": "everyone",
+        "label": "Alle angemeldeten Benutzer"
+      },
+      "prerequisites": [],
+      "steps": [
+        "Melde dich mit E-Mail-Adresse und Passwort an.",
+        "Wähle im Schritt **Zwei-Faktor-Authentifizierung** die Option „E-Mail-Code“.",
+        "Klicke auf „E-Mail-Code senden“ und gib den Code aus der E-Mail ein."
+      ],
+      "note": "Der Code ist nur kurz gültig; „Code erneut senden“ schickt einen neuen."
+    },
+    {
+      "id": "auth.confirm_2fa_setup",
+      "label": "2FA-Einrichtung abschließen",
+      "aliases": [
+        "2FA-Einrichtung abschließen",
+        "Authenticator bestätigen",
+        "Zwei-Faktor aktivieren"
+      ],
+      "summary": "Confirm the scanned TOTP secret and switch two-factor authentication on.",
+      "module": "auth",
+      "ui": "Home",
+      "pageLabel": "Start",
+      "status": "draft",
+      "audience": {
+        "kind": "everyone",
+        "label": "Alle angemeldeten Benutzer"
+      },
+      "prerequisites": [],
+      "steps": [
+        "Klicke oben rechts auf deinen Namen — das Menü klappt auf.",
+        "Wähle darin „Einstellungen“ — der Dialog **Einstellungen** öffnet sich.",
+        "Klicke im Dialog auf {{button:Zwei-Faktor einrichten}}.",
+        "Klicke auf „Einrichtung starten“, hinterlege den Schlüssel in deiner Authenticator-App und gib den 6-stelligen Code ein.",
+        "Klicke auf „Aktivieren“."
+      ],
+      "note": "Erst nach dieser Bestätigung ist die Zwei-Faktor-Authentifizierung aktiv."
+    },
+    {
+      "id": "auth.force_change_password",
+      "label": "Passwortwechsel erzwingen",
+      "aliases": [
+        "Passwortwechsel erzwingen",
+        "Neues Passwort setzen",
+        "Pflicht-Passwortänderung"
+      ],
+      "summary": "Set a new password when the account is flagged as must-change.",
+      "module": "auth",
+      "ui": "Home",
+      "pageLabel": "Start",
+      "status": "draft",
+      "audience": {
+        "kind": "everyone",
+        "label": "Alle angemeldeten Benutzer"
+      },
+      "prerequisites": [],
+      "steps": [
+        "Melde dich mit dem vorläufigen Passwort an.",
+        "Im Dialog **Passwort ändern erforderlich** vergib ein neues Passwort und bestätige es.",
+        "Klicke auf „Passwort ändern“."
+      ],
+      "note": "Mindestens 12 Zeichen mit Groß- und Kleinbuchstaben, einer Zahl und einem Sonderzeichen."
+    },
+    {
+      "id": "admin.db_token_list",
+      "label": "Datenbank-Token anzeigen",
+      "aliases": [
+        "Datenbank-Token anzeigen",
+        "Mandanten-Token auflisten",
+        "Aktives Token einsehen"
+      ],
+      "summary": "Read the stored tenant database tokens, including the active one.",
+      "module": "admin",
+      "ui": "Admin",
+      "pageLabel": "Adminbereich",
+      "status": "draft",
+      "audience": {
+        "kind": "admin",
+        "label": "Nur Admins mit der Berechtigung „System-Einstellungen & Datenbank“"
+      },
+      "prerequisites": [],
+      "steps": [
+        "Öffne **Adminbereich**.",
+        "Wähle den Tab {{tab:Datenbank}} — die gespeicherten DB-Tokens sind dort gelistet."
+      ],
+      "note": null
+    },
+    {
+      "id": "admin.db_token_update",
+      "label": "Datenbank-Token ändern",
+      "aliases": [
+        "Datenbank-Token ändern",
+        "Mandanten-Verbindung bearbeiten",
+        "Token aktualisieren"
+      ],
+      "summary": "Update the connection details stored in a database token.",
+      "module": "admin",
+      "ui": "Admin",
+      "pageLabel": "Adminbereich",
+      "status": "draft",
+      "audience": {
+        "kind": "admin",
+        "label": "Nur Admins mit der Berechtigung „System-Einstellungen & Datenbank“"
+      },
+      "prerequisites": [],
+      "steps": [
+        "Öffne **Adminbereich**.",
+        "Wähle den Tab {{tab:Datenbank}}.",
+        "Wähle das Token und bearbeite die Verbindungsdaten."
+      ],
+      "note": null
+    },
+    {
+      "id": "admin.db_token_delete",
+      "label": "Datenbank-Token löschen",
+      "aliases": [
+        "Datenbank-Token löschen",
+        "Mandanten-Verbindung entfernen",
+        "Token streichen"
+      ],
+      "summary": "Delete a stored database token.",
+      "module": "admin",
+      "ui": "Admin",
+      "pageLabel": "Adminbereich",
+      "status": "draft",
+      "audience": {
+        "kind": "admin",
+        "label": "Nur Admins mit der Berechtigung „System-Einstellungen & Datenbank“"
+      },
+      "prerequisites": [],
+      "steps": [
+        "Öffne **Adminbereich**.",
+        "Wähle den Tab {{tab:Datenbank}}.",
+        "Wähle das Token und lösche es."
+      ],
+      "note": null
+    },
+    {
+      "id": "admin.db_token_activate",
+      "label": "Token aktivieren",
+      "aliases": [
+        "Token aktivieren",
+        "Auf Mandanten-Datenbank wechseln",
+        "Zur Standarddatenbank zurück"
+      ],
+      "summary": "Switch the application to a stored database token, or back to the default database.",
+      "module": "admin",
+      "ui": "Admin",
+      "pageLabel": "Adminbereich",
+      "status": "draft",
+      "audience": {
+        "kind": "admin",
+        "label": "Nur Admins mit der Berechtigung „System-Einstellungen & Datenbank“"
+      },
+      "prerequisites": [],
+      "steps": [
+        "Öffne **Adminbereich**.",
+        "Wähle den Tab {{tab:Datenbank}}.",
+        "Wähle das Token und aktiviere es."
+      ],
+      "note": null
+    },
+    {
+      "id": "admin.db_token_test",
+      "label": "Datenbank-Verbindung testen",
+      "aliases": [
+        "Datenbank-Verbindung testen",
+        "Token prüfen",
+        "Datenbank-Status abfragen"
+      ],
+      "summary": "Test a database token connection and whether its database exists and is empty.",
+      "module": "admin",
+      "ui": "Admin",
+      "pageLabel": "Adminbereich",
+      "status": "draft",
+      "audience": {
+        "kind": "admin",
+        "label": "Nur Admins mit der Berechtigung „System-Einstellungen & Datenbank“"
+      },
+      "prerequisites": [],
+      "steps": [
+        "Öffne **Adminbereich**.",
+        "Wähle den Tab {{tab:Datenbank}}.",
+        "Wähle das Token und teste die Verbindung."
+      ],
+      "note": null
+    },
+    {
+      "id": "admin.database_create",
+      "label": "Datenbank anlegen",
+      "aliases": [
+        "Datenbank anlegen",
+        "Mandanten-Datenbank erstellen",
+        "Neue Datenbank einrichten"
+      ],
+      "summary": "Create the database behind a database token.",
+      "module": "admin",
+      "ui": "Admin",
+      "pageLabel": "Adminbereich",
+      "status": "draft",
+      "audience": {
+        "kind": "admin",
+        "label": "Nur Admins mit der Berechtigung „System-Einstellungen & Datenbank“"
+      },
+      "prerequisites": [],
+      "steps": [
+        "Öffne **Adminbereich**.",
+        "Wähle den Tab {{tab:Datenbank}}.",
+        "Wähle das Token und lege die Datenbank dahinter an."
+      ],
+      "note": null
+    },
+    {
+      "id": "admin.migration_status",
+      "label": "Migrationsstatus anzeigen",
+      "aliases": [
+        "Migrationsstatus anzeigen",
+        "Ausstehende Migrationen prüfen",
+        "Datenbank-Version einsehen"
+      ],
+      "summary": "Read the pending and applied migrations of the master and the active tenant database.",
+      "module": "admin",
+      "ui": "Admin",
+      "pageLabel": "Adminbereich",
+      "status": "draft",
+      "audience": {
+        "kind": "admin",
+        "label": "Nur Admins mit der Berechtigung „System-Einstellungen & Datenbank“"
+      },
+      "prerequisites": [],
+      "steps": [
+        "Öffne **Adminbereich**.",
+        "Wähle den Tab {{tab:Datenbank}} — der Migrationsstatus ist dort sichtbar."
+      ],
+      "note": null
+    },
+    {
+      "id": "admin.rename_position",
+      "label": "Arbeitsplatz umbenennen",
+      "aliases": [
+        "Arbeitsplatz umbenennen",
+        "Position umbenennen",
+        "Dienstbezeichnung ändern"
+      ],
+      "summary": "Rename a workplace or position across the shifts and rotations of the active tenant.",
+      "module": "admin",
+      "ui": "Schedule",
+      "pageLabel": "Wochenplan",
+      "status": "draft",
+      "audience": {
+        "kind": "admin",
+        "label": "Nur Admins mit der Berechtigung „System-Einstellungen & Datenbank“"
+      },
+      "prerequisites": [],
+      "steps": [
+        "Öffne **Wochenplan**.",
+        "Klicke das Zahnrad {{icon:Settings}} in der Werkzeugleiste — der Dialog heißt „Konfiguration: Arbeitsplätze & Dienste“.",
+        "Wähle oben den Tab des Dienstes, zum Beispiel „Dienste“, und klicke beim Eintrag auf das Zahnrad in der Zeile.",
+        "Ändere das Feld „Bezeichnung“ und klicke auf „Speichern“."
+      ],
+      "note": "Die neue Bezeichnung wird auf bestehende Dienste und Rotationen übertragen. Das Kürzel im Mitarbeiterplan änderst du im selben Dialog über das Feld „Kürzel“."
+    },
+    {
+      "id": "admin.resolve_log_names",
+      "label": "Namen in Logs auflösen",
+      "aliases": [
+        "Namen in Logs auflösen",
+        "Log-IDs zuordnen",
+        "Beteiligte ermitteln"
+      ],
+      "summary": "Resolve the opaque ids of the audit log to employee names, super-admins only.",
+      "module": "admin",
+      "ui": "Admin",
+      "pageLabel": "Adminbereich",
+      "status": "draft",
+      "audience": {
+        "kind": "admin",
+        "label": "Nur Admins mit der Berechtigung „System-Einstellungen & Datenbank“"
+      },
+      "prerequisites": [],
+      "steps": [
+        "Öffne **Adminbereich**.",
+        "Wähle den Tab {{tab:Logs}}.",
+        "Öffne bei einem Eintrag „Details“ — der Block „Aufgelöst“ zeigt E-Mail und Namen statt der internen IDs."
+      ],
+      "note": "Nur Super-Admins erhalten Namen; alle anderen sehen in den Details weiterhin die IDs."
+    },
+    {
+      "id": "admin.tisoware_import_policy",
+      "label": "Tisoware-Import abschalten",
+      "aliases": [
+        "Tisoware-Import abschalten",
+        "Import deaktivieren",
+        "Tisoware-Import täglich",
+        "Abwesenheitsimport stoppen"
+      ],
+      "summary": "Switch the tenant Tisoware absence import between daily and never.",
+      "module": "admin",
+      "ui": "Admin",
+      "pageLabel": "Adminbereich",
+      "status": "draft",
+      "audience": {
+        "kind": "admin",
+        "label": "Nur Admins mit der Berechtigung „System-Einstellungen & Datenbank“"
+      },
+      "prerequisites": [],
+      "steps": [
+        "Öffne **Adminbereich**.",
+        "Wähle den Tab „Einstellungen“ und scrolle zum Block „Abwesenheiten-Import (Tisoware)“.",
+        "Schalte den Regler „Täglich automatisch importieren“ aus — „Nie“ stoppt den nächtlichen Lauf und den manuellen Import für diesen Mandanten, bereits importierte Abwesenheiten bleiben stehen."
+      ],
+      "note": "Der Schalter gilt pro Mandant. Ein erneutes Einschalten holt nichts nach; das passiert erst beim nächsten Lauf oder über „Tisoware-Import“ in den Abwesenheiten."
+    },
+    {
+      "id": "theme.select",
+      "label": "Design wählen",
+      "aliases": [
+        "Design wählen",
+        "Design auswählen",
+        "Farbschema wählen",
+        "Farbpalette wählen",
+        "Theme wechseln",
+        "Dunkelmodus einschalten",
+        "Hellen Modus",
+        "Helligkeit anpassen",
+        "Nachtmodus"
+      ],
+      "summary": "Switch the interface between light, dark and system, dim the day palette, or pick a colour theme from the profile.",
+      "module": "theme",
+      "ui": "Schedule",
+      "pageLabel": "Wochenplan",
+      "status": "draft",
+      "audience": {
+        "kind": "everyone",
+        "label": "Alle angemeldeten Benutzer"
+      },
+      "prerequisites": [],
+      "steps": [
+        "Für hell/dunkel: klicke oben rechts in der Kopfzeile auf den Sonne/Mond-Knopf {{icon:Sun}} links neben dem Konto-Menü — er öffnet das Menü „Design“.",
+        "Wähle im Menü „Design“ zwischen „Hell“, „Dunkel“ und „System“; im hellen Modus stellst du unter „Helligkeit (Tag)“ zusätzlich „Normal“, „Gedämpft“ oder „Sehr gedämpft“ ein.",
+        "Für eine andere Farbwelt: klicke in der Seitenleiste unten auf „Design wählen“ und wähle im Dialog „Design auswählen“ ein Design aus der Liste.",
+        "Klicke {{button:Speichern}}."
+      ],
+      "note": "Der Sonne/Mond-Knopf merkt sich die Wahl in diesem Browser; das Design im Dialog hängt am Konto und gilt nach der Anmeldung auf jedem Gerät. Im dunklen Modus bleibt die Helligkeitsliste sichtbar, ist aber inaktiv."
+    },
+    {
+      "id": "statistics.absence_history",
+      "label": "Fehlzeiten-Verlauf",
+      "aliases": [
+        "Fehlzeiten-Verlauf",
+        "Krankheitsverlauf anzeigen",
+        "5-Jahres-Verlauf",
+        "Abwesenheitshistorie"
+      ],
+      "summary": "Open a doctor's five-year Krank/Dienstreise history chart from the Fehlzeiten report.",
+      "module": "statistics",
+      "ui": "Statistics",
+      "pageLabel": "Statistik",
+      "status": "draft",
+      "audience": {
+        "kind": "admin",
+        "label": "Nur Admins"
+      },
+      "prerequisites": [],
+      "steps": [
+        "Öffne **Statistik** und wähle den Tab {{tab:Fehlzeiten}}.",
+        "Klicke in der Tabelle auf den Namen eines Mitarbeiters — sein Tooltip heißt „5-Jahres-Verlauf anzeigen“.",
+        "Im Dialog siehst du den Monatsverlauf der letzten fünf Jahre mit den Serien „Krank“ und „Dienstreise“ sowie je einer Trendlinie."
+      ],
+      "note": "Krank zählt nur Arbeitstage, Dienstreise alle Kalendertage. Die Linien zeigen den Verlauf, die gestrichelte Linie den Durchschnitt der letzten fünf Jahre."
+    },
+    {
+      "id": "shift.marker",
+      "label": "Marker setzen",
+      "aliases": [
+        "Marker setzen",
+        "Emoji an den Dienst",
+        "Dienst markieren",
+        "Dienst-Marker"
+      ],
+      "summary": "Attach an emoji marker (sick leave, holiday, congress, …) to a shift chip.",
+      "module": "shift",
+      "ui": "Schedule",
+      "pageLabel": "Wochenplan",
+      "status": "draft",
+      "audience": {
+        "kind": "admin",
+        "label": "Nur Admins mit der Berechtigung „Dienstplan bearbeiten“"
+      },
+      "prerequisites": [
+        {
+          "text": "Im Plan steht ein Dienst-Chip, den du markieren kannst.",
+          "capabilityId": "shift.assign"
+        }
+      ],
+      "steps": [
+        "Öffne **Wochenplan**.",
+        "Rechtsklick auf den Dienst-Chip, den du markieren willst.",
+        "Wähle im Menü ein Emoji, zum Beispiel „Krank“ oder „Fortbildung“."
+      ],
+      "note": "Der Marker hängt am Eintrag selbst und verschwindet mit ihm. „Kein Marker“ im selben Menü entfernt ihn wieder. Die Emoji-Reihe hat bewusst keine feste Bedeutung — die Palette ist die eigene Sprache der Planung. In **Mitarbeiterplan** und **Dienstbesetzung** funktioniert derselbe Rechtsklick."
+    },
+    {
+      "id": "schedule.planner_note",
+      "label": "Vermerk hinzufügen",
+      "aliases": [
+        "Vermerk hinzufügen",
+        "Vermerk bearbeiten",
+        "Planungsnotiz",
+        "Vermerk für den Mitarbeiter"
+      ],
+      "summary": "Write a planner note for one employee and day; the note is shared by all three plan views.",
+      "module": "schedule",
+      "ui": "Schedule",
+      "pageLabel": "Wochenplan",
+      "status": "draft",
+      "audience": {
+        "kind": "admin",
+        "label": "Nur Admins mit der Berechtigung „Dienstplan bearbeiten“"
+      },
+      "prerequisites": [],
+      "steps": [
+        "Öffne **Wochenplan** (oder **Mitarbeiterplan** bzw. **Dienstbesetzung**).",
+        "Rechtsklick auf den Dienst-Chip und wähle im Menü „Vermerk hinzufügen…“.",
+        "Im Dialog „Vermerk“ trage den Text ein und klicke {{button:Speichern}}."
+      ],
+      "note": "Ein Vermerk gehört zu Mitarbeiter und Tag, nicht zu einem Eintrag: er steht deshalb in allen drei Planansichten. Im **Mitarbeiterplan** führt auch das Plus einer leeren Zelle über „Vermerk hinzufügen…“ zum selben Dialog. Der Text erscheint nur beim Überfahren, nicht als Chip."
+    },
+    {
+      "id": "schedule.highlight_employee",
+      "label": "Mitarbeiter hervorheben",
+      "aliases": [
+        "Mitarbeiter hervorheben",
+        "Mitarbeiter im Plan hervorheben",
+        "Chips hervorheben",
+        "Mitarbeiter markieren"
+      ],
+      "summary": "Highlight every chip of one employee with a red ring by double-clicking their name.",
+      "module": "schedule",
+      "ui": "Schedule",
+      "pageLabel": "Wochenplan",
+      "status": "draft",
+      "audience": {
+        "kind": "everyone",
+        "label": "Alle angemeldeten Benutzer"
+      },
+      "prerequisites": [],
+      "steps": [
+        "Öffne **Wochenplan**.",
+        "Doppelklicke auf den Namen eines Mitarbeiters in der Seitenleiste oder in der Zeilenüberschrift.",
+        "Seine Chips bekommen einen roten Rand; ein zweiter Doppelklick hebt die Markierung wieder auf."
+      ],
+      "note": "Die Markierung gilt nur für dich und verschwindet beim Neuladen der Seite."
+    }
+  ]
+}

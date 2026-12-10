@@ -1,0 +1,2430 @@
+{
+  "catalogVersion": 1,
+  "capabilities": [
+    {
+      "id": "staff.qualify",
+      "label": "Qualifikation erteilen",
+      "aliases": [
+        "Qualifikation erteilen",
+        "Qualifikation zuweisen",
+        "Mitarbeiter qualifizieren"
+      ],
+      "module": "staff",
+      "status": "draft",
+      "tenantScope": "tenant",
+      "summary": "Record that a doctor holds a qualification for a position."
+    },
+    {
+      "id": "qualification.list",
+      "label": "Qualifikations-Manager finden",
+      "aliases": [
+        "Qualifikations-Manager finden",
+        "Qualifikationen verwalten",
+        "Qualifikationsliste anzeigen",
+        "Qualifikationen einsehen"
+      ],
+      "module": "staff",
+      "status": "draft",
+      "tenantScope": "tenant",
+      "summary": "Open the qualification manager and browse the qualifications defined for the tenant."
+    },
+    {
+      "id": "qualification.create",
+      "label": "Neue Qualifikation anlegen",
+      "aliases": [
+        "Neue Qualifikation anlegen",
+        "Qualifikation erstellen",
+        "Qualifikation hinzufügen",
+        "Qualifikation definieren"
+      ],
+      "module": "staff",
+      "status": "draft",
+      "tenantScope": "tenant",
+      "summary": "Define a new qualification with name, short label, category and badge colour."
+    },
+    {
+      "id": "qualification.update",
+      "label": "Qualifikation bearbeiten",
+      "aliases": [
+        "Qualifikation bearbeiten",
+        "Zertifikatspflicht festlegen",
+        "Gültigkeit von Zertifikaten festlegen",
+        "Zertifikat nur für einen bestimmten Zeitraum",
+        "Zertifikatslaufzeit festlegen",
+        "Zertifikat für Qualifikation erforderlich",
+        "Qualifikation ändern"
+      ],
+      "module": "staff",
+      "status": "draft",
+      "tenantScope": "tenant",
+      "summary": "Edit a qualification, including whether it requires a certificate and how long that certificate is valid."
+    },
+    {
+      "id": "qualification.delete",
+      "label": "Qualifikation löschen",
+      "aliases": [
+        "Qualifikation löschen",
+        "Qualifikation entfernen",
+        "Qualifikation streichen"
+      ],
+      "module": "staff",
+      "status": "draft",
+      "tenantScope": "tenant",
+      "summary": "Delete a qualification together with its assignments to employees and workplaces."
+    },
+    {
+      "id": "shift.assign",
+      "label": "Dienst eintragen",
+      "aliases": [
+        "Dienst eintragen",
+        "Mitarbeiter einteilen",
+        "Mitarbeiter auf Arbeitsplatz ziehen",
+        "Dienst zuweisen",
+        "Besetzung"
+      ],
+      "module": "schedule",
+      "status": "verified",
+      "tenantScope": "tenant",
+      "summary": "Place a doctor into a position on a date."
+    },
+    {
+      "id": "shift.move",
+      "label": "Dienst verschieben",
+      "aliases": [
+        "Dienst verschieben",
+        "Dienst umbuchen",
+        "Eintrag umtragen"
+      ],
+      "module": "schedule",
+      "status": "draft",
+      "tenantScope": "tenant",
+      "summary": "Move a doctor's existing shift from one date to another."
+    },
+    {
+      "id": "shift.delete",
+      "label": "Dienst löschen",
+      "aliases": [
+        "Dienst löschen",
+        "Dienst entfernen",
+        "Eintrag austragen"
+      ],
+      "module": "schedule",
+      "status": "draft",
+      "tenantScope": "tenant",
+      "summary": "Remove a doctor's shift from a date."
+    },
+    {
+      "id": "rotation.apply",
+      "label": "Rotation anwenden",
+      "aliases": [
+        "Rotation anwenden",
+        "Rotation eintragen",
+        "Turnus übernehmen"
+      ],
+      "module": "rotation",
+      "status": "draft",
+      "tenantScope": "cross-tenant",
+      "summary": "Apply a recurring rotation, placing the doctor into a position."
+    },
+    {
+      "id": "absence.create",
+      "label": "Abwesenheit eintragen",
+      "aliases": [
+        "Abwesenheit eintragen",
+        "Krankmeldung erfassen",
+        "Frei eintragen",
+        "Urlaub eintragen",
+        "krankschreiben",
+        "krankmelden"
+      ],
+      "module": "absence",
+      "status": "draft",
+      "tenantScope": "tenant",
+      "summary": "Record that a doctor is absent on a date."
+    },
+    {
+      "id": "absence.cancel",
+      "label": "Abwesenheit stornieren",
+      "aliases": [
+        "Abwesenheit stornieren",
+        "Krankmeldung zurücknehmen",
+        "Frei austragen"
+      ],
+      "module": "absence",
+      "status": "draft",
+      "tenantScope": "tenant",
+      "summary": "Clear a recorded absence for a doctor on a date."
+    },
+    {
+      "id": "absence.approve",
+      "label": "Abwesenheit genehmigen",
+      "aliases": [
+        "Abwesenheit genehmigen",
+        "Krankmeldung genehmigen",
+        "Urlaubsantrag genehmigen",
+        "Abwesenheit ablehnen"
+      ],
+      "module": "absence",
+      "status": "draft",
+      "tenantScope": "tenant",
+      "summary": "Approve or reject an absence request."
+    },
+    {
+      "id": "wish.create",
+      "label": "Wunsch eintragen",
+      "aliases": [
+        "Wunsch eintragen",
+        "Wunsch erfassen",
+        "Wunschkiste befüllen"
+      ],
+      "module": "wish",
+      "status": "draft",
+      "tenantScope": "tenant",
+      "summary": "Record a doctor's wish for a date."
+    },
+    {
+      "id": "wish.approve",
+      "label": "Wunsch genehmigen",
+      "aliases": [
+        "Wunsch genehmigen",
+        "Wunsch bestätigen",
+        "Wunsch zusagen"
+      ],
+      "module": "wish",
+      "status": "draft",
+      "tenantScope": "tenant",
+      "summary": "Approve a doctor's wish for a date."
+    },
+    {
+      "id": "wish.deny",
+      "label": "Wunsch ablehnen",
+      "aliases": [
+        "Wunsch ablehnen",
+        "Wunsch verwerfen",
+        "Wunsch absagen"
+      ],
+      "module": "wish",
+      "status": "draft",
+      "tenantScope": "tenant",
+      "summary": "Discard a doctor's wish for a date."
+    },
+    {
+      "id": "staff.create",
+      "label": "Mitarbeiter anlegen",
+      "aliases": [
+        "Mitarbeiter anlegen",
+        "Mitarbeiter hinzufügen",
+        "Neuen Mitarbeiter erfassen",
+        "Teammitglied hinzufügen"
+      ],
+      "module": "staff",
+      "status": "draft",
+      "tenantScope": "tenant",
+      "summary": "Create a new employee record."
+    },
+    {
+      "id": "staff.bulk_login",
+      "label": "Logins anlegen",
+      "aliases": [
+        "Logins anlegen",
+        "Login anlegen",
+        "Zugänge für Mitarbeiter anlegen",
+        "Teammitglied einladen"
+      ],
+      "module": "auth",
+      "status": "draft",
+      "tenantScope": "tenant",
+      "summary": "Create user accounts for employees that have an email address but no login yet."
+    },
+    {
+      "id": "staff.update",
+      "label": "Mitarbeiter bearbeiten",
+      "aliases": [
+        "Mitarbeiter bearbeiten",
+        "Mitarbeiterdaten ändern",
+        "Stammdaten pflegen",
+        "Teammitglied bearbeiten"
+      ],
+      "module": "staff",
+      "status": "draft",
+      "tenantScope": "tenant",
+      "summary": "Change an employee's stored details."
+    },
+    {
+      "id": "staff.role_settings",
+      "label": "Funktionen verwalten",
+      "aliases": [
+        "Funktionen verwalten",
+        "Team-Funktionen verwalten",
+        "Rollen verwalten",
+        "Rolle anlegen",
+        "Berechtigungen je Rolle festlegen"
+      ],
+      "module": "staff",
+      "status": "draft",
+      "tenantScope": "tenant",
+      "summary": "Define the team roles (Funktionen) and which permissions each one carries."
+    },
+    {
+      "id": "staff.link_central",
+      "label": "Mitarbeiter verknüpfen",
+      "aliases": [
+        "Mitarbeiter verknüpfen",
+        "Zentrale Verknüpfung herstellen",
+        "Mitarbeiter zuordnen"
+      ],
+      "module": "staff",
+      "status": "draft",
+      "tenantScope": "cross-tenant",
+      "summary": "Link a local employee to their central employee record."
+    },
+    {
+      "id": "certificate.upload",
+      "label": "Zertifikat hochladen",
+      "aliases": [
+        "Zertifikat hochladen",
+        "Qualifikationsnachweis hochladen",
+        "Nachweis erfassen"
+      ],
+      "module": "staff",
+      "status": "draft",
+      "tenantScope": "tenant",
+      "summary": "Upload a qualification certificate for an employee."
+    },
+    {
+      "id": "certificate.expiring",
+      "label": "Ablaufende Zertifikate",
+      "aliases": [
+        "Ablaufende Zertifikate",
+        "Qualifikationen laufen ab",
+        "Nachweise prüfen"
+      ],
+      "module": "staff",
+      "status": "draft",
+      "tenantScope": "tenant",
+      "summary": "List qualification certificates that expire soon."
+    },
+    {
+      "id": "schedule.export",
+      "label": "Dienstplan exportieren",
+      "aliases": [
+        "Dienstplan exportieren",
+        "Plan herunterladen",
+        "Dienstplan als Datei"
+      ],
+      "module": "schedule",
+      "status": "draft",
+      "tenantScope": "tenant",
+      "summary": "Export the duty roster as a file."
+    },
+    {
+      "id": "schedule.email_roster",
+      "label": "Dienstplan versenden",
+      "aliases": [
+        "Dienstplan versenden",
+        "Dienstplan per E-Mail senden",
+        "Plan per E-Mail schicken",
+        "E-Mails senden"
+      ],
+      "module": "schedule",
+      "status": "draft",
+      "tenantScope": "tenant",
+      "summary": "Email each employee their assigned duties for a month."
+    },
+    {
+      "id": "workplace.create",
+      "label": "Arbeitsplatz anlegen",
+      "aliases": [
+        "Arbeitsplatz anlegen",
+        "Dienst anlegen",
+        "Position erstellen",
+        "Demonstrationen und Konsile definieren",
+        "Demonstrationen und Konsile konfigurieren",
+        "Dienste definieren und konfigurieren",
+        "Dienste konfigurieren"
+      ],
+      "module": "schedule",
+      "status": "draft",
+      "tenantScope": "tenant",
+      "summary": "Create a workplace that shifts can be assigned to."
+    },
+    {
+      "id": "workplace.update",
+      "label": "Kürzel ändern",
+      "aliases": [
+        "Kürzel ändern",
+        "Kürzel festlegen",
+        "Arbeitsplatz bearbeiten",
+        "Dienst bearbeiten",
+        "Diensteinstellungen ändern",
+        "Arbeitszeit-Anteil ändern",
+        "Pauschale setzen"
+      ],
+      "module": "schedule",
+      "status": "draft",
+      "tenantScope": "tenant",
+      "summary": "Edit a workplace or duty, including the short name the staff plan shows."
+    },
+    {
+      "id": "schedule.autofill",
+      "label": "Auto-Fill",
+      "aliases": [
+        "Auto-Fill",
+        "Vorschläge generieren",
+        "Plan automatisch füllen",
+        "Dienste vorschlagen lassen"
+      ],
+      "module": "schedule",
+      "status": "draft",
+      "tenantScope": "tenant",
+      "summary": "Generate filling suggestions for the open duties of a period."
+    },
+    {
+      "id": "schedule.preview_confirm",
+      "label": "Vorschläge übernehmen",
+      "aliases": [
+        "Vorschläge übernehmen",
+        "Vorschläge verwerfen",
+        "Auto-Fill bestätigen",
+        "Vorschläge annehmen"
+      ],
+      "module": "schedule",
+      "status": "draft",
+      "tenantScope": "tenant",
+      "summary": "Accept or discard the generated filling suggestions."
+    },
+    {
+      "id": "schedule.undo",
+      "label": "Rückgängig",
+      "aliases": [
+        "Rückgängig",
+        "Letzte Änderung zurücknehmen",
+        "Rückgängig machen",
+        "Undo"
+      ],
+      "module": "schedule",
+      "status": "draft",
+      "tenantScope": "tenant",
+      "summary": "Undo the last change to the board."
+    },
+    {
+      "id": "schedule.block_cell",
+      "label": "Zelle sperren",
+      "aliases": [
+        "Zelle sperren",
+        "Arbeitsplatz sperren",
+        "Zelle blockieren",
+        "Sperrung eintragen"
+      ],
+      "module": "schedule",
+      "status": "draft",
+      "tenantScope": "tenant",
+      "summary": "Lock a cell so no one can be planned into it, with a reason."
+    },
+    {
+      "id": "schedule.unblock_cell",
+      "label": "Sperrung aufheben",
+      "aliases": [
+        "Sperrung aufheben",
+        "Zelle entsperren",
+        "Sperre entfernen",
+        "Blockierung lösen"
+      ],
+      "module": "schedule",
+      "status": "draft",
+      "tenantScope": "tenant",
+      "summary": "Remove a lock from a cell."
+    },
+    {
+      "id": "schedule.info_add",
+      "label": "Info hinterlegen",
+      "aliases": [
+        "Info hinterlegen",
+        "Zellinfo eintragen",
+        "Hinweis in Zelle",
+        "Info an Zelle"
+      ],
+      "module": "schedule",
+      "status": "draft",
+      "tenantScope": "tenant",
+      "summary": "Attach a short informational note to a cell."
+    },
+    {
+      "id": "schedule.clear_day",
+      "label": "Tag leeren",
+      "aliases": [
+        "Tag leeren",
+        "Tag freiräumen",
+        "Alle Einträge des Tages löschen",
+        "Tag zurücksetzen"
+      ],
+      "module": "schedule",
+      "status": "draft",
+      "tenantScope": "tenant",
+      "summary": "Remove every entry of one day in a row."
+    },
+    {
+      "id": "schedule.clear_row",
+      "label": "Zeile leeren",
+      "aliases": [
+        "Zeile leeren",
+        "Arbeitsplatz leeren",
+        "Ganze Zeile freiräumen",
+        "Zeile zurücksetzen"
+      ],
+      "module": "schedule",
+      "status": "draft",
+      "tenantScope": "tenant",
+      "summary": "Remove every entry of one row across the visible period."
+    },
+    {
+      "id": "schedule.clear_week",
+      "label": "Woche leeren",
+      "aliases": [
+        "Woche leeren",
+        "Wochenplan leeren",
+        "Ganze Woche freiräumen",
+        "Woche zurücksetzen"
+      ],
+      "module": "schedule",
+      "status": "draft",
+      "tenantScope": "tenant",
+      "summary": "Remove every entry of the displayed week."
+    },
+    {
+      "id": "schedule.note",
+      "label": "Notiz erfassen",
+      "aliases": [
+        "Notiz erfassen",
+        "Freitext eintragen",
+        "Bemerkung erfassen",
+        "Hinweis in Sonstiges"
+      ],
+      "module": "schedule",
+      "status": "draft",
+      "tenantScope": "tenant",
+      "summary": "Write a free-text note into a cell of the \"Sonstiges\" row."
+    },
+    {
+      "id": "schedule.conflict_check",
+      "label": "Regelprüfung",
+      "aliases": [
+        "Regelprüfung",
+        "Regelkonformität prüfen",
+        "Konflikte prüfen",
+        "Plan auf Fehler prüfen"
+      ],
+      "module": "schedule",
+      "status": "draft",
+      "tenantScope": "tenant",
+      "summary": "Check the visible period against the validation rules."
+    },
+    {
+      "id": "schedule.view_switch",
+      "label": "Ansicht wechseln",
+      "aliases": [
+        "Ansicht wechseln",
+        "Tagesansicht",
+        "Wochenansicht",
+        "Monatsansicht",
+        "Ansicht ändern"
+      ],
+      "module": "schedule",
+      "status": "draft",
+      "tenantScope": "tenant",
+      "summary": "Switch the board between day, week and month view."
+    },
+    {
+      "id": "schedule.time_display",
+      "label": "Zeitkonten-Information",
+      "aliases": [
+        "Zeitkonten-Information",
+        "Arbeitszeit anzeigen",
+        "Uhrzeit im Plan anzeigen",
+        "Zeitfenster anzeigen",
+        "Ansicht anpassen im Wochenplan"
+      ],
+      "module": "schedule",
+      "status": "draft",
+      "tenantScope": "tenant",
+      "summary": "Choose whether a plan cell shows no time, the exact time or the timeslot name."
+    },
+    {
+      "id": "schedule.doctor_sort",
+      "label": "Sortierung im Wochenplan ändern",
+      "aliases": [
+        "Sortierung im Wochenplan ändern",
+        "Mitarbeiter im Wochenplan sortieren",
+        "Wochenplan nach Nachname sortieren"
+      ],
+      "module": "schedule",
+      "status": "draft",
+      "tenantScope": "tenant",
+      "summary": "Order the staff list of the Wochenplan by team order, name or surname."
+    },
+    {
+      "id": "staff.doctor_sort",
+      "label": "Sortierung im Team ändern",
+      "aliases": [
+        "Sortierung im Team ändern",
+        "Mitarbeiter im Team sortieren",
+        "Team nach Nachname sortieren",
+        "Reihenfolge der Mitarbeiter im Team ändern",
+        "Ansicht anpassen im Team"
+      ],
+      "module": "staff",
+      "status": "draft",
+      "tenantScope": "tenant",
+      "summary": "Order the employee list of the Team page by team order, name or surname."
+    },
+    {
+      "id": "staff_plan.doctor_sort",
+      "label": "Sortierung im Mitarbeiterplan ändern",
+      "aliases": [
+        "Sortierung im Mitarbeiterplan ändern",
+        "Mitarbeiter im Mitarbeiterplan sortieren",
+        "Mitarbeiterplan nach Nachname sortieren"
+      ],
+      "module": "schedule",
+      "status": "draft",
+      "tenantScope": "tenant",
+      "summary": "Order the employee rows of the Mitarbeiterplan by team order, name or surname."
+    },
+    {
+      "id": "service_staffing.doctor_sort",
+      "label": "Sortierung in der Dienstbesetzung ändern",
+      "aliases": [
+        "Sortierung in der Dienstbesetzung ändern",
+        "Mitarbeiter in der Dienstbesetzung sortieren",
+        "Dienstbesetzung nach Nachname sortieren"
+      ],
+      "module": "schedule",
+      "status": "draft",
+      "tenantScope": "tenant",
+      "summary": "Order the employee list of the Dienstbesetzung by team order, name or surname."
+    },
+    {
+      "id": "staff_plan.view_options",
+      "label": "Ansicht anpassen im Mitarbeiterplan",
+      "aliases": [
+        "Ansicht anpassen im Mitarbeiterplan",
+        "Einstellungen im Mitarbeiterplan",
+        "Rotationen im Mitarbeiterplan anzeigen"
+      ],
+      "module": "schedule",
+      "status": "draft",
+      "tenantScope": "tenant",
+      "summary": "Choose which entries the Mitarbeiterplan cells offer, such as rotations next to services."
+    },
+    {
+      "id": "service_staffing.view_options",
+      "label": "Ansicht anpassen in der Dienstbesetzung",
+      "aliases": [
+        "Ansicht anpassen in der Dienstbesetzung",
+        "Namensdarstellung in der Dienstbesetzung",
+        "Arbeitszeiten in der Dienstbesetzung anzeigen"
+      ],
+      "module": "schedule",
+      "status": "draft",
+      "tenantScope": "tenant",
+      "summary": "Choose how the Dienstbesetzung shows working times and names."
+    },
+    {
+      "id": "service_staffing.workplace_config",
+      "label": "Dienst anlegen in der Dienstbesetzung",
+      "aliases": [
+        "Dienst anlegen in der Dienstbesetzung",
+        "Arbeitsplatz anlegen in der Dienstbesetzung",
+        "Dienste konfigurieren in der Dienstbesetzung",
+        "Zahnrad in der Dienstbesetzung"
+      ],
+      "module": "schedule",
+      "status": "draft",
+      "tenantScope": "tenant",
+      "summary": "Create and edit duties and workplaces from the Dienstbesetzung toolbar."
+    },
+    {
+      "id": "service_staffing.colors",
+      "label": "Farben anpassen in der Dienstbesetzung",
+      "aliases": [
+        "Farben anpassen in der Dienstbesetzung",
+        "Farbeinstellungen in der Dienstbesetzung",
+        "Farben in der Dienstbesetzung ändern"
+      ],
+      "module": "schedule",
+      "status": "draft",
+      "tenantScope": "tenant",
+      "summary": "Recolour roles and duties from the Dienstbesetzung toolbar."
+    },
+    {
+      "id": "service_staffing.export",
+      "label": "Dienstbesetzung exportieren",
+      "aliases": [
+        "Dienstbesetzung exportieren",
+        "Dienstbesetzung drucken",
+        "Exportieren in der Dienstbesetzung",
+        "Dienstbesetzung als Datei"
+      ],
+      "module": "schedule",
+      "status": "draft",
+      "tenantScope": "tenant",
+      "summary": "Export or print the Dienstbesetzung for the shown month."
+    },
+    {
+      "id": "staff_plan.workplace_config",
+      "label": "Dienst anlegen im Mitarbeiterplan",
+      "aliases": [
+        "Dienst anlegen im Mitarbeiterplan",
+        "Arbeitsplatz anlegen im Mitarbeiterplan",
+        "Dienste konfigurieren im Mitarbeiterplan",
+        "Zahnrad im Mitarbeiterplan"
+      ],
+      "module": "schedule",
+      "status": "draft",
+      "tenantScope": "tenant",
+      "summary": "Create and edit duties and workplaces from the Mitarbeiterplan toolbar."
+    },
+    {
+      "id": "staff_plan.colors",
+      "label": "Farben anpassen im Mitarbeiterplan",
+      "aliases": [
+        "Farben anpassen im Mitarbeiterplan",
+        "Farbeinstellungen im Mitarbeiterplan",
+        "Farben im Mitarbeiterplan ändern"
+      ],
+      "module": "schedule",
+      "status": "draft",
+      "tenantScope": "tenant",
+      "summary": "Recolour roles and duties from the Mitarbeiterplan toolbar."
+    },
+    {
+      "id": "schedule.colors",
+      "label": "Farben anpassen",
+      "aliases": [
+        "Farben anpassen",
+        "Farbeinstellungen",
+        "Farben ändern",
+        "Farben zuweisen",
+        "Farbe für Arbeitsplatz"
+      ],
+      "module": "schedule",
+      "status": "draft",
+      "tenantScope": "tenant",
+      "summary": "Recolour roles, workplaces, rotations, absences and sections for the whole tenant."
+    },
+    {
+      "id": "schedule.sections",
+      "label": "Panel-Konfiguration",
+      "aliases": [
+        "Panel-Konfiguration",
+        "Bereiche anpassen",
+        "Abschnitte sortieren",
+        "Bereiche umbenennen",
+        "Bereiche ausblenden"
+      ],
+      "module": "schedule",
+      "status": "draft",
+      "tenantScope": "tenant",
+      "summary": "Rename, reorder and show or hide the panel sections of the board."
+    },
+    {
+      "id": "vacation.settings",
+      "label": "Einstellungen der Abwesenheiten",
+      "aliases": [
+        "Einstellungen der Abwesenheiten",
+        "Allgemeine Einstellungen",
+        "Abwesenheits-Einstellungen ändern",
+        "Schulferien anzeigen einstellen"
+      ],
+      "module": "vacation",
+      "status": "draft",
+      "tenantScope": "tenant",
+      "summary": "Open the general settings of the absences page, including conflict rules and display options."
+    },
+    {
+      "id": "vacation.entitlement.set",
+      "label": "Urlaubsanspruch setzen",
+      "aliases": [
+        "Urlaubsanspruch setzen",
+        "Urlaubstage festlegen",
+        "Anspruch pflegen"
+      ],
+      "module": "vacation",
+      "status": "draft",
+      "tenantScope": "tenant",
+      "summary": "Set the vacation entitlement of an employee for a year."
+    },
+    {
+      "id": "auth.login",
+      "label": "Anmelden",
+      "aliases": [
+        "Anmelden",
+        "Einloggen",
+        "Login",
+        "Anmeldung"
+      ],
+      "module": "auth",
+      "status": "draft",
+      "tenantScope": "global",
+      "summary": "Sign in with email address and password."
+    },
+    {
+      "id": "auth.logout",
+      "label": "Abmelden",
+      "aliases": [
+        "Abmelden",
+        "Ausloggen",
+        "Logout"
+      ],
+      "module": "auth",
+      "status": "draft",
+      "tenantScope": "global",
+      "summary": "End the current session and return to the login screen."
+    },
+    {
+      "id": "auth.change_password",
+      "label": "Passwort ändern",
+      "aliases": [
+        "Passwort ändern",
+        "Passwort wechseln",
+        "Passwort erneuern"
+      ],
+      "module": "auth",
+      "status": "draft",
+      "tenantScope": "global",
+      "summary": "Change your own account password."
+    },
+    {
+      "id": "auth.setup_2fa",
+      "label": "Zwei-Faktor einrichten",
+      "aliases": [
+        "Zwei-Faktor einrichten",
+        "2FA aktivieren",
+        "Zwei-Faktor-Authentifizierung"
+      ],
+      "module": "auth",
+      "status": "draft",
+      "tenantScope": "global",
+      "summary": "Enable two-factor authentication for your account."
+    },
+    {
+      "id": "data.issue_report",
+      "label": "Datenfehler melden",
+      "aliases": [
+        "Datenfehler melden",
+        "Datenproblem melden",
+        "Fehlerhafte Daten melden"
+      ],
+      "module": "privacy",
+      "status": "draft",
+      "tenantScope": "tenant",
+      "summary": "Report incorrect personal data to the current tenant's administrators."
+    },
+    {
+      "id": "admin.list_users",
+      "label": "Benutzer verwalten",
+      "aliases": [
+        "Benutzer verwalten",
+        "Benutzer anzeigen",
+        "Benutzer & Rollen"
+      ],
+      "module": "admin",
+      "status": "draft",
+      "tenantScope": "global",
+      "summary": "List the application users and their roles."
+    },
+    {
+      "id": "admin.reset_password",
+      "label": "Passwort zurücksetzen",
+      "aliases": [
+        "Passwort zurücksetzen",
+        "Benutzerpasswort zurücksetzen",
+        "Passwort neu setzen"
+      ],
+      "module": "admin",
+      "status": "draft",
+      "tenantScope": "global",
+      "summary": "Reset another user's password."
+    },
+    {
+      "id": "admin.db_backup",
+      "label": "Backup erstellen",
+      "aliases": [
+        "Backup erstellen",
+        "Datenbank sichern",
+        "Datenbank-Backup"
+      ],
+      "module": "admin",
+      "status": "draft",
+      "tenantScope": "global",
+      "summary": "Create a backup of the database."
+    },
+    {
+      "id": "admin.run_migrations",
+      "label": "Migrationen ausführen",
+      "aliases": [
+        "Migrationen ausführen",
+        "Datenbank aktualisieren",
+        "Schema aktualisieren"
+      ],
+      "module": "admin",
+      "status": "draft",
+      "tenantScope": "global",
+      "summary": "Apply pending database migrations."
+    },
+    {
+      "id": "admin.db_token",
+      "label": "DB-Token erstellen",
+      "aliases": [
+        "DB-Token erstellen",
+        "Datenbank-Zugang anlegen",
+        "Datenbank-Token"
+      ],
+      "module": "admin",
+      "status": "draft",
+      "tenantScope": "global",
+      "summary": "Create an access token for a tenant database."
+    },
+    {
+      "id": "admin.settings",
+      "label": "Einstellungen ändern",
+      "aliases": [
+        "Einstellungen ändern",
+        "Systemeinstellungen",
+        "Einstellungen speichern"
+      ],
+      "module": "admin",
+      "status": "draft",
+      "tenantScope": "global",
+      "summary": "Change central system settings."
+    },
+    {
+      "id": "certificate.analyze",
+      "label": "Zertifikat analysieren",
+      "aliases": [
+        "Zertifikat analysieren",
+        "Laufzeit erkennen",
+        "Zertifikat auswerten"
+      ],
+      "module": "staff",
+      "status": "draft",
+      "tenantScope": "tenant",
+      "summary": "Extract the validity period and metadata from an uploaded certificate."
+    },
+    {
+      "id": "certificate.remind",
+      "label": "Zertifikats-Erinnerung senden",
+      "aliases": [
+        "Zertifikats-Erinnerung senden",
+        "Ablauf erinnern",
+        "Erinnerungen versenden"
+      ],
+      "module": "staff",
+      "status": "draft",
+      "tenantScope": "tenant",
+      "summary": "Send expiry reminders for certificates that run out soon."
+    },
+    {
+      "id": "vacation.carry_over",
+      "label": "Urlaub übertragen",
+      "aliases": [
+        "Urlaub übertragen",
+        "Resturlaub übertragen",
+        "Urlaubstage übernehmen"
+      ],
+      "module": "vacation",
+      "status": "draft",
+      "tenantScope": "tenant",
+      "summary": "Carry leftover vacation days over into the next year."
+    },
+    {
+      "id": "vacation.record_shift_days",
+      "label": "Schichturlaub eintragen",
+      "aliases": [
+        "Schichturlaub eintragen",
+        "Schichttag markieren",
+        "Schichturlaub erfassen"
+      ],
+      "module": "vacation",
+      "status": "draft",
+      "tenantScope": "tenant",
+      "summary": "Mark a day as shift vacation, consuming shift-vacation entitlement."
+    },
+    {
+      "id": "group.create",
+      "label": "Verbund anlegen",
+      "aliases": [
+        "Verbund anlegen",
+        "Verbund erstellen",
+        "Rotationsverbund anlegen",
+        "Rotationsverbund erstellen",
+        "Turnus definieren",
+        "Gruppe anlegen",
+        "Pool erstellen"
+      ],
+      "module": "groups",
+      "status": "draft",
+      "tenantScope": "cross-tenant",
+      "summary": "Create a cross-department pool (Verbund) of tenants, dienst or rotation."
+    },
+    {
+      "id": "group.assign_pool_shift",
+      "label": "Pool-Dienst eintragen",
+      "aliases": [
+        "Pool-Dienst eintragen",
+        "Verbund-Dienst zuweisen",
+        "Gruppendienst zuweisen"
+      ],
+      "module": "groups",
+      "status": "draft",
+      "tenantScope": "cross-tenant",
+      "summary": "Assign a pool shift to an employee across tenants."
+    },
+    {
+      "id": "workplace.link",
+      "label": "Arbeitsplatz verknüpfen",
+      "aliases": [
+        "Arbeitsplatz verknüpfen",
+        "Arbeitsplatz-Link erstellen",
+        "Arbeitsplätze verknüpfen"
+      ],
+      "module": "workplace",
+      "status": "draft",
+      "tenantScope": "cross-tenant",
+      "summary": "Link a workplace between two tenants so they share one position."
+    },
+    {
+      "id": "staff.unlink_central",
+      "label": "Verknüpfung aufheben",
+      "aliases": [
+        "Verknüpfung aufheben",
+        "Mitarbeiter-Verknüpfung lösen",
+        "Zentrale Verknüpfung trennen"
+      ],
+      "module": "staff",
+      "status": "draft",
+      "tenantScope": "cross-tenant",
+      "summary": "Unlink a local employee from their central employee record."
+    },
+    {
+      "id": "schedule.export_staff_plan",
+      "label": "Mitarbeiterplan exportieren",
+      "aliases": [
+        "Mitarbeiterplan exportieren",
+        "Personalplan herunterladen",
+        "Mitarbeiterplan als Datei",
+        "Exportieren und Drucken im Mitarbeiterplan",
+        "Mitarbeiterplan drucken"
+      ],
+      "module": "schedule",
+      "status": "draft",
+      "tenantScope": "tenant",
+      "summary": "Export the staff plan (Mitarbeiterplan) as a file."
+    },
+    {
+      "id": "schedule.staff_plan_period",
+      "label": "Mitarbeiterplan Ansicht wechseln",
+      "aliases": [
+        "Mitarbeiterplan Ansicht wechseln",
+        "Zeitraum im Mitarbeiterplan wechseln",
+        "Monat im Mitarbeiterplan anzeigen",
+        "Mitarbeiterplan Monatsansicht",
+        "Mitarbeiterplan Tag Woche Monat"
+      ],
+      "module": "schedule",
+      "status": "draft",
+      "tenantScope": "tenant",
+      "summary": "Choose whether the staff plan's columns span a day, a week or a month."
+    },
+    {
+      "id": "holiday.list",
+      "label": "Feiertage anzeigen",
+      "aliases": [
+        "Feiertage anzeigen",
+        "Ferien anzeigen",
+        "Feiertagskalender"
+      ],
+      "module": "schedule",
+      "status": "draft",
+      "tenantScope": "global",
+      "summary": "List the public and school holidays of a year."
+    },
+    {
+      "id": "absence.conflict_scan",
+      "label": "Abwesenheitskonflikte anzeigen",
+      "aliases": [
+        "Abwesenheitskonflikte anzeigen",
+        "Abwesenheitskonflikte scannen",
+        "Krank trotz Dienst"
+      ],
+      "module": "absence",
+      "status": "draft",
+      "tenantScope": "tenant",
+      "summary": "List hard conflicts between a central absence and an existing assignment."
+    },
+    {
+      "id": "absence.conflict_acknowledge",
+      "label": "Konflikt beibehalten",
+      "aliases": [
+        "Konflikt beibehalten",
+        "Dienst trotz Krankheit behalten",
+        "Konflikt bestätigen"
+      ],
+      "module": "absence",
+      "status": "draft",
+      "tenantScope": "tenant",
+      "summary": "Keep an assignment despite the conflicting central absence."
+    },
+    {
+      "id": "push.config",
+      "label": "Benachrichtigungskonfiguration",
+      "aliases": [
+        "Benachrichtigungskonfiguration",
+        "Push-Einstellungen prüfen",
+        "Benachrichtigungen einrichten"
+      ],
+      "module": "notifications",
+      "status": "draft",
+      "tenantScope": "tenant",
+      "summary": "Read whether web push is configured and whether the account is staff-linked."
+    },
+    {
+      "id": "push.subscribe",
+      "label": "Push aktivieren",
+      "aliases": [
+        "Push aktivieren",
+        "Benachrichtigungen aktivieren",
+        "Gerät anmelden"
+      ],
+      "module": "notifications",
+      "status": "draft",
+      "tenantScope": "tenant",
+      "summary": "Register this device to receive web push notifications."
+    },
+    {
+      "id": "push.unsubscribe",
+      "label": "Push deaktivieren",
+      "aliases": [
+        "Push deaktivieren",
+        "Benachrichtigungen deaktivieren",
+        "Push für dieses Gerät abschalten"
+      ],
+      "module": "notifications",
+      "status": "draft",
+      "tenantScope": "tenant",
+      "summary": "Remove this device from web push notifications."
+    },
+    {
+      "id": "group.edit",
+      "label": "Verbund bearbeiten",
+      "aliases": [
+        "Verbund bearbeiten",
+        "Verbund umbenennen",
+        "Rotationsverbund umbenennen",
+        "Rotationsverbund bearbeiten",
+        "Gruppe bearbeiten"
+      ],
+      "module": "groups",
+      "status": "draft",
+      "tenantScope": "cross-tenant",
+      "summary": "Rename or reconfigure a cross-department pool (Verbund)."
+    },
+    {
+      "id": "group.delete",
+      "label": "Verbund löschen",
+      "aliases": [
+        "Verbund löschen",
+        "Verbund entfernen",
+        "Rotationsverbund löschen",
+        "Gruppe löschen"
+      ],
+      "module": "groups",
+      "status": "draft",
+      "tenantScope": "cross-tenant",
+      "summary": "Delete a cross-department pool (Verbund)."
+    },
+    {
+      "id": "group.central_wishes_create",
+      "label": "Verbund-Wunsch eintragen",
+      "aliases": [
+        "Verbund-Wunsch eintragen",
+        "Pool-Wunsch erfassen",
+        "Zentralen Wunsch erstellen"
+      ],
+      "module": "groups",
+      "status": "draft",
+      "tenantScope": "cross-tenant",
+      "summary": "Record a wish for a cross-tenant pool service."
+    },
+    {
+      "id": "group.central_wishes_approve",
+      "label": "Verbund-Wunsch genehmigen",
+      "aliases": [
+        "Verbund-Wunsch genehmigen",
+        "Pool-Wunsch entscheiden",
+        "Zentralen Wunsch bearbeiten"
+      ],
+      "module": "groups",
+      "status": "draft",
+      "tenantScope": "cross-tenant",
+      "summary": "Approve or reject a cross-tenant pool wish."
+    },
+    {
+      "id": "vacation.central_absences",
+      "label": "Zentrale Abwesenheiten anzeigen",
+      "aliases": [
+        "Zentrale Abwesenheiten anzeigen",
+        "Abwesenheiten einsehen",
+        "Zentralen Urlaub anzeigen"
+      ],
+      "module": "vacation",
+      "status": "draft",
+      "tenantScope": "tenant",
+      "summary": "Read the central absence rows of an employee for a year."
+    },
+    {
+      "id": "staff.list",
+      "label": "Mitarbeiterliste",
+      "aliases": [
+        "Mitarbeiterliste",
+        "Mitarbeiter anzeigen",
+        "Personalübersicht"
+      ],
+      "module": "staff",
+      "status": "draft",
+      "tenantScope": "tenant",
+      "summary": "List every employee of the current tenant."
+    },
+    {
+      "id": "staff.central_employees",
+      "label": "Zentrale Mitarbeiter durchsuchen",
+      "aliases": [
+        "Zentrale Mitarbeiter durchsuchen",
+        "Zentrale Mitarbeiterliste anzeigen",
+        "Zentrale Stammdaten anzeigen"
+      ],
+      "module": "staff",
+      "status": "draft",
+      "tenantScope": "cross-tenant",
+      "summary": "Browse the central employee directory to link a local employee."
+    },
+    {
+      "id": "certificate.check",
+      "label": "Zertifikat prüfen",
+      "aliases": [
+        "Zertifikat prüfen",
+        "Nachweis validieren",
+        "Zertifikatsprüfung"
+      ],
+      "module": "staff",
+      "status": "draft",
+      "tenantScope": "tenant",
+      "summary": "Validate a certificate file before it is uploaded."
+    },
+    {
+      "id": "certificate.list",
+      "label": "Zertifikate anzeigen",
+      "aliases": [
+        "Zertifikate anzeigen",
+        "Nachweise auflisten",
+        "Zertifikatsübersicht"
+      ],
+      "module": "staff",
+      "status": "draft",
+      "tenantScope": "tenant",
+      "summary": "List the qualification certificates of the current tenant."
+    },
+    {
+      "id": "auth.register_user",
+      "label": "Benutzer anlegen",
+      "aliases": [
+        "Benutzer anlegen",
+        "Benutzerkonto erstellen",
+        "Neuen Benutzer erfassen"
+      ],
+      "module": "admin",
+      "status": "draft",
+      "tenantScope": "global",
+      "summary": "Create a new application user."
+    },
+    {
+      "id": "auth.trusted_devices",
+      "label": "Vertrauenswürdige Geräte",
+      "aliases": [
+        "Vertrauenswürdige Geräte",
+        "Geräte anzeigen",
+        "Angemeldete Geräte"
+      ],
+      "module": "auth",
+      "status": "draft",
+      "tenantScope": "global",
+      "summary": "List the devices trusted for the current account."
+    },
+    {
+      "id": "auth.disable_2fa",
+      "label": "Zwei-Faktor deaktivieren",
+      "aliases": [
+        "Zwei-Faktor deaktivieren",
+        "2FA deaktivieren",
+        "Zwei-Faktor-Authentifizierung ausschalten"
+      ],
+      "module": "auth",
+      "status": "draft",
+      "tenantScope": "global",
+      "summary": "Turn off two-factor authentication for your account."
+    },
+    {
+      "id": "auth.view_profile",
+      "label": "Eigenes Profil anzeigen",
+      "aliases": [
+        "Eigenes Profil anzeigen",
+        "Mein Profil",
+        "Kontodaten anzeigen"
+      ],
+      "module": "auth",
+      "status": "draft",
+      "tenantScope": "global",
+      "summary": "Read your own account profile."
+    },
+    {
+      "id": "auth.update_profile",
+      "label": "Eigenes Profil bearbeiten",
+      "aliases": [
+        "Eigenes Profil bearbeiten",
+        "Profil ändern",
+        "Kontodaten ändern"
+      ],
+      "module": "auth",
+      "status": "draft",
+      "tenantScope": "global",
+      "summary": "Change your own account profile."
+    },
+    {
+      "id": "auth.read_personal_data",
+      "label": "Eigene Daten einsehen",
+      "aliases": [
+        "Eigene Daten einsehen",
+        "Persönliche Daten anzeigen",
+        "Datenauskunft"
+      ],
+      "module": "privacy",
+      "status": "draft",
+      "tenantScope": "global",
+      "summary": "Export the personal data stored about you."
+    },
+    {
+      "id": "auth.remove_trusted_device",
+      "label": "Gerät entfernen",
+      "aliases": [
+        "Gerät entfernen",
+        "Vertrauenswürdiges Gerät löschen",
+        "Gerät abmelden"
+      ],
+      "module": "auth",
+      "status": "draft",
+      "tenantScope": "global",
+      "summary": "Remove a device trusted for your account."
+    },
+    {
+      "id": "auth.update_user",
+      "label": "Benutzer bearbeiten",
+      "aliases": [
+        "Benutzer bearbeiten",
+        "Benutzerdaten ändern",
+        "Rolle zuweisen"
+      ],
+      "module": "admin",
+      "status": "draft",
+      "tenantScope": "global",
+      "summary": "Change another user's details or role."
+    },
+    {
+      "id": "auth.delete_user",
+      "label": "Benutzer löschen",
+      "aliases": [
+        "Benutzer löschen",
+        "Benutzerkonto entfernen",
+        "Benutzer deaktivieren"
+      ],
+      "module": "admin",
+      "status": "draft",
+      "tenantScope": "global",
+      "summary": "Delete an application user."
+    },
+    {
+      "id": "admin.read_settings",
+      "label": "Einstellungen anzeigen",
+      "aliases": [
+        "Einstellungen anzeigen",
+        "Systemeinstellungen lesen",
+        "Konfiguration anzeigen"
+      ],
+      "module": "admin",
+      "status": "draft",
+      "tenantScope": "global",
+      "summary": "Read the central system settings."
+    },
+    {
+      "id": "admin.database_stats",
+      "label": "Datenbankstatistik",
+      "aliases": [
+        "Datenbankstatistik",
+        "Datenbankgröße anzeigen",
+        "Datenbank-Auslastung"
+      ],
+      "module": "admin",
+      "status": "draft",
+      "tenantScope": "global",
+      "summary": "Read the size and usage statistics of the database."
+    },
+    {
+      "id": "admin.view_logs",
+      "label": "Protokolle anzeigen",
+      "aliases": [
+        "Protokolle anzeigen",
+        "Logs einsehen",
+        "Aktivitäten prüfen"
+      ],
+      "module": "admin",
+      "status": "draft",
+      "tenantScope": "global",
+      "summary": "Read the master-database audit log."
+    },
+    {
+      "id": "vacation.read_central_entitlement",
+      "label": "Jahresurlaubsanspruch anzeigen",
+      "aliases": [
+        "Jahresurlaubsanspruch anzeigen",
+        "Zentralen Urlaubsanspruch einsehen",
+        "Urlaubsanspruch aus Tisoware"
+      ],
+      "module": "vacation",
+      "status": "draft",
+      "tenantScope": "tenant",
+      "summary": "Read the central annual vacation entitlement of every linked employee of the tenant."
+    },
+    {
+      "id": "vacation.read_entitlement",
+      "label": "Schichturlaubsanspruch anzeigen",
+      "aliases": [
+        "Schichturlaubsanspruch anzeigen",
+        "Urlaubskonto einsehen",
+        "Anspruch abfragen"
+      ],
+      "module": "vacation",
+      "status": "draft",
+      "tenantScope": "tenant",
+      "summary": "Read the shift-vacation entitlement of an employee for a year."
+    },
+    {
+      "id": "vacation.remove_shift_day",
+      "label": "Schichturlaubstag entfernen",
+      "aliases": [
+        "Schichturlaubstag entfernen",
+        "Schichttag austragen",
+        "Schichturlaub zurücknehmen"
+      ],
+      "module": "vacation",
+      "status": "draft",
+      "tenantScope": "tenant",
+      "summary": "Clear a marked shift-vacation day."
+    },
+    {
+      "id": "vacation.tisoware_refresh",
+      "label": "Tisoware-Abgleich anstoßen",
+      "aliases": [
+        "Tisoware-Abgleich anstoßen",
+        "Abwesenheiten aktualisieren",
+        "Import erneut ausführen",
+        "Tisoware-Import starten",
+        "Abwesenheiten manuell importieren"
+      ],
+      "module": "vacation",
+      "status": "draft",
+      "tenantScope": "tenant",
+      "summary": "Trigger an on-demand refresh of central absences from Tisoware."
+    },
+    {
+      "id": "staff.notify",
+      "label": "Mitarbeiter benachrichtigen",
+      "aliases": [
+        "Mitarbeiter benachrichtigen",
+        "Mitteilung senden",
+        "Nachricht an Mitarbeiter"
+      ],
+      "module": "staff",
+      "status": "draft",
+      "tenantScope": "tenant",
+      "summary": "Send a notification to selected employees."
+    },
+    {
+      "id": "staff.send_email",
+      "label": "E-Mail senden",
+      "aliases": [
+        "E-Mail senden",
+        "Nachricht versenden",
+        "E-Mail verfassen"
+      ],
+      "module": "staff",
+      "status": "draft",
+      "tenantScope": "tenant",
+      "summary": "Send a free-form email to a recipient."
+    },
+    {
+      "id": "certificate.download",
+      "label": "Zertifikat herunterladen",
+      "aliases": [
+        "Zertifikat herunterladen",
+        "Nachweis öffnen",
+        "Zertifikat anzeigen"
+      ],
+      "module": "staff",
+      "status": "draft",
+      "tenantScope": "tenant",
+      "summary": "Download an uploaded qualification certificate."
+    },
+    {
+      "id": "certificate.delete",
+      "label": "Zertifikat löschen",
+      "aliases": [
+        "Zertifikat löschen",
+        "Nachweis entfernen",
+        "Zertifikat entfernen"
+      ],
+      "module": "staff",
+      "status": "draft",
+      "tenantScope": "tenant",
+      "summary": "Delete an uploaded qualification certificate."
+    },
+    {
+      "id": "certificate.update",
+      "label": "Zertifikat bearbeiten",
+      "aliases": [
+        "Zertifikat bearbeiten",
+        "Nachweis anpassen",
+        "Laufzeit korrigieren"
+      ],
+      "module": "staff",
+      "status": "draft",
+      "tenantScope": "tenant",
+      "summary": "Change the dates, note or evidence role of an uploaded certificate."
+    },
+    {
+      "id": "group.list",
+      "label": "Verbünde anzeigen",
+      "aliases": [
+        "Verbünde anzeigen",
+        "Rotationen anzeigen",
+        "Rotationsverbünde anzeigen",
+        "Turnusse anzeigen",
+        "Gruppen auflisten",
+        "Pools anzeigen"
+      ],
+      "module": "groups",
+      "status": "draft",
+      "tenantScope": "cross-tenant",
+      "summary": "List the cross-department pools (Verbünde) you can access."
+    },
+    {
+      "id": "group.central_absences",
+      "label": "Verbund-Abwesenheiten anzeigen",
+      "aliases": [
+        "Verbund-Abwesenheiten anzeigen",
+        "Pool-Abwesenheiten",
+        "Zentrale Abwesenheiten des Verbunds"
+      ],
+      "module": "groups",
+      "status": "draft",
+      "tenantScope": "cross-tenant",
+      "summary": "List central absences across all tenants of your pools."
+    },
+    {
+      "id": "group.central_wishes_list",
+      "label": "Verbund-Wünsche anzeigen",
+      "aliases": [
+        "Verbund-Wünsche anzeigen",
+        "Pool-Wünsche anzeigen",
+        "Zentrale Wünsche anzeigen"
+      ],
+      "module": "groups",
+      "status": "draft",
+      "tenantScope": "cross-tenant",
+      "summary": "List the cross-tenant pool wishes."
+    },
+    {
+      "id": "workplace.links_list",
+      "label": "Arbeitsplatz-Links anzeigen",
+      "aliases": [
+        "Arbeitsplatz-Links anzeigen",
+        "Verknüpfungen anzeigen",
+        "Arbeitsplatz-Verknüpfungen auflisten"
+      ],
+      "module": "workplace",
+      "status": "draft",
+      "tenantScope": "cross-tenant",
+      "summary": "List the workplace links between tenants."
+    },
+    {
+      "id": "absence_request.list",
+      "label": "Abwesenheitsanträge anzeigen",
+      "aliases": [
+        "Abwesenheitsanträge anzeigen",
+        "Eingegangene Abwesenheitsanträge",
+        "Urlaubsanträge einsehen"
+      ],
+      "module": "absence",
+      "status": "draft",
+      "tenantScope": "tenant",
+      "summary": "List absence requests for the current tenant."
+    },
+    {
+      "id": "absence_request.mark_viewed",
+      "label": "Antrag als gesehen markieren",
+      "aliases": [
+        "Antrag als gesehen markieren",
+        "Antrag gelesen",
+        "Antrag als erledigt markieren"
+      ],
+      "module": "absence",
+      "status": "draft",
+      "tenantScope": "tenant",
+      "summary": "Mark an absence request as viewed."
+    },
+    {
+      "id": "dashboard.wish_decision",
+      "label": "Wunsch im Dashboard entscheiden",
+      "aliases": [
+        "Wunsch im Dashboard entscheiden",
+        "Wunsch im Dashboard eintragen",
+        "Wunsch merken im Dashboard",
+        "Wunsch im Dashboard ablehnen",
+        "Alle Wünsche eines Mitarbeiters entscheiden",
+        "Storno-Anfrage ablehnen",
+        "Dienst am gewünschten Tag eintragen"
+      ],
+      "module": "wish",
+      "status": "draft",
+      "tenantScope": "tenant",
+      "summary": "Decide a pending wish from the task list: enter it, note it or reject it."
+    },
+    {
+      "id": "dashboard.wish_delete",
+      "label": "Wunsch im Dashboard löschen",
+      "aliases": [
+        "Wunsch im Dashboard löschen",
+        "Ohne Benachrichtigung löschen",
+        "Storno-Anfrage bestätigen"
+      ],
+      "module": "wish",
+      "status": "draft",
+      "tenantScope": "tenant",
+      "summary": "Delete a wish from the dashboard without notifying the employee."
+    },
+    {
+      "id": "dashboard.notifications_ack",
+      "label": "Benachrichtigungen im Dashboard abhaken",
+      "aliases": [
+        "Benachrichtigungen im Dashboard abhaken",
+        "Alles abhaken",
+        "Planänderungen abhaken"
+      ],
+      "module": "notification",
+      "status": "draft",
+      "tenantScope": "tenant",
+      "summary": "Acknowledge plan changes, one at a time or all at once."
+    },
+    {
+      "id": "dashboard.email_alerts",
+      "label": "E-Mail Alerts im Dashboard",
+      "aliases": [
+        "E-Mail Alerts im Dashboard",
+        "E-Mail Benachrichtigungen einschalten",
+        "Benachrichtigungs-E-Mails abschalten"
+      ],
+      "module": "staff",
+      "status": "draft",
+      "tenantScope": "tenant",
+      "summary": "Switch the notification emails for the selected employee on or off."
+    },
+    {
+      "id": "group.members_list",
+      "label": "Verbund-Mitglieder anzeigen",
+      "aliases": [
+        "Verbund-Mitglieder anzeigen",
+        "Mandanten des Verbunds auflisten",
+        "Verbund-Teilnehmer einsehen"
+      ],
+      "module": "groups",
+      "status": "draft",
+      "tenantScope": "cross-tenant",
+      "summary": "List the tenants of a pool group together with their role."
+    },
+    {
+      "id": "group.member_add",
+      "label": "Mandant zum Verbund hinzufügen",
+      "aliases": [
+        "Mandant zum Verbund hinzufügen",
+        "Verbund erweitern",
+        "Rotationsteilnehmer hinzufügen",
+        "Mandanten zur Rotation hinzufügen",
+        "Tenant aufnehmen"
+      ],
+      "module": "groups",
+      "status": "draft",
+      "tenantScope": "cross-tenant",
+      "summary": "Add a tenant to a pool group as member or observer."
+    },
+    {
+      "id": "group.member_remove",
+      "label": "Mandant aus Verbund entfernen",
+      "aliases": [
+        "Mandant aus Verbund entfernen",
+        "Verbund verkleinern",
+        "Rotationsteilnehmer entfernen",
+        "Mandanten aus Rotation entfernen",
+        "Tenant austragen"
+      ],
+      "module": "groups",
+      "status": "draft",
+      "tenantScope": "cross-tenant",
+      "summary": "Remove a tenant from a pool group."
+    },
+    {
+      "id": "group.shared_workplace_create",
+      "label": "Gemeinsamen Arbeitsplatz anlegen",
+      "aliases": [
+        "Gemeinsamen Arbeitsplatz anlegen",
+        "Verbund-Arbeitsplatz erstellen",
+        "Pool-Arbeitsplatz hinzufügen"
+      ],
+      "module": "groups",
+      "status": "draft",
+      "tenantScope": "cross-tenant",
+      "summary": "Create a shared workplace inside a pool group."
+    },
+    {
+      "id": "group.shared_workplace_edit",
+      "label": "Gemeinsamen Arbeitsplatz ändern",
+      "aliases": [
+        "Gemeinsamen Arbeitsplatz ändern",
+        "Verbund-Arbeitsplatz bearbeiten",
+        "Pool-Arbeitsplatz umbenennen"
+      ],
+      "module": "groups",
+      "status": "draft",
+      "tenantScope": "cross-tenant",
+      "summary": "Rename or reconfigure a shared workplace of a pool group."
+    },
+    {
+      "id": "group.shared_workplace_delete",
+      "label": "Gemeinsamen Arbeitsplatz löschen",
+      "aliases": [
+        "Gemeinsamen Arbeitsplatz löschen",
+        "Verbund-Arbeitsplatz entfernen",
+        "Pool-Arbeitsplatz streichen"
+      ],
+      "module": "groups",
+      "status": "draft",
+      "tenantScope": "cross-tenant",
+      "summary": "Delete a shared workplace from a pool group."
+    },
+    {
+      "id": "group.shared_workplace_qualifications",
+      "label": "Qualifikationen für Arbeitsplatz festlegen",
+      "aliases": [
+        "Qualifikationen für Arbeitsplatz festlegen",
+        "Pflichtqualifikationen im Verbund",
+        "Ausschlussqualifikationen pflegen"
+      ],
+      "module": "groups",
+      "status": "draft",
+      "tenantScope": "cross-tenant",
+      "summary": "Require or exclude qualification names on a shared workplace."
+    },
+    {
+      "id": "group.shared_workplace_quotas",
+      "label": "Stellenplan für Arbeitsplatz pflegen",
+      "aliases": [
+        "Stellenplan für Arbeitsplatz pflegen",
+        "Sollbesetzung im Verbund",
+        "Quoten setzen"
+      ],
+      "module": "groups",
+      "status": "draft",
+      "tenantScope": "cross-tenant",
+      "summary": "Read and replace the staffing quotas of a shared workplace."
+    },
+    {
+      "id": "group.shared_workplace_timeslots",
+      "label": "Zeitfenster im Verbund pflegen",
+      "aliases": [
+        "Zeitfenster im Verbund pflegen",
+        "Arbeitsplatz-Zeiten festlegen",
+        "Dienstzeiten hinzufügen"
+      ],
+      "module": "groups",
+      "status": "draft",
+      "tenantScope": "cross-tenant",
+      "summary": "Manage the timeslots a shared workplace offers."
+    },
+    {
+      "id": "group.eligible_staff",
+      "label": "Geeignete Mitarbeiter anzeigen",
+      "aliases": [
+        "Geeignete Mitarbeiter anzeigen",
+        "Qualifizierte Besetzung im Verbund",
+        "Passende Mitarbeiter suchen"
+      ],
+      "module": "groups",
+      "status": "draft",
+      "tenantScope": "cross-tenant",
+      "summary": "List the group employees whose qualifications satisfy a shared workplace."
+    },
+    {
+      "id": "group.qualification_names",
+      "label": "Qualifikationsnamen des Verbunds",
+      "aliases": [
+        "Qualifikationsnamen des Verbunds",
+        "Qualifikationen auflisten",
+        "Qualifikationsauswahl anzeigen"
+      ],
+      "module": "groups",
+      "status": "draft",
+      "tenantScope": "cross-tenant",
+      "summary": "List the qualification names used across the tenants of a pool group."
+    },
+    {
+      "id": "group.schedule",
+      "label": "Verbund-Dienstplan anzeigen",
+      "aliases": [
+        "Verbund-Dienstplan anzeigen",
+        "Pool-Dienste lesen",
+        "Geteilte Dienste einsehen"
+      ],
+      "module": "groups",
+      "status": "draft",
+      "tenantScope": "cross-tenant",
+      "summary": "Read the pool shifts a group shares for a date range."
+    },
+    {
+      "id": "group.visible_shifts",
+      "label": "Geteilte Dienste anzeigen",
+      "aliases": [
+        "Geteilte Dienste anzeigen",
+        "Pool-Dienste im Plan",
+        "Verbund-Dienste einblenden"
+      ],
+      "module": "groups",
+      "status": "draft",
+      "tenantScope": "cross-tenant",
+      "summary": "Read the shared shift entries that belong on the active tenant schedule."
+    },
+    {
+      "id": "group.pool_shift_create",
+      "label": "Pool-Dienst anlegen",
+      "aliases": [
+        "Pool-Dienst anlegen",
+        "Geteilten Dienst anlegen",
+        "Verbund-Dienst erstellen"
+      ],
+      "module": "groups",
+      "status": "draft",
+      "tenantScope": "cross-tenant",
+      "summary": "Create a pool shift for one day and workplace in a group."
+    },
+    {
+      "id": "group.pool_shift_edit",
+      "label": "Pool-Dienst ändern",
+      "aliases": [
+        "Pool-Dienst ändern",
+        "Geteilten Dienst umtragen",
+        "Verbund-Dienst bearbeiten"
+      ],
+      "module": "groups",
+      "status": "draft",
+      "tenantScope": "cross-tenant",
+      "summary": "Change a pool shift in a group, such as its timeslot or note."
+    },
+    {
+      "id": "group.pool_shift_delete",
+      "label": "Pool-Dienst löschen",
+      "aliases": [
+        "Pool-Dienst löschen",
+        "Geteilten Dienst entfernen",
+        "Verbund-Dienst streichen"
+      ],
+      "module": "groups",
+      "status": "draft",
+      "tenantScope": "cross-tenant",
+      "summary": "Delete a pool shift from a group."
+    },
+    {
+      "id": "group.central_wish_delete",
+      "label": "Zentralen Wunsch löschen",
+      "aliases": [
+        "Zentralen Wunsch löschen",
+        "Verbund-Wunsch entfernen",
+        "Wunsch im Verbund streichen"
+      ],
+      "module": "groups",
+      "status": "draft",
+      "tenantScope": "cross-tenant",
+      "summary": "Delete a cross-tenant wish of the group."
+    },
+    {
+      "id": "rotation.workplace_list",
+      "label": "Rotationsplätze anzeigen",
+      "aliases": [
+        "Rotationsplätze anzeigen",
+        "Rotationszeilen auflisten",
+        "Rotationen des Verbunds"
+      ],
+      "module": "rotation",
+      "status": "draft",
+      "tenantScope": "cross-tenant",
+      "summary": "List the rotation workplaces of a group."
+    },
+    {
+      "id": "rotation.workplace_create",
+      "label": "Rotationsplatz anlegen",
+      "aliases": [
+        "Rotationsplatz anlegen",
+        "Rotationszeile erstellen"
+      ],
+      "module": "rotation",
+      "status": "draft",
+      "tenantScope": "cross-tenant",
+      "summary": "Add a rotation workplace (a station row such as \"Gyn 1\") to a rotation group."
+    },
+    {
+      "id": "rotation.workplace_edit",
+      "label": "Rotationsplatz ändern",
+      "aliases": [
+        "Rotationsplatz ändern",
+        "Rotationszeile bearbeiten",
+        "Zielmandant der Rotation setzen"
+      ],
+      "module": "rotation",
+      "status": "draft",
+      "tenantScope": "cross-tenant",
+      "summary": "Rename a rotation workplace or point it at another ward tenant."
+    },
+    {
+      "id": "rotation.workplace_delete",
+      "label": "Rotationsplatz löschen",
+      "aliases": [
+        "Rotationsplatz löschen",
+        "Rotationszeile streichen"
+      ],
+      "module": "rotation",
+      "status": "draft",
+      "tenantScope": "cross-tenant",
+      "summary": "Delete a rotation workplace from a group."
+    },
+    {
+      "id": "rotation.workplace_timeslots",
+      "label": "Rotationsdienste pflegen",
+      "aliases": [
+        "Rotationsdienste pflegen",
+        "Frühdienst-Zeiten der Rotation",
+        "Zeitfenster der Rotation"
+      ],
+      "module": "rotation",
+      "status": "draft",
+      "tenantScope": "cross-tenant",
+      "summary": "Manage the Früh-, Mittel- and Spätdienst timeslots of a rotation workplace."
+    },
+    {
+      "id": "rotation.demand_create",
+      "label": "Springer anfordern",
+      "aliases": [
+        "Springer anfordern",
+        "Bedarfsanmeldung stellen",
+        "Rotation besetzen anfragen"
+      ],
+      "module": "rotation",
+      "status": "draft",
+      "tenantScope": "cross-tenant",
+      "summary": "Request a Springer for a rotation workplace on a date."
+    },
+    {
+      "id": "rotation.demand_list",
+      "label": "Bedarfsanmeldungen anzeigen",
+      "aliases": [
+        "Bedarfsanmeldungen anzeigen",
+        "Springer-Anfragen auflisten",
+        "Rotation-Bedarf einsehen"
+      ],
+      "module": "rotation",
+      "status": "draft",
+      "tenantScope": "cross-tenant",
+      "summary": "List rotation demands for a date range and status."
+    },
+    {
+      "id": "rotation.demand_cancel",
+      "label": "Bedarfsanmeldung zurückziehen",
+      "aliases": [
+        "Bedarfsanmeldung zurückziehen",
+        "Springer-Anfrage ablehnen",
+        "Rotation-Bedarf stornieren"
+      ],
+      "module": "rotation",
+      "status": "draft",
+      "tenantScope": "cross-tenant",
+      "summary": "Cancel or reject a rotation demand."
+    },
+    {
+      "id": "rotation.visible",
+      "label": "Sichtbare Rotationen anzeigen",
+      "aliases": [
+        "Sichtbare Rotationen anzeigen",
+        "Rotationsplan lesen",
+        "Springer-Einsätze einsehen"
+      ],
+      "module": "rotation",
+      "status": "draft",
+      "tenantScope": "cross-tenant",
+      "summary": "Read the rotation workplaces, assignments and demands visible to the active tenant."
+    },
+    {
+      "id": "rotation.assignment_release",
+      "label": "Springer freigeben",
+      "aliases": [
+        "Springer freigeben",
+        "Einsatz freimelden",
+        "Rotationseinsatz zurückgeben"
+      ],
+      "module": "rotation",
+      "status": "draft",
+      "tenantScope": "cross-tenant",
+      "summary": "Release a Springer assignment from the ward side so the pool stops offering it."
+    },
+    {
+      "id": "rotation.assignment_create",
+      "label": "Springer einteilen",
+      "aliases": [
+        "Springer einteilen",
+        "Rotationseinsatz vergeben",
+        "Springer zuordnen"
+      ],
+      "module": "rotation",
+      "status": "draft",
+      "tenantScope": "cross-tenant",
+      "summary": "Assign a Springer to a rotation workplace on a date."
+    },
+    {
+      "id": "rotation.assignment_edit",
+      "label": "Springer umplanen",
+      "aliases": [
+        "Springer umplanen",
+        "Einsatz ändern",
+        "Springer-Einteilung bearbeiten"
+      ],
+      "module": "rotation",
+      "status": "draft",
+      "tenantScope": "cross-tenant",
+      "summary": "Change a Springer assignment, such as its timeslot, note or time window."
+    },
+    {
+      "id": "rotation.assignment_delete",
+      "label": "Springer entfernen",
+      "aliases": [
+        "Springer entfernen",
+        "Einsatz streichen",
+        "Einteilung aufheben"
+      ],
+      "module": "rotation",
+      "status": "draft",
+      "tenantScope": "cross-tenant",
+      "summary": "Remove a Springer assignment from a rotation workplace."
+    },
+    {
+      "id": "workplace.link_edit",
+      "label": "Arbeitsplatz-Link ändern",
+      "aliases": [
+        "Arbeitsplatz-Link ändern",
+        "Verknüpfung bearbeiten",
+        "Partner-Arbeitsplatz anpassen"
+      ],
+      "module": "workplace",
+      "status": "draft",
+      "tenantScope": "cross-tenant",
+      "summary": "Change a workplace link between two tenant workplaces."
+    },
+    {
+      "id": "workplace.link_delete",
+      "label": "Arbeitsplatz-Link löschen",
+      "aliases": [
+        "Arbeitsplatz-Link löschen",
+        "Verknüpfung entfernen",
+        "Partner-Arbeitsplatz trennen"
+      ],
+      "module": "workplace",
+      "status": "draft",
+      "tenantScope": "cross-tenant",
+      "summary": "Delete a workplace link."
+    },
+    {
+      "id": "workplace.link_member_add",
+      "label": "Arbeitsplatz als Link-Seite hinzufügen",
+      "aliases": [
+        "Arbeitsplatz als Link-Seite hinzufügen",
+        "Seite zum Link hinzufügen",
+        "Partner-Arbeitsplatz aufnehmen"
+      ],
+      "module": "workplace",
+      "status": "draft",
+      "tenantScope": "cross-tenant",
+      "summary": "Add a tenant workplace as a participating side of a link."
+    },
+    {
+      "id": "workplace.link_member_remove",
+      "label": "Arbeitsplatz aus Link entfernen",
+      "aliases": [
+        "Arbeitsplatz aus Link entfernen",
+        "Arbeitsplatz aus Link lösen",
+        "Partner-Arbeitsplatz austragen"
+      ],
+      "module": "workplace",
+      "status": "draft",
+      "tenantScope": "cross-tenant",
+      "summary": "Remove a workplace from a link."
+    },
+    {
+      "id": "workplace.tenant_workplaces",
+      "label": "Arbeitsplätze eines Mandanten anzeigen",
+      "aliases": [
+        "Arbeitsplätze eines Mandanten anzeigen",
+        "Arbeitsplatz-Auswahl laden",
+        "Mandanten-Arbeitsplätze auflisten"
+      ],
+      "module": "workplace",
+      "status": "draft",
+      "tenantScope": "cross-tenant",
+      "summary": "List the workplaces of a tenant for the link dropdown."
+    },
+    {
+      "id": "workplace.visible_links",
+      "label": "Partner-Besetzung anzeigen",
+      "aliases": [
+        "Partner-Besetzung anzeigen",
+        "Verknüpfte Arbeitsplätze einsehen",
+        "Link-Besetzung lesen"
+      ],
+      "module": "workplace",
+      "status": "draft",
+      "tenantScope": "cross-tenant",
+      "summary": "Read the staffing of linked partner workplaces for a date range."
+    },
+    {
+      "id": "auth.verify_session",
+      "label": "Sitzung prüfen",
+      "aliases": [
+        "Sitzung prüfen",
+        "Anmeldung verifizieren",
+        "Sitzung verifizieren"
+      ],
+      "module": "auth",
+      "status": "draft",
+      "tenantScope": "global",
+      "summary": "Check whether the current session token is still valid."
+    },
+    {
+      "id": "auth.my_tenants",
+      "label": "Meine Mandanten anzeigen",
+      "aliases": [
+        "Meine Mandanten anzeigen",
+        "Mandantenauswahl laden",
+        "Zugängliche Mandanten"
+      ],
+      "module": "auth",
+      "status": "draft",
+      "tenantScope": "global",
+      "summary": "List the tenants the current user may access."
+    },
+    {
+      "id": "auth.activate_tenant",
+      "label": "Mandant aktivieren",
+      "aliases": [
+        "Mandant aktivieren",
+        "Mandant wechseln",
+        "Mandanten-Token holen"
+      ],
+      "module": "auth",
+      "status": "draft",
+      "tenantScope": "global",
+      "summary": "Activate one of the user tenants and receive a tenant token."
+    },
+    {
+      "id": "auth.my_groups",
+      "label": "Verbünde des Benutzers",
+      "aliases": [
+        "Verbünde des Benutzers",
+        "Gruppen des Benutzers",
+        "Verbund-Auswahl laden"
+      ],
+      "module": "auth",
+      "status": "draft",
+      "tenantScope": "global",
+      "summary": "List the pool groups the current user may view."
+    },
+    {
+      "id": "auth.verify_2fa_login",
+      "label": "Zweiten Faktor bestätigen",
+      "aliases": [
+        "Zweiten Faktor bestätigen",
+        "2FA-Anmeldung abschließen",
+        "Einmalcode eingeben"
+      ],
+      "module": "auth",
+      "status": "draft",
+      "tenantScope": "global",
+      "summary": "Exchange a pending two-factor token plus a valid second factor for a session."
+    },
+    {
+      "id": "auth.send_2fa_email_code",
+      "label": "Einmalcode per E-Mail senden",
+      "aliases": [
+        "Einmalcode per E-Mail senden",
+        "2FA-Code zusenden",
+        "Bestätigungscode anfordern"
+      ],
+      "module": "auth",
+      "status": "draft",
+      "tenantScope": "global",
+      "summary": "Send a one-time login code to the user email address."
+    },
+    {
+      "id": "auth.confirm_2fa_setup",
+      "label": "2FA-Einrichtung abschließen",
+      "aliases": [
+        "2FA-Einrichtung abschließen",
+        "Authenticator bestätigen",
+        "Zwei-Faktor aktivieren"
+      ],
+      "module": "auth",
+      "status": "draft",
+      "tenantScope": "global",
+      "summary": "Confirm the scanned TOTP secret and switch two-factor authentication on."
+    },
+    {
+      "id": "auth.force_change_password",
+      "label": "Passwortwechsel erzwingen",
+      "aliases": [
+        "Passwortwechsel erzwingen",
+        "Neues Passwort setzen",
+        "Pflicht-Passwortänderung"
+      ],
+      "module": "auth",
+      "status": "draft",
+      "tenantScope": "global",
+      "summary": "Set a new password when the account is flagged as must-change."
+    },
+    {
+      "id": "admin.db_token_list",
+      "label": "Datenbank-Token anzeigen",
+      "aliases": [
+        "Datenbank-Token anzeigen",
+        "Mandanten-Token auflisten",
+        "Aktives Token einsehen"
+      ],
+      "module": "admin",
+      "status": "draft",
+      "tenantScope": "global",
+      "summary": "Read the stored tenant database tokens, including the active one."
+    },
+    {
+      "id": "admin.db_token_update",
+      "label": "Datenbank-Token ändern",
+      "aliases": [
+        "Datenbank-Token ändern",
+        "Mandanten-Verbindung bearbeiten",
+        "Token aktualisieren"
+      ],
+      "module": "admin",
+      "status": "draft",
+      "tenantScope": "global",
+      "summary": "Update the connection details stored in a database token."
+    },
+    {
+      "id": "admin.db_token_delete",
+      "label": "Datenbank-Token löschen",
+      "aliases": [
+        "Datenbank-Token löschen",
+        "Mandanten-Verbindung entfernen",
+        "Token streichen"
+      ],
+      "module": "admin",
+      "status": "draft",
+      "tenantScope": "global",
+      "summary": "Delete a stored database token."
+    },
+    {
+      "id": "admin.db_token_activate",
+      "label": "Token aktivieren",
+      "aliases": [
+        "Token aktivieren",
+        "Auf Mandanten-Datenbank wechseln",
+        "Zur Standarddatenbank zurück"
+      ],
+      "module": "admin",
+      "status": "draft",
+      "tenantScope": "global",
+      "summary": "Switch the application to a stored database token, or back to the default database."
+    },
+    {
+      "id": "admin.db_token_test",
+      "label": "Datenbank-Verbindung testen",
+      "aliases": [
+        "Datenbank-Verbindung testen",
+        "Token prüfen",
+        "Datenbank-Status abfragen"
+      ],
+      "module": "admin",
+      "status": "draft",
+      "tenantScope": "global",
+      "summary": "Test a database token connection and whether its database exists and is empty."
+    },
+    {
+      "id": "admin.database_create",
+      "label": "Datenbank anlegen",
+      "aliases": [
+        "Datenbank anlegen",
+        "Mandanten-Datenbank erstellen",
+        "Neue Datenbank einrichten"
+      ],
+      "module": "admin",
+      "status": "draft",
+      "tenantScope": "global",
+      "summary": "Create the database behind a database token."
+    },
+    {
+      "id": "admin.migration_status",
+      "label": "Migrationsstatus anzeigen",
+      "aliases": [
+        "Migrationsstatus anzeigen",
+        "Ausstehende Migrationen prüfen",
+        "Datenbank-Version einsehen"
+      ],
+      "module": "admin",
+      "status": "draft",
+      "tenantScope": "global",
+      "summary": "Read the pending and applied migrations of the master and the active tenant database."
+    },
+    {
+      "id": "admin.rename_position",
+      "label": "Arbeitsplatz umbenennen",
+      "aliases": [
+        "Arbeitsplatz umbenennen",
+        "Position umbenennen",
+        "Dienstbezeichnung ändern"
+      ],
+      "module": "admin",
+      "status": "draft",
+      "tenantScope": "tenant",
+      "summary": "Rename a workplace or position across the shifts and rotations of the active tenant."
+    },
+    {
+      "id": "admin.resolve_log_names",
+      "label": "Namen in Logs auflösen",
+      "aliases": [
+        "Namen in Logs auflösen",
+        "Log-IDs zuordnen",
+        "Beteiligte ermitteln"
+      ],
+      "module": "admin",
+      "status": "draft",
+      "tenantScope": "global",
+      "summary": "Resolve the opaque ids of the audit log to employee names, super-admins only."
+    },
+    {
+      "id": "admin.tisoware_import_policy",
+      "label": "Tisoware-Import abschalten",
+      "aliases": [
+        "Tisoware-Import abschalten",
+        "Import deaktivieren",
+        "Tisoware-Import täglich",
+        "Abwesenheitsimport stoppen"
+      ],
+      "module": "admin",
+      "status": "draft",
+      "tenantScope": "tenant",
+      "summary": "Switch the tenant Tisoware absence import between daily and never."
+    },
+    {
+      "id": "theme.select",
+      "label": "Design wählen",
+      "aliases": [
+        "Design wählen",
+        "Design auswählen",
+        "Farbschema wählen",
+        "Farbpalette wählen",
+        "Theme wechseln",
+        "Dunkelmodus einschalten",
+        "Hellen Modus",
+        "Helligkeit anpassen",
+        "Nachtmodus"
+      ],
+      "module": "theme",
+      "status": "draft",
+      "tenantScope": "tenant",
+      "summary": "Switch the interface between light, dark and system, dim the day palette, or pick a colour theme from the profile."
+    },
+    {
+      "id": "statistics.absence_history",
+      "label": "Fehlzeiten-Verlauf",
+      "aliases": [
+        "Fehlzeiten-Verlauf",
+        "Krankheitsverlauf anzeigen",
+        "5-Jahres-Verlauf",
+        "Abwesenheitshistorie"
+      ],
+      "module": "statistics",
+      "status": "draft",
+      "tenantScope": "tenant",
+      "summary": "Open a doctor's five-year Krank/Dienstreise history chart from the Fehlzeiten report."
+    },
+    {
+      "id": "shift.marker",
+      "label": "Marker setzen",
+      "aliases": [
+        "Marker setzen",
+        "Emoji an den Dienst",
+        "Dienst markieren",
+        "Dienst-Marker"
+      ],
+      "module": "shift",
+      "status": "draft",
+      "tenantScope": "tenant",
+      "summary": "Attach an emoji marker (sick leave, holiday, congress, …) to a shift chip."
+    },
+    {
+      "id": "schedule.planner_note",
+      "label": "Vermerk hinzufügen",
+      "aliases": [
+        "Vermerk hinzufügen",
+        "Vermerk bearbeiten",
+        "Planungsnotiz",
+        "Vermerk für den Mitarbeiter"
+      ],
+      "module": "schedule",
+      "status": "draft",
+      "tenantScope": "tenant",
+      "summary": "Write a planner note for one employee and day; the note is shared by all three plan views."
+    },
+    {
+      "id": "schedule.highlight_employee",
+      "label": "Mitarbeiter hervorheben",
+      "aliases": [
+        "Mitarbeiter hervorheben",
+        "Mitarbeiter im Plan hervorheben",
+        "Chips hervorheben",
+        "Mitarbeiter markieren"
+      ],
+      "module": "schedule",
+      "status": "draft",
+      "tenantScope": "tenant",
+      "summary": "Highlight every chip of one employee with a red ring by double-clicking their name."
+    }
+  ]
+}
