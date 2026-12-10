@@ -13,7 +13,7 @@
  */
 
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { screen, waitFor, within } from '@testing-library/react';
+import { screen, waitFor, within, fireEvent } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import React from 'react';
 import { addDays, format, startOfWeek } from 'date-fns';
@@ -91,6 +91,18 @@ const catchAllGet = createRouteHandler('get', '*/api/*', () =>
 const catchAllPatch = createRouteHandler('patch', '*/api/*', () =>
   Response.json({ success: true })
 );
+
+/**
+ * Answers a profile PATCH with the merged admin profile, like the real route.
+ * Without it the catch-all returns `{}`, the auth user loses its role and the
+ * board silently falls back to read-only.
+ */
+function adminProfilePatch() {
+  return createRouteHandler('patch', '*/api/auth/me', async ({ request }: { request: Request }) => {
+    const body = (await request.json()) as { data?: Record<string, unknown> };
+    return Response.json({ ...ADMIN_USER, ...body.data });
+  });
+}
 
 function seedAdminToken() {
   localStorage.setItem('radioplan_jwt_token', 'stored-test-token');
@@ -243,9 +255,10 @@ function renderBoard(overrides = {}) {
   const extraGetHandlers: any[] = (overrides as any).extraGetHandlers ?? [];
   const extraPatchHandlers: any[] = (overrides as any).extraPatchHandlers ?? [];
   const user = (overrides as any).user ?? ADMIN_USER;
+  const onRequest = (overrides as any).onRequest;
 
   server.use(
-    ...createDbHandlers({ entities }),
+    ...createDbHandlers({ entities, onRequest }),
     ...createAuthHandlers({ user }),
     createRouteHandler('get', '*/api/auth/my-groups', () =>
       Response.json({ groups: [] })
@@ -1114,6 +1127,106 @@ describe('ScheduleBoard rendering (Pre-PR 3.0B)', () => {
 
     const periodLabel = screen.getByTestId('schedule-current-period');
     expect(periodLabel.textContent).toMatch(/Juli\s+2026/);
+  });
+
+  // ---- 4b. Free-text row ("Sonstiges") is editable in the month view ----
+
+  it('opens the note editor for an empty month cell and creates the note', async () => {
+    const user = userEvent.setup();
+    const dbRequests: any[] = [];
+    renderBoard({
+      route: `/schedule?view=month&date=${FOCUS_DATE}`,
+      onRequest: (payload: any) => { dbRequests.push(payload); },
+      // Keep the admin role: the board writes its (default) hidden rows back to
+      // the profile on load, and the fallback handler would answer with `{}`.
+      extraPatchHandlers: [adminProfilePatch()],
+    });
+
+    expect(await screen.findByTestId('schedule-toolbar')).toBeInTheDocument();
+
+    // The empty cell offers a "+" and opens the editor on click.
+    await user.click(await screen.findByLabelText('Notiz für den 06.07.2026 hinzufügen'));
+
+    const input = await screen.findByTestId('staff-plan-note-input');
+    expect(input).toHaveValue('');
+
+    fireEvent.change(input, { target: { value: 'Kongress' } });
+    await user.click(screen.getByTestId('staff-plan-note-save'));
+
+    await waitFor(() => {
+      expect(
+        dbRequests.some((p) =>
+          p.action === 'create' &&
+          p.table === 'ScheduleNote' &&
+          p.data?.date === '2026-07-06' &&
+          p.data?.position === 'Sonstiges' &&
+          p.data?.content === 'Kongress'
+        )
+      ).toBe(true);
+    });
+  }, 15000);
+
+  it('opens the note editor pre-filled for a month cell that has a note and updates it', async () => {
+    const user = userEvent.setup();
+    const dbRequests: any[] = [];
+    const entities = {
+      ...createSeedEntities(),
+      ScheduleNote: [
+        { id: 'note-1', date: FOCUS_DATE, position: 'Sonstiges', content: 'Alt' },
+      ],
+    };
+    renderBoard({
+      route: `/schedule?view=month&date=${FOCUS_DATE}`,
+      entities,
+      onRequest: (payload: any) => { dbRequests.push(payload); },
+      // Keep the admin role: the board writes its (default) hidden rows back to
+      // the profile on load, and the fallback handler would answer with `{}`.
+      extraPatchHandlers: [adminProfilePatch()],
+    });
+
+    expect(await screen.findByTestId('schedule-toolbar')).toBeInTheDocument();
+
+    const noteCell = await screen.findByLabelText('Notiz vom 06.07.2026 bearbeiten');
+    await user.click(noteCell);
+
+    const input = await screen.findByTestId('staff-plan-note-input');
+    expect(input).toHaveValue('Alt');
+
+    fireEvent.change(input, { target: { value: 'Neu' } });
+    expect(input).toHaveValue('Neu');
+    await user.click(screen.getByTestId('staff-plan-note-save'));
+
+    await waitFor(() => {
+      expect(
+        dbRequests.some((p) =>
+          p.action === 'update' &&
+          p.table === 'ScheduleNote' &&
+          p.id === 'note-1' &&
+          p.data?.content === 'Neu'
+        )
+      ).toBe(true);
+    });
+  }, 15000);
+
+  it('keeps the month free-text cell static for a read-only session', async () => {
+    const entities = {
+      ...createSeedEntities(),
+      ScheduleNote: [
+        { id: 'note-1', date: FOCUS_DATE, position: 'Sonstiges', content: 'Kongress' },
+      ],
+    };
+    renderBoard({
+      route: `/schedule?view=month&date=${FOCUS_DATE}`,
+      entities,
+      user: VIEWER_USER,
+    });
+
+    expect(await screen.findByTestId('schedule-toolbar')).toBeInTheDocument();
+
+    // The note is still visible (hover title), but there is no editable button.
+    expect(await screen.findByTitle('Kongress')).toBeInTheDocument();
+    expect(screen.queryByLabelText('Notiz vom 06.07.2026 bearbeiten')).not.toBeInTheDocument();
+    expect(screen.queryByLabelText('Notiz für den 06.07.2026 hinzufügen')).not.toBeInTheDocument();
   });
 
   // ---- 5. Switch to day view ----
