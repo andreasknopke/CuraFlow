@@ -3,12 +3,17 @@ import { BellRing } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Switch } from '@/components/ui/switch';
 import { useToast } from '@/components/ui/use-toast';
-import { usePushNotifications, type PushStatus } from '@/hooks/usePushNotifications';
+import { usePushNotifications, type PushStatus, type PushUnavailableReason } from '@/hooks/usePushNotifications';
 import type { PushTestResult } from '@/types';
 
-const HINTS: Partial<Record<PushStatus, string>> = {
+const STATUS_HINTS: Partial<Record<PushStatus, string>> = {
   denied: 'Benachrichtigungen sind in den Browser-Einstellungen blockiert.',
-  unavailable: 'Push-Benachrichtigungen sind für dieses Konto nicht verfügbar.',
+};
+
+const UNAVAILABLE_HINTS: Record<PushUnavailableReason, string> = {
+  server: 'Push ist auf dem Server nicht eingerichtet (fehlende VAPID-Schlüssel).',
+  account: 'Diesem Konto ist kein Mitarbeiterprofil zugeordnet und es hat keine Freigabe-Berechtigung.',
+  device: 'Push-Status konnte auf diesem Gerät nicht geladen werden. Seite neu laden.',
 };
 
 function describeDelivery(result: PushTestResult): string {
@@ -19,7 +24,7 @@ function describeDelivery(result: PushTestResult): string {
 }
 
 export default function PushNotificationToggle() {
-  const { status, isBusy, enable, disable, sendTest } = usePushNotifications();
+  const { status, unavailableReason, isBusy, enable, disable, sendTest } = usePushNotifications();
   const { toast } = useToast();
   const [isTesting, setIsTesting] = React.useState(false);
 
@@ -55,11 +60,14 @@ export default function PushNotificationToggle() {
   };
 
   const isDisabled = isBusy || status === 'denied' || status === 'unavailable';
+  const hint = status === 'unavailable' && unavailableReason
+    ? UNAVAILABLE_HINTS[unavailableReason]
+    : STATUS_HINTS[status] ?? 'Push-Benachrichtigung bei Änderungen im Dashboard auf diesem Gerät';
 
   return (
     <div
       className="flex items-center justify-between gap-3 bg-surface p-2 rounded-lg border shadow-sm"
-      title={HINTS[status] ?? 'Push-Benachrichtigung bei Änderungen im Dashboard auf diesem Gerät'}
+      title={hint}
       data-testid="push-notification-toggle"
     >
       <div className="flex items-center gap-2">

@@ -19,6 +19,22 @@ export type PushStatus =
   | 'off'
   | 'on';
 
+/**
+ * Why push is unavailable. Three different causes produced the same
+ * "für dieses Konto nicht verfügbar" message, which sent users looking for an
+ * account setting that does not exist:
+ * - `server`: the backend has no VAPID keys → affects every user.
+ * - `account`: neither a staff link nor an approval permission → nothing to
+ *   deliver to this account.
+ * - `device`: the status request or the service worker registration failed.
+ */
+export type PushUnavailableReason = 'server' | 'account' | 'device';
+
+interface ResolvedPushStatus {
+  status: PushStatus;
+  reason: PushUnavailableReason | null;
+}
+
 export function urlBase64ToUint8Array(base64Url: string): Uint8Array<ArrayBuffer> {
   const padding = '='.repeat((4 - (base64Url.length % 4)) % 4);
   const base64 = (base64Url + padding).replace(/-/g, '+').replace(/_/g, '/');
@@ -40,14 +56,15 @@ async function getRegistration(): Promise<ServiceWorkerRegistration> {
   return navigator.serviceWorker.ready;
 }
 
-async function resolveStatus(): Promise<PushStatus> {
-  if (!isPushSupported()) return 'unsupported';
+async function resolveStatus(): Promise<ResolvedPushStatus> {
+  if (!isPushSupported()) return { status: 'unsupported', reason: null };
   const registration = await getRegistration();
   const config = await api.getPushConfig();
-  if (!config.enabled || !config.linkedToStaff) return 'unavailable';
-  if (Notification.permission === 'denied') return 'denied';
+  if (!config.enabled) return { status: 'unavailable', reason: 'server' };
+  if (!config.availableForAccount) return { status: 'unavailable', reason: 'account' };
+  if (Notification.permission === 'denied') return { status: 'denied', reason: null };
   const subscription = await registration.pushManager.getSubscription();
-  return subscription ? 'on' : 'off';
+  return { status: subscription ? 'on' : 'off', reason: null };
 }
 
 function toPayload(subscription: PushSubscription) {
@@ -62,6 +79,8 @@ function toPayload(subscription: PushSubscription) {
 
 export interface UsePushNotifications {
   status: PushStatus;
+  /** Set only while `status === 'unavailable'`. */
+  unavailableReason: PushUnavailableReason | null;
   isBusy: boolean;
   enable: () => Promise<void>;
   disable: () => Promise<void>;
@@ -70,13 +89,22 @@ export interface UsePushNotifications {
 
 export function usePushNotifications(): UsePushNotifications {
   const [status, setStatus] = React.useState<PushStatus>('loading');
+  const [unavailableReason, setUnavailableReason] = React.useState<PushUnavailableReason | null>(null);
   const [isBusy, setIsBusy] = React.useState(false);
 
   React.useEffect(() => {
     let cancelled = false;
     resolveStatus()
-      .then((next) => { if (!cancelled) setStatus(next); })
-      .catch(() => { if (!cancelled) setStatus('unavailable'); });
+      .then((next) => {
+        if (cancelled) return;
+        setStatus(next.status);
+        setUnavailableReason(next.reason);
+      })
+      .catch(() => {
+        if (cancelled) return;
+        setStatus('unavailable');
+        setUnavailableReason('device');
+      });
     return () => { cancelled = true; };
   }, []);
 
@@ -86,6 +114,7 @@ export function usePushNotifications(): UsePushNotifications {
       const permission = await Notification.requestPermission();
       if (permission !== 'granted') {
         setStatus(permission === 'denied' ? 'denied' : 'off');
+        setUnavailableReason(null);
         return;
       }
       const config = await api.getPushConfig();
@@ -102,6 +131,7 @@ export function usePushNotifications(): UsePushNotifications {
         throw error;
       }
       setStatus('on');
+      setUnavailableReason(null);
     } finally {
       setIsBusy(false);
     }
@@ -117,6 +147,7 @@ export function usePushNotifications(): UsePushNotifications {
         await subscription.unsubscribe();
       }
       setStatus('off');
+      setUnavailableReason(null);
     } finally {
       setIsBusy(false);
     }
@@ -131,5 +162,5 @@ export function usePushNotifications(): UsePushNotifications {
     }
   }, []);
 
-  return { status, isBusy, enable, disable, sendTest };
+  return { status, unavailableReason, isBusy, enable, disable, sendTest };
 }

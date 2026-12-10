@@ -223,6 +223,9 @@ Nach dem Start:
 | `CURAFLOW_MIGRATE_DEFAULT_PASSWORD` | ☐ | Nur für `POST /api/admin/migrate-users`: Startpasswort für die importierten Konten. Pflicht, sobald die Migration genutzt wird; muss die Passwortrichtlinie erfüllen. |
 | `LLM_VISION_BASE_URL` | ☐ | OpenAI-kompatible Basis-URL eines lokalen Vision-LLM (z.B. vLLM `http://localhost:8000/v1`). Aktiviert die automatische Prüfung hochgeladener Qualifikations-Zertifikate. |
 | `LLM_VISION_MODEL` | ☐ | Modellname, der dem Endpoint übergeben wird (z.B. `Qwen2.5-VL-7B-Instruct`). |
+| `VAPID_PUBLIC_KEY` | ☐ | Public Key für Web-Push (aus `npx web-push generate-vapid-keys`). Ohne ihn ist Push komplett aus: alle Konten melden „Push ist auf dem Server nicht eingerichtet“. |
+| `VAPID_PRIVATE_KEY` | ☐ | Private Key für Web-Push (aus demselben Befehl). |
+| `VAPID_SUBJECT` | ☐ | Kontakt für den Push-Dienst, `mailto:…` oder `https:…`. |
 
 ---
 
