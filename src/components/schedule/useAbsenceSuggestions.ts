@@ -21,8 +21,16 @@ import {
 } from './absenceSuggestions';
 import { OPEN_ABSENCE_REQUEST_STATUSES } from '@/components/vacation/absenceRequestUtils';
 
-/** Query key shared with the dashboard's "Urlaubsanträge" section. */
-export const PENDING_ABSENCE_REQUESTS_KEY = ['absence-requests', 'pending'] as const;
+/**
+ * Eigener Query-Key des Plans: Er liest **offene** Anträge (`pending,noted`),
+ * das Dashboard daneben nur `pending`. Beide teilen sich den Schlüssel nicht —
+ * sonst überschreibt das Ergebnis der einen Abfrage den Cache der anderen, und
+ * ein gemerkter Antrag verschwände aus dem Plan, sobald das Dashboard neu lädt.
+ *
+ * Invalidierungen laufen über das gemeinsame Präfix `['absence-requests']` und
+ * treffen damit weiterhin beide Abfragen.
+ */
+export const OPEN_ABSENCE_REQUESTS_KEY = ['absence-requests', 'open'] as const;
 
 interface AbsenceRequestsResponse {
   requests?: AbsenceRequestLike[];
@@ -39,7 +47,7 @@ interface AbsenceRequestsResponse {
  */
 export function useAbsenceSuggestions(enabled: boolean): AbsenceSuggestion[] {
   const { data } = useQuery({
-    queryKey: PENDING_ABSENCE_REQUESTS_KEY,
+    queryKey: OPEN_ABSENCE_REQUESTS_KEY,
     queryFn: async (): Promise<AbsenceRequestLike[]> => {
       const response = await api.request(
         `/api/absence-requests?status=${OPEN_ABSENCE_REQUEST_STATUSES.join(',')}`,
