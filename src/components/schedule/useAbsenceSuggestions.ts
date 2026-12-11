@@ -1,0 +1,49 @@
+/**
+ * CuraFlow — offene Abwesenheitswünsche für die Planansichten
+ *
+ * Anträge liegen in der Master-DB und kommen über `GET /api/absence-requests`.
+ * Die drei Pläne brauchen dieselbe Liste, deshalb gibt es einen Query-Key und
+ * diesen Hook: derselbe Schlüssel wie im Dashboard
+ * (`['absence-requests', 'pending']`), damit eine Entscheidung dort und hier
+ * dieselbe Aktualisierung auslöst.
+ *
+ * @module components/schedule/useAbsenceSuggestions
+ */
+
+import { useMemo } from 'react';
+import { useQuery } from '@tanstack/react-query';
+
+import { api } from '@/api/client';
+import {
+  normalizeAbsenceSuggestions,
+  type AbsenceRequestLike,
+  type AbsenceSuggestion,
+} from './absenceSuggestions';
+
+/** Query key shared with the dashboard's "Urlaubsanträge" section. */
+export const PENDING_ABSENCE_REQUESTS_KEY = ['absence-requests', 'pending'] as const;
+
+interface AbsenceRequestsResponse {
+  requests?: AbsenceRequestLike[];
+}
+
+/**
+ * Offene Abwesenheitswünsche des Mandanten.
+ *
+ * `enabled` ist der Anzeige-Schalter: ohne eingeschaltete Vorschläge lädt die
+ * Ansicht die Anträge nicht — ein reiner Anzeige-Wunsch soll keine zusätzliche
+ * Anfrage auslösen.
+ */
+export function useAbsenceSuggestions(enabled: boolean): AbsenceSuggestion[] {
+  const { data } = useQuery({
+    queryKey: PENDING_ABSENCE_REQUESTS_KEY,
+    queryFn: async (): Promise<AbsenceRequestLike[]> => {
+      const response = await api.request('/api/absence-requests?status=pending') as AbsenceRequestsResponse;
+      return Array.isArray(response?.requests) ? response.requests : [];
+    },
+    enabled,
+    staleTime: 30 * 1000,
+  });
+
+  return useMemo(() => normalizeAbsenceSuggestions(data), [data]);
+}

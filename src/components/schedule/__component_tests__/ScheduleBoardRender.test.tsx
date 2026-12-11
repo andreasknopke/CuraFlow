@@ -1250,6 +1250,32 @@ describe('ScheduleBoard — Dienstwünsche als Vorschläge', () => {
     vi.restoreAllMocks();
   });
 
+  /** Same board, plus one pending absence request for doc-3 on the 7th. */
+  function createSeedWithAbsenceRequest() {
+    const entities = createSeedWithWish();
+    return {
+      ...entities,
+      // Absence requests live in the master DB and are read through the API,
+      // not through an entity list — the handler below serves them.
+      WishRequest: [],
+    };
+  }
+
+  const ABSENCE_REQUEST = {
+    id: 'ar-1',
+    source_tenant_doctor_id: 'doc-3',
+    date: '2026-07-07',
+    position: 'Urlaub',
+    status: 'pending',
+    reason: 'Hochzeit',
+  };
+
+  function absenceHandler(enabled: boolean) {
+    return createRouteHandler('get', '*/api/absence-requests*', () =>
+      Response.json({ requests: enabled ? [ABSENCE_REQUEST] : [] }),
+    );
+  }
+
   it('shows no suggestion while the switch is off', async () => {
     renderBoard({ entities: createSeedWithWish() });
     await screen.findByTestId('schedule-toolbar');
@@ -1310,6 +1336,37 @@ describe('ScheduleBoard — Dienstwünsche als Vorschläge', () => {
    * write a Dienst — the interactive flow is covered in the Mitarbeiterplan and
    * Dienstbesetzung component tests, which run with an editable session.
    */
+  it('shows a pending absence request in the row of that absence', async () => {
+    sessionStorage.setItem('curaflow_schedule_anchor', FOCUS_DATE);
+
+    renderBoard({
+      entities: createSeedWithAbsenceRequest(),
+      route: '/schedule',
+      extraGetHandlers: [absenceHandler(true)],
+    });
+    await screen.findByTestId('schedule-toolbar');
+    await userEvent.click(screen.getByTitle('Ansicht anpassen'));
+    await userEvent.click(await screen.findByTestId('schedule-show-wish-suggestions'));
+
+    // The request lands in the "Urlaub" row, not in a Dienst cell.
+    const chip = await screen.findByTestId('schedule-absence-suggestion-ar-1');
+    expect(chip.getAttribute('title')).toContain('Urlaub beantragt');
+    expect(chip.getAttribute('title')).toContain('Hochzeit');
+  });
+
+  it('shows no absence suggestion while the switch is off', async () => {
+    sessionStorage.setItem('curaflow_schedule_anchor', FOCUS_DATE);
+
+    renderBoard({
+      entities: createSeedWithAbsenceRequest(),
+      route: '/schedule',
+      extraGetHandlers: [absenceHandler(true)],
+    });
+    await screen.findByTestId('schedule-toolbar');
+
+    expect(screen.queryByTestId('schedule-absence-suggestion-ar-1')).not.toBeInTheDocument();
+  });
+
   it('offers no click on a read-only board', async () => {
     // No token: the board renders read-only.
     localStorage.removeItem('radioplan_jwt_token');

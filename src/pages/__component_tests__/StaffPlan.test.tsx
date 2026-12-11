@@ -32,6 +32,9 @@ const exportStaffPlanToExcel = vi.fn(
   (_start: string, _end: string, _options?: StaffPlanExportOptions) => Promise.resolve({ file: 'QuJD' }),
 );
 const logPlanExport = vi.fn((_type: string, _scope?: Record<string, unknown>) => Promise.resolve({ success: true }));
+/** Offene Abwesenheitswünsche, die `GET /api/absence-requests` liefert. */
+let absenceRequestsOverride: unknown[] = [];
+const apiRequest = vi.fn((_url: string, _init?: Record<string, unknown>) => Promise.resolve({ requests: absenceRequestsOverride }));
 const savePlanPdf = vi.fn((_model: PdfModel, _options: PdfOptions) => {});
 const downloadExcelFile = vi.fn();
 const updateSystemSetting = vi.fn((_id: string, _data: Record<string, unknown>) => Promise.resolve({}));
@@ -148,7 +151,7 @@ vi.mock('@/api/client', () => ({
       delete: vi.fn(() => Promise.resolve({})),
     },
   },
-  api: { exportStaffPlanToExcel, logPlanExport },
+  api: { exportStaffPlanToExcel, logPlanExport, request: apiRequest },
 }));
 
 vi.mock('@/components/schedule/planPdf', () => ({ savePlanPdf }));
@@ -315,6 +318,8 @@ describe('StaffPlanPage', () => {
     updateWishRequest.mockClear();
     shiftsOverride = null;
     wishesOverride = [];
+    absenceRequestsOverride = [];
+    apiRequest.mockClear();
     isReadOnly = false;
     profileExtras = {};
     localStorage.clear();
@@ -1123,6 +1128,8 @@ describe('StaffPlanPage — Dienstwünsche als Vorschläge', () => {
     profileExtras = {};
     shiftsOverride = null;
     wishesOverride = [];
+    absenceRequestsOverride = [];
+    apiRequest.mockClear();
     localStorage.clear();
   });
 
@@ -1143,7 +1150,7 @@ describe('StaffPlanPage — Dienstwünsche als Vorschläge', () => {
     await user.click(screen.getByTestId('staff-plan-view-settings'));
 
     expect(await screen.findByTestId('staff-plan-show-wish-suggestions'))
-      .toHaveTextContent('Dienstwünsche als Vorschläge anzeigen');
+      .toHaveTextContent('Wünsche als Vorschläge anzeigen');
   });
 
   it('shows a wanted service as a suggestion in a free cell', async () => {
@@ -1272,6 +1279,94 @@ describe('StaffPlanPage — Dienstwünsche als Vorschläge', () => {
     });
     expect(assignShift).not.toHaveBeenCalled();
     expect(updateWishRequest).not.toHaveBeenCalled();
+  });
+
+  /** Eine beantragte Abwesenheit der Person d2 an einem Tag ohne Eintrag. */
+  function seedAbsenceRequest(position = 'Urlaub') {
+    const date = tomorrow();
+    absenceRequestsOverride = [{
+      id: 'ar-1',
+      source_tenant_doctor_id: 'd2',
+      date,
+      position,
+      status: 'pending',
+      reason: 'Hochzeit',
+    }];
+    return date;
+  }
+
+  it('shows a requested absence as a suggestion in a free cell', async () => {
+    const date = seedAbsenceRequest();
+    await showSuggestions();
+
+    const cell = await screen.findByTestId(`staff-plan-cell-d2-${date}`);
+    const chip = await within(cell).findByTestId(`staff-plan-absence-suggestion-d2-${date}-ar-1`);
+    expect(chip).toHaveAttribute('title', expect.stringContaining('Urlaub beantragt'));
+  });
+
+  it('asks before deciding an absence request', async () => {
+    const date = seedAbsenceRequest();
+    const user = await showSuggestions();
+
+    const cell = await screen.findByTestId(`staff-plan-cell-d2-${date}`);
+    await user.click(await within(cell).findByTestId(`staff-plan-absence-suggestion-d2-${date}-ar-1`));
+
+    const dialog = await screen.findByTestId('wish-suggestion-dialog');
+    expect(dialog).toHaveTextContent('Abwesenheit eintragen?');
+    expect(dialog).toHaveTextContent('Bruno Kern');
+    expect(screen.getByTestId('wish-suggestion-discard')).toHaveTextContent('Nein (Antrag ablehnen)');
+    // Der Klick allein schreibt nichts.
+    expect(apiRequest).not.toHaveBeenCalledWith(expect.stringContaining('/api/absence-requests/ar-1'), expect.anything());
+    expect(assignShift).not.toHaveBeenCalled();
+  });
+
+  it('approves the absence request after "Ja"', async () => {
+    const date = seedAbsenceRequest();
+    const user = await showSuggestions();
+
+    const cell = await screen.findByTestId(`staff-plan-cell-d2-${date}`);
+    await user.click(await within(cell).findByTestId(`staff-plan-absence-suggestion-d2-${date}-ar-1`));
+    await user.click(await screen.findByTestId('wish-suggestion-insert'));
+
+    await vi.waitFor(() => {
+      expect(apiRequest).toHaveBeenCalledWith(
+        '/api/absence-requests/ar-1',
+        expect.objectContaining({ method: 'PATCH' }),
+      );
+    });
+    // „Ja“ genehmigt den Antrag — es wird kein Dienst geschrieben.
+    expect(assignShift).not.toHaveBeenCalled();
+  });
+
+  it('rejects the absence request after "Nein"', async () => {
+    const date = seedAbsenceRequest();
+    const user = await showSuggestions();
+
+    const cell = await screen.findByTestId(`staff-plan-cell-d2-${date}`);
+    await user.click(await within(cell).findByTestId(`staff-plan-absence-suggestion-d2-${date}-ar-1`));
+    await user.click(await screen.findByTestId('wish-suggestion-discard'));
+
+    await vi.waitFor(() => {
+      expect(apiRequest).toHaveBeenCalledWith(
+        '/api/absence-requests/ar-1',
+        expect.objectContaining({ method: 'PATCH' }),
+      );
+    });
+    expect(assignShift).not.toHaveBeenCalled();
+  });
+
+  it('leaves an absence request untouched after "Abbrechen"', async () => {
+    const date = seedAbsenceRequest();
+    const user = await showSuggestions();
+
+    const cell = await screen.findByTestId(`staff-plan-cell-d2-${date}`);
+    await user.click(await within(cell).findByTestId(`staff-plan-absence-suggestion-d2-${date}-ar-1`));
+    await user.click(await screen.findByTestId('wish-suggestion-cancel'));
+
+    await vi.waitFor(() => {
+      expect(screen.queryByTestId('wish-suggestion-dialog')).not.toBeInTheDocument();
+    });
+    expect(apiRequest).not.toHaveBeenCalledWith(expect.stringContaining('/api/absence-requests/ar-1'), expect.anything());
   });
 
   it('remembers the switch as view state', async () => {

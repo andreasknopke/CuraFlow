@@ -41,10 +41,21 @@ import { buildShiftHoverTitle } from '@/utils/shiftHoverTitle';
 import { formatTimeslotTimeRange } from './scheduleBoardHelpers';
 import WishSuggestionChip from './WishSuggestionChip';
 import { describeSuggestion, suggestionsForServiceCell } from './wishSuggestions';
+import {
+  ABSENCE_REQUEST_POSITIONS,
+  describeAbsenceSuggestion,
+  suggestionsForAbsenceCell,
+} from './absenceSuggestions';
 import { getWorkplaceCategoriesFromSettings, workplaceAllowsMultiple } from '@/utils/workplaceCategoryUtils';
 
 /** Stable empty set: a new Set on every render would defeat the cell memo. */
 const EMPTY_DOCTOR_IDS: ReadonlySet<string> = new Set<string>();
+
+/**
+ * Zeilen, in denen ein beantragter Urlaub/Frei/Dienstreise erscheinen kann.
+ * „Krank“ und „Nicht verfügbar“ fehlen bewusst: sie werden nicht beantragt.
+ */
+const ABSENCE_ROW_NAMES: ReadonlySet<string> = new Set(ABSENCE_REQUEST_POSITIONS);
 
 export function useCellRenderers(ctx: ScheduleBoardContextValue) {
   const {
@@ -61,8 +72,10 @@ export function useCellRenderers(ctx: ScheduleBoardContextValue) {
     isEmbeddedSchedule,
     showWishSuggestions,
     wishSuggestionCandidates,
+    absenceSuggestionCandidates,
     busyDoctorIdsByDate,
     acceptWishSuggestion,
+    acceptAbsenceSuggestion,
     effectiveGridFontSize,
     shiftBoxSize,
     setRotationDemandDialog,
@@ -978,6 +991,20 @@ export function useCellRenderers(ctx: ScheduleBoardContextValue) {
         })
         : [];
 
+    // Offene Abwesenheitswünsche gehören in die Zeile der beantragten
+    // Abwesenheit (Urlaub/Frei/Dienstreise). Eine solche Zeile nimmt beliebig
+    // viele Personen auf — begrenzt wird nur durch die Person selbst.
+    const absenceSuggestions = showWishSuggestions && ABSENCE_ROW_NAMES.has(rowName)
+        ? suggestionsForAbsenceCell(absenceSuggestionCandidates, {
+            date: dateStr,
+            position: rowName,
+            assignedDoctorIds: new Set(
+                shifts.map((shift: any) => shift.doctor_id).filter(Boolean),
+            ),
+            busyDoctorIds: busyDoctorIdsByDate.get(dateStr) ?? EMPTY_DOCTOR_IDS,
+        })
+        : [];
+
     // Mehrfachbesetzung in breiten Zellen: Wenn genügend horizontaler Platz
     // vorhanden ist, werden die Einträge nebeneinander mit Namen (statt
     // Kürzel-Chips) angezeigt — gemessen an der tatsächlichen Zellbreite
@@ -1200,14 +1227,32 @@ export function useCellRenderers(ctx: ScheduleBoardContextValue) {
         );
     });
 
-    if (!isSideBySideMultiStaff) return <>{items}{suggestionChips}</>;
+    const absenceSuggestionChips = absenceSuggestions.map((suggestion) => {
+        const suggestedDoctor = doctorById.get(suggestion.doctorId)
+            || springerDoctorById.get(suggestion.doctorId);
+        return (
+            <WishSuggestionChip
+                key={`absence-suggestion-${suggestion.id}`}
+                label={suggestedDoctor ? getDoctorNameLabel(suggestedDoctor, nameMode) : suggestion.doctorId}
+                title={describeAbsenceSuggestion(suggestion, { interactive: !isReadOnly })}
+                onClick={isReadOnly ? undefined : () => {
+                    acceptAbsenceSuggestion(suggestion, dateStr, rowName);
+                }}
+                testId={`schedule-absence-suggestion-${suggestion.id}`}
+                compact={isMonthView}
+            />
+        );
+    });
+
+    if (!isSideBySideMultiStaff) return <>{items}{absenceSuggestionChips}{suggestionChips}</>;
     return (
         <div className="flex w-full flex-row" style={{ gap: MULTI_STAFF_BAR_GAP }}>
             {items}
+            {absenceSuggestionChips}
             {suggestionChips}
         </div>
     );
-    }, [currentWeekShiftLookup, doctorById, springerDoctorById, draggingShiftId, isCtrlPressed, shiftBoxSize, effectiveGridFontSize, isReadOnly, user, highlightMyName, selectedDoctorId, nameMode, timeDisplayMode, colorSettings, isLoadingColors, getRoleColor, workplaceByName, workplaceTimeslots, getDoctorQualIds, getWpRequiredQualIds, getWpExcludedQualIds, getFairnessInfo, getShiftWishMarker, getCellNote, openCellNoteEditor, isEmbeddedSchedule, isSplitViewEnabled, isMonthView, getDoctorChipLabel, lateRotationIndicatorByDoctorDay, currentWeekShifts, systemSettings, updateShiftMutation, workTimeModelMap, isPublicHoliday, showWishSuggestions, wishSuggestionCandidates, busyDoctorIdsByDate, acceptWishSuggestion]);
+    }, [currentWeekShiftLookup, doctorById, springerDoctorById, draggingShiftId, isCtrlPressed, shiftBoxSize, effectiveGridFontSize, isReadOnly, user, highlightMyName, selectedDoctorId, nameMode, timeDisplayMode, colorSettings, isLoadingColors, getRoleColor, workplaceByName, workplaceTimeslots, getDoctorQualIds, getWpRequiredQualIds, getWpExcludedQualIds, getFairnessInfo, getShiftWishMarker, getCellNote, openCellNoteEditor, isEmbeddedSchedule, isSplitViewEnabled, isMonthView, getDoctorChipLabel, lateRotationIndicatorByDoctorDay, currentWeekShifts, systemSettings, updateShiftMutation, workTimeModelMap, isPublicHoliday, showWishSuggestions, wishSuggestionCandidates, absenceSuggestionCandidates, busyDoctorIdsByDate, acceptWishSuggestion, acceptAbsenceSuggestion]);
 
   // Render clone for shift drags from cells - matches sidebar behavior
   const renderShiftClone = useMemo(() => (provided: DraggableProvided, snapshot: DraggableStateSnapshot, rubric: DraggableRubric): ReactNode => {

@@ -38,6 +38,10 @@ import {
     suggestionsForServiceCell,
     type SuggestionWish,
 } from '@/components/schedule/wishSuggestions';
+import {
+    describeAbsenceSuggestion,
+    type AbsenceSuggestion,
+} from '@/components/schedule/absenceSuggestions';
 
 // ── Local types ────────────────────────────────────────────────────────────
 
@@ -67,6 +71,8 @@ interface MobileScheduleViewProps {
   currentUserDoctorId?: string | null;
   /** Offene Dienstwünsche, die als Vorschlag erscheinen dürfen. */
   wishes?: SuggestionWish[];
+  /** Offene Abwesenheitswünsche des Zeitraums. */
+  absenceSuggestions?: AbsenceSuggestion[];
   /** Anzeige-Schalter aus „Ansicht anpassen". */
   showWishSuggestions?: boolean;
 }
@@ -129,6 +135,7 @@ export default function MobileScheduleView({
     isSchoolHoliday,
     currentUserDoctorId = null,
     wishes = [],
+    absenceSuggestions = [],
     showWishSuggestions = false,
 }: MobileScheduleViewProps) {
     const [viewMode, setViewMode] = useState<MobileViewMode>('day');
@@ -445,6 +452,18 @@ export default function MobileScheduleView({
         return result;
     }, [showWishSuggestions, wishes, dayShifts, workplaces, systemSettings, selectedDateStr]);
 
+    /**
+     * Beantragte Abwesenheiten des Tages. Wie die Dienstwünsche nur ein
+     * Hinweis — entschieden wird am Desktop.
+     */
+    const dayAbsenceSuggestions = useMemo(() => {
+        if (!showWishSuggestions) return [];
+        return absenceSuggestions.filter((entry) => (
+            entry.date === selectedDateStr
+            && !dayShifts.some((shift) => shift.doctor_id === entry.doctorId)
+        ));
+    }, [showWishSuggestions, absenceSuggestions, selectedDateStr, dayShifts]);
+
     return (
         <div className="flex flex-col h-full bg-slate-50">
             {/* Header with Date Navigation */}
@@ -564,7 +583,7 @@ export default function MobileScheduleView({
                 <div className="space-y-4">
                     {/* Offene Dienstwünsche: gestrichelt, nicht Teil der
                         Besetzung. Zugewiesen wird auf dem Desktop. */}
-                    {daySuggestions.length > 0 && (
+                    {(daySuggestions.length > 0 || dayAbsenceSuggestions.length > 0) && (
                         <Card data-testid="mobile-wish-suggestions">
                             <CardHeader className="pb-2">
                                 <CardTitle className="text-sm flex items-center gap-2 text-indigo-600">
@@ -573,6 +592,17 @@ export default function MobileScheduleView({
                                 </CardTitle>
                             </CardHeader>
                             <CardContent className="space-y-2">
+                                {dayAbsenceSuggestions.map((absence) => {
+                                    const doctor = getDoctor(absence.doctorId);
+                                    return (
+                                        <WishSuggestionChip
+                                            key={`mobile-absence-suggestion-${absence.id}`}
+                                            label={`${doctor?.name ?? absence.doctorId} · ${absence.position}`}
+                                            title={describeAbsenceSuggestion(absence, { interactive: false })}
+                                            testId={`mobile-absence-suggestion-${absence.id}`}
+                                        />
+                                    );
+                                })}
                                 {daySuggestions.map(({ wish, position }) => {
                                     const doctor = getDoctor(wish.doctor_id);
                                     return (

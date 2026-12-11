@@ -64,7 +64,12 @@ import TimeslotSelectionDialog from '@/components/schedule/TimeslotSelectionDial
 import { useShiftAssignment } from '@/components/schedule/useShiftAssignment';
 import AutoFreiReplaceDialog from '@/components/schedule/AutoFreiReplaceDialog';
 import WishSuggestionDialog from '@/components/schedule/WishSuggestionDialog';
-import { useWishSuggestionPrompt } from '@/components/schedule/useWishSuggestionPrompt';
+import { useAbsenceSuggestionPrompt, useWishSuggestionPrompt } from '@/components/schedule/useSuggestionPrompt';
+import { useAbsenceSuggestions } from '@/components/schedule/useAbsenceSuggestions';
+import {
+  describeAbsenceSuggestion,
+  type AbsenceSuggestion,
+} from '@/components/schedule/absenceSuggestions';
 import ShiftUndoButton from '@/components/schedule/ShiftUndoButton';
 import { useUndoShortcut } from '@/components/schedule/useUndoShortcut';
 import ExportPrintMenu from '@/components/schedule/ExportPrintMenu';
@@ -148,6 +153,9 @@ const NO_WISHES: StaffPlanWishLike[] = [];
 /** Stable empty value for cells without entries (same reason as NO_WISHES). */
 const NO_ENTRIES: ShiftEntry[] = [];
 
+/** Stable empty value for cells without an open absence request. */
+const NO_ABSENCES: AbsenceSuggestion[] = [];
+
 /** Stable empty value for rows that are momentarily unknown. */
 const NO_CELLS: StaffPlanRowCell[] = [];
 
@@ -170,6 +178,8 @@ interface StaffPlanRowCell {
   column: DayColumn;
   entries: ShiftEntry[];
   wishes: StaffPlanWishLike[];
+  /** Offene Abwesenheitswünsche dieser Person an diesem Tag. */
+  absences: AbsenceSuggestion[];
   note: StaffPlanCellNote | null;
 }
 
@@ -476,6 +486,7 @@ export default function StaffPlanPage() {
    * verwirft den Wunsch / Abbrechen), dann den normalen Schreibpfad benutzen.
    */
   const wishSuggestionPrompt = useWishSuggestionPrompt();
+  const absenceSuggestionPrompt = useAbsenceSuggestionPrompt();
   const assignFromSuggestion = useCallback(async (
     doctorId: string,
     dateStr: string,
@@ -493,6 +504,8 @@ export default function StaffPlanPage() {
     });
     if (insert) assignShift({ date: dateStr, position, doctorId });
   }, [wishSuggestionPrompt, doctors, can, assignShift]);
+
+
   useUndoShortcut(undoLastAction);
 
   // ── Derived lookups ──────────────────────────────────────────────────────
@@ -742,6 +755,26 @@ export default function StaffPlanPage() {
     return map;
   }, [days, planWishes, rows]);
 
+  // Offene Abwesenheitswünsche — nur geladen, wenn die Vorschläge sichtbar sind.
+  const absenceSuggestions = useAbsenceSuggestions(showWishSuggestions);
+
+  /**
+   * Offene Abwesenheitswünsche je Person und Tag. Anders als ein Dienstwunsch
+   * ist ein Antrag immer ein einzelner Tag, deshalb genügt der direkte
+   * Vergleich.
+   */
+  const absencesByCell = useMemo(() => {
+    const map = new Map<string, AbsenceSuggestion[]>();
+    if (absenceSuggestions.length === 0) return map;
+    for (const entry of absenceSuggestions) {
+      const key = cellKey(entry.doctorId, entry.date);
+      const list = map.get(key);
+      if (list) list.push(entry);
+      else map.set(key, [entry]);
+    }
+    return map;
+  }, [absenceSuggestions]);
+
   const today = new Date();
   const todayKey = format(today, 'yyyy-MM-dd');
   const columnWidth = COLUMN_WIDTH[granularity];
@@ -795,6 +828,41 @@ export default function StaffPlanPage() {
 
   const queryClient = useQueryClient();
 
+  /**
+   * Ein Abwesenheitswunsch wird beim Klick erst entschieden: „Ja“ genehmigt
+   * den Antrag (die Abwesenheit entsteht über den regulären Weg), „Nein“
+   * lehnt ihn ab, „Abbrechen“ ändert nichts.
+   */
+  const decideAbsenceSuggestion = useCallback(async (
+    doctorId: string,
+    dateStr: string,
+    suggestion: AbsenceSuggestion,
+  ) => {
+    const insert = await absenceSuggestionPrompt.confirm({
+      kind: 'absence',
+      wishId: suggestion.id,
+      doctorId,
+      doctorName: doctors.find((doctor) => doctor.id === doctorId)?.name ?? '',
+      position: suggestion.position,
+      date: dateStr,
+      canDiscard: can('can_approve_absence'),
+    });
+    if (!insert) return;
+    try {
+      await api.request(`/api/absence-requests/${suggestion.id}`, {
+        method: 'PATCH',
+        body: JSON.stringify({ status: 'approved', admin_comment: '' }),
+        headers: { 'Content-Type': 'application/json' },
+      });
+    } finally {
+      await Promise.all([
+        queryClient.invalidateQueries({ queryKey: ['absence-requests'] }),
+        queryClient.invalidateQueries({ queryKey: ['shifts'] }),
+        queryClient.invalidateQueries({ queryKey: ['central-absences'] }),
+      ]);
+    }
+  }, [absenceSuggestionPrompt, doctors, can, queryClient]);
+
   // ── Planner notes ────────────────────────────────────────────────────────
 
   /**
@@ -821,6 +889,7 @@ export default function StaffPlanPage() {
         column,
         entries: shiftsByCell.get(cellKey(doctor.id, column.dateStr)) ?? NO_ENTRIES,
         wishes: wishesByCell.get(cellKey(doctor.id, column.dateStr)) ?? NO_WISHES,
+        absences: absencesByCell.get(cellKey(doctor.id, column.dateStr)) ?? NO_ABSENCES,
         note: getCellNote(doctor.id, column.dateStr),
       }));
 
@@ -832,6 +901,7 @@ export default function StaffPlanPage() {
           return earlier.column === cell.column
             && earlier.entries === cell.entries
             && earlier.wishes === cell.wishes
+            && earlier.absences === cell.absences
             && earlier.note === cell.note;
         });
       next.set(doctor.id, unchanged ? before : cells);
@@ -839,7 +909,7 @@ export default function StaffPlanPage() {
 
     previousRowCellsRef.current = next;
     return next;
-  }, [dayColumns, getCellNote, rows, shiftsByCell, wishesByCell]);
+  }, [absencesByCell, dayColumns, getCellNote, rows, shiftsByCell, wishesByCell]);
 
   // ── Emoji marker ─────────────────────────────────────────────────────────
 
@@ -1198,7 +1268,7 @@ export default function StaffPlanPage() {
                   onCheckedChange={(checked) => { setShowWishSuggestions(checked === true); }}
                   data-testid="staff-plan-show-wish-suggestions"
                 >
-                  Dienstwünsche als Vorschläge anzeigen
+                  Wünsche als Vorschläge anzeigen
                 </DropdownMenuCheckboxItem>
 
                 <DropdownMenuSeparator />
@@ -1300,6 +1370,7 @@ export default function StaffPlanPage() {
                 onRemove={handleRemoveShift}
                 showWishSuggestions={showWishSuggestions}
                 onAssignSuggestion={assignFromSuggestion}
+                onDecideAbsence={decideAbsenceSuggestion}
                 onEditNote={handleEditNote}
                 onEditMarker={setMarkerMenu}
               />
@@ -1344,6 +1415,7 @@ export default function StaffPlanPage() {
 
       {/* Ein Vorschlag wird nicht sofort eingetragen — erst diese Rückfrage. */}
       <WishSuggestionDialog {...wishSuggestionPrompt.dialogProps} />
+      <WishSuggestionDialog {...absenceSuggestionPrompt.dialogProps} />
 
       <StaffPlanNoteDialog {...cellNotes.dialogProps} />
 
@@ -1397,6 +1469,10 @@ interface EmployeeDayCellProps {
   showWishSuggestions: boolean;
   /** Einen Vorschlag eintragen — fragt vorher nach. */
   onAssignSuggestion: (doctorId: string, dateStr: string, suggestion: StaffPlanWishLike) => void;
+  /** Offene Abwesenheitswünsche dieser Person an diesem Tag. */
+  absences: AbsenceSuggestion[];
+  /** Einen Abwesenheitswunsch entscheiden — fragt vorher nach. */
+  onDecideAbsence: (doctorId: string, dateStr: string, suggestion: AbsenceSuggestion) => void;
   /** Opens the note editor for this cell. */
   onEditNote: (doctorId: string, doctorName: string, dateStr: string) => void;
   /** Opens the emoji-marker menu of one entry at the pointer. */
@@ -1431,6 +1507,8 @@ interface EmployeeRowProps {
   showWishSuggestions: boolean;
   /** Einen Vorschlag eintragen — fragt vorher nach. */
   onAssignSuggestion: (doctorId: string, dateStr: string, suggestion: StaffPlanWishLike) => void;
+  /** Einen Abwesenheitswunsch entscheiden — fragt vorher nach. */
+  onDecideAbsence: (doctorId: string, dateStr: string, suggestion: AbsenceSuggestion) => void;
   onEditNote: (doctorId: string, doctorName: string, dateStr: string) => void;
   onEditMarker: (input: {
     shiftId: string;
@@ -1466,6 +1544,7 @@ const EmployeeRow = memo(function EmployeeRow({
   onRemove,
   showWishSuggestions,
   onAssignSuggestion,
+  onDecideAbsence,
   onEditNote,
   onEditMarker,
 }: EmployeeRowProps) {
@@ -1508,6 +1587,8 @@ const EmployeeRow = memo(function EmployeeRow({
             note={cell.note}
             showWishSuggestions={showWishSuggestions}
             onAssignSuggestion={onAssignSuggestion}
+            absences={cell.absences}
+            onDecideAbsence={onDecideAbsence}
             onEditNote={onEditNote}
             onEditMarker={onEditMarker}
           />
@@ -1543,6 +1624,8 @@ const EmployeeDayCell = memo(function EmployeeDayCell({
   note,
   showWishSuggestions,
   onAssignSuggestion,
+  absences,
+  onDecideAbsence,
   onEditNote,
   onEditMarker,
 }: EmployeeDayCellProps) {
@@ -1701,6 +1784,20 @@ const EmployeeDayCell = memo(function EmployeeDayCell({
           />
         );
       })}
+
+      {/* Beantragte Abwesenheit: dieselbe Darstellung, andere Aktion —
+          „Ja“ genehmigt den Antrag, es wird kein Dienst geschrieben. Nur in
+          einer leeren Zelle: der Plan hält einen Eintrag pro Tag. */}
+      {entries.length === 0 && absences.map((absence) => (
+        <WishSuggestionChip
+          key={`absence-suggestion-${absence.id}`}
+          label={ABSENCE_ABBREVIATIONS[absence.position] ?? absence.position}
+          title={describeAbsenceSuggestion(absence, { interactive: canEdit })}
+          onClick={canEdit ? () => { onDecideAbsence(doctor.id, dateStr, absence); } : undefined}
+          testId={`staff-plan-absence-suggestion-${doctor.id}-${dateStr}-${absence.id}`}
+          compact={compact}
+        />
+      ))}
 
       {canEdit && entries.length === 0 && (
         <ShiftPicker

@@ -1,9 +1,9 @@
 /**
- * CuraFlow — Rückfrage "Mitarbeiter hier eintragen?"
+ * CuraFlow — Rückfrage „Mitarbeiter hier eintragen?“ / „Abwesenheit eintragen?“
  *
- * Erscheint, wenn der Planer einen Vorschlag (offener Dienstwunsch) anklickt.
- * Ein Klick schreibt nie sofort: erst diese Frage, dann der normale
- * Zuordnungspfad der jeweiligen Ansicht.
+ * Erscheint, wenn der Planer einen Vorschlag (offener Dienst- oder
+ * Abwesenheitswunsch) anklickt. Ein Klick schreibt nie sofort: erst diese
+ * Frage, dann der normale Pfad der jeweiligen Ansicht.
  *
  * @module components/schedule/WishSuggestionDialog
  */
@@ -21,7 +21,11 @@ import {
   DialogHeader,
   DialogTitle,
 } from '@/components/ui/dialog';
-import { canDiscardSuggestion, type WishSuggestionAnswer, type WishSuggestionQuestion } from './wishSuggestionPrompt';
+import {
+  describeSuggestionQuestion,
+  type WishSuggestionAnswer,
+  type WishSuggestionQuestion,
+} from './wishSuggestionPrompt';
 
 export interface WishSuggestionDialogProps {
   /** The pending question; `null` keeps the dialog closed. */
@@ -33,7 +37,10 @@ export default function WishSuggestionDialog({ question, onAnswer }: WishSuggest
   const dateLabel = question?.date
     ? format(new Date(`${question.date}T00:00:00`), 'EEEE, dd.MM.yyyy', { locale: de })
     : '';
-  const canDiscard = question ? canDiscardSuggestion(question) : false;
+  const texts = question
+    ? describeSuggestionQuestion(question)
+    : { title: '', discardLabel: null };
+  const isAbsence = question?.kind === 'absence';
 
   return (
     <Dialog
@@ -44,17 +51,18 @@ export default function WishSuggestionDialog({ question, onAnswer }: WishSuggest
         <DialogHeader>
           <DialogTitle className="flex items-center gap-2 text-indigo-600">
             <Sparkles className="w-5 h-5" />
-            Mitarbeiter hier eintragen?
+            {texts.title}
           </DialogTitle>
           <DialogDescription>
             {question && (
               <>
                 <strong>{question.doctorName || question.doctorId}</strong> hat
                 {' '}<strong>{question.position}</strong> für
-                {' '}<strong>{dateLabel}</strong> gewünscht.
-                {canDiscard
-                  ? ' Soll der Dienst jetzt eingetragen werden — oder soll der Wunsch verworfen werden?'
+                {' '}<strong>{dateLabel}</strong> {isAbsence ? 'beantragt' : 'gewünscht'}.
+                {isAbsence
+                  ? ' Soll der Antrag genehmigt werden — oder abgelehnt?'
                   : ' Soll der Dienst jetzt eingetragen werden?'}
+                {!isAbsence && texts.discardLabel ? ' Oder soll der Wunsch verworfen werden?' : ''}
               </>
             )}
           </DialogDescription>
@@ -68,14 +76,14 @@ export default function WishSuggestionDialog({ question, onAnswer }: WishSuggest
           >
             Abbrechen
           </Button>
-          {canDiscard && (
+          {texts.discardLabel && (
             <Button
               variant="outline"
               onClick={() => { onAnswer('discard'); }}
               className="border-rose-300 text-rose-700 hover:bg-rose-50"
               data-testid="wish-suggestion-discard"
             >
-              Nein (Wunsch verwerfen)
+              {texts.discardLabel}
             </Button>
           )}
           <Button

@@ -70,7 +70,9 @@ import { buildRowQualSets, matchesRowQualFilter, getDoctorRowQualHint, getDoctor
 import OverrideConfirmDialog from '@/components/validation/OverrideConfirmDialog';
 import AutoFreiReplaceDialog from '@/components/schedule/AutoFreiReplaceDialog';
 import WishSuggestionDialog from '@/components/schedule/WishSuggestionDialog';
-import { useWishSuggestionPrompt } from '@/components/schedule/useWishSuggestionPrompt';
+import { useAbsenceSuggestionPrompt, useWishSuggestionPrompt } from '@/components/schedule/useSuggestionPrompt';
+import { useAbsenceSuggestions } from '@/components/schedule/useAbsenceSuggestions';
+import type { AbsenceSuggestion } from '@/components/schedule/absenceSuggestions';
 import ShiftUndoButton from '@/components/schedule/ShiftUndoButton';
 import { useUndoShortcut } from '@/components/schedule/useUndoShortcut';
 import ConflictPanelSheet from './ConflictPanelSheet';
@@ -532,6 +534,8 @@ export default function ScheduleBoard() {
     const { isReadOnly, user, updateMe, can: _can } = useAuth();
   /** „Nein (Wunsch verwerfen)“ setzt den Status und braucht diese Berechtigung. */
   const canApproveWishes = _can('can_approve_wishes');
+  /** „Nein“ beim Abwesenheitswunsch lehnt den Antrag ab und braucht diese Berechtigung. */
+  const canApproveAbsences = _can('can_approve_absence');
 
   // Load saved settings from user profile or localStorage fallback
   const [showSidebar, setShowSidebar] = useState(() => {
@@ -3019,6 +3023,9 @@ export default function ScheduleBoard() {
     [wishes],
   );
 
+  // Offene Abwesenheitswünsche — nur geladen, wenn die Vorschläge sichtbar sind.
+  const absenceSuggestionCandidates = useAbsenceSuggestions(showWishSuggestions);
+
   /**
    * Ein Klick auf einen Vorschlag fragt zuerst nach: eintragen, Wunsch
    * verwerfen oder abbrechen. „Ja“ läuft dann durch das Platzierungsmodul —
@@ -3050,6 +3057,44 @@ export default function ScheduleBoard() {
       target: { date, position, timeslotId },
     });
   }, [place, wishSuggestionPrompt, doctorById, canApproveWishes]);
+
+  /**
+   * Ein Abwesenheitswunsch wird beim Klick erst entschieden. „Ja“ genehmigt
+   * den Antrag — daraus entsteht die Abwesenheit über den regulären Weg
+   * (CentralAbsenceEntry), kein eigener Schreibpfad. „Nein“ lehnt ab und liegt
+   * im Hook.
+   */
+  const absenceSuggestionPrompt = useAbsenceSuggestionPrompt();
+  const acceptAbsenceSuggestion = useCallback(async (
+    suggestion: AbsenceSuggestion,
+    date: string,
+    position: string,
+  ) => {
+    const insert = await absenceSuggestionPrompt.confirm({
+      kind: 'absence',
+      wishId: suggestion.id,
+      doctorId: suggestion.doctorId,
+      doctorName: doctorById.get(suggestion.doctorId)?.name ?? '',
+      position,
+      date,
+      // „Ablehnen“ verlangt can_approve_absence.
+      canDiscard: canApproveAbsences,
+    });
+    if (!insert) return;
+    try {
+      await api.request(`/api/absence-requests/${suggestion.id}`, {
+        method: 'PATCH',
+        body: JSON.stringify({ status: 'approved', admin_comment: '' }),
+        headers: { 'Content-Type': 'application/json' },
+      });
+    } finally {
+      await Promise.all([
+        queryClient.invalidateQueries({ queryKey: ['absence-requests'] }),
+        queryClient.invalidateQueries({ queryKey: ['shifts'] }),
+        queryClient.invalidateQueries({ queryKey: ['central-absences'] }),
+      ]);
+    }
+  }, [absenceSuggestionPrompt, doctorById, canApproveAbsences, queryClient]);
 
   const { handleDragEnd } = useDragHandlers({
     isReadOnly,
@@ -3446,8 +3491,10 @@ export default function ScheduleBoard() {
     isEmbeddedSchedule,
     showWishSuggestions,
     wishSuggestionCandidates,
+    absenceSuggestionCandidates,
     busyDoctorIdsByDate,
     acceptWishSuggestion,
+    acceptAbsenceSuggestion,
     setRotationDemandDialog,
     setRotationAssignmentDialog,
     crossTenantShiftsByCell,
@@ -3504,8 +3551,10 @@ export default function ScheduleBoard() {
     isEmbeddedSchedule,
     showWishSuggestions,
     wishSuggestionCandidates,
+    absenceSuggestionCandidates,
     busyDoctorIdsByDate,
     acceptWishSuggestion,
+    acceptAbsenceSuggestion,
     setRotationDemandDialog,
     setRotationAssignmentDialog,
     crossTenantShiftsByCell,
@@ -3936,6 +3985,7 @@ export default function ScheduleBoard() {
               isSchoolHoliday={isSchoolHoliday}
               currentUserDoctorId={(user as { doctor_id?: string | null } | null)?.doctor_id ?? null}
               wishes={wishSuggestionCandidates}
+              absenceSuggestions={absenceSuggestionCandidates}
               showWishSuggestions={showWishSuggestions}
           />
       );
@@ -4180,12 +4230,12 @@ export default function ScheduleBoard() {
                        >
                            Eigenen Namen hervorheben
                        </DropdownMenuCheckboxItem>
-                       <DropdownMenuCheckboxItem
+                       <DropdownMenuCheckboxItem 
                            checked={showWishSuggestions}
                            onCheckedChange={(checked) => { setShowWishSuggestions(checked === true); }}
                            data-testid="schedule-show-wish-suggestions"
                        >
-                           Dienstwünsche als Vorschläge anzeigen
+                           Wünsche als Vorschläge anzeigen
                        </DropdownMenuCheckboxItem>
                        <DropdownMenuSeparator />
                        <DropdownMenuSub>
@@ -5147,6 +5197,7 @@ export default function ScheduleBoard() {
 
       {/* Ein Vorschlag wird nicht sofort eingetragen — erst diese Rückfrage. */}
       <WishSuggestionDialog {...wishSuggestionPrompt.dialogProps} />
+      <WishSuggestionDialog {...absenceSuggestionPrompt.dialogProps} />
 
       {/* Personal staff order ("Individuell") — rendered here, not in the
           view menu, so closing the menu does not unmount it. */}

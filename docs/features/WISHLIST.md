@@ -289,14 +289,38 @@ Ein Klick auf einen Vorschlag schreibt **nie sofort**. Er öffnet die Rückfrage
 Schreiben eines Entscheids verlangt diese Berechtigung, und in einer
 schreibgeschützten Ansicht ist der Chip ohnehin kein Button. Die Frage und die
 Auslegung der Antwort liegen in `wishSuggestionPrompt.ts`, der Dialog in
-`WishSuggestionDialog.tsx`, der gemeinsame Schreibvorgang für „Nein“ in
-`useWishSuggestionPrompt.ts`.
+`WishSuggestionDialog.tsx`, die gemeinsamen Hooks in `useSuggestionPrompt.ts`.
 
-Sichtbarkeit: Schalter **„Dienstwünsche als Vorschläge anzeigen“** unter
+Sichtbarkeit: Schalter **„Wünsche als Vorschläge anzeigen“** unter
 „Ansicht anpassen“ in allen drei Ansichten, gespeichert pro Konto in
 `view_preferences` (`schedule`, `serviceStaffing`, `staffPlan` →
 `showWishSuggestions`). Vorgabe: **aus** — der Plan zeigt die Besetzung, der
-Hinweis ist eine bewusste Zusatzinformation.
+Hinweis ist eine bewusste Zusatzinformation. Der Schalter gilt für Dienst- und
+Abwesenheitswünsche gemeinsam.
+
+#### Abwesenheitswünsche
+
+Ein `AbsenceRequest` (Urlaub, Frei, Dienstreise) ist das Gegenstück zum
+Dienstwunsch: Er liegt in der **Master-DB** (`/api/absence-requests`) und hat
+keinen Zwischenzustand — `pending` ist bereits der Vorschlag.
+
+| Ansicht | Ort des Vorschlags | Klick (nach „Ja“) |
+|---|---|---|
+| Wochenplan | Zeile der beantragten Abwesenheit, Person als Chip | genehmigt den Antrag (`PATCH status=approved`), daraus entsteht die Abwesenheit |
+| Mitarbeiterplan | Zelle der Person, Abwesenheit als Chip | dito |
+| Dienstbesetzung | **kein** Zellen-Chip — die Person bleibt im Picker wählbar und trägt dort den Vermerk „Urlaub beantragt“ | Einteilen entscheidet den Antrag **nicht**; der Planer spielt Kombinationen durch |
+| Wochenplan (Telefon) | eigener Block der Tagesliste | nur Anzeige |
+
+Regeln (`src/components/schedule/absenceSuggestions.ts`): nur `pending`, nur
+beantragbare Abwesenheiten (`Urlaub`, `Frei`, `Dienstreise`), kein Vorschlag für
+jemanden, der an dem Tag schon einen Eintrag hat, höchstens einer pro Person.
+Eine Abwesenheitszeile nimmt beliebig viele Personen auf — „Platz“ ist hier
+kein Kriterium.
+
+Die Rückfrage heißt „Abwesenheit eintragen?“ und bietet „Nein (Antrag ablehnen)“
+nur mit `can_approve_absence` an. Diese Entscheidung, die Anzeige und das
+Einteilen sind getrennte Vorgänge: Nur der Klick auf den Chip (oder OK/Nein im
+Dashboard) entscheidet den Antrag.
 
 Ein Vorschlag belegt **nichts**: er zählt in keiner Besetzung, wird nicht
 exportiert und erzeugt beim Anzeigen keinen Datensatz.

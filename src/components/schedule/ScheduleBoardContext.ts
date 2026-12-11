@@ -9,6 +9,7 @@ import type { CentralEmployee } from '@/types/master';
 import type { ScheduleNameMode, ScheduleTimeDisplayMode } from '@/types/schedule';
 import type { QueryClient } from '@tanstack/react-query';
 import type { SuggestionWish } from './wishSuggestions';
+import type { AbsenceSuggestion } from './absenceSuggestions';
 
 // ── ScheduleBoard shared-context types ─────────────────────────────
 //
@@ -62,6 +63,8 @@ export interface ScheduleBoardContextValue {
   showWishSuggestions: boolean;
   /** Kandidaten: positiver Dienstwunsch, Status vermerkt oder ausstehend. */
   wishSuggestionCandidates: SuggestionWish[];
+  /** Offene Abwesenheitswünsche (Master-DB), normalisiert für die Pläne. */
+  absenceSuggestionCandidates: AbsenceSuggestion[];
   /** Mitarbeiter mit einem Eintrag je Tag (Map Tag → Set von doctor_id). */
   busyDoctorIdsByDate: Map<string, Set<string>>;
   /** Klick auf einen Vorschlag — fragt nach und schreibt dann wie ein Drop. */
@@ -70,6 +73,15 @@ export interface ScheduleBoardContextValue {
     date: string,
     position: string,
     timeslotId: string | null,
+  ) => void;
+  /**
+   * Klick auf einen Abwesenheits-Vorschlag — fragt nach (genehmigen/ablehnen)
+   * und übernimmt erst nach „Ja“.
+   */
+  acceptAbsenceSuggestion: (
+    suggestion: AbsenceSuggestion,
+    date: string,
+    position: string,
   ) => void;
 
   // State setters

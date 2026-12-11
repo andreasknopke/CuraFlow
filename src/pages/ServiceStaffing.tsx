@@ -36,7 +36,12 @@ import { isWishOnDate } from '@/utils/wishRange';
 import { isAutoFreiSource, planAutoFreiPlacement } from '@/utils/autoFrei';
 import AutoFreiReplaceDialog from '@/components/schedule/AutoFreiReplaceDialog';
 import WishSuggestionDialog from '@/components/schedule/WishSuggestionDialog';
-import { useWishSuggestionPrompt } from '@/components/schedule/useWishSuggestionPrompt';
+import { useWishSuggestionPrompt } from '@/components/schedule/useSuggestionPrompt';
+import { useAbsenceSuggestions } from '@/components/schedule/useAbsenceSuggestions';
+import {
+    absenceRequestByDoctorForDate,
+    describeAbsenceRequestMarker,
+} from '@/components/schedule/absenceSuggestions';
 import ShiftUndoButton from '@/components/schedule/ShiftUndoButton';
 import { findAutoFreiReplaceRequest } from '@/components/schedule/autoFreiReplace';
 import { useAutoFreiReplace } from '@/components/schedule/useAutoFreiReplace';
@@ -779,6 +784,13 @@ export default function ServiceStaffingPage() {
     const noBusyDoctors = useMemo(() => new Set<string>(), []);
 
     /**
+     * Offene Abwesenheitswünsche — im Picker als Vermerk, nicht als Vorschlag
+     * in der Zelle: die Person bleibt hier auswählbar. Ob sie eingeteilt wird,
+     * entscheidet der Planer; das lehnt den Antrag nicht ab.
+     */
+    const absenceSuggestions = useAbsenceSuggestions(showWishSuggestions);
+
+    /**
      * Ein Vorschlag wird nicht sofort eingetragen: erst fragen (Ja / Nein
      * verwirft den Wunsch / Abbrechen), dann den normalen Zuordnungspfad
      * benutzen — gleiche Validierung und gleiche Dialoge wie eine Auswahl.
@@ -1243,7 +1255,7 @@ export default function ServiceStaffingPage() {
                                     onCheckedChange={(checked) => setShowWishSuggestions(checked === true)}
                                     data-testid="service-staffing-show-wish-suggestions"
                                 >
-                                    Dienstwünsche als Vorschläge anzeigen
+                                    Wünsche als Vorschläge anzeigen
                                 </DropdownMenuCheckboxItem>
                             </DropdownMenuContent>
                         </DropdownMenu>
@@ -1497,6 +1509,9 @@ export default function ServiceStaffingPage() {
                                             ? cellShifts.find(s => s.doctor_id === assignedDoctorId)
                                             : null;
 
+                                        /** Offene Abwesenheitswünsche dieses Tages als Picker-Vermerk. */
+                                        const absenceRequestsForDay = absenceRequestByDoctorForDate(absenceSuggestions, dateStr);
+
                                         // Offene Dienstwünsche, die genau in diese
                                         // Zelle passen: leer oder Mehrfachbesetzung.
                                         const cellSuggestions = showWishSuggestions
@@ -1689,7 +1704,16 @@ export default function ServiceStaffingPage() {
                                                                         .map((qualificationId) => qualificationMap[qualificationId]?.name || '?')
                                                                         .join(', ');
 
+                                                                    // Offener Abwesenheitswunsch dieser
+                                                                    // Person an diesem Tag: nur ein Vermerk,
+                                                                    // kein Hindernis für die Einteilung.
+                                                                    const absenceRequest = absenceRequestsForDay.get(doc.id);
+                                                                    const absenceText = absenceRequest
+                                                                        ? describeAbsenceRequestMarker(absenceRequest)
+                                                                        : '';
+
                                                                     const warningText = [
+                                                                        absenceText,
                                                                         ranking.label || '',
                                                                         hasPreferredWarning ? `Fehlt: ${missingPreferredNames}` : '',
                                                                         hasDiscouragedWarning ? `Warnung: ${discouragedNames}` : '',

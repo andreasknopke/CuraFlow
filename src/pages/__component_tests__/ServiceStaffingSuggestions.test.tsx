@@ -62,7 +62,15 @@ function createEntities() {
   };
 }
 
-const catchAllGet = createRouteHandler('get', '*/api/*', () => Response.json([]));
+/** Antwort von `GET /api/absence-requests`, steuerbar je Test. */
+let absenceRequestsResponse: unknown[] = [];
+
+const catchAllGet = createRouteHandler('get', '*/api/*', (request: { request: Request }) => {
+  if (request.request.url.includes('/api/absence-requests')) {
+    return Response.json({ requests: absenceRequestsResponse });
+  }
+  return Response.json([]);
+});
 const catchAllPatch = createRouteHandler('patch', '*/api/*', () => Response.json({ success: true }));
 
 function renderPage(entities: Record<string, unknown>) {
@@ -86,6 +94,7 @@ describe('ServiceStaffing — Dienstwünsche als Vorschläge', () => {
   beforeEach(() => {
     server.resetHandlers();
     localStorage.clear();
+    absenceRequestsResponse = [];
   });
 
   it('shows no suggestion while the switch is off', async () => {
@@ -137,5 +146,34 @@ describe('ServiceStaffing — Dienstwünsche als Vorschläge', () => {
     await waitFor(() => {
       expect(screen.queryByTestId('service-staffing-wish-suggestion-wish-2')).not.toBeInTheDocument();
     });
+  });
+
+  /**
+   * Ein offener Abwesenheitswunsch wird hier **nicht** als Vorschlag in die
+   * Zelle gelegt: die Person bleibt im Personen-Picker auswählbar, ihre Zeile
+   * trägt dort nur einen Vermerk (Text "Urlaub beantragt", geprüft in
+   * `absenceSuggestions.test.ts`). Ob sie eingeteilt wird, entscheidet der
+   * Planer — das lehnt den Antrag nicht ab.
+   */
+  it('does not turn an open absence request into a cell suggestion', async () => {
+    absenceRequestsResponse = [{
+      id: 'ar-1',
+      source_tenant_doctor_id: 'doc-2',
+      date: TODAY_STR,
+      position: 'Urlaub',
+      status: 'pending',
+    }];
+    const entities = { ...createEntities(), WishRequest: [] };
+    const user = userEvent.setup();
+    renderPage(entities);
+    await screen.findByTestId(`service-staffing-cell-${TODAY_STR}-Notaufnahme`);
+
+    await user.click(screen.getByTestId('service-staffing-view-settings'));
+    await user.click(await screen.findByTestId('service-staffing-show-wish-suggestions'));
+
+    expect(screen.queryByTestId(/^service-staffing-absence-suggestion-/)).not.toBeInTheDocument();
+    expect(screen.queryByTestId(/^service-staffing-wish-suggestion-/)).not.toBeInTheDocument();
+    // Das Anzeigen allein entscheidet nichts.
+    expect(screen.queryByTestId('wish-suggestion-dialog')).not.toBeInTheDocument();
   });
 });
