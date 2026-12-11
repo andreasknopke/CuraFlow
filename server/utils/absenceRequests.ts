@@ -9,6 +9,9 @@
  * Lebenszyklus:
  *   pending  → approved  (INSERT INTO CentralAbsenceEntry + Status-Update)
  *   pending  → rejected  (nur Status-Update + admin_comment)
+ *   pending  → noted     ("merken": aus der Dashboard-Warteschlange nehmen,
+ *                         ohne zu entscheiden; bleibt als Vorschlag im Plan)
+ *   noted    → approved/rejected (die Entscheidung ist weiterhin möglich)
  *   rejected → (kein Uebergang; neuer Antrag fuer gleiches Datum moeglich,
  *               weil rejected den Unique-Key nicht blockiert – der
  *               UNIQUE-Key (employee_id, date) in CentralAbsenceEntry
@@ -22,6 +25,20 @@ import type { Pool, PoolConnection, RowDataPacket, ResultSetHeader } from 'mysql
 
 // ─── Row shapes ──────────────────────────────────────────────────────────────
 
+/**
+ * `noted` ist kein Entscheid, sondern nur "für die Planung gemerkt": der Antrag
+ * verlässt die Dashboard-Warteschlange, bleibt aber im Plan als Vorschlag
+ * sichtbar und kann jederzeit genehmigt oder abgelehnt werden.
+ */
+export const ABSENCE_REQUEST_STATUSES = ['pending', 'noted', 'approved', 'rejected'] as const;
+export type AbsenceRequestStatus = (typeof ABSENCE_REQUEST_STATUSES)[number];
+
+/** Status, die noch keine Entscheidung sind (bearbeitbar, entscheidbar). */
+export const OPEN_ABSENCE_REQUEST_STATUSES: readonly AbsenceRequestStatus[] = ['pending', 'noted'];
+
+export const isOpenAbsenceRequestStatus = (status: string | null | undefined): boolean =>
+  OPEN_ABSENCE_REQUEST_STATUSES.includes(status as AbsenceRequestStatus);
+
 interface AbsenceRequestRow extends RowDataPacket {
   id: string;
   employee_id: string;
@@ -29,7 +46,7 @@ interface AbsenceRequestRow extends RowDataPacket {
   source_tenant_doctor_id: string | null;
   date: Date | string;
   position: string;
-  status: 'pending' | 'approved' | 'rejected';
+  status: AbsenceRequestStatus;
   reason: string | null;
   admin_comment: string | null;
   user_viewed: number;
@@ -42,7 +59,7 @@ interface AbsenceRequestRow extends RowDataPacket {
 
 interface AbsenceRequestIdStatusRow extends RowDataPacket {
   id: string;
-  status: 'pending' | 'approved' | 'rejected';
+  status: AbsenceRequestStatus;
 }
 
 // ─── Table guard (einmal pro Process) ────────────────────────────────────────
@@ -92,7 +109,7 @@ export const REQUEST_ABSENCE_POSITIONS_SET = new Set(REQUEST_ABSENCE_POSITIONS);
 /**
  * Erlaubte Stati eines Antrags.
  */
-export const REQUEST_STATUSES: string[] = ['pending', 'approved', 'rejected'];
+export const REQUEST_STATUSES: string[] = [...ABSENCE_REQUEST_STATUSES];
 
 /**
  * Whitelist der Spalten, die ueber die API beschreibbar sind.
@@ -318,9 +335,17 @@ export async function listAbsenceRequests({
     params.push(String(doctorId));
   }
 
-  if (status && REQUEST_STATUSES.includes(status)) {
-    conditions.push('status = ?');
-    params.push(status);
+  if (status) {
+    // Mehrere Status sind erlaubt (`pending,noted`): die Pläne zeigen offene
+    // Anträge, und „gemerkt“ ist genauso offen wie „ausstehend“.
+    const wanted = String(status)
+      .split(',')
+      .map((entry) => entry.trim())
+      .filter((entry) => REQUEST_STATUSES.includes(entry));
+    if (wanted.length > 0) {
+      conditions.push(`status IN (${wanted.map(() => '?').join(', ')})`);
+      params.push(...wanted);
+    }
   }
 
   if (year) {
@@ -400,8 +425,10 @@ export async function updateAbsenceRequestStatus({
     (err as Error & { statusCode?: number }).statusCode = 422;
     throw err;
   }
-  if (!status || !['approved', 'rejected'].includes(status)) {
-    const err = new Error("Status muss 'approved' oder 'rejected' sein.");
+  if (!status || !REQUEST_STATUSES.includes(status)) {
+    const err = new Error(
+      `Status muss einer von ${REQUEST_STATUSES.join(', ')} sein.`
+    );
     (err as Error & { statusCode?: number }).statusCode = 422;
     throw err;
   }
@@ -421,28 +448,45 @@ export async function updateAbsenceRequestStatus({
 
   const request = existing[0];
 
-  if (request.status !== 'pending') {
+  // Ein bereits entschiedener Antrag ist endgültig. `noted` bleibt offen:
+  // merken ist kein Entscheid, die Entscheidung folgt später.
+  if (!isOpenAbsenceRequestStatus(request.status)) {
     const err = new Error(
-      `Antrag hat bereits Status "${request.status}". Nur pending-Antraege koennen bearbeitet werden.`
+      `Antrag hat bereits Status "${request.status}". Nur offene Antraege koennen bearbeitet werden.`
     );
     (err as Error & { statusCode?: number }).statusCode = 409;
     throw err;
   }
+
+  const isDecision = status === 'approved' || status === 'rejected';
 
   // Transaktion: Status-Update + ggf. CentralAbsenceEntry anlegen
   const connection: PoolConnection = await masterDb.getConnection();
   try {
     await connection.beginTransaction();
 
-    // Status-Update
-    await connection.execute<ResultSetHeader>(
-      `UPDATE AbsenceRequest
-          SET status = ?, approved_by = ?, approved_date = NOW(),
-              admin_comment = COALESCE(?, admin_comment),
-              updated_date = NOW()
-        WHERE id = ?`,
-      [status, adminUserId || null, adminComment || null, requestId]
-    );
+    // Status-Update. „Merken“ ist kein Entscheid und darf deshalb weder
+    // `approved_by` noch `approved_date` setzen — sonst sähe ein nur gemerkter
+    // Antrag wie ein genehmigter aus.
+    if (isDecision) {
+      await connection.execute<ResultSetHeader>(
+        `UPDATE AbsenceRequest
+            SET status = ?, approved_by = ?, approved_date = NOW(),
+                admin_comment = COALESCE(?, admin_comment),
+                updated_date = NOW()
+          WHERE id = ?`,
+        [status, adminUserId || null, adminComment || null, requestId]
+      );
+    } else {
+      await connection.execute<ResultSetHeader>(
+        `UPDATE AbsenceRequest
+            SET status = ?,
+                admin_comment = COALESCE(?, admin_comment),
+                updated_date = NOW()
+          WHERE id = ?`,
+        [status, adminComment || null, requestId]
+      );
+    }
 
     if (status === 'approved') {
       // CentralAbsenceEntry anlegen (oder aktualisieren, falls bereits vorhanden).

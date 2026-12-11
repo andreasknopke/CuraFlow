@@ -17,6 +17,8 @@
  * @module components/schedule/absenceSuggestions
  */
 
+import { OPEN_ABSENCE_REQUEST_STATUSES } from '@/components/vacation/absenceRequestUtils';
+
 /** Abwesenheiten, die beantragt werden können (siehe `REQUEST_ABSENCE_POSITIONS`). */
 export const ABSENCE_REQUEST_POSITIONS = ['Urlaub', 'Frei', 'Dienstreise'] as const;
 
@@ -84,7 +86,7 @@ export const normalizeAbsenceSuggestion = (row: AbsenceRequestLike | null | unde
 /** Nur ein offener Antrag auf eine der beantragbaren Abwesenheiten ist ein Vorschlag. */
 export const isAbsenceSuggestion = (entry: AbsenceSuggestion | null | undefined): boolean =>
   !!entry
-  && entry.status === 'pending'
+  && OPEN_ABSENCE_REQUEST_STATUSES.includes(entry.status as typeof OPEN_ABSENCE_REQUEST_STATUSES[number])
   && (ABSENCE_REQUEST_POSITIONS as readonly string[]).includes(entry.position);
 
 export const normalizeAbsenceSuggestions = (

@@ -22,7 +22,7 @@ import AbsenceEntryChoiceDialog from '@/components/vacation/AbsenceEntryChoiceDi
 import type { AbsenceEntryChoice } from '@/components/vacation/AbsenceEntryChoiceDialog';
 import WeekdayRecurrenceDialog from '@/components/vacation/WeekdayRecurrenceDialog';
 import { parseAnnualVacationDays, computeVacationBalance, decidePositionsForUrlaubsDays } from '@/components/vacation/vacationBalance';
-import { findWithdrawableRequests, READ_ONLY_ABSENCE_POSITIONS } from '@/components/vacation/absenceRequestUtils';
+import { findWithdrawableRequests, isOpenAbsenceRequestStatus, READ_ONLY_ABSENCE_POSITIONS } from '@/components/vacation/absenceRequestUtils';
 
 import { useHolidays } from '@/components/useHolidays';
 import { DEFAULT_COLORS } from '@/utils/colorDefaults';
@@ -1120,7 +1120,7 @@ export default function VacationPage() {
         const conflictingDates = futureDays.filter(d => {
           const dStr = format(d, 'yyyy-MM-dd');
           return relevantShifts.some(s => s.date === dStr)
-            || myAbsenceRequests.some(r => r.date === dStr && r.status === 'pending');
+            || myAbsenceRequests.some(r => r.date === dStr && isOpenAbsenceRequestStatus(r.status));
         });
         if (conflictingDates.length > 0) {
           const conflictStr = conflictingDates.map(d => format(d, 'dd.MM.')).join(', ');
@@ -1262,7 +1262,7 @@ export default function VacationPage() {
 
       if (!isReadOnly && isAdmin) {
           const dateStr = format(date, 'yyyy-MM-dd');
-          const request = myAbsenceRequests.find(r => r.date === dateStr && r.status === 'pending');
+          const request = myAbsenceRequests.find(r => r.date === dateStr && isOpenAbsenceRequestStatus(r.status));
           if (request && !currentStatus) {
               setRequestActionDialog({
                   open: true,
@@ -1386,7 +1386,7 @@ export default function VacationPage() {
       // Ein Klick auf einen Tag mit ausstehendem Antrag löscht diesen wieder
       // (der User-Modus hat keinen separaten Lösch-Modus; der Antrag-Punkt ist
       // so wieder entfernbar).
-      const existingRequest = myAbsenceRequests.find(r => r.date === dateStr && r.status === 'pending');
+      const existingRequest = myAbsenceRequests.find(r => r.date === dateStr && isOpenAbsenceRequestStatus(r.status));
       if (existingRequest) {
         if (!confirm(`Ausstehenden Antrag (${existingRequest.position}) für den ${dateStr} zurückziehen?`)) return;
         deleteRequestMutation.mutate(existingRequest.id);
@@ -1659,7 +1659,7 @@ export default function VacationPage() {
   const pendingRequestsByDate = useMemo(() => {
     const map = {};
     myAbsenceRequests
-      .filter(r => r.status === 'pending')
+      .filter(r => isOpenAbsenceRequestStatus(r.status))
       .forEach(r => { map[r.date] = r; });
     return map;
   }, [myAbsenceRequests]);

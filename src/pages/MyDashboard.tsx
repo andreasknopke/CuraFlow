@@ -454,7 +454,7 @@ export function AdminTasksSection({ allPendingWishes, isLoadingPending, doctors,
 
 // ─── AbsenceRequest (Urlaubsanträge) Section ────────────────────────────────
 
-function AbsenceRequestSection({ doctors }) {
+export function AbsenceRequestSection({ doctors }) {
     const [showAll, setShowAll] = useState(false);
     const MAX_VISIBLE = 6;
     const queryClient = useQueryClient();
@@ -567,8 +567,24 @@ function AbsenceRequestSection({ doctors }) {
                                             className="flex-1 min-w-[70px] bg-green-600 hover:bg-green-700 text-white h-8 text-xs px-2"
                                             onClick={() => updateRequestMutation.mutate({ id: req.id, status: 'approved' })}
                                             disabled={updateRequestMutation.isPending}
+                                            data-testid={`absence-request-approve-${req.id}`}
                                         >
                                             <Check className="w-3 h-3 mr-0.5" /> OK
+                                        </Button>
+                                        {/* „Merken“ entscheidet nichts: der Antrag
+                                            verschwindet aus dieser Warteschlange,
+                                            bleibt aber im Plan als Vorschlag sichtbar
+                                            und ist weiterhin entscheidbar. */}
+                                        <Button
+                                            size="sm"
+                                            variant="outline"
+                                            className="flex-1 min-w-[70px] h-8 text-xs px-2 border-amber-300 text-amber-700 hover:bg-amber-50"
+                                            onClick={() => updateRequestMutation.mutate({ id: req.id, status: 'noted' })}
+                                            disabled={updateRequestMutation.isPending}
+                                            title="Für die Planung vormerken — bleibt im Plan sichtbar"
+                                            data-testid={`absence-request-noted-${req.id}`}
+                                        >
+                                            <BookmarkPlus className="w-3 h-3 mr-0.5" /> Merken
                                         </Button>
                                         <Button 
                                             size="sm" 
@@ -576,6 +592,7 @@ function AbsenceRequestSection({ doctors }) {
                                             className="flex-1 min-w-[70px] h-8 text-xs px-2"
                                             onClick={() => updateRequestMutation.mutate({ id: req.id, status: 'rejected', admin_comment: '' })}
                                             disabled={updateRequestMutation.isPending}
+                                            data-testid={`absence-request-reject-${req.id}`}
                                         >
                                             <X className="w-3 h-3 mr-0.5" /> Nein
                                         </Button>

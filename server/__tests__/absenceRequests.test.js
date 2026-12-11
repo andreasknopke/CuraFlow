@@ -334,7 +334,46 @@ describe('listAbsenceRequests', () => {
       status: 'pending',
     });
 
-    expect(calls.some(c => c.sql.includes("status = ?"))).toBe(true);
+    // `IN (?)` statt `= ?`, damit die Pläne offene Anträge in einer Anfrage
+    // holen können (pending + noted).
+    expect(calls.some(c => c.sql.includes('status IN (?)'))).toBe(true);
+  });
+
+  it('accepts several open statuses at once', async () => {
+    const { db, calls } = createMockDb([
+      [
+        'SELECT * FROM AbsenceRequest',
+        async () => [[{ id: 'req-1', status: 'noted' }]],
+      ],
+    ]);
+
+    await listAbsenceRequests({
+      masterDb: db,
+      tenantId: TENANT_ID,
+      status: 'pending,noted',
+    });
+
+    const filter = calls.find(c => c.sql.includes('status IN'));
+    expect(filter.sql).toContain('status IN (?, ?)');
+    expect(filter.params).toEqual(expect.arrayContaining(['pending', 'noted']));
+  });
+
+  it('ignores unknown status values in the filter', async () => {
+    const { db, calls } = createMockDb([
+      [
+        'SELECT * FROM AbsenceRequest',
+        async () => [[{ id: 'req-1', status: 'pending' }]],
+      ],
+    ]);
+
+    await listAbsenceRequests({
+      masterDb: db,
+      tenantId: TENANT_ID,
+      status: 'pending,bogus',
+    });
+
+    const filter = calls.find(c => c.sql.includes('status IN'));
+    expect(filter.params).not.toContain('bogus');
   });
 });
 
@@ -494,6 +533,87 @@ describe('updateAbsenceRequestStatus', () => {
     });
 
     expect(result.status).toBe('approved');
+  });
+
+  /**
+   * „Merken“ nimmt den Antrag aus der Dashboard-Warteschlange, ohne ihn zu
+   * entscheiden: kein CentralAbsenceEntry, kein `approved_by`, kein
+   * `approved_date`. Die Entscheidung bleibt danach möglich.
+   */
+  it('notes a pending request without deciding it', async () => {
+    let updateCalled = false;
+    let centralEntryInserted = false;
+    let updateStatement = '';
+    const { db } = createMockDb([
+      [
+        'SELECT * FROM AbsenceRequest WHERE id = ?',
+        async () => {
+          if (!updateCalled) {
+            return [[
+              { id: 'req-4', employee_id: EMPLOYEE_ID, date: FUTURE_DATE_STR, position: 'Urlaub', status: 'pending', reason: null, source_tenant_id: TENANT_ID, source_tenant_doctor_id: DOCTOR_ID },
+            ]];
+          }
+          return [[{ id: 'req-4', status: 'noted' }]];
+        },
+      ],
+      [
+        'UPDATE AbsenceRequest',
+        async (sql) => { updateCalled = true; updateStatement = String(sql); return [[], []]; },
+      ],
+      [
+        'INSERT INTO CentralAbsenceEntry',
+        async () => { centralEntryInserted = true; return [[], []]; },
+      ],
+    ]);
+
+    const result = await updateAbsenceRequestStatus({
+      masterDb: db,
+      requestId: 'req-4',
+      status: 'noted',
+      adminUserId: 'admin-1',
+    });
+
+    expect(result.status).toBe('noted');
+    expect(centralEntryInserted).toBe(false);
+    // Ein bloßes Merken darf nicht wie eine Genehmigung aussehen.
+    expect(updateStatement).not.toContain('approved_by');
+    expect(updateStatement).not.toContain('approved_date');
+  });
+
+  it('still decides a noted request', async () => {
+    let updateCalled = false;
+    let centralEntryInserted = false;
+    const { db } = createMockDb([
+      [
+        'SELECT * FROM AbsenceRequest WHERE id = ?',
+        async () => {
+          if (!updateCalled) {
+            return [[
+              { id: 'req-5', employee_id: EMPLOYEE_ID, date: FUTURE_DATE_STR, position: 'Urlaub', status: 'noted', reason: null, source_tenant_id: TENANT_ID, source_tenant_doctor_id: DOCTOR_ID },
+            ]];
+          }
+          return [[{ id: 'req-5', status: 'approved' }]];
+        },
+      ],
+      [
+        'UPDATE AbsenceRequest',
+        async () => { updateCalled = true; return [[], []]; },
+      ],
+      [
+        'INSERT INTO CentralAbsenceEntry',
+        async () => { centralEntryInserted = true; return [[], []]; },
+      ],
+    ]);
+
+    const result = await updateAbsenceRequestStatus({
+      masterDb: db,
+      requestId: 'req-5',
+      status: 'approved',
+      adminUserId: 'admin-1',
+    });
+
+    expect(result.status).toBe('approved');
+    expect(centralEntryInserted).toBe(true);
   });
 });
 

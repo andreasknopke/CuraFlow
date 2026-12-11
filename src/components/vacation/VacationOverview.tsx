@@ -9,6 +9,7 @@ import { hasTisowareConfirmation, parseAnnualVacationDays } from './vacationBala
 import { getTisowareDescription } from '@/utils/tisowareNote';
 import type { Doctor, ShiftEntry } from '@/types';
 import AbsenceRequestActionDialog from './AbsenceRequestActionDialog';
+import { isOpenAbsenceRequestStatus } from './absenceRequestUtils';
 
 interface AvailabilityThreshold {
   qualificationId: string;
@@ -112,7 +113,7 @@ const VacationOverviewCell = memo(function VacationOverviewCell({
     const hasRequest = Boolean(requestStatus);
     // A pending request stays decidable after the fact — a contract that was
     // extended (or is about to be) must not block the planner's decision.
-    const canDecideRequest = hasRequest && requestStatus === 'pending';
+    const canDecideRequest = hasRequest && isOpenAbsenceRequestStatus(requestStatus);
 
     const content = "";
     let style: React.CSSProperties = {};
@@ -147,7 +148,7 @@ const VacationOverviewCell = memo(function VacationOverviewCell({
 
     // Leichter Hintergrund bei Antrag (alle Status) – erleichtert Admin die Lokalisierung
     if (hasRequest && !hasShift) {
-        if (requestStatus === 'pending') {
+        if (isOpenAbsenceRequestStatus(requestStatus)) {
             cellClass += " bg-amber-50 dark:bg-amber-400/10";
         } else if (requestStatus === 'rejected') {
             cellClass += " bg-red-50 dark:bg-red-400/10";
@@ -168,7 +169,7 @@ const VacationOverviewCell = memo(function VacationOverviewCell({
             : `Außerhalb der Vertragslaufzeit ${format(date, 'dd.MM.yyyy')}`;
     } else if (isVisible) {
         cellTitle = tisowareDescription || status;
-    } else if (hasRequest && requestStatus === 'pending') {
+    } else if (hasRequest && isOpenAbsenceRequestStatus(requestStatus)) {
         cellTitle = `Antrag: ${requestPosition} (ausstehend)`;
     } else if (isHoliday) {
         cellTitle = 'Feiertag';
@@ -196,7 +197,7 @@ const VacationOverviewCell = memo(function VacationOverviewCell({
         >
             {content}
             {/* Punktmarkierung NUR für ausstehende Anträge (wenn kein ShiftEntry) – Farbe nach Position */}
-            {hasRequest && !hasShift && requestStatus === 'pending' && (
+            {hasRequest && !hasShift && isOpenAbsenceRequestStatus(requestStatus) && (
                 <span
                     className={`absolute top-0.5 right-0.5 w-2 h-2 rounded-full shadow-sm animate-pulse ${
                         requestPosition === 'Urlaub' ? 'bg-green-400' :

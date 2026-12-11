@@ -73,6 +73,10 @@ describe('isAbsenceSuggestion', () => {
     expect(isAbsenceSuggestion(entry({ position: 'Dienstreise' }))).toBe(true);
   });
 
+  it('accepts a noted request — merken is not a decision', () => {
+    expect(isAbsenceSuggestion(entry({ status: 'noted' }))).toBe(true);
+  });
+
   it('rejects decided requests', () => {
     expect(isAbsenceSuggestion(entry({ status: 'approved' }))).toBe(false);
     expect(isAbsenceSuggestion(entry({ status: 'rejected' }))).toBe(false);
@@ -90,8 +94,9 @@ describe('normalizeAbsenceSuggestions', () => {
       { id: 'a', source_tenant_doctor_id: 'd1', date: '2026-08-05', position: 'Urlaub', status: 'pending' },
       { id: 'b', source_tenant_doctor_id: 'd1', date: '2026-08-06', position: 'Urlaub', status: 'approved' },
       { id: 'c', source_tenant_doctor_id: 'd1', date: '2026-08-07', position: 'Krank', status: 'pending' },
+      { id: 'd', source_tenant_doctor_id: 'd1', date: '2026-08-08', position: 'Frei', status: 'noted' },
     ];
-    expect(normalizeAbsenceSuggestions(rows).map((r) => r.id)).toEqual(['a']);
+    expect(normalizeAbsenceSuggestions(rows).map((r) => r.id)).toEqual(['a', 'd']);
     expect(normalizeAbsenceSuggestions(null)).toEqual([]);
   });
 });

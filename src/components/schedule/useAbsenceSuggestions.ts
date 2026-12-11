@@ -19,6 +19,7 @@ import {
   type AbsenceRequestLike,
   type AbsenceSuggestion,
 } from './absenceSuggestions';
+import { OPEN_ABSENCE_REQUEST_STATUSES } from '@/components/vacation/absenceRequestUtils';
 
 /** Query key shared with the dashboard's "Urlaubsanträge" section. */
 export const PENDING_ABSENCE_REQUESTS_KEY = ['absence-requests', 'pending'] as const;
@@ -28,7 +29,9 @@ interface AbsenceRequestsResponse {
 }
 
 /**
- * Offene Abwesenheitswünsche des Mandanten.
+ * Offene Abwesenheitswünsche des Mandanten — `pending` und `noted`, denn
+ * „gemerkt“ ist genauso offen wie „ausstehend“. Beide Status kommen in einer
+ * Anfrage (der Server akzeptiert eine kommaseparierte Liste).
  *
  * `enabled` ist der Anzeige-Schalter: ohne eingeschaltete Vorschläge lädt die
  * Ansicht die Anträge nicht — ein reiner Anzeige-Wunsch soll keine zusätzliche
@@ -38,7 +41,9 @@ export function useAbsenceSuggestions(enabled: boolean): AbsenceSuggestion[] {
   const { data } = useQuery({
     queryKey: PENDING_ABSENCE_REQUESTS_KEY,
     queryFn: async (): Promise<AbsenceRequestLike[]> => {
-      const response = await api.request('/api/absence-requests?status=pending') as AbsenceRequestsResponse;
+      const response = await api.request(
+        `/api/absence-requests?status=${OPEN_ABSENCE_REQUEST_STATUSES.join(',')}`,
+      ) as AbsenceRequestsResponse;
       return Array.isArray(response?.requests) ? response.requests : [];
     },
     enabled,
