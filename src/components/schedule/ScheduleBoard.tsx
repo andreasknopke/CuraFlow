@@ -1797,6 +1797,11 @@ export default function ScheduleBoard() {
 
   // Context menu state for cell blocking / info
   const [blockContextMenu, setBlockContextMenu] = useState<BlockContextMenuState | null>(null);
+  /**
+   * „Sonstiges“-Notiz in der Monatsansicht: Die Zelle ist zu schmal für ein
+   * Textfeld, deshalb öffnet das Symbol einen Dialog für genau diesen Tag.
+   */
+  const [sonstigesNoteEditor, setSonstigesNoteEditor] = useState<{ dateStr: string } | null>(null);
   const [blockReasonInput, setBlockReasonInput] = useState('');
   const [infoReasonInput, setInfoReasonInput] = useState('');
 
@@ -5120,15 +5125,39 @@ export default function ScheduleBoard() {
                                             </Droppable>
                                         ) : rowName === 'Sonstiges' ? (
                                             isMonthView ? (() => {
+                                                // Eine Monatsspalte ist nur ~44 px breit, ein Textfeld
+                                                // passt nicht hinein (deshalb war die Zelle hier lange
+                                                // read-only). Statt zu verweigern öffnet das Symbol den
+                                                // Editor als Dialog — notieren muss auch im Monat gehen.
                                                 const note = scheduleNotesMap.get(`${dateStr}|${rowName}`);
                                                 const hasNote = Boolean(note?.content?.trim());
+                                                const cellClass = `h-full min-h-[38px] w-full flex items-center justify-center transition-colors ${hasNote ? 'bg-purple-50/40' : 'bg-purple-50/10'}`;
+
+                                                if (isReadOnly) {
+                                                    return (
+                                                        <div
+                                                            className={cellClass}
+                                                            title={hasNote ? note.content : undefined}
+                                                            data-testid={`schedule-sonstiges-note-${dateStr}`}
+                                                        >
+                                                            {hasNote ? <StickyNote className="w-3.5 h-3.5 text-purple-500" /> : null}
+                                                        </div>
+                                                    );
+                                                }
+
                                                 return (
-                                                    <div
-                                                        className={`h-full min-h-[38px] flex items-center justify-center ${hasNote ? 'bg-purple-50/40 hover:bg-purple-100/70 cursor-help' : 'bg-purple-50/10'} transition-colors`}
-                                                        title={hasNote ? note.content : undefined}
+                                                    <button
+                                                        type="button"
+                                                        onClick={() => { setSonstigesNoteEditor({ dateStr }); }}
+                                                        className={`${cellClass} ${hasNote ? 'hover:bg-purple-100/70' : 'hover:bg-purple-50/60'} focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-purple-400`}
+                                                        title={hasNote ? note.content : 'Notiz hinzufügen…'}
+                                                        aria-label={`Notiz für ${format(day, 'dd.MM.yyyy')}`}
+                                                        data-testid={`schedule-sonstiges-note-${dateStr}`}
                                                     >
-                                                        {hasNote ? <StickyNote className="w-3.5 h-3.5 text-purple-500" /> : null}
-                                                    </div>
+                                                        {hasNote
+                                                            ? <StickyNote className="w-3.5 h-3.5 text-purple-500" />
+                                                            : <span className="text-xs leading-none text-purple-400">+</span>}
+                                                    </button>
                                                 );
                                             })() : isReadOnly ? (
                                                 <div className="p-2 text-base text-slate-500 h-full min-h-[40px] whitespace-pre-wrap">
@@ -5232,6 +5261,40 @@ export default function ScheduleBoard() {
 
       {/* Planner note of one employee/day — reached from the chip menu. */}
       <StaffPlanNoteDialog {...cellNotes.dialogProps} />
+
+      {/* „Sonstiges“ im Monat: Die Zelle ist zu schmal für ein Textfeld, das
+          Symbol öffnet diesen Editor. Speichern läuft über dieselben
+          ScheduleNote-Mutationen wie das Freitextfeld in Woche und Tag. */}
+      <StaffPlanNoteDialog
+          open={sonstigesNoteEditor !== null}
+          onOpenChange={(open) => { if (!open) setSonstigesNoteEditor(null); }}
+          employeeName={getSectionName('Sonstiges') || 'Sonstiges'}
+          dateLabel={sonstigesNoteEditor
+              ? format(new Date(`${sonstigesNoteEditor.dateStr}T00:00:00`), 'dd.MM.yyyy', { locale: de })
+              : ''}
+          initialValue={sonstigesNoteEditor
+              ? (scheduleNotesMap.get(`${sonstigesNoteEditor.dateStr}|Sonstiges`)?.content ?? '')
+              : ''}
+          onSave={(content) => {
+              if (!sonstigesNoteEditor) return;
+              const existing = scheduleNotesMap.get(`${sonstigesNoteEditor.dateStr}|Sonstiges`);
+              if (existing) {
+                  updateNoteMutation.mutate({ id: existing.id, data: { content } });
+              } else {
+                  createNoteMutation.mutate({
+                      date: sonstigesNoteEditor.dateStr,
+                      position: 'Sonstiges',
+                      content,
+                  });
+              }
+          }}
+          onDelete={(() => {
+              const existing = sonstigesNoteEditor
+                  ? scheduleNotesMap.get(`${sonstigesNoteEditor.dateStr}|Sonstiges`)
+                  : undefined;
+              return existing ? () => { deleteNoteMutation.mutate(existing.id); } : undefined;
+          })()}
+      />
 
       {/* Schedule Block & Info Context Menu */}
       {blockContextMenu && (
