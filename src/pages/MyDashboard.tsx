@@ -457,6 +457,7 @@ export function AdminTasksSection({ allPendingWishes, isLoadingPending, doctors,
 export function AbsenceRequestSection({ doctors }) {
     const [showAll, setShowAll] = useState(false);
     const MAX_VISIBLE = 6;
+    const MAX_REQUESTS_VISIBLE = 3;
     const queryClient = useQueryClient();
     const { toast } = useToast();
 
@@ -479,19 +480,42 @@ export function AbsenceRequestSection({ doctors }) {
         });
     }, [pendingRequests]);
 
+    /**
+     * Eine Karte pro Mitarbeiter statt einer pro Antrag: mehrere Urlaubs-/
+     * Frei-Tage desselben Mitarbeiters gehören zusammen und werden gemeinsam
+     * entschieden. `groupWishesByDoctor` nimmt `doctor_id`; die Anträge tragen
+     * den Mitarbeiter in `source_tenant_doctor_id`, deshalb die Kopie.
+     */
+    const requestGroups = React.useMemo(
+        () => groupWishesByDoctor(
+            futureRequests.map(req => ({ ...req, doctor_id: req.source_tenant_doctor_id })),
+            doctors,
+        ),
+        [futureRequests, doctors],
+    );
+
+    const [expandedGroups, setExpandedGroups] = useState({});
+    const toggleGroupExpand = (key) => {
+        setExpandedGroups(prev => ({ ...prev, [key]: !prev[key] }));
+    };
+
+    const invalidateAfterDecision = () => {
+        queryClient.invalidateQueries({ queryKey: ['absence-requests'] });
+        queryClient.invalidateQueries({ queryKey: ['shifts'] });
+        queryClient.invalidateQueries({ queryKey: ['central-absences'] });
+    };
+
+    const patchStatus = (id, status) => api.request(`/api/absence-requests/${id}`, {
+        method: 'PATCH',
+        body: JSON.stringify({ status, admin_comment: '' }),
+        headers: { 'Content-Type': 'application/json' },
+    });
+
+    /** Ein einzelner Antrag (OK / Merken / Nein). */
     const updateRequestMutation = useMutation({
-        mutationFn: async ({ id, status, admin_comment }) => {
-            const res = await api.request(`/api/absence-requests/${id}`, {
-                method: 'PATCH',
-                body: JSON.stringify({ status, admin_comment: admin_comment || '' }),
-                headers: { 'Content-Type': 'application/json' },
-            });
-            return res;
-        },
+        mutationFn: ({ id, status }) => patchStatus(id, status),
         onSuccess: () => {
-            queryClient.invalidateQueries({ queryKey: ['absence-requests'] });
-            queryClient.invalidateQueries({ queryKey: ['shifts'] });
-            queryClient.invalidateQueries({ queryKey: ['central-absences'] });
+            invalidateAfterDecision();
             toast({
                 title: "Antrag bearbeitet",
                 description: "Der Urlaubsantrag wurde erfolgreich bearbeitet.",
@@ -506,13 +530,46 @@ export function AbsenceRequestSection({ doctors }) {
         }
     });
 
-    const visibleRequests = showAll ? futureRequests : futureRequests.slice(0, MAX_VISIBLE);
-    const hasMore = futureRequests.length > MAX_VISIBLE;
+    /**
+     * Sammel-Entscheidung für alle Anträge einer Person. Bewusst eigene
+     * Mutation: über die Einzel-Mutation käme pro Antrag ein Toast, aus sechs
+     * Klicks würden sechs Meldungen.
+     */
+    const bulkUpdateMutation = useMutation({
+        mutationFn: async ({ targets, status }) => {
+            for (const req of targets) {
+                await patchStatus(req.id, status);
+            }
+            return targets.length;
+        },
+        onSuccess: (count) => {
+            invalidateAfterDecision();
+            toast({
+                title: "Anträge bearbeitet",
+                description: `${count} ${count === 1 ? 'Antrag wurde' : 'Anträge wurden'} bearbeitet.`,
+            });
+        },
+        onError: (err) => {
+            // Ein Fehler in der Mitte der Liste: neu laden, damit die Karten
+            // den tatsächlichen Stand zeigen.
+            invalidateAfterDecision();
+            toast({
+                title: "Fehler",
+                description: "Fehler beim Bearbeiten: " + (err.response?.data?.error || err.message),
+                variant: "destructive"
+            });
+        }
+    });
 
-    const getDoctorName = (request) => {
-        const doc = doctors.find(d => String(d.id) === String(request.source_tenant_doctor_id));
-        return doc?.name || 'Unbekannt';
+    const isUpdating = updateRequestMutation.isPending || bulkUpdateMutation.isPending;
+
+    const handleGroupDecision = (group, status) => {
+        if (group.wishes.length === 0) return;
+        bulkUpdateMutation.mutate({ targets: group.wishes, status });
     };
+
+    const visibleGroups = showAll ? requestGroups : requestGroups.slice(0, MAX_VISIBLE);
+    const hasMore = requestGroups.length > MAX_VISIBLE;
 
     return (
         <Card className="border-amber-100 dark:border-amber-400/20 shadow-md">
@@ -539,68 +596,150 @@ export function AbsenceRequestSection({ doctors }) {
                 ) : (
                     <>
                         <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 gap-3 sm:gap-4">
-                            {visibleRequests.map(req => (
-                                <div key={req.id} className="bg-surface border border-slate-200 rounded-lg p-3 shadow-sm hover:shadow-md transition-shadow flex flex-col justify-between gap-2 min-w-0">
-                                    <div>
-                                        <div className="flex justify-between items-start mb-1">
-                                            <span className="font-semibold text-slate-800 truncate pr-2">
-                                                {getDoctorName(req)}
+                            {visibleGroups.map(group => {
+                                const doctorKey = group.doctor?.id || 'unknown';
+                                const isGroupExpanded = !!expandedGroups[doctorKey];
+                                const visibleRequests = isGroupExpanded
+                                    ? group.wishes
+                                    : group.wishes.slice(0, MAX_REQUESTS_VISIBLE);
+                                const hasMoreRequests = group.wishes.length > MAX_REQUESTS_VISIBLE;
+
+                                return (
+                                    <div
+                                        key={doctorKey}
+                                        data-testid={`absence-request-group-${doctorKey}`}
+                                        className="bg-surface border border-slate-200 rounded-lg p-3 shadow-sm hover:shadow-md transition-shadow grid grid-cols-[minmax(0,1fr)_auto] items-start self-start min-w-0"
+                                    >
+                                        {/* Der Name steht wie bei den Dienstwünschen in
+                                            eigener Zeile über den Sammel-Buttons: drei
+                                            Aktionen neben dem Namen würden ihn verdrängen. */}
+                                        <div className="col-span-2 flex items-center gap-2 min-w-0 pb-2 pr-2">
+                                            <span className="font-semibold text-slate-800 break-words">
+                                                {group.doctor?.name || 'Unbekannte Person'}
                                             </span>
-                                            <Badge variant="outline" className="bg-amber-50 text-amber-700 border-amber-200">
-                                                {req.position}
+                                            <Badge variant="secondary" className="bg-amber-100 text-amber-700 shrink-0">
+                                                {group.wishes.length}
                                             </Badge>
                                         </div>
-                                        <div className="text-sm text-slate-600 mb-2">
-                                            <span className="font-medium">
-                                                {safeFormatDate(req.date, 'dd.MM.yyyy (EEEEEE)', { locale: de })}
-                                            </span>
+
+                                        <div className="col-span-2 flex flex-wrap justify-end gap-1.5 pb-2">
+                                            <Button
+                                                size="sm"
+                                                className="bg-green-600 hover:bg-green-700 text-white h-7 text-xs px-2"
+                                                onClick={() => handleGroupDecision(group, 'approved')}
+                                                disabled={isUpdating}
+                                                title="Alle Anträge dieser Person genehmigen"
+                                                data-testid={`absence-request-group-approve-${doctorKey}`}
+                                            >
+                                                <Check className="w-3 h-3 mr-0.5" /> Alle OK
+                                            </Button>
+                                            <Button
+                                                size="sm"
+                                                variant="outline"
+                                                className="h-7 text-xs px-2 border-amber-300 text-amber-700 hover:bg-amber-50"
+                                                onClick={() => handleGroupDecision(group, 'noted')}
+                                                disabled={isUpdating}
+                                                title="Alle Anträge dieser Person für die Planung vormerken"
+                                                data-testid={`absence-request-group-noted-${doctorKey}`}
+                                            >
+                                                <BookmarkPlus className="w-3 h-3 mr-0.5" /> Alle merken
+                                            </Button>
+                                            <Button
+                                                size="sm"
+                                                variant="destructive"
+                                                className="h-7 text-xs px-2"
+                                                onClick={() => handleGroupDecision(group, 'rejected')}
+                                                disabled={isUpdating}
+                                                title="Alle Anträge dieser Person ablehnen"
+                                                data-testid={`absence-request-group-reject-${doctorKey}`}
+                                            >
+                                                <X className="w-3 h-3 mr-0.5" /> Alle nein
+                                            </Button>
                                         </div>
-                                        {req.reason && (
-                                            <p className="text-xs text-slate-500 bg-slate-50 p-2 rounded italic mb-2">
-                                                "{req.reason}"
-                                            </p>
+
+                                        {visibleRequests.map(req => (
+                                            <React.Fragment key={req.id}>
+                                                <div
+                                                    data-testid={`absence-request-row-${req.id}`}
+                                                    className="col-span-2 min-w-0 rounded-md border border-amber-100 bg-amber-50/40 dark:border-amber-400/20 dark:bg-amber-400/10 p-2 mb-1.5"
+                                                >
+                                                    <div className="flex flex-wrap items-start gap-x-2 gap-y-1">
+                                                        <div className="min-w-0 flex-1 basis-[10rem] py-0.5 flex flex-col gap-1">
+                                                            <div className="text-sm text-slate-600 min-w-0">
+                                                                <span className="font-medium">
+                                                                    {safeFormatDate(req.date, 'dd.MM.yyyy (EEEEEE)', { locale: de })}
+                                                                </span>
+                                                                <span className="mx-1">•</span>
+                                                                <span className="text-amber-800">{req.position}</span>
+                                                            </div>
+                                                            {req.reason && (
+                                                                <p className="text-xs text-slate-500 bg-slate-50 px-2 py-1 rounded italic truncate">
+                                                                    "{req.reason}"
+                                                                </p>
+                                                            )}
+                                                        </div>
+                                                        <div className="flex flex-wrap gap-1.5 py-0.5 items-start">
+                                                            <Button
+                                                                size="sm"
+                                                                className="bg-green-600 hover:bg-green-700 text-white h-7 text-xs px-2"
+                                                                onClick={() => updateRequestMutation.mutate({ id: req.id, status: 'approved' })}
+                                                                disabled={isUpdating}
+                                                                data-testid={`absence-request-approve-${req.id}`}
+                                                            >
+                                                                <Check className="w-3 h-3 mr-0.5" /> OK
+                                                            </Button>
+                                                            {/* „Merken“ entscheidet nichts: der Antrag
+                                                                verschwindet aus dieser Warteschlange, bleibt
+                                                                aber im Plan als Vorschlag sichtbar und ist
+                                                                weiterhin entscheidbar. */}
+                                                            <Button
+                                                                size="sm"
+                                                                variant="outline"
+                                                                className="h-7 text-xs px-2 border-amber-300 text-amber-700 hover:bg-amber-50"
+                                                                onClick={() => updateRequestMutation.mutate({ id: req.id, status: 'noted' })}
+                                                                disabled={isUpdating}
+                                                                title="Für die Planung vormerken — bleibt im Plan sichtbar"
+                                                                data-testid={`absence-request-noted-${req.id}`}
+                                                            >
+                                                                <BookmarkPlus className="w-3 h-3 mr-0.5" /> Merken
+                                                            </Button>
+                                                            <Button
+                                                                size="sm"
+                                                                variant="destructive"
+                                                                className="h-7 text-xs px-2"
+                                                                onClick={() => updateRequestMutation.mutate({ id: req.id, status: 'rejected' })}
+                                                                disabled={isUpdating}
+                                                                data-testid={`absence-request-reject-${req.id}`}
+                                                            >
+                                                                <X className="w-3 h-3 mr-0.5" /> Nein
+                                                            </Button>
+                                                        </div>
+                                                    </div>
+                                                </div>
+                                            </React.Fragment>
+                                        ))}
+
+                                        {hasMoreRequests && (
+                                            <div className="col-span-2 pt-0.5">
+                                                <Button
+                                                    variant="ghost"
+                                                    size="sm"
+                                                    onClick={() => { toggleGroupExpand(doctorKey); }}
+                                                    className="text-amber-600 hover:bg-amber-50 px-2"
+                                                    data-testid={`absence-request-group-toggle-${doctorKey}`}
+                                                >
+                                                    <ChevronDown className={`w-4 h-4 mr-1 transition-transform ${isGroupExpanded ? 'rotate-180' : ''}`} />
+                                                    {isGroupExpanded
+                                                        ? 'Weniger anzeigen'
+                                                        : `${group.wishes.length - MAX_REQUESTS_VISIBLE} weitere Anträge anzeigen`}
+                                                </Button>
+                                            </div>
                                         )}
                                     </div>
-                                    <div className="flex flex-wrap gap-1.5 mt-auto pt-2 border-t border-slate-100">
-                                        <Button 
-                                            size="sm" 
-                                            className="flex-1 min-w-[70px] bg-green-600 hover:bg-green-700 text-white h-8 text-xs px-2"
-                                            onClick={() => updateRequestMutation.mutate({ id: req.id, status: 'approved' })}
-                                            disabled={updateRequestMutation.isPending}
-                                            data-testid={`absence-request-approve-${req.id}`}
-                                        >
-                                            <Check className="w-3 h-3 mr-0.5" /> OK
-                                        </Button>
-                                        {/* „Merken“ entscheidet nichts: der Antrag
-                                            verschwindet aus dieser Warteschlange,
-                                            bleibt aber im Plan als Vorschlag sichtbar
-                                            und ist weiterhin entscheidbar. */}
-                                        <Button
-                                            size="sm"
-                                            variant="outline"
-                                            className="flex-1 min-w-[70px] h-8 text-xs px-2 border-amber-300 text-amber-700 hover:bg-amber-50"
-                                            onClick={() => updateRequestMutation.mutate({ id: req.id, status: 'noted' })}
-                                            disabled={updateRequestMutation.isPending}
-                                            title="Für die Planung vormerken — bleibt im Plan sichtbar"
-                                            data-testid={`absence-request-noted-${req.id}`}
-                                        >
-                                            <BookmarkPlus className="w-3 h-3 mr-0.5" /> Merken
-                                        </Button>
-                                        <Button 
-                                            size="sm" 
-                                            variant="destructive" 
-                                            className="flex-1 min-w-[70px] h-8 text-xs px-2"
-                                            onClick={() => updateRequestMutation.mutate({ id: req.id, status: 'rejected', admin_comment: '' })}
-                                            disabled={updateRequestMutation.isPending}
-                                            data-testid={`absence-request-reject-${req.id}`}
-                                        >
-                                            <X className="w-3 h-3 mr-0.5" /> Nein
-                                        </Button>
-                                    </div>
-                                </div>
-                            ))}
+                                );
+                            })}
                         </div>
-                        
+
                         {hasMore && (
                             <div className="mt-4 flex justify-center">
                                 <Button
@@ -614,7 +753,7 @@ export function AbsenceRequestSection({ doctors }) {
                                     ) : (
                                         <>
                                             <ChevronDown className="w-4 h-4 mr-1" />
-                                            {futureRequests.length - MAX_VISIBLE} weitere anzeigen
+                                            {requestGroups.length - MAX_VISIBLE} weitere Mitarbeiter anzeigen
                                         </>
                                     )}
                                 </Button>
