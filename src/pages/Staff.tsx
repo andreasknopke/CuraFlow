@@ -292,7 +292,7 @@ export default function StaffPage() {
       }
 
   return (
-    <div className="container mx-auto flex h-[calc(100dvh-5rem)] max-w-6xl flex-col overflow-hidden sm:h-[calc(100dvh-6rem)] lg:h-[calc(100dvh-8rem)]" data-testid="staff-page">
+    <div className="flex h-[calc(100dvh-5rem)] w-full max-w-none flex-col overflow-hidden sm:h-[calc(100dvh-6rem)] lg:h-[calc(100dvh-8rem)]" data-testid="staff-page">
       <div className="mb-8 flex items-center justify-between">
         <div>
           <h1 className="text-3xl font-bold text-slate-900">Team</h1>
