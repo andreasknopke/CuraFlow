@@ -9,7 +9,7 @@
  */
 
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { screen, waitFor } from '@testing-library/react';
+import { fireEvent, screen, waitFor } from '@testing-library/react';
 
 import { renderWithProviders } from '@/test-utils/renderWithProviders';
 
@@ -121,5 +121,56 @@ describe('Staff page inline drag handle', () => {
     state.sortMode = 'lastName';
     await renderPage();
     expect(screen.queryByTestId('staff-doctor-drag-d1')).not.toBeInTheDocument();
+  });
+});
+
+describe('Staff page list controls', () => {
+  beforeEach(() => {
+    vi.clearAllMocks();
+    state.sortMode = 'order';
+    state.customOrder = [];
+  });
+
+  it('filters the roster by the search term', async () => {
+    state.doctors = [...baseDoctors];
+    await renderPage();
+
+    fireEvent.change(screen.getByTestId('staff-search'), { target: { value: 'bruno' } });
+
+    expect(screen.getByText('Bruno Kern')).toBeInTheDocument();
+    expect(screen.queryByText('Anna Meyer')).not.toBeInTheDocument();
+    expect(screen.getByText('1 von 3 Mitarbeitern')).toBeInTheDocument();
+  });
+
+  it('paginates the roster and keeps the footer count in sync', async () => {
+    state.doctors = Array.from({ length: 12 }, (_, index) => ({
+      id: `p${index}`,
+      name: `Person ${index + 1}`,
+      initials: `P${index + 1}`,
+      role: 'MFA',
+      order: index,
+      is_active: true,
+    }));
+    await renderPage();
+
+    expect(screen.getByText('Zeige 1–10 von 12 Mitarbeitern')).toBeInTheDocument();
+    expect(screen.queryByText('Person 11')).not.toBeInTheDocument();
+
+    fireEvent.click(screen.getByLabelText('Nächste Seite'));
+
+    expect(await screen.findByText('Person 11')).toBeInTheDocument();
+    expect(screen.getByText('Zeige 11–12 von 12 Mitarbeitern')).toBeInTheDocument();
+    expect(screen.queryByText('Person 1')).not.toBeInTheDocument();
+  });
+
+  it('switches between the table and the grid view', async () => {
+    state.doctors = [...baseDoctors];
+    await renderPage();
+
+    fireEvent.click(screen.getByTestId('staff-view-grid'));
+    expect(screen.getByTestId('staff-doctor-list').tagName).toBe('DIV');
+
+    fireEvent.click(screen.getByTestId('staff-view-list'));
+    expect(screen.getByTestId('staff-doctor-list').tagName).toBe('TBODY');
   });
 });

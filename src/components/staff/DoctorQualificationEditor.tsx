@@ -18,6 +18,8 @@ interface DoctorQualificationBadgesProps {
   doctorId: string;
   qualificationMap?: Record<string, Qualification>;
   allDoctorQualifications?: Record<string, DoctorQualification[]>;
+    /** When set, only this many badges render; the rest collapse into a "+N" chip. */
+    max?: number;
 }
 
 /**
@@ -278,7 +280,7 @@ export default function DoctorQualificationEditor({ doctorId, selectedQualIds = 
  * Readonly Badge-Anzeige der Qualifikationen eines Mitarbeiters.
  * Für die Team-Liste und den Dienstplan.
  */
-export function DoctorQualificationBadges({ doctorId, qualificationMap, allDoctorQualifications }: DoctorQualificationBadgesProps) {
+export function DoctorQualificationBadges({ doctorId, qualificationMap, allDoctorQualifications, max }: DoctorQualificationBadgesProps) {
     // Get this doctor's qualification IDs
     const doctorQualIds = allDoctorQualifications
         ? (allDoctorQualifications[doctorId] || []).map(dq => dq.qualification_id)
@@ -286,11 +288,22 @@ export function DoctorQualificationBadges({ doctorId, qualificationMap, allDocto
 
     if (doctorQualIds.length === 0) return null;
 
+    const assignedQualifications = doctorQualIds.flatMap((qualId) => {
+        const qual = qualificationMap?.[qualId];
+        if (!qual || qual.is_active === false) return [];
+        return [{ qualId, qual }];
+    });
+
+    if (assignedQualifications.length === 0) return null;
+
+    const visibleQualifications = max && assignedQualifications.length > max
+        ? assignedQualifications.slice(0, max)
+        : assignedQualifications;
+    const hiddenCount = assignedQualifications.length - visibleQualifications.length;
+
     return (
-        <div className="flex flex-wrap gap-1">
-            {doctorQualIds.map(qualId => {
-                const qual = qualificationMap?.[qualId];
-                if (!qual || qual.is_active === false) return null;
+        <div className="flex flex-wrap items-center gap-1">
+            {visibleQualifications.map(({ qualId, qual }) => {
                 return (
                     <Badge
                         key={qualId}
@@ -306,6 +319,15 @@ export function DoctorQualificationBadges({ doctorId, qualificationMap, allDocto
                     </Badge>
                 );
             })}
+            {hiddenCount > 0 && (
+                <Badge
+                    variant="secondary"
+                    className="border-0 bg-slate-100 px-1.5 py-0 text-[10px] text-slate-600"
+                    title={assignedQualifications.slice(visibleQualifications.length).map(({ qual }) => qual.name).join(', ')}
+                >
+                    +{hiddenCount}
+                </Badge>
+            )}
         </div>
     );
 }
