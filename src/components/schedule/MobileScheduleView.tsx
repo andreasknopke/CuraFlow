@@ -45,6 +45,7 @@ import {
 import {
     rotationEntriesForDoctorOn,
     rotationEntryChipLabel,
+    rotationEntryChipTitle,
     rotationEntryGroupsForDate,
     rotationEntryName,
     type MobileRotationAssignment,
@@ -494,13 +495,17 @@ export default function MobileScheduleView({
         );
     };
 
-    /** Springerpool-Eintrag als Chip für Woche und Monat. */
+    /**
+     * Springerpool-Eintrag als Chip für Woche und Monat. Diese Ansichten zeigen
+     * eine Person — der Chip nennt deshalb das Ziel (Rotation) statt des
+     * eigenen Namens.
+     */
     const renderRotationChip = (entry: MobileRotationEntry) => (
         <span
             key={entry.assignment.id}
             data-testid={`mobile-rotation-chip-${entry.assignment.id}`}
             className="inline-flex max-w-full items-center rounded border border-indigo-200 bg-indigo-50 px-1 py-0.5 text-[10px] font-medium leading-tight text-indigo-700"
-            title={`${rotationEntryName(entry)} · ${entry.workplace.name}`}
+            title={rotationEntryChipTitle(entry)}
         >
             <span className="truncate">{rotationEntryChipLabel(entry)}</span>
         </span>

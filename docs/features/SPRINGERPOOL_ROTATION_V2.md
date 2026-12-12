@@ -434,9 +434,12 @@ liegen aber in der Master-DB und waren dort deshalb **überhaupt nicht sichtbar*
 - Der Block erscheint auch an Tagen **ohne** lokale Dienste (statt „Keine
   Einträge für diesen Tag").
 - **Woche/Monat** (eine Person): Pool-Einsätze dieser Person erscheinen als Chip
-  neben den Dienst-Chips. Personen-Zuordnung über `Doctor.id` **und**
-  `Doctor.central_employee_id`, damit sowohl reguläre Springer als auch als Joker
-  übergebene Stations-Mitarbeiter getroffen werden.
+  neben den Dienst-Chips. Der Chip nennt das **Ziel** — die Rotation
+  („Gyn 1 7–15") —, nicht den eigenen Namen; der Tooltip ergänzt Slot und
+  Abweichung („Gyn 1 · Frühdienst · (8–16:30) – abweichend von 7–15").
+  Personen-Zuordnung über `Doctor.id` **und** `Doctor.central_employee_id`,
+  damit sowohl reguläre Springer als auch als Joker übergebene
+  Stations-Mitarbeiter getroffen werden.
 - Zuweisungen zu nicht sichtbaren Rotationen werden verworfen (kein Leak fremder
   Stationszeilen).
 

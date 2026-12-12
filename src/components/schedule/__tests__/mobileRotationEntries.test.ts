@@ -14,6 +14,7 @@ import {
   rotationEntriesForDate,
   rotationEntriesForDoctorOn,
   rotationEntryChipLabel,
+  rotationEntryChipTitle,
   rotationEntryGroupsForDate,
   rotationEntryName,
   type MobileRotationAssignment,
@@ -188,9 +189,29 @@ describe('labels', () => {
     expect(rotationEntryName(entry)).toBe('#doc-77');
   });
 
-  it('keeps the chip short: Kürzel plus window', () => {
+  // Woche/Monat zeigen eine Person: dort interessiert der Zielort, nicht der
+  // eigene Name.
+  it('names the destination workplace plus window on the chip', () => {
     const entry = buildMobileRotationEntry(assignment(), WORKPLACE);
 
-    expect(rotationEntryChipLabel(entry)).toBe('AA 7–15');
+    expect(rotationEntryChipLabel(entry)).toBe('Gyn 1 7–15');
+  });
+
+  it('falls back to the employee name when the workplace has none', () => {
+    const entry = buildMobileRotationEntry(
+      assignment(),
+      { ...WORKPLACE, name: '' },
+    );
+
+    expect(rotationEntryChipLabel(entry)).toBe('Anna Adler 7–15');
+  });
+
+  it('describes destination, slot and window in the tooltip', () => {
+    const entry = buildMobileRotationEntry(
+      assignment({ start_time: '08:00:00', end_time: '16:30:00' }),
+      WORKPLACE,
+    );
+
+    expect(rotationEntryChipTitle(entry)).toBe('Gyn 1 · Frühdienst · (8–16:30) – abweichend von 7–15');
   });
 });

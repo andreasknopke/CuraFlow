@@ -226,10 +226,29 @@ export function rotationEntryName(entry: MobileRotationEntry): string {
     || `#${entry.assignment.employee_id}`;
 }
 
-/** Short label for week/month chips: workplace (or Kürzel) plus window. */
+/**
+ * Short label for week/month chips.
+ *
+ * Those views show a single person, so the employee's own name carries no
+ * information — the chip has to answer "where do I have to go?". The workplace
+ * (the rotation row, e.g. "Gyn 1") plus the window stays readable at ~40px.
+ */
 export function rotationEntryChipLabel(entry: MobileRotationEntry): string {
-  const name = entry.assignment.employee_initials?.trim()
+  const destination = entry.workplace.name?.trim()
     || entry.assignment.employee_name?.trim()
-    || entry.workplace.name;
-  return entry.timeLabel ? `${name} ${entry.timeLabel}` : name;
+    || `#${entry.assignment.employee_id}`;
+  return entry.timeLabel ? `${destination} ${entry.timeLabel}` : destination;
+}
+
+/** Full description for a chip's tooltip: where, which slot, which window. */
+export function rotationEntryChipTitle(entry: MobileRotationEntry): string {
+  const parts = [
+    entry.workplace.name,
+    entry.slotLabel,
+    entry.timeLabel ? `(${entry.timeLabel})` : null,
+  ].filter(Boolean);
+  const base = parts.join(' · ');
+  return entry.isDeviation && entry.standardLabel
+    ? `${base} – abweichend von ${entry.standardLabel}`
+    : base;
 }

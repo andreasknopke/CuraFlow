@@ -7,7 +7,7 @@
  */
 
 import { describe, expect, it, vi } from 'vitest';
-import { screen } from '@testing-library/react';
+import { fireEvent, screen } from '@testing-library/react';
 
 import { renderWithProviders } from '@/test-utils/renderWithProviders';
 import type { Doctor, ShiftEntry, Workplace } from '@/types';
@@ -182,5 +182,20 @@ describe('MobileScheduleView Springerpool', () => {
     expect(screen.getByText('Rotationen')).toBeInTheDocument();
     expect(screen.queryByText('Pool-Rotationen')).not.toBeInTheDocument();
     expect(screen.getByTestId('mobile-rotation-rot-assignment-1')).toBeInTheDocument();
+  });
+
+  // Woche/Monat zeigen eine Person — der Chip muss das Ziel nennen, nicht den
+  // eigenen Namen.
+  it('labels the week chip with the destination workplace, not the own name', async () => {
+    renderMobileDay({
+      assignments: [{ ...rotationAssignment, employee_id: 'doc-1' }],
+    });
+
+    fireEvent.click(screen.getByRole('tab', { name: 'Woche' }));
+
+    const chip = await screen.findByTestId('mobile-rotation-chip-rot-assignment-1');
+    expect(chip).toHaveTextContent('Gyn 1 7–15');
+    expect(chip).not.toHaveTextContent('Petra Pool');
+    expect(chip).toHaveAttribute('title', 'Gyn 1 · Frühdienst · (7–15)');
   });
 });
