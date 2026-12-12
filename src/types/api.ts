@@ -83,7 +83,30 @@ export interface HealthResponse {
   version: string;
 }
 
-/** Request options for the API client */
+/**
+ * One Springerpool stint of the signed-in employee.
+ * Mirrors `server/utils/rotationMyAssignments.ts` (`GET /api/rotations/my-assignments`).
+ */
+export interface MyRotationAssignment {
+  id: string;
+  /** `YYYY-MM-DD`. */
+  date: string;
+  group_id: number | null;
+  group_name: string | null;
+  workplace_id: string;
+  workplace_name: string;
+  /** Receiving organisational unit, when resolvable. */
+  ward_tenant_name: string | null;
+  timeslot_label: string | null;
+  /** The slot's own window — the reference for a deviation. */
+  slot_start_time: string | null;
+  slot_end_time: string | null;
+  /** Per-assignment override from the Zeitfenster dialog. */
+  start_time: string | null;
+  end_time: string | null;
+  /** A ward took the Springer into one of its own Dienste. */
+  released: boolean;
+}/** Request options for the API client */
 export interface ApiRequestOptions {
   method?: 'GET' | 'POST' | 'PUT' | 'PATCH' | 'DELETE';
   body?: unknown;

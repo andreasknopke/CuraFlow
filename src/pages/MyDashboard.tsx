@@ -22,6 +22,8 @@ import { getWishStartDate, getWishEndDate, hasWishRange } from '@/utils/wishRang
 import { describeRequestedWindow, normalizeTimeValue } from '@/components/wishlist/wishSubmission';
 import { readDoctorSortMode, sortDoctorsForDisplay } from '@/utils/doctorSorting';
 import { groupWishesByDoctor } from '@/utils/wishGrouping';
+import { buildDashboardServiceRows } from '@/utils/dashboardServiceRows';
+import { DashboardServiceTable } from '@/components/dashboard/DashboardServiceTable';
 import { HolidayCalculator } from '@/components/schedule/holidayUtils';
 import { getAutoFreiDate } from '@/utils/autoFrei';
 import { resolveTimeslotDays } from '@/utils/timeslotDays';
@@ -838,6 +840,23 @@ export default function MyDashboardPage() {
         enabled: !!selectedDoctorId
     });
 
+    // Springerpool stints are master-DB `rotation_assignment` rows, not
+    // ShiftEntry rows of this tenant, so the Dienst list cannot see them. The
+    // backend resolves the employee from the JWT and returns only his own rows.
+    // Only meaningful while the dashboard shows the signed-in user himself.
+    const isOwnDashboard = Boolean(selectedDoctorId)
+        && String(user?.doctor_id ?? '') === String(selectedDoctorId);
+    const { data: myRotationAssignments = [] } = useQuery({
+        queryKey: ['rotations', 'my-assignments'],
+        queryFn: () => api.getMyRotationAssignments({
+            from: format(startOfDay(new Date()), 'yyyy-MM-dd'),
+            to: format(addMonths(new Date(), 12), 'yyyy-MM-dd'),
+        }),
+        select: (data) => data.assignments,
+        enabled: isOwnDashboard,
+        staleTime: 60 * 1000,
+    });
+
     // Workplaces for identifying service positions dynamically
     const { data: dashboardWorkplaces = [] } = useQuery({
         queryKey: ['workplaces'],
@@ -1167,7 +1186,8 @@ export default function MyDashboardPage() {
 
     // Process Data
     const today = startOfDay(new Date());
-    
+    const todayStr = format(today, 'yyyy-MM-dd');
+
     const upcomingServices = shifts.filter(s => {
         if (!s || !s.position || !s.date) return false;
         const d = safeParseISO(s.date);
@@ -1175,6 +1195,13 @@ export default function MyDashboardPage() {
         return servicePositionNames.includes(s.position) &&
             (isAfter(d, today) || isSameDay(d, today));
     });
+
+    // One list for both sources: own Dienst rows plus Springerpool stints.
+    const upcomingServiceRows = buildDashboardServiceRows(
+        upcomingServices,
+        myRotationAssignments.filter(a => a.date >= todayStr),
+    );
+    const upcomingPoolCount = upcomingServiceRows.filter(row => row.kind === 'rotation').length;
 
     const upcomingAbsences = shifts.filter(s => {
         if (!s || !s.position || !s.date) return false;
@@ -1184,7 +1211,6 @@ export default function MyDashboardPage() {
             (isAfter(d, today) || isSameDay(d, today));
     });
 
-    const todayStr = format(today, 'yyyy-MM-dd');
     const pendingWishes = wishes.filter(w => {
         const { end } = getWishDateRange(w);
         return (w.status === 'pending' || w.status === 'cancellation_requested') && (!end || end >= todayStr);
@@ -1324,34 +1350,21 @@ export default function MyDashboardPage() {
                             <CardTitle className="flex items-center gap-2">
                                 <CalendarDays className="w-5 h-5 text-blue-600" />
                                 Nächste Dienste
+                                {upcomingPoolCount > 0 && (
+                                    <Badge variant="outline" className="border-indigo-200 bg-indigo-50 text-indigo-700 dark:bg-indigo-400/10 dark:text-indigo-200">
+                                        {upcomingPoolCount} Springerpool
+                                    </Badge>
+                                )}
                             </CardTitle>
                             <CardDescription>Kommende Einsätze & Rotationen</CardDescription>
                         </CardHeader>
                         <CardContent className="flex-1 overflow-auto p-0">
                             {isLoadingShifts ? (
                                 <div className="p-6 flex justify-center"><Loader2 className="animate-spin text-slate-400" /></div>
-                            ) : upcomingServices.length === 0 ? (
+                            ) : upcomingServiceRows.length === 0 ? (
                                 <div className="p-6 text-center text-slate-500 text-sm">Keine kommenden Dienste geplant.</div>
                             ) : (
-                                <Table>
-                                    <TableBody>
-                                        {upcomingServices.slice(0, 10).map(shift => (
-                                            <TableRow key={shift.id}>
-                                                <TableCell className="font-medium w-[100px]">
-                                                    {safeFormatDate(shift.date, 'dd.MM. yy', { locale: de })}
-                                                </TableCell>
-                                                <TableCell className="text-slate-500 text-xs">
-                                                    {safeFormatDate(shift.date, 'EEEE', { locale: de })}
-                                                </TableCell>
-                                                <TableCell>
-                                                    <Badge variant="outline" className="bg-blue-50 text-blue-700 border-blue-200">
-                                                        {shift.position}
-                                                    </Badge>
-                                                </TableCell>
-                                            </TableRow>
-                                        ))}
-                                    </TableBody>
-                                </Table>
+                                <DashboardServiceTable rows={upcomingServiceRows} />
                             )}
                         </CardContent>
                     </Card>

@@ -50,6 +50,10 @@ import { findUnavailableAbsenceForAssignment } from '../utils/rotationAbsenceGua
 import { broadcastUserEvent, broadcastPlanUpdate, buildRealtimeScope } from '../utils/realtime.js';
 import { normalizeTimeOfDay } from '../utils/timeOfDay.js';
 import { releasePoolAssignment } from '../utils/rotationRelease.js';
+import {
+  loadMyRotationAssignments,
+  parseAssignmentRange,
+} from '../utils/rotationMyAssignments.js';
 
 /** Name shown when an employee cannot be resolved anywhere. */
 const unresolvedEmployeeName = (employeeId: unknown): string => `#${employeeId}`;
@@ -752,6 +756,45 @@ router.get('/visible-rotations', async (req: Request, res: Response): Promise<vo
       tenantId: activeTenantId,
       groupIds: accessibleGroupIds,
     });
+  } catch (err) {
+    handleError(res, err);
+  }
+});
+
+// ============================================================
+//  MY ASSIGNMENTS (the employee's own Springerpool stints)
+// ============================================================
+
+// GET /my-assignments?from=&to=
+// Personal read path for non-admin staff: a pool stint is not a ShiftEntry in
+// the employee's tenant, so his dashboard cannot see it otherwise. The employee
+// is resolved from the JWT — never from the query — and only his own rows are
+// returned (unlike /visible-rotations, which exposes the whole pool roster).
+// Deliberately not gated by `allowed_rotation_groups`: seeing your own schedule
+// must not depend on group configuration.
+router.get('/my-assignments', async (req: Request, res: Response): Promise<void> => {
+  try {
+    const authReq = req as CuraRequest;
+    const doctorId = typeof authReq.user?.doctor_id === 'string' ? authReq.user.doctor_id : '';
+    const range = parseAssignmentRange(req.query.from, req.query.to);
+    if (!range) {
+      res.status(400).json({ error: 'from/to müssen im Format YYYY-MM-DD vorliegen (from ≤ to)' });
+      return;
+    }
+    if (!doctorId) {
+      // Account without a staff link — nothing to show, not an error.
+      res.json({ assignments: [] });
+      return;
+    }
+
+    const assignments = await loadMyRotationAssignments({
+      masterDb: db,
+      tenantDb: authReq.db ?? null,
+      doctorId,
+      from: range.from,
+      to: range.to,
+    });
+    res.json({ assignments });
   } catch (err) {
     handleError(res, err);
   }
