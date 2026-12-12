@@ -418,6 +418,28 @@ Neue Sektion **"Pool-Rotationen"** (teal-Farbschema):
 - **`RotationDemandDialog.jsx`**: Ward-Staff meldet Bedarf an, zieht ihn zurück oder sieht Erfüllung-Status. Null-Guard nach allen Hooks (Lesson aus V1-Crash).
 - **`RotationAssignmentDialog.jsx`**: Pool-Planer weist Springer zu. Nutzt `db.Doctor.list()` für Mitarbeiterauswahl.
 
+### Telefonansicht (`src/components/schedule/MobileScheduleView.tsx`)
+
+Der Plan auf dem Handy baut aus `ShiftEntry`-Zeilen des Mandanten — Pool-Zuweisungen
+liegen aber in der Master-DB und waren dort deshalb **überhaupt nicht sichtbar**
+(Regression behoben 2026-12-12).
+
+- `ScheduleBoard` gibt `rotationWorkplaces` + `rotationAssignments` an
+  `MobileScheduleView` weiter; die Aufbereitung liegt in
+  `src/components/schedule/mobileRotationEntries.ts`.
+- **Tagesansicht:** eigener Block, aufgeteilt wie im Desktop-Board — Zeilen des
+  Pool-Planers (`canWrite = true`) stehen in **„Rotationen"**, Zeilen der Station
+  bzw. des normalen Pool-Mitarbeiters in **„Pool-Rotationen"**. Jede Zelle zeigt
+  Name/Kürzel, Zeitfenster (bzw. Override) und bei Abweichung „statt 7–15".
+- Der Block erscheint auch an Tagen **ohne** lokale Dienste (statt „Keine
+  Einträge für diesen Tag").
+- **Woche/Monat** (eine Person): Pool-Einsätze dieser Person erscheinen als Chip
+  neben den Dienst-Chips. Personen-Zuordnung über `Doctor.id` **und**
+  `Doctor.central_employee_id`, damit sowohl reguläre Springer als auch als Joker
+  übergebene Stations-Mitarbeiter getroffen werden.
+- Zuweisungen zu nicht sichtbaren Rotationen werden verworfen (kein Leak fremder
+  Stationszeilen).
+
 ### Realtime (`src/components/PlanUpdateListener.jsx`)
 
 Lauscht auf `rotation-demand`-Events und invalidiert die Rotations-Queries, sodass der Pool-Planer sofort neuen Bedarf sieht.

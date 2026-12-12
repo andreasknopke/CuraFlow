@@ -1,0 +1,186 @@
+/**
+ * Mobile Tagesansicht → Springerpool-Zellen.
+ *
+ * Regression: Pool-Zuweisungen sind keine `ShiftEntry`-Zeilen des Mandanten.
+ * Die Telefonansicht baute ausschließlich aus `shifts` und zeigte deshalb weder
+ * die Rotation noch die Zeiten — auch dann, wenn der Tag ansonsten leer war.
+ */
+
+import { describe, expect, it, vi } from 'vitest';
+import { screen } from '@testing-library/react';
+
+import { renderWithProviders } from '@/test-utils/renderWithProviders';
+import type { Doctor, ShiftEntry, Workplace } from '@/types';
+import type {
+  MobileRotationAssignment,
+  MobileRotationWorkplace,
+} from '@/components/schedule/mobileRotationEntries';
+
+vi.mock('@/components/settings/SectionConfigDialog', () => ({
+  useSectionConfig: () => ({
+    config: null,
+    getSectionName: (name: string) => name,
+    getSectionOrder: () => [],
+  }),
+}));
+
+vi.mock('@/hooks/useScheduleColors', () => ({
+  useScheduleColors: () => ({
+    roleColor: () => null,
+    workplaceColor: () => null,
+    absenceColor: () => null,
+    isLoading: false,
+  }),
+}));
+
+vi.mock('@/hooks/useViewState', () => ({
+  useViewStateBridge: () => undefined,
+}));
+
+import MobileScheduleView from '@/components/schedule/MobileScheduleView';
+
+const DAY = '2026-07-06';
+
+const doctor: Doctor = {
+  id: 'doc-1',
+  name: 'Anna Adler',
+  initials: 'AA',
+  role: 'Facharzt',
+  fte: 1,
+  exclude_from_staffing_plan: false,
+  order: 1,
+  is_active: true,
+  created_date: DAY,
+  updated_date: DAY,
+};
+
+const workplace: Workplace = {
+  id: 'wp-dienst',
+  name: 'Notaufnahme',
+  category: 'Dienste',
+  allows_multiple: false,
+  timeslots_enabled: false,
+  default_overlap_tolerance_minutes: 0,
+  work_time_percentage: 100,
+  affects_availability: true,
+  min_staff: 1,
+  optimal_staff: 1,
+  consecutive_days_mode: 'allowed',
+  order: 1,
+  is_active: true,
+  auto_off: false,
+  created_date: DAY,
+  updated_date: DAY,
+};
+
+const shift: ShiftEntry = {
+  id: 'shift-1',
+  doctor_id: 'doc-1',
+  date: DAY,
+  position: 'Notaufnahme',
+  is_free_text: false,
+  order: 0,
+  created_date: DAY,
+  updated_date: DAY,
+};
+
+const rotationWorkplace: MobileRotationWorkplace = {
+  id: 'rot-1',
+  name: 'Gyn 1',
+  group_id: 7,
+  canWrite: false,
+  timeslots_enabled: true,
+  timeslots: [
+    { id: 'ts-frueh', label: 'Frühdienst', start_time: '07:00:00', end_time: '15:00:00' },
+  ],
+};
+
+const rotationAssignment: MobileRotationAssignment = {
+  id: 'rot-assignment-1',
+  rotation_workplace_id: 'rot-1',
+  date: DAY,
+  employee_id: 'pool-doc-9',
+  employee_name: 'Petra Pool',
+  employee_initials: 'PP',
+  timeslot_id: 'ts-frueh',
+};
+
+interface RenderOptions {
+  shifts?: ShiftEntry[];
+  assignments?: MobileRotationAssignment[];
+  rotationWorkplaces?: MobileRotationWorkplace[];
+}
+
+const renderMobileDay = ({
+  shifts: dayShifts = [shift],
+  assignments = [rotationAssignment],
+  rotationWorkplaces = [rotationWorkplace],
+}: RenderOptions = {}) => {
+  renderWithProviders(
+    <MobileScheduleView
+      currentDate={new Date(`${DAY}T12:00:00`)}
+      setCurrentDate={() => undefined}
+      shifts={dayShifts}
+      doctors={[doctor]}
+      workplaces={[workplace]}
+      systemSettings={[]}
+      isPublicHoliday={() => null}
+      isSchoolHoliday={() => null}
+      rotationWorkplaces={rotationWorkplaces}
+      rotationAssignments={assignments}
+    />,
+    { withAuthProvider: false },
+  );
+};
+
+describe('MobileScheduleView Springerpool', () => {
+  it('shows the pool rotation with workplace, employee and times', () => {
+    renderMobileDay();
+
+    expect(screen.getByTestId('mobile-rotation-section')).toBeInTheDocument();
+    expect(screen.getByText('Gyn 1')).toBeInTheDocument();
+    expect(screen.getByText('Petra Pool')).toBeInTheDocument();
+    expect(screen.getByText('7–15')).toBeInTheDocument();
+  });
+
+  it('shows the pool cell even when the day has no local shifts', () => {
+    renderMobileDay({ shifts: [] });
+
+    expect(screen.getByTestId('mobile-rotation-rot-assignment-1')).toBeInTheDocument();
+    expect(screen.queryByText('Keine Einträge für diesen Tag')).not.toBeInTheDocument();
+  });
+
+  it('marks an adjusted window as a deviation', () => {
+    renderMobileDay({
+      assignments: [
+        { ...rotationAssignment, start_time: '08:00:00', end_time: '16:30:00' },
+      ],
+    });
+
+    expect(screen.getByText('8–16:30')).toBeInTheDocument();
+    expect(screen.getByText('statt 7–15')).toBeInTheDocument();
+  });
+
+  it('renders no pool section when there is nothing assigned', () => {
+    renderMobileDay({ assignments: [] });
+
+    expect(screen.queryByTestId('mobile-rotation-section')).not.toBeInTheDocument();
+  });
+
+  it('heads the ward rows with "Pool-Rotationen"', () => {
+    renderMobileDay();
+
+    expect(screen.getByText('Pool-Rotationen')).toBeInTheDocument();
+  });
+
+  it('puts the pool planner\'s own rows in "Rotationen", like the desktop board', () => {
+    renderMobileDay({
+      shifts: [],
+      rotationWorkplaces: [{ ...rotationWorkplace, canWrite: true }],
+    });
+
+    expect(screen.getByText('Rotationen')).toBeInTheDocument();
+    expect(screen.queryByText('Pool-Rotationen')).not.toBeInTheDocument();
+    expect(screen.getByTestId('mobile-rotation-rot-assignment-1')).toBeInTheDocument();
+  });
+});

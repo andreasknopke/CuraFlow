@@ -3992,6 +3992,10 @@ export default function ScheduleBoard() {
               wishes={wishSuggestionCandidates}
               absenceSuggestions={absenceSuggestionCandidates}
               showWishSuggestions={showWishSuggestions}
+              // Springerpool-Zellen sind keine ShiftEntry-Zeilen des Mandanten.
+              // Ohne diese Props hat die Telefonansicht keine Pool-Zeile.
+              rotationWorkplaces={rotationWorkplaces}
+              rotationAssignments={rotationAssignments}
           />
       );
   }
