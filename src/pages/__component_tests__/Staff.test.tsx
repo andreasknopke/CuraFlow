@@ -142,7 +142,7 @@ describe('Staff page list controls', () => {
     expect(screen.getByText('1 von 3 Mitarbeitern')).toBeInTheDocument();
   });
 
-  it('paginates the roster and keeps the footer count in sync', async () => {
+  it('renders the whole roster without pagination', async () => {
     state.doctors = Array.from({ length: 12 }, (_, index) => ({
       id: `p${index}`,
       name: `Person ${index + 1}`,
@@ -153,14 +153,9 @@ describe('Staff page list controls', () => {
     }));
     await renderPage();
 
-    expect(screen.getByText('Zeige 1–10 von 12 Mitarbeitern')).toBeInTheDocument();
-    expect(screen.queryByText('Person 11')).not.toBeInTheDocument();
-
-    fireEvent.click(screen.getByLabelText('Nächste Seite'));
-
-    expect(await screen.findByText('Person 11')).toBeInTheDocument();
-    expect(screen.getByText('Zeige 11–12 von 12 Mitarbeitern')).toBeInTheDocument();
-    expect(screen.queryByText('Person 1')).not.toBeInTheDocument();
+    expect(screen.getByText('Person 1')).toBeInTheDocument();
+    expect(screen.getByText('Person 12')).toBeInTheDocument();
+    expect(screen.queryByLabelText('Nächste Seite')).not.toBeInTheDocument();
   });
 
   it('switches between the table and the grid view', async () => {

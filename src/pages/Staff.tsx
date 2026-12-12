@@ -18,8 +18,6 @@ import {
   GripVertical,
   Check,
   ChevronsUpDown,
-  ChevronLeft,
-  ChevronRight,
   LayoutGrid,
   List,
   Loader2,
@@ -66,8 +64,6 @@ import { toast } from 'sonner';
 import { getActiveTokenId } from '@/components/dbTokenStorage';
 import { syncTenantDoctorCentralLink } from '@/components/staff/centralLinkSync';
 import BulkLoginDialog from '@/components/staff/BulkLoginDialog';
-
-const STAFF_PAGE_SIZE = 10;
 
 /** Pastel avatar tones used when no role colour is configured. */
 const AVATAR_PALETTE = [
@@ -143,51 +139,6 @@ function DoctorActionsMenu({ doctor, onEdit, onDelete }: DoctorActionsMenuProps)
   );
 }
 
-interface StaffPaginationProps {
-  total: number;
-  page: number;
-  onPageChange: (page: number) => void;
-}
-
-function StaffPagination({ total, page, onPageChange }: StaffPaginationProps) {
-  const totalPages = Math.max(1, Math.ceil(total / STAFF_PAGE_SIZE));
-  const start = total === 0 ? 0 : (page - 1) * STAFF_PAGE_SIZE + 1;
-  const end = Math.min(page * STAFF_PAGE_SIZE, total);
-
-  return (
-    <div className="flex flex-col gap-2 border-t border-slate-100 px-4 py-3 text-xs text-slate-500 sm:flex-row sm:items-center sm:justify-between">
-      <span>
-        {total === 0 ? 'Keine Mitarbeiter' : `Zeige ${start}–${end} von ${total} Mitarbeitern`}
-      </span>
-      <div className="flex items-center justify-end gap-1">
-        <Button
-          variant="ghost"
-          size="icon"
-          className="h-7 w-7"
-          onClick={() => { onPageChange(Math.max(1, page - 1)); }}
-          disabled={page <= 1}
-          aria-label="Vorherige Seite"
-        >
-          <ChevronLeft className="h-4 w-4" />
-        </Button>
-        <span className="flex h-7 w-7 items-center justify-center rounded-md border border-indigo-200 bg-indigo-50 text-xs font-medium text-indigo-600">
-          {page}
-        </span>
-        <Button
-          variant="ghost"
-          size="icon"
-          className="h-7 w-7"
-          onClick={() => { onPageChange(Math.min(totalPages, page + 1)); }}
-          disabled={page >= totalPages}
-          aria-label="Nächste Seite"
-        >
-          <ChevronRight className="h-4 w-4" />
-        </Button>
-      </div>
-    </div>
-  );
-}
-
 export default function StaffPage() {
   const { isReadOnly, user, can, updateMe } = useAuth();
   const isAdmin = user?.role === 'admin';
@@ -204,7 +155,6 @@ export default function StaffPage() {
   const [selectedRole, setSelectedRole] = useState('');
   const [selectedStatus, setSelectedStatus] = useState<'' | 'active' | 'inactive'>('');
   const [viewMode, setViewMode] = useState<'list' | 'grid'>('list');
-  const [page, setPage] = useState(1);
   const [deleteTarget, setDeleteTarget] = useState<Doctor | null>(null);
   const queryClient = useQueryClient();
 
@@ -279,10 +229,6 @@ export default function StaffPage() {
   );
 
   const totalDoctors = sortedDoctors.length;
-  const totalPages = Math.max(1, Math.ceil(totalDoctors / STAFF_PAGE_SIZE));
-  const currentPage = Math.min(page, totalPages);
-  const pageOffset = (currentPage - 1) * STAFF_PAGE_SIZE;
-  const visibleDoctors = sortedDoctors.slice(pageOffset, pageOffset + STAFF_PAGE_SIZE);
 
   const hasActiveFilters =
     searchTerm.trim().length > 0
@@ -413,7 +359,6 @@ export default function StaffPage() {
   };
 
   const handleQualificationToggle = (qualificationId: string) => {
-    setPage(1);
     setSelectedQualificationIds((current) => (
       current.includes(qualificationId)
         ? current.filter((id) => id !== qualificationId)
@@ -426,10 +371,8 @@ export default function StaffPage() {
     if (!result.destination) return;
     if (result.source.index === result.destination.index) return;
 
-    // The droppable renders one page, so translate local indices into the
-    // sorted list before moving the entry.
-    const sourceIndex = pageOffset + result.source.index;
-    const destinationIndex = pageOffset + result.destination.index;
+    const sourceIndex = result.source.index;
+    const destinationIndex = result.destination.index;
 
     // In "Individuell" mode the visible order is the personal order, so the
     // drag rewrites `customOrder` directly — the shared team order is untouched.
@@ -527,7 +470,7 @@ export default function StaffPage() {
                       <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
                       <Input
                         value={searchTerm}
-                        onChange={(event) => { setSearchTerm(event.target.value); setPage(1); }}
+                        onChange={(event) => { setSearchTerm(event.target.value); }}
                         placeholder="Mitarbeiter suchen ..."
                         aria-label="Mitarbeiter suchen"
                         className="h-9 pl-9"
@@ -598,7 +541,7 @@ export default function StaffPage() {
                         variant="ghost"
                         size="icon"
                         className="h-9 w-9 text-slate-400 hover:text-slate-700"
-                        onClick={() => { setSelectedQualificationIds([]); setPage(1); }}
+                        onClick={() => { setSelectedQualificationIds([]); }}
                         title="Qualifikationsfilter zurücksetzen"
                         aria-label="Qualifikationsfilter zurücksetzen"
                       >
@@ -608,7 +551,7 @@ export default function StaffPage() {
 
                     <Select
                       value={selectedRole}
-                      onValueChange={(value) => { setSelectedRole(value === 'all' ? '' : value); setPage(1); }}
+                      onValueChange={(value) => { setSelectedRole(value === 'all' ? '' : value); }}
                     >
                       <SelectTrigger className="h-9 w-full font-normal sm:w-44" aria-label="Funktion auswählen" data-testid="staff-role-filter">
                         <SelectValue placeholder="Funktion auswählen" />
@@ -625,7 +568,6 @@ export default function StaffPage() {
                       value={selectedStatus}
                       onValueChange={(value) => {
                         setSelectedStatus(value === 'all' ? '' : value as 'active' | 'inactive');
-                        setPage(1);
                       }}
                     >
                       <SelectTrigger className="h-9 w-full font-normal sm:w-36" aria-label="Status" data-testid="staff-status-filter">
@@ -646,7 +588,7 @@ export default function StaffPage() {
                     <div className="inline-flex items-center rounded-lg border border-slate-200 bg-surface p-0.5">
                       <button
                         type="button"
-                        onClick={() => { setViewMode('list'); setPage(1); }}
+                        onClick={() => { setViewMode('list'); }}
                         aria-label="Tabellenansicht"
                         aria-pressed={viewMode === 'list'}
                         data-testid="staff-view-list"
@@ -656,7 +598,7 @@ export default function StaffPage() {
                       </button>
                       <button
                         type="button"
-                        onClick={() => { setViewMode('grid'); setPage(1); }}
+                        onClick={() => { setViewMode('grid'); }}
                         aria-label="Kachelansicht"
                         aria-pressed={viewMode === 'grid'}
                         data-testid="staff-view-grid"
@@ -724,14 +666,14 @@ export default function StaffPage() {
                         <Droppable droppableId="doctors-table" direction="vertical">
                           {(provided) => (
                             <TableBody ref={provided.innerRef} {...provided.droppableProps} data-testid="staff-doctor-list">
-                              {visibleDoctors.length === 0 && (
+                              {sortedDoctors.length === 0 && (
                                 <TableRow className="hover:bg-transparent">
                                   <TableCell colSpan={5} className="py-12 text-center text-sm text-slate-500">
                                     Keine Mitarbeiter gefunden.
                                   </TableCell>
                                 </TableRow>
                               )}
-                              {visibleDoctors.map((doctor, index) => (
+                              {sortedDoctors.map((doctor, index) => (
                                 <Draggable key={doctor.id} draggableId={doctor.id} index={index} isDragDisabled={isReadOnly || !canReorderOnPage}>
                                   {(dragProvided, snapshot) => (
                                     <TableRow
@@ -762,7 +704,7 @@ export default function StaffPage() {
                                               {doctor.name}
                                             </div>
                                             <div className="text-xs text-slate-400">
-                                              #{String(pageOffset + index + 1).padStart(3, '0')}
+                                              #{String(index + 1).padStart(3, '0')}
                                             </div>
                                           </div>
                                         </div>
@@ -802,7 +744,6 @@ export default function StaffPage() {
                         </Droppable>
                       </DragDropContext>
                     </Table>
-                    <StaffPagination total={totalDoctors} page={currentPage} onPageChange={setPage} />
                   </div>
                 ) : (
                   <div className="flex min-h-0 flex-1 flex-col overflow-hidden rounded-xl border border-slate-200 bg-surface shadow-sm">
@@ -816,14 +757,14 @@ export default function StaffPage() {
                                    data-testid="staff-doctor-list"
                                    className="grid min-h-0 flex-1 grid-cols-1 gap-4 overflow-y-auto p-4 sm:grid-cols-2 xl:grid-cols-3"
                                >
-                                  {visibleDoctors.length === 0 && (
+                                  {sortedDoctors.length === 0 && (
                                     <Card className="col-span-full">
                                       <CardContent className="py-10 text-center text-sm text-slate-500">
                                         Keine Mitarbeiter gefunden.
                                       </CardContent>
                                     </Card>
                                   )}
-                                  {visibleDoctors.map((doctor, index) => (
+                                  {sortedDoctors.map((doctor, index) => (
                                       <Draggable key={doctor.id} draggableId={doctor.id} index={index} isDragDisabled={isReadOnly || !canReorderOnPage}>
                                           {/* eslint-disable-next-line @typescript-eslint/no-explicit-any -- react-beautiful-dnd children type mismatch */}
                                           {(provided: any, snapshot: any) => (
@@ -854,7 +795,7 @@ export default function StaffPage() {
                                                               <div className="flex-1">
                                                                    <h3 className="font-semibold text-slate-900" data-testid={`staff-doctor-name-${doctor.id}`}>{doctor.name}</h3>
                                                                   <div className="text-xs text-slate-400">
-                                                                    #{String(pageOffset + index + 1).padStart(3, '0')}
+                                                                    #{String(index + 1).padStart(3, '0')}
                                                                   </div>
                                                                   <div className="mt-0.5 flex flex-wrap items-center gap-1">
                                                                       <Badge variant="secondary" className="text-xs font-normal">
@@ -883,7 +824,6 @@ export default function StaffPage() {
                           )}
                       </Droppable>
                   </DragDropContext>
-                  <StaffPagination total={totalDoctors} page={currentPage} onPageChange={setPage} />
                   </div>
                 )}
           </TabsContent>
