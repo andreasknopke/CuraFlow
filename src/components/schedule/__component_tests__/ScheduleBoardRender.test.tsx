@@ -1100,6 +1100,55 @@ describe('ScheduleBoard rendering (Pre-PR 3.0B)', () => {
     expect(await screen.findByText('SP4')).toBeInTheDocument();
   });
 
+  it('shows the caller\'s own released pool stint on the desktop Wochenplan', async () => {
+    // Regression: once a ward takes the Springer into its own Dienst, the row
+    // disappears from `visible-rotations`. On desktop the personal
+    // `/my-assignments` path must bring it back — as a static "übernommen" chip.
+    renderBoard({
+      user: { ...VIEWER_USER, doctor_id: 'doc-1' },
+      extraGetHandlers: [
+        createRouteHandler('get', '*/api/rotations/visible-rotations', () =>
+          Response.json({
+            workplaces: [
+              {
+                id: 'rw-gyn1', name: 'Gyn 1', group_id: 5, ward_tenant_id: 'tenant-1',
+                timeslots_enabled: true,
+                timeslots: [{ id: 'ts-frueh', label: 'Frühdienst', start_time: '07:00:00', end_time: '14:00:00' }],
+                canWrite: false, canDemand: false,
+              },
+            ],
+            assignments: [],
+            demands: [],
+            tenantId: 'tenant-1',
+            groupIds: [5],
+          })
+        ),
+        createRouteHandler('get', '*/api/rotations/my-assignments', () =>
+          Response.json({
+            assignments: [
+              {
+                id: 'rel-1', date: FOCUS_DATE, group_id: 5, group_name: 'Pool',
+                workplace_id: 'rw-gyn1', workplace_name: 'Gyn 1',
+                ward_tenant_name: 'Station Gyn',
+                timeslot_label: 'Frühdienst', slot_start_time: '07:00:00',
+                slot_end_time: '14:00:00', start_time: null, end_time: null,
+                released: true,
+              },
+            ],
+          })
+        ),
+      ],
+    });
+
+    expect(await screen.findByTestId('schedule-toolbar')).toBeInTheDocument();
+
+    const chip = await screen.findByTitle('Dr. Anna Adler · 7–14 · von der Station übernommen');
+    expect(chip).toHaveAttribute('data-released', 'true');
+    expect(chip.className).toContain('border-dashed');
+    // Static marker: never a drag source for a Dienst cell.
+    expect(document.querySelector('[data-rfd-draggable-id="pool-springer-rel-1"]')).toBeNull();
+  });
+
   // ---- 4. Switch to month view ----
 
   it('switches to month view and shows month label', async () => {

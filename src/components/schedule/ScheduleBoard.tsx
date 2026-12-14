@@ -96,6 +96,7 @@ import { resolveDoctorTargetHoursForWeekdays, resolveDoctorTargetWeeklyHours } f
 import { getAvailabilityWarnings } from '@/utils/staffingUtils';
 import SectionConfigDialog, { useSectionConfig } from '@/components/settings/SectionConfigDialog';
 import MobileScheduleView from './MobileScheduleView';
+import { buildReleasedRotationBoardData } from './releasedRotationBoard';
 import { useIsMobile } from '../hooks/useIsMobile';
 import { useTeamRoles } from '@/components/settings/TeamRoleSettings';
 import { getWorkplaceCategoriesFromSettings, getWorkplaceCategoryNames, workplaceAllowsMultiple } from '@/utils/workplaceCategoryUtils';
@@ -343,6 +344,8 @@ interface RotationAssignment {
   timeslot_id?: string | null;
   start_time?: string | null;
   end_time?: string | null;
+  /** Eigener Einsatz, den eine Station in ihren Dienst übernommen hat. */
+  released?: boolean;
 }
 
 interface RotationDemand {
@@ -363,7 +366,9 @@ interface RotationWorkplace {
   canWrite: boolean;
   canDemand?: boolean;
   timeslots_enabled?: boolean;
-  timeslots?: Array<{ id: string; label: string; start_time: string; end_time: string }>;
+  timeslots?: Array<{ id: string; label: string; start_time?: string | null; end_time?: string | null }>;
+  /** Synthetische Zeile aus einem persönlichen Released-Einsatz. */
+  released?: boolean;
 }
 
 interface VisibleRotationsResponse {
@@ -876,30 +881,49 @@ export default function ScheduleBoard() {
     const rotationDemands = visibleRotationData?.demands || [];
 
     // Eigene Pool-Einsätze, die eine Station in ihren eigenen Dienst übernommen
-    // hat. `visible-rotations` filtert freigegebene Zeilen bewusst aus — auf dem
-    // Telefon zeigt der Wochenplan aber eine Person, die diesen Tag sonst
-    // komplett verlieren würde, weil der übernehmende Mandant unsichtbar ist.
+    // hat. `visible-rotations` filtert freigegebene Zeilen bewusst aus — der
+    // Mitarbeiter sitzt aber in einem Mandanten, den er nicht öffnen kann, und
+    // würde den Tag im Wochenplan sonst komplett verlieren. Gilt für Desktop und
+    // Telefon.
     const { data: myRotationData } = useQuery<{ assignments: MyRotationAssignment[] }>({
         queryKey: ['rotations', 'my-assignments', fetchRange.start, fetchRange.end],
         queryFn: () => api.getMyRotationAssignments({ from: fetchRange.start, to: fetchRange.end }),
-        enabled: isMobile,
         staleTime: 30 * 1000,
         refetchOnWindowFocus: false,
         placeholderData: keepPreviousData,
     });
     const ownReleasedRotationAssignments = myRotationData?.assignments || [];
 
+    const releasedRotationBoard = useMemo(() => {
+        const doctorId = typeof user?.doctor_id === 'string' ? user.doctor_id : null;
+        const callerDoctor = doctorId ? doctors.find((doctor) => doctor.id === doctorId) : undefined;
+        return buildReleasedRotationBoardData(
+            ownReleasedRotationAssignments,
+            rotationWorkplaces,
+            callerDoctor
+                ? { id: callerDoctor.id, name: callerDoctor.name, initials: callerDoctor.initials }
+                : { id: doctorId },
+        );
+    }, [ownReleasedRotationAssignments, rotationWorkplaces, doctors, user?.doctor_id]);
+
+    // Eigene Released-Zeilen erscheinen als eigene Zeile in „Pool-Rotationen“,
+    // wenn der Mandant die Rotation gar nicht sieht (z. B. Joker von außerhalb).
+    const displayRotationWorkplaces = useMemo(
+        () => [...rotationWorkplaces, ...releasedRotationBoard.extraWorkplaces],
+        [rotationWorkplaces, releasedRotationBoard.extraWorkplaces],
+    );
+
     // Map assignments by `${rotation_workplace_id}|${date}` for fast cell lookup.
     const rotationAssignmentsByCell = useMemo(() => {
         const map = new Map<string, RotationAssignment[]>();
-        for (const assignment of rotationAssignments) {
+        for (const assignment of [...rotationAssignments, ...releasedRotationBoard.assignments]) {
             const key = `${assignment.rotation_workplace_id}|${String(assignment.date).slice(0, 10)}`;
             const list = map.get(key) || [];
             list.push(assignment);
             map.set(key, list);
         }
         return map;
-    }, [rotationAssignments]);
+    }, [rotationAssignments, releasedRotationBoard.assignments]);
 
     // Map demands by `${rotation_workplace_id}|${date}|${timeslot_id}` for cell overlay.
     const rotationDemandsByCell = useMemo(() => {
@@ -1292,7 +1316,7 @@ export default function ScheduleBoard() {
       // Rotationsnamen (z. B. "geri 1/2 pflege"), damit die Zeilen unterscheidbar sind.
       const poolRotationRows = [];
       const wardRotationRows = [];
-      for (const wp of rotationWorkplaces) {
+      for (const wp of displayRotationWorkplaces) {
           const row = {
               name: `__rotation_${wp.id}`,
               displayName: wp.name,
@@ -1391,7 +1415,7 @@ export default function ScheduleBoard() {
       // dafür der letzte Bereich sein; die konfigurierte Reihenfolge der
       // übrigen Bereiche bleibt davon unberührt.
       return moveSectionToEnd(result, PINNED_SECTION_TITLE, (section: any) => section.title);
-    }, [workplaces, workplaceTimeslotsByWorkplaceId, allShifts, previewShifts, getSectionOrder, systemSettings, crossTenantWorkplaces, rotationWorkplaces]);
+    }, [workplaces, workplaceTimeslotsByWorkplaceId, allShifts, previewShifts, getSectionOrder, systemSettings, crossTenantWorkplaces, displayRotationWorkplaces]);
 
     const availableSectionTabs = useMemo(() => {
         const knownTitles = new Set(allSections.map((s: any) => s.title));

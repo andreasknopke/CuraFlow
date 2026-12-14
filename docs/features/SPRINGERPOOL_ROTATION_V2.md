@@ -418,6 +418,28 @@ Neue Sektion **"Pool-Rotationen"** (teal-Farbschema):
 - **`RotationDemandDialog.jsx`**: Ward-Staff meldet Bedarf an, zieht ihn zurück oder sieht Erfüllung-Status. Null-Guard nach allen Hooks (Lesson aus V1-Crash).
 - **`RotationAssignmentDialog.jsx`**: Pool-Planer weist Springer zu. Nutzt `db.Doctor.list()` für Mitarbeiterauswahl.
 
+### Planungsboard: übernommene Einsätze (`src/components/schedule/releasedRotationBoard.ts`)
+
+Nach der Freigabe durch eine Station liefert `visible-rotations` die Zuweisung
+nicht mehr. Der Mitarbeiter sitzt aber im Pool-Mandanten und sieht den
+übernehmenden Mandanten nicht — sein Wochenplan würde den Tag verlieren.
+
+- `ScheduleBoard` lädt deshalb für jeden Aufrufer persönlich
+  `/api/rotations/my-assignments` (Desktop und Telefon; nur eigene Zeilen, kein
+  Kollegen-Leak) und baut daraus über `buildReleasedRotationBoardData`
+  Board-Zeilen.
+- Eine **sichtbare Stationszeile** (`canWrite !== true`) wird über ID oder Namen
+  wiederverwendet; der passende Timeslot wird über Label/Zeit aufgelöst. Nur
+  wenn die Zeile gar nicht sichtbar ist (z. B. Joker von außerhalb), entsteht
+  eine synthetische, nicht beschreibbare Zeile (`released: true`) in
+  **„Pool-Rotationen“**. Pool-Planer-Zeilen (`canWrite = true`) bleiben unberührt.
+- Der Chip ist **statisch** (nicht ziehbar), **gestrichelt grün** und trägt den
+  Tooltip-Zusatz „von der Station übernommen“ (`data-released="true"`).
+- Kein Bedarf/Dialog: synthetische Zeilen setzen `canDemand: false`;
+  `RotationDemandDialog` öffnet nicht.
+- Das Dashboard („Nächste Dienste“) zeigt denselben Einsatz als Zeile mit Badge
+  („Gyn 1“), Zeitfenster und „Übernommen · <Station>“.
+
 ### Telefonansicht (`src/components/schedule/MobileScheduleView.tsx`)
 
 Der Plan auf dem Handy baut aus `ShiftEntry`-Zeilen des Mandanten — Pool-Zuweisungen
@@ -446,7 +468,8 @@ liegen aber in der Master-DB und waren dort deshalb **überhaupt nicht sichtbar*
   Mitarbeiter unsichtbar, der Tag wäre im Wochenplan ersatzlos verschwunden.
   `ScheduleBoard` lädt deshalb zusätzlich `/api/rotations/my-assignments`
   (`released = true`) und gibt sie als `ownReleasedRotationAssignments` an die
-  Telefonansicht. Angezeigt werden sie nur, solange die Person der Aufrufer
+  Telefonansicht (und auf dem Desktop über `releasedRotationBoard.ts`, siehe
+  oben). Angezeigt werden sie nur, solange die Person der Aufrufer
   selbst ist (`currentUserDoctorId`) — `/my-assignments` ist personenbezogen,
   eine Teamansicht darf damit nichts über Kollegen aussagen.
   - **Tag:** eigene Zeile in **„Pool-Rotationen"**, Überschrift ist das Ziel
@@ -509,6 +532,7 @@ Lauscht auf `rotation-demand`-Events und invalidiert die Rotations-Queries, soda
 | `src/components/schedule/__tests__/mobileRotationEntries.test.ts` | 27 | Pool-Zeilen fürs Telefon: Gruppierung, Zeitfenster/Abweichung, Chip-Beschriftung, übernommene (released) Einsätze, Zusammenführen in bestehende Zeilen |
 | `src/components/schedule/__component_tests__/MobileScheduleRotations.test.tsx` | 10 | Tages-/Wochenansicht: Pool-Zellen ohne lokale Dienste, Planer- vs. Stationsblock, eigener übernommener Einsatz (Karte + Chip), Sichtbarkeit nur für den Aufrufer |
 | `server/__tests__/rotationReleaseNotify.test.ts` | 4 | Auflösung der Mitarbeiter-Accounts beim Release (Doctor-Id, Joker-/Central-Id, Dedupe, Fehlertoleranz) |
+| `src/components/schedule/__tests__/releasedRotationBoard.test.ts` | 7 | Desktop-Zeilen für übernommene Einsätze: Wiederverwendung sichtbarer Zeile/Timeslot, synthetische Zeile, Planer-Zeilen ausgeschlossen |
 
 ## Designentscheidungen
 

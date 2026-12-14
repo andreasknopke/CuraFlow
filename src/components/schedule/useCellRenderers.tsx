@@ -677,15 +677,19 @@ export function useCellRenderers(ctx: ScheduleBoardContextValue) {
             const empName = getEmpName(assignment);
             const chipLabel = getEmpChipLabel(assignment);
             const timeDisplay = getRotationTimeDisplay(assignment, timeslot);
+            const isReleased = Boolean(assignment.released);
             const chipTitle = [
                 empName,
                 timeDisplay.label,
                 timeDisplay.isDeviation ? `Abweichung von ${timeDisplay.standardLabel}` : null,
                 isOpenReturn ? 'Rückgabe angefordert' : null,
+                isReleased ? 'von der Station übernommen' : null,
             ].filter(Boolean).join(' · ');
-            const chipClass = isOpenReturn
-                ? 'bg-purple-100 border-purple-300 text-purple-800'
-                : 'bg-teal-100 border-teal-200 text-teal-800';
+            const chipClass = isReleased
+                ? 'border-dashed bg-emerald-50 border-emerald-300 text-emerald-800'
+                : isOpenReturn
+                    ? 'bg-purple-100 border-purple-300 text-purple-800'
+                    : 'bg-teal-100 border-teal-200 text-teal-800';
 
             const content = (
                 <>
@@ -697,9 +701,10 @@ export function useCellRenderers(ctx: ScheduleBoardContextValue) {
             );
 
             // Already being returned → static, no second request from a drag.
-            if (isOpenReturn) {
+            // Taken over by a ward → static personal marker, never draggable.
+            if (isOpenReturn || isReleased) {
                 return (
-                    <span key={assignment.id} className={`inline-flex items-center gap-1 px-1 py-0.5 rounded border max-w-full font-medium ${chipClass}`} title={chipTitle}>
+                    <span key={assignment.id} className={`inline-flex items-center gap-1 px-1 py-0.5 rounded border max-w-full font-medium ${chipClass}`} title={chipTitle} data-released={isReleased ? 'true' : undefined}>
                         {content}
                     </span>
                 );
@@ -895,11 +900,16 @@ export function useCellRenderers(ctx: ScheduleBoardContextValue) {
                                         className={`inline-block text-[10px] px-1.5 py-0.5 rounded border shadow-sm truncate ${
                                             isMonthView ? 'max-w-full text-[9px] px-1' : 'max-w-[140px]'
                                         } ${
-                                            isOpenReturn
-                                                ? 'bg-purple-100 border-purple-300 text-purple-800'
-                                                : 'bg-teal-100 border-teal-200 text-teal-800'
+                                            assignment.released
+                                                ? 'border-dashed bg-emerald-50 border-emerald-300 text-emerald-800'
+                                                : isOpenReturn
+                                                    ? 'bg-purple-100 border-purple-300 text-purple-800'
+                                                    : 'bg-teal-100 border-teal-200 text-teal-800'
                                         }`}
-                                        title={isOpenReturn ? `${empName} · Rückgabe angefordert` : empName}
+                                        data-released={assignment.released ? 'true' : undefined}
+                                        title={assignment.released
+                                            ? `${empName} · von der Station übernommen`
+                                            : isOpenReturn ? `${empName} · Rückgabe angefordert` : empName}
                                     >
                                         {empName}
                                     </span>
