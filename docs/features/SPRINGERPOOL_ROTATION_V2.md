@@ -440,6 +440,30 @@ liegen aber in der Master-DB und waren dort deshalb **überhaupt nicht sichtbar*
   Personen-Zuordnung über `Doctor.id` **und** `Doctor.central_employee_id`,
   damit sowohl reguläre Springer als auch als Joker übergebene
   Stations-Mitarbeiter getroffen werden.
+- **Übernommene Einsätze (Release):** Nimmt eine Station den Springer in einen
+  eigenen Dienst, wird die Pool-Zuweisung freigegeben und ist damit aus
+  `visible-rotations` ausgefiltert — der übernehmende Mandant ist für den
+  Mitarbeiter unsichtbar, der Tag wäre im Wochenplan ersatzlos verschwunden.
+  `ScheduleBoard` lädt deshalb zusätzlich `/api/rotations/my-assignments`
+  (`released = true`) und gibt sie als `ownReleasedRotationAssignments` an die
+  Telefonansicht. Angezeigt werden sie nur, solange die Person der Aufrufer
+  selbst ist (`currentUserDoctorId`) — `/my-assignments` ist personenbezogen,
+  eine Teamansicht darf damit nichts über Kollegen aussagen.
+  - **Tag:** eigene Zeile in **„Pool-Rotationen"**, Überschrift ist das Ziel
+    („Gyn 1"), Untertitel Slot + „von der Station übernommen".
+  - **Woche/Monat:** eigener Chip mit **gestricheltem** Rahmen
+    („Gyn 1 7–15"); Tooltip „… – von der Station übernommen".
+  - Quelle ist bewusst der persönliche Pfad: Released-Zeilen enthalten fremde
+    Mandantendaten und gehören nicht auf das Board des Pool-Planers.
+  - `releasedRotationEntriesForDate` nimmt optional bereits sichtbare IDs
+    (`excludeIds`), damit ein Chip nicht doppelt erscheint;
+    `mergeRotationGroupsByName` hängt den Einsatz in eine bestehende Zeile
+    gleichen Namens, statt eine zweite „Gyn 1“-Zeile anzulegen.
+  - Realtime: die Freigabe sendet `rotation-demand` zusätzlich an die Accounts
+    des betroffenen Mitarbeiters (`resolveEmployeeUserIds`, aufgelöst über
+    `app_users.doctor_id` bzw. `EmployeeTenantAssignment` für Joker-IDs);
+    `PlanUpdateListener` invalidiert daraufhin auch `['rotations',
+    'my-assignments']`.
 - Zuweisungen zu nicht sichtbaren Rotationen werden verworfen (kein Leak fremder
   Stationszeilen).
 
@@ -482,6 +506,9 @@ Lauscht auf `rotation-demand`-Events und invalidiert die Rotations-Queries, soda
 | `src/components/schedule/__tests__/rotationTimeDisplay.test.ts` | 12 | Zeit-Rendering und Abweichungserkennung (verkürzt, verschoben, Nacht-Slot, ohne Slot) |
 | `src/components/schedule/__tests__/scheduleBoardHelpers.test.ts` | 45 | u. a. `getShiftTimeWindow`: individuelle Zeit, Standard-Zeitfenster, Arbeitsplatz-Default, Nacht-Slot, Teilzeit-Skalierung |
 | `src/components/schedule/__tests__/RotationDemandDialog.test.jsx` | 6 | Null-Guard, Create/Cancel/Fulfilled-Modi, Notiz-Textarea, Timeslot-Label |
+| `src/components/schedule/__tests__/mobileRotationEntries.test.ts` | 27 | Pool-Zeilen fürs Telefon: Gruppierung, Zeitfenster/Abweichung, Chip-Beschriftung, übernommene (released) Einsätze, Zusammenführen in bestehende Zeilen |
+| `src/components/schedule/__component_tests__/MobileScheduleRotations.test.tsx` | 10 | Tages-/Wochenansicht: Pool-Zellen ohne lokale Dienste, Planer- vs. Stationsblock, eigener übernommener Einsatz (Karte + Chip), Sichtbarkeit nur für den Aufrufer |
+| `server/__tests__/rotationReleaseNotify.test.ts` | 4 | Auflösung der Mitarbeiter-Accounts beim Release (Doctor-Id, Joker-/Central-Id, Dedupe, Fehlertoleranz) |
 
 ## Designentscheidungen
 

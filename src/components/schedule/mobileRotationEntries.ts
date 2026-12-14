@@ -14,6 +14,7 @@
  * @module components/schedule/mobileRotationEntries
  */
 
+import type { MyRotationAssignment } from '@/types';
 import { getRotationTimeDisplay } from './rotationTimeDisplay';
 
 /** The slice of a rotation workplace the phone view needs. */
@@ -60,6 +61,12 @@ export interface MobileRotationEntry {
   /** The slot's own window — the reference for `isDeviation`. */
   standardLabel: string | null;
   isDeviation: boolean;
+  /**
+   * A ward took this Springer into one of its own Dienste. Released rows are
+   * absent from `visible-rotations`, so they reach the phone through the
+   * personal `/my-assignments` path instead.
+   */
+  released?: boolean;
 }
 
 /** The identity fields used to decide whether an assignment is "mine". */
@@ -248,7 +255,134 @@ export function rotationEntryChipTitle(entry: MobileRotationEntry): string {
     entry.timeLabel ? `(${entry.timeLabel})` : null,
   ].filter(Boolean);
   const base = parts.join(' · ');
-  return entry.isDeviation && entry.standardLabel
-    ? `${base} – abweichend von ${entry.standardLabel}`
-    : base;
+  const deviation = entry.isDeviation && entry.standardLabel
+    ? ` – abweichend von ${entry.standardLabel}`
+    : '';
+  return entry.released ? `${base}${deviation} – von der Station übernommen` : `${base}${deviation}`;
+}
+
+/**
+ * Reshapes a released stint (personal `/my-assignments` payload) into a mobile
+ * entry.
+ *
+ * `/my-assignments` returns flat slot fields instead of a workplace with a
+ * timeslot list, and its rows are never part of `visible-rotations` once a ward
+ * took the Springer over. Without this path the employee would lose the day
+ * completely — the receiving Dienst lives in a tenant they cannot see.
+ */
+export function buildReleasedRotationEntry(
+  assignment: MyRotationAssignment,
+): MobileRotationEntry {
+  const hasSlot = Boolean(
+    assignment.timeslot_label || assignment.slot_start_time || assignment.slot_end_time,
+  );
+  const slotId = `released-slot-${assignment.id}`;
+  const workplace: MobileRotationWorkplace = {
+    id: `released-workplace-${assignment.workplace_id}`,
+    name: assignment.workplace_name,
+    group_id: assignment.group_id ?? '',
+    timeslots_enabled: hasSlot,
+    timeslots: hasSlot
+      ? [{
+        id: slotId,
+        label: assignment.timeslot_label ?? '',
+        start_time: assignment.slot_start_time,
+        end_time: assignment.slot_end_time,
+      }]
+      : [],
+  };
+
+  const entry = buildMobileRotationEntry(
+    {
+      id: assignment.id,
+      rotation_workplace_id: workplace.id,
+      date: assignment.date,
+      employee_id: '',
+      group_id: assignment.group_id ?? undefined,
+      timeslot_id: hasSlot ? slotId : null,
+      start_time: assignment.start_time,
+      end_time: assignment.end_time,
+    },
+    workplace,
+  );
+
+  return { ...entry, released: true };
+}
+
+/**
+ * The caller's ward-owned stints on one day — the week and month views show a
+ * single person, and `/my-assignments` is already scoped to that person.
+ *
+ * `excludeIds` drops stints that are already on screen: a ward that took him
+ * over may still have his row in its own grid, and a chip must not appear
+ * twice.
+ */
+export function releasedRotationEntriesForDate(
+  assignments: MyRotationAssignment[] | null | undefined,
+  date: string,
+  excludeIds: Iterable<string> = [],
+): MobileRotationEntry[] {
+  const target = dateOnly(date);
+  const excluded = new Set([...excludeIds].map(String));
+  return (assignments ?? [])
+    .filter((assignment) => assignment.released
+      && dateOnly(assignment.date) === target
+      && !excluded.has(String(assignment.id)))
+    .map(buildReleasedRotationEntry)
+    .sort(compareEntriesByStart);
+}
+
+/**
+ * The same stints grouped per rotation workplace — the shape the day view
+ * renders (one block row per workplace, like the desktop board's ward rows).
+ * The synthetic workplace ids keep them apart from the rows the board loads
+ * from `visible-rotations`.
+ */
+export function releasedRotationGroupsForDate(
+  assignments: MyRotationAssignment[] | null | undefined,
+  date: string,
+): Array<{ workplace: MobileRotationWorkplace; entries: MobileRotationEntry[] }> {
+  const byWorkplace = new Map<string, MobileRotationEntry[]>();
+  for (const entry of releasedRotationEntriesForDate(assignments, date)) {
+    const key = String(entry.workplace.id);
+    const list = byWorkplace.get(key) ?? [];
+    list.push(entry);
+    byWorkplace.set(key, list);
+  }
+  return [...byWorkplace.values()]
+    .map((entries) => ({ workplace: entries[0].workplace, entries }))
+    .sort((left, right) => left.workplace.name.localeCompare(
+      right.workplace.name,
+      'de',
+      { sensitivity: 'base' },
+    ));
+}
+
+const groupKey = (workplace: MobileRotationWorkplace): string =>
+  workplace.name?.trim().toLocaleLowerCase('de') || String(workplace.id);
+
+/**
+ * Appends entries into the row they belong to, instead of adding a second row
+ * with the same name.
+ *
+ * The day view already has one block per visible rotation workplace. A released
+ * stint belongs to such a row when the caller's own tenant is the ward that
+ * took him — merging keeps that a single "Gyn 1" block.
+ */
+export function mergeRotationGroupsByName(
+  groups: Array<{ workplace: MobileRotationWorkplace; entries: MobileRotationEntry[] }>,
+  extra: Array<{ workplace: MobileRotationWorkplace; entries: MobileRotationEntry[] }>,
+): Array<{ workplace: MobileRotationWorkplace; entries: MobileRotationEntry[] }> {
+  if (extra.length === 0) return groups;
+  const merged = groups.map((group) => ({ ...group, entries: [...group.entries] }));
+  for (const group of extra) {
+    const key = groupKey(group.workplace);
+    const existing = merged.find((candidate) => groupKey(candidate.workplace) === key);
+    if (existing) {
+      existing.entries = [...existing.entries, ...group.entries].sort(compareEntriesByStart);
+      continue;
+    }
+    merged.push({ workplace: group.workplace, entries: [...group.entries] });
+  }
+  return merged;
 }

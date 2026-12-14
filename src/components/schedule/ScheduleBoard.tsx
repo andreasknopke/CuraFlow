@@ -27,7 +27,7 @@ import {
 } from "@/components/ui/dropdown-menu";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import { db, api } from "@/api/client";
-import type { Doctor, ShiftEntry, Workplace, WorkplaceTimeslot, WorkTimeModel, ScheduleBlock, WishRequest, ScheduleNameMode, ScheduleTimeDisplayMode } from '@/types';
+import type { Doctor, ShiftEntry, Workplace, WorkplaceTimeslot, WorkTimeModel, ScheduleBlock, WishRequest, ScheduleNameMode, ScheduleTimeDisplayMode, MyRotationAssignment } from '@/types';
 import { isScheduleTimeDisplayMode } from '@/types/schedule';
 import type { ScheduleViewState } from '@/types/viewPreferences';
 import type { CentralEmployee } from '@/types/master';
@@ -874,6 +874,20 @@ export default function ScheduleBoard() {
     const rotationAssignments = visibleRotationData?.assignments || [];
     const releasedRotationAssignments = visibleRotationData?.releasedAssignments || [];
     const rotationDemands = visibleRotationData?.demands || [];
+
+    // Eigene Pool-Einsätze, die eine Station in ihren eigenen Dienst übernommen
+    // hat. `visible-rotations` filtert freigegebene Zeilen bewusst aus — auf dem
+    // Telefon zeigt der Wochenplan aber eine Person, die diesen Tag sonst
+    // komplett verlieren würde, weil der übernehmende Mandant unsichtbar ist.
+    const { data: myRotationData } = useQuery<{ assignments: MyRotationAssignment[] }>({
+        queryKey: ['rotations', 'my-assignments', fetchRange.start, fetchRange.end],
+        queryFn: () => api.getMyRotationAssignments({ from: fetchRange.start, to: fetchRange.end }),
+        enabled: isMobile,
+        staleTime: 30 * 1000,
+        refetchOnWindowFocus: false,
+        placeholderData: keepPreviousData,
+    });
+    const ownReleasedRotationAssignments = myRotationData?.assignments || [];
 
     // Map assignments by `${rotation_workplace_id}|${date}` for fast cell lookup.
     const rotationAssignmentsByCell = useMemo(() => {
@@ -3996,6 +4010,7 @@ export default function ScheduleBoard() {
               // Ohne diese Props hat die Telefonansicht keine Pool-Zeile.
               rotationWorkplaces={rotationWorkplaces}
               rotationAssignments={rotationAssignments}
+              ownReleasedRotationAssignments={ownReleasedRotationAssignments}
           />
       );
   }

@@ -11,6 +11,10 @@ import { describe, expect, it } from 'vitest';
 import {
   assignmentMatchesDoctor,
   buildMobileRotationEntry,
+  buildReleasedRotationEntry,
+  mergeRotationGroupsByName,
+  releasedRotationEntriesForDate,
+  releasedRotationGroupsForDate,
   rotationEntriesForDate,
   rotationEntriesForDoctorOn,
   rotationEntryChipLabel,
@@ -20,6 +24,7 @@ import {
   type MobileRotationAssignment,
   type MobileRotationWorkplace,
 } from '@/components/schedule/mobileRotationEntries';
+import type { MyRotationAssignment } from '@/types';
 
 const DAY = '2026-07-06';
 
@@ -179,6 +184,154 @@ describe('rotationEntriesForDoctorOn', () => {
   });
 });
 
+const releasedAssignment = (overrides: Partial<MyRotationAssignment> = {}): MyRotationAssignment => ({
+  id: 'rel-1',
+  date: DAY,
+  group_id: 7,
+  group_name: 'Gynäkologie Springerpool',
+  workplace_id: 'wp-1',
+  workplace_name: 'Gyn 1',
+  ward_tenant_name: 'Gynäkologie',
+  timeslot_label: 'Frühdienst',
+  slot_start_time: '07:00:00',
+  slot_end_time: '15:00:00',
+  start_time: null,
+  end_time: null,
+  released: true,
+  ...overrides,
+});
+
+describe('buildReleasedRotationEntry', () => {
+  it('turns a ward-owned stint into a destination chip with its window', () => {
+    const entry = buildReleasedRotationEntry(releasedAssignment());
+
+    expect(entry.released).toBe(true);
+    expect(entry.slotLabel).toBe('Frühdienst');
+    expect(rotationEntryChipLabel(entry)).toBe('Gyn 1 7–15');
+  });
+
+  it('shows a deviating ward window as the deviation', () => {
+    const entry = buildReleasedRotationEntry(
+      releasedAssignment({ start_time: '08:00:00', end_time: '16:30:00' }),
+    );
+
+    expect(entry.timeLabel).toBe('8–16:30');
+    expect(entry.standardLabel).toBe('7–15');
+    expect(entry.isDeviation).toBe(true);
+  });
+
+  it('keeps working without a slot', () => {
+    const entry = buildReleasedRotationEntry(
+      releasedAssignment({
+        timeslot_label: null,
+        slot_start_time: null,
+        slot_end_time: null,
+        start_time: '09:00:00',
+        end_time: '13:00:00',
+      }),
+    );
+
+    expect(entry.slotLabel).toBeNull();
+    expect(entry.timeLabel).toBe('9–13');
+  });
+});
+
+describe('releasedRotationEntriesForDate', () => {
+  it('keeps only released stints of that day', () => {
+    const entries = releasedRotationEntriesForDate(
+      [
+        releasedAssignment({ id: 'mine' }),
+        releasedAssignment({ id: 'back-in-pool', released: false }),
+        releasedAssignment({ id: 'tomorrow', date: '2026-07-07' }),
+      ],
+      DAY,
+    );
+
+    expect(entries.map((entry) => entry.assignment.id)).toEqual(['mine']);
+  });
+
+  it('is empty without own released stints', () => {
+    expect(releasedRotationEntriesForDate(undefined, DAY)).toEqual([]);
+    expect(releasedRotationEntriesForDate([], DAY)).toEqual([]);
+  });
+
+  it('skips stints that are already on screen', () => {
+    const entries = releasedRotationEntriesForDate(
+      [releasedAssignment({ id: 'mine' })],
+      DAY,
+      ['mine'],
+    );
+
+    expect(entries).toEqual([]);
+  });
+});
+
+describe('releasedRotationGroupsForDate', () => {
+  it('groups the day by workplace like a board row', () => {
+    const groups = releasedRotationGroupsForDate(
+      [
+        releasedAssignment({ id: 'a', workplace_id: 'wp-2', workplace_name: 'Gyn 2' }),
+        releasedAssignment({ id: 'b' }),
+        releasedAssignment({ id: 'c', date: '2026-07-07' }),
+      ],
+      DAY,
+    );
+
+    expect(groups.map((group) => group.workplace.name)).toEqual(['Gyn 1', 'Gyn 2']);
+    expect(groups.flatMap((group) => group.entries.map((entry) => entry.assignment.id)))
+      .toEqual(['b', 'a']);
+  });
+
+  it('does not leak a stint whose workplace differs from the visible rows', () => {
+    // Freigegebene Einsätze kommen aus dem persönlichen Pfad, nie aus
+    // `visible-rotations` — eigene synthetische Zeilen-IDs verhindern die
+    // Vermischung mit den Zeilen des Boards.
+    const groups = releasedRotationGroupsForDate([releasedAssignment()], DAY);
+
+    expect(groups[0].workplace.id).toBe('released-workplace-wp-1');
+    expect(groups[0].entries[0].released).toBe(true);
+  });
+});
+
+describe('mergeRotationGroupsByName', () => {
+  const visibleGroup = () => ({
+    workplace: WORKPLACE,
+    entries: [buildMobileRotationEntry(assignment({ timeslot_id: 'ts-spaet' }), WORKPLACE)],
+  });
+
+  it('adds the released entry to the existing row of the same name', () => {
+    const merged = mergeRotationGroupsByName(
+      [visibleGroup()],
+      releasedRotationGroupsForDate([releasedAssignment()], DAY),
+    );
+
+    expect(merged).toHaveLength(1);
+    expect(merged[0].workplace.id).toBe(WORKPLACE.id);
+    // Früh (released, 7–15) vor Spät (15–23).
+    expect(merged[0].entries.map((entry) => entry.assignment.id)).toEqual(['rel-1', 'a-1']);
+  });
+
+  it('keeps a separate row when the workplace is not visible', () => {
+    const merged = mergeRotationGroupsByName(
+      [visibleGroup()],
+      releasedRotationGroupsForDate(
+        [releasedAssignment({ workplace_name: 'Gyn 2', workplace_id: 'wp-2' })],
+        DAY,
+      ),
+    );
+
+    expect(merged.map((group) => group.workplace.name)).toEqual(['Gyn 1', 'Gyn 2']);
+  });
+
+  it('leaves the input groups untouched', () => {
+    const groups = [visibleGroup()];
+
+    mergeRotationGroupsByName(groups, releasedRotationGroupsForDate([releasedAssignment()], DAY));
+
+    expect(groups[0].entries).toHaveLength(1);
+  });
+});
+
 describe('labels', () => {
   it('falls back to the id when no name could be resolved', () => {
     const entry = buildMobileRotationEntry(
@@ -213,5 +366,13 @@ describe('labels', () => {
     );
 
     expect(rotationEntryChipTitle(entry)).toBe('Gyn 1 · Frühdienst · (8–16:30) – abweichend von 7–15');
+  });
+
+  it('marks an over-taken stint as taken over by the ward', () => {
+    const entry = buildReleasedRotationEntry(releasedAssignment());
+
+    expect(rotationEntryChipTitle(entry)).toBe(
+      'Gyn 1 · Frühdienst · (7–15) – von der Station übernommen',
+    );
   });
 });

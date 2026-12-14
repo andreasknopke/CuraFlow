@@ -139,8 +139,38 @@ async function resolvePoolEmployeeNames(
   }
 }
 
-const router = express.Router();
+/**
+ * App accounts behind a pool employee, so a realtime event can reach his own
+ * Wochenplan.
+ *
+ * `rotation_assignment.employee_id` is either a `Doctor.id` of the pool tenant
+ * or a central `Employee.id` (a Joker). The account link is `app_users.doctor_id`
+ * (the tenant doctor), so both shapes are resolved here.
+ */
+export async function resolveEmployeeUserIds(
+  masterDb: typeof db,
+  employeeId: unknown,
+): Promise<string[]> {
+  const value = employeeId ? String(employeeId) : '';
+  if (!value) return [];
+  try {
+    const [rows] = await masterDb.execute(
+      `SELECT id FROM app_users WHERE is_active = 1 AND doctor_id = ?
+       UNION
+       SELECT u.id FROM app_users u
+         JOIN EmployeeTenantAssignment eta
+           ON eta.tenant_doctor_id COLLATE utf8mb4_general_ci = u.doctor_id COLLATE utf8mb4_general_ci
+        WHERE u.is_active = 1 AND eta.employee_id = ?`,
+      [value, value]
+    ) as [Array<{ id: unknown }>, unknown];
+    return [...new Set(rows.map((row) => String(row.id)))];
+  } catch (error) {
+    console.error('[rotations] resolveEmployeeUserIds error:', (error as Error).message);
+    return [];
+  }
+}
 
+const router = express.Router();
 router.use(authMiddleware);
 
 type AuthRequest = Request & { user?: Record<string, unknown> };
@@ -1071,7 +1101,7 @@ router.post('/:groupId/assignments/:assignmentId/release', async (req: Request, 
     }
 
     const [rows] = await db.execute(
-      `SELECT a.id, w.ward_tenant_id
+      `SELECT a.id, a.employee_id, w.ward_tenant_id
          FROM rotation_assignment a
          JOIN rotation_workplace w ON w.id = a.rotation_workplace_id
         WHERE a.id = ? AND w.group_id = ?
@@ -1115,14 +1145,18 @@ router.post('/:groupId/assignments/:assignmentId/release', async (req: Request, 
     } catch (retErr) {
       console.error('[rotations] cancelReturnRequestOnAssignmentDelete (release) error:', (retErr as Error).message);
     }
-    // Let the pool side drop the Springer from its planning immediately.
+    // Let the pool side drop the Springer from its planning immediately, and
+    // tell the Springer himself: his Wochenplan shows the stint through
+    // `/my-assignments`, which is only refreshed by an event like this one.
     try {
       const adminUserIds = await getRotationAdminUserIds(db, req.params.groupId as string);
-      if (adminUserIds.length > 0) {
+      const employeeUserIds = await resolveEmployeeUserIds(db, rows[0].employee_id);
+      const userIds = [...new Set([...adminUserIds, ...employeeUserIds])];
+      if (userIds.length > 0) {
         broadcastUserEvent({
           eventName: 'rotation-demand',
           payload: { releasedAssignmentId: req.params.assignmentId, groupId: req.params.groupId },
-          userIds: adminUserIds,
+          userIds,
         });
       }
     } catch (realtimeErr) {

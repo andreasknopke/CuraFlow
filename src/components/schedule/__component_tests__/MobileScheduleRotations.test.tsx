@@ -10,7 +10,7 @@ import { describe, expect, it, vi } from 'vitest';
 import { fireEvent, screen } from '@testing-library/react';
 
 import { renderWithProviders } from '@/test-utils/renderWithProviders';
-import type { Doctor, ShiftEntry, Workplace } from '@/types';
+import type { Doctor, MyRotationAssignment, ShiftEntry, Workplace } from '@/types';
 import type {
   MobileRotationAssignment,
   MobileRotationWorkplace,
@@ -105,16 +105,37 @@ const rotationAssignment: MobileRotationAssignment = {
   timeslot_id: 'ts-frueh',
 };
 
+/** Own stint a ward took out of the pool into its own Dienst. */
+const releasedAssignment: MyRotationAssignment = {
+  id: 'released-assignment-1',
+  date: DAY,
+  group_id: 7,
+  group_name: 'Gynäkologie Springerpool',
+  workplace_id: 'rot-1',
+  workplace_name: 'Gyn 1',
+  ward_tenant_name: 'Gynäkologie',
+  timeslot_label: 'Frühdienst',
+  slot_start_time: '07:00:00',
+  slot_end_time: '15:00:00',
+  start_time: null,
+  end_time: null,
+  released: true,
+};
+
 interface RenderOptions {
   shifts?: ShiftEntry[];
   assignments?: MobileRotationAssignment[];
   rotationWorkplaces?: MobileRotationWorkplace[];
+  currentUserDoctorId?: string | null;
+  ownReleasedAssignments?: MyRotationAssignment[];
 }
 
 const renderMobileDay = ({
   shifts: dayShifts = [shift],
   assignments = [rotationAssignment],
   rotationWorkplaces = [rotationWorkplace],
+  currentUserDoctorId = null,
+  ownReleasedAssignments = [],
 }: RenderOptions = {}) => {
   renderWithProviders(
     <MobileScheduleView
@@ -126,8 +147,10 @@ const renderMobileDay = ({
       systemSettings={[]}
       isPublicHoliday={() => null}
       isSchoolHoliday={() => null}
+      currentUserDoctorId={currentUserDoctorId}
       rotationWorkplaces={rotationWorkplaces}
       rotationAssignments={assignments}
+      ownReleasedRotationAssignments={ownReleasedAssignments}
     />,
     { withAuthProvider: false },
   );
@@ -197,5 +220,65 @@ describe('MobileScheduleView Springerpool', () => {
     expect(chip).toHaveTextContent('Gyn 1 7–15');
     expect(chip).not.toHaveTextContent('Petra Pool');
     expect(chip).toHaveAttribute('title', 'Gyn 1 · Frühdienst · (7–15)');
+  });
+
+  // Eine Station kann den Springer in einen eigenen Dienst übernehmen (anderer
+  // Mandant, den der Mitarbeiter nicht sieht). Der Wochenplan muss das Ziel
+  // trotzdem zeigen — sonst verschwindet der Tag ersatzlos.
+  it('shows an own stint a ward took out of the pool in the week view', async () => {
+    renderMobileDay({
+      shifts: [],
+      assignments: [],
+      currentUserDoctorId: 'doc-1',
+      ownReleasedAssignments: [releasedAssignment],
+    });
+
+    fireEvent.click(screen.getByRole('tab', { name: 'Woche' }));
+
+    const chip = await screen.findByTestId('mobile-rotation-chip-released-assignment-1');
+    expect(chip).toHaveTextContent('Gyn 1 7–15');
+    expect(chip).toHaveAttribute(
+      'title',
+      'Gyn 1 · Frühdienst · (7–15) – von der Station übernommen',
+    );
+    expect(chip.className).toContain('border-dashed');
+  });
+
+  // Auch die Tagesansicht ist der Einstieg auf dem Telefon: dort steht der
+  // übernommene Einsatz als eigene Zeile mit dem Ziel als Überschrift.
+  it('shows an own ward-owned stint in the day view, headed by the destination', () => {
+    renderMobileDay({
+      shifts: [],
+      assignments: [],
+      currentUserDoctorId: 'doc-1',
+      ownReleasedAssignments: [releasedAssignment],
+    });
+
+    expect(screen.getByText('Pool-Rotationen')).toBeInTheDocument();
+    const card = screen.getByTestId('mobile-rotation-released-assignment-1');
+    expect(card).toHaveAttribute('data-released', 'true');
+    expect(card).toHaveTextContent('Gyn 1');
+    expect(card).toHaveTextContent('Frühdienst · von der Station übernommen');
+    expect(card).toHaveTextContent('7–15');
+  });
+
+  it('never shows a personal stint in a view that is not the caller\'s own', () => {
+    // Ohne eigene Zuordnung (`currentUserDoctorId`) ist die gezeigte Person
+    // nicht der Aufrufer — persönliche Released-Daten dürfen dann nicht
+    // erscheinen, auch wenn die Person zufällig ausgewählt ist.
+    renderMobileDay({
+      shifts: [],
+      assignments: [],
+      currentUserDoctorId: null,
+      ownReleasedAssignments: [releasedAssignment],
+    });
+
+    expect(screen.queryByTestId('mobile-rotation-released-assignment-1'))
+      .not.toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole('tab', { name: 'Woche' }));
+
+    expect(screen.queryByTestId('mobile-rotation-chip-released-assignment-1'))
+      .not.toBeInTheDocument();
   });
 });
