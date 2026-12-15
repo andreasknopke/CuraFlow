@@ -42,6 +42,7 @@ import {
     describeAbsenceSuggestion,
     type AbsenceSuggestion,
 } from '@/components/schedule/absenceSuggestions';
+import { releasedDestinationLabel } from '@/components/schedule/releasedChipDisplay';
 import {
     mergeRotationGroupsByName,
     releasedRotationEntriesForDate,
@@ -495,6 +496,15 @@ export default function MobileScheduleView({
         const { assignment, workplace } = entry;
 
         if (entry.released) {
+            // Kein Hover auf dem Telefon: "wo und wann" steht sichtbar im Text,
+            // die geänderte Farbe markiert den übernommenen Einsatz.
+            const hasIdentity = Boolean(entry.assignment.employee_id || entry.assignment.employee_name);
+            const name = hasIdentity ? rotationEntryName(entry) : null;
+            const destination = releasedDestinationLabel(entry);
+            const subtitle = [entry.slotLabel, destination, 'von der Station übernommen']
+                .filter(Boolean)
+                .join(' · ');
+
             return (
                 <div
                     key={assignment.id}
@@ -502,10 +512,15 @@ export default function MobileScheduleView({
                     data-released="true"
                     className="flex items-center justify-between gap-2 rounded-lg border border-dashed border-emerald-300 bg-emerald-50 p-3"
                 >
-                    <div className="min-w-0">
-                        <div className="truncate text-sm font-medium">{workplace.name}</div>
-                        <div className="truncate text-xs text-slate-500">
-                            {[entry.slotLabel, 'von der Station übernommen'].filter(Boolean).join(' · ')}
+                    <div className={name ? 'flex min-w-0 items-center gap-3' : 'min-w-0'}>
+                        {name && (
+                            <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-surface text-sm font-bold shadow-sm">
+                                {assignment.employee_initials || name.substring(0, 2)}
+                            </div>
+                        )}
+                        <div className="min-w-0">
+                            <div className="truncate text-sm font-medium">{name ?? workplace.name}</div>
+                            <div className="truncate text-xs text-slate-500">{subtitle || 'Rotation'}</div>
                         </div>
                     </div>
                     <div className="shrink-0 text-right">
@@ -559,6 +574,7 @@ export default function MobileScheduleView({
         <span
             key={entry.assignment.id}
             data-testid={`mobile-rotation-chip-${entry.assignment.id}`}
+            data-released={entry.released ? 'true' : undefined}
             className={`inline-flex max-w-full items-center rounded border px-1 py-0.5 text-[10px] font-medium leading-tight ${
                 entry.released
                     ? 'border-dashed border-emerald-300 bg-emerald-50 text-emerald-700'

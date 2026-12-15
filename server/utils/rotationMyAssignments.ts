@@ -20,6 +20,9 @@
  */
 import type { Pool } from 'mysql2/promise';
 
+import { enrichReleasedDestinations } from './rotationReleasedDestinations.js';
+import type { ReleasedDestinationDeps } from './rotationReleasedDestinations.js';
+
 /** One upcoming Springerpool stint of the calling employee. */
 export interface MyRotationAssignment {
   id: string;
@@ -40,6 +43,8 @@ export interface MyRotationAssignment {
   end_time: string | null;
   /** True when a ward took the Springer into one of its own Dienste. */
   released: boolean;
+  /** Dienst in the receiving station, when resolvable. */
+  released_position: string | null;
 }
 
 export interface LoadMyRotationAssignmentsInput {
@@ -55,6 +60,8 @@ export interface LoadMyRotationAssignmentsInput {
   /** Inclusive `YYYY-MM-DD` range. */
   from: string;
   to: string;
+  /** Test seam for the ward-Dienst lookup (best-effort). */
+  destinationDeps?: ReleasedDestinationDeps;
 }
 
 const ISO_DATE_RE = /^\d{4}-\d{2}-\d{2}$/;
@@ -156,7 +163,7 @@ export async function loadMyRotationAssignments(
   const placeholders = employeeIds.map(() => '?').join(',');
   const [rows] = await masterDb.execute(
     `SELECT a.id, a.date, a.timeslot_id, a.start_time, a.end_time,
-            a.released_at,
+            a.released_at, a.released_tenant_id, a.employee_id,
             w.id AS rotation_workplace_id, w.name AS workplace_name,
             w.group_id, w.ward_tenant_id,
             g.name AS group_name,
@@ -189,6 +196,27 @@ export async function loadMyRotationAssignments(
     }
   }
 
+  // Where a ward took the Springer into its own Dienst, resolve that Dienst so
+  // the employee's phone can show "wo und wann" without a hover tooltip.
+  const destinationRows = rows.map((row) => ({
+    id: row.id,
+    date: row.date,
+    employee_id: row.employee_id,
+    released: Boolean(row.released_at),
+    released_tenant_id: row.released_tenant_id
+      ? String(row.released_tenant_id)
+      : String(row.ward_tenant_id ?? ''),
+    released_tenant_name: null as string | null,
+    released_position: null as string | null,
+  }));
+  const positionById = new Map<string, string | null>();
+  if (destinationRows.some((row) => row.released)) {
+    await enrichReleasedDestinations(masterDb, destinationRows, input.destinationDeps);
+    for (const row of destinationRows) {
+      positionById.set(String(row.id), row.released_position ?? null);
+    }
+  }
+
   return rows.map((row) => ({
     id: String(row.id),
     date: row.date ? String(row.date).slice(0, 10) : '',
@@ -203,5 +231,6 @@ export async function loadMyRotationAssignments(
     start_time: asTime(row.start_time),
     end_time: asTime(row.end_time),
     released: Boolean(row.released_at),
+    released_position: positionById.get(String(row.id)) ?? null,
   })).filter((assignment) => assignment.date.length > 0);
 }

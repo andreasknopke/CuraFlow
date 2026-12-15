@@ -106,6 +106,8 @@ export interface MyRotationAssignment {
   end_time: string | null;
   /** A ward took the Springer into one of its own Dienste. */
   released: boolean;
+  /** Dienst in the receiving station, when resolvable. */
+  released_position?: string | null;
 }/** Request options for the API client */
 export interface ApiRequestOptions {
   method?: 'GET' | 'POST' | 'PUT' | 'PATCH' | 'DELETE';

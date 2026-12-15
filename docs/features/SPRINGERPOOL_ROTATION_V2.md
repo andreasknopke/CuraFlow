@@ -446,8 +446,10 @@ Ziel.
   Extra-Zeilen).
 - Kein Bedarf/Dialog: synthetische Zeilen setzen `canDemand: false`;
   `RotationDemandDialog` öffnet nicht.
-- **Telefonansicht bleibt unverändert** (nur Desktop-Variante umgesetzt); sie
-  nutzt weiterhin den persönlichen `/my-assignments`-Pfad.
+- **Telefonansicht** (siehe unten): kein Hover — dort trägt der übernommene Chip
+  die Farbe plus das Ziel und Zeitfenster sichtbar im Text. Freigegebene
+  Pool-Einsätze werden auch für Pool-Mandanten in die mobilen Rotationszeilen
+  gemischt (`mobileRotationAssignments`).
 - Das Dashboard („Nächste Dienste“) zeigt denselben Einsatz als Zeile mit Badge
   („Gyn 1“), Zeitfenster und „Übernommen · <Station>“.
 
@@ -459,7 +461,10 @@ liegen aber in der Master-DB und waren dort deshalb **überhaupt nicht sichtbar*
 
 - `ScheduleBoard` gibt `rotationWorkplaces` + `rotationAssignments` an
   `MobileScheduleView` weiter; die Aufbereitung liegt in
-  `src/components/schedule/mobileRotationEntries.ts`.
+  `src/components/schedule/mobileRotationEntries.ts`. Für Pool-Mandanten
+  enthält `rotationAssignments` auch die freigegebenen Einsätze
+  (`visiblePoolReleasedAssignments`), damit der Pool-Planer sie auf dem Telefon
+  weiterhin in der Pool-Zeile sieht.
 - **Tagesansicht:** eigener Block, aufgeteilt wie im Desktop-Board — Zeilen des
   Pool-Planers (`canWrite = true`) stehen in **„Rotationen"**, Zeilen der Station
   bzw. des normalen Pool-Mitarbeiters in **„Pool-Rotationen"**. Jede Zelle zeigt
@@ -474,19 +479,29 @@ liegen aber in der Master-DB und waren dort deshalb **überhaupt nicht sichtbar*
   damit sowohl reguläre Springer als auch als Joker übergebene
   Stations-Mitarbeiter getroffen werden.
 - **Übernommene Einsätze (Release):** Nimmt eine Station den Springer in einen
-  eigenen Dienst, wird die Pool-Zuweisung freigegeben und ist damit aus
-  `visible-rotations` ausgefiltert — der übernehmende Mandant ist für den
-  Mitarbeiter unsichtbar, der Tag wäre im Wochenplan ersatzlos verschwunden.
-  `ScheduleBoard` lädt deshalb zusätzlich `/api/rotations/my-assignments`
-  (`released = true`) und gibt sie als `ownReleasedRotationAssignments` an die
-  Telefonansicht (und auf dem Desktop über `releasedRotationBoard.ts`, siehe
-  oben). Angezeigt werden sie nur, solange die Person der Aufrufer
-  selbst ist (`currentUserDoctorId`) — `/my-assignments` ist personenbezogen,
-  eine Teamansicht darf damit nichts über Kollegen aussagen.
-  - **Tag:** eigene Zeile in **„Pool-Rotationen"**, Überschrift ist das Ziel
-    („Gyn 1"), Untertitel Slot + „von der Station übernommen".
-  - **Woche/Monat:** eigener Chip mit **gestricheltem** Rahmen
-    („Gyn 1 7–15"); Tooltip „… – von der Station übernommen".
+  eigenen Dienst, wird die Pool-Zuweisung freigegeben und ist damit aus den
+  aktiven `visible-rotations.assignments` ausgefiltert — der übernehmende
+  Mandant ist für den Mitarbeiter unsichtbar, der Tag wäre im Wochenplan
+  ersatzlos verschwunden. Deshalb:
+  - **Pool-Planer (Telefon):** `releasedAssignments` aus `visible-rotations`
+    werden in die mobilen Rotationen gemischt. Der Chip bleibt in der Pool-Zeile,
+    hat die übernommene Farbe (gestrichelt grün) und nennt sichtbar **wo + wann**
+    (z. B. „Notaufnahme 7–15“, Karte: „Frühdienst · Notaufnahme · Station Gyn ·
+    von der Station übernommen“). Kein Tooltip nötig.
+  - **Eigene Einsätze (Mitarbeiter):** `ScheduleBoard` lädt zusätzlich
+    `/api/rotations/my-assignments` (`released = true`) und gibt sie als
+    `ownReleasedRotationAssignments` an die Telefonansicht (und auf dem Desktop
+    über `releasedRotationBoard.ts`, siehe oben). Angezeigt werden sie nur,
+    solange die Person der Aufrufer selbst ist (`currentUserDoctorId`) —
+    `/my-assignments` ist personenbezogen, eine Teamansicht darf damit nichts
+    über Kollegen aussagen. `/my-assignments` liefert dafür ebenfalls
+    `released_position` (gleiche Best-effort-Anreicherung wie oben).
+  - **Tag:** eigene Zeile in **„Pool-Rotationen“**, Überschrift ist das Ziel
+    („Gyn 1“), Untertitel Slot + Ziel/Dienst + „von der Station übernommen“,
+    rechts das Zeitfenster.
+  - **Woche/Monat:** eigener Chip mit **gestricheltem** Rahmen; Text nennt Ziel
+    und Zeit („Notaufnahme 7–15“, sonst Rotationsname „Gyn 1 7–15“), da auf dem
+    Telefon kein Hover verfügbar ist.
   - Quelle ist bewusst der persönliche Pfad: Released-Zeilen enthalten fremde
     Mandantendaten und gehören nicht auf das Board des Pool-Planers.
   - `releasedRotationEntriesForDate` nimmt optional bereits sichtbare IDs

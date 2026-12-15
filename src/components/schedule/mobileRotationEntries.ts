@@ -15,6 +15,7 @@
  */
 
 import type { MyRotationAssignment } from '@/types';
+import { releasedDestinationLabel } from './releasedChipDisplay';
 import { getRotationTimeDisplay } from './rotationTimeDisplay';
 
 /** The slice of a rotation workplace the phone view needs. */
@@ -48,6 +49,10 @@ export interface MobileRotationAssignment {
   timeslot_id?: string | null;
   start_time?: string | null;
   end_time?: string | null;
+  /** A ward took this Springer into one of its own Dienste. */
+  released?: boolean;
+  released_tenant_name?: string | null;
+  released_position?: string | null;
 }
 
 /** One assignment, ready to render on a phone. */
@@ -63,10 +68,15 @@ export interface MobileRotationEntry {
   isDeviation: boolean;
   /**
    * A ward took this Springer into one of its own Dienste. Released rows are
-   * absent from `visible-rotations`, so they reach the phone through the
-   * personal `/my-assignments` path instead.
+   * absent from `visible-rotations` for ward tenants, so they reach the phone
+   * through the personal `/my-assignments` path instead (or through
+   * `visible-rotations.releasedAssignments` for the pool planner).
    */
   released?: boolean;
+  /** Station that took the Springer over (for visible text, no hover on phone). */
+  released_tenant_name?: string | null;
+  /** Dienst in the receiving station, when resolvable. */
+  released_position?: string | null;
 }
 
 /** The identity fields used to decide whether an assignment is "mine". */
@@ -116,6 +126,11 @@ export function buildMobileRotationEntry(
     timeLabel: display.label,
     standardLabel: display.standardLabel,
     isDeviation: display.isDeviation,
+    ...(assignment.released ? {
+      released: true,
+      released_tenant_name: assignment.released_tenant_name ?? null,
+      released_position: assignment.released_position ?? null,
+    } : {}),
   };
 }
 
@@ -241,7 +256,9 @@ export function rotationEntryName(entry: MobileRotationEntry): string {
  * (the rotation row, e.g. "Gyn 1") plus the window stays readable at ~40px.
  */
 export function rotationEntryChipLabel(entry: MobileRotationEntry): string {
-  const destination = entry.workplace.name?.trim()
+  const destination = (entry.released ? entry.released_position?.trim() : null)
+    || entry.workplace.name?.trim()
+    || entry.released_tenant_name?.trim()
     || entry.assignment.employee_name?.trim()
     || `#${entry.assignment.employee_id}`;
   return entry.timeLabel ? `${destination} ${entry.timeLabel}` : destination;
@@ -258,7 +275,11 @@ export function rotationEntryChipTitle(entry: MobileRotationEntry): string {
   const deviation = entry.isDeviation && entry.standardLabel
     ? ` – abweichend von ${entry.standardLabel}`
     : '';
-  return entry.released ? `${base}${deviation} – von der Station übernommen` : `${base}${deviation}`;
+  if (!entry.released) return `${base}${deviation}`;
+  const destination = releasedDestinationLabel(entry);
+  return destination
+    ? `${base}${deviation} – übernommen: ${destination}`
+    : `${base}${deviation} – von der Station übernommen`;
 }
 
 /**
@@ -306,7 +327,12 @@ export function buildReleasedRotationEntry(
     workplace,
   );
 
-  return { ...entry, released: true };
+  return {
+    ...entry,
+    released: true,
+    released_tenant_name: assignment.ward_tenant_name ?? null,
+    released_position: assignment.released_position ?? null,
+  };
 }
 
 /**

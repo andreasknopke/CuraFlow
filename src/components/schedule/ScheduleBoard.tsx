@@ -891,16 +891,16 @@ export default function ScheduleBoard() {
 
     // Vom Pool-Planer: freigegebene Einsätze bleiben in der Pool-Zeile sichtbar
     // (nur andere Farbe, statisch) — damit erkennt er, dass die Station den
-    // Mitarbeiter übernommen hat. Nur Desktop; das Telefon nutzt weiterhin den
-    // persönlichen Pfad (/my-assignments).
+    // Mitarbeiter übernommen hat. Gilt für Desktop und Telefon; auf dem Telefon
+    // steht das Ziel sichtbar im Text (kein Hover).
     const visiblePoolReleasedAssignments = useMemo<RotationAssignment[]>(() => {
-        if (!activeTenantIsPool || isMobile) return [];
+        if (!activeTenantIsPool) return [];
         const visibleWorkplaceIds = new Set(rotationWorkplaces.map((wp) => String(wp.id)));
         return releasedRotationAssignments
             .filter((assignment) => assignment.released !== false
                 && visibleWorkplaceIds.has(String(assignment.rotation_workplace_id)))
             .map((assignment) => ({ ...assignment, released: true }));
-    }, [activeTenantIsPool, isMobile, releasedRotationAssignments, rotationWorkplaces]);
+    }, [activeTenantIsPool, releasedRotationAssignments, rotationWorkplaces]);
 
     const visiblePoolReleasedAssignmentIds = useMemo(
         () => new Set(visiblePoolReleasedAssignments.map((assignment) => String(assignment.id))),
@@ -947,6 +947,13 @@ export default function ScheduleBoard() {
     const displayRotationWorkplaces = useMemo(
         () => [...rotationWorkplaces, ...releasedRotationBoard.extraWorkplaces],
         [rotationWorkplaces, releasedRotationBoard.extraWorkplaces],
+    );
+
+    // Mobile zeigt die Rotationen + die (jetzt auch für Pool-Mandanten
+    // gelieferten) freigegebenen Pool-Einsätze in denselben Zeilen.
+    const mobileRotationAssignments = useMemo(
+        () => [...rotationAssignments, ...visiblePoolReleasedAssignments],
+        [rotationAssignments, visiblePoolReleasedAssignments],
     );
 
     // Map assignments by `${rotation_workplace_id}|${date}` for fast cell lookup.
@@ -4076,8 +4083,8 @@ export default function ScheduleBoard() {
               // Springerpool-Zellen sind keine ShiftEntry-Zeilen des Mandanten.
               // Ohne diese Props hat die Telefonansicht keine Pool-Zeile.
               rotationWorkplaces={rotationWorkplaces}
-              rotationAssignments={rotationAssignments}
-              ownReleasedRotationAssignments={ownReleasedRotationAssignments}
+              rotationAssignments={mobileRotationAssignments}
+              ownReleasedRotationAssignments={ownReleasedForBoard}
           />
       );
   }

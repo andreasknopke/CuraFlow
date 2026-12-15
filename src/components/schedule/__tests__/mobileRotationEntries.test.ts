@@ -234,6 +234,17 @@ describe('buildReleasedRotationEntry', () => {
     expect(entry.slotLabel).toBeNull();
     expect(entry.timeLabel).toBe('9–13');
   });
+
+  it('names the ward Dienst and window when the position is known', () => {
+    const entry = buildReleasedRotationEntry(
+      releasedAssignment({ released_position: 'Notaufnahme' }),
+    );
+
+    expect(rotationEntryChipLabel(entry)).toBe('Notaufnahme 7–15');
+    expect(rotationEntryChipTitle(entry)).toBe(
+      'Gyn 1 · Frühdienst · (7–15) – übernommen: Notaufnahme · Gynäkologie',
+    );
+  });
 });
 
 describe('releasedRotationEntriesForDate', () => {
@@ -372,7 +383,36 @@ describe('labels', () => {
     const entry = buildReleasedRotationEntry(releasedAssignment());
 
     expect(rotationEntryChipTitle(entry)).toBe(
-      'Gyn 1 · Frühdienst · (7–15) – von der Station übernommen',
+      'Gyn 1 · Frühdienst · (7–15) – übernommen: Gynäkologie',
     );
+  });
+
+  it('keeps a released assignment from visible-rotations flagged with its destination', () => {
+    const entry = buildMobileRotationEntry(
+      assignment({
+        released: true,
+        released_tenant_name: 'Station Gyn',
+        released_position: 'Notaufnahme',
+      }),
+      WORKPLACE,
+    );
+
+    expect(entry.released).toBe(true);
+    expect(entry.released_tenant_name).toBe('Station Gyn');
+    expect(entry.released_position).toBe('Notaufnahme');
+    // Kein Hover auf dem Telefon: der Chip nennt den Dienst und das Zeitfenster.
+    expect(rotationEntryChipLabel(entry)).toBe('Notaufnahme 7–15');
+    expect(rotationEntryChipTitle(entry)).toBe(
+      'Gyn 1 · Frühdienst · (7–15) – übernommen: Notaufnahme · Station Gyn',
+    );
+  });
+
+  it('falls back to the workplace name for a released stint without a position', () => {
+    const entry = buildMobileRotationEntry(
+      assignment({ released: true, released_tenant_name: 'Station Gyn' }),
+      WORKPLACE,
+    );
+
+    expect(rotationEntryChipLabel(entry)).toBe('Gyn 1 7–15');
   });
 });

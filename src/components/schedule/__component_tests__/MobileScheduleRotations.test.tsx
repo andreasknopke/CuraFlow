@@ -239,9 +239,10 @@ describe('MobileScheduleView Springerpool', () => {
     expect(chip).toHaveTextContent('Gyn 1 7–15');
     expect(chip).toHaveAttribute(
       'title',
-      'Gyn 1 · Frühdienst · (7–15) – von der Station übernommen',
+      'Gyn 1 · Frühdienst · (7–15) – übernommen: Gynäkologie',
     );
     expect(chip.className).toContain('border-dashed');
+    expect(chip).toHaveAttribute('data-released', 'true');
   });
 
   // Auch die Tagesansicht ist der Einstieg auf dem Telefon: dort steht der
@@ -258,8 +259,74 @@ describe('MobileScheduleView Springerpool', () => {
     const card = screen.getByTestId('mobile-rotation-released-assignment-1');
     expect(card).toHaveAttribute('data-released', 'true');
     expect(card).toHaveTextContent('Gyn 1');
-    expect(card).toHaveTextContent('Frühdienst · von der Station übernommen');
+    expect(card).toHaveTextContent('Frühdienst · Gynäkologie · von der Station übernommen');
     expect(card).toHaveTextContent('7–15');
+    expect(card.className).toContain('bg-emerald-50');
+  });
+
+  it('shows the ward Dienst and time on the own released chip without hover', async () => {
+    renderMobileDay({
+      shifts: [],
+      assignments: [],
+      currentUserDoctorId: 'doc-1',
+      ownReleasedAssignments: [{ ...releasedAssignment, released_position: 'Notaufnahme' }],
+    });
+
+    const card = screen.getByTestId('mobile-rotation-released-assignment-1');
+    expect(card).toHaveTextContent('Frühdienst · Notaufnahme · Gynäkologie · von der Station übernommen');
+
+    fireEvent.click(screen.getByRole('tab', { name: 'Woche' }));
+
+    const chip = await screen.findByTestId('mobile-rotation-chip-released-assignment-1');
+    expect(chip).toHaveTextContent('Notaufnahme 7–15');
+  });
+
+  // Pool-Planer auf dem Telefon: freigegebene Chips bleiben in der Pool-Zeile,
+  // die Farbe ändert sich und das Ziel steht sichtbar im Text (kein Hover).
+  it('shows a released pool chip for the planner with destination and time in text', () => {
+    renderMobileDay({
+      shifts: [],
+      rotationWorkplaces: [{ ...rotationWorkplace, canWrite: true }],
+      assignments: [
+        {
+          ...rotationAssignment,
+          released: true,
+          released_tenant_name: 'Station Gyn',
+          released_position: 'Notaufnahme',
+        },
+      ],
+    });
+
+    expect(screen.getByText('Rotationen')).toBeInTheDocument();
+    const card = screen.getByTestId('mobile-rotation-rot-assignment-1');
+    expect(card).toHaveAttribute('data-released', 'true');
+    expect(card).toHaveTextContent('Petra Pool');
+    expect(card).toHaveTextContent('Frühdienst · Notaufnahme · Station Gyn · von der Station übernommen');
+    expect(card).toHaveTextContent('7–15');
+    expect(card.className).toContain('bg-emerald-50');
+  });
+
+  it('names where and when on a released week chip without hover', async () => {
+    renderMobileDay({
+      shifts: [],
+      rotationWorkplaces: [{ ...rotationWorkplace, canWrite: true }],
+      assignments: [
+        {
+          ...rotationAssignment,
+          employee_id: 'doc-1',
+          released: true,
+          released_tenant_name: 'Station Gyn',
+          released_position: 'Notaufnahme',
+        },
+      ],
+    });
+
+    fireEvent.click(screen.getByRole('tab', { name: 'Woche' }));
+
+    const chip = await screen.findByTestId('mobile-rotation-chip-rot-assignment-1');
+    expect(chip).toHaveTextContent('Notaufnahme 7–15');
+    expect(chip).toHaveAttribute('data-released', 'true');
+    expect(chip.className).toContain('border-dashed');
   });
 
   it('never shows a personal stint in a view that is not the caller\'s own', () => {

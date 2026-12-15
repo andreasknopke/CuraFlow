@@ -38,6 +38,7 @@ const assignmentRow = (overrides: Record<string, unknown> = {}) => ({
   id: 'a1',
   // The master pool runs with dateStrings: true, so DATE columns arrive as text.
   date: '2026-12-15',
+  employee_id: 'doctor-1',
   rotation_workplace_id: 'w1',
   workplace_name: 'Gyn 1',
   group_id: 3,
@@ -189,6 +190,32 @@ describe('loadMyRotationAssignments', () => {
     });
 
     expect(assignment?.released).toBe(true);
+  });
+
+  it('includes the ward Dienst position for a released assignment', async () => {
+    const master = fakeDb([
+      { match: /EmployeeTenantAssignment/, rows: [] },
+      { match: /FROM rotation_assignment/, rows: [assignmentRow({ released_at: '2026-12-10 09:00:00.000' })] },
+      { match: /FROM db_tokens/, rows: [{ id: 'tenant-gyn1', name: 'Station Gyn 1' }] },
+    ]);
+    const tenant = fakeDb([
+      { match: /FROM ShiftEntry/, rows: [{ doctor_id: 'doctor-1', date: '2026-12-15', position: 'Notaufnahme' }] },
+    ]);
+
+    const [assignment] = await loadMyRotationAssignments({
+      masterDb: master as never,
+      tenantDb: null,
+      doctorId: 'doctor-1',
+      from: '2026-12-01',
+      to: '2026-12-31',
+      destinationDeps: {
+        loadTenantToken: vi.fn().mockResolvedValue({ token: 'tenant-token' }),
+        withTenant: (async (_token, callback) => callback(tenant as never)) as never,
+      },
+    });
+
+    expect(assignment?.released).toBe(true);
+    expect(assignment?.released_position).toBe('Notaufnahme');
   });
 
   it('returns nothing when the employee has no stints', async () => {
