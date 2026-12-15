@@ -420,23 +420,34 @@ Neue Sektion **"Pool-Rotationen"** (teal-Farbschema):
 
 ### Planungsboard: übernommene Einsätze (`src/components/schedule/releasedRotationBoard.ts`)
 
-Nach der Freigabe durch eine Station liefert `visible-rotations` die Zuweisung
-nicht mehr. Der Mitarbeiter sitzt aber im Pool-Mandanten und sieht den
-übernehmenden Mandanten nicht — sein Wochenplan würde den Tag verlieren.
+Nimmt eine Station einen Springer in einen eigenen Dienst, wird die Zuweisung
+freigegeben (`released_at` gesetzt). Auf dem Desktop bleibt der Chip für den
+Pool-Planer in der Pool-Zeile sichtbar — nur die Farbe ändert sich (grün, statisch
+statt ziehbar). Damit sieht er, dass der Mitarbeiter übernommen/verplant ist,
+ohne dass eine zusätzliche Zeile die Übersicht füllt. Ein Hover-Tooltip nennt das
+Ziel.
 
-- `ScheduleBoard` lädt deshalb für jeden Aufrufer persönlich
-  `/api/rotations/my-assignments` (Desktop und Telefon; nur eigene Zeilen, kein
-  Kollegen-Leak) und baut daraus über `buildReleasedRotationBoardData`
-  Board-Zeilen.
-- Eine **sichtbare Stationszeile** (`canWrite !== true`) wird über ID oder Namen
-  wiederverwendet; der passende Timeslot wird über Label/Zeit aufgelöst. Nur
-  wenn die Zeile gar nicht sichtbar ist (z. B. Joker von außerhalb), entsteht
-  eine synthetische, nicht beschreibbare Zeile (`released: true`) in
-  **„Pool-Rotationen“**. Pool-Planer-Zeilen (`canWrite = true`) bleiben unberührt.
-- Der Chip ist **statisch** (nicht ziehbar), **gestrichelt grün** und trägt den
-  Tooltip-Zusatz „von der Station übernommen“ (`data-released="true"`).
+- `GET /visible-rotations` liefert `releasedAssignments` jetzt auch an
+  Pool-Mandanten (inkl. `isPoolTenant`-Flag) und reichert jede freigegebene
+  Zeile an: `released_tenant_name` (Station aus `db_tokens`) und
+  `released_position` (Dienst/Arbeitsplatz aus dem `ShiftEntry` des Station,
+  best-effort über `rotationReleasedDestinations.ts`).
+- **Pool-Planer** (`canWrite = true`, Desktop): freigegebene Chips werden über
+  `visiblePoolReleasedAssignments` in die Zellen gemischt. Sie sind nicht
+  ziehbar (`isDragDisabled`), nicht doppelklickbar, und tragen den Tooltip
+  „… · übernommen: <Dienst> · <Station>“ (`data-released="true"`).
+- **Regulärer Pool-Mitarbeiter/Station**: zeigt den Chip unverändert über den
+  Ward-Renderer (gestrichelt grün, Tooltip ebenso).
+- **Eigene Einsätze des angemeldeten Mitarbeiters**: weiterhin über
+  `/api/rotations/my-assignments` (nur Desktop-Zusatz `releasedRotationBoard`),
+  damit der Tag auch dann sichtbar bleibt, wenn die Rotation im eigenen
+  Mandanten gar nicht sichtbar ist (z. B. Joker von außerhalb). Bereits über
+  `visible-rotations` sichtbare IDs werden ausgefiltert (keine Doppel-Chips/
+  Extra-Zeilen).
 - Kein Bedarf/Dialog: synthetische Zeilen setzen `canDemand: false`;
   `RotationDemandDialog` öffnet nicht.
+- **Telefonansicht bleibt unverändert** (nur Desktop-Variante umgesetzt); sie
+  nutzt weiterhin den persönlichen `/my-assignments`-Pfad.
 - Das Dashboard („Nächste Dienste“) zeigt denselben Einsatz als Zeile mit Badge
   („Gyn 1“), Zeitfenster und „Übernommen · <Station>“.
 
@@ -533,6 +544,8 @@ Lauscht auf `rotation-demand`-Events und invalidiert die Rotations-Queries, soda
 | `src/components/schedule/__component_tests__/MobileScheduleRotations.test.tsx` | 10 | Tages-/Wochenansicht: Pool-Zellen ohne lokale Dienste, Planer- vs. Stationsblock, eigener übernommener Einsatz (Karte + Chip), Sichtbarkeit nur für den Aufrufer |
 | `server/__tests__/rotationReleaseNotify.test.ts` | 4 | Auflösung der Mitarbeiter-Accounts beim Release (Doctor-Id, Joker-/Central-Id, Dedupe, Fehlertoleranz) |
 | `src/components/schedule/__tests__/releasedRotationBoard.test.ts` | 7 | Desktop-Zeilen für übernommene Einsätze: Wiederverwendung sichtbarer Zeile/Timeslot, synthetische Zeile, Planer-Zeilen ausgeschlossen |
+| `src/components/schedule/__tests__/releasedChipDisplay.test.ts` | 5 | Ziel-Label und Tooltip-Text für übernommene Chips |
+| `server/__tests__/rotationReleasedDestinations.test.ts` | 5 | Anreicherung von Station/Dienst für freigegebene Einsätze (Best-effort, Fehlertoleranz) |
 
 ## Designentscheidungen
 

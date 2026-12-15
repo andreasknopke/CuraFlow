@@ -16,6 +16,7 @@ import DraggableShift from './DraggableShift';
 import DroppableCell from './DroppableCell';
 import { LateAvailabilityBadge } from './scheduleBoardHelpers';
 import { getRotationTimeDisplay } from './rotationTimeDisplay';
+import { releasedChipTitlePart } from './releasedChipDisplay';
 import { getShiftTimeDeviation } from './scheduleBoardHelpers';
 import { cn } from '@/lib/utils';
 import {
@@ -471,9 +472,24 @@ export function useCellRenderers(ctx: ScheduleBoardContextValue) {
                             // override the chip colour to red so the pool planner
                             // can spot the return-request at a glance.
                             const returnRequest = openReturnRequestByAssignmentId.get(String(assignment.id));
-                            const effectiveColor = returnRequest
-                                ? { backgroundColor: '#fef2f2', color: '#991b1b' }
-                                : roleColor;
+                            const isReleased = Boolean(assignment.released);
+                            // Accepted/planned by a ward: the chip stays in the pool
+                            // row, only the colour changes so the pool planner sees
+                            // that the employee is taken care of.
+                            const effectiveColor = isReleased
+                                ? { backgroundColor: '#ecfdf5', color: '#047857' }
+                                : returnRequest
+                                    ? { backgroundColor: '#fef2f2', color: '#991b1b' }
+                                    : roleColor;
+                            const releasedPart = releasedChipTitlePart(assignment);
+                            const chipTitle = isReleased
+                                ? [
+                                    empName,
+                                    timeDisplay.label,
+                                    timeDisplay.isDeviation ? `Abweichung von ${timeDisplay.standardLabel}` : null,
+                                    releasedPart,
+                                ].filter(Boolean).join(' · ')
+                                : empName;
                             const displayFontSize = effectiveGridFontSize;
                             const boxSize = shiftBoxSize;
 
@@ -482,7 +498,7 @@ export function useCellRenderers(ctx: ScheduleBoardContextValue) {
                                     key={assignment.id}
                                     draggableId={`rotation-assignment-${assignment.id}`}
                                     index={idx}
-                                    isDragDisabled={false}
+                                    isDragDisabled={isReleased}
                                 >
                                     {(provided, snapshot) => {
                                         const isDragging = snapshot.isDragging;
@@ -515,14 +531,14 @@ export function useCellRenderers(ctx: ScheduleBoardContextValue) {
                                         const containerClass = isDragging
                                             ? 'flex items-center justify-center'
                                             : isSingleAssignment
-                                                ? 'relative flex items-center justify-start overflow-hidden rounded-md font-bold border shadow-sm transition-colors select-none'
-                                                : 'relative flex items-center justify-center rounded-md font-bold border shadow-sm transition-colors select-none cursor-grab active:cursor-grabbing';
+                                                ? `relative flex items-center justify-start overflow-hidden rounded-md font-bold border shadow-sm transition-colors select-none${isReleased ? ' cursor-default border-emerald-300' : ''}`
+                                                : `relative flex items-center justify-center rounded-md font-bold border shadow-sm transition-colors select-none${isReleased ? ' cursor-default border-emerald-300' : ' cursor-grab active:cursor-grabbing'}`;
                                         return (
                                             <div
                                                 ref={provided.innerRef}
                                                 {...provided.draggableProps}
-                                                {...(isSingleAssignment && !isDragging ? {} : provided.dragHandleProps)}
-                                                onDoubleClick={(e) => {
+                                                {...(isReleased || (isSingleAssignment && !isDragging) ? {} : provided.dragHandleProps)}
+                                                onDoubleClick={isReleased ? undefined : (e) => {
                                                     e.stopPropagation();
                                                     (setRotationAssignmentDialog as any)({
                                                         open: true, workplace, date: dateStr,
@@ -531,7 +547,8 @@ export function useCellRenderers(ctx: ScheduleBoardContextValue) {
                                                 }}
                                                 className={containerClass}
                                                 style={containerStyle}
-                                                title={empName}
+                                                title={chipTitle}
+                                                data-released={isReleased ? 'true' : undefined}
                                             >
                                                 {isDragging ? (
                                                     <div
@@ -549,10 +566,10 @@ export function useCellRenderers(ctx: ScheduleBoardContextValue) {
                                                 ) : isSingleAssignment ? (
                                                     <>
                                                         <div
-                                                            {...provided.dragHandleProps}
-                                                            className="flex-shrink-0 font-bold flex items-center justify-center cursor-grab active:cursor-grabbing rounded-l-md h-full bg-surface/50 hover:bg-black/10 transition-colors"
+                                                            {...(isReleased ? {} : provided.dragHandleProps)}
+                                                            className={`flex-shrink-0 font-bold flex items-center justify-center rounded-l-md h-full transition-colors ${isReleased ? 'cursor-default bg-surface/50' : 'cursor-grab active:cursor-grabbing bg-surface/50 hover:bg-black/10'}`}
                                                             style={{ width: `${boxSize}px`, fontSize: `${displayFontSize}px` }}
-                                                            title="Ziehen zum Verschieben"
+                                                            title={isReleased ? undefined : 'Ziehen zum Verschieben'}
                                                         >
                                                             {chipLabel}
                                                         </div>
@@ -683,7 +700,7 @@ export function useCellRenderers(ctx: ScheduleBoardContextValue) {
                 timeDisplay.label,
                 timeDisplay.isDeviation ? `Abweichung von ${timeDisplay.standardLabel}` : null,
                 isOpenReturn ? 'Rückgabe angefordert' : null,
-                isReleased ? 'von der Station übernommen' : null,
+                releasedChipTitlePart(assignment),
             ].filter(Boolean).join(' · ');
             const chipClass = isReleased
                 ? 'border-dashed bg-emerald-50 border-emerald-300 text-emerald-800'
@@ -908,7 +925,7 @@ export function useCellRenderers(ctx: ScheduleBoardContextValue) {
                                         }`}
                                         data-released={assignment.released ? 'true' : undefined}
                                         title={assignment.released
-                                            ? `${empName} · von der Station übernommen`
+                                            ? [empName, releasedChipTitlePart(assignment)].filter(Boolean).join(' · ')
                                             : isOpenReturn ? `${empName} · Rückgabe angefordert` : empName}
                                     >
                                         {empName}

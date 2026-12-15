@@ -52,6 +52,9 @@ export interface ReleasedRotationBoardAssignment {
   workplace_name: string;
   canManage: false;
   released: true;
+  released_tenant_id?: string | null;
+  released_tenant_name?: string | null;
+  released_position?: string | null;
 }
 
 export interface ReleasedRotationCaller {
@@ -184,6 +187,9 @@ export function buildReleasedRotationBoardData(
       workplace_name: assignment.workplace_name,
       canManage: false,
       released: true,
+      released_tenant_id: null,
+      released_tenant_name: assignment.ward_tenant_name,
+      released_position: null,
     });
   }
 

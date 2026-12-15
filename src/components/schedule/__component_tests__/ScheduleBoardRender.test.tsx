@@ -1142,11 +1142,59 @@ describe('ScheduleBoard rendering (Pre-PR 3.0B)', () => {
 
     expect(await screen.findByTestId('schedule-toolbar')).toBeInTheDocument();
 
-    const chip = await screen.findByTitle('Dr. Anna Adler · 7–14 · von der Station übernommen');
+    const chip = await screen.findByTitle('Dr. Anna Adler · 7–14 · übernommen: Station Gyn');
     expect(chip).toHaveAttribute('data-released', 'true');
     expect(chip.className).toContain('border-dashed');
     // Static marker: never a drag source for a Dienst cell.
     expect(document.querySelector('[data-rfd-draggable-id="pool-springer-rel-1"]')).toBeNull();
+  });
+
+  it('keeps a released Springer in the pool row with a muted colour and destination tooltip', async () => {
+    // Desktop pool planner view: dragging the chip into a ward Dienst releases
+    // the assignment. Instead of disappearing, the chip stays in the pool row,
+    // changes colour and explains on hover where the employee went.
+    renderBoard({
+      extraGetHandlers: [
+        createRouteHandler('get', '*/api/rotations/visible-rotations', () =>
+          Response.json({
+            workplaces: [
+              {
+                id: 'rw-gyn1', name: 'Gyn 1', group_id: 5, ward_tenant_id: 'tenant-1',
+                timeslots_enabled: true,
+                timeslots: [{ id: 'ts-frueh', label: 'Frühdienst', start_time: '07:00:00', end_time: '14:00:00' }],
+                canWrite: true, canDemand: false,
+              },
+            ],
+            assignments: [],
+            releasedAssignments: [
+              {
+                id: 'a-rel', rotation_workplace_id: 'rw-gyn1', group_id: 5, date: FOCUS_DATE,
+                employee_id: 'doc-1', employee_name: 'Dr. Anna Adler', employee_initials: 'AA',
+                timeslot_id: 'ts-frueh', start_time: null, end_time: null,
+                released: true, released_tenant_id: 'tenant-1',
+                released_tenant_name: 'Station Gyn', released_position: 'Notaufnahme',
+              },
+            ],
+            demands: [],
+            tenantId: 'tenant-1',
+            groupIds: [5],
+            isPoolTenant: true,
+          })
+        ),
+      ],
+    });
+
+    expect(await screen.findByTestId('schedule-toolbar')).toBeInTheDocument();
+
+    await waitFor(() => {
+      const chip = document.querySelector('[data-released="true"]') as HTMLElement | null;
+      expect(chip).not.toBeNull();
+      expect(chip?.getAttribute('title')).toContain('übernommen: Notaufnahme · Station Gyn');
+      // Pool-Planner-Chip: Farbe inline; Read-only-Phase (Station-Chip): Klasse.
+      const colored = chip?.style.backgroundColor === 'rgb(236, 253, 245)'
+        || Boolean(chip?.className.includes('bg-emerald-50'));
+      expect(colored).toBe(true);
+    });
   });
 
   // ---- 4. Switch to month view ----

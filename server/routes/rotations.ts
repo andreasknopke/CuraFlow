@@ -54,6 +54,7 @@ import {
   loadMyRotationAssignments,
   parseAssignmentRange,
 } from '../utils/rotationMyAssignments.js';
+import { enrichReleasedDestinations } from '../utils/rotationReleasedDestinations.js';
 
 /** Name shown when an employee cannot be resolved anywhere. */
 const unresolvedEmployeeName = (employeeId: unknown): string => `#${employeeId}`;
@@ -678,16 +679,17 @@ router.get('/visible-rotations', async (req: Request, res: Response): Promise<vo
     // Load assignments for these workplaces in date range.
     //
     // `assignments` excludes released rows: a released assignment has been taken
-    // out of the shared pool, so it must not render as a pool chip anywhere.
-    // `releasedAssignments` is returned separately purely so a ward can still
-    // resolve the NAME of its own Dienst entry that came from the pool —
-    // dropping it would make that entry disappear from the ward's grid.
+    // out of the shared pool as an active assignment. `releasedAssignments` is
+    // returned separately: the ward uses it to resolve the NAME of its own
+    // Dienst entry, and the pool planner keeps the chip in the pool row (muted)
+    // so he sees that the Springer was accepted and where he went.
     const loadAssignments = async (released: boolean): Promise<Array<Record<string, unknown>>> => {
       if (wpIds.length === 0) return [];
       const wpPlaceholders = wpIds.map(() => '?').join(',');
       const [rows] = await db.execute(
         `SELECT a.id, a.rotation_workplace_id, a.date, a.employee_id,
                 a.timeslot_id, a.start_time, a.end_time, a.note,
+                a.released_at, a.released_tenant_id,
                 w.name AS workplace_name, w.group_id,
                 COALESCE(e.first_name, e_direct.first_name) AS first_name,
                 COALESCE(e.last_name, e_direct.last_name) AS last_name
@@ -719,6 +721,10 @@ router.get('/visible-rotations', async (req: Request, res: Response): Promise<vo
         note: r.note || null,
         workplace_name: r.workplace_name,
         canManage: poolGroupIds.has(Number(r.group_id)) && canWriteRotationGroup(ctx, Number(r.group_id)),
+        released: Boolean(r.released_at),
+        released_tenant_id: r.released_tenant_id ? String(r.released_tenant_id) : null,
+        released_tenant_name: null as string | null,
+        released_position: null as string | null,
       }));
 
       // Ward tenants cannot resolve pool employees themselves (see helper).
@@ -730,7 +736,8 @@ router.get('/visible-rotations', async (req: Request, res: Response): Promise<vo
     };
 
     const assignments = await loadAssignments(false);
-    const releasedAssignments = isPoolForAnyGroup ? [] : await loadAssignments(true);
+    const releasedAssignments = await loadAssignments(true);
+    await enrichReleasedDestinations(db, releasedAssignments);
 
     // Load demands — ward tenants see only own; pool tenants see all in their groups
     let demands: Array<Record<string, unknown>> = [];
@@ -785,6 +792,7 @@ router.get('/visible-rotations', async (req: Request, res: Response): Promise<vo
       demands,
       tenantId: activeTenantId,
       groupIds: accessibleGroupIds,
+      isPoolTenant: isPoolForAnyGroup,
     });
   } catch (err) {
     handleError(res, err);

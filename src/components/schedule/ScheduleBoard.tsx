@@ -346,6 +346,11 @@ interface RotationAssignment {
   end_time?: string | null;
   /** Eigener Einsatz, den eine Station in ihren Dienst übernommen hat. */
   released?: boolean;
+  /** Station, die den Einsatz übernommen hat. */
+  released_tenant_id?: string | null;
+  released_tenant_name?: string | null;
+  /** Dienst (Arbeitsplatz) in der Station, in den der Mitarbeiter gezogen wurde. */
+  released_position?: string | null;
 }
 
 interface RotationDemand {
@@ -381,6 +386,8 @@ interface VisibleRotationsResponse {
    */
   releasedAssignments?: RotationAssignment[];
   demands: RotationDemand[];
+  /** Aktiver Mandant ist der Springerpool-Mandant einer Gruppe. */
+  isPoolTenant?: boolean;
 }
 
 interface PartialBulkError extends Error {
@@ -879,6 +886,26 @@ export default function ScheduleBoard() {
     const rotationAssignments = visibleRotationData?.assignments || [];
     const releasedRotationAssignments = visibleRotationData?.releasedAssignments || [];
     const rotationDemands = visibleRotationData?.demands || [];
+    const activeTenantIsPool = visibleRotationData?.isPoolTenant === true
+        || (rotationWorkplaces.length > 0 && rotationWorkplaces.some((wp: any) => wp.canWrite === true));
+
+    // Vom Pool-Planer: freigegebene Einsätze bleiben in der Pool-Zeile sichtbar
+    // (nur andere Farbe, statisch) — damit erkennt er, dass die Station den
+    // Mitarbeiter übernommen hat. Nur Desktop; das Telefon nutzt weiterhin den
+    // persönlichen Pfad (/my-assignments).
+    const visiblePoolReleasedAssignments = useMemo<RotationAssignment[]>(() => {
+        if (!activeTenantIsPool || isMobile) return [];
+        const visibleWorkplaceIds = new Set(rotationWorkplaces.map((wp) => String(wp.id)));
+        return releasedRotationAssignments
+            .filter((assignment) => assignment.released !== false
+                && visibleWorkplaceIds.has(String(assignment.rotation_workplace_id)))
+            .map((assignment) => ({ ...assignment, released: true }));
+    }, [activeTenantIsPool, isMobile, releasedRotationAssignments, rotationWorkplaces]);
+
+    const visiblePoolReleasedAssignmentIds = useMemo(
+        () => new Set(visiblePoolReleasedAssignments.map((assignment) => String(assignment.id))),
+        [visiblePoolReleasedAssignments],
+    );
 
     // Eigene Pool-Einsätze, die eine Station in ihren eigenen Dienst übernommen
     // hat. `visible-rotations` filtert freigegebene Zeilen bewusst aus — der
@@ -894,17 +921,26 @@ export default function ScheduleBoard() {
     });
     const ownReleasedRotationAssignments = myRotationData?.assignments || [];
 
+    // Bereits über `visible-rotations` sichtbare Einsätze nicht ein zweites Mal
+    // über den persönlichen Pfad einblenden (sonst doppelte Chips/Extra-Zeile).
+    const ownReleasedForBoard = useMemo(
+        () => ownReleasedRotationAssignments.filter(
+            (assignment) => !visiblePoolReleasedAssignmentIds.has(String(assignment.id)),
+        ),
+        [ownReleasedRotationAssignments, visiblePoolReleasedAssignmentIds],
+    );
+
     const releasedRotationBoard = useMemo(() => {
         const doctorId = typeof user?.doctor_id === 'string' ? user.doctor_id : null;
         const callerDoctor = doctorId ? doctors.find((doctor) => doctor.id === doctorId) : undefined;
         return buildReleasedRotationBoardData(
-            ownReleasedRotationAssignments,
+            ownReleasedForBoard,
             rotationWorkplaces,
             callerDoctor
                 ? { id: callerDoctor.id, name: callerDoctor.name, initials: callerDoctor.initials }
                 : { id: doctorId },
         );
-    }, [ownReleasedRotationAssignments, rotationWorkplaces, doctors, user?.doctor_id]);
+    }, [ownReleasedForBoard, rotationWorkplaces, doctors, user?.doctor_id]);
 
     // Eigene Released-Zeilen erscheinen als eigene Zeile in „Pool-Rotationen“,
     // wenn der Mandant die Rotation gar nicht sieht (z. B. Joker von außerhalb).
@@ -916,14 +952,21 @@ export default function ScheduleBoard() {
     // Map assignments by `${rotation_workplace_id}|${date}` for fast cell lookup.
     const rotationAssignmentsByCell = useMemo(() => {
         const map = new Map<string, RotationAssignment[]>();
-        for (const assignment of [...rotationAssignments, ...releasedRotationBoard.assignments]) {
+        const releasedById = new Map<string, RotationAssignment>();
+        for (const assignment of releasedRotationBoard.assignments) {
+            releasedById.set(String(assignment.id), assignment as RotationAssignment);
+        }
+        for (const assignment of visiblePoolReleasedAssignments) {
+            releasedById.set(String(assignment.id), assignment);
+        }
+        for (const assignment of [...rotationAssignments, ...releasedById.values()]) {
             const key = `${assignment.rotation_workplace_id}|${String(assignment.date).slice(0, 10)}`;
             const list = map.get(key) || [];
             list.push(assignment);
             map.set(key, list);
         }
         return map;
-    }, [rotationAssignments, releasedRotationBoard.assignments]);
+    }, [rotationAssignments, releasedRotationBoard.assignments, visiblePoolReleasedAssignments]);
 
     // Map demands by `${rotation_workplace_id}|${date}|${timeslot_id}` for cell overlay.
     const rotationDemandsByCell = useMemo(() => {
