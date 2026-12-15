@@ -60,6 +60,7 @@ import ShiftPicker, { type ShiftPickerGroup } from '@/components/schedule/ShiftP
 import { ShiftMarkerBadge, ShiftMarkerMenu, type ShiftMarkerMenuPosition } from '@/components/schedule/ShiftMarkerMenu';
 import StaffPlanNoteDialog from '@/components/schedule/StaffPlanNoteDialog';
 import { useCellNotes } from '@/components/schedule/useCellNotes';
+import { resolveOwnScheduleScopeIds, scopeDoctorsToOwn, scopeShiftsToOwn } from '@/components/schedule/scheduleScope';
 import TimeslotSelectionDialog from '@/components/schedule/TimeslotSelectionDialog';
 import { useShiftAssignment } from '@/components/schedule/useShiftAssignment';
 import AutoFreiReplaceDialog from '@/components/schedule/AutoFreiReplaceDialog';
@@ -392,11 +393,19 @@ export default function StaffPlanPage() {
 
   // ── Data ─────────────────────────────────────────────────────────────────
 
-  const { data: doctors = [] } = useQuery({
+  const { data: rawDoctors = [] } = useQuery({
     queryKey: ['doctors'],
     queryFn: () => db.Doctor.list(),
     select: (data) => [...data].sort((a, b) => (a.order ?? 0) - (b.order ?? 0)),
   });
+  const ownScopeIds = useMemo(
+    () => resolveOwnScheduleScopeIds(rawDoctors, user),
+    [rawDoctors, user],
+  );
+  const doctors = useMemo(
+    () => scopeDoctorsToOwn(rawDoctors, ownScopeIds),
+    [rawDoctors, ownScopeIds],
+  );
 
   const { data: workplaces = [] } = useQuery({
     queryKey: ['workplaces'],
@@ -421,13 +430,17 @@ export default function StaffPlanPage() {
     [fetchRange],
   );
 
-  const { data: allShifts = [] } = useQuery({
+  const { data: rawAllShifts = [] } = useQuery({
     queryKey: shiftsQueryKey,
     queryFn: () => db.ShiftEntry.filter({
       date: { $gte: fetchRange.start, $lte: fetchRange.end },
     }, { limit: 5000 }),
     placeholderData: keepPreviousData,
   });
+  const allShifts = useMemo(
+    () => scopeShiftsToOwn(rawAllShifts, ownScopeIds),
+    [rawAllShifts, ownScopeIds],
+  );
 
   // Wünsche des sichtbaren Bereichs. Sie entscheiden nicht über die Einteilung
   // (das macht der Server), sondern markieren in der Auswahl einer Zelle, was

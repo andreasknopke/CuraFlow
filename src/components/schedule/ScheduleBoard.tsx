@@ -97,6 +97,13 @@ import { getAvailabilityWarnings } from '@/utils/staffingUtils';
 import SectionConfigDialog, { useSectionConfig } from '@/components/settings/SectionConfigDialog';
 import MobileScheduleView from './MobileScheduleView';
 import { buildReleasedRotationBoardData } from './releasedRotationBoard';
+import {
+  resolveOwnScheduleScopeIds,
+  scopeAssignmentsToOwn,
+  scopeDoctorsToOwn,
+  scopePoolShiftsToOwn,
+  scopeShiftsToOwn,
+} from './scheduleScope';
 import { useIsMobile } from '../hooks/useIsMobile';
 import { useTeamRoles } from '@/components/settings/TeamRoleSettings';
 import { getWorkplaceCategoriesFromSettings, getWorkplaceCategoryNames, workplaceAllowsMultiple } from '@/utils/workplaceCategoryUtils';
@@ -804,7 +811,7 @@ export default function ScheduleBoard() {
   const { rolePriority } = useTeamRoles();
 
   // Fetch data with optimized caching
-  const { data: doctors = [] } = useQuery({
+  const { data: rawDoctors = [] } = useQuery<Doctor[]>({
     queryKey: ['doctors'],
     queryFn: () => db.Doctor.list(),
     staleTime: 5 * 60 * 1000, // 5 minutes
@@ -815,6 +822,17 @@ export default function ScheduleBoard() {
       return (a.order || 0) - (b.order || 0);
     }),
   });
+
+  // Regular users see only their own Dienstplan unless the admin granted them
+  // "Dienste anderer Mitarbeiter sichtbar" (admins always see everyone).
+  const ownScopeIds = useMemo(
+    () => resolveOwnScheduleScopeIds(rawDoctors, user),
+    [rawDoctors, user],
+  );
+  const doctors = useMemo(
+    () => scopeDoctorsToOwn(rawDoctors, ownScopeIds),
+    [rawDoctors, ownScopeIds],
+  );
 
   const fetchRange = useMemo(() => {
       if (!isValid(currentDate)) {
@@ -829,7 +847,7 @@ export default function ScheduleBoard() {
       };
   }, [currentDate]);
 
-  const { data: allShifts = [] as any } = useQuery({
+  const { data: rawAllShifts = [] as any } = useQuery({
     queryKey: ['shifts', fetchRange.start, fetchRange.end],
     queryFn: () => db.ShiftEntry.filter({
         date: { $gte: fetchRange.start, $lte: fetchRange.end }
@@ -837,6 +855,10 @@ export default function ScheduleBoard() {
     placeholderData: keepPreviousData,
     staleTime: 30 * 1000, // 30 seconds cache
   });
+  const allShifts = useMemo(
+    () => scopeShiftsToOwn(rawAllShifts as any[], ownScopeIds),
+    [rawAllShifts, ownScopeIds],
+  );
 
   // Planner notes ("Vermerke") per employee and day — the same rows the
   // Mitarbeiterplan writes. Here they never become a chip; the chip hover
@@ -854,8 +876,20 @@ export default function ScheduleBoard() {
         placeholderData: keepPreviousData,
     });
 
-    const visiblePoolShifts = visiblePoolData?.shifts || [];
-    const crossTenantWorkplaces = visiblePoolData?.workplaces || [];
+    const visiblePoolShifts = useMemo(
+        () => scopePoolShiftsToOwn(visiblePoolData?.shifts || [], ownScopeIds),
+        [visiblePoolData, ownScopeIds],
+    );
+    const crossTenantWorkplaces = useMemo(() => {
+        const rawWorkplaces = visiblePoolData?.workplaces || [];
+        if (ownScopeIds === null) return rawWorkplaces;
+        // Restricted viewers only get cross-tenant rows that still contain one
+        // of their own shifts (other employees' rows must not appear at all).
+        const visibleWorkplaceIds = new Set(
+            visiblePoolShifts.map((shift) => String(shift.shared_workplace_id ?? '')),
+        );
+        return rawWorkplaces.filter((workplace) => visibleWorkplaceIds.has(String(workplace.id)));
+    }, [visiblePoolData, visiblePoolShifts, ownScopeIds]);
 
     // Read-only cross-tenant staffing mirror (e.g. Radiology "CT" ↔ MTR "CT1"/"CT2").
     // Only fetched/shown in day view — see docs/features/WORKPLACE_LINKS.md.
@@ -868,10 +902,16 @@ export default function ScheduleBoard() {
         placeholderData: keepPreviousData,
     });
 
-    const linkedWorkplacesByName = visibleWorkplaceLinksData?.linkedWorkplaces || {};
+    const linkedWorkplacesByName = useMemo(
+        () => (ownScopeIds === null ? (visibleWorkplaceLinksData?.linkedWorkplaces || {}) : {}),
+        [visibleWorkplaceLinksData, ownScopeIds],
+    );
     const activeLinkTenantId = visibleWorkplaceLinksData?.tenantId || null;
     /** Configured role colours of partner tenants — chips in the linked-workplace panel are coloured like inside that tenant. */
-    const partnerRoleColors = visibleWorkplaceLinksData?.partnerRoleColors || {};
+    const partnerRoleColors = useMemo(
+        () => (ownScopeIds === null ? (visibleWorkplaceLinksData?.partnerRoleColors || {}) : {}),
+        [visibleWorkplaceLinksData, ownScopeIds],
+    );
 
     // ===== Springerpool-Rotationen (separates System) =====
     const { data: visibleRotationData } = useQuery<VisibleRotationsResponse>({
@@ -883,8 +923,14 @@ export default function ScheduleBoard() {
     });
 
     const rotationWorkplaces = visibleRotationData?.workplaces || [];
-    const rotationAssignments = visibleRotationData?.assignments || [];
-    const releasedRotationAssignments = visibleRotationData?.releasedAssignments || [];
+    const rotationAssignments = useMemo(
+        () => scopeAssignmentsToOwn(visibleRotationData?.assignments || [], ownScopeIds),
+        [visibleRotationData, ownScopeIds],
+    );
+    const releasedRotationAssignments = useMemo(
+        () => scopeAssignmentsToOwn(visibleRotationData?.releasedAssignments || [], ownScopeIds),
+        [visibleRotationData, ownScopeIds],
+    );
     const rotationDemands = visibleRotationData?.demands || [];
     const activeTenantIsPool = visibleRotationData?.isPoolTenant === true
         || (rotationWorkplaces.length > 0 && rotationWorkplaces.some((wp: any) => wp.canWrite === true));

@@ -464,22 +464,20 @@ export default function UserManagement() {
                                         >
                                             <PenSquare className="w-3 h-3" />
                                         </Button>
-                                        {user.role === 'admin' && (
-                                            <Button
-                                                variant="outline"
-                                                size="sm"
-                                                className="gap-1 text-indigo-600 hover:text-indigo-800 hover:bg-indigo-50"
-                                                data-testid={`admin-user-permissions-${user.id}`}
-                                                onClick={() => {
-                                                    setPermissionsTargetUser(user);
-                                                    setShowPermissionsDialog(true);
-                                                }}
-                                                title="Admin-Rechte bearbeiten"
-                                            >
-                                                <ShieldCheck className="w-3 h-3" />
-                                                Rechte
-                                            </Button>
-                                        )}
+                                        <Button
+                                            variant="outline"
+                                            size="sm"
+                                            className="gap-1 text-indigo-600 hover:text-indigo-800 hover:bg-indigo-50"
+                                            data-testid={`admin-user-permissions-${user.id}`}
+                                            onClick={() => {
+                                                setPermissionsTargetUser(user);
+                                                setShowPermissionsDialog(true);
+                                            }}
+                                            title={user.role === 'admin' ? 'Admin-Rechte bearbeiten' : 'Rechte bearbeiten'}
+                                        >
+                                            <ShieldCheck className="w-3 h-3" />
+                                            Rechte
+                                        </Button>
                                         <Button
                                             variant="outline"
                                             size="sm"

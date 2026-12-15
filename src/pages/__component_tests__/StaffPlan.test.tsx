@@ -733,7 +733,7 @@ describe('StaffPlanPage', () => {
 
     it('offers no marker menu in a read-only session', async () => {
       isReadOnly = true;
-      profileExtras = { role: 'user' };
+      profileExtras = { role: 'user', doctor_id: 'd2' };
       await renderPage();
 
       const cell = await screen.findByTestId(`staff-plan-cell-d2-${today}`);
@@ -772,7 +772,7 @@ describe('StaffPlanPage', () => {
     // The chip label is a view preference, not a write permission: a regular
     // account must get the same information as an admin.
     isReadOnly = true;
-    profileExtras = { role: 'user' };
+    profileExtras = { role: 'user', doctor_id: 'd1' };
     const user = userEvent.setup();
     await renderPage();
     await screen.findByText('Anna Meyer');
@@ -1543,6 +1543,28 @@ describe('StaffPlanPage — rotations in the cell picker', () => {
     await user.click(await screen.findByTestId('staff-plan-allow-rotations'));
 
     expect(await screen.findByText(/= CT Rotation/)).toBeInTheDocument();
+  });
+
+  it('shows a regular user only their own row unless the visibility right is granted', async () => {
+    isReadOnly = true;
+    profileExtras = { role: 'user', doctor_id: 'd1' };
+    await renderPage();
+
+    expect(await screen.findByText('Anna Meyer')).toBeInTheDocument();
+    expect(screen.queryByText('Bruno Kern')).not.toBeInTheDocument();
+  });
+
+  it('shows the team to a regular user with the visibility right', async () => {
+    isReadOnly = true;
+    profileExtras = {
+      role: 'user',
+      doctor_id: 'd1',
+      permissions: { can_view_other_schedules: true },
+    };
+    await renderPage();
+
+    expect(await screen.findByText('Anna Meyer')).toBeInTheDocument();
+    expect(screen.getByText('Bruno Kern')).toBeInTheDocument();
   });
 });
 

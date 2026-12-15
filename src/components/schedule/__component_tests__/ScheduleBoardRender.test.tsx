@@ -81,6 +81,8 @@ const VIEWER_USER = {
   email: 'viewer@test.local',
   role: 'user',
   must_change_password: false,
+  // Regular users only see their own row unless granted the visibility right.
+  doctor_id: 'doc-1',
   schedule_time_display_mode: 'time',
 };
 
@@ -256,6 +258,12 @@ function renderBoard(overrides = {}) {
     ...extraGetHandlers,
     catchAllGet,
     ...extraPatchHandlers,
+    // PATCH /api/auth/me returns the updated full user in the real app; the
+    // generic catch-all would return `{ success: true }` and wipe the role.
+    createRouteHandler('patch', '*/api/auth/me', async ({ request }: { request: Request }) => {
+      const body = (await request.json()) as { data?: Record<string, unknown> };
+      return Response.json({ ...(user as Record<string, unknown>), ...(body.data ?? {}) });
+    }),
     catchAllPatch
   );
 
@@ -489,6 +497,33 @@ describe('ScheduleBoard rendering (Pre-PR 3.0B)', () => {
     // The chip first renders with the pre-load default (name); the chosen
     // time appears once the profile arrives, so wait for the re-render.
     await waitFor(() => { expect(chip).toHaveTextContent('7-15'); });
+  });
+
+  it('limits a regular user to their own schedule by default', async () => {
+    renderBoard({ user: VIEWER_USER });
+
+    expect(await screen.findByTestId('schedule-shift-shift-fg')).toBeInTheDocument();
+    expect(await screen.findByTestId('schedule-shift-shift-mrt')).toBeInTheDocument();
+    await waitFor(() => {
+      expect(screen.queryByTestId('schedule-shift-shift-ct')).not.toBeInTheDocument();
+      expect(screen.queryByTestId('schedule-shift-shift-sonne')).not.toBeInTheDocument();
+    });
+    // Colleague rows are not rendered at all.
+    expect(screen.queryByText('Dr. Ben Braun')).not.toBeInTheDocument();
+    expect(screen.queryByText('Dr. Clara Chen')).not.toBeInTheDocument();
+  });
+
+  it('shows the whole team to a regular user granted "Dienste anderer Mitarbeiter sichtbar"', async () => {
+    renderBoard({
+      user: {
+        ...VIEWER_USER,
+        permissions: { can_view_other_schedules: true },
+      },
+    });
+
+    expect(await screen.findByTestId('schedule-shift-shift-ct')).toBeInTheDocument();
+    expect(await screen.findByTestId('schedule-shift-shift-sonne')).toBeInTheDocument();
+    expect(screen.getAllByText('Dr. Ben Braun').length).toBeGreaterThan(0);
   });
 
   it('shows the Zeitfenster name when that information is chosen', async () => {
@@ -1191,7 +1226,9 @@ describe('ScheduleBoard rendering (Pre-PR 3.0B)', () => {
       expect(chip).not.toBeNull();
       expect(chip?.getAttribute('title')).toContain('übernommen: Notaufnahme · Station Gyn');
       // Pool-Planner-Chip: Farbe inline; Read-only-Phase (Station-Chip): Klasse.
-      const colored = chip?.style.backgroundColor === 'rgb(236, 253, 245)'
+      const inlineColor = chip?.style.backgroundColor ?? '';
+      const colored = inlineColor === 'rgb(236, 253, 245)'
+        || inlineColor.toLowerCase() === '#ecfdf5'
         || Boolean(chip?.className.includes('bg-emerald-50'));
       expect(colored).toBe(true);
     });

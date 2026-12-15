@@ -81,6 +81,11 @@ function renderPage(entities: Record<string, unknown>) {
     createRouteHandler('get', '*/api/auth/my-groups', () => Response.json({ groups: [] })),
     createRouteHandler('post', '*/api/auth/presence', () => Response.json({ success: true })),
     catchAllGet,
+    // PATCH /api/auth/me returns the full updated user in the real app.
+    createRouteHandler('patch', '*/api/auth/me', async ({ request }: { request: Request }) => {
+      const body = (await request.json()) as { data?: Record<string, unknown> };
+      return Response.json({ ...ADMIN_USER, ...(body.data ?? {}) });
+    }),
     catchAllPatch,
   );
   return renderWithProviders(<ServiceStaffing />, {

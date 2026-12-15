@@ -21,7 +21,7 @@ import type { Request, Response } from 'express';
 import crypto from 'crypto';
 import { db } from '../index.js';
 import { authMiddleware } from './auth.js';
-import { requirePermission } from '../utils/permissions.js';
+import { requirePermission, loadScheduleVisibility } from '../utils/permissions.js';
 import type { UserRotationContext } from '../utils/rotationGroups.js';
 import {
   loadUserRotationContext,
@@ -53,6 +53,7 @@ import { releasePoolAssignment } from '../utils/rotationRelease.js';
 import {
   loadMyRotationAssignments,
   parseAssignmentRange,
+  resolveAssignmentEmployeeIds,
 } from '../utils/rotationMyAssignments.js';
 import { enrichReleasedDestinations } from '../utils/rotationReleasedDestinations.js';
 
@@ -735,9 +736,33 @@ router.get('/visible-rotations', async (req: Request, res: Response): Promise<vo
       return mapped;
     };
 
-    const assignments = await loadAssignments(false);
-    const releasedAssignments = await loadAssignments(true);
+    let assignments = await loadAssignments(false);
+    let releasedAssignments = await loadAssignments(true);
     await enrichReleasedDestinations(db, releasedAssignments);
+
+    // Regular users only get their own rotation assignments unless an admin
+    // granted them `can_view_other_schedules` (same rule as the plan views).
+    const scheduleVisibility = await loadScheduleVisibility(
+      db,
+      String((req as AuthRequest).user?.sub ?? ''),
+    );
+    if (!scheduleVisibility.allowed) {
+      const ownDoctorId = scheduleVisibility.doctorId
+        || (typeof (req as AuthRequest).user?.doctor_id === 'string'
+          ? String((req as AuthRequest).user?.doctor_id)
+          : '');
+      const ownIds = new Set(
+        ownDoctorId
+          ? await resolveAssignmentEmployeeIds({
+            masterDb: db,
+            tenantDb: (req as CuraRequest).db ?? null,
+            doctorId: ownDoctorId,
+          })
+          : [],
+      );
+      assignments = assignments.filter((assignment) => ownIds.has(String(assignment.employee_id ?? '')));
+      releasedAssignments = releasedAssignments.filter((assignment) => ownIds.has(String(assignment.employee_id ?? '')));
+    }
 
     // Load demands — ward tenants see only own; pool tenants see all in their groups
     let demands: Array<Record<string, unknown>> = [];

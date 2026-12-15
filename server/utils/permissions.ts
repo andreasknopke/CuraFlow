@@ -40,6 +40,76 @@ export const PERMISSION_KEYS = [
 
 export type PermissionKey = typeof PERMISSION_KEYS[number];
 
+/**
+ * Visibility rights for non-admin accounts. Unlike admin permissions these
+ * default to OFF — only an explicit `true` grants them.
+ */
+export const USER_PERMISSION_KEYS = [
+  'can_view_other_schedules',
+] as const;
+
+export type UserPermissionKey = typeof USER_PERMISSION_KEYS[number];
+
+function parsePermissionObject(stored: unknown): Record<string, unknown> | null {
+  let parsed: unknown = stored;
+  if (typeof parsed === 'string') {
+    try {
+      parsed = JSON.parse(parsed);
+    } catch {
+      return null;
+    }
+  }
+  return isPermissionObject(parsed) ? parsed : null;
+}
+
+/**
+ * Whether an account may see other employees' Dienstplan entries.
+ * Admins always may; non-admins only with the explicit right.
+ */
+export function canViewOtherSchedules(
+  user: { role?: unknown; permissions?: unknown } | null | undefined,
+): boolean {
+  if (!user) return false;
+  if (user.role === 'admin') return true;
+  const parsed = parsePermissionObject(user.permissions);
+  return parsed?.can_view_other_schedules === true;
+}
+
+export interface ScheduleVisibility {
+  /** True for admins and for non-admins with `can_view_other_schedules`. */
+  allowed: boolean;
+  /** `app_users.doctor_id` of the account, when set. */
+  doctorId: string | null;
+}
+
+/**
+ * Load the authoritative visibility decision + staff link from the master DB.
+ *
+ * Uses the DB row (not the JWT) so a demoted admin or a revoked right takes
+ * effect immediately. Fails closed (`allowed: false`) on missing/inactive
+ * accounts and DB errors.
+ */
+export async function loadScheduleVisibility(
+  masterDb: Pool,
+  userId: string,
+): Promise<ScheduleVisibility> {
+  try {
+    const [rows] = await masterDb.execute(
+      'SELECT role, is_active, permissions, doctor_id FROM app_users WHERE id = ? LIMIT 1',
+      [String(userId)],
+    ) as [Array<{ role?: unknown; is_active?: unknown; permissions?: unknown; doctor_id?: unknown }>, unknown];
+    const row = rows?.[0];
+    if (!row || !row.is_active) return { allowed: false, doctorId: null };
+    return {
+      allowed: canViewOtherSchedules({ role: row.role, permissions: row.permissions }),
+      doctorId: row.doctor_id ? String(row.doctor_id) : null,
+    };
+  } catch (err) {
+    console.error('[permissions] loadScheduleVisibility DB error:', err instanceof Error ? err.message : String(err));
+    return { allowed: false, doctorId: null };
+  }
+}
+
 interface PermissionsMap {
   [key: string]: boolean | null | undefined;
 }

@@ -84,6 +84,12 @@ import PoolShiftEditDialog from '@/components/schedule/PoolShiftEditDialog';
 import TimeslotSelectionDialog from '@/components/schedule/TimeslotSelectionDialog';
 import StaffPlanNoteDialog from '@/components/schedule/StaffPlanNoteDialog';
 import { useCellNotes } from '@/components/schedule/useCellNotes';
+import {
+    resolveOwnScheduleScopeIds,
+    scopeDoctorsToOwn,
+    scopePoolShiftsToOwn,
+    scopeShiftsToOwn,
+} from '@/components/schedule/scheduleScope';
 import { buildPoolTimeslotOptions } from '@/components/schedule/poolTimeslotOptions';
 import { applyTimeslotSelectionToCreateData } from '@/components/schedule/scheduleBoardHelpers';
 import ExportPrintMenu from '@/components/schedule/ExportPrintMenu';
@@ -153,11 +159,19 @@ export default function ServiceStaffingPage() {
     });
     const [isExporting, setIsExporting] = useState(false);
 
-    const { data: doctors = [] } = useQuery({
+    const { data: rawDoctors = [] } = useQuery({
         queryKey: ['doctors'],
         queryFn: () => db.Doctor.list(),
         select: (data) => data.sort((a, b) => (a.order || 0) - (b.order || 0)),
     });
+    const ownScopeIds = useMemo(
+        () => resolveOwnScheduleScopeIds(rawDoctors, user),
+        [rawDoctors, user],
+    );
+    const doctors = useMemo(
+        () => scopeDoctorsToOwn(rawDoctors, ownScopeIds),
+        [rawDoctors, ownScopeIds],
+    );
 
     /** Display order for the arrangement dialog's starting point. */
     const sortedDoctors = useMemo(
@@ -186,13 +200,17 @@ export default function ServiceStaffingPage() {
 
     const shiftsQueryKey = ['shifts', fetchRange.start, fetchRange.end];
 
-    const { data: allShifts = [] } = useQuery({
+    const { data: rawAllShifts = [] } = useQuery({
         queryKey: shiftsQueryKey,
         queryFn: () => db.ShiftEntry.filter({
             date: { $gte: fetchRange.start, $lte: fetchRange.end }
         }, null, 5000),
         keepPreviousData: true,
     });
+    const allShifts = useMemo(
+        () => scopeShiftsToOwn(rawAllShifts, ownScopeIds),
+        [rawAllShifts, ownScopeIds],
+    );
 
     // Planner notes ("Vermerke") per employee and day — the same rows the
     // Mitarbeiterplan writes. Here they never become a chip; the chip hover
@@ -213,7 +231,10 @@ export default function ServiceStaffingPage() {
         queryFn: () => api.getGroupCentralAbsences({ from: fetchRange.start, to: fetchRange.end }),
         placeholderData: keepPreviousData,
     });
-    const centralAbsences = centralAbsencesData?.absences || [];
+    const centralAbsences = useMemo(
+        () => scopePoolShiftsToOwn(centralAbsencesData?.absences || [], ownScopeIds),
+        [centralAbsencesData, ownScopeIds],
+    );
 
     // 🔍 LOG: central absences received
     if (centralAbsences.length > 0) {
@@ -223,8 +244,18 @@ export default function ServiceStaffingPage() {
     }
 
     // Build cross-tenant rows + shift lookup map (mirrors ScheduleBoard).
-    const crossTenantWorkplaces = visiblePoolData?.workplaces || [];
-    const crossTenantShifts = visiblePoolData?.shifts || [];
+    const crossTenantShifts = useMemo(
+        () => scopePoolShiftsToOwn(visiblePoolData?.shifts || [], ownScopeIds),
+        [visiblePoolData, ownScopeIds],
+    );
+    const crossTenantWorkplaces = useMemo(() => {
+        const rawWorkplaces = visiblePoolData?.workplaces || [];
+        if (ownScopeIds === null) return rawWorkplaces;
+        const visibleWorkplaceIds = new Set(
+            crossTenantShifts.map((shift) => String(shift.shared_workplace_id ?? '')),
+        );
+        return rawWorkplaces.filter((workplace) => visibleWorkplaceIds.has(String(workplace.id)));
+    }, [visiblePoolData, crossTenantShifts, ownScopeIds]);
     const crossTenantShiftsByCell = useMemo(() => {
         const map = new Map();
         for (const shift of crossTenantShifts) {

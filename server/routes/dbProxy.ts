@@ -35,6 +35,7 @@ import { writeAuditLog, enrichAuditDetails } from '../utils/auditLog.js';
 import { dispatchEntityAction, type EntityContext } from '../repos/registry.js';
 import { registerAllEntityDescriptors, ensureScheduleBlockTable } from '../repos/entityDescriptors.js';
 import { dbProxyDenialReason } from '../utils/dbAccessGuard.js';
+import { loadScheduleVisibility } from '../utils/permissions.js';
 
 // Per-entity descriptors (Workplace, Qualification, WishRequest, Doctor,
 // ShiftEntry) and the write-permission guards live in repos/entityDescriptors.ts
@@ -501,6 +502,23 @@ router.post('/', async (req: Request, res: Response, next: NextFunction) => {
       effectiveAction === 'update' || effectiveAction === 'delete' ||
       effectiveAction === 'bulkCreate' || effectiveAction === 'bulkDelete'
     ) {
+      // Regular users see only their own Dienstplan unless an admin granted
+      // them `can_view_other_schedules`. Enforced server-side so the right
+      // cannot be bypassed by calling the API directly.
+      let effectiveFilters: Record<string, unknown> = query || req.body.filters || {};
+      const isShiftEntryRead = tableName === 'ShiftEntry'
+        && (effectiveAction === 'list' || effectiveAction === 'filter');
+      if (isShiftEntryRead) {
+        const visibility = await loadScheduleVisibility(db, String(creq.user?.sub ?? ''));
+        if (!visibility.allowed) {
+          const ownDoctorId = visibility.doctorId
+            || (typeof creq.user?.doctor_id === 'string' ? creq.user.doctor_id : null);
+          effectiveFilters = {
+            ...effectiveFilters,
+            doctor_id: ownDoctorId || '__no_schedule_scope__',
+          };
+        }
+      }
       const ctx: EntityContext = {
         tableName,
         action: effectiveAction,
@@ -520,7 +538,7 @@ router.post('/', async (req: Request, res: Response, next: NextFunction) => {
         bulkData: effectiveAction === 'bulkCreate' && Array.isArray(data) ? data : undefined,
         bulkIds: effectiveAction === 'bulkDelete' && Array.isArray(ids) ? (ids as unknown[]).map(String) : undefined,
         id,
-        filters: query || req.body.filters || {},
+        filters: effectiveFilters as EntityContext['filters'],
         sort,
         limit,
         skip,
