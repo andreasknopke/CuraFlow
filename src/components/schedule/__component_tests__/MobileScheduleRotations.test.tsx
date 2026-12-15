@@ -329,6 +329,38 @@ describe('MobileScheduleView Springerpool', () => {
     expect(chip.className).toContain('border-dashed');
   });
 
+  it('keeps long released text inside the phone viewport (truncated, not wider)', async () => {
+    const longDestination = 'Interdisziplinäre Notaufnahme und Intensivstation Nord';
+    const longStation = 'Klinik für Innere Medizin – Station Gynäkologie West';
+    renderMobileDay({
+      shifts: [],
+      assignments: [],
+      currentUserDoctorId: 'doc-1',
+      ownReleasedAssignments: [
+        {
+          ...releasedAssignment,
+          released_position: longDestination,
+          ward_tenant_name: longStation,
+        },
+      ],
+    });
+
+    const card = screen.getByTestId('mobile-rotation-released-assignment-1');
+    expect(card.className).toContain('max-w-full');
+    expect(card.className).toContain('overflow-hidden');
+    expect(card.className).toContain('min-w-0');
+    const subtitle = screen.getByText(new RegExp(longDestination));
+    expect(subtitle.className).toContain('truncate');
+
+    fireEvent.click(screen.getByRole('tab', { name: 'Woche' }));
+
+    const chip = await screen.findByTestId('mobile-rotation-chip-released-assignment-1');
+    expect(chip.className).toContain('max-w-full');
+    expect(chip.className).toContain('min-w-0');
+    expect(chip.firstElementChild?.className).toContain('truncate');
+    expect(chip.firstElementChild?.className).toContain('min-w-0');
+  });
+
   it('never shows a personal stint in a view that is not the caller\'s own', () => {
     // Ohne eigene Zuordnung (`currentUserDoctorId`) ist die gezeigte Person
     // nicht der Aufrufer — persönliche Released-Daten dürfen dann nicht

@@ -510,15 +510,15 @@ export default function MobileScheduleView({
                     key={assignment.id}
                     data-testid={`mobile-rotation-${assignment.id}`}
                     data-released="true"
-                    className="flex items-center justify-between gap-2 rounded-lg border border-dashed border-emerald-300 bg-emerald-50 p-3"
+                    className="flex min-w-0 max-w-full items-center justify-between gap-2 overflow-hidden rounded-lg border border-dashed border-emerald-300 bg-emerald-50 p-3"
                 >
-                    <div className={name ? 'flex min-w-0 items-center gap-3' : 'min-w-0'}>
+                    <div className={name ? 'flex min-w-0 flex-1 items-center gap-3' : 'min-w-0 flex-1'}>
                         {name && (
                             <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-surface text-sm font-bold shadow-sm">
                                 {assignment.employee_initials || name.substring(0, 2)}
                             </div>
                         )}
-                        <div className="min-w-0">
+                        <div className="min-w-0 flex-1">
                             <div className="truncate text-sm font-medium">{name ?? workplace.name}</div>
                             <div className="truncate text-xs text-slate-500">{subtitle || 'Rotation'}</div>
                         </div>
@@ -542,13 +542,13 @@ export default function MobileScheduleView({
             <div
                 key={assignment.id}
                 data-testid={`mobile-rotation-${assignment.id}`}
-                className="flex items-center justify-between gap-2 rounded-lg bg-indigo-50 p-3"
+                className="flex min-w-0 max-w-full items-center justify-between gap-2 overflow-hidden rounded-lg bg-indigo-50 p-3"
             >
-                <div className="flex min-w-0 items-center gap-3">
+                <div className="flex min-w-0 flex-1 items-center gap-3">
                     <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-surface text-sm font-bold shadow-sm">
                         {assignment.employee_initials || name.substring(0, 2)}
                     </div>
-                    <div className="min-w-0">
+                    <div className="min-w-0 flex-1">
                         <div className="truncate text-sm font-medium">{name}</div>
                         <div className="truncate text-xs text-slate-500">{subtitle || 'Rotation'}</div>
                     </div>
@@ -575,14 +575,14 @@ export default function MobileScheduleView({
             key={entry.assignment.id}
             data-testid={`mobile-rotation-chip-${entry.assignment.id}`}
             data-released={entry.released ? 'true' : undefined}
-            className={`inline-flex max-w-full items-center rounded border px-1 py-0.5 text-[10px] font-medium leading-tight ${
+            className={`inline-flex min-w-0 max-w-full items-center rounded border px-1 py-0.5 text-[10px] font-medium leading-tight ${
                 entry.released
                     ? 'border-dashed border-emerald-300 bg-emerald-50 text-emerald-700'
                     : 'border-indigo-200 bg-indigo-50 text-indigo-700'
             }`}
             title={rotationEntryChipTitle(entry)}
         >
-            <span className="truncate">{rotationEntryChipLabel(entry)}</span>
+            <span className="min-w-0 truncate">{rotationEntryChipLabel(entry)}</span>
         </span>
     );
 
@@ -831,8 +831,8 @@ export default function MobileScheduleView({
                                         {/* Pool-Rotationszeilen des Planers gehören wie
                                             auf dem Desktop in „Rotationen“. */}
                                         {section.title === 'Rotationen' && plannerRotationGroups.map((group) => (
-                                            <div key={`planner-rotation-${group.workplace.id}`}>
-                                                <div className="text-xs font-semibold text-slate-500 mb-1 uppercase tracking-wide">
+                                            <div key={`planner-rotation-${group.workplace.id}`} className="min-w-0">
+                                                <div className="mb-1 truncate text-xs font-semibold uppercase tracking-wide text-slate-500">
                                                     {group.workplace.name}
                                                 </div>
                                                 <div className="space-y-2">
@@ -859,8 +859,8 @@ export default function MobileScheduleView({
                                     </CardHeader>
                                     <CardContent className="space-y-3">
                                         {groups.map((group) => (
-                                            <div key={group.workplace.id}>
-                                                <div className="text-xs font-semibold text-slate-500 mb-1 uppercase tracking-wide">
+                                            <div key={group.workplace.id} className="min-w-0">
+                                                <div className="mb-1 truncate text-xs font-semibold uppercase tracking-wide text-slate-500">
                                                     {group.workplace.name}
                                                 </div>
                                                 <div className="space-y-2">
