@@ -329,7 +329,7 @@ describe('MobileScheduleView Springerpool', () => {
     expect(chip.className).toContain('border-dashed');
   });
 
-  it('keeps long released text inside the phone viewport (truncated, not wider)', async () => {
+  it('keeps long released text inside the phone viewport (wraps onto new lines)', async () => {
     const longDestination = 'Interdisziplinäre Notaufnahme und Intensivstation Nord';
     const longStation = 'Klinik für Innere Medizin – Station Gynäkologie West';
     renderMobileDay({
@@ -350,15 +350,17 @@ describe('MobileScheduleView Springerpool', () => {
     expect(card.className).toContain('overflow-hidden');
     expect(card.className).toContain('min-w-0');
     const subtitle = screen.getByText(new RegExp(longDestination));
-    expect(subtitle.className).toContain('truncate');
+    expect(subtitle.className).toContain('break-words');
+    expect(subtitle.className).not.toContain('truncate');
 
     fireEvent.click(screen.getByRole('tab', { name: 'Woche' }));
 
     const chip = await screen.findByTestId('mobile-rotation-chip-released-assignment-1');
     expect(chip.className).toContain('max-w-full');
     expect(chip.className).toContain('min-w-0');
-    expect(chip.firstElementChild?.className).toContain('truncate');
+    expect(chip.firstElementChild?.className).toContain('break-words');
     expect(chip.firstElementChild?.className).toContain('min-w-0');
+    expect(chip.firstElementChild?.className).not.toContain('truncate');
   });
 
   it('never shows a personal stint in a view that is not the caller\'s own', () => {

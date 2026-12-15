@@ -519,8 +519,8 @@ export default function MobileScheduleView({
                             </div>
                         )}
                         <div className="min-w-0 flex-1">
-                            <div className="truncate text-sm font-medium">{name ?? workplace.name}</div>
-                            <div className="truncate text-xs text-slate-500">{subtitle || 'Rotation'}</div>
+                            <div className="text-sm font-medium break-words">{name ?? workplace.name}</div>
+                            <div className="text-xs text-slate-500 break-words">{subtitle || 'Rotation'}</div>
                         </div>
                     </div>
                     <div className="shrink-0 text-right">
@@ -549,8 +549,8 @@ export default function MobileScheduleView({
                         {assignment.employee_initials || name.substring(0, 2)}
                     </div>
                     <div className="min-w-0 flex-1">
-                        <div className="truncate text-sm font-medium">{name}</div>
-                        <div className="truncate text-xs text-slate-500">{subtitle || 'Rotation'}</div>
+                        <div className="text-sm font-medium break-words">{name}</div>
+                        <div className="text-xs text-slate-500 break-words">{subtitle || 'Rotation'}</div>
                     </div>
                 </div>
                 <div className="shrink-0 text-right">
@@ -582,7 +582,7 @@ export default function MobileScheduleView({
             }`}
             title={rotationEntryChipTitle(entry)}
         >
-            <span className="min-w-0 truncate">{rotationEntryChipLabel(entry)}</span>
+            <span className="min-w-0 whitespace-normal break-words">{rotationEntryChipLabel(entry)}</span>
         </span>
     );
 
