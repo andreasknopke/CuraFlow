@@ -1975,6 +1975,18 @@ Generated from `server/catalog/capabilities.ts`. Do not edit.
 
 **Effects:** 
 
+## `rotation.my_assignments` — Read the rotation assignments (Springerpool stints) the signed-in employee owns.
+
+- **Status:** draft
+- **Module:** rotation
+- **UI:** `/Schedule`
+- **Tenant scope:** cross-tenant
+- **Also called:** Eigene Einsätze sehen, Meine Springer-Einsätze
+- **Params:** `from`, `to`
+- **Endpoints:** `GET /api/rotations/my-assignments`
+
+**Effects:** 
+
 ## `rotation.assignment_release` — Release a Springer assignment from the ward side so the pool stops offering it.
 
 - **Status:** draft

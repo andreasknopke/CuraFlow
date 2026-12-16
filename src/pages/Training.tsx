@@ -560,7 +560,7 @@ export default function TrainingPage() {
     }, [selectedYear, viewMode]);
 
   return (
-    <div className="container mx-auto max-w-7xl" data-testid="training-page">
+    <div className="w-full max-w-none" data-testid="training-page">
       <div className="flex flex-col md:flex-row justify-between items-center mb-8 gap-4">
         <div>
                     <h1 className="text-3xl font-bold text-slate-900">{rotationsPageTitle}</h1>

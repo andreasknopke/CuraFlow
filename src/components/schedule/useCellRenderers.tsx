@@ -16,6 +16,7 @@ import DraggableShift from './DraggableShift';
 import DroppableCell from './DroppableCell';
 import { LateAvailabilityBadge } from './scheduleBoardHelpers';
 import { getRotationTimeDisplay } from './rotationTimeDisplay';
+import { releasedChipTitlePart } from './releasedChipDisplay';
 import { getShiftTimeDeviation } from './scheduleBoardHelpers';
 import { cn } from '@/lib/utils';
 import {
@@ -39,6 +40,23 @@ import { DEFAULT_COLORS } from '@/utils/colorDefaults';
 import { resolveShiftAbbreviation } from '@/utils/shiftAbbreviation';
 import { buildShiftHoverTitle } from '@/utils/shiftHoverTitle';
 import { formatTimeslotTimeRange } from './scheduleBoardHelpers';
+import WishSuggestionChip from './WishSuggestionChip';
+import { describeSuggestion, suggestionsForServiceCell } from './wishSuggestions';
+import {
+  ABSENCE_REQUEST_POSITIONS,
+  describeAbsenceSuggestion,
+  suggestionsForAbsenceCell,
+} from './absenceSuggestions';
+import { getWorkplaceCategoriesFromSettings, workplaceAllowsMultiple } from '@/utils/workplaceCategoryUtils';
+
+/** Stable empty set: a new Set on every render would defeat the cell memo. */
+const EMPTY_DOCTOR_IDS: ReadonlySet<string> = new Set<string>();
+
+/**
+ * Zeilen, in denen ein beantragter Urlaub/Frei/Dienstreise erscheinen kann.
+ * „Krank“ und „Nicht verfügbar“ fehlen bewusst: sie werden nicht beantragt.
+ */
+const ABSENCE_ROW_NAMES: ReadonlySet<string> = new Set(ABSENCE_REQUEST_POSITIONS);
 
 export function useCellRenderers(ctx: ScheduleBoardContextValue) {
   const {
@@ -53,6 +71,12 @@ export function useCellRenderers(ctx: ScheduleBoardContextValue) {
     isMonthView,
     isDayView,
     isEmbeddedSchedule,
+    showWishSuggestions,
+    wishSuggestionCandidates,
+    absenceSuggestionCandidates,
+    busyDoctorIdsByDate,
+    acceptWishSuggestion,
+    acceptAbsenceSuggestion,
     effectiveGridFontSize,
     shiftBoxSize,
     setRotationDemandDialog,
@@ -448,9 +472,24 @@ export function useCellRenderers(ctx: ScheduleBoardContextValue) {
                             // override the chip colour to red so the pool planner
                             // can spot the return-request at a glance.
                             const returnRequest = openReturnRequestByAssignmentId.get(String(assignment.id));
-                            const effectiveColor = returnRequest
-                                ? { backgroundColor: '#fef2f2', color: '#991b1b' }
-                                : roleColor;
+                            const isReleased = Boolean(assignment.released);
+                            // Accepted/planned by a ward: the chip stays in the pool
+                            // row, only the colour changes so the pool planner sees
+                            // that the employee is taken care of.
+                            const effectiveColor = isReleased
+                                ? { backgroundColor: '#ecfdf5', color: '#047857' }
+                                : returnRequest
+                                    ? { backgroundColor: '#fef2f2', color: '#991b1b' }
+                                    : roleColor;
+                            const releasedPart = releasedChipTitlePart(assignment);
+                            const chipTitle = isReleased
+                                ? [
+                                    empName,
+                                    timeDisplay.label,
+                                    timeDisplay.isDeviation ? `Abweichung von ${timeDisplay.standardLabel}` : null,
+                                    releasedPart,
+                                ].filter(Boolean).join(' · ')
+                                : empName;
                             const displayFontSize = effectiveGridFontSize;
                             const boxSize = shiftBoxSize;
 
@@ -459,7 +498,7 @@ export function useCellRenderers(ctx: ScheduleBoardContextValue) {
                                     key={assignment.id}
                                     draggableId={`rotation-assignment-${assignment.id}`}
                                     index={idx}
-                                    isDragDisabled={false}
+                                    isDragDisabled={isReleased}
                                 >
                                     {(provided, snapshot) => {
                                         const isDragging = snapshot.isDragging;
@@ -492,14 +531,14 @@ export function useCellRenderers(ctx: ScheduleBoardContextValue) {
                                         const containerClass = isDragging
                                             ? 'flex items-center justify-center'
                                             : isSingleAssignment
-                                                ? 'relative flex items-center justify-start overflow-hidden rounded-md font-bold border shadow-sm transition-colors select-none'
-                                                : 'relative flex items-center justify-center rounded-md font-bold border shadow-sm transition-colors select-none cursor-grab active:cursor-grabbing';
+                                                ? `relative flex items-center justify-start overflow-hidden rounded-md font-bold border shadow-sm transition-colors select-none${isReleased ? ' cursor-default border-emerald-300' : ''}`
+                                                : `relative flex items-center justify-center rounded-md font-bold border shadow-sm transition-colors select-none${isReleased ? ' cursor-default border-emerald-300' : ' cursor-grab active:cursor-grabbing'}`;
                                         return (
                                             <div
                                                 ref={provided.innerRef}
                                                 {...provided.draggableProps}
-                                                {...(isSingleAssignment && !isDragging ? {} : provided.dragHandleProps)}
-                                                onDoubleClick={(e) => {
+                                                {...(isReleased || (isSingleAssignment && !isDragging) ? {} : provided.dragHandleProps)}
+                                                onDoubleClick={isReleased ? undefined : (e) => {
                                                     e.stopPropagation();
                                                     (setRotationAssignmentDialog as any)({
                                                         open: true, workplace, date: dateStr,
@@ -508,7 +547,8 @@ export function useCellRenderers(ctx: ScheduleBoardContextValue) {
                                                 }}
                                                 className={containerClass}
                                                 style={containerStyle}
-                                                title={empName}
+                                                title={chipTitle}
+                                                data-released={isReleased ? 'true' : undefined}
                                             >
                                                 {isDragging ? (
                                                     <div
@@ -526,10 +566,10 @@ export function useCellRenderers(ctx: ScheduleBoardContextValue) {
                                                 ) : isSingleAssignment ? (
                                                     <>
                                                         <div
-                                                            {...provided.dragHandleProps}
-                                                            className="flex-shrink-0 font-bold flex items-center justify-center cursor-grab active:cursor-grabbing rounded-l-md h-full bg-surface/50 hover:bg-black/10 transition-colors"
+                                                            {...(isReleased ? {} : provided.dragHandleProps)}
+                                                            className={`flex-shrink-0 font-bold flex items-center justify-center rounded-l-md h-full transition-colors ${isReleased ? 'cursor-default bg-surface/50' : 'cursor-grab active:cursor-grabbing bg-surface/50 hover:bg-black/10'}`}
                                                             style={{ width: `${boxSize}px`, fontSize: `${displayFontSize}px` }}
-                                                            title="Ziehen zum Verschieben"
+                                                            title={isReleased ? undefined : 'Ziehen zum Verschieben'}
                                                         >
                                                             {chipLabel}
                                                         </div>
@@ -654,15 +694,19 @@ export function useCellRenderers(ctx: ScheduleBoardContextValue) {
             const empName = getEmpName(assignment);
             const chipLabel = getEmpChipLabel(assignment);
             const timeDisplay = getRotationTimeDisplay(assignment, timeslot);
+            const isReleased = Boolean(assignment.released);
             const chipTitle = [
                 empName,
                 timeDisplay.label,
                 timeDisplay.isDeviation ? `Abweichung von ${timeDisplay.standardLabel}` : null,
                 isOpenReturn ? 'Rückgabe angefordert' : null,
+                releasedChipTitlePart(assignment),
             ].filter(Boolean).join(' · ');
-            const chipClass = isOpenReturn
-                ? 'bg-purple-100 border-purple-300 text-purple-800'
-                : 'bg-teal-100 border-teal-200 text-teal-800';
+            const chipClass = isReleased
+                ? 'border-dashed bg-emerald-50 border-emerald-300 text-emerald-800'
+                : isOpenReturn
+                    ? 'bg-purple-100 border-purple-300 text-purple-800'
+                    : 'bg-teal-100 border-teal-200 text-teal-800';
 
             const content = (
                 <>
@@ -674,9 +718,10 @@ export function useCellRenderers(ctx: ScheduleBoardContextValue) {
             );
 
             // Already being returned → static, no second request from a drag.
-            if (isOpenReturn) {
+            // Taken over by a ward → static personal marker, never draggable.
+            if (isOpenReturn || isReleased) {
                 return (
-                    <span key={assignment.id} className={`inline-flex items-center gap-1 px-1 py-0.5 rounded border max-w-full font-medium ${chipClass}`} title={chipTitle}>
+                    <span key={assignment.id} className={`inline-flex items-center gap-1 px-1 py-0.5 rounded border max-w-full font-medium ${chipClass}`} title={chipTitle} data-released={isReleased ? 'true' : undefined}>
                         {content}
                     </span>
                 );
@@ -872,11 +917,16 @@ export function useCellRenderers(ctx: ScheduleBoardContextValue) {
                                         className={`inline-block text-[10px] px-1.5 py-0.5 rounded border shadow-sm truncate ${
                                             isMonthView ? 'max-w-full text-[9px] px-1' : 'max-w-[140px]'
                                         } ${
-                                            isOpenReturn
-                                                ? 'bg-purple-100 border-purple-300 text-purple-800'
-                                                : 'bg-teal-100 border-teal-200 text-teal-800'
+                                            assignment.released
+                                                ? 'border-dashed bg-emerald-50 border-emerald-300 text-emerald-800'
+                                                : isOpenReturn
+                                                    ? 'bg-purple-100 border-purple-300 text-purple-800'
+                                                    : 'bg-teal-100 border-teal-200 text-teal-800'
                                         }`}
-                                        title={isOpenReturn ? `${empName} · Rückgabe angefordert` : empName}
+                                        data-released={assignment.released ? 'true' : undefined}
+                                        title={assignment.released
+                                            ? [empName, releasedChipTitlePart(assignment)].filter(Boolean).join(' · ')
+                                            : isOpenReturn ? `${empName} · Rückgabe angefordert` : empName}
                                     >
                                         {empName}
                                     </span>
@@ -950,6 +1000,37 @@ export function useCellRenderers(ctx: ScheduleBoardContextValue) {
     const isSingleShift = shifts.length === 1;
     const isSplitModeActive = isEmbeddedSchedule || isSplitViewEnabled;
     const boxSize = shiftBoxSize;
+
+    // Offene Dienstwünsche, die in diese Zelle passen: leer oder
+    // Mehrfachbesetzung. Sie belegen nichts — der Planer entscheidet.
+    // `workplaceAllowsMultiple` statt `allows_multiple`, damit die eigenen
+    // Dienst-Kategorien des Mandanten dieselbe Regel bekommen wie jeder Drop.
+    const suggestionWishes = showWishSuggestions
+        ? suggestionsForServiceCell(wishSuggestionCandidates, {
+            date: dateStr,
+            position: rowName,
+            assignedDoctorIds: new Set(shifts.map((shift: any) => shift.doctor_id)),
+            busyDoctorIds: busyDoctorIdsByDate.get(dateStr) ?? EMPTY_DOCTOR_IDS,
+            allowsMultiple: workplace
+                ? workplaceAllowsMultiple(workplace, getWorkplaceCategoriesFromSettings(systemSettings))
+                : false,
+            occupancy: shifts.length,
+        })
+        : [];
+
+    // Offene Abwesenheitswünsche gehören in die Zeile der beantragten
+    // Abwesenheit (Urlaub/Frei/Dienstreise). Eine solche Zeile nimmt beliebig
+    // viele Personen auf — begrenzt wird nur durch die Person selbst.
+    const absenceSuggestions = showWishSuggestions && ABSENCE_ROW_NAMES.has(rowName)
+        ? suggestionsForAbsenceCell(absenceSuggestionCandidates, {
+            date: dateStr,
+            position: rowName,
+            assignedDoctorIds: new Set(
+                shifts.map((shift: any) => shift.doctor_id).filter(Boolean),
+            ),
+            busyDoctorIds: busyDoctorIdsByDate.get(dateStr) ?? EMPTY_DOCTOR_IDS,
+        })
+        : [];
 
     // Mehrfachbesetzung in breiten Zellen: Wenn genügend horizontaler Platz
     // vorhanden ist, werden die Einträge nebeneinander mit Namen (statt
@@ -1156,13 +1237,49 @@ export function useCellRenderers(ctx: ScheduleBoardContextValue) {
             </div>
         );
     });
-    if (!isSideBySideMultiStaff) return items;
+    const suggestionChips = suggestionWishes.map((suggestion) => {
+        const suggestedDoctor = doctorById.get(String(suggestion.doctor_id))
+            || springerDoctorById.get(String(suggestion.doctor_id));
+        return (
+            <WishSuggestionChip
+                key={`wish-suggestion-${suggestion.id}`}
+                label={suggestedDoctor ? getDoctorNameLabel(suggestedDoctor, nameMode) : String(suggestion.doctor_id ?? '')}
+                title={describeSuggestion(suggestion, { interactive: !isReadOnly })}
+                onClick={isReadOnly ? undefined : () => {
+                    acceptWishSuggestion(suggestion, dateStr, rowName, timeslotId);
+                }}
+                testId={`schedule-wish-suggestion-${suggestion.id}`}
+                compact={isMonthView}
+            />
+        );
+    });
+
+    const absenceSuggestionChips = absenceSuggestions.map((suggestion) => {
+        const suggestedDoctor = doctorById.get(suggestion.doctorId)
+            || springerDoctorById.get(suggestion.doctorId);
+        return (
+            <WishSuggestionChip
+                key={`absence-suggestion-${suggestion.id}`}
+                label={suggestedDoctor ? getDoctorNameLabel(suggestedDoctor, nameMode) : suggestion.doctorId}
+                title={describeAbsenceSuggestion(suggestion, { interactive: !isReadOnly })}
+                onClick={isReadOnly ? undefined : () => {
+                    acceptAbsenceSuggestion(suggestion, dateStr, rowName);
+                }}
+                testId={`schedule-absence-suggestion-${suggestion.id}`}
+                compact={isMonthView}
+            />
+        );
+    });
+
+    if (!isSideBySideMultiStaff) return <>{items}{absenceSuggestionChips}{suggestionChips}</>;
     return (
         <div className="flex w-full flex-row" style={{ gap: MULTI_STAFF_BAR_GAP }}>
             {items}
+            {absenceSuggestionChips}
+            {suggestionChips}
         </div>
     );
-    }, [currentWeekShiftLookup, doctorById, springerDoctorById, draggingShiftId, isCtrlPressed, shiftBoxSize, effectiveGridFontSize, isReadOnly, user, highlightMyName, selectedDoctorId, nameMode, timeDisplayMode, colorSettings, isLoadingColors, getRoleColor, workplaceByName, workplaceTimeslots, getDoctorQualIds, getWpRequiredQualIds, getWpExcludedQualIds, getFairnessInfo, getShiftWishMarker, getCellNote, openCellNoteEditor, isEmbeddedSchedule, isSplitViewEnabled, isMonthView, getDoctorChipLabel, lateRotationIndicatorByDoctorDay, currentWeekShifts, systemSettings, updateShiftMutation, workTimeModelMap, isPublicHoliday]);
+    }, [currentWeekShiftLookup, doctorById, springerDoctorById, draggingShiftId, isCtrlPressed, shiftBoxSize, effectiveGridFontSize, isReadOnly, user, highlightMyName, selectedDoctorId, nameMode, timeDisplayMode, colorSettings, isLoadingColors, getRoleColor, workplaceByName, workplaceTimeslots, getDoctorQualIds, getWpRequiredQualIds, getWpExcludedQualIds, getFairnessInfo, getShiftWishMarker, getCellNote, openCellNoteEditor, isEmbeddedSchedule, isSplitViewEnabled, isMonthView, getDoctorChipLabel, lateRotationIndicatorByDoctorDay, currentWeekShifts, systemSettings, updateShiftMutation, workTimeModelMap, isPublicHoliday, showWishSuggestions, wishSuggestionCandidates, absenceSuggestionCandidates, busyDoctorIdsByDate, acceptWishSuggestion, acceptAbsenceSuggestion]);
 
   // Render clone for shift drags from cells - matches sidebar behavior
   const renderShiftClone = useMemo(() => (provided: DraggableProvided, snapshot: DraggableStateSnapshot, rubric: DraggableRubric): ReactNode => {

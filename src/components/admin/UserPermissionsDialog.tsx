@@ -5,7 +5,13 @@ import { Button } from '@/components/ui/button';
 import { Checkbox } from '@/components/ui/checkbox';
 import { Label } from '@/components/ui/label';
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription, DialogFooter } from '@/components/ui/dialog';
-import { PERMISSION_KEYS, PERMISSION_LABELS, hasPermission } from '@/lib/permissions';
+import {
+  PERMISSION_KEYS,
+  PERMISSION_LABELS,
+  USER_PERMISSION_KEYS,
+  USER_PERMISSION_LABELS,
+  hasPermission,
+} from '@/lib/permissions';
 import { Loader2, ShieldAlert } from 'lucide-react';
 
 interface UserPermissionsDialogProps {
@@ -37,23 +43,36 @@ export default function UserPermissionsDialog({ open, onOpenChange, user, curren
     && hasPermission(currentUser, 'can_manage_users')
     && !user?.is_super_admin;
 
+  const isAdminTarget = user?.role === 'admin';
+  const permissionKeys: readonly string[] = isAdminTarget ? PERMISSION_KEYS : USER_PERMISSION_KEYS;
+  const permissionLabels: Record<string, string> = isAdminTarget
+    ? PERMISSION_LABELS
+    : USER_PERMISSION_LABELS;
+
   useEffect(() => {
     if (user) {
       const perms: Record<string, boolean> = {};
-      for (const key of PERMISSION_KEYS) {
-        // A restricted granter may not grant a capability they lack (F3):
-        // force such keys unchecked up front, matching the backend clamp.
-        const granterLacks = currentUser ? !hasPermission(currentUser, key) : false;
-        if (granterLacks || user.permissions?.[key] === false) {
-          perms[key] = false;
+      for (const key of permissionKeys) {
+        if (isAdminTarget) {
+          // A restricted granter may not grant a capability they lack (F3):
+          // force such keys unchecked up front, matching the backend clamp.
+          const granterLacks = currentUser
+            ? !hasPermission(currentUser, key as typeof PERMISSION_KEYS[number])
+            : false;
+          if (granterLacks || user.permissions?.[key] === false) {
+            perms[key] = false;
+          } else {
+            perms[key] = true;
+          }
         } else {
-          perms[key] = true;
+          // User rights are opt-in: only an explicit `true` enables them.
+          perms[key] = user.permissions?.[key] === true;
         }
       }
       setLocalPerms(perms);
       setHasChanges(false);
     }
-  }, [user, currentUser]);
+  }, [user, currentUser, permissionKeys, isAdminTarget]);
 
   function togglePermission(key: string) {
     setLocalPerms((prev) => {
@@ -66,7 +85,11 @@ export default function UserPermissionsDialog({ open, onOpenChange, user, curren
   const saveMutation = useMutation({
     mutationFn: async () => {
       if (!user) return;
-      await api.updateUser(user.id, { permissions: localPerms });
+      const permissions = isAdminTarget
+        ? localPerms
+        // Keep unrelated keys on the account (e.g. future user rights).
+        : { ...(user.permissions ?? {}), ...localPerms };
+      await api.updateUser(user.id, { permissions });
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['users'] });
@@ -86,7 +109,7 @@ export default function UserPermissionsDialog({ open, onOpenChange, user, curren
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="sm:max-w-lg">
         <DialogHeader>
-          <DialogTitle>Admin-Rechte bearbeiten</DialogTitle>
+          <DialogTitle>{isAdminTarget ? 'Admin-Rechte bearbeiten' : 'Rechte bearbeiten'}</DialogTitle>
           <DialogDescription>
             {user.full_name || user.email}
             {isSuperAdmin && (
@@ -100,22 +123,28 @@ export default function UserPermissionsDialog({ open, onOpenChange, user, curren
 
         <div className="space-y-4 py-4">
           <p className="text-sm text-slate-500">
-            Wählen Sie aus, welche Bereiche dieser Administrator bearbeiten darf.
-            Nicht gesetzte Berechtigungen sind deaktiviert.
+            {isAdminTarget
+              ? 'Wählen Sie aus, welche Bereiche dieser Administrator bearbeiten darf. Nicht gesetzte Berechtigungen sind deaktiviert.'
+              : 'Wählen Sie aus, welche Dienste dieser Benutzer sehen darf.'}
           </p>
 
-          {PERMISSION_KEYS.map((key) => {
+          {permissionKeys.map((key) => {
             // Disable checkboxes for permissions the granter themselves lack
             // (F3). The backend clamp is authoritative; this is UX guidance so
             // a restricted granter cannot even offer capabilities they lack.
-            const granterLacks = currentUser ? !hasPermission(currentUser, key) : false;
-            const checked = localPerms[key] !== false;
+            const granterLacks = isAdminTarget && currentUser
+              ? !hasPermission(currentUser, key as typeof PERMISSION_KEYS[number])
+              : false;
+            const checked = isAdminTarget
+              ? localPerms[key] !== false
+              : localPerms[key] === true;
             const disabled = !canEdit || isSuperAdmin || granterLacks;
 
             return (
               <div key={key} className="flex items-start gap-3">
                 <Checkbox
                   id={key}
+                  data-testid={`user-permission-${key}`}
                   checked={checked}
                   disabled={disabled}
                   onCheckedChange={() => { togglePermission(key); }}
@@ -126,7 +155,7 @@ export default function UserPermissionsDialog({ open, onOpenChange, user, curren
                     htmlFor={key}
                     className={`text-sm font-medium leading-none ${disabled ? 'text-slate-400' : ''} ${checked ? '' : 'text-slate-400'}`}
                   >
-                    {PERMISSION_LABELS[key]}
+                    {permissionLabels[key]}
                   </Label>
                 </div>
               </div>

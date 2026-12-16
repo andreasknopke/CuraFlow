@@ -51,6 +51,65 @@ export const PERMISSION_LABELS: Record<PermissionKey, string> = {
 
 export type PermissionsObject = Partial<Record<PermissionKey, boolean>>;
 
+// ─── Non-admin user rights ───────────────────────────────────────────────────
+//
+// Admins have functional permissions (default: granted unless revoked).
+// Regular users have a small set of *visibility* rights instead, and these
+// default to OFF: an explicit `true` in `app_users.permissions` is required.
+
+export const USER_PERMISSION_KEYS = [
+  'can_view_other_schedules',
+] as const;
+
+export type UserPermissionKey = (typeof USER_PERMISSION_KEYS)[number];
+
+export const USER_PERMISSION_LABELS: Record<UserPermissionKey, string> = {
+  can_view_other_schedules: 'Dienste anderer Mitarbeiter sichtbar',
+};
+
+export type UserPermissionsObject = Partial<Record<UserPermissionKey, boolean>>;
+
+/** Minimal user shape these helpers need (AuthProvider user / AuthUser). */
+export interface UserRightsViewer {
+  role?: string | null;
+  doctor_id?: unknown;
+  permissions?: unknown;
+}
+
+/**
+ * Check a non-admin user right. Unlike admin permissions, a missing or
+ * non-boolean value is `false` (the right is opt-in).
+ */
+export function hasUserPermission(
+  user: UserRightsViewer | null | undefined,
+  key: UserPermissionKey,
+): boolean {
+  if (!user) return false;
+  let perms = user.permissions;
+  if (typeof perms === 'string') {
+    try {
+      perms = JSON.parse(perms);
+    } catch {
+      return false;
+    }
+  }
+  if (!perms || typeof perms !== 'object' || Array.isArray(perms)) return false;
+  return (perms as Record<string, unknown>)[key] === true;
+}
+
+/**
+ * Whether the viewer may see other employees' Dienstplan entries.
+ * Admins always may; non-admins only with the explicit
+ * `can_view_other_schedules` right.
+ */
+export function canViewOtherSchedules(
+  user: UserRightsViewer | null | undefined,
+): boolean {
+  if (!user) return false;
+  if (user.role === 'admin') return true;
+  return hasUserPermission(user, 'can_view_other_schedules');
+}
+
 /**
  * Check whether a user has a specific permission.
  *

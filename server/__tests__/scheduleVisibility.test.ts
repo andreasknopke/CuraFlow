@@ -1,0 +1,122 @@
+import { describe, expect, it, vi } from 'vitest';
+
+vi.mock('../index.js', () => ({
+  db: { execute: async () => [[], []] },
+  getTenantDb: () => ({}),
+  removeTenantPool: () => {},
+}));
+
+import {
+  USER_PERMISSION_KEYS,
+  canViewOtherSchedules,
+  loadScheduleVisibility,
+} from '../utils/permissions.js';
+
+const fakeMasterDb = (rows: unknown[]) => ({
+  execute: vi.fn(async () => [rows, []]),
+});
+
+describe('canViewOtherSchedules', () => {
+  it('names the user right key', () => {
+    expect(USER_PERMISSION_KEYS).toContain('can_view_other_schedules');
+  });
+
+  it('always allows admins', () => {
+    expect(canViewOtherSchedules({ role: 'admin' })).toBe(true);
+    expect(canViewOtherSchedules({
+      role: 'admin',
+      permissions: { can_view_other_schedules: false },
+    })).toBe(true);
+  });
+
+  it('is opt-in for non-admin accounts', () => {
+    expect(canViewOtherSchedules({ role: 'user' })).toBe(false);
+    expect(canViewOtherSchedules({ role: 'user', permissions: null })).toBe(false);
+    expect(canViewOtherSchedules({ role: 'user', permissions: '{}' })).toBe(false);
+    expect(canViewOtherSchedules({
+      role: 'user',
+      permissions: { can_view_other_schedules: false },
+    })).toBe(false);
+    expect(canViewOtherSchedules({
+      role: 'user',
+      permissions: { can_view_other_schedules: true },
+    })).toBe(true);
+    expect(canViewOtherSchedules({
+      role: 'user',
+      permissions: '{"can_view_other_schedules":true}',
+    })).toBe(true);
+    expect(canViewOtherSchedules({ role: 'user', permissions: '{bad' })).toBe(false);
+  });
+});
+
+describe('loadScheduleVisibility', () => {
+  it('returns the DB-backed decision and doctor link for an active user with the right', async () => {
+    const masterDb = fakeMasterDb([{
+      role: 'user',
+      is_active: 1,
+      permissions: '{"can_view_other_schedules":true}',
+      doctor_id: 'doc-1',
+    }]);
+
+    await expect(loadScheduleVisibility(masterDb as never, 'u-1')).resolves.toEqual({
+      allowed: true,
+      doctorId: 'doc-1',
+    });
+  });
+
+  it('returns allowed=false for an active user without the right (keeps doctor link for own scope)', async () => {
+    const masterDb = fakeMasterDb([{
+      role: 'user',
+      is_active: 1,
+      permissions: null,
+      doctor_id: 'doc-7',
+    }]);
+
+    await expect(loadScheduleVisibility(masterDb as never, 'u-1')).resolves.toEqual({
+      allowed: false,
+      doctorId: 'doc-7',
+    });
+  });
+
+  it('allows admins and prefers the DB role over a stale JWT', async () => {
+    const masterDb = fakeMasterDb([{
+      role: 'admin',
+      is_active: 1,
+      permissions: null,
+      doctor_id: null,
+    }]);
+
+    await expect(loadScheduleVisibility(masterDb as never, 'u-1')).resolves.toEqual({
+      allowed: true,
+      doctorId: null,
+    });
+  });
+
+  it('fails closed for missing or inactive accounts', async () => {
+    await expect(loadScheduleVisibility(fakeMasterDb([]) as never, 'u-1')).resolves.toEqual({
+      allowed: false,
+      doctorId: null,
+    });
+    await expect(loadScheduleVisibility(fakeMasterDb([{
+      role: 'user',
+      is_active: 0,
+      permissions: '{"can_view_other_schedules":true}',
+      doctor_id: 'doc-1',
+    }]) as never, 'u-1')).resolves.toEqual({
+      allowed: false,
+      doctorId: null,
+    });
+  });
+
+  it('fails closed and logs when the DB query fails', async () => {
+    const consoleError = vi.spyOn(console, 'error').mockImplementation(() => undefined);
+    const masterDb = { execute: vi.fn(async () => { throw new Error('db down'); }) };
+
+    await expect(loadScheduleVisibility(masterDb as never, 'u-1')).resolves.toEqual({
+      allowed: false,
+      doctorId: null,
+    });
+    expect(consoleError).toHaveBeenCalled();
+    consoleError.mockRestore();
+  });
+});

@@ -418,6 +418,104 @@ Neue Sektion **"Pool-Rotationen"** (teal-Farbschema):
 - **`RotationDemandDialog.jsx`**: Ward-Staff meldet Bedarf an, zieht ihn zurück oder sieht Erfüllung-Status. Null-Guard nach allen Hooks (Lesson aus V1-Crash).
 - **`RotationAssignmentDialog.jsx`**: Pool-Planer weist Springer zu. Nutzt `db.Doctor.list()` für Mitarbeiterauswahl.
 
+### Planungsboard: übernommene Einsätze (`src/components/schedule/releasedRotationBoard.ts`)
+
+Nimmt eine Station einen Springer in einen eigenen Dienst, wird die Zuweisung
+freigegeben (`released_at` gesetzt). Auf dem Desktop bleibt der Chip für den
+Pool-Planer in der Pool-Zeile sichtbar — nur die Farbe ändert sich (grün, statisch
+statt ziehbar). Damit sieht er, dass der Mitarbeiter übernommen/verplant ist,
+ohne dass eine zusätzliche Zeile die Übersicht füllt. Ein Hover-Tooltip nennt das
+Ziel.
+
+- `GET /visible-rotations` liefert `releasedAssignments` jetzt auch an
+  Pool-Mandanten (inkl. `isPoolTenant`-Flag) und reichert jede freigegebene
+  Zeile an: `released_tenant_name` (Station aus `db_tokens`) und
+  `released_position` (Dienst/Arbeitsplatz aus dem `ShiftEntry` des Station,
+  best-effort über `rotationReleasedDestinations.ts`).
+- **Pool-Planer** (`canWrite = true`, Desktop): freigegebene Chips werden über
+  `visiblePoolReleasedAssignments` in die Zellen gemischt. Sie sind nicht
+  ziehbar (`isDragDisabled`), nicht doppelklickbar, und tragen den Tooltip
+  „… · übernommen: <Dienst> · <Station>“ (`data-released="true"`).
+- **Regulärer Pool-Mitarbeiter/Station**: zeigt den Chip unverändert über den
+  Ward-Renderer (gestrichelt grün, Tooltip ebenso).
+- **Eigene Einsätze des angemeldeten Mitarbeiters**: weiterhin über
+  `/api/rotations/my-assignments` (nur Desktop-Zusatz `releasedRotationBoard`),
+  damit der Tag auch dann sichtbar bleibt, wenn die Rotation im eigenen
+  Mandanten gar nicht sichtbar ist (z. B. Joker von außerhalb). Bereits über
+  `visible-rotations` sichtbare IDs werden ausgefiltert (keine Doppel-Chips/
+  Extra-Zeilen).
+- Kein Bedarf/Dialog: synthetische Zeilen setzen `canDemand: false`;
+  `RotationDemandDialog` öffnet nicht.
+- **Telefonansicht** (siehe unten): kein Hover — dort trägt der übernommene Chip
+  die Farbe plus das Ziel und Zeitfenster sichtbar im Text. Freigegebene
+  Pool-Einsätze werden auch für Pool-Mandanten in die mobilen Rotationszeilen
+  gemischt (`mobileRotationAssignments`).
+- Das Dashboard („Nächste Dienste“) zeigt denselben Einsatz als Zeile mit Badge
+  („Gyn 1“), Zeitfenster und „Übernommen · <Station>“.
+
+### Telefonansicht (`src/components/schedule/MobileScheduleView.tsx`)
+
+Der Plan auf dem Handy baut aus `ShiftEntry`-Zeilen des Mandanten — Pool-Zuweisungen
+liegen aber in der Master-DB und waren dort deshalb **überhaupt nicht sichtbar**
+(Regression behoben 2026-12-12).
+
+- `ScheduleBoard` gibt `rotationWorkplaces` + `rotationAssignments` an
+  `MobileScheduleView` weiter; die Aufbereitung liegt in
+  `src/components/schedule/mobileRotationEntries.ts`. Für Pool-Mandanten
+  enthält `rotationAssignments` auch die freigegebenen Einsätze
+  (`visiblePoolReleasedAssignments`), damit der Pool-Planer sie auf dem Telefon
+  weiterhin in der Pool-Zeile sieht.
+- **Tagesansicht:** eigener Block, aufgeteilt wie im Desktop-Board — Zeilen des
+  Pool-Planers (`canWrite = true`) stehen in **„Rotationen"**, Zeilen der Station
+  bzw. des normalen Pool-Mitarbeiters in **„Pool-Rotationen"**. Jede Zelle zeigt
+  Name/Kürzel, Zeitfenster (bzw. Override) und bei Abweichung „statt 7–15".
+- Der Block erscheint auch an Tagen **ohne** lokale Dienste (statt „Keine
+  Einträge für diesen Tag").
+- **Woche/Monat** (eine Person): Pool-Einsätze dieser Person erscheinen als Chip
+  neben den Dienst-Chips. Der Chip nennt das **Ziel** — die Rotation
+  („Gyn 1 7–15") —, nicht den eigenen Namen; der Tooltip ergänzt Slot und
+  Abweichung („Gyn 1 · Frühdienst · (8–16:30) – abweichend von 7–15").
+  Personen-Zuordnung über `Doctor.id` **und** `Doctor.central_employee_id`,
+  damit sowohl reguläre Springer als auch als Joker übergebene
+  Stations-Mitarbeiter getroffen werden.
+- **Übernommene Einsätze (Release):** Nimmt eine Station den Springer in einen
+  eigenen Dienst, wird die Pool-Zuweisung freigegeben und ist damit aus den
+  aktiven `visible-rotations.assignments` ausgefiltert — der übernehmende
+  Mandant ist für den Mitarbeiter unsichtbar, der Tag wäre im Wochenplan
+  ersatzlos verschwunden. Deshalb:
+  - **Pool-Planer (Telefon):** `releasedAssignments` aus `visible-rotations`
+    werden in die mobilen Rotationen gemischt. Der Chip bleibt in der Pool-Zeile,
+    hat die übernommene Farbe (gestrichelt grün) und nennt sichtbar **wo + wann**
+    (z. B. „Notaufnahme 7–15“, Karte: „Frühdienst · Notaufnahme · Station Gyn ·
+    von der Station übernommen“). Kein Tooltip nötig.
+  - **Eigene Einsätze (Mitarbeiter):** `ScheduleBoard` lädt zusätzlich
+    `/api/rotations/my-assignments` (`released = true`) und gibt sie als
+    `ownReleasedRotationAssignments` an die Telefonansicht (und auf dem Desktop
+    über `releasedRotationBoard.ts`, siehe oben). Angezeigt werden sie nur,
+    solange die Person der Aufrufer selbst ist (`currentUserDoctorId`) —
+    `/my-assignments` ist personenbezogen, eine Teamansicht darf damit nichts
+    über Kollegen aussagen. `/my-assignments` liefert dafür ebenfalls
+    `released_position` (gleiche Best-effort-Anreicherung wie oben).
+  - **Tag:** eigene Zeile in **„Pool-Rotationen“**, Überschrift ist das Ziel
+    („Gyn 1“), Untertitel Slot + Ziel/Dienst + „von der Station übernommen“,
+    rechts das Zeitfenster.
+  - **Woche/Monat:** eigener Chip mit **gestricheltem** Rahmen; Text nennt Ziel
+    und Zeit („Notaufnahme 7–15“, sonst Rotationsname „Gyn 1 7–15“), da auf dem
+    Telefon kein Hover verfügbar ist.
+  - Quelle ist bewusst der persönliche Pfad: Released-Zeilen enthalten fremde
+    Mandantendaten und gehören nicht auf das Board des Pool-Planers.
+  - `releasedRotationEntriesForDate` nimmt optional bereits sichtbare IDs
+    (`excludeIds`), damit ein Chip nicht doppelt erscheint;
+    `mergeRotationGroupsByName` hängt den Einsatz in eine bestehende Zeile
+    gleichen Namens, statt eine zweite „Gyn 1“-Zeile anzulegen.
+  - Realtime: die Freigabe sendet `rotation-demand` zusätzlich an die Accounts
+    des betroffenen Mitarbeiters (`resolveEmployeeUserIds`, aufgelöst über
+    `app_users.doctor_id` bzw. `EmployeeTenantAssignment` für Joker-IDs);
+    `PlanUpdateListener` invalidiert daraufhin auch `['rotations',
+    'my-assignments']`.
+- Zuweisungen zu nicht sichtbaren Rotationen werden verworfen (kein Leak fremder
+  Stationszeilen).
+
 ### Realtime (`src/components/PlanUpdateListener.jsx`)
 
 Lauscht auf `rotation-demand`-Events und invalidiert die Rotations-Queries, sodass der Pool-Planer sofort neuen Bedarf sieht.
@@ -457,6 +555,12 @@ Lauscht auf `rotation-demand`-Events und invalidiert die Rotations-Queries, soda
 | `src/components/schedule/__tests__/rotationTimeDisplay.test.ts` | 12 | Zeit-Rendering und Abweichungserkennung (verkürzt, verschoben, Nacht-Slot, ohne Slot) |
 | `src/components/schedule/__tests__/scheduleBoardHelpers.test.ts` | 45 | u. a. `getShiftTimeWindow`: individuelle Zeit, Standard-Zeitfenster, Arbeitsplatz-Default, Nacht-Slot, Teilzeit-Skalierung |
 | `src/components/schedule/__tests__/RotationDemandDialog.test.jsx` | 6 | Null-Guard, Create/Cancel/Fulfilled-Modi, Notiz-Textarea, Timeslot-Label |
+| `src/components/schedule/__tests__/mobileRotationEntries.test.ts` | 27 | Pool-Zeilen fürs Telefon: Gruppierung, Zeitfenster/Abweichung, Chip-Beschriftung, übernommene (released) Einsätze, Zusammenführen in bestehende Zeilen |
+| `src/components/schedule/__component_tests__/MobileScheduleRotations.test.tsx` | 10 | Tages-/Wochenansicht: Pool-Zellen ohne lokale Dienste, Planer- vs. Stationsblock, eigener übernommener Einsatz (Karte + Chip), Sichtbarkeit nur für den Aufrufer |
+| `server/__tests__/rotationReleaseNotify.test.ts` | 4 | Auflösung der Mitarbeiter-Accounts beim Release (Doctor-Id, Joker-/Central-Id, Dedupe, Fehlertoleranz) |
+| `src/components/schedule/__tests__/releasedRotationBoard.test.ts` | 7 | Desktop-Zeilen für übernommene Einsätze: Wiederverwendung sichtbarer Zeile/Timeslot, synthetische Zeile, Planer-Zeilen ausgeschlossen |
+| `src/components/schedule/__tests__/releasedChipDisplay.test.ts` | 5 | Ziel-Label und Tooltip-Text für übernommene Chips |
+| `server/__tests__/rotationReleasedDestinations.test.ts` | 5 | Anreicherung von Station/Dienst für freigegebene Einsätze (Best-effort, Fehlertoleranz) |
 
 ## Designentscheidungen
 

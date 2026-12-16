@@ -28,8 +28,11 @@ const StickyHorizontalScrollbar = React.forwardRef<
         className={cn("relative overflow-hidden max-h-full", className)}
         {...props}
       >
-        {/* Viewport — handles both horizontal and vertical scrolling */}
-        <ScrollAreaPrimitive.Viewport className="h-full w-full rounded-[inherit]">
+        {/* Viewport — handles both horizontal and vertical scrolling. The
+            `[&>div]:!block` override replaces Radix's `display: table` content
+            wrapper, which would otherwise grow to the max-content width of
+            nowrap/truncated text and push the whole area wider than its box. */}
+        <ScrollAreaPrimitive.Viewport className="h-full w-full rounded-[inherit] [&>div]:!block">
           {children}
         </ScrollAreaPrimitive.Viewport>
 

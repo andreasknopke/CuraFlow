@@ -54,6 +54,10 @@ export class StaffPage {
     return this.page.getByTestId(`staff-doctor-card-${doctorId}`);
   }
 
+  doctorActionsButton(doctorId: string) {
+    return this.page.getByTestId(`staff-doctor-actions-${doctorId}`);
+  }
+
   doctorEditButton(doctorId: string) {
     return this.page.getByTestId(`staff-doctor-edit-${doctorId}`);
   }
@@ -129,6 +133,7 @@ export class StaffPage {
   }
 
   async editDoctor(doctorId: string, data: StaffDoctorFormData) {
+    await this.doctorActionsButton(doctorId).click();
     await this.doctorEditButton(doctorId).click();
     await expect(this.form).toBeVisible();
     await this.fillForm(data);
@@ -170,6 +175,7 @@ export class StaffPage {
   }
 
   async deleteDoctor(doctorId: string) {
+    await this.doctorActionsButton(doctorId).click();
     await this.doctorDeleteButton(doctorId).click();
     await this.doctorDeleteConfirmButton(doctorId).click();
     await expect(this.doctorCard(doctorId)).toHaveCount(0);

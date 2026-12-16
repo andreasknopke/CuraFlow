@@ -121,10 +121,17 @@ export function splitServiceOptionsForEmployee({
 
 /** The wish fields the picker needs. Accepts a full `WishRequest`. */
 export interface StaffPlanWishLike {
+  /** Present on a full `WishRequest`; used to key suggestion chips. */
+  id?: string | null;
+  doctor_id?: string | null;
+  date?: string | null;
+  range_start?: string | null;
+  range_end?: string | null;
   type?: string | null;
   position?: string | null;
   status?: string | null;
   priority?: string | null;
+  reason?: string | null;
   requested_time_window_start?: string | null;
   requested_time_window_end?: string | null;
 }

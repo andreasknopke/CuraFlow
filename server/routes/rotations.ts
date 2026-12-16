@@ -21,7 +21,7 @@ import type { Request, Response } from 'express';
 import crypto from 'crypto';
 import { db } from '../index.js';
 import { authMiddleware } from './auth.js';
-import { requirePermission } from '../utils/permissions.js';
+import { requirePermission, loadScheduleVisibility } from '../utils/permissions.js';
 import type { UserRotationContext } from '../utils/rotationGroups.js';
 import {
   loadUserRotationContext,
@@ -50,6 +50,12 @@ import { findUnavailableAbsenceForAssignment } from '../utils/rotationAbsenceGua
 import { broadcastUserEvent, broadcastPlanUpdate, buildRealtimeScope } from '../utils/realtime.js';
 import { normalizeTimeOfDay } from '../utils/timeOfDay.js';
 import { releasePoolAssignment } from '../utils/rotationRelease.js';
+import {
+  loadMyRotationAssignments,
+  parseAssignmentRange,
+  resolveAssignmentEmployeeIds,
+} from '../utils/rotationMyAssignments.js';
+import { enrichReleasedDestinations } from '../utils/rotationReleasedDestinations.js';
 
 /** Name shown when an employee cannot be resolved anywhere. */
 const unresolvedEmployeeName = (employeeId: unknown): string => `#${employeeId}`;
@@ -135,8 +141,38 @@ async function resolvePoolEmployeeNames(
   }
 }
 
-const router = express.Router();
+/**
+ * App accounts behind a pool employee, so a realtime event can reach his own
+ * Wochenplan.
+ *
+ * `rotation_assignment.employee_id` is either a `Doctor.id` of the pool tenant
+ * or a central `Employee.id` (a Joker). The account link is `app_users.doctor_id`
+ * (the tenant doctor), so both shapes are resolved here.
+ */
+export async function resolveEmployeeUserIds(
+  masterDb: typeof db,
+  employeeId: unknown,
+): Promise<string[]> {
+  const value = employeeId ? String(employeeId) : '';
+  if (!value) return [];
+  try {
+    const [rows] = await masterDb.execute(
+      `SELECT id FROM app_users WHERE is_active = 1 AND doctor_id = ?
+       UNION
+       SELECT u.id FROM app_users u
+         JOIN EmployeeTenantAssignment eta
+           ON eta.tenant_doctor_id COLLATE utf8mb4_general_ci = u.doctor_id COLLATE utf8mb4_general_ci
+        WHERE u.is_active = 1 AND eta.employee_id = ?`,
+      [value, value]
+    ) as [Array<{ id: unknown }>, unknown];
+    return [...new Set(rows.map((row) => String(row.id)))];
+  } catch (error) {
+    console.error('[rotations] resolveEmployeeUserIds error:', (error as Error).message);
+    return [];
+  }
+}
 
+const router = express.Router();
 router.use(authMiddleware);
 
 type AuthRequest = Request & { user?: Record<string, unknown> };
@@ -644,16 +680,17 @@ router.get('/visible-rotations', async (req: Request, res: Response): Promise<vo
     // Load assignments for these workplaces in date range.
     //
     // `assignments` excludes released rows: a released assignment has been taken
-    // out of the shared pool, so it must not render as a pool chip anywhere.
-    // `releasedAssignments` is returned separately purely so a ward can still
-    // resolve the NAME of its own Dienst entry that came from the pool —
-    // dropping it would make that entry disappear from the ward's grid.
+    // out of the shared pool as an active assignment. `releasedAssignments` is
+    // returned separately: the ward uses it to resolve the NAME of its own
+    // Dienst entry, and the pool planner keeps the chip in the pool row (muted)
+    // so he sees that the Springer was accepted and where he went.
     const loadAssignments = async (released: boolean): Promise<Array<Record<string, unknown>>> => {
       if (wpIds.length === 0) return [];
       const wpPlaceholders = wpIds.map(() => '?').join(',');
       const [rows] = await db.execute(
         `SELECT a.id, a.rotation_workplace_id, a.date, a.employee_id,
                 a.timeslot_id, a.start_time, a.end_time, a.note,
+                a.released_at, a.released_tenant_id,
                 w.name AS workplace_name, w.group_id,
                 COALESCE(e.first_name, e_direct.first_name) AS first_name,
                 COALESCE(e.last_name, e_direct.last_name) AS last_name
@@ -685,6 +722,10 @@ router.get('/visible-rotations', async (req: Request, res: Response): Promise<vo
         note: r.note || null,
         workplace_name: r.workplace_name,
         canManage: poolGroupIds.has(Number(r.group_id)) && canWriteRotationGroup(ctx, Number(r.group_id)),
+        released: Boolean(r.released_at),
+        released_tenant_id: r.released_tenant_id ? String(r.released_tenant_id) : null,
+        released_tenant_name: null as string | null,
+        released_position: null as string | null,
       }));
 
       // Ward tenants cannot resolve pool employees themselves (see helper).
@@ -695,8 +736,33 @@ router.get('/visible-rotations', async (req: Request, res: Response): Promise<vo
       return mapped;
     };
 
-    const assignments = await loadAssignments(false);
-    const releasedAssignments = isPoolForAnyGroup ? [] : await loadAssignments(true);
+    let assignments = await loadAssignments(false);
+    let releasedAssignments = await loadAssignments(true);
+    await enrichReleasedDestinations(db, releasedAssignments);
+
+    // Regular users only get their own rotation assignments unless an admin
+    // granted them `can_view_other_schedules` (same rule as the plan views).
+    const scheduleVisibility = await loadScheduleVisibility(
+      db,
+      String((req as AuthRequest).user?.sub ?? ''),
+    );
+    if (!scheduleVisibility.allowed) {
+      const ownDoctorId = scheduleVisibility.doctorId
+        || (typeof (req as AuthRequest).user?.doctor_id === 'string'
+          ? String((req as AuthRequest).user?.doctor_id)
+          : '');
+      const ownIds = new Set(
+        ownDoctorId
+          ? await resolveAssignmentEmployeeIds({
+            masterDb: db,
+            tenantDb: (req as CuraRequest).db ?? null,
+            doctorId: ownDoctorId,
+          })
+          : [],
+      );
+      assignments = assignments.filter((assignment) => ownIds.has(String(assignment.employee_id ?? '')));
+      releasedAssignments = releasedAssignments.filter((assignment) => ownIds.has(String(assignment.employee_id ?? '')));
+    }
 
     // Load demands — ward tenants see only own; pool tenants see all in their groups
     let demands: Array<Record<string, unknown>> = [];
@@ -751,7 +817,47 @@ router.get('/visible-rotations', async (req: Request, res: Response): Promise<vo
       demands,
       tenantId: activeTenantId,
       groupIds: accessibleGroupIds,
+      isPoolTenant: isPoolForAnyGroup,
     });
+  } catch (err) {
+    handleError(res, err);
+  }
+});
+
+// ============================================================
+//  MY ASSIGNMENTS (the employee's own Springerpool stints)
+// ============================================================
+
+// GET /my-assignments?from=&to=
+// Personal read path for non-admin staff: a pool stint is not a ShiftEntry in
+// the employee's tenant, so his dashboard cannot see it otherwise. The employee
+// is resolved from the JWT — never from the query — and only his own rows are
+// returned (unlike /visible-rotations, which exposes the whole pool roster).
+// Deliberately not gated by `allowed_rotation_groups`: seeing your own schedule
+// must not depend on group configuration.
+router.get('/my-assignments', async (req: Request, res: Response): Promise<void> => {
+  try {
+    const authReq = req as CuraRequest;
+    const doctorId = typeof authReq.user?.doctor_id === 'string' ? authReq.user.doctor_id : '';
+    const range = parseAssignmentRange(req.query.from, req.query.to);
+    if (!range) {
+      res.status(400).json({ error: 'from/to müssen im Format YYYY-MM-DD vorliegen (from ≤ to)' });
+      return;
+    }
+    if (!doctorId) {
+      // Account without a staff link — nothing to show, not an error.
+      res.json({ assignments: [] });
+      return;
+    }
+
+    const assignments = await loadMyRotationAssignments({
+      masterDb: db,
+      tenantDb: authReq.db ?? null,
+      doctorId,
+      from: range.from,
+      to: range.to,
+    });
+    res.json({ assignments });
   } catch (err) {
     handleError(res, err);
   }
@@ -1028,7 +1134,7 @@ router.post('/:groupId/assignments/:assignmentId/release', async (req: Request, 
     }
 
     const [rows] = await db.execute(
-      `SELECT a.id, w.ward_tenant_id
+      `SELECT a.id, a.employee_id, w.ward_tenant_id
          FROM rotation_assignment a
          JOIN rotation_workplace w ON w.id = a.rotation_workplace_id
         WHERE a.id = ? AND w.group_id = ?
@@ -1072,14 +1178,18 @@ router.post('/:groupId/assignments/:assignmentId/release', async (req: Request, 
     } catch (retErr) {
       console.error('[rotations] cancelReturnRequestOnAssignmentDelete (release) error:', (retErr as Error).message);
     }
-    // Let the pool side drop the Springer from its planning immediately.
+    // Let the pool side drop the Springer from its planning immediately, and
+    // tell the Springer himself: his Wochenplan shows the stint through
+    // `/my-assignments`, which is only refreshed by an event like this one.
     try {
       const adminUserIds = await getRotationAdminUserIds(db, req.params.groupId as string);
-      if (adminUserIds.length > 0) {
+      const employeeUserIds = await resolveEmployeeUserIds(db, rows[0].employee_id);
+      const userIds = [...new Set([...adminUserIds, ...employeeUserIds])];
+      if (userIds.length > 0) {
         broadcastUserEvent({
           eventName: 'rotation-demand',
           payload: { releasedAssignmentId: req.params.assignmentId, groupId: req.params.groupId },
-          userIds: adminUserIds,
+          userIds,
         });
       }
     } catch (realtimeErr) {

@@ -46,6 +46,11 @@ function pageUrl(key) {
     return `/${key.toLowerCase()}`;
 }
 
+/** The login page is the redirect target, so a redirect guard on it is meaningless. */
+function isLoginPage(key) {
+    return key === 'AuthLogin';
+}
+
 /** Single-quoted TS string, matching the repo style. */
 function q(value) {
     return `'${value.replace(/\\/g, '\\\\').replace(/'/g, "\\'")}'`;
@@ -74,9 +79,11 @@ function renderControlTest(capability, controls) {
         `  test(${q(`${capability.id} — ${capability.label}`)}, async ({ page }) => {`,
         `    await page.goto(${q(pageUrl(capability.ui))});`,
         "    await expect(page.getByTestId('app-shell')).toBeVisible();",
-        "    await expect(page).not.toHaveURL(/\\/authlogin/);",
-        '',
     ];
+    if (!isLoginPage(capability.ui)) {
+        lines.push("    await expect(page).not.toHaveURL(/\\/authlogin/);");
+    }
+    lines.push('');
 
     // A tab hides its panel until it is selected, so a control that lives in
     // that panel is invisible on page load. Select every cited tab first —
@@ -134,15 +141,17 @@ function renderPageGroup(pageKey, capabilities) {
 
 /** Every page a capability claims, so a broken page fails once, not per entry. */
 function renderPageRenderGroup(pageKey) {
-    return [
+    const lines = [
         `test.describe(${q(pageKey)} + ' — Seite rendert', () => {`,
         `  test(${q(pageUrl(pageKey))}, async ({ page }) => {`,
         `    await page.goto(${q(pageUrl(pageKey))});`,
         "    await expect(page.getByTestId('app-shell')).toBeVisible();",
-        "    await expect(page).not.toHaveURL(/\\/authlogin/);",
-        '  });',
-        '});',
-    ].join('\n');
+    ];
+    if (!isLoginPage(pageKey)) {
+        lines.push("    await expect(page).not.toHaveURL(/\\/authlogin/);");
+    }
+    lines.push('  });', '});');
+    return lines.join('\n');
 }
 
 function renderSpec(capabilities) {

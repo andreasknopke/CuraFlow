@@ -81,6 +81,8 @@ const VIEWER_USER = {
   email: 'viewer@test.local',
   role: 'user',
   must_change_password: false,
+  // Regular users only see their own row unless granted the visibility right.
+  doctor_id: 'doc-1',
   schedule_time_display_mode: 'time',
 };
 
@@ -269,6 +271,12 @@ function renderBoard(overrides = {}) {
     ...extraGetHandlers,
     catchAllGet,
     ...extraPatchHandlers,
+    // PATCH /api/auth/me returns the updated full user in the real app; the
+    // generic catch-all would return `{ success: true }` and wipe the role.
+    createRouteHandler('patch', '*/api/auth/me', async ({ request }: { request: Request }) => {
+      const body = (await request.json()) as { data?: Record<string, unknown> };
+      return Response.json({ ...(user as Record<string, unknown>), ...(body.data ?? {}) });
+    }),
     catchAllPatch
   );
 
@@ -502,6 +510,33 @@ describe('ScheduleBoard rendering (Pre-PR 3.0B)', () => {
     // The chip first renders with the pre-load default (name); the chosen
     // time appears once the profile arrives, so wait for the re-render.
     await waitFor(() => { expect(chip).toHaveTextContent('7-15'); });
+  });
+
+  it('limits a regular user to their own schedule by default', async () => {
+    renderBoard({ user: VIEWER_USER });
+
+    expect(await screen.findByTestId('schedule-shift-shift-fg')).toBeInTheDocument();
+    expect(await screen.findByTestId('schedule-shift-shift-mrt')).toBeInTheDocument();
+    await waitFor(() => {
+      expect(screen.queryByTestId('schedule-shift-shift-ct')).not.toBeInTheDocument();
+      expect(screen.queryByTestId('schedule-shift-shift-sonne')).not.toBeInTheDocument();
+    });
+    // Colleague rows are not rendered at all.
+    expect(screen.queryByText('Dr. Ben Braun')).not.toBeInTheDocument();
+    expect(screen.queryByText('Dr. Clara Chen')).not.toBeInTheDocument();
+  });
+
+  it('shows the whole team to a regular user granted "Dienste anderer Mitarbeiter sichtbar"', async () => {
+    renderBoard({
+      user: {
+        ...VIEWER_USER,
+        permissions: { can_view_other_schedules: true },
+      },
+    });
+
+    expect(await screen.findByTestId('schedule-shift-shift-ct')).toBeInTheDocument();
+    expect(await screen.findByTestId('schedule-shift-shift-sonne')).toBeInTheDocument();
+    expect(screen.getAllByText('Dr. Ben Braun').length).toBeGreaterThan(0);
   });
 
   it('shows the Zeitfenster name when that information is chosen', async () => {
@@ -1113,6 +1148,105 @@ describe('ScheduleBoard rendering (Pre-PR 3.0B)', () => {
     expect(await screen.findByText('SP4')).toBeInTheDocument();
   });
 
+  it('shows the caller\'s own released pool stint on the desktop Wochenplan', async () => {
+    // Regression: once a ward takes the Springer into its own Dienst, the row
+    // disappears from `visible-rotations`. On desktop the personal
+    // `/my-assignments` path must bring it back — as a static "übernommen" chip.
+    renderBoard({
+      user: { ...VIEWER_USER, doctor_id: 'doc-1' },
+      extraGetHandlers: [
+        createRouteHandler('get', '*/api/rotations/visible-rotations', () =>
+          Response.json({
+            workplaces: [
+              {
+                id: 'rw-gyn1', name: 'Gyn 1', group_id: 5, ward_tenant_id: 'tenant-1',
+                timeslots_enabled: true,
+                timeslots: [{ id: 'ts-frueh', label: 'Frühdienst', start_time: '07:00:00', end_time: '14:00:00' }],
+                canWrite: false, canDemand: false,
+              },
+            ],
+            assignments: [],
+            demands: [],
+            tenantId: 'tenant-1',
+            groupIds: [5],
+          })
+        ),
+        createRouteHandler('get', '*/api/rotations/my-assignments', () =>
+          Response.json({
+            assignments: [
+              {
+                id: 'rel-1', date: FOCUS_DATE, group_id: 5, group_name: 'Pool',
+                workplace_id: 'rw-gyn1', workplace_name: 'Gyn 1',
+                ward_tenant_name: 'Station Gyn',
+                timeslot_label: 'Frühdienst', slot_start_time: '07:00:00',
+                slot_end_time: '14:00:00', start_time: null, end_time: null,
+                released: true,
+              },
+            ],
+          })
+        ),
+      ],
+    });
+
+    expect(await screen.findByTestId('schedule-toolbar')).toBeInTheDocument();
+
+    const chip = await screen.findByTitle('Dr. Anna Adler · 7–14 · übernommen: Station Gyn');
+    expect(chip).toHaveAttribute('data-released', 'true');
+    expect(chip.className).toContain('border-dashed');
+    // Static marker: never a drag source for a Dienst cell.
+    expect(document.querySelector('[data-rfd-draggable-id="pool-springer-rel-1"]')).toBeNull();
+  });
+
+  it('keeps a released Springer in the pool row with a muted colour and destination tooltip', async () => {
+    // Desktop pool planner view: dragging the chip into a ward Dienst releases
+    // the assignment. Instead of disappearing, the chip stays in the pool row,
+    // changes colour and explains on hover where the employee went.
+    renderBoard({
+      extraGetHandlers: [
+        createRouteHandler('get', '*/api/rotations/visible-rotations', () =>
+          Response.json({
+            workplaces: [
+              {
+                id: 'rw-gyn1', name: 'Gyn 1', group_id: 5, ward_tenant_id: 'tenant-1',
+                timeslots_enabled: true,
+                timeslots: [{ id: 'ts-frueh', label: 'Frühdienst', start_time: '07:00:00', end_time: '14:00:00' }],
+                canWrite: true, canDemand: false,
+              },
+            ],
+            assignments: [],
+            releasedAssignments: [
+              {
+                id: 'a-rel', rotation_workplace_id: 'rw-gyn1', group_id: 5, date: FOCUS_DATE,
+                employee_id: 'doc-1', employee_name: 'Dr. Anna Adler', employee_initials: 'AA',
+                timeslot_id: 'ts-frueh', start_time: null, end_time: null,
+                released: true, released_tenant_id: 'tenant-1',
+                released_tenant_name: 'Station Gyn', released_position: 'Notaufnahme',
+              },
+            ],
+            demands: [],
+            tenantId: 'tenant-1',
+            groupIds: [5],
+            isPoolTenant: true,
+          })
+        ),
+      ],
+    });
+
+    expect(await screen.findByTestId('schedule-toolbar')).toBeInTheDocument();
+
+    await waitFor(() => {
+      const chip = document.querySelector('[data-released="true"]') as HTMLElement | null;
+      expect(chip).not.toBeNull();
+      expect(chip?.getAttribute('title')).toContain('übernommen: Notaufnahme · Station Gyn');
+      // Pool-Planner-Chip: Farbe inline; Read-only-Phase (Station-Chip): Klasse.
+      const inlineColor = chip?.style.backgroundColor ?? '';
+      const colored = inlineColor === 'rgb(236, 253, 245)'
+        || inlineColor.toLowerCase() === '#ecfdf5'
+        || Boolean(chip?.className.includes('bg-emerald-50'));
+      expect(colored).toBe(true);
+    });
+  });
+
   // ---- 4. Switch to month view ----
 
   it('switches to month view and shows month label', async () => {
@@ -1320,5 +1454,174 @@ describe('ScheduleBoard rendering (Pre-PR 3.0B)', () => {
     const undoButton = screen.getByTestId('schedule-undo');
     expect(undoButton).toBeInTheDocument();
     expect(undoButton).toBeDisabled();
+  });
+});
+
+/**
+ * Open service wishes ("Merken"/"Alle merken" on the dashboard) show up as a
+ * dashed suggestion chip in the Dienstzelle — but only in a cell that can take
+ * another entry, and only when the planner switched the hints on.
+ */
+describe('ScheduleBoard — Dienstwünsche als Vorschläge', () => {
+  /** Same board, plus one noted wish for a Dienst with a free cell. */
+  function createSeedWithWish() {
+    const entities = createSeedEntities();
+    return {
+      ...entities,
+      // Notaufnahme is occupied by doc-1 on FOCUS_DATE; the wish targets doc-3
+      // in a Dienst that has no entry that day.
+      WishRequest: [
+        {
+          id: 'wish-1',
+          doctor_id: 'doc-3',
+          date: '2026-07-07',
+          type: 'service',
+          position: 'MRT',
+          status: 'noted',
+          priority: 'medium',
+        },
+      ],
+    };
+  }
+
+  // This block sits beside the main describe, so it needs the same session
+  // setup: without the token the board renders read-only and the suggestion is
+  // a plain span with no click handler.
+  beforeEach(() => {
+    seedAdminToken();
+    sessionStorage.clear();
+    server.resetHandlers();
+  });
+
+  afterEach(() => {
+    vi.restoreAllMocks();
+  });
+
+  /** Same board, plus one pending absence request for doc-3 on the 7th. */
+  function createSeedWithAbsenceRequest() {
+    const entities = createSeedWithWish();
+    return {
+      ...entities,
+      // Absence requests live in the master DB and are read through the API,
+      // not through an entity list — the handler below serves them.
+      WishRequest: [],
+    };
+  }
+
+  const ABSENCE_REQUEST = {
+    id: 'ar-1',
+    source_tenant_doctor_id: 'doc-3',
+    date: '2026-07-07',
+    position: 'Urlaub',
+    status: 'pending',
+    reason: 'Hochzeit',
+  };
+
+  function absenceHandler(enabled: boolean) {
+    return createRouteHandler('get', '*/api/absence-requests*', () =>
+      Response.json({ requests: enabled ? [ABSENCE_REQUEST] : [] }),
+    );
+  }
+
+  it('shows no suggestion while the switch is off', async () => {
+    renderBoard({ entities: createSeedWithWish() });
+    await screen.findByTestId('schedule-toolbar');
+
+    // The switch lives in "Ansicht anpassen", which needs a portal-rendered
+    // dropdown; the default is off, so the chip must not exist at all.
+    expect(screen.queryByTestId('schedule-wish-suggestion-wish-1')).not.toBeInTheDocument();
+  });
+
+  it('shows the wish as a suggestion in a free cell when the account switched it on', async () => {
+    // Route without view/date params, so the stored view state is adopted; the
+    // period comes from the session anchor like in the other tests.
+    sessionStorage.setItem('curaflow_schedule_anchor', FOCUS_DATE);
+
+    renderBoard({ entities: createSeedWithWish(), route: '/schedule' });
+    await screen.findByTestId('schedule-toolbar');
+    await userEvent.click(screen.getByTitle('Ansicht anpassen'));
+    await userEvent.click(await screen.findByTestId('schedule-show-wish-suggestions'));
+
+    const chip = await screen.findByTestId('schedule-wish-suggestion-wish-1');
+    // Read as a proposal, never as an assignment: the hover names the status.
+    expect(chip.getAttribute('title')).toContain('vermerkt');
+  });
+
+  it('hides the suggestion when the employee already works that day', async () => {
+    sessionStorage.setItem('curaflow_schedule_anchor', FOCUS_DATE);
+    const entities = createSeedWithWish();
+    renderBoard({
+      entities: {
+        ...entities,
+        // doc-2 already works CT on 2026-07-07, so the same person must not be
+        // suggested for a second Dienst that day.
+        WishRequest: [{ ...entities.WishRequest[0], doctor_id: 'doc-2' }],
+      },
+      route: '/schedule',
+    });
+    await screen.findByTestId('schedule-toolbar');
+    await userEvent.click(screen.getByTitle('Ansicht anpassen'));
+    await userEvent.click(await screen.findByTestId('schedule-show-wish-suggestions'));
+
+    // The switch is on and the cell is free, but the person is taken all day.
+    expect(screen.queryByTestId('schedule-wish-suggestion-wish-1')).not.toBeInTheDocument();
+  });
+
+  /** Turn the switch on and return the visible suggestion chip. */
+  async function showSuggestion() {
+    sessionStorage.setItem('curaflow_schedule_anchor', FOCUS_DATE);
+    renderBoard({ entities: createSeedWithWish(), route: '/schedule' });
+    await screen.findByTestId('schedule-toolbar');
+    await userEvent.click(screen.getByTitle('Ansicht anpassen'));
+    await userEvent.click(await screen.findByTestId('schedule-show-wish-suggestions'));
+    return screen.findByTestId('schedule-wish-suggestion-wish-1');
+  }
+
+  /**
+   * A read-only board must not offer the write path. The chip stays a plain
+   * span (no click handler), so a click can neither open the confirmation nor
+   * write a Dienst — the interactive flow is covered in the Mitarbeiterplan and
+   * Dienstbesetzung component tests, which run with an editable session.
+   */
+  it('shows a pending absence request in the row of that absence', async () => {
+    sessionStorage.setItem('curaflow_schedule_anchor', FOCUS_DATE);
+
+    renderBoard({
+      entities: createSeedWithAbsenceRequest(),
+      route: '/schedule',
+      extraGetHandlers: [absenceHandler(true)],
+    });
+    await screen.findByTestId('schedule-toolbar');
+    await userEvent.click(screen.getByTitle('Ansicht anpassen'));
+    await userEvent.click(await screen.findByTestId('schedule-show-wish-suggestions'));
+
+    // The request lands in the "Urlaub" row, not in a Dienst cell.
+    const chip = await screen.findByTestId('schedule-absence-suggestion-ar-1');
+    expect(chip.getAttribute('title')).toContain('Urlaub beantragt');
+    expect(chip.getAttribute('title')).toContain('Hochzeit');
+  });
+
+  it('shows no absence suggestion while the switch is off', async () => {
+    sessionStorage.setItem('curaflow_schedule_anchor', FOCUS_DATE);
+
+    renderBoard({
+      entities: createSeedWithAbsenceRequest(),
+      route: '/schedule',
+      extraGetHandlers: [absenceHandler(true)],
+    });
+    await screen.findByTestId('schedule-toolbar');
+
+    expect(screen.queryByTestId('schedule-absence-suggestion-ar-1')).not.toBeInTheDocument();
+  });
+
+  it('offers no click on a read-only board', async () => {
+    // No token: the board renders read-only.
+    localStorage.removeItem('radioplan_jwt_token');
+
+    const chip = await showSuggestion();
+
+    expect(chip.tagName).toBe('SPAN');
+    await userEvent.click(chip);
+    expect(screen.queryByTestId('wish-suggestion-dialog')).not.toBeInTheDocument();
   });
 });

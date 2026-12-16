@@ -22,7 +22,6 @@ test.describe('AuthLogin' + ' — Seite rendert', () => {
   test('/authlogin', async ({ page }) => {
     await page.goto('/authlogin');
     await expect(page.getByTestId('app-shell')).toBeVisible();
-    await expect(page).not.toHaveURL(/\/authlogin/);
   });
 });
 

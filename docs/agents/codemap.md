@@ -218,6 +218,26 @@ Semantics worth knowing:
   (`parseApprovalRules`, `getServiceWishStatus`), `wishCellResolution.ts`,
   `wishQualificationFilter.ts`, `wishPreferences.ts`, `WishReminderStatus.tsx`.
 - Shared helpers: `src/utils/wishGrouping.ts`, `wishRange.ts`, `wishStatus.ts`.
+- Offene Wünsche als Vorschlag in den Plänen: `src/components/schedule/wishSuggestions.ts`
+  (`suggestionsForServiceCell`, `suggestionsForEmployeeDay`, `isSuggestionWish`,
+  `cellHasRoom`, `describeSuggestion`) + `WishSuggestionChip.tsx`. Gilt für `noted`
+  **und** `pending`, nur positive Dienstwünsche, und nur bei Platz in der Zelle
+  (leer oder `workplaceAllowsMultiple`). Schalter: `showWishSuggestions` in den
+  `view_preferences` der Seiten `schedule`, `serviceStaffing`, `staffPlan`.
+  Ein Klick fragt zuerst (`wishSuggestionPrompt.ts` + `WishSuggestionDialog.tsx`
+  + `useSuggestionPrompt.ts`: Ja / Nein verwirft / Abbrechen) und schreibt
+  erst bei „Ja“ über `place({ kind: 'create', … })` bzw. `assignShift` — kein
+  eigener Schreibpfad.
+- Offene **Abwesenheitswünsche** als Vorschlag: `absenceSuggestions.ts`
+  (`normalizeAbsenceSuggestions`, `suggestionsForAbsenceCell`,
+  `suggestionsForEmployeeDay`, `absenceRequestByDoctorForDate`,
+  `describeAbsenceRequestMarker`) + `useAbsenceSuggestions.ts` (Query-Key
+  `['absence-requests', 'pending']`, geteilt mit dem Dashboard). Datenquelle ist
+  die **Master-DB** (`/api/absence-requests`), nicht `WishRequest`. „Ja“ =
+  `PATCH status=approved`, „Nein“ = `PATCH status=rejected` (nur
+  `can_approve_absence`). Besonderheit Dienstbesetzung: **kein** Zellen-Chip,
+  nur der Vermerk im Personen-Picker (`describeAbsenceRequestMarker`) — Einteilen
+  darf den Antrag nicht entscheiden.
 - Server: `WishRequest` entity descriptor → `server/repos/entityDescriptors.ts`;
   `server/utils/wishPlanSync.ts` (`resolveWishDecisions`,
   `syncWishesForPlannedShift`), `wishReminder.ts` (`checkAndSendWishReminders`),

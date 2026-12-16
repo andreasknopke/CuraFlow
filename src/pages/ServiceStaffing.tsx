@@ -10,6 +10,7 @@ import { ChevronLeft, ChevronRight, Send, Globe2, Plus, Eye } from 'lucide-react
 import { Button } from '@/components/ui/button';
 import {
     DropdownMenu,
+    DropdownMenuCheckboxItem,
     DropdownMenuContent,
     DropdownMenuLabel,
     DropdownMenuRadioGroup,
@@ -34,6 +35,13 @@ import { getActiveTokenId } from '@/components/dbTokenStorage';
 import { isWishOnDate } from '@/utils/wishRange';
 import { isAutoFreiSource, planAutoFreiPlacement } from '@/utils/autoFrei';
 import AutoFreiReplaceDialog from '@/components/schedule/AutoFreiReplaceDialog';
+import WishSuggestionDialog from '@/components/schedule/WishSuggestionDialog';
+import { useWishSuggestionPrompt } from '@/components/schedule/useSuggestionPrompt';
+import { useAbsenceSuggestions } from '@/components/schedule/useAbsenceSuggestions';
+import {
+    absenceRequestByDoctorForDate,
+    describeAbsenceRequestMarker,
+} from '@/components/schedule/absenceSuggestions';
 import ShiftUndoButton from '@/components/schedule/ShiftUndoButton';
 import { findAutoFreiReplaceRequest } from '@/components/schedule/autoFreiReplace';
 import { useAutoFreiReplace } from '@/components/schedule/useAutoFreiReplace';
@@ -63,6 +71,12 @@ import { orderCellShifts } from '@/utils/shiftStartOrder';
 import { SCHEDULE_TIME_DISPLAY_OPTIONS } from '@/utils/scheduleTimeDisplay';
 import { resolveShiftTimeDeviation } from '@/utils/shiftTimeDeviation';
 import { resolveStaffingWishRanking, sortByStaffingWishRank } from '@/components/schedule/staffingWishRanking';
+import WishSuggestionChip from '@/components/schedule/WishSuggestionChip';
+import {
+    describeSuggestion,
+    suggestionsForServiceCell,
+    type SuggestionWish,
+} from '@/components/schedule/wishSuggestions';
 import { NAME_MODE_OPTIONS } from '@/components/schedule/scheduleBoardHelpers';
 import type { ScheduleNameMode, ScheduleTimeDisplayMode } from '@/types/schedule';
 import type { ServiceStaffingViewState } from '@/types/viewPreferences';
@@ -70,6 +84,12 @@ import PoolShiftEditDialog from '@/components/schedule/PoolShiftEditDialog';
 import TimeslotSelectionDialog from '@/components/schedule/TimeslotSelectionDialog';
 import StaffPlanNoteDialog from '@/components/schedule/StaffPlanNoteDialog';
 import { useCellNotes } from '@/components/schedule/useCellNotes';
+import {
+    resolveOwnScheduleScopeIds,
+    scopeDoctorsToOwn,
+    scopePoolShiftsToOwn,
+    scopeShiftsToOwn,
+} from '@/components/schedule/scheduleScope';
 import { buildPoolTimeslotOptions } from '@/components/schedule/poolTimeslotOptions';
 import { applyTimeslotSelectionToCreateData } from '@/components/schedule/scheduleBoardHelpers';
 import ExportPrintMenu from '@/components/schedule/ExportPrintMenu';
@@ -101,6 +121,9 @@ export default function ServiceStaffingPage() {
     // gespeichert — sie gelten pro Browser, nicht pro Mandant.
     const [nameMode, setNameMode] = useState<ScheduleNameMode>(() => readServiceStaffingNameMode());
     const [detailMode, setDetailMode] = useState<ScheduleTimeDisplayMode>(() => readServiceStaffingDetailMode());
+    // Offene Dienstwünsche als Vorschlag in der Zelle. Aus per Default: der
+    // Planer soll selbst entscheiden, ob die Zellen zusätzlich Hinweise tragen.
+    const [showWishSuggestions, setShowWishSuggestions] = useState(false);
     useEffect(() => { writeServiceStaffingNameMode(nameMode); }, [nameMode]);
     useEffect(() => { writeServiceStaffingDetailMode(detailMode); }, [detailMode]);
 
@@ -114,6 +137,7 @@ export default function ServiceStaffingPage() {
         if (SCHEDULE_TIME_DISPLAY_OPTIONS.some((option) => option.value === stored.detailMode)) {
             setDetailMode(stored.detailMode as ScheduleTimeDisplayMode);
         }
+        setShowWishSuggestions(stored.showWishSuggestions === true);
     }, []);
     useViewStateBridge<ServiceStaffingViewState>(
         'serviceStaffing',
@@ -121,8 +145,9 @@ export default function ServiceStaffingPage() {
             anchor: format(new Date(), 'yyyy-MM-dd'),
             nameMode: readServiceStaffingNameMode(),
             detailMode: readServiceStaffingDetailMode(),
+            showWishSuggestions: false,
         },
-        { anchor: format(currentDate, 'yyyy-MM-dd'), nameMode, detailMode },
+        { anchor: format(currentDate, 'yyyy-MM-dd'), nameMode, detailMode, showWishSuggestions },
         seedServiceStaffingView,
     );
     // Zeitfenster-Dialog für Dienste mit mehreren Arbeitszeitfenstern.
@@ -134,11 +159,19 @@ export default function ServiceStaffingPage() {
     });
     const [isExporting, setIsExporting] = useState(false);
 
-    const { data: doctors = [] } = useQuery({
+    const { data: rawDoctors = [] } = useQuery({
         queryKey: ['doctors'],
         queryFn: () => db.Doctor.list(),
         select: (data) => data.sort((a, b) => (a.order || 0) - (b.order || 0)),
     });
+    const ownScopeIds = useMemo(
+        () => resolveOwnScheduleScopeIds(rawDoctors, user),
+        [rawDoctors, user],
+    );
+    const doctors = useMemo(
+        () => scopeDoctorsToOwn(rawDoctors, ownScopeIds),
+        [rawDoctors, ownScopeIds],
+    );
 
     /** Display order for the arrangement dialog's starting point. */
     const sortedDoctors = useMemo(
@@ -167,13 +200,17 @@ export default function ServiceStaffingPage() {
 
     const shiftsQueryKey = ['shifts', fetchRange.start, fetchRange.end];
 
-    const { data: allShifts = [] } = useQuery({
+    const { data: rawAllShifts = [] } = useQuery({
         queryKey: shiftsQueryKey,
         queryFn: () => db.ShiftEntry.filter({
             date: { $gte: fetchRange.start, $lte: fetchRange.end }
         }, null, 5000),
         keepPreviousData: true,
     });
+    const allShifts = useMemo(
+        () => scopeShiftsToOwn(rawAllShifts, ownScopeIds),
+        [rawAllShifts, ownScopeIds],
+    );
 
     // Planner notes ("Vermerke") per employee and day — the same rows the
     // Mitarbeiterplan writes. Here they never become a chip; the chip hover
@@ -194,7 +231,10 @@ export default function ServiceStaffingPage() {
         queryFn: () => api.getGroupCentralAbsences({ from: fetchRange.start, to: fetchRange.end }),
         placeholderData: keepPreviousData,
     });
-    const centralAbsences = centralAbsencesData?.absences || [];
+    const centralAbsences = useMemo(
+        () => scopePoolShiftsToOwn(centralAbsencesData?.absences || [], ownScopeIds),
+        [centralAbsencesData, ownScopeIds],
+    );
 
     // 🔍 LOG: central absences received
     if (centralAbsences.length > 0) {
@@ -204,8 +244,18 @@ export default function ServiceStaffingPage() {
     }
 
     // Build cross-tenant rows + shift lookup map (mirrors ScheduleBoard).
-    const crossTenantWorkplaces = visiblePoolData?.workplaces || [];
-    const crossTenantShifts = visiblePoolData?.shifts || [];
+    const crossTenantShifts = useMemo(
+        () => scopePoolShiftsToOwn(visiblePoolData?.shifts || [], ownScopeIds),
+        [visiblePoolData, ownScopeIds],
+    );
+    const crossTenantWorkplaces = useMemo(() => {
+        const rawWorkplaces = visiblePoolData?.workplaces || [];
+        if (ownScopeIds === null) return rawWorkplaces;
+        const visibleWorkplaceIds = new Set(
+            crossTenantShifts.map((shift) => String(shift.shared_workplace_id ?? '')),
+        );
+        return rawWorkplaces.filter((workplace) => visibleWorkplaceIds.has(String(workplace.id)));
+    }, [visiblePoolData, crossTenantShifts, ownScopeIds]);
     const crossTenantShiftsByCell = useMemo(() => {
         const map = new Map();
         for (const shift of crossTenantShifts) {
@@ -746,6 +796,53 @@ export default function ServiceStaffingPage() {
     );
 
     /**
+     * Wer an einem Tag schon einen Eintrag hat. Ein Vorschlag darf keinen
+     * zweiten Dienst desselben Tages anbieten — die Person ist dann verplant.
+     */
+    const busyDoctorIdsByDate = useMemo(() => {
+        const map = new Map<string, Set<string>>();
+        for (const shift of allShifts) {
+            if (!shift?.date || !shift?.doctor_id) continue;
+            const day = String(shift.date).slice(0, 10);
+            const set = map.get(day) ?? new Set<string>();
+            set.add(shift.doctor_id);
+            map.set(day, set);
+        }
+        return map;
+    }, [allShifts]);
+
+    const suggestionWishes = wishes as SuggestionWish[];
+    const noBusyDoctors = useMemo(() => new Set<string>(), []);
+
+    /**
+     * Offene Abwesenheitswünsche — im Picker als Vermerk, nicht als Vorschlag
+     * in der Zelle: die Person bleibt hier auswählbar. Ob sie eingeteilt wird,
+     * entscheidet der Planer; das lehnt den Antrag nicht ab.
+     */
+    const absenceSuggestions = useAbsenceSuggestions(showWishSuggestions);
+
+    /**
+     * Ein Vorschlag wird nicht sofort eingetragen: erst fragen (Ja / Nein
+     * verwirft den Wunsch / Abbrechen), dann den normalen Zuordnungspfad
+     * benutzen — gleiche Validierung und gleiche Dialoge wie eine Auswahl.
+     */
+    const wishSuggestionPrompt = useWishSuggestionPrompt();
+    const acceptSuggestion = async (day: Date, position: string, suggestion: SuggestionWish) => {
+        const doctorId = String(suggestion.doctor_id ?? '');
+        if (!doctorId) return;
+        const insert = await wishSuggestionPrompt.confirm({
+            wishId: String(suggestion.id ?? ''),
+            doctorId,
+            doctorName: doctors.find((entry) => entry.id === doctorId)?.name ?? '',
+            position,
+            date: format(day, 'yyyy-MM-dd'),
+            canDiscard: can('can_approve_wishes'),
+        });
+        if (!insert) return;
+        handleAssignment(day, position, doctorId);
+    };
+
+    /**
      * Fragt — wie im Wochenplan — das Arbeitszeitfenster ab, bevor ein neuer
      * Dienst-Eintrag entsteht. Bestehende Einträge behalten ihr Zeitfenster,
      * deshalb wird nur beim Anlegen gefragt. Ein einziges Zeitfenster wird
@@ -1184,6 +1281,13 @@ export default function ServiceStaffingPage() {
                                         </DropdownMenuRadioGroup>
                                     </DropdownMenuSubContent>
                                 </DropdownMenuSub>
+                                <DropdownMenuCheckboxItem
+                                    checked={showWishSuggestions}
+                                    onCheckedChange={(checked) => setShowWishSuggestions(checked === true)}
+                                    data-testid="service-staffing-show-wish-suggestions"
+                                >
+                                    Wünsche als Vorschläge anzeigen
+                                </DropdownMenuCheckboxItem>
                             </DropdownMenuContent>
                         </DropdownMenu>
                     </div>
@@ -1435,7 +1539,23 @@ export default function ServiceStaffingPage() {
                                         const singleAssignedShift = !isMulti && assignedDoctorId
                                             ? cellShifts.find(s => s.doctor_id === assignedDoctorId)
                                             : null;
-                                        
+
+                                        /** Offene Abwesenheitswünsche dieses Tages als Picker-Vermerk. */
+                                        const absenceRequestsForDay = absenceRequestByDoctorForDate(absenceSuggestions, dateStr);
+
+                                        // Offene Dienstwünsche, die genau in diese
+                                        // Zelle passen: leer oder Mehrfachbesetzung.
+                                        const cellSuggestions = showWishSuggestions
+                                            ? suggestionsForServiceCell(suggestionWishes, {
+                                                date: dateStr,
+                                                position: type.id,
+                                                assignedDoctorIds: new Set(cellShifts.map((entry) => entry.doctor_id)),
+                                                busyDoctorIds: busyDoctorIdsByDate.get(dateStr) ?? noBusyDoctors,
+                                                allowsMultiple: isMulti,
+                                                occupancy: cellShifts.length,
+                                            })
+                                            : [];
+
                                         return (
                                             <td key={type.id} className="px-4 py-1" data-testid={`service-staffing-cell-${dateStr}-${type.id.replace(/\s+/g, '_')}`}>
                                                 <div className="print:hidden flex flex-wrap items-center gap-1">
@@ -1498,6 +1618,21 @@ export default function ServiceStaffingPage() {
                                                                 )}
                                                                 <ShiftMarkerBadge marker={shift.marker} />
                                                             </span>
+                                                        );
+                                                    })}
+                                                    {/* Vorschläge offener Dienstwünsche: gestrichelt, nicht
+                                                        Teil der Besetzung. Ein Klick läuft durch dieselbe
+                                                        Zuordnung wie jede andere Zuweisung. */}
+                                                    {cellSuggestions.map((suggestion) => {
+                                                        const suggestedDoctor = doctors.find(d => d.id === suggestion.doctor_id);
+                                                        return (
+                                                            <WishSuggestionChip
+                                                                key={`wish-suggestion-${suggestion.id}`}
+                                                                label={suggestedDoctor ? doctorDisplayName(suggestedDoctor) : String(suggestion.doctor_id ?? '')}
+                                                                title={describeSuggestion(suggestion, { interactive: !isReadOnly })}
+                                                                onClick={isReadOnly ? undefined : () => { void acceptSuggestion(day, type.id, suggestion); }}
+                                                                testId={`service-staffing-wish-suggestion-${suggestion.id}`}
+                                                            />
                                                         );
                                                     })}
                                                     {/* Once a chip exists, the picker shrinks to a "+" so the cell stays one row high. */}
@@ -1600,7 +1735,16 @@ export default function ServiceStaffingPage() {
                                                                         .map((qualificationId) => qualificationMap[qualificationId]?.name || '?')
                                                                         .join(', ');
 
+                                                                    // Offener Abwesenheitswunsch dieser
+                                                                    // Person an diesem Tag: nur ein Vermerk,
+                                                                    // kein Hindernis für die Einteilung.
+                                                                    const absenceRequest = absenceRequestsForDay.get(doc.id);
+                                                                    const absenceText = absenceRequest
+                                                                        ? describeAbsenceRequestMarker(absenceRequest)
+                                                                        : '';
+
                                                                     const warningText = [
+                                                                        absenceText,
                                                                         ranking.label || '',
                                                                         hasPreferredWarning ? `Fehlt: ${missingPreferredNames}` : '',
                                                                         hasDiscouragedWarning ? `Warnung: ${discouragedNames}` : '',
@@ -1723,6 +1867,7 @@ export default function ServiceStaffingPage() {
 
             {/* Auto-Frei asks before the write; "Abbrechen" writes nothing. */}
             <AutoFreiReplaceDialog {...autoFreiReplace.dialogProps} />
+            <WishSuggestionDialog {...wishSuggestionPrompt.dialogProps} />
 
             <style>{`
                 @media print {

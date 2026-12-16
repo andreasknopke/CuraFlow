@@ -74,7 +74,13 @@ function describeRealtimeConnection(streamUrl: string | null): { streamPath: str
 
 // Springerpool-Rotationen: invalidate visible-rotations + demands when a ward
 // registers demand. The pool planner sees the new demand in near-realtime.
-const ROTATION_QUERY_KEYS = [['rotations', 'visible-rotations'], ['rotations', 'demands']];
+// `my-assignments` is the employee's personal path: a ward taking him over (or
+// handing him back) must reach his Wochenplan without a manual reload.
+const ROTATION_QUERY_KEYS = [
+  ['rotations', 'visible-rotations'],
+  ['rotations', 'demands'],
+  ['rotations', 'my-assignments'],
+];
 
 export default function PlanUpdateListener({ isAuthenticated: isAuthenticatedProp, user: userProp }: { isAuthenticated?: boolean; user?: Record<string, unknown> | null } = {}) {
   const queryClient = useQueryClient();

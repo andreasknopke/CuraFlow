@@ -1987,6 +1987,18 @@
       "summary": "Read the rotation workplaces, assignments and demands visible to the active tenant."
     },
     {
+      "id": "rotation.my_assignments",
+      "label": "Eigene Einsätze sehen",
+      "aliases": [
+        "Eigene Einsätze sehen",
+        "Meine Springer-Einsätze"
+      ],
+      "module": "rotation",
+      "status": "draft",
+      "tenantScope": "cross-tenant",
+      "summary": "Read the rotation assignments (Springerpool stints) the signed-in employee owns."
+    },
+    {
       "id": "rotation.assignment_release",
       "label": "Springer freigeben",
       "aliases": [

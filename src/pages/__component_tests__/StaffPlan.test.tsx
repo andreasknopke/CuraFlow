@@ -32,6 +32,9 @@ const exportStaffPlanToExcel = vi.fn(
   (_start: string, _end: string, _options?: StaffPlanExportOptions) => Promise.resolve({ file: 'QuJD' }),
 );
 const logPlanExport = vi.fn((_type: string, _scope?: Record<string, unknown>) => Promise.resolve({ success: true }));
+/** Offene Abwesenheitswünsche, die `GET /api/absence-requests` liefert. */
+let absenceRequestsOverride: unknown[] = [];
+const apiRequest = vi.fn((_url: string, _init?: Record<string, unknown>) => Promise.resolve({ requests: absenceRequestsOverride }));
 const savePlanPdf = vi.fn((_model: PdfModel, _options: PdfOptions) => {});
 const downloadExcelFile = vi.fn();
 const updateSystemSetting = vi.fn((_id: string, _data: Record<string, unknown>) => Promise.resolve({}));
@@ -44,6 +47,11 @@ const updateCellNote = vi.fn((_id: string, data: Record<string, unknown>) => Pro
 const deleteCellNote = vi.fn((_id: string) => Promise.resolve({}));
 /** Marker writes go through the shared ShiftEntry client. */
 const updateShiftEntry = vi.fn((_id: string, data: Record<string, unknown>) => Promise.resolve({ id: _id, ...data }));
+
+/** Wish decisions written by the suggestion prompt ("Nein (Wunsch verwerfen)"). */
+const updateWishRequest = vi.fn(
+  (_id: string, data: Record<string, unknown>) => Promise.resolve({ id: _id, ...data }),
+);
 
 /** SystemSetting rows the page and the export settings dialog read. */
 let systemSettings: Array<{ id: string; key: string; value: string }> = [];
@@ -124,7 +132,7 @@ vi.mock('@/api/client', () => ({
     Workplace: { list: () => Promise.resolve(workplaces) },
     WorkplaceTimeslot: { list: () => Promise.resolve(workplaceTimeslots) },
     ShiftEntry: { filter: () => Promise.resolve(shiftsOverride ?? shiftsFixture()), update: updateShiftEntry },
-    WishRequest: { filter: () => Promise.resolve([]) },
+    WishRequest: { filter: () => Promise.resolve(wishesOverride), update: updateWishRequest },
     StaffPlanCellNote: {
       filter: () => Promise.resolve(cellNotes),
       create: createCellNote,
@@ -143,7 +151,7 @@ vi.mock('@/api/client', () => ({
       delete: vi.fn(() => Promise.resolve({})),
     },
   },
-  api: { exportStaffPlanToExcel, logPlanExport },
+  api: { exportStaffPlanToExcel, logPlanExport, request: apiRequest },
 }));
 
 vi.mock('@/components/schedule/planPdf', () => ({ savePlanPdf }));
@@ -280,6 +288,9 @@ function shiftsFixture() {
 /** Replaces the seeded shift list for one test (e.g. a stored marker). */
 let shiftsOverride: ReturnType<typeof shiftsFixture> | null = null;
 
+/** Wishes returned by `WishRequest.filter`; empty unless a test seeds them. */
+let wishesOverride: unknown[] = [];
+
 async function renderPage() {
   const { default: StaffPlanPage } = await import('@/pages/StaffPlan');
   // AuthProvider is mocked, so the wrapper must not mount the real one.
@@ -304,7 +315,11 @@ describe('StaffPlanPage', () => {
     updateCellNote.mockClear();
     deleteCellNote.mockClear();
     updateShiftEntry.mockClear();
+    updateWishRequest.mockClear();
     shiftsOverride = null;
+    wishesOverride = [];
+    absenceRequestsOverride = [];
+    apiRequest.mockClear();
     isReadOnly = false;
     profileExtras = {};
     localStorage.clear();
@@ -718,7 +733,7 @@ describe('StaffPlanPage', () => {
 
     it('offers no marker menu in a read-only session', async () => {
       isReadOnly = true;
-      profileExtras = { role: 'user' };
+      profileExtras = { role: 'user', doctor_id: 'd2' };
       await renderPage();
 
       const cell = await screen.findByTestId(`staff-plan-cell-d2-${today}`);
@@ -757,7 +772,7 @@ describe('StaffPlanPage', () => {
     // The chip label is a view preference, not a write permission: a regular
     // account must get the same information as an admin.
     isReadOnly = true;
-    profileExtras = { role: 'user' };
+    profileExtras = { role: 'user', doctor_id: 'd1' };
     const user = userEvent.setup();
     await renderPage();
     await screen.findByText('Anna Meyer');
@@ -1098,6 +1113,280 @@ describe('StaffPlanPage', () => {
   });
 });
 
+describe('StaffPlanPage — Dienstwünsche als Vorschläge', () => {
+  /** A noted wish of d2 for tomorrow, which has no entry in the fixture. */
+  const tomorrow = () => format(addDays(new Date(), 1), 'yyyy-MM-dd');
+
+  beforeEach(() => {
+    assignShift.mockReset();
+    removeShift.mockReset();
+    updateMe.mockClear();
+    systemSettings = [];
+    colorSettings = [];
+    cellNotes = [];
+    isReadOnly = false;
+    profileExtras = {};
+    shiftsOverride = null;
+    wishesOverride = [];
+    absenceRequestsOverride = [];
+    apiRequest.mockClear();
+    localStorage.clear();
+  });
+
+  async function showSuggestions() {
+    const user = userEvent.setup();
+    await renderPage();
+    await screen.findByText('Anna Meyer');
+    await user.click(screen.getByTestId('staff-plan-view-settings'));
+    await user.click(await screen.findByTestId('staff-plan-show-wish-suggestions'));
+    return user;
+  }
+
+  it('offers the switch in the view menu', async () => {
+    const user = userEvent.setup();
+    await renderPage();
+    await screen.findByText('Anna Meyer');
+
+    await user.click(screen.getByTestId('staff-plan-view-settings'));
+
+    expect(await screen.findByTestId('staff-plan-show-wish-suggestions'))
+      .toHaveTextContent('Wünsche als Vorschläge anzeigen');
+  });
+
+  it('shows a wanted service as a suggestion in a free cell', async () => {
+    const date = tomorrow();
+    wishesOverride = [{
+      id: 'w1', doctor_id: 'd2', date, type: 'service', position: 'Röntgen Früh',
+      status: 'noted', priority: 'medium',
+    }];
+    await showSuggestions();
+
+    const cell = await screen.findByTestId(`staff-plan-cell-d2-${date}`);
+    expect(within(cell).getByTestId(`staff-plan-wish-suggestion-d2-${date}-Röntgen Früh`))
+      .toBeInTheDocument();
+  });
+
+  it('treats an open (pending) wish the same way', async () => {
+    const date = tomorrow();
+    wishesOverride = [{
+      id: 'w2', doctor_id: 'd2', date, type: 'service', position: 'Röntgen Früh',
+      status: 'pending', priority: 'medium',
+    }];
+    await showSuggestions();
+
+    const cell = await screen.findByTestId(`staff-plan-cell-d2-${date}`);
+    expect(within(cell).getByTestId(`staff-plan-wish-suggestion-d2-${date}-Röntgen Früh`))
+      .toBeInTheDocument();
+  });
+
+  it('ignores wishes in a cell that already holds an entry', async () => {
+    wishesOverride = [{
+      id: 'w3', doctor_id: 'd2', date: today, type: 'service', position: 'Röntgen Früh',
+      status: 'noted', priority: 'medium',
+    }];
+    await showSuggestions();
+
+    // d2 has "Urlaub" today, so the day is taken.
+    const cell = await screen.findByTestId(`staff-plan-cell-d2-${today}`);
+    expect(within(cell).queryByTestId(`staff-plan-wish-suggestion-d2-${today}-Röntgen Früh`))
+      .not.toBeInTheDocument();
+  });
+
+  it('ignores avoidance and no-service wishes', async () => {
+    const date = tomorrow();
+    wishesOverride = [
+      { id: 'w4', doctor_id: 'd2', date, type: 'avoid_service', position: 'Röntgen Früh', status: 'noted' },
+      { id: 'w5', doctor_id: 'd2', date, type: 'no_service', position: null, status: 'noted' },
+    ];
+    await showSuggestions();
+
+    const cell = await screen.findByTestId(`staff-plan-cell-d2-${date}`);
+    expect(within(cell).queryByTestId(`staff-plan-wish-suggestion-d2-${date}-Röntgen Früh`))
+      .not.toBeInTheDocument();
+  });
+
+  it('asks before it writes anything', async () => {
+    const date = tomorrow();
+    wishesOverride = [{
+      id: 'w6', doctor_id: 'd2', date, type: 'service', position: 'Röntgen Früh',
+      status: 'noted', priority: 'medium',
+    }];
+    const user = await showSuggestions();
+
+    const cell = await screen.findByTestId(`staff-plan-cell-d2-${date}`);
+    await user.click(within(cell).getByTestId(`staff-plan-wish-suggestion-d2-${date}-Röntgen Früh`));
+
+    const dialog = await screen.findByTestId('wish-suggestion-dialog');
+    expect(dialog).toHaveTextContent('Mitarbeiter hier eintragen?');
+    expect(dialog).toHaveTextContent('Bruno Kern');
+    // Der Klick allein schreibt nichts.
+    expect(assignShift).not.toHaveBeenCalled();
+  });
+
+  it('assigns the service after "Ja"', async () => {
+    const date = tomorrow();
+    wishesOverride = [{
+      id: 'w6', doctor_id: 'd2', date, type: 'service', position: 'Röntgen Früh',
+      status: 'noted', priority: 'medium',
+    }];
+    const user = await showSuggestions();
+
+    const cell = await screen.findByTestId(`staff-plan-cell-d2-${date}`);
+    await user.click(within(cell).getByTestId(`staff-plan-wish-suggestion-d2-${date}-Röntgen Früh`));
+    await user.click(await screen.findByTestId('wish-suggestion-insert'));
+
+    await vi.waitFor(() => {
+      expect(assignShift).toHaveBeenCalledWith({
+        date,
+        position: 'Röntgen Früh',
+        doctorId: 'd2',
+      });
+    });
+  });
+
+  it('discards the wish after "Nein" without writing a shift', async () => {
+    const date = tomorrow();
+    wishesOverride = [{
+      id: 'w6', doctor_id: 'd2', date, type: 'service', position: 'Röntgen Früh',
+      status: 'noted', priority: 'medium',
+    }];
+    const user = await showSuggestions();
+
+    const cell = await screen.findByTestId(`staff-plan-cell-d2-${date}`);
+    await user.click(within(cell).getByTestId(`staff-plan-wish-suggestion-d2-${date}-Röntgen Früh`));
+    await user.click(await screen.findByTestId('wish-suggestion-discard'));
+
+    await vi.waitFor(() => {
+      expect(updateWishRequest).toHaveBeenCalledWith('w6', { status: 'rejected', user_viewed: false });
+    });
+    expect(assignShift).not.toHaveBeenCalled();
+  });
+
+  it('leaves everything untouched after "Abbrechen"', async () => {
+    const date = tomorrow();
+    wishesOverride = [{
+      id: 'w6', doctor_id: 'd2', date, type: 'service', position: 'Röntgen Früh',
+      status: 'noted', priority: 'medium',
+    }];
+    const user = await showSuggestions();
+
+    const cell = await screen.findByTestId(`staff-plan-cell-d2-${date}`);
+    await user.click(within(cell).getByTestId(`staff-plan-wish-suggestion-d2-${date}-Röntgen Früh`));
+    await user.click(await screen.findByTestId('wish-suggestion-cancel'));
+
+    await vi.waitFor(() => {
+      expect(screen.queryByTestId('wish-suggestion-dialog')).not.toBeInTheDocument();
+    });
+    expect(assignShift).not.toHaveBeenCalled();
+    expect(updateWishRequest).not.toHaveBeenCalled();
+  });
+
+  /** Eine beantragte Abwesenheit der Person d2 an einem Tag ohne Eintrag. */
+  function seedAbsenceRequest(position = 'Urlaub') {
+    const date = tomorrow();
+    absenceRequestsOverride = [{
+      id: 'ar-1',
+      source_tenant_doctor_id: 'd2',
+      date,
+      position,
+      status: 'pending',
+      reason: 'Hochzeit',
+    }];
+    return date;
+  }
+
+  it('shows a requested absence as a suggestion in a free cell', async () => {
+    const date = seedAbsenceRequest();
+    await showSuggestions();
+
+    const cell = await screen.findByTestId(`staff-plan-cell-d2-${date}`);
+    const chip = await within(cell).findByTestId(`staff-plan-absence-suggestion-d2-${date}-ar-1`);
+    expect(chip).toHaveAttribute('title', expect.stringContaining('Urlaub beantragt'));
+  });
+
+  it('asks before deciding an absence request', async () => {
+    const date = seedAbsenceRequest();
+    const user = await showSuggestions();
+
+    const cell = await screen.findByTestId(`staff-plan-cell-d2-${date}`);
+    await user.click(await within(cell).findByTestId(`staff-plan-absence-suggestion-d2-${date}-ar-1`));
+
+    const dialog = await screen.findByTestId('wish-suggestion-dialog');
+    expect(dialog).toHaveTextContent('Abwesenheit eintragen?');
+    expect(dialog).toHaveTextContent('Bruno Kern');
+    expect(screen.getByTestId('wish-suggestion-discard')).toHaveTextContent('Nein (Antrag ablehnen)');
+    // Der Klick allein schreibt nichts.
+    expect(apiRequest).not.toHaveBeenCalledWith(expect.stringContaining('/api/absence-requests/ar-1'), expect.anything());
+    expect(assignShift).not.toHaveBeenCalled();
+  });
+
+  it('approves the absence request after "Ja"', async () => {
+    const date = seedAbsenceRequest();
+    const user = await showSuggestions();
+
+    const cell = await screen.findByTestId(`staff-plan-cell-d2-${date}`);
+    await user.click(await within(cell).findByTestId(`staff-plan-absence-suggestion-d2-${date}-ar-1`));
+    await user.click(await screen.findByTestId('wish-suggestion-insert'));
+
+    await vi.waitFor(() => {
+      expect(apiRequest).toHaveBeenCalledWith(
+        '/api/absence-requests/ar-1',
+        expect.objectContaining({ method: 'PATCH' }),
+      );
+    });
+    // „Ja“ genehmigt den Antrag — es wird kein Dienst geschrieben.
+    expect(assignShift).not.toHaveBeenCalled();
+  });
+
+  it('rejects the absence request after "Nein"', async () => {
+    const date = seedAbsenceRequest();
+    const user = await showSuggestions();
+
+    const cell = await screen.findByTestId(`staff-plan-cell-d2-${date}`);
+    await user.click(await within(cell).findByTestId(`staff-plan-absence-suggestion-d2-${date}-ar-1`));
+    await user.click(await screen.findByTestId('wish-suggestion-discard'));
+
+    await vi.waitFor(() => {
+      expect(apiRequest).toHaveBeenCalledWith(
+        '/api/absence-requests/ar-1',
+        expect.objectContaining({ method: 'PATCH' }),
+      );
+    });
+    expect(assignShift).not.toHaveBeenCalled();
+  });
+
+  it('leaves an absence request untouched after "Abbrechen"', async () => {
+    const date = seedAbsenceRequest();
+    const user = await showSuggestions();
+
+    const cell = await screen.findByTestId(`staff-plan-cell-d2-${date}`);
+    await user.click(await within(cell).findByTestId(`staff-plan-absence-suggestion-d2-${date}-ar-1`));
+    await user.click(await screen.findByTestId('wish-suggestion-cancel'));
+
+    await vi.waitFor(() => {
+      expect(screen.queryByTestId('wish-suggestion-dialog')).not.toBeInTheDocument();
+    });
+    expect(apiRequest).not.toHaveBeenCalledWith(expect.stringContaining('/api/absence-requests/ar-1'), expect.anything());
+  });
+
+  it('remembers the switch as view state', async () => {
+    const user = userEvent.setup();
+    await renderPage();
+    await screen.findByText('Anna Meyer');
+
+    updateMe.mockClear();
+    await user.click(screen.getByTestId('staff-plan-view-settings'));
+    await user.click(await screen.findByTestId('staff-plan-show-wish-suggestions'));
+
+    await vi.waitFor(() => {
+      const stored = updateMe.mock.calls
+        .map(([patch]) => patch?.view_preferences as { staffPlan?: { showWishSuggestions?: boolean } } | undefined)
+        .find((preferences) => preferences?.staffPlan);
+      expect(stored?.staffPlan?.showWishSuggestions).toBe(true);
+    });
+  });
+});
+
 describe('fixture dates', () => {
   it('keeps the rotation inside the visible week, on another day than today', () => {
     // The suite renders the week view by default, so an entry outside the
@@ -1254,6 +1543,28 @@ describe('StaffPlanPage — rotations in the cell picker', () => {
     await user.click(await screen.findByTestId('staff-plan-allow-rotations'));
 
     expect(await screen.findByText(/= CT Rotation/)).toBeInTheDocument();
+  });
+
+  it('shows a regular user only their own row unless the visibility right is granted', async () => {
+    isReadOnly = true;
+    profileExtras = { role: 'user', doctor_id: 'd1' };
+    await renderPage();
+
+    expect(await screen.findByText('Anna Meyer')).toBeInTheDocument();
+    expect(screen.queryByText('Bruno Kern')).not.toBeInTheDocument();
+  });
+
+  it('shows the team to a regular user with the visibility right', async () => {
+    isReadOnly = true;
+    profileExtras = {
+      role: 'user',
+      doctor_id: 'd1',
+      permissions: { can_view_other_schedules: true },
+    };
+    await renderPage();
+
+    expect(await screen.findByText('Anna Meyer')).toBeInTheDocument();
+    expect(screen.getByText('Bruno Kern')).toBeInTheDocument();
   });
 });
 

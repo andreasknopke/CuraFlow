@@ -282,6 +282,9 @@ export default function TenantGroupManagement() {
 
     // ——— derive selected group ———
     useEffect(() => {
+        // Wait for both lists so the default picks the first Dienst-Verbund
+        // instead of whichever query happened to resolve first.
+        if (groupsLoading || rotationGroupsLoading) return;
         if (unifiedGroups.length === 0) {
             setSelectedKey(null);
             return;
@@ -294,7 +297,7 @@ export default function TenantGroupManagement() {
         if (!exists) {
             setSelectedKey(groupKey(unifiedGroups[0]._type || 'dienst', unifiedGroups[0].id));
         }
-    }, [unifiedGroups, selectedKey]);
+    }, [unifiedGroups, selectedKey, groupsLoading, rotationGroupsLoading]);
 
     const selectedGroup = useMemo(
         () => unifiedGroups.find((g: NormalizedGroup) => groupKey(g._type || 'dienst', g.id) === selectedKey) || null,

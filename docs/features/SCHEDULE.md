@@ -31,6 +31,29 @@
 - **Abschnitts-Konfiguration**: Sichtbarkeit und Reihenfolge anpassbar
 - **Angehefteter Bereich „Anwesenheiten"**: bleibt unabhängig von der Bereichs-Reihenfolge der letzte Bereich und haftet sichtbar am unteren Rand des Plans
 
+### Sichtbarkeit für reguläre Benutzer
+
+Admins sehen immer den ganzen Dienstplan. Reguläre Konten (`user` / `readonly`) sehen
+standardmäßig **nur ihre eigene Zeile** (verknüpft über `app_users.doctor_id`, inkl.
+`Doctor.central_employee_id` für Joker-Einträge). Im Adminbereich → Benutzerverwaltung
+öffnet der Button **Rechte** bei nicht-admin Konten einen Dialog mit dem Recht
+**„Dienste anderer Mitarbeiter sichtbar"** (`app_users.permissions.can_view_other_schedules`,
+opt-in — Standard aus). Ist es gesetzt, sehen sie den Plan wie bisher (weiterhin read-only).
+
+Durchgesetzt wird die Regel zentral:
+
+- **Client:** `resolveOwnScheduleScopeIds` + `scopeDoctorsToOwn` / `scopeShiftsToOwn` /
+  `scopeAssignmentsToOwn` / `scopePoolShiftsToOwn` in
+  `src/components/schedule/scheduleScope.ts`, angewandt im Wochenplan (Desktop und mobil
+  über `ScheduleBoard`/`MobileScheduleView`), im Mitarbeiterplan und in der
+  Dienstbesetzung. Cross-Tenant-/Partner-Einsichten werden für eingeschränkte Konten
+  auf eigene Einträge reduziert bzw. ausgeblendet.
+- **Server:** `loadScheduleVisibility` / `canViewOtherSchedules` in
+  `server/utils/permissions.ts`. `POST /api/db` filtert `ShiftEntry`-Lesezugriffe
+  (`list`/`filter`) für eingeschränkte Konten auf `doctor_id = app_users.doctor_id`;
+  `GET /api/rotations/visible-rotations` filtert Zuweisungen und Released-Zeilen auf
+  die eigenen Mitarbeiter-IDs. Admins sind ausgenommen.
+
 ---
 
 ## Implementierung

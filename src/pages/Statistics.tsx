@@ -245,7 +245,7 @@ export default function StatisticsPage() {
     }
 
     return (
-        <div className="container mx-auto max-w-7xl space-y-8" data-testid="statistics-page">
+        <div className="w-full max-w-none space-y-8" data-testid="statistics-page">
             <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
                 <div>
                     <h1 className="text-3xl font-bold tracking-tight text-slate-900">Statistik</h1>

@@ -37,6 +37,7 @@ import type {
   PushStatusInfo,
   PushTestResult,
   AssistantAnswer,
+  MyRotationAssignment,
 } from '@/types';
 
 // ─── Types ───────────────────────────────────────────────────────────────────
@@ -1133,11 +1134,28 @@ class APIClient {
     );
   }
 
+  /**
+   * The caller's OWN Springerpool assignments (resolved from the JWT). Used by
+   * the personal dashboard; unlike `getVisibleRotations` it never returns a
+   * colleague's row.
+   */
+  async getMyRotationAssignments({
+    from,
+    to,
+  }: { from?: string; to?: string } = {}): Promise<{ assignments: MyRotationAssignment[] }> {
+    const params = new URLSearchParams();
+    if (from) params.set('from', from);
+    if (to) params.set('to', to);
+    const qs = params.toString();
+    return this.request(
+      `/api/rotations/my-assignments${qs ? `?${qs}` : ''}`,
+    ) as Promise<{ assignments: MyRotationAssignment[] }>;
+  }
+
   async createRotationAssignment(
     groupId: string,
     data: Record<string, unknown>,
-  ): Promise<unknown> {
-    return this.request(
+  ): Promise<unknown> {    return this.request(
       `/api/rotations/${encodeURIComponent(groupId)}/assignments`,
       { method: 'POST', body: JSON.stringify(data) },
     );

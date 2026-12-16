@@ -2296,6 +2296,20 @@
       "requiredPermission": null
     },
     {
+      "id": "rotation.my_assignments",
+      "summary": "Read the rotation assignments (Springerpool stints) the signed-in employee owns.",
+      "aliases": [
+        "Eigene Einsätze sehen",
+        "Meine Springer-Einsätze"
+      ],
+      "module": "rotation",
+      "status": "draft",
+      "endpoints": [
+        "GET /api/rotations/my-assignments"
+      ],
+      "requiredPermission": null
+    },
+    {
       "id": "rotation.assignment_release",
       "summary": "Release a Springer assignment from the ward side so the pool stops offering it.",
       "aliases": [

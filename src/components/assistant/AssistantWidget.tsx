@@ -9,7 +9,7 @@
 
 import { useState } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
-import { Bot, Loader2, ArrowRight, SearchX, Send, Award, Eye, Palette, Pencil, Plus, Settings, Settings2, Undo2, Sun, MapPin, Lock, Users } from 'lucide-react';
+import { Bot, Loader2, ArrowRight, SearchX, Send, Award, Eye, Palette, Pencil, Plus, Settings, Settings2, Undo2, Sun, MapPin, Lock, Users, UserPlus } from 'lucide-react';
 
 import { api } from '@/api/client';
 import { createPageUrl } from '@/utils';
@@ -50,6 +50,7 @@ const ICON_MAP: Record<string, typeof Plus> = {
     Settings2,
     Sun,
     Undo2,
+    UserPlus,
 };
 
 /** `**…**` marks a page or section name. */

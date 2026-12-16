@@ -250,6 +250,81 @@ verlängert, während die Urlaubsplanung schon gelaufen ist. Umgesetzt über
 `isBlockedByContract = isOutsideContract && !(canApprove && wish)` in
 `WishRequestDialog.tsx` und dieselbe Bedingung in `WishList.handleDateClick`.
 
+### Offene Wünsche als Vorschlag in den Plänen
+
+„Merken“ und „Alle merken“ setzen einen Wunsch auf `noted`, ohne einen Dienst zu
+erzeugen. Bis der Planer entscheidet, erscheint der Wunsch dort, wo er landen
+würde — als gestrichelter Chip:
+
+| Ansicht | Ort des Vorschlags | Klick (nach „Ja“) |
+|---|---|---|
+| Wochenplan | Dienstzelle/Zeile, Person als Chip | legt den Dienst an (`place({ kind: 'create' })`) |
+| Dienstbesetzung | Dienstzelle, Person als Chip | dieselbe Zuordnung wie eine Auswahl im Picker |
+| Mitarbeiterplan | Zelle der Person, Dienst als Chip | `assignShift` wie eine Auswahl im Picker |
+| Wochenplan (Telefon) | eigener Block der Tagesliste | nur Anzeige — zugewiesen wird am Desktop |
+
+Regeln (`src/components/schedule/wishSuggestions.ts`, rein und ohne UI):
+
+- Nur **positive** Dienstwünsche mit konkretem Dienst; `avoid_service` und
+  `no_service` sagen, was *nicht* eingetragen werden soll.
+- Status `noted` **und** `pending` — beides heißt „noch nicht entschieden“.
+- Die Zelle muss Platz haben: leer **oder** der Dienst erlaubt
+  Mehrfachbesetzung (`workplaceAllowsMultiple`, also inklusive der eigenen
+  Dienst-Kategorien des Mandanten).
+- Eine Person bekommt höchstens einen Vorschlag pro Zelle und gar keinen, wenn
+  sie an dem Tag schon einen Eintrag hat (ein Wunsch ist eine Schicht, keine
+  Zusatzaufgabe). Hohe Priorität steht oben.
+- Ein Wunsch mit Zeitraum gilt für jeden Tag des Zeitraums (`isWishOnDate`).
+
+Ein Klick auf einen Vorschlag schreibt **nie sofort**. Er öffnet die Rückfrage
+„Mitarbeiter hier eintragen?“ (`WishSuggestionDialog`):
+
+| Antwort | Wirkung |
+|---|---|
+| **Ja** | der normale Zuordnungspfad der Ansicht läuft (Validierung, Override-Dialog, Zeitfenster, Auto-Frei) |
+| **Nein (Wunsch verwerfen)** | setzt den Wunsch auf `rejected`; es entsteht kein Dienst |
+| **Abbrechen** | nichts — kein Dienst, kein Statuswechsel |
+
+„Nein“ wird nur angeboten, wenn das Konto `can_approve_wishes` hat — das
+Schreiben eines Entscheids verlangt diese Berechtigung, und in einer
+schreibgeschützten Ansicht ist der Chip ohnehin kein Button. Die Frage und die
+Auslegung der Antwort liegen in `wishSuggestionPrompt.ts`, der Dialog in
+`WishSuggestionDialog.tsx`, die gemeinsamen Hooks in `useSuggestionPrompt.ts`.
+
+Sichtbarkeit: Schalter **„Wünsche als Vorschläge anzeigen“** unter
+„Ansicht anpassen“ in allen drei Ansichten, gespeichert pro Konto in
+`view_preferences` (`schedule`, `serviceStaffing`, `staffPlan` →
+`showWishSuggestions`). Vorgabe: **aus** — der Plan zeigt die Besetzung, der
+Hinweis ist eine bewusste Zusatzinformation. Der Schalter gilt für Dienst- und
+Abwesenheitswünsche gemeinsam.
+
+#### Abwesenheitswünsche
+
+Ein `AbsenceRequest` (Urlaub, Frei, Dienstreise) ist das Gegenstück zum
+Dienstwunsch: Er liegt in der **Master-DB** (`/api/absence-requests`) und hat
+keinen Zwischenzustand — `pending` ist bereits der Vorschlag.
+
+| Ansicht | Ort des Vorschlags | Klick (nach „Ja“) |
+|---|---|---|
+| Wochenplan | Zeile der beantragten Abwesenheit, Person als Chip | genehmigt den Antrag (`PATCH status=approved`), daraus entsteht die Abwesenheit |
+| Mitarbeiterplan | Zelle der Person, Abwesenheit als Chip | dito |
+| Dienstbesetzung | **kein** Zellen-Chip — die Person bleibt im Picker wählbar und trägt dort den Vermerk „Urlaub beantragt“ | Einteilen entscheidet den Antrag **nicht**; der Planer spielt Kombinationen durch |
+| Wochenplan (Telefon) | eigener Block der Tagesliste | nur Anzeige |
+
+Regeln (`src/components/schedule/absenceSuggestions.ts`): nur `pending`, nur
+beantragbare Abwesenheiten (`Urlaub`, `Frei`, `Dienstreise`), kein Vorschlag für
+jemanden, der an dem Tag schon einen Eintrag hat, höchstens einer pro Person.
+Eine Abwesenheitszeile nimmt beliebig viele Personen auf — „Platz“ ist hier
+kein Kriterium.
+
+Die Rückfrage heißt „Abwesenheit eintragen?“ und bietet „Nein (Antrag ablehnen)“
+nur mit `can_approve_absence` an. Diese Entscheidung, die Anzeige und das
+Einteilen sind getrennte Vorgänge: Nur der Klick auf den Chip (oder OK/Nein im
+Dashboard) entscheidet den Antrag.
+
+Ein Vorschlag belegt **nichts**: er zählt in keiner Besetzung, wird nicht
+exportiert und erzeugt beim Anzeigen keinen Datensatz.
+
 ### Wunsch und tatsächliche Einteilung
 
 Wird eine Person für einen Tag eingeplant, entscheidet der Plan den Wunsch:

@@ -9,10 +9,27 @@ import { Card, CardContent } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Command, CommandEmpty, CommandInput, CommandItem, CommandList } from "@/components/ui/command";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
-import { Plus, Pencil, Trash2, User, GripVertical, Check, ChevronsUpDown, Loader2, X, Eye } from "lucide-react";
+import {
+  Plus,
+  Pencil,
+  Trash2,
+  User,
+  UserPlus,
+  GripVertical,
+  Check,
+  ChevronsUpDown,
+  LayoutGrid,
+  List,
+  Loader2,
+  MoreVertical,
+  Search,
+  X,
+  Eye,
+} from "lucide-react";
 import {
   DropdownMenu,
   DropdownMenuContent,
+  DropdownMenuItem,
   DropdownMenuLabel,
   DropdownMenuSeparator,
   DropdownMenuTrigger,
@@ -28,9 +45,11 @@ import {
   AlertDialogFooter,
   AlertDialogHeader,
   AlertDialogTitle,
-  AlertDialogTrigger,
 } from "@/components/ui/alert-dialog";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { Input } from "@/components/ui/input";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import StaffingPlanTable from "@/components/staff/StaffingPlanTable";
 import { trackDbChange } from '@/components/utils/dbTracker';
 import TeamRoleSettings, { useTeamRoles } from '@/components/settings/TeamRoleSettings';
@@ -46,6 +65,80 @@ import { getActiveTokenId } from '@/components/dbTokenStorage';
 import { syncTenantDoctorCentralLink } from '@/components/staff/centralLinkSync';
 import BulkLoginDialog from '@/components/staff/BulkLoginDialog';
 
+/** Pastel avatar tones used when no role colour is configured. */
+const AVATAR_PALETTE = [
+  { bg: '#dbeafe', text: '#1d4ed8' },
+  { bg: '#ede9fe', text: '#6d28d9' },
+  { bg: '#fef3c7', text: '#b45309' },
+  { bg: '#dcfce7', text: '#15803d' },
+  { bg: '#fce7f3', text: '#be185d' },
+  { bg: '#cffafe', text: '#0e7490' },
+];
+
+/** Stable tone per member so the avatar colour does not change between renders. */
+function defaultAvatarStyle(seed: string) {
+  let hash = 0;
+  for (let index = 0; index < seed.length; index += 1) {
+    hash = (hash * 31 + seed.charCodeAt(index)) >>> 0;
+  }
+  const tone = AVATAR_PALETTE[hash % AVATAR_PALETTE.length];
+  return { backgroundColor: tone.bg, color: tone.text };
+}
+
+function doctorInitials(doctor: Doctor): string {
+  const stored = doctor.initials?.trim();
+  if (stored) return stored;
+  const parts = doctor.name.trim().split(/\s+/).filter(Boolean);
+  return parts.slice(0, 2).map((part) => part[0]?.toUpperCase() ?? '').join('');
+}
+
+function StatusIndicator({ active }: { active: boolean }) {
+  return (
+    <span className={`inline-flex items-center gap-1.5 text-xs font-medium ${active ? 'text-emerald-600' : 'text-slate-400'}`}>
+      <span className={`h-1.5 w-1.5 rounded-full ${active ? 'bg-emerald-500' : 'bg-slate-300'}`} />
+      {active ? 'Aktiv' : 'Inaktiv'}
+    </span>
+  );
+}
+
+interface DoctorActionsMenuProps {
+  doctor: Doctor;
+  onEdit: (doctor: Doctor) => void;
+  onDelete: (doctor: Doctor) => void;
+}
+
+function DoctorActionsMenu({ doctor, onEdit, onDelete }: DoctorActionsMenuProps) {
+  return (
+    <DropdownMenu>
+      <DropdownMenuTrigger asChild>
+        <Button
+          variant="ghost"
+          size="icon"
+          className="h-8 w-8 text-slate-400 hover:text-slate-700"
+          aria-label={`Aktionen für ${doctor.name}`}
+          data-testid={`staff-doctor-actions-${doctor.id}`}
+        >
+          <MoreVertical className="h-4 w-4" />
+        </Button>
+      </DropdownMenuTrigger>
+      <DropdownMenuContent align="end" className="w-40">
+        <DropdownMenuItem onSelect={() => { onEdit(doctor); }} data-testid={`staff-doctor-edit-${doctor.id}`}>
+          <Pencil className="mr-2 h-4 w-4" />
+          Bearbeiten
+        </DropdownMenuItem>
+        <DropdownMenuItem
+          onSelect={() => { onDelete(doctor); }}
+          className="text-red-600 focus:text-red-600"
+          data-testid={`staff-doctor-delete-${doctor.id}`}
+        >
+          <Trash2 className="mr-2 h-4 w-4" />
+          Löschen
+        </DropdownMenuItem>
+      </DropdownMenuContent>
+    </DropdownMenu>
+  );
+}
+
 export default function StaffPage() {
   const { isReadOnly, user, can, updateMe } = useAuth();
   const isAdmin = user?.role === 'admin';
@@ -58,6 +151,11 @@ export default function StaffPage() {
   const [filterOpen, setFilterOpen] = useState(false);
   const [selectedQualificationIds, setSelectedQualificationIds] = useState<string[]>([]);
   const [isBulkLoginOpen, setIsBulkLoginOpen] = useState(false);
+  const [searchTerm, setSearchTerm] = useState('');
+  const [selectedRole, setSelectedRole] = useState('');
+  const [selectedStatus, setSelectedStatus] = useState<'' | 'active' | 'inactive'>('');
+  const [viewMode, setViewMode] = useState<'list' | 'grid'>('list');
+  const [deleteTarget, setDeleteTarget] = useState<Doctor | null>(null);
   const queryClient = useQueryClient();
 
   // Dynamische Rollenprioritäten aus DB laden
@@ -91,16 +189,38 @@ export default function StaffPage() {
 
   const isQualificationDataLoading = isQualificationsLoading || isDoctorQualificationsLoading;
 
+  /** Functions present in the roster, ordered by the configured hierarchy. */
+  const roleOptions = useMemo(() => {
+    const roles = Array.from(new Set(
+      doctors
+        .map((doctor) => doctor.role)
+        .filter((role): role is string => Boolean(role)),
+    ));
+    return roles.sort((left, right) => (rolePriority[left] ?? 99) - (rolePriority[right] ?? 99));
+  }, [doctors, rolePriority]);
+
   const filteredDoctors = useMemo(() => {
-    if (selectedQualificationIds.length === 0) {
-      return doctors;
-    }
+    const term = searchTerm.trim().toLowerCase();
 
     return doctors.filter((doctor) => {
+      const matchesSearch = term.length === 0
+        || doctor.name.toLowerCase().includes(term)
+        || (doctor.initials ?? '').toLowerCase().includes(term);
+      if (!matchesSearch) return false;
+
+      if (selectedRole && doctor.role !== selectedRole) return false;
+
+      if (selectedStatus) {
+        const isActive = doctor.is_active !== false;
+        if (selectedStatus === 'active' ? !isActive : isActive) return false;
+      }
+
+      if (selectedQualificationIds.length === 0) return true;
+
       const doctorQualIds = (doctorQualsByDoctor[doctor.id] || []).map((qualification) => qualification.qualification_id);
       return selectedQualificationIds.some((qualificationId) => doctorQualIds.includes(qualificationId));
     });
-  }, [doctors, doctorQualsByDoctor, selectedQualificationIds]);
+  }, [doctors, doctorQualsByDoctor, searchTerm, selectedQualificationIds, selectedRole, selectedStatus]);
 
   /** The list as displayed — the sort mode applies here, not to `doctors`. */
   const sortedDoctors = useMemo(
@@ -108,16 +228,24 @@ export default function StaffPage() {
     [customOrder, doctorSortMode, filteredDoctors],
   );
 
+  const totalDoctors = sortedDoctors.length;
+
+  const hasActiveFilters =
+    searchTerm.trim().length > 0
+    || selectedRole !== ''
+    || selectedStatus !== ''
+    || selectedQualificationIds.length > 0;
+
   /**
    * Inline drag is offered for both orderable modes:
    * - `'order'` rewrites the shared team order (`Doctor.order`).
    * - `'custom'` rewrites the personal order (`customOrder`).
    * Alphabetical or other modes have no meaningful drag target, so the grip is
-   * hidden and dragging is disabled.
+   * hidden and dragging is disabled. Filters hide it too, because reordering a
+   * filtered subset would rewrite the full list order invisibly.
    */
   const canReorderOnPage =
-    (doctorSortMode === 'order' || doctorSortMode === 'custom') &&
-    selectedQualificationIds.length === 0;
+    (doctorSortMode === 'order' || doctorSortMode === 'custom') && !hasActiveFilters;
 
   const doctorOrder = useDoctorOrderDialog({
     doctors: sortedDoctors,
@@ -127,27 +255,10 @@ export default function StaffPage() {
     testIdPrefix: 'staff',
   });
 
-  const getRoleColor = (role: string | null | undefined) => {
-      const setting = colorSettings.find(s => s.name === role && s.category === 'role');
-      if (setting) return { backgroundColor: setting.bg_color, color: setting.text_color };
-      
-      // Defaults matching ScheduleBoard
-      const defaults: Record<string, { bg: string; text: string }> = {
-          "Chefarzt": { bg: "#fee2e2", text: "#991b1b" },
-          "Oberarzt": { bg: "#dbeafe", text: "#1e40af" },
-          "Facharzt": { bg: "#dcfce7", text: "#166534" },
-          "Assistenzarzt": { bg: "#fef9c3", text: "#854d0e" },
-          "Nicht-Radiologe": { bg: "#e5e7eb", text: "#1f2937" },
-          "MFA": { bg: "#dcfce7", text: "#166534" },
-          "Pflegefachkraft": { bg: "#dbeafe", text: "#1e40af" },
-          "KAPH": { bg: "#fef9c3", text: "#854d0e" },
-          "Studentische Hilfskraft": { bg: "#f1f5f9", text: "#1e293b" },
-          "Pflegerische Hilfskraft": { bg: "#f1f5f9", text: "#1e293b" }
-      };
-      
-      const safeRole = role || '';
-      if (defaults[safeRole]) return { backgroundColor: defaults[safeRole].bg, color: defaults[safeRole].text };
-      return { backgroundColor: "#f3f4f6", color: "#1f2937" };
+  const getAvatarStyle = (doctor: Doctor) => {
+    const setting = colorSettings.find((entry) => entry.name === doctor.role && entry.category === 'role');
+    if (setting) return { backgroundColor: setting.bg_color, color: setting.text_color };
+    return defaultAvatarStyle(doctor.id || doctor.name);
   };
 
   const createMutation = useMutation({
@@ -260,22 +371,22 @@ export default function StaffPage() {
     if (!result.destination) return;
     if (result.source.index === result.destination.index) return;
 
+    const sourceIndex = result.source.index;
+    const destinationIndex = result.destination.index;
+
     // In "Individuell" mode the visible order is the personal order, so the
     // drag rewrites `customOrder` directly — the shared team order is untouched.
     if (doctorSortMode === 'custom') {
-      const next = moveItem(sortedDoctors, result.source.index, result.destination.index);
-      setCustomOrder(next.map((doc) => doc.id));
+      const next = moveItem(sortedDoctors, sourceIndex, destinationIndex);
+      setCustomOrder(next.map((doctor) => doctor.id));
       return;
     }
 
-    const items = Array.from(sortedDoctors);
-    const [reorderedItem] = items.splice(result.source.index, 1);
-    items.splice(result.destination.index, 0, reorderedItem);
-
-    items.forEach((doc, index) => {
-        if (doc.order !== index) {
-            updateMutation.mutate({ id: doc.id, data: { order: index } });
-        }
+    const reordered = moveItem(sortedDoctors, sourceIndex, destinationIndex);
+    reordered.forEach((doctor, index) => {
+      if (doctor.order !== index) {
+        updateMutation.mutate({ id: doctor.id, data: { order: index } });
+      }
     });
   };
 
@@ -292,19 +403,30 @@ export default function StaffPage() {
       }
 
   return (
-    <div className="container mx-auto flex h-[calc(100dvh-5rem)] max-w-6xl flex-col overflow-hidden sm:h-[calc(100dvh-6rem)] lg:h-[calc(100dvh-8rem)]" data-testid="staff-page">
-      <div className="mb-8 flex items-center justify-between">
+    <div className="flex h-[calc(100dvh-5rem)] w-full max-w-none flex-col overflow-hidden sm:h-[calc(100dvh-6rem)] lg:h-[calc(100dvh-8rem)]" data-testid="staff-page">
+      <div className="mb-6 flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
         <div>
-          <h1 className="text-3xl font-bold text-slate-900">Team</h1>
-          <p className="text-slate-500 mt-2">Verwaltung der Mitarbeiter und Funktionen</p>
+          <div className="flex flex-wrap items-center gap-3">
+            <h1 className="text-3xl font-bold text-slate-900">Team</h1>
+            <span className="rounded-full bg-slate-100 px-2.5 py-1 text-xs font-medium text-slate-600">
+              {doctors.length} {doctors.length === 1 ? 'Mitglied' : 'Mitglieder'}
+            </span>
+          </div>
+          <p className="mt-2 text-slate-500">Verwaltung der Mitarbeiter und Funktionen</p>
         </div>
-        <div className="flex gap-2">
+        <div className="flex flex-wrap items-center gap-2">
           {!isReadOnly && <QualificationManagement />}
           {!isReadOnly && <TeamRoleSettings />}
           {!isReadOnly && can('can_manage_users') && (
-            <Button variant="outline" onClick={() => { setIsBulkLoginOpen(true); }} data-testid="staff-bulk-login-button">
-              <User className="w-4 h-4 mr-2" />
-              Logins anlegen
+            <Button
+              variant="outline"
+              size="icon"
+              onClick={() => { setIsBulkLoginOpen(true); }}
+              title="Logins anlegen"
+              aria-label="Logins anlegen"
+              data-testid="staff-bulk-login-button"
+            >
+              <UserPlus className="h-4 w-4" />
             </Button>
           )}
           {!isReadOnly && (
@@ -313,67 +435,63 @@ export default function StaffPage() {
               Teammitglied hinzufügen
             </Button>
           )}
-          {/* Same affordance as the plan views: ordering lives behind one icon. */}
-          <DropdownMenu>
-            <DropdownMenuTrigger asChild>
-              <Button
-                variant="outline"
-                size="icon"
-                title="Ansicht anpassen"
-                aria-label="Ansicht anpassen"
-                data-testid="staff-view-settings"
-              >
-                <Eye className="h-4 w-4" />
-              </Button>
-            </DropdownMenuTrigger>
-            <DropdownMenuContent align="end" className="w-64">
-              <DropdownMenuLabel>Ansicht</DropdownMenuLabel>
-              <DropdownMenuSeparator />
-              <DoctorSortSection
-                mode={doctorSortMode}
-                onModeChange={setDoctorSortMode}
-                hasCustomOrder={customOrder.length > 0}
-                onEditOrder={doctorOrder.openDialog}
-                testIdPrefix="staff"
-              />
-            </DropdownMenuContent>
-          </DropdownMenu>
-
-          {doctorOrder.dialog}
         </div>
       </div>
 
-      <Tabs defaultValue="list" className="flex min-h-0 flex-1 flex-col gap-6 overflow-hidden">
-          <TabsList className="w-fit">
-              <TabsTrigger value="list" data-testid="staff-tab-list">Mitarbeiterliste</TabsTrigger>
-              <TabsTrigger value="qualifications" data-testid="staff-tab-qualifications">Qualifikationen</TabsTrigger>
-              <TabsTrigger value="staffing" data-testid="staff-tab-staffing">Stellenplan</TabsTrigger>
+      <Tabs defaultValue="list" className="flex min-h-0 flex-1 flex-col overflow-hidden">
+          <TabsList className="h-auto w-fit justify-start gap-1 rounded-none bg-transparent p-0">
+              <TabsTrigger
+                value="list"
+                data-testid="staff-tab-list"
+                className="rounded-md px-3 py-1.5 text-sm font-medium text-slate-500 data-[state=active]:bg-indigo-50 data-[state=active]:text-indigo-700 data-[state=active]:shadow-none"
+              >
+                Mitarbeiterliste
+              </TabsTrigger>
+              <TabsTrigger
+                value="qualifications"
+                data-testid="staff-tab-qualifications"
+                className="rounded-md px-3 py-1.5 text-sm font-medium text-slate-500 data-[state=active]:bg-indigo-50 data-[state=active]:text-indigo-700 data-[state=active]:shadow-none"
+              >
+                Qualifikationen
+              </TabsTrigger>
+              <TabsTrigger
+                value="staffing"
+                data-testid="staff-tab-staffing"
+                className="rounded-md px-3 py-1.5 text-sm font-medium text-slate-500 data-[state=active]:bg-indigo-50 data-[state=active]:text-indigo-700 data-[state=active]:shadow-none"
+              >
+                Stellenplan
+              </TabsTrigger>
           </TabsList>
 
-          <TabsContent value="list" className="mt-0 min-h-0 flex-1 overflow-hidden">
-              <div className="h-full overflow-y-auto pr-1">
-                <div className="mb-4 flex flex-col gap-3 rounded-lg border border-slate-200 bg-surface p-4 shadow-sm sm:flex-row sm:items-start sm:justify-between">
-                  <div className="space-y-1">
-                    <div className="text-sm font-medium text-slate-900">Qualifikationsfilter</div>
-                    <p className="text-sm text-slate-500">
-                      Zeigt nur Teammitglieder mit mindestens einer der ausgewählten Qualifikationen.
-                    </p>
-                  </div>
-                  <div className="flex flex-col gap-2 sm:min-w-80 sm:max-w-md sm:items-end">
+          <TabsContent value="list" className="mt-0 flex min-h-0 flex-1 flex-col gap-4 overflow-hidden pt-6">
+                <div className="flex flex-col gap-3 xl:flex-row xl:items-center xl:justify-between">
+                  <div className="flex flex-1 flex-wrap items-center gap-2">
+                    <div className="relative w-full sm:w-64">
+                      <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
+                      <Input
+                        value={searchTerm}
+                        onChange={(event) => { setSearchTerm(event.target.value); }}
+                        placeholder="Mitarbeiter suchen ..."
+                        aria-label="Mitarbeiter suchen"
+                        className="h-9 pl-9"
+                        data-testid="staff-search"
+                      />
+                    </div>
                     <Popover open={filterOpen} onOpenChange={setFilterOpen}>
                       <PopoverTrigger asChild>
                         <Button
                           variant="outline"
                           role="combobox"
                           aria-expanded={filterOpen}
-                          className="w-full justify-between sm:w-80"
+                          className="h-9 w-full justify-between font-normal sm:w-52"
                           disabled={isQualificationDataLoading || activeQualifications.length === 0}
+                          data-testid="staff-qualification-filter"
                         >
                           <span className="truncate text-left">
                             {isQualificationDataLoading
                               ? "Qualifikationen laden..."
                               : selectedQualificationIds.length > 0
-                              ? `${selectedQualificationIds.length} Qualifikation${selectedQualificationIds.length === 1 ? '' : 'en'} gewählt`
+                              ? `${selectedQualificationIds.length} Qualifikation${selectedQualificationIds.length === 1 ? '' : 'en'}`
                               : "Qualifikationen auswählen"}
                           </span>
                           {isQualificationDataLoading ? (
@@ -419,36 +537,102 @@ export default function StaffPage() {
                     </Popover>
 
                     {selectedQualificationIds.length > 0 && (
-                      <div className="flex w-full flex-wrap items-center gap-2 sm:justify-end">
-                        {selectedQualificationIds.map((qualificationId) => {
-                          const qualification = qualificationMap[qualificationId];
-                          if (!qualification) return null;
-
-                          return (
-                            <button
-                              key={qualificationId}
-                              type="button"
-                              onClick={() => { handleQualificationToggle(qualificationId); }}
-                              className="inline-flex items-center gap-1 rounded-full border border-slate-200 bg-slate-50 px-2.5 py-1 text-xs text-slate-700 transition-colors hover:bg-slate-100"
-                            >
-                              <span>{qualification.short_label || qualification.name}</span>
-                              <X className="h-3 w-3" />
-                            </button>
-                          );
-                        })}
-                        <Button
-                          variant="ghost"
-                          size="sm"
-                          className="h-7 px-2 text-xs text-slate-500"
-                          onClick={() => { setSelectedQualificationIds([]); }}
-                        >
-                          Filter zurücksetzen
-                        </Button>
-                        <span className="w-full text-[11px] text-slate-400 sm:text-right">
-                          Sortierung kann nach dem Zurücksetzen des Filters per Drag-and-drop geändert werden.
-                        </span>
-                      </div>
+                      <Button
+                        variant="ghost"
+                        size="icon"
+                        className="h-9 w-9 text-slate-400 hover:text-slate-700"
+                        onClick={() => { setSelectedQualificationIds([]); }}
+                        title="Qualifikationsfilter zurücksetzen"
+                        aria-label="Qualifikationsfilter zurücksetzen"
+                      >
+                        <X className="h-4 w-4" />
+                      </Button>
                     )}
+
+                    <Select
+                      value={selectedRole}
+                      onValueChange={(value) => { setSelectedRole(value === 'all' ? '' : value); }}
+                    >
+                      <SelectTrigger className="h-9 w-full font-normal sm:w-44" aria-label="Funktion auswählen" data-testid="staff-role-filter">
+                        <SelectValue placeholder="Funktion auswählen" />
+                      </SelectTrigger>
+                      <SelectContent>
+                        <SelectItem value="all">Alle Funktionen</SelectItem>
+                        {roleOptions.map((role) => (
+                          <SelectItem key={role} value={role}>{role}</SelectItem>
+                        ))}
+                      </SelectContent>
+                    </Select>
+
+                    <Select
+                      value={selectedStatus}
+                      onValueChange={(value) => {
+                        setSelectedStatus(value === 'all' ? '' : value as 'active' | 'inactive');
+                      }}
+                    >
+                      <SelectTrigger className="h-9 w-full font-normal sm:w-36" aria-label="Status" data-testid="staff-status-filter">
+                        <SelectValue placeholder="Status" />
+                      </SelectTrigger>
+                      <SelectContent>
+                        <SelectItem value="all">Alle</SelectItem>
+                        <SelectItem value="active">Aktiv</SelectItem>
+                        <SelectItem value="inactive">Inaktiv</SelectItem>
+                      </SelectContent>
+                    </Select>
+                  </div>
+
+                  <div className="flex items-center justify-between gap-3 sm:justify-end">
+                    <span className="text-xs text-slate-500">
+                      {totalDoctors} von {doctors.length} Mitarbeitern
+                    </span>
+                    <div className="inline-flex items-center rounded-lg border border-slate-200 bg-surface p-0.5">
+                      <button
+                        type="button"
+                        onClick={() => { setViewMode('list'); }}
+                        aria-label="Tabellenansicht"
+                        aria-pressed={viewMode === 'list'}
+                        data-testid="staff-view-list"
+                        className={`flex h-8 w-8 items-center justify-center rounded-md transition-colors ${viewMode === 'list' ? 'bg-indigo-50 text-indigo-600' : 'text-slate-400 hover:text-slate-600'}`}
+                      >
+                        <List className="h-4 w-4" />
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => { setViewMode('grid'); }}
+                        aria-label="Kachelansicht"
+                        aria-pressed={viewMode === 'grid'}
+                        data-testid="staff-view-grid"
+                        className={`flex h-8 w-8 items-center justify-center rounded-md transition-colors ${viewMode === 'grid' ? 'bg-indigo-50 text-indigo-600' : 'text-slate-400 hover:text-slate-600'}`}
+                      >
+                        <LayoutGrid className="h-4 w-4" />
+                      </button>
+                    </div>
+                    <DropdownMenu>
+                      <DropdownMenuTrigger asChild>
+                        <Button
+                          variant="outline"
+                          size="icon"
+                          className="h-9 w-9"
+                          title="Ansicht anpassen"
+                          aria-label="Ansicht anpassen"
+                          data-testid="staff-view-settings"
+                        >
+                          <Eye className="h-4 w-4" />
+                        </Button>
+                      </DropdownMenuTrigger>
+                      <DropdownMenuContent align="end" className="w-64">
+                        <DropdownMenuLabel>Ansicht</DropdownMenuLabel>
+                        <DropdownMenuSeparator />
+                        <DoctorSortSection
+                          mode={doctorSortMode}
+                          onModeChange={setDoctorSortMode}
+                          hasCustomOrder={customOrder.length > 0}
+                          onEditOrder={doctorOrder.openDialog}
+                          testIdPrefix="staff"
+                        />
+                      </DropdownMenuContent>
+                    </DropdownMenu>
+                    {doctorOrder.dialog}
                   </div>
                 </div>
 
@@ -466,21 +650,117 @@ export default function StaffPage() {
                           </Card>
                       ))}
                   </div>
+                ) : viewMode === 'list' ? (
+                  <div className="flex min-h-0 flex-1 flex-col overflow-hidden rounded-xl border border-slate-200 bg-surface shadow-sm">
+                    <Table scroll="region" wrapperClassName="min-h-0 flex-1" className="min-w-[760px]">
+                      <TableHeader sticky>
+                        <TableRow className="border-slate-200 bg-slate-50 hover:bg-slate-50">
+                          <TableHead className="h-11 w-[32%] pl-4 text-xs font-medium uppercase tracking-wide text-slate-500">Name</TableHead>
+                          <TableHead className="h-11 w-[16%] text-xs font-medium uppercase tracking-wide text-slate-500">Funktion</TableHead>
+                          <TableHead className="h-11 text-xs font-medium uppercase tracking-wide text-slate-500">Qualifikationen</TableHead>
+                          <TableHead className="h-11 w-[12%] text-xs font-medium uppercase tracking-wide text-slate-500">Status</TableHead>
+                          <TableHead className="h-11 w-[72px] pr-4 text-right text-xs font-medium uppercase tracking-wide text-slate-500">Aktionen</TableHead>
+                        </TableRow>
+                      </TableHeader>
+                      <DragDropContext onDragEnd={handleDragEnd}>
+                        <Droppable droppableId="doctors-table" direction="vertical">
+                          {(provided) => (
+                            <TableBody ref={provided.innerRef} {...provided.droppableProps} data-testid="staff-doctor-list">
+                              {sortedDoctors.length === 0 && (
+                                <TableRow className="hover:bg-transparent">
+                                  <TableCell colSpan={5} className="py-12 text-center text-sm text-slate-500">
+                                    Keine Mitarbeiter gefunden.
+                                  </TableCell>
+                                </TableRow>
+                              )}
+                              {sortedDoctors.map((doctor, index) => (
+                                <Draggable key={doctor.id} draggableId={doctor.id} index={index} isDragDisabled={isReadOnly || !canReorderOnPage}>
+                                  {(dragProvided, snapshot) => (
+                                    <TableRow
+                                      ref={dragProvided.innerRef}
+                                      {...dragProvided.draggableProps}
+                                      data-testid={`staff-doctor-card-${doctor.id}`}
+                                      className={`group border-slate-100 ${snapshot.isDragging ? 'bg-indigo-50/60' : 'hover:bg-slate-50/70'}`}
+                                    >
+                                      <TableCell className="py-3 pl-4">
+                                        <div className="flex items-center gap-3">
+                                          {!isReadOnly && canReorderOnPage && (
+                                            <div
+                                              {...dragProvided.dragHandleProps}
+                                              data-testid={`staff-doctor-drag-${doctor.id}`}
+                                              className="cursor-grab text-slate-300 opacity-0 transition-opacity hover:text-slate-500 group-hover:opacity-100 focus:opacity-100 active:cursor-grabbing"
+                                            >
+                                              <GripVertical className="h-4 w-4" />
+                                            </div>
+                                          )}
+                                          <div
+                                            className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full text-xs font-semibold"
+                                            style={getAvatarStyle(doctor)}
+                                          >
+                                            {doctorInitials(doctor)}
+                                          </div>
+                                          <div className="min-w-0">
+                                            <div className="truncate font-medium text-slate-900" data-testid={`staff-doctor-name-${doctor.id}`}>
+                                              {doctor.name}
+                                            </div>
+                                            <div className="text-xs text-slate-400">
+                                              #{String(index + 1).padStart(3, '0')}
+                                            </div>
+                                          </div>
+                                        </div>
+                                      </TableCell>
+                                      <TableCell className="py-3">
+                                        {doctor.role ? (
+                                          <Badge variant="secondary" className="rounded-md bg-slate-100 px-2 py-0.5 text-xs font-medium text-slate-700">
+                                            {doctor.role}
+                                          </Badge>
+                                        ) : (
+                                          <span className="text-slate-300">–</span>
+                                        )}
+                                      </TableCell>
+                                      <TableCell className="py-3">
+                                        <DoctorQualificationBadges
+                                          doctorId={doctor.id}
+                                          qualificationMap={qualificationMap}
+                                          allDoctorQualifications={doctorQualsByDoctor}
+                                          max={5}
+                                        />
+                                      </TableCell>
+                                      <TableCell className="py-3">
+                                        <StatusIndicator active={doctor.is_active !== false} />
+                                      </TableCell>
+                                      <TableCell className="py-3 pr-4 text-right">
+                                        {!isReadOnly && (
+                                          <DoctorActionsMenu doctor={doctor} onEdit={handleEdit} onDelete={setDeleteTarget} />
+                                        )}
+                                      </TableCell>
+                                    </TableRow>
+                                  )}
+                                </Draggable>
+                              ))}
+                              {provided.placeholder}
+                            </TableBody>
+                          )}
+                        </Droppable>
+                      </DragDropContext>
+                    </Table>
+                  </div>
                 ) : (
+                  <div className="flex min-h-0 flex-1 flex-col overflow-hidden rounded-xl border border-slate-200 bg-surface shadow-sm">
                   <DragDropContext onDragEnd={handleDragEnd}>
-                      <Droppable droppableId="doctors-list" direction="vertical">
+                      <Droppable droppableId="doctors-grid" direction="vertical">
                           {/* eslint-disable-next-line @typescript-eslint/no-explicit-any -- react-beautiful-dnd children type mismatch */}
                           {(provided: any) => (
                                <div
                                    {...provided.droppableProps}
                                    ref={provided.innerRef}
                                    data-testid="staff-doctor-list"
-                                   className="grid grid-cols-1 gap-4"
+                                   className="grid min-h-0 flex-1 grid-cols-1 gap-4 overflow-y-auto p-4 sm:grid-cols-2 xl:grid-cols-3"
                                >
                                   {sortedDoctors.length === 0 && (
-                                    <Card>
+                                    <Card className="col-span-full">
                                       <CardContent className="py-10 text-center text-sm text-slate-500">
-                                        Keine Teammitglieder mit den ausgewählten Qualifikationen gefunden.
+                                        Keine Mitarbeiter gefunden.
                                       </CardContent>
                                     </Card>
                                   )}
@@ -507,13 +787,16 @@ export default function StaffPage() {
                                                                </div>
                                                                )}
                                                               <div
-                                                                  className="flex h-10 w-10 flex-shrink-0 items-center justify-center rounded-full text-sm font-bold shadow-sm"
-                                                                  style={getRoleColor(doctor.role)}
+                                                                  className="flex h-10 w-10 flex-shrink-0 items-center justify-center rounded-full text-xs font-semibold"
+                                                                  style={getAvatarStyle(doctor)}
                                                               >
-                                                                  {doctor.initials || <User className="h-5 w-5 opacity-50" />}
+                                                                  {doctorInitials(doctor)}
                                                               </div>
                                                               <div className="flex-1">
                                                                    <h3 className="font-semibold text-slate-900" data-testid={`staff-doctor-name-${doctor.id}`}>{doctor.name}</h3>
+                                                                  <div className="text-xs text-slate-400">
+                                                                    #{String(index + 1).padStart(3, '0')}
+                                                                  </div>
                                                                   <div className="mt-0.5 flex flex-wrap items-center gap-1">
                                                                       <Badge variant="secondary" className="text-xs font-normal">
                                                                           {doctor.role}
@@ -522,57 +805,14 @@ export default function StaffPage() {
                                                                           doctorId={doctor.id}
                                                                           qualificationMap={qualificationMap}
                                                                           allDoctorQualifications={doctorQualsByDoctor}
+                                                                          max={5}
                                                                       />
                                                                   </div>
                                                               </div>
                                                           </div>
-                                                          <div className="flex space-x-1">
-                                                              {!isReadOnly && (
-                                                              <>
-                                                               <Button
-                                                                   variant="ghost"
-                                                                   size="icon"
-                                                                   className="h-8 w-8 text-slate-400 hover:text-indigo-600"
-                                                                   onClick={() => { handleEdit(doctor); }}
-                                                                   title="Teammitglied bearbeiten"
-                                                                   aria-label="Teammitglied bearbeiten"
-                                                                   data-testid={`staff-doctor-edit-${doctor.id}`}
-                                                               >
-                                                                   <Pencil className="h-4 w-4" />
-                                                               </Button>
-                                                               <AlertDialog>
-                                                                   <AlertDialogTrigger asChild>
-                                                                       <Button
-                                                                           variant="ghost"
-                                                                           size="icon"
-                                                                           className="h-8 w-8 text-slate-400 hover:text-red-600"
-                                                                           data-testid={`staff-doctor-delete-${doctor.id}`}
-                                                                       >
-                                                                           <Trash2 className="h-4 w-4" />
-                                                                       </Button>
-                                                                   </AlertDialogTrigger>
-                                                                  <AlertDialogContent>
-                                                                      <AlertDialogHeader className="">
-                                                                          <AlertDialogTitle>Sind Sie sicher?</AlertDialogTitle>
-                                                                          <AlertDialogDescription>
-                                                                              Diese Aktion kann nicht rückgängig gemacht werden.
-                                                                          </AlertDialogDescription>
-                                                                      </AlertDialogHeader>
-                                                                      <AlertDialogFooter className="">
-                                                                          <AlertDialogCancel>Abbrechen</AlertDialogCancel>
-                                                                           <AlertDialogAction
-                                                                               onClick={() => { deleteMutation.mutate(doctor.id); }}
-                                                                               className="bg-red-600 hover:bg-red-700"
-                                                                               data-testid={`staff-doctor-delete-confirm-${doctor.id}`}
-                                                                           >
-                                                                               Löschen
-                                                                           </AlertDialogAction>
-                                                                       </AlertDialogFooter>
-                                                                  </AlertDialogContent>
-                                                              </AlertDialog>
-                                                              </>
-                                                              )}
-                                                          </div>
+                                                          {!isReadOnly && (
+                                                            <DoctorActionsMenu doctor={doctor} onEdit={handleEdit} onDelete={setDeleteTarget} />
+                                                          )}
                                                       </CardContent>
                                                   </Card>
                                               </div>
@@ -584,15 +824,15 @@ export default function StaffPage() {
                           )}
                       </Droppable>
                   </DragDropContext>
+                  </div>
                 )}
-              </div>
           </TabsContent>
 
-          <TabsContent value="qualifications" className="mt-0 min-h-0 flex-1 overflow-hidden">
+          <TabsContent value="qualifications" className="mt-0 min-h-0 flex-1 overflow-hidden pt-6">
               <QualificationOverview doctors={doctors} isReadOnly={isReadOnly} />
           </TabsContent>
 
-          <TabsContent value="staffing" className="mt-0 min-h-0 flex-1 overflow-hidden">
+          <TabsContent value="staffing" className="mt-0 min-h-0 flex-1 overflow-hidden pt-6">
               <div className="h-full overflow-y-auto pr-1">
                 <StaffingPlanTable doctors={doctors} isReadOnly={isReadOnly} />
               </div>
@@ -615,6 +855,29 @@ export default function StaffPage() {
         onOpenChange={setIsBulkLoginOpen}
         doctors={doctors}
       />
+
+      <AlertDialog open={Boolean(deleteTarget)} onOpenChange={(open) => { if (!open) setDeleteTarget(null); }}>
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>Sind Sie sicher?</AlertDialogTitle>
+            <AlertDialogDescription>
+              {deleteTarget
+                ? `„${deleteTarget.name}“ wird dauerhaft entfernt. Diese Aktion kann nicht rückgängig gemacht werden.`
+                : 'Diese Aktion kann nicht rückgängig gemacht werden.'}
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel>Abbrechen</AlertDialogCancel>
+            <AlertDialogAction
+              onClick={() => { if (deleteTarget) deleteMutation.mutate(deleteTarget.id); }}
+              className="bg-red-600 hover:bg-red-700"
+              data-testid={deleteTarget ? `staff-doctor-delete-confirm-${deleteTarget.id}` : undefined}
+            >
+              Löschen
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
     </div>
   );
 }

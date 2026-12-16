@@ -29,9 +29,33 @@ import { absenceAbbreviation, createShiftAbbreviationLookup } from '@/utils/shif
 import { orderCellShifts } from '@/utils/shiftStartOrder';
 import { orderSections } from '@/utils/sectionOrder';
 import { useSectionConfig } from '@/components/settings/SectionConfigDialog';
-import type { Doctor, ShiftEntry, Workplace, WorkplaceTimeslot } from '@/types';
-import { getWorkplaceCategoriesFromSettings } from '@/utils/workplaceCategoryUtils';
+import type { Doctor, MyRotationAssignment, ShiftEntry, Workplace, WorkplaceTimeslot } from '@/types';
+import { getWorkplaceCategoriesFromSettings, workplaceAllowsMultiple } from '@/utils/workplaceCategoryUtils';
 import { normalizeScheduleRowPosition } from '@/components/schedule/scheduleShiftLookup';
+import WishSuggestionChip from '@/components/schedule/WishSuggestionChip';
+import {
+    describeSuggestion,
+    suggestionsForServiceCell,
+    type SuggestionWish,
+} from '@/components/schedule/wishSuggestions';
+import {
+    describeAbsenceSuggestion,
+    type AbsenceSuggestion,
+} from '@/components/schedule/absenceSuggestions';
+import { releasedDestinationLabel } from '@/components/schedule/releasedChipDisplay';
+import {
+    mergeRotationGroupsByName,
+    releasedRotationEntriesForDate,
+    releasedRotationGroupsForDate,
+    rotationEntriesForDoctorOn,
+    rotationEntryChipLabel,
+    rotationEntryChipTitle,
+    rotationEntryGroupsForDate,
+    rotationEntryName,
+    type MobileRotationAssignment,
+    type MobileRotationEntry,
+    type MobileRotationWorkplace,
+} from '@/components/schedule/mobileRotationEntries';
 
 // ── Local types ────────────────────────────────────────────────────────────
 
@@ -59,6 +83,27 @@ interface MobileScheduleViewProps {
   isSchoolHoliday: (date: Date) => HolidayResult | null;
   /** Eigene Mitarbeiterzuordnung — Vorauswahl für Woche und Monat. */
   currentUserDoctorId?: string | null;
+  /** Offene Dienstwünsche, die als Vorschlag erscheinen dürfen. */
+  wishes?: SuggestionWish[];
+  /** Offene Abwesenheitswünsche des Zeitraums. */
+  absenceSuggestions?: AbsenceSuggestion[];
+  /** Anzeige-Schalter aus „Ansicht anpassen". */
+  showWishSuggestions?: boolean;
+  /**
+   * Springerpool-Rotationen (`rotation_workplace`). Ohne diese Daten existiert
+   * im Telefon-Plan keine Pool-Zeile — die Zuweisungen sind keine
+   * `ShiftEntry`-Zeilen des Mandanten und tauchen deshalb nirgends auf.
+   */
+  rotationWorkplaces?: MobileRotationWorkplace[];
+  /** Springer-Zuweisungen zu diesen Rotationen (`rotation_assignment`). */
+  rotationAssignments?: MobileRotationAssignment[];
+  /**
+   * Eigene Pool-Einsätze, die eine Station in ihren eigenen Dienst übernommen
+   * hat (`/my-assignments`, `released`). Sie sind aus `visible-rotations`
+   * ausgefiltert — ohne eigenen Pfad wäre der Tag im Wochenplan unsichtbar,
+   * weil der übernehmende Mandant nicht sichtbar ist.
+   */
+  ownReleasedRotationAssignments?: MyRotationAssignment[];
 }
 
 interface CategoryStyle {
@@ -76,6 +121,7 @@ interface CategoryGroup {
 type DaySection =
   | { key: string; title: string; kind: 'category'; group: CategoryGroup }
   | { key: string; title: string; kind: 'absences' }
+  | { key: string; title: string; kind: 'rotations' }
   | { key: string; title: string; kind: 'other' };
 
 // ── Constants ──────────────────────────────────────────────────────────────
@@ -118,6 +164,12 @@ export default function MobileScheduleView({
     isPublicHoliday,
     isSchoolHoliday,
     currentUserDoctorId = null,
+    wishes = [],
+    absenceSuggestions = [],
+    showWishSuggestions = false,
+    rotationWorkplaces = [],
+    rotationAssignments = [],
+    ownReleasedRotationAssignments = [],
 }: MobileScheduleViewProps) {
     const [viewMode, setViewMode] = useState<MobileViewMode>('day');
     const [selectedDay, setSelectedDay] = useState<Date>(() => {
@@ -237,6 +289,36 @@ export default function MobileScheduleView({
         [dayShifts, workplaces]
     );
 
+    /**
+     * Springerpool-Zellen des Tages. Sie sind keine `ShiftEntry`-Zeilen und
+     * würden in der Tagesansicht sonst komplett fehlen — auch dann, wenn der
+     * Tag ansonsten leer ist.
+     */
+    const dayRotationGroups = useMemo(
+        () => rotationEntryGroupsForDate(rotationAssignments, rotationWorkplaces, selectedDateStr),
+        [rotationAssignments, rotationWorkplaces, selectedDateStr],
+    );
+
+    /**
+     * Dieselbe Trennung wie im Desktop-Board: der Pool-Planer (`canWrite`)
+     * sieht seine Zeilen im Bereich „Rotationen", die Station und der normale
+     * Pool-Mitarbeiter sehen ihre Zeile in „Pool-Rotationen".
+     */
+    const plannerRotationGroups = useMemo(
+        () => dayRotationGroups.filter((group) => group.workplace.canWrite === true),
+        [dayRotationGroups],
+    );
+    const wardRotationGroups = useMemo(() => {
+        const groups = dayRotationGroups.filter((group) => group.workplace.canWrite !== true);
+        // Eigene, von einer Station übernommene Einsätze stehen nicht in
+        // `visible-rotations` (freigegeben) und fehlen hier sonst ganz.
+        if (!currentUserDoctorId) return groups;
+        return mergeRotationGroupsByName(
+            groups,
+            releasedRotationGroupsForDate(ownReleasedRotationAssignments, selectedDateStr),
+        );
+    }, [dayRotationGroups, currentUserDoctorId, ownReleasedRotationAssignments, selectedDateStr]);
+
     // Die Panel-Konfiguration (Einstellungen → Abschnitte) bestimmt auch auf
     // dem Telefon die Reihenfolge der Blöcke — sonst wichen Handy und Desktop
     // voneinander ab. Unbekannte Blöcke landen vor „Sonstiges".
@@ -248,6 +330,14 @@ export default function MobileScheduleView({
             kind: 'category',
             group,
         }));
+        if (wardRotationGroups.length > 0) {
+            sections.push({ key: 'rotations', title: 'Pool-Rotationen', kind: 'rotations' });
+        }
+        // Ohne lokale Rotations-Dienste gibt es keine „Rotationen"-Karte, in der
+        // die Pool-Zeilen des Planers stehen könnten — dann eigener Block.
+        if (plannerRotationGroups.length > 0 && !sections.some((section) => section.title === 'Rotationen')) {
+            sections.push({ key: 'planner-rotations', title: 'Rotationen', kind: 'rotations' });
+        }
         if (absenceShifts.length > 0) {
             sections.push({ key: 'absences', title: 'Abwesenheiten', kind: 'absences' });
         }
@@ -255,9 +345,16 @@ export default function MobileScheduleView({
             sections.push({ key: 'other', title: 'Sonstiges', kind: 'other' });
         }
         return orderSections(sections, getSectionOrder(), (section) => section.title);
-    }, [categoryGroups, absenceShifts, otherShifts, getSectionOrder]);
+    }, [categoryGroups, wardRotationGroups, plannerRotationGroups, absenceShifts, otherShifts, getSectionOrder]);
 
     const getDoctor = (id: string | undefined | null): Doctor | undefined => doctors.find(d => d.id === id);
+
+    /**
+     * `/my-assignments` is personal data, so ward-owned stints may only be
+     * shown while the selected person is the caller himself.
+     */
+    const isOwnDoctor = (doctor: Doctor | undefined | null): boolean =>
+        Boolean(doctor && currentUserDoctorId && doctor.id === currentUserDoctorId);
 
     // ── Woche/Monat: Einträge je Person und Tag, Farbe und Kürzel ──────────
     const shiftsByDoctorAndDate = useMemo(() => {
@@ -386,8 +483,167 @@ export default function MobileScheduleView({
         );
     };
 
+    /**
+     * Eine Springerpool-Zelle in der Tagesansicht. Der Name kann von einem
+     * fremden Mandanten kommen (Pool-Springer auf einer Stationszeile), deshalb
+     * stehen Name und Kürzel bereits auf der Zuweisung.
+     *
+     * Ein *übernommener* Einsatz (Station hat ihn in einen eigenen Dienst
+     * geholt) ist dagegen die eigene Zeile des Mitarbeiters: dort trägt der
+     * Eintrag keinen Namen, sondern das Ziel.
+     */
+    const renderRotationCard = (entry: MobileRotationEntry) => {
+        const { assignment, workplace } = entry;
+
+        if (entry.released) {
+            // Kein Hover auf dem Telefon: "wo und wann" steht sichtbar im Text,
+            // die geänderte Farbe markiert den übernommenen Einsatz.
+            const hasIdentity = Boolean(entry.assignment.employee_id || entry.assignment.employee_name);
+            const name = hasIdentity ? rotationEntryName(entry) : null;
+            const destination = releasedDestinationLabel(entry);
+            const subtitle = [entry.slotLabel, destination, 'von der Station übernommen']
+                .filter(Boolean)
+                .join(' · ');
+
+            return (
+                <div
+                    key={assignment.id}
+                    data-testid={`mobile-rotation-${assignment.id}`}
+                    data-released="true"
+                    className="flex min-w-0 max-w-full items-center justify-between gap-2 overflow-hidden rounded-lg border border-dashed border-emerald-300 bg-emerald-50 p-3"
+                >
+                    <div className={name ? 'flex min-w-0 flex-1 items-center gap-3' : 'min-w-0 flex-1'}>
+                        {name && (
+                            <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-surface text-sm font-bold shadow-sm">
+                                {assignment.employee_initials || name.substring(0, 2)}
+                            </div>
+                        )}
+                        <div className="min-w-0 flex-1">
+                            <div className="text-sm font-medium break-words">{name ?? workplace.name}</div>
+                            <div className="text-xs text-slate-500 break-words">{subtitle || 'Rotation'}</div>
+                        </div>
+                    </div>
+                    <div className="shrink-0 text-right">
+                        <div className={`text-sm font-semibold ${entry.isDeviation ? 'text-red-600' : 'text-slate-700'}`}>
+                            {entry.timeLabel ?? 'Zeit offen'}
+                        </div>
+                        {entry.isDeviation && entry.standardLabel && (
+                            <div className="text-[10px] text-slate-400">statt {entry.standardLabel}</div>
+                        )}
+                    </div>
+                </div>
+            );
+        }
+
+        const name = rotationEntryName(entry);
+        const subtitle = [entry.slotLabel, workplace.name].filter(Boolean).join(' · ');
+
+        return (
+            <div
+                key={assignment.id}
+                data-testid={`mobile-rotation-${assignment.id}`}
+                className="flex min-w-0 max-w-full items-center justify-between gap-2 overflow-hidden rounded-lg bg-indigo-50 p-3"
+            >
+                <div className="flex min-w-0 flex-1 items-center gap-3">
+                    <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-surface text-sm font-bold shadow-sm">
+                        {assignment.employee_initials || name.substring(0, 2)}
+                    </div>
+                    <div className="min-w-0 flex-1">
+                        <div className="text-sm font-medium break-words">{name}</div>
+                        <div className="text-xs text-slate-500 break-words">{subtitle || 'Rotation'}</div>
+                    </div>
+                </div>
+                <div className="shrink-0 text-right">
+                    <div className={`text-sm font-semibold ${entry.isDeviation ? 'text-red-600' : 'text-slate-700'}`}>
+                        {entry.timeLabel ?? 'Zeit offen'}
+                    </div>
+                    {entry.isDeviation && entry.standardLabel && (
+                        <div className="text-[10px] text-slate-400">statt {entry.standardLabel}</div>
+                    )}
+                </div>
+            </div>
+        );
+    };
+
+    /**
+     * Springerpool-Eintrag als Chip für Woche und Monat. Diese Ansichten zeigen
+     * eine Person — der Chip nennt deshalb das Ziel (Rotation) statt des
+     * eigenen Namens.
+     */
+    const renderRotationChip = (entry: MobileRotationEntry) => (
+        <span
+            key={entry.assignment.id}
+            data-testid={`mobile-rotation-chip-${entry.assignment.id}`}
+            data-released={entry.released ? 'true' : undefined}
+            className={`inline-flex min-w-0 max-w-full items-center rounded border px-1 py-0.5 text-[10px] font-medium leading-tight ${
+                entry.released
+                    ? 'border-dashed border-emerald-300 bg-emerald-50 text-emerald-700'
+                    : 'border-indigo-200 bg-indigo-50 text-indigo-700'
+            }`}
+            title={rotationEntryChipTitle(entry)}
+        >
+            <span className="min-w-0 whitespace-normal break-words">{rotationEntryChipLabel(entry)}</span>
+        </span>
+    );
+
     const isHoliday = isPublicHoliday(selectedDay);
     const isSchoolHol = isSchoolHoliday(selectedDay);
+
+    /**
+     * Dienstwünsche, die an diesem Tag in eine freie Zelle passen würden.
+     * Die Telefonansicht zeigt sie nur — zugewiesen wird auf dem Desktop.
+     */
+    const daySuggestions = useMemo(() => {
+        if (!showWishSuggestions) return [];
+        const busy = new Set<string>();
+        for (const shift of dayShifts) {
+            if (shift.doctor_id) busy.add(shift.doctor_id);
+        }
+        const positions = [...new Set(
+            wishes
+                .map((wish) => wish.position)
+                .filter((position): position is string => Boolean(position)),
+        )];
+        const seen = new Set<string>();
+        const result: Array<{ wish: SuggestionWish; position: string }> = [];
+        for (const position of positions) {
+            const workplace = workplaces.find((entry) => entry.name === position);
+            const shiftsInPosition = dayShifts.filter((shift) => shift.position === position);
+            const assignedDoctorIds = new Set<string>();
+            for (const shift of shiftsInPosition) {
+                if (shift.doctor_id) assignedDoctorIds.add(shift.doctor_id);
+            }
+            const fitting = suggestionsForServiceCell(wishes, {
+                date: selectedDateStr,
+                position,
+                assignedDoctorIds,
+                busyDoctorIds: busy,
+                allowsMultiple: workplace
+                    ? workplaceAllowsMultiple(workplace, getWorkplaceCategoriesFromSettings(systemSettings))
+                    : false,
+                occupancy: shiftsInPosition.length,
+            });
+            for (const wish of fitting) {
+                const key = `${wish.doctor_id}|${position}`;
+                if (seen.has(key)) continue;
+                seen.add(key);
+                result.push({ wish, position });
+            }
+        }
+        return result;
+    }, [showWishSuggestions, wishes, dayShifts, workplaces, systemSettings, selectedDateStr]);
+
+    /**
+     * Beantragte Abwesenheiten des Tages. Wie die Dienstwünsche nur ein
+     * Hinweis — entschieden wird am Desktop.
+     */
+    const dayAbsenceSuggestions = useMemo(() => {
+        if (!showWishSuggestions) return [];
+        return absenceSuggestions.filter((entry) => (
+            entry.date === selectedDateStr
+            && !dayShifts.some((shift) => shift.doctor_id === entry.doctorId)
+        ));
+    }, [showWishSuggestions, absenceSuggestions, selectedDateStr, dayShifts]);
 
     return (
         <div className="flex flex-col h-full bg-slate-50">
@@ -506,6 +762,42 @@ export default function MobileScheduleView({
             {viewMode === 'day' && (
             <ScrollArea className="flex-1 p-4">
                 <div className="space-y-4">
+                    {/* Offene Dienstwünsche: gestrichelt, nicht Teil der
+                        Besetzung. Zugewiesen wird auf dem Desktop. */}
+                    {(daySuggestions.length > 0 || dayAbsenceSuggestions.length > 0) && (
+                        <Card data-testid="mobile-wish-suggestions">
+                            <CardHeader className="pb-2">
+                                <CardTitle className="text-sm flex items-center gap-2 text-indigo-600">
+                                    <MapPin className="w-4 h-4" />
+                                    Dienstwünsche (Vorschläge)
+                                </CardTitle>
+                            </CardHeader>
+                            <CardContent className="space-y-2">
+                                {dayAbsenceSuggestions.map((absence) => {
+                                    const doctor = getDoctor(absence.doctorId);
+                                    return (
+                                        <WishSuggestionChip
+                                            key={`mobile-absence-suggestion-${absence.id}`}
+                                            label={`${doctor?.name ?? absence.doctorId} · ${absence.position}`}
+                                            title={describeAbsenceSuggestion(absence, { interactive: false })}
+                                            testId={`mobile-absence-suggestion-${absence.id}`}
+                                        />
+                                    );
+                                })}
+                                {daySuggestions.map(({ wish, position }) => {
+                                    const doctor = getDoctor(wish.doctor_id);
+                                    return (
+                                        <WishSuggestionChip
+                                            key={`mobile-wish-suggestion-${wish.doctor_id}-${position}`}
+                                            label={`${doctor?.name ?? String(wish.doctor_id ?? '')} · ${abbreviationFor(position)}`}
+                                            title={describeSuggestion(wish, { interactive: false })}
+                                            testId={`mobile-wish-suggestion-${wish.doctor_id}-${position}`}
+                                        />
+                                    );
+                                })}
+                            </CardContent>
+                        </Card>
+                    )}
                     {/* Dienste, Rotationen, eigene Bereiche, Abwesenheiten und
                         Sonstiges — in der Reihenfolge der Panel-Konfiguration. */}
                     {orderedDaySections.map((section) => {
@@ -533,6 +825,46 @@ export default function MobileScheduleView({
                                                 )}
                                                 <div className="space-y-2">
                                                     {posShifts.map(s => renderShiftCard(s, section.group.style.cardColor))}
+                                                </div>
+                                            </div>
+                                        ))}
+                                        {/* Pool-Rotationszeilen des Planers gehören wie
+                                            auf dem Desktop in „Rotationen“. */}
+                                        {section.title === 'Rotationen' && plannerRotationGroups.map((group) => (
+                                            <div key={`planner-rotation-${group.workplace.id}`} className="min-w-0">
+                                                <div className="mb-1 truncate text-xs font-semibold uppercase tracking-wide text-slate-500">
+                                                    {group.workplace.name}
+                                                </div>
+                                                <div className="space-y-2">
+                                                    {group.entries.map(renderRotationCard)}
+                                                </div>
+                                            </div>
+                                        ))}
+                                    </CardContent>
+                                </Card>
+                            );
+                        }
+
+                        if (section.kind === 'rotations') {
+                            const groups = section.title === 'Rotationen'
+                                ? plannerRotationGroups
+                                : wardRotationGroups;
+                            return (
+                                <Card key={section.key} data-testid="mobile-rotation-section">
+                                    <CardHeader className="pb-2">
+                                        <CardTitle className="text-sm flex items-center gap-2 text-indigo-600">
+                                            <MapPin className="w-4 h-4" />
+                                            {getSectionName(section.title)}
+                                        </CardTitle>
+                                    </CardHeader>
+                                    <CardContent className="space-y-3">
+                                        {groups.map((group) => (
+                                            <div key={group.workplace.id} className="min-w-0">
+                                                <div className="mb-1 truncate text-xs font-semibold uppercase tracking-wide text-slate-500">
+                                                    {group.workplace.name}
+                                                </div>
+                                                <div className="space-y-2">
+                                                    {group.entries.map(renderRotationCard)}
                                                 </div>
                                             </div>
                                         ))}
@@ -579,7 +911,7 @@ export default function MobileScheduleView({
                         );
                     })}
 
-                    {dayShifts.length === 0 && (
+                    {dayShifts.length === 0 && dayRotationGroups.length === 0 && (
                         <div className="text-center py-12 text-slate-400">
                             <Calendar className="w-12 h-12 mx-auto mb-3 opacity-30" />
                             <p>Keine Einträge für diesen Tag</p>
@@ -598,6 +930,24 @@ export default function MobileScheduleView({
                         <div className="space-y-3">
                             {weekDays.map((day) => {
                                 const entries = shiftsForDoctorOn(selectedDoctor.id, day);
+                                // Springerpool-Stints derselben Person: sie stehen
+                                // nicht in `shifts` und wären hier sonst unsichtbar.
+                                const rotationEntries = rotationEntriesForDoctorOn(
+                                    rotationAssignments,
+                                    rotationWorkplaces,
+                                    selectedDoctor,
+                                    format(day, 'yyyy-MM-dd'),
+                                );
+                                // Eigene, von einer Station übernommene Pool-Einsätze.
+                                // Bereits angezeigte Zuweisungen fallen raus (kein Doppel-Chip).
+                                const releasedEntries = isOwnDoctor(selectedDoctor)
+                                    ? releasedRotationEntriesForDate(
+                                        ownReleasedRotationAssignments,
+                                        format(day, 'yyyy-MM-dd'),
+                                        rotationEntries.map((entry) => entry.assignment.id),
+                                    )
+                                    : [];
+                                const entryCount = entries.length + rotationEntries.length + releasedEntries.length;
                                 const holiday = isPublicHoliday(day);
                                 const isToday = isSameDay(day, new Date());
                                 return (
@@ -624,17 +974,19 @@ export default function MobileScheduleView({
                                                     <span className="truncate">
                                                         {holiday ? holiday.name : format(day, 'MMMM', { locale: de })}
                                                     </span>
-                                                    {entries.length > 0 && (
+                                                    {entryCount > 0 && (
                                                         <span className="shrink-0 text-[10px] text-slate-400">
-                                                            {entries.length} {entries.length === 1 ? 'Eintrag' : 'Einträge'}
+                                                            {entryCount} {entryCount === 1 ? 'Eintrag' : 'Einträge'}
                                                         </span>
                                                     )}
                                                 </div>
-                                                {entries.length === 0 ? (
+                                                {entryCount === 0 ? (
                                                     <span className="text-xs text-slate-300">keine Einträge</span>
                                                 ) : (
                                                     <div className="flex flex-wrap gap-1">
                                                         {entries.map(renderEntryChip)}
+                                                        {rotationEntries.map(renderRotationChip)}
+                                                        {releasedEntries.map(renderRotationChip)}
                                                     </div>
                                                 )}
                                             </div>
@@ -678,6 +1030,20 @@ export default function MobileScheduleView({
                                             <div key={week[0].toISOString()} className="grid grid-cols-7 gap-1">
                                                 {week.map((day) => {
                                                     const entries = shiftsForDoctorOn(selectedDoctor.id, day);
+                                                    const rotationEntries = rotationEntriesForDoctorOn(
+                                                        rotationAssignments,
+                                                        rotationWorkplaces,
+                                                        selectedDoctor,
+                                                        format(day, 'yyyy-MM-dd'),
+                                                    );
+                                                    const releasedEntries = isOwnDoctor(selectedDoctor)
+                                                        ? releasedRotationEntriesForDate(
+                                                            ownReleasedRotationAssignments,
+                                                            format(day, 'yyyy-MM-dd'),
+                                                            rotationEntries.map((entry) => entry.assignment.id),
+                                                        )
+                                                        : [];
+                                                    const entryCount = entries.length + rotationEntries.length + releasedEntries.length;
                                                     const inMonth = isSameMonth(day, currentDate);
                                                     const isToday = isSameDay(day, new Date());
                                                     const holiday = isPublicHoliday(day);
@@ -701,9 +1067,15 @@ export default function MobileScheduleView({
                                                             </span>
                                                             <span className="flex w-full flex-col gap-px">
                                                                 {entries.slice(0, 3).map(renderEntryChip)}
-                                                                {entries.length > 3 && (
+                                                                {rotationEntries
+                                                                    .slice(0, Math.max(0, 3 - entries.length))
+                                                                    .map(renderRotationChip)}
+                                                                {releasedEntries
+                                                                    .slice(0, Math.max(0, 3 - entries.length - rotationEntries.length))
+                                                                    .map(renderRotationChip)}
+                                                                {entryCount > 3 && (
                                                                     <span className="text-[9px] font-medium leading-none text-slate-500">
-                                                                        +{entries.length - 3}
+                                                                        +{entryCount - 3}
                                                                     </span>
                                                                 )}
                                                             </span>

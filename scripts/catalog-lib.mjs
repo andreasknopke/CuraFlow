@@ -667,10 +667,12 @@ export function pageLabelReader() {
  */
 export function permissionLabelReader() {
     const source = readText('src/lib/permissions.ts');
-    const block = source.match(/PERMISSION_LABELS[^=]*=\s*\{([\s\S]*?)\n\};/)?.[1] ?? '';
-
     const labels = {};
-    for (const m of block.matchAll(/(\w+):\s*'([^']*)'/g)) labels[m[1]] = m[2];
+    // Both the admin permission map and the non-admin user-rights map carry
+    // labels; the audience gate needs every key the server can enforce.
+    for (const block of source.matchAll(/(?:USER_)?PERMISSION_LABELS[^=]*=\s*\{([\s\S]*?)\n\};/g)) {
+        for (const m of block[1].matchAll(/(\w+):\s*'([^']*)'/g)) labels[m[1]] = m[2];
+    }
 
     return (key) => labels[key] ?? null;
 }

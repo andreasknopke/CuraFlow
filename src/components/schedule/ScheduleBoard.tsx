@@ -27,7 +27,7 @@ import {
 } from "@/components/ui/dropdown-menu";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import { db, api } from "@/api/client";
-import type { Doctor, ShiftEntry, Workplace, WorkplaceTimeslot, WorkTimeModel, ScheduleBlock, WishRequest, ScheduleNameMode, ScheduleTimeDisplayMode } from '@/types';
+import type { Doctor, ShiftEntry, Workplace, WorkplaceTimeslot, WorkTimeModel, ScheduleBlock, WishRequest, ScheduleNameMode, ScheduleTimeDisplayMode, MyRotationAssignment } from '@/types';
 import { isScheduleTimeDisplayMode } from '@/types/schedule';
 import type { ScheduleViewState } from '@/types/viewPreferences';
 import type { CentralEmployee } from '@/types/master';
@@ -69,6 +69,10 @@ import { useAllDoctorQualifications, useAllWorkplaceQualifications, useQualifica
 import { buildRowQualSets, matchesRowQualFilter, getDoctorRowQualHint, getDoctorRowQualRingClass, rowKey as buildRowFilterKey } from '@/components/schedule/rowQualFilter';
 import OverrideConfirmDialog from '@/components/validation/OverrideConfirmDialog';
 import AutoFreiReplaceDialog from '@/components/schedule/AutoFreiReplaceDialog';
+import WishSuggestionDialog from '@/components/schedule/WishSuggestionDialog';
+import { useAbsenceSuggestionPrompt, useWishSuggestionPrompt } from '@/components/schedule/useSuggestionPrompt';
+import { useAbsenceSuggestions } from '@/components/schedule/useAbsenceSuggestions';
+import type { AbsenceSuggestion } from '@/components/schedule/absenceSuggestions';
 import ShiftUndoButton from '@/components/schedule/ShiftUndoButton';
 import { useUndoShortcut } from '@/components/schedule/useUndoShortcut';
 import ConflictPanelSheet from './ConflictPanelSheet';
@@ -92,6 +96,14 @@ import { resolveDoctorTargetHoursForWeekdays, resolveDoctorTargetWeeklyHours } f
 import { getAvailabilityWarnings } from '@/utils/staffingUtils';
 import SectionConfigDialog, { useSectionConfig } from '@/components/settings/SectionConfigDialog';
 import MobileScheduleView from './MobileScheduleView';
+import { buildReleasedRotationBoardData } from './releasedRotationBoard';
+import {
+  resolveOwnScheduleScopeIds,
+  scopeAssignmentsToOwn,
+  scopeDoctorsToOwn,
+  scopePoolShiftsToOwn,
+  scopeShiftsToOwn,
+} from './scheduleScope';
 import { useIsMobile } from '../hooks/useIsMobile';
 import { useTeamRoles } from '@/components/settings/TeamRoleSettings';
 import { getWorkplaceCategoriesFromSettings, getWorkplaceCategoryNames, workplaceAllowsMultiple } from '@/utils/workplaceCategoryUtils';
@@ -136,6 +148,7 @@ import { useDragHandlers } from './useDragHandlers';
 import { useSchedulePlacement } from './placement/useSchedulePlacement';
 import type { PlacementCell, PlacementWorld } from './placement/types';
 import { useCellRenderers } from './useCellRenderers';
+import { isSuggestionWish, type SuggestionWish } from './wishSuggestions';
 import { ScheduleBoardContext, type ScheduleBoardContextValue } from './ScheduleBoardContext';
 // import VoiceControl from './VoiceControl';
 
@@ -338,6 +351,13 @@ interface RotationAssignment {
   timeslot_id?: string | null;
   start_time?: string | null;
   end_time?: string | null;
+  /** Eigener Einsatz, den eine Station in ihren Dienst übernommen hat. */
+  released?: boolean;
+  /** Station, die den Einsatz übernommen hat. */
+  released_tenant_id?: string | null;
+  released_tenant_name?: string | null;
+  /** Dienst (Arbeitsplatz) in der Station, in den der Mitarbeiter gezogen wurde. */
+  released_position?: string | null;
 }
 
 interface RotationDemand {
@@ -358,7 +378,9 @@ interface RotationWorkplace {
   canWrite: boolean;
   canDemand?: boolean;
   timeslots_enabled?: boolean;
-  timeslots?: Array<{ id: string; label: string; start_time: string; end_time: string }>;
+  timeslots?: Array<{ id: string; label: string; start_time?: string | null; end_time?: string | null }>;
+  /** Synthetische Zeile aus einem persönlichen Released-Einsatz. */
+  released?: boolean;
 }
 
 interface VisibleRotationsResponse {
@@ -371,6 +393,8 @@ interface VisibleRotationsResponse {
    */
   releasedAssignments?: RotationAssignment[];
   demands: RotationDemand[];
+  /** Aktiver Mandant ist der Springerpool-Mandant einer Gruppe. */
+  isPoolTenant?: boolean;
 }
 
 interface PartialBulkError extends Error {
@@ -527,6 +551,10 @@ export default function ScheduleBoard() {
   }, [undoStack]);
 
     const { isReadOnly, user, updateMe, can: _can } = useAuth();
+  /** „Nein (Wunsch verwerfen)“ setzt den Status und braucht diese Berechtigung. */
+  const canApproveWishes = _can('can_approve_wishes');
+  /** „Nein“ beim Abwesenheitswunsch lehnt den Antrag ab und braucht diese Berechtigung. */
+  const canApproveAbsences = _can('can_approve_absence');
 
   // Load saved settings from user profile or localStorage fallback
   const [showSidebar, setShowSidebar] = useState(() => {
@@ -536,6 +564,13 @@ export default function ScheduleBoard() {
           return saved ? JSON.parse(saved) : true;
     } catch { return true; }
   });
+
+  /**
+   * Offene Dienstwünsche als gestrichelten Vorschlag in der Dienstzelle.
+   * Aus per Default: der Plan zeigt die Besetzung, Hinweise sind eine
+   * bewusste Zusatzinformation.
+   */
+  const [showWishSuggestions, setShowWishSuggestions] = useState(false);
   
   const [hiddenRows, setHiddenRows] = useState<string[]>(() => {
       if (user?.schedule_hidden_rows && Array.isArray(user.schedule_hidden_rows)) return user.schedule_hidden_rows;
@@ -756,11 +791,12 @@ export default function ScheduleBoard() {
             setViewMode(stored.viewMode);
         }
         if (stored.sectionTab) setActiveSectionTabId(stored.sectionTab);
+        setShowWishSuggestions(stored.showWishSuggestions === true);
     }, []);
     useViewStateBridge<ScheduleViewState>(
         'schedule',
-        { viewMode: 'week', sectionTab: 'main' },
-        { viewMode, sectionTab: activeSectionTabId },
+        { viewMode: 'week', sectionTab: 'main', showWishSuggestions: false },
+        { viewMode, sectionTab: activeSectionTabId, showWishSuggestions },
         seedScheduleView,
         { adoptStored: !hasUrlViewState },
     );
@@ -775,7 +811,7 @@ export default function ScheduleBoard() {
   const { rolePriority } = useTeamRoles();
 
   // Fetch data with optimized caching
-  const { data: doctors = [] } = useQuery({
+  const { data: rawDoctors = [] } = useQuery<Doctor[]>({
     queryKey: ['doctors'],
     queryFn: () => db.Doctor.list(),
     staleTime: 5 * 60 * 1000, // 5 minutes
@@ -786,6 +822,17 @@ export default function ScheduleBoard() {
       return (a.order || 0) - (b.order || 0);
     }),
   });
+
+  // Regular users see only their own Dienstplan unless the admin granted them
+  // "Dienste anderer Mitarbeiter sichtbar" (admins always see everyone).
+  const ownScopeIds = useMemo(
+    () => resolveOwnScheduleScopeIds(rawDoctors, user),
+    [rawDoctors, user],
+  );
+  const doctors = useMemo(
+    () => scopeDoctorsToOwn(rawDoctors, ownScopeIds),
+    [rawDoctors, ownScopeIds],
+  );
 
   const fetchRange = useMemo(() => {
       if (!isValid(currentDate)) {
@@ -800,7 +847,7 @@ export default function ScheduleBoard() {
       };
   }, [currentDate]);
 
-  const { data: allShifts = [] as any } = useQuery({
+  const { data: rawAllShifts = [] as any } = useQuery({
     queryKey: ['shifts', fetchRange.start, fetchRange.end],
     queryFn: () => db.ShiftEntry.filter({
         date: { $gte: fetchRange.start, $lte: fetchRange.end }
@@ -808,6 +855,10 @@ export default function ScheduleBoard() {
     placeholderData: keepPreviousData,
     staleTime: 30 * 1000, // 30 seconds cache
   });
+  const allShifts = useMemo(
+    () => scopeShiftsToOwn(rawAllShifts as any[], ownScopeIds),
+    [rawAllShifts, ownScopeIds],
+  );
 
   // Planner notes ("Vermerke") per employee and day — the same rows the
   // Mitarbeiterplan writes. Here they never become a chip; the chip hover
@@ -825,8 +876,20 @@ export default function ScheduleBoard() {
         placeholderData: keepPreviousData,
     });
 
-    const visiblePoolShifts = visiblePoolData?.shifts || [];
-    const crossTenantWorkplaces = visiblePoolData?.workplaces || [];
+    const visiblePoolShifts = useMemo(
+        () => scopePoolShiftsToOwn(visiblePoolData?.shifts || [], ownScopeIds),
+        [visiblePoolData, ownScopeIds],
+    );
+    const crossTenantWorkplaces = useMemo(() => {
+        const rawWorkplaces = visiblePoolData?.workplaces || [];
+        if (ownScopeIds === null) return rawWorkplaces;
+        // Restricted viewers only get cross-tenant rows that still contain one
+        // of their own shifts (other employees' rows must not appear at all).
+        const visibleWorkplaceIds = new Set(
+            visiblePoolShifts.map((shift) => String(shift.shared_workplace_id ?? '')),
+        );
+        return rawWorkplaces.filter((workplace) => visibleWorkplaceIds.has(String(workplace.id)));
+    }, [visiblePoolData, visiblePoolShifts, ownScopeIds]);
 
     // Read-only cross-tenant staffing mirror (e.g. Radiology "CT" ↔ MTR "CT1"/"CT2").
     // Only fetched/shown in day view — see docs/features/WORKPLACE_LINKS.md.
@@ -839,10 +902,16 @@ export default function ScheduleBoard() {
         placeholderData: keepPreviousData,
     });
 
-    const linkedWorkplacesByName = visibleWorkplaceLinksData?.linkedWorkplaces || {};
+    const linkedWorkplacesByName = useMemo(
+        () => (ownScopeIds === null ? (visibleWorkplaceLinksData?.linkedWorkplaces || {}) : {}),
+        [visibleWorkplaceLinksData, ownScopeIds],
+    );
     const activeLinkTenantId = visibleWorkplaceLinksData?.tenantId || null;
     /** Configured role colours of partner tenants — chips in the linked-workplace panel are coloured like inside that tenant. */
-    const partnerRoleColors = visibleWorkplaceLinksData?.partnerRoleColors || {};
+    const partnerRoleColors = useMemo(
+        () => (ownScopeIds === null ? (visibleWorkplaceLinksData?.partnerRoleColors || {}) : {}),
+        [visibleWorkplaceLinksData, ownScopeIds],
+    );
 
     // ===== Springerpool-Rotationen (separates System) =====
     const { data: visibleRotationData } = useQuery<VisibleRotationsResponse>({
@@ -854,21 +923,103 @@ export default function ScheduleBoard() {
     });
 
     const rotationWorkplaces = visibleRotationData?.workplaces || [];
-    const rotationAssignments = visibleRotationData?.assignments || [];
-    const releasedRotationAssignments = visibleRotationData?.releasedAssignments || [];
+    const rotationAssignments = useMemo(
+        () => scopeAssignmentsToOwn(visibleRotationData?.assignments || [], ownScopeIds),
+        [visibleRotationData, ownScopeIds],
+    );
+    const releasedRotationAssignments = useMemo(
+        () => scopeAssignmentsToOwn(visibleRotationData?.releasedAssignments || [], ownScopeIds),
+        [visibleRotationData, ownScopeIds],
+    );
     const rotationDemands = visibleRotationData?.demands || [];
+    const activeTenantIsPool = visibleRotationData?.isPoolTenant === true
+        || (rotationWorkplaces.length > 0 && rotationWorkplaces.some((wp: any) => wp.canWrite === true));
+
+    // Vom Pool-Planer: freigegebene Einsätze bleiben in der Pool-Zeile sichtbar
+    // (nur andere Farbe, statisch) — damit erkennt er, dass die Station den
+    // Mitarbeiter übernommen hat. Gilt für Desktop und Telefon; auf dem Telefon
+    // steht das Ziel sichtbar im Text (kein Hover).
+    const visiblePoolReleasedAssignments = useMemo<RotationAssignment[]>(() => {
+        if (!activeTenantIsPool) return [];
+        const visibleWorkplaceIds = new Set(rotationWorkplaces.map((wp) => String(wp.id)));
+        return releasedRotationAssignments
+            .filter((assignment) => assignment.released !== false
+                && visibleWorkplaceIds.has(String(assignment.rotation_workplace_id)))
+            .map((assignment) => ({ ...assignment, released: true }));
+    }, [activeTenantIsPool, releasedRotationAssignments, rotationWorkplaces]);
+
+    const visiblePoolReleasedAssignmentIds = useMemo(
+        () => new Set(visiblePoolReleasedAssignments.map((assignment) => String(assignment.id))),
+        [visiblePoolReleasedAssignments],
+    );
+
+    // Eigene Pool-Einsätze, die eine Station in ihren eigenen Dienst übernommen
+    // hat. `visible-rotations` filtert freigegebene Zeilen bewusst aus — der
+    // Mitarbeiter sitzt aber in einem Mandanten, den er nicht öffnen kann, und
+    // würde den Tag im Wochenplan sonst komplett verlieren. Gilt für Desktop und
+    // Telefon.
+    const { data: myRotationData } = useQuery<{ assignments: MyRotationAssignment[] }>({
+        queryKey: ['rotations', 'my-assignments', fetchRange.start, fetchRange.end],
+        queryFn: () => api.getMyRotationAssignments({ from: fetchRange.start, to: fetchRange.end }),
+        staleTime: 30 * 1000,
+        refetchOnWindowFocus: false,
+        placeholderData: keepPreviousData,
+    });
+    const ownReleasedRotationAssignments = myRotationData?.assignments || [];
+
+    // Bereits über `visible-rotations` sichtbare Einsätze nicht ein zweites Mal
+    // über den persönlichen Pfad einblenden (sonst doppelte Chips/Extra-Zeile).
+    const ownReleasedForBoard = useMemo(
+        () => ownReleasedRotationAssignments.filter(
+            (assignment) => !visiblePoolReleasedAssignmentIds.has(String(assignment.id)),
+        ),
+        [ownReleasedRotationAssignments, visiblePoolReleasedAssignmentIds],
+    );
+
+    const releasedRotationBoard = useMemo(() => {
+        const doctorId = typeof user?.doctor_id === 'string' ? user.doctor_id : null;
+        const callerDoctor = doctorId ? doctors.find((doctor) => doctor.id === doctorId) : undefined;
+        return buildReleasedRotationBoardData(
+            ownReleasedForBoard,
+            rotationWorkplaces,
+            callerDoctor
+                ? { id: callerDoctor.id, name: callerDoctor.name, initials: callerDoctor.initials }
+                : { id: doctorId },
+        );
+    }, [ownReleasedForBoard, rotationWorkplaces, doctors, user?.doctor_id]);
+
+    // Eigene Released-Zeilen erscheinen als eigene Zeile in „Pool-Rotationen“,
+    // wenn der Mandant die Rotation gar nicht sieht (z. B. Joker von außerhalb).
+    const displayRotationWorkplaces = useMemo(
+        () => [...rotationWorkplaces, ...releasedRotationBoard.extraWorkplaces],
+        [rotationWorkplaces, releasedRotationBoard.extraWorkplaces],
+    );
+
+    // Mobile zeigt die Rotationen + die (jetzt auch für Pool-Mandanten
+    // gelieferten) freigegebenen Pool-Einsätze in denselben Zeilen.
+    const mobileRotationAssignments = useMemo(
+        () => [...rotationAssignments, ...visiblePoolReleasedAssignments],
+        [rotationAssignments, visiblePoolReleasedAssignments],
+    );
 
     // Map assignments by `${rotation_workplace_id}|${date}` for fast cell lookup.
     const rotationAssignmentsByCell = useMemo(() => {
         const map = new Map<string, RotationAssignment[]>();
-        for (const assignment of rotationAssignments) {
+        const releasedById = new Map<string, RotationAssignment>();
+        for (const assignment of releasedRotationBoard.assignments) {
+            releasedById.set(String(assignment.id), assignment as RotationAssignment);
+        }
+        for (const assignment of visiblePoolReleasedAssignments) {
+            releasedById.set(String(assignment.id), assignment);
+        }
+        for (const assignment of [...rotationAssignments, ...releasedById.values()]) {
             const key = `${assignment.rotation_workplace_id}|${String(assignment.date).slice(0, 10)}`;
             const list = map.get(key) || [];
             list.push(assignment);
             map.set(key, list);
         }
         return map;
-    }, [rotationAssignments]);
+    }, [rotationAssignments, releasedRotationBoard.assignments, visiblePoolReleasedAssignments]);
 
     // Map demands by `${rotation_workplace_id}|${date}|${timeslot_id}` for cell overlay.
     const rotationDemandsByCell = useMemo(() => {
@@ -1261,7 +1412,7 @@ export default function ScheduleBoard() {
       // Rotationsnamen (z. B. "geri 1/2 pflege"), damit die Zeilen unterscheidbar sind.
       const poolRotationRows = [];
       const wardRotationRows = [];
-      for (const wp of rotationWorkplaces) {
+      for (const wp of displayRotationWorkplaces) {
           const row = {
               name: `__rotation_${wp.id}`,
               displayName: wp.name,
@@ -1360,7 +1511,7 @@ export default function ScheduleBoard() {
       // dafür der letzte Bereich sein; die konfigurierte Reihenfolge der
       // übrigen Bereiche bleibt davon unberührt.
       return moveSectionToEnd(result, PINNED_SECTION_TITLE, (section: any) => section.title);
-    }, [workplaces, workplaceTimeslotsByWorkplaceId, allShifts, previewShifts, getSectionOrder, systemSettings, crossTenantWorkplaces, rotationWorkplaces]);
+    }, [workplaces, workplaceTimeslotsByWorkplaceId, allShifts, previewShifts, getSectionOrder, systemSettings, crossTenantWorkplaces, displayRotationWorkplaces]);
 
     const availableSectionTabs = useMemo(() => {
         const knownTitles = new Set(allSections.map((s: any) => s.title));
@@ -3024,6 +3175,100 @@ export default function ScheduleBoard() {
     systemSettings,
   });
 
+  // ── Dienstwünsche als Vorschläge ─────────────────────────────────────────
+  // Wer an dem Tag schon einen Eintrag hat, bekommt keinen zweiten Vorschlag:
+  // ein Wunsch ist eine Schicht, keine Zusatzaufgabe.
+  const busyDoctorIdsByDate = useMemo(() => {
+    const map = new Map<string, Set<string>>();
+    for (const shift of allShifts ?? []) {
+      if (!shift?.date || !shift?.doctor_id) continue;
+      const day = String(shift.date).slice(0, 10);
+      const set = map.get(day) ?? new Set<string>();
+      set.add(shift.doctor_id);
+      map.set(day, set);
+    }
+    return map;
+  }, [allShifts]);
+
+  // Nur positive Dienstwünsche, die noch keine Zelle belegen.
+  const wishSuggestionCandidates = useMemo(
+    () => (wishes as SuggestionWish[]).filter((wish) => isSuggestionWish(wish)),
+    [wishes],
+  );
+
+  // Offene Abwesenheitswünsche — nur geladen, wenn die Vorschläge sichtbar sind.
+  const absenceSuggestionCandidates = useAbsenceSuggestions(showWishSuggestions);
+
+  /**
+   * Ein Klick auf einen Vorschlag fragt zuerst nach: eintragen, Wunsch
+   * verwerfen oder abbrechen. „Ja“ läuft dann durch das Platzierungsmodul —
+   * also durch dieselbe Validierung, denselben Override-Dialog und dieselbe
+   * Auto-Frei-Logik wie ein Drop. Kein eigener Schreibpfad.
+   */
+  const wishSuggestionPrompt = useWishSuggestionPrompt();
+  const acceptWishSuggestion = useCallback(async (
+    suggestion: SuggestionWish,
+    date: string,
+    position: string,
+    timeslotId: string | null,
+  ) => {
+    const doctorId = String(suggestion.doctor_id ?? '');
+    if (!doctorId) return;
+    const insert = await wishSuggestionPrompt.confirm({
+      wishId: String(suggestion.id ?? ''),
+      doctorId,
+      doctorName: doctorById.get(doctorId)?.name ?? '',
+      position,
+      date,
+      // „Verwerfen“ schreibt den Status und verlangt can_approve_wishes.
+      canDiscard: canApproveWishes,
+    });
+    if (!insert) return;
+    void place({
+      kind: 'create',
+      source: { kind: 'available', doctorId },
+      target: { date, position, timeslotId },
+    });
+  }, [place, wishSuggestionPrompt, doctorById, canApproveWishes]);
+
+  /**
+   * Ein Abwesenheitswunsch wird beim Klick erst entschieden. „Ja“ genehmigt
+   * den Antrag — daraus entsteht die Abwesenheit über den regulären Weg
+   * (CentralAbsenceEntry), kein eigener Schreibpfad. „Nein“ lehnt ab und liegt
+   * im Hook.
+   */
+  const absenceSuggestionPrompt = useAbsenceSuggestionPrompt();
+  const acceptAbsenceSuggestion = useCallback(async (
+    suggestion: AbsenceSuggestion,
+    date: string,
+    position: string,
+  ) => {
+    const insert = await absenceSuggestionPrompt.confirm({
+      kind: 'absence',
+      wishId: suggestion.id,
+      doctorId: suggestion.doctorId,
+      doctorName: doctorById.get(suggestion.doctorId)?.name ?? '',
+      position,
+      date,
+      // „Ablehnen“ verlangt can_approve_absence.
+      canDiscard: canApproveAbsences,
+    });
+    if (!insert) return;
+    try {
+      await api.request(`/api/absence-requests/${suggestion.id}`, {
+        method: 'PATCH',
+        body: JSON.stringify({ status: 'approved', admin_comment: '' }),
+        headers: { 'Content-Type': 'application/json' },
+      });
+    } finally {
+      await Promise.all([
+        queryClient.invalidateQueries({ queryKey: ['absence-requests'] }),
+        queryClient.invalidateQueries({ queryKey: ['shifts'] }),
+        queryClient.invalidateQueries({ queryKey: ['central-absences'] }),
+      ]);
+    }
+  }, [absenceSuggestionPrompt, doctorById, canApproveAbsences, queryClient]);
+
   const { handleDragEnd } = useDragHandlers({
     isReadOnly,
     user,
@@ -3417,6 +3662,12 @@ export default function ScheduleBoard() {
     isMonthView,
     isDayView: viewMode === 'day',
     isEmbeddedSchedule,
+    showWishSuggestions,
+    wishSuggestionCandidates,
+    absenceSuggestionCandidates,
+    busyDoctorIdsByDate,
+    acceptWishSuggestion,
+    acceptAbsenceSuggestion,
     setRotationDemandDialog,
     setRotationAssignmentDialog,
     crossTenantShiftsByCell,
@@ -3471,6 +3722,12 @@ export default function ScheduleBoard() {
     isMonthView,
     viewMode,
     isEmbeddedSchedule,
+    showWishSuggestions,
+    wishSuggestionCandidates,
+    absenceSuggestionCandidates,
+    busyDoctorIdsByDate,
+    acceptWishSuggestion,
+    acceptAbsenceSuggestion,
     setRotationDemandDialog,
     setRotationAssignmentDialog,
     crossTenantShiftsByCell,
@@ -3900,6 +4157,14 @@ export default function ScheduleBoard() {
               isPublicHoliday={isPublicHoliday}
               isSchoolHoliday={isSchoolHoliday}
               currentUserDoctorId={(user as { doctor_id?: string | null } | null)?.doctor_id ?? null}
+              wishes={wishSuggestionCandidates}
+              absenceSuggestions={absenceSuggestionCandidates}
+              showWishSuggestions={showWishSuggestions}
+              // Springerpool-Zellen sind keine ShiftEntry-Zeilen des Mandanten.
+              // Ohne diese Props hat die Telefonansicht keine Pool-Zeile.
+              rotationWorkplaces={rotationWorkplaces}
+              rotationAssignments={mobileRotationAssignments}
+              ownReleasedRotationAssignments={ownReleasedForBoard}
           />
       );
   }
@@ -4142,6 +4407,13 @@ export default function ScheduleBoard() {
                            onCheckedChange={setHighlightMyName}
                        >
                            Eigenen Namen hervorheben
+                       </DropdownMenuCheckboxItem>
+                       <DropdownMenuCheckboxItem 
+                           checked={showWishSuggestions}
+                           onCheckedChange={(checked) => { setShowWishSuggestions(checked === true); }}
+                           data-testid="schedule-show-wish-suggestions"
+                       >
+                           Wünsche als Vorschläge anzeigen
                        </DropdownMenuCheckboxItem>
                        <DropdownMenuSeparator />
                        <DropdownMenuSub>
@@ -5119,6 +5391,10 @@ export default function ScheduleBoard() {
 
       {/* Same auto-Frei question as the Dienstbesetzung and Mitarbeiterplan. */}
       <AutoFreiReplaceDialog {...autoFreiDialogProps} />
+
+      {/* Ein Vorschlag wird nicht sofort eingetragen — erst diese Rückfrage. */}
+      <WishSuggestionDialog {...wishSuggestionPrompt.dialogProps} />
+      <WishSuggestionDialog {...absenceSuggestionPrompt.dialogProps} />
 
       {/* Personal staff order ("Individuell") — rendered here, not in the
           view menu, so closing the menu does not unmount it. */}

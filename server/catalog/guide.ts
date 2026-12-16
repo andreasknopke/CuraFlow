@@ -91,7 +91,7 @@ export interface GuideEntry {
 const OPEN_EMPLOYEE = [
     'Öffne **Team**.',
     'Bleib im Tab {{tab:Mitarbeiterliste}} — die Mitarbeiter stehen dort als Karten untereinander.',
-    'Klicke rechts in der Karte des Mitarbeiters auf den kleinen Stift {{icon:Pencil}} — sein Tooltip lautet „Teammitglied bearbeiten“.',
+    'Klicke rechts in der Karte des Mitarbeiters auf das Menü mit den drei Punkten, dann auf den Eintrag „Bearbeiten“ mit dem Stift {{icon:Pencil}} — es öffnet sich der Dialog „Teammitglied bearbeiten“.',
 ];
 
 /** Continues `OPEN_EMPLOYEE` into the certificate section of the same dialog. */
@@ -257,7 +257,7 @@ export const guide: Record<string, GuideEntry> = {
     'staff.bulk_login': {
         steps: [
             'Öffne **Team**.',
-            'Klicke oben auf {{button:Logins anlegen}}.',
+            'Klicke oben auf das Symbol {{icon:UserPlus}} — es öffnet den Dialog „Logins anlegen“.',
             'Wähle im Dialog die Personen mit hinterlegter E-Mail-Adresse, vergib ein Passwort und starte das Anlegen.',
         ],
         note: 'Angeboten werden nur Personen, die eine E-Mail-Adresse haben und noch keinen Zugang besitzen. Das Passwort gilt für alle in diesem Durchlauf angelegten Konten.',
@@ -269,7 +269,7 @@ export const guide: Record<string, GuideEntry> = {
         steps: [
             'Öffne **Team**.',
             'Bleib im Tab {{tab:Mitarbeiterliste}} — die Mitarbeiter stehen dort als Karten untereinander.',
-            'Klicke rechts in der Karte des Mitarbeiters auf den kleinen Stift {{icon:Pencil}} — sein Tooltip lautet „Teammitglied bearbeiten“.',
+            'Klicke rechts in der Karte des Mitarbeiters auf das Menü mit den drei Punkten, dann auf den Eintrag „Bearbeiten“ mit dem Stift {{icon:Pencil}} — es öffnet sich der Dialog „Teammitglied bearbeiten“.',
             'Ändere die Felder im Dialog und klicke auf {{button:Speichern}}.',
         ],
         note: 'Qualifikationen ändern sich nicht in diesem Dialog, sondern im Tab „Qualifikationen“ oder über den Stift im Abschnitt **Zertifikate**.',
@@ -411,7 +411,9 @@ export const guide: Record<string, GuideEntry> = {
             'Öffne **Wochenplan**.',
             'Klicke in der Werkzeugleiste auf den Knopf „Auto-Fill“ und wähle „Vorschläge generieren“.',
             'In der Leiste erscheint die Anzahl der Vorschläge.',
-            'Klicke {{button:Alle übernehmen}} oder {{button:Verwerfen}}.',
+            // The preview bar only exists while suggestions are pending, so the
+            // buttons are not on the empty schedule and are not cited as markers.
+            'Klicke in der Vorschlagsleiste auf „Alle übernehmen“ oder „Verwerfen“.',
         ],
         note: 'Solange die Vorschau läuft, sind Ansichtswechsel und weitere Planung gesperrt.',
     },
@@ -603,7 +605,9 @@ export const guide: Record<string, GuideEntry> = {
             // A symbol-only button: no visible text, the name lives in its
             // title. The icon is what the user actually has to spot.
             'Klicke in der Werkzeugleiste auf das Paletten-Symbol {{icon:Palette}} („Farben anpassen“).',
-            'Wähle oben den Bereich — {{tab:Funktionen}}, {{tab:Arbeitsplätze}}, {{tab:Rotationen}}, {{tab:Abwesenheiten}} oder {{tab:Bereiche}}.',
+            // The tabs live inside the dialog, so they are not on the page
+            // before the palette button is clicked; named in prose instead.
+            'Im Dialog „Farbeinstellungen“ wähle oben den Bereich — Funktionen, Arbeitsplätze, Rotationen, Abwesenheiten oder Bereiche.',
             'Wähle für jeden Eintrag eine Farbe. Die Änderung wird sofort gespeichert.',
         ],
         note: 'Die Farben gelten für den ganzen Mandanten — alle sehen den Plan so. Zurücksetzen stellt die Standardfarbe je Eintrag wieder her.',
@@ -868,7 +872,8 @@ export const guide: Record<string, GuideEntry> = {
         steps: [
             'Öffne **Adminbereich**.',
             'Wähle den Tab {{tab:Benutzer & Rollen}}.',
-            'Klicke {{button:Neuer Benutzer}} und fülle Name, E-Mail, Passwort und Rolle aus.',
+            'Klicke {{button:Neuer Benutzer}}.',
+            'Fülle im Dialog „Neuen Benutzer anlegen“ Name, E-Mail, Passwort und Rolle aus.',
             'Klicke {{button:Erstellen}}.',
         ],
         note: 'Ein neues Passwort wird generiert und zusammen mit einem Verifizierungslink per E-Mail versendet.',
@@ -966,8 +971,10 @@ export const guide: Record<string, GuideEntry> = {
         steps: [
             'Öffne **Adminbereich**.',
             'Wähle den Tab {{tab:Verbünde}} und wähle einen Dienst-Verbund.',
-            'Klicke in der Zeile des Dienstes auf {{button:Zeitfenster}} und dann {{button:Zeitfenster hinzufügen}}.',
+            'Klicke in der Zeile des Dienstes auf {{button:Bearbeiten}} — es öffnet sich der Dialog „Gemeinsamen Dienst bearbeiten“.',
+            'Aktiviere unter „Zeitfenster aktivieren“ die Zeitfenster und lege sie über {{button:Neu}} an.',
         ],
+        note: 'Zeitfenster eines gemeinsamen Dienstes werden im Bearbeiten-Dialog gepflegt, nicht in einer eigenen Zeile.',
     },
     // No entry for group.shared_workplace_quotas: the quota endpoints have no
     // caller under src/, so there is no screen to walk the user to.
@@ -996,7 +1003,7 @@ export const guide: Record<string, GuideEntry> = {
         steps: [
             'Öffne **Adminbereich**.',
             'Wähle den Tab {{tab:Verbünde}} und wähle links den Rotationsverbund.',
-            'Klicke im Abschnitt „Rotationen“ auf {{button:Rotation anlegen}}.',
+            'Klicke im Abschnitt „Rotationen“ auf {{button:Rotation anlegen}} — es öffnet sich der Dialog „Rotation anlegen“.',
             'Trage im Dialog „Rotation anlegen“ unter „Name“ den Namen der Arbeitsplatzzeile ein, zum Beispiel „Gyn 1“.',
             'Wähle unter „Station (Mandant)“, zu welcher Station die Rotation gehört, und entscheide über „Zeitfenster aktivieren“ und „Aktiv“.',
             'Klicke {{button:Speichern}}.',
@@ -1025,7 +1032,8 @@ export const guide: Record<string, GuideEntry> = {
         steps: [
             'Öffne **Adminbereich**.',
             'Wähle den Tab {{tab:Verbünde}} und wähle einen Rotationsverbund.',
-            'Klicke in der Zeile der Rotation auf {{button:Zeitfenster}} und dann {{button:Zeitfenster hinzufügen}}.',
+            'Klicke in der Zeile der Rotation auf {{button:Zeitfenster}} — es öffnet sich der Dialog „Zeitfenster für …“.',
+            'Klicke im Dialog auf {{button:Zeitfenster hinzufügen}}.',
         ],
     },
 
@@ -1055,7 +1063,10 @@ export const guide: Record<string, GuideEntry> = {
         steps: [
             'Öffne **Adminbereich**.',
             'Wähle den Tab {{tab:Arbeitsplatz-Links}}.',
-            'Wähle die Verknüpfung und füge den Arbeitsplatz über {{button:Hinzufügen}} hinzu.',
+            'Klicke in der Verknüpfung auf {{button:Arbeitsplatz hinzufügen}}.',
+            // The form and its submit button appear only after the add button
+            // switched the row into input mode, so it is not on the page yet.
+            'Wähle Mandant und Arbeitsplatz und klicke auf „Hinzufügen“.',
         ],
     },
     'workplace.link_member_remove': {
@@ -1241,10 +1252,10 @@ export const guide: Record<string, GuideEntry> = {
         steps: [
             'Öffne **Team**.',
             'Wähle den Tab {{tab:Qualifikationen}} — eine Zelle mit gelbem Warndreieck heißt: Nachweis fehlt oder ist abgelaufen.',
-            // The icon and its tooltip belong to the same step: the gate checks
+            // The icon and its menu label belong to the same step: the gate checks
             // that the quoted phrase occurs where <Pencil> is rendered, and the
             // expiry badge lives in another component.
-            'Für das genaue Datum: zurück zum Tab {{tab:Mitarbeiterliste}} und in der Karte des Mitarbeiters auf den Stift {{icon:Pencil}} mit dem Tooltip „Teammitglied bearbeiten“ — im Abschnitt **Zertifikate** steht je Nachweis ein Badge wie „Läuft in 30 Tagen ab“.',
+            'Für das genaue Datum: zurück zum Tab {{tab:Mitarbeiterliste}} und in der Karte des Mitarbeiters auf das Menü mit den drei Punkten, dann auf den Eintrag „Bearbeiten“ mit dem Stift {{icon:Pencil}} — es öffnet sich der Dialog „Teammitglied bearbeiten“, in dem im Abschnitt **Zertifikate** je Nachweis ein Badge wie „Läuft in 30 Tagen ab“ steht.',
         ],
     },
 
