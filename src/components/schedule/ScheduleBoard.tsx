@@ -3,9 +3,9 @@ import { useSearchParams } from 'react-router-dom';
 import { flushSync } from 'react-dom';
 import { DragDropContext, Droppable, Draggable } from '@hello-pangea/dnd';
 import type { DragStart, BeforeCapture } from '@hello-pangea/dnd';
-import { format, addDays, subDays, startOfWeek, isSameDay, isSameWeek, startOfMonth, endOfMonth, addMonths, eachDayOfInterval, isValid } from 'date-fns';
+import { format, addDays, subDays, startOfWeek, isSameDay, isSameWeek, startOfMonth, endOfMonth, addMonths, eachDayOfInterval, isValid, parseISO } from 'date-fns';
 import { de } from 'date-fns/locale';
-import { ChevronLeft, ChevronRight, ChevronDown, Wand2, Loader2, Trash2, Eye, EyeOff, Layout, Calendar, LayoutList, StickyNote, AlertTriangle, ExternalLink, X, Lock, Unlock, Settings2, Globe2, Filter, Check, ChevronsUpDown, ShieldCheck } from 'lucide-react';
+import { ChevronLeft, ChevronRight, ChevronDown, Wand2, Loader2, Trash2, Eye, EyeOff, Layout, Calendar, LayoutList, StickyNote, Plus, AlertTriangle, ExternalLink, X, Lock, Unlock, Settings2, Globe2, Filter, Check, ChevronsUpDown, ShieldCheck } from 'lucide-react';
 import { toast } from "sonner";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { Command, CommandEmpty, CommandInput, CommandItem, CommandList } from "@/components/ui/command";
@@ -1929,13 +1929,47 @@ export default function ScheduleBoard() {
     deleteInfoMutation,
   } = mutations;
 
+  // Free-text row ("Sonstiges") note editor. The month grid is too small for
+  // the inline FreeTextCell, so clicking a month cell opens this dialog to
+  // create or edit the ScheduleNote of that day.
+  const [freeTextNoteEditor, setFreeTextNoteEditor] = useState<{
+    date: string;
+    rowName: string;
+    noteId?: string;
+    initialValue: string;
+  } | null>(null);
+
+  const openFreeTextNoteEditor = (dateStr: string, rowName: string) => {
+    const existing = scheduleNotes.find((n) => n.date === dateStr && n.position === rowName);
+    setFreeTextNoteEditor({
+      date: dateStr,
+      rowName,
+      noteId: existing?.id,
+      initialValue: existing?.content ?? '',
+    });
+  };
+
+  const saveFreeTextNote = (content: string) => {
+    if (!freeTextNoteEditor) return;
+    if (freeTextNoteEditor.noteId) {
+      updateNoteMutation.mutate({ id: freeTextNoteEditor.noteId, data: { content } });
+    } else {
+      createNoteMutation.mutate({
+        date: freeTextNoteEditor.date,
+        position: freeTextNoteEditor.rowName,
+        content,
+      });
+    }
+  };
+
+  const deleteFreeTextNote = () => {
+    if (freeTextNoteEditor?.noteId) {
+      deleteNoteMutation.mutate(freeTextNoteEditor.noteId);
+    }
+  };
+
   // Context menu state for cell blocking / info
   const [blockContextMenu, setBlockContextMenu] = useState<BlockContextMenuState | null>(null);
-  /**
-   * „Sonstiges“-Notiz in der Monatsansicht: Die Zelle ist zu schmal für ein
-   * Textfeld, deshalb öffnet das Symbol einen Dialog für genau diesen Tag.
-   */
-  const [sonstigesNoteEditor, setSonstigesNoteEditor] = useState<{ dateStr: string } | null>(null);
   const [blockReasonInput, setBlockReasonInput] = useState('');
   const [infoReasonInput, setInfoReasonInput] = useState('');
 
@@ -5264,38 +5298,33 @@ export default function ScheduleBoard() {
                                             </Droppable>
                                         ) : rowName === 'Sonstiges' ? (
                                             isMonthView ? (() => {
-                                                // Eine Monatsspalte ist nur ~44 px breit, ein Textfeld
-                                                // passt nicht hinein (deshalb war die Zelle hier lange
-                                                // read-only). Statt zu verweigern öffnet das Symbol den
-                                                // Editor als Dialog — notieren muss auch im Monat gehen.
                                                 const note = scheduleNotesMap.get(`${dateStr}|${rowName}`);
                                                 const hasNote = Boolean(note?.content?.trim());
-                                                const cellClass = `h-full min-h-[38px] w-full flex items-center justify-center transition-colors ${hasNote ? 'bg-purple-50/40' : 'bg-purple-50/10'}`;
-
+                                                const dayLabel = format(day, 'dd.MM.yyyy', { locale: de });
+                                                // Read-only: show the note as a static icon, no editing.
                                                 if (isReadOnly) {
                                                     return (
                                                         <div
-                                                            className={cellClass}
+                                                            className={`h-full min-h-[38px] flex items-center justify-center ${hasNote ? 'bg-purple-50/40' : 'bg-purple-50/10'} transition-colors`}
                                                             title={hasNote ? note.content : undefined}
-                                                            data-testid={`schedule-sonstiges-note-${dateStr}`}
                                                         >
                                                             {hasNote ? <StickyNote className="w-3.5 h-3.5 text-purple-500" /> : null}
                                                         </div>
                                                     );
                                                 }
-
+                                                // Editable: the month cell is too small for the inline
+                                                // FreeTextCell, so a click opens the note editor dialog.
                                                 return (
                                                     <button
                                                         type="button"
-                                                        onClick={() => { setSonstigesNoteEditor({ dateStr }); }}
-                                                        className={`${cellClass} ${hasNote ? 'hover:bg-purple-100/70' : 'hover:bg-purple-50/60'} focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-purple-400`}
-                                                        title={hasNote ? note.content : 'Notiz hinzufügen…'}
-                                                        aria-label={`Notiz für ${format(day, 'dd.MM.yyyy')}`}
-                                                        data-testid={`schedule-sonstiges-note-${dateStr}`}
+                                                        onClick={() => { openFreeTextNoteEditor(dateStr, rowName); }}
+                                                        className={`h-full w-full min-h-[38px] flex items-center justify-center cursor-pointer ${hasNote ? 'bg-purple-50/40 hover:bg-purple-100/70' : 'bg-purple-50/10 hover:bg-purple-100/70'} transition-colors`}
+                                                        title={hasNote ? note.content : 'Notiz hinzufügen'}
+                                                        aria-label={hasNote ? `Notiz vom ${dayLabel} bearbeiten` : `Notiz für den ${dayLabel} hinzufügen`}
                                                     >
                                                         {hasNote
                                                             ? <StickyNote className="w-3.5 h-3.5 text-purple-500" />
-                                                            : <span className="text-xs leading-none text-purple-400">+</span>}
+                                                            : <Plus className="w-3 h-3 text-purple-300" />}
                                                     </button>
                                                 );
                                             })() : isReadOnly ? (
@@ -5401,38 +5430,16 @@ export default function ScheduleBoard() {
       {/* Planner note of one employee/day — reached from the chip menu. */}
       <StaffPlanNoteDialog {...cellNotes.dialogProps} />
 
-      {/* „Sonstiges“ im Monat: Die Zelle ist zu schmal für ein Textfeld, das
-          Symbol öffnet diesen Editor. Speichern läuft über dieselben
-          ScheduleNote-Mutationen wie das Freitextfeld in Woche und Tag. */}
+      {/* Free-text row ("Sonstiges") note — reached by clicking a month cell.
+          Reuses the generic note dialog; the row name stands in for the title. */}
       <StaffPlanNoteDialog
-          open={sonstigesNoteEditor !== null}
-          onOpenChange={(open) => { if (!open) setSonstigesNoteEditor(null); }}
-          employeeName={getSectionName('Sonstiges') || 'Sonstiges'}
-          dateLabel={sonstigesNoteEditor
-              ? format(new Date(`${sonstigesNoteEditor.dateStr}T00:00:00`), 'dd.MM.yyyy', { locale: de })
-              : ''}
-          initialValue={sonstigesNoteEditor
-              ? (scheduleNotesMap.get(`${sonstigesNoteEditor.dateStr}|Sonstiges`)?.content ?? '')
-              : ''}
-          onSave={(content) => {
-              if (!sonstigesNoteEditor) return;
-              const existing = scheduleNotesMap.get(`${sonstigesNoteEditor.dateStr}|Sonstiges`);
-              if (existing) {
-                  updateNoteMutation.mutate({ id: existing.id, data: { content } });
-              } else {
-                  createNoteMutation.mutate({
-                      date: sonstigesNoteEditor.dateStr,
-                      position: 'Sonstiges',
-                      content,
-                  });
-              }
-          }}
-          onDelete={(() => {
-              const existing = sonstigesNoteEditor
-                  ? scheduleNotesMap.get(`${sonstigesNoteEditor.dateStr}|Sonstiges`)
-                  : undefined;
-              return existing ? () => { deleteNoteMutation.mutate(existing.id); } : undefined;
-          })()}
+        open={freeTextNoteEditor !== null}
+        onOpenChange={(open) => { if (!open) setFreeTextNoteEditor(null); }}
+        employeeName={freeTextNoteEditor?.rowName ?? ''}
+        dateLabel={freeTextNoteEditor ? format(parseISO(freeTextNoteEditor.date), 'dd.MM.yyyy', { locale: de }) : ''}
+        initialValue={freeTextNoteEditor?.initialValue ?? ''}
+        onSave={saveFreeTextNote}
+        onDelete={freeTextNoteEditor?.noteId ? deleteFreeTextNote : undefined}
       />
 
       {/* Schedule Block & Info Context Menu */}
