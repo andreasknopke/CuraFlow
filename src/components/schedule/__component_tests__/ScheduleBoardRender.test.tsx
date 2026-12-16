@@ -1060,6 +1060,26 @@ describe('ScheduleBoard rendering (Pre-PR 3.0B)', () => {
     expect(chip).not.toBeNull();
   });
 
+  it('renders a ward chip with its own time window instead of crashing', async () => {
+    // Regression: assignments without a timeslot ("Individuell") used to render
+    // their Draggable outside any Droppable, throwing an invariant during render.
+    renderBoard({
+      extraGetHandlers: [
+        wardRotationHandler([
+          {
+            id: 'a-custom', rotation_workplace_id: 'rw-gyn1', group_id: 5, date: FOCUS_DATE,
+            employee_id: 'doc-1', employee_name: 'Springer 4', employee_initials: 'SP4',
+            timeslot_id: null, start_time: '08:00:00', end_time: '12:00:00',
+          },
+        ]),
+      ],
+    });
+
+    expect(await screen.findByTestId('schedule-toolbar')).toBeInTheDocument();
+    expect(await screen.findByTitle('Springer 4 · 8–12')).toHaveTextContent('SP4');
+    expect(document.querySelector('[data-rfd-draggable-id="pool-springer-a-custom"]')).not.toBeNull();
+  });
+
   it('keeps a chip with an open return request static', async () => {
     renderBoard({
       extraGetHandlers: [

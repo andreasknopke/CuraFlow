@@ -864,14 +864,34 @@ export function useCellRenderers(ctx: ScheduleBoardContextValue) {
                         );
                     })}
                     {customWindowAssignments.length > 0 && (
-                        <div className={`flex gap-1 rounded bg-slate-50/60 w-full ${isMonthView ? 'min-w-0 flex-col items-start px-0.5 py-0.5 text-[9px]' : 'items-center px-1 py-0.5 text-[10px]'}`}>
-                            <span className={`font-medium text-slate-500 ${isMonthView ? 'truncate text-[8px]' : 'w-12 shrink-0 text-[9px]'}`}>Ohne Zeitfenster</span>
-                            <div className={`flex flex-wrap gap-0.5 ${isMonthView ? 'min-w-0' : 'flex-1'}`}>
-                                {customWindowAssignments.map((assignment: any, chipIndex: number) =>
-                                    renderWardSpringerChip(assignment, null, chipIndex, false)
-                                )}
-                            </div>
-                        </div>
+                        // Eigene Zeiten ohne Zeitfenster sind trotzdem eine
+                        // DnD-Zelle: die Chips sind Drag-Quellen für die
+                        // Dienste des eigenen Hauses. Ohne Droppable fehlt dem
+                        // Draggable der Context und der Wochenplan stürzt ab.
+                        <DroppableCell
+                            id={`rotationCell__${workplace.id}__${dateStr}`}
+                            isToday={isToday}
+                            isWeekend={isWeekend}
+                            isDisabled={false}
+                            isReadOnly={false}
+                            isAlternate={isAlternate}
+                            baseClassName={baseClassName}
+                            baseStyle={baseStyle}
+                            isTrainingHighlight={false}
+                            isBlocked={false}
+                            isCompact
+                        >
+                            {() => (
+                                <div className={`flex gap-1 rounded bg-slate-50/60 w-full ${isMonthView ? 'min-w-0 flex-col items-start px-0.5 py-0.5 text-[9px]' : 'items-center px-1 py-0.5 text-[10px]'}`}>
+                                    <span className={`font-medium text-slate-500 ${isMonthView ? 'truncate text-[8px]' : 'w-12 shrink-0 text-[9px]'}`}>Ohne Zeitfenster</span>
+                                    <div className={`flex flex-wrap gap-0.5 ${isMonthView ? 'min-w-0' : 'flex-1'}`}>
+                                        {customWindowAssignments.map((assignment: any, chipIndex: number) =>
+                                            renderWardSpringerChip(assignment, null, chipIndex, false)
+                                        )}
+                                    </div>
+                                </div>
+                            )}
+                        </DroppableCell>
                     )}
                 </div>
             );
