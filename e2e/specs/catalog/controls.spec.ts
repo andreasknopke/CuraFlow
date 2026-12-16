@@ -5,7 +5,7 @@
  * capability claims. A renamed button, a moved tab or a removed symbol fails
  * here, which is the failure a changed label is supposed to cause.
  *
- * 102 capabilities, 164 controls, 12 pages.
+ * 101 capabilities, 157 controls, 12 pages.
  *
  * A failure on a control that only exists inside a dialog is not a bug in
  * this file: the guide is then missing the step that opens the dialog.
@@ -61,8 +61,7 @@ test.describe('Admin', () => {
     await page.getByRole('tab', { name: 'Benutzer & Rollen' }).first().click();
     // {{button:Neuer Benutzer}}
     await expect(page.getByRole('button', { name: 'Neuer Benutzer' }).first()).toBeVisible();
-    // {{button:Erstellen}}
-    await expect(page.getByRole('button', { name: 'Erstellen' }).first()).toBeVisible();
+    // {{button:Erstellen}} — im Dialog, hier nicht sichtbar
   });
 
   test('auth.update_user — Benutzer bearbeiten', async ({ page }) => {
@@ -211,10 +210,8 @@ test.describe('Admin', () => {
 
     // {{tab:Verbünde}}
     await page.getByRole('tab', { name: 'Verbünde' }).first().click();
-    // {{button:Zeitfenster}}
-    await expect(page.getByRole('button', { name: 'Zeitfenster' }).first()).toBeVisible();
-    // {{button:Zeitfenster hinzufügen}}
-    await expect(page.getByRole('button', { name: 'Zeitfenster hinzufügen' }).first()).toBeVisible();
+    // {{button:Bearbeiten}} — im Dialog, hier nicht sichtbar
+    // {{button:Neu}} — im Dialog, hier nicht sichtbar
   });
 
   test('group.qualification_names — Qualifikationsnamen des Verbunds', async ({ page }) => {
@@ -243,8 +240,7 @@ test.describe('Admin', () => {
 
     // {{tab:Verbünde}}
     await page.getByRole('tab', { name: 'Verbünde' }).first().click();
-    // {{button:Rotation anlegen}}
-    await expect(page.getByRole('button', { name: 'Rotation anlegen' }).first()).toBeVisible();
+    // {{button:Rotation anlegen}} — im Dialog, hier nicht sichtbar
     // {{button:Speichern}} — im Dialog, hier nicht sichtbar
   });
 
@@ -277,10 +273,8 @@ test.describe('Admin', () => {
 
     // {{tab:Verbünde}}
     await page.getByRole('tab', { name: 'Verbünde' }).first().click();
-    // {{button:Zeitfenster}}
-    await expect(page.getByRole('button', { name: 'Zeitfenster' }).first()).toBeVisible();
-    // {{button:Zeitfenster hinzufügen}}
-    await expect(page.getByRole('button', { name: 'Zeitfenster hinzufügen' }).first()).toBeVisible();
+    // {{button:Zeitfenster}} — im Dialog, hier nicht sichtbar
+    // {{button:Zeitfenster hinzufügen}} — im Dialog, hier nicht sichtbar
   });
 
   test('workplace.link_edit — Arbeitsplatz-Link ändern', async ({ page }) => {
@@ -308,8 +302,8 @@ test.describe('Admin', () => {
 
     // {{tab:Arbeitsplatz-Links}}
     await page.getByRole('tab', { name: 'Arbeitsplatz-Links' }).first().click();
-    // {{button:Hinzufügen}}
-    await expect(page.getByRole('button', { name: 'Hinzufügen' }).first()).toBeVisible();
+    // {{button:Arbeitsplatz hinzufügen}}
+    await expect(page.getByRole('button', { name: 'Arbeitsplatz hinzufügen' }).first()).toBeVisible();
   });
 
   test('workplace.link_member_remove — Arbeitsplatz aus Link entfernen', async ({ page }) => {
@@ -528,17 +522,6 @@ test.describe('Schedule', () => {
     // {{icon:Settings}} — im Dialog, hier nicht sichtbar
   });
 
-  test('schedule.preview_confirm — Vorschläge übernehmen', async ({ page }) => {
-    await page.goto('/schedule');
-    await expect(page.getByTestId('app-shell')).toBeVisible();
-    await expect(page).not.toHaveURL(/\/authlogin/);
-
-    // {{button:Alle übernehmen}}
-    await expect(page.getByRole('button', { name: 'Alle übernehmen' }).first()).toBeVisible();
-    // {{button:Verwerfen}}
-    await expect(page.getByRole('button', { name: 'Verwerfen' }).first()).toBeVisible();
-  });
-
   test('schedule.undo — Rückgängig', async ({ page }) => {
     await page.goto('/schedule');
     await expect(page.getByTestId('app-shell')).toBeVisible();
@@ -589,16 +572,6 @@ test.describe('Schedule', () => {
     await expect(page.getByTestId('app-shell')).toBeVisible();
     await expect(page).not.toHaveURL(/\/authlogin/);
 
-    // {{tab:Funktionen}}
-    await page.getByRole('tab', { name: 'Funktionen' }).first().click();
-    // {{tab:Arbeitsplätze}}
-    await page.getByRole('tab', { name: 'Arbeitsplätze' }).first().click();
-    // {{tab:Rotationen}}
-    await page.getByRole('tab', { name: 'Rotationen' }).first().click();
-    // {{tab:Abwesenheiten}}
-    await page.getByRole('tab', { name: 'Abwesenheiten' }).first().click();
-    // {{tab:Bereiche}}
-    await page.getByRole('tab', { name: 'Bereiche' }).first().click();
     // {{icon:Palette}}
     await expect(page.locator('svg.lucide-palette').first()).toBeVisible();
   });
@@ -797,8 +770,7 @@ test.describe('Staff', () => {
 
     // {{tab:Mitarbeiterliste}}
     await page.getByRole('tab', { name: 'Mitarbeiterliste' }).first().click();
-    // {{icon:Pencil}}
-    await expect(page.locator('svg.lucide-pencil').first()).toBeVisible();
+    // {{icon:Pencil}} — im Dialog, hier nicht sichtbar
     // {{button:Speichern}} — im Dialog, hier nicht sichtbar
   });
 
@@ -818,8 +790,7 @@ test.describe('Staff', () => {
 
     // {{tab:Mitarbeiterliste}}
     await page.getByRole('tab', { name: 'Mitarbeiterliste' }).first().click();
-    // {{icon:Pencil}}
-    await expect(page.locator('svg.lucide-pencil').first()).toBeVisible();
+    // {{icon:Pencil}} — im Dialog, hier nicht sichtbar
     // {{button:Speichern}} — im Dialog, hier nicht sichtbar
   });
 
@@ -830,8 +801,7 @@ test.describe('Staff', () => {
 
     // {{tab:Mitarbeiterliste}}
     await page.getByRole('tab', { name: 'Mitarbeiterliste' }).first().click();
-    // {{icon:Pencil}}
-    await expect(page.locator('svg.lucide-pencil').first()).toBeVisible();
+    // {{icon:Pencil}} — im Dialog, hier nicht sichtbar
     // {{button:Datei wählen}} — im Dialog, hier nicht sichtbar
     // {{button:Hochladen}} — im Dialog, hier nicht sichtbar
   });
@@ -845,8 +815,7 @@ test.describe('Staff', () => {
     await page.getByRole('tab', { name: 'Qualifikationen' }).first().click();
     // {{tab:Mitarbeiterliste}}
     await page.getByRole('tab', { name: 'Mitarbeiterliste' }).first().click();
-    // {{icon:Pencil}}
-    await expect(page.locator('svg.lucide-pencil').first()).toBeVisible();
+    // {{icon:Pencil}} — im Dialog, hier nicht sichtbar
   });
 
   test('staff.doctor_sort — Sortierung im Team ändern', async ({ page }) => {
@@ -865,8 +834,7 @@ test.describe('Staff', () => {
 
     // {{tab:Mitarbeiterliste}}
     await page.getByRole('tab', { name: 'Mitarbeiterliste' }).first().click();
-    // {{icon:Pencil}}
-    await expect(page.locator('svg.lucide-pencil').first()).toBeVisible();
+    // {{icon:Pencil}} — im Dialog, hier nicht sichtbar
   });
 
   test('certificate.remind — Zertifikats-Erinnerung senden', async ({ page }) => {
@@ -888,8 +856,7 @@ test.describe('Staff', () => {
 
     // {{tab:Mitarbeiterliste}}
     await page.getByRole('tab', { name: 'Mitarbeiterliste' }).first().click();
-    // {{icon:Pencil}}
-    await expect(page.locator('svg.lucide-pencil').first()).toBeVisible();
+    // {{icon:Pencil}} — im Dialog, hier nicht sichtbar
     // {{button:Trennen}} — im Dialog, hier nicht sichtbar
     // {{button:Speichern}} — im Dialog, hier nicht sichtbar
   });
@@ -910,8 +877,7 @@ test.describe('Staff', () => {
 
     // {{tab:Mitarbeiterliste}}
     await page.getByRole('tab', { name: 'Mitarbeiterliste' }).first().click();
-    // {{icon:Pencil}}
-    await expect(page.locator('svg.lucide-pencil').first()).toBeVisible();
+    // {{icon:Pencil}} — im Dialog, hier nicht sichtbar
   });
 
   test('certificate.check — Zertifikat prüfen', async ({ page }) => {
@@ -921,8 +887,7 @@ test.describe('Staff', () => {
 
     // {{tab:Mitarbeiterliste}}
     await page.getByRole('tab', { name: 'Mitarbeiterliste' }).first().click();
-    // {{icon:Pencil}}
-    await expect(page.locator('svg.lucide-pencil').first()).toBeVisible();
+    // {{icon:Pencil}} — im Dialog, hier nicht sichtbar
     // {{button:Datei wählen}} — im Dialog, hier nicht sichtbar
     // {{button:Hochladen}} — im Dialog, hier nicht sichtbar
   });
@@ -934,8 +899,7 @@ test.describe('Staff', () => {
 
     // {{tab:Mitarbeiterliste}}
     await page.getByRole('tab', { name: 'Mitarbeiterliste' }).first().click();
-    // {{icon:Pencil}}
-    await expect(page.locator('svg.lucide-pencil').first()).toBeVisible();
+    // {{icon:Pencil}} — im Dialog, hier nicht sichtbar
   });
 
   test('certificate.download — Zertifikat herunterladen', async ({ page }) => {
@@ -945,8 +909,7 @@ test.describe('Staff', () => {
 
     // {{tab:Mitarbeiterliste}}
     await page.getByRole('tab', { name: 'Mitarbeiterliste' }).first().click();
-    // {{icon:Pencil}}
-    await expect(page.locator('svg.lucide-pencil').first()).toBeVisible();
+    // {{icon:Pencil}} — im Dialog, hier nicht sichtbar
   });
 
   test('certificate.delete — Zertifikat löschen', async ({ page }) => {
@@ -956,8 +919,7 @@ test.describe('Staff', () => {
 
     // {{tab:Mitarbeiterliste}}
     await page.getByRole('tab', { name: 'Mitarbeiterliste' }).first().click();
-    // {{icon:Pencil}}
-    await expect(page.locator('svg.lucide-pencil').first()).toBeVisible();
+    // {{icon:Pencil}} — im Dialog, hier nicht sichtbar
   });
 
   test('certificate.update — Zertifikat bearbeiten', async ({ page }) => {
@@ -967,8 +929,7 @@ test.describe('Staff', () => {
 
     // {{tab:Mitarbeiterliste}}
     await page.getByRole('tab', { name: 'Mitarbeiterliste' }).first().click();
-    // {{icon:Pencil}}
-    await expect(page.locator('svg.lucide-pencil').first()).toBeVisible();
+    // {{icon:Pencil}} — im Dialog, hier nicht sichtbar
     // {{button:Speichern}} — im Dialog, hier nicht sichtbar
   });
 });

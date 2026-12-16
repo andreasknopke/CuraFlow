@@ -82,7 +82,7 @@ jemanden zu einem Knopf, den es für ihn nicht gibt.
 - [x] `staff.update` · Seite `Staff`
   - Frage: „Mitarbeiter bearbeiten"
   - Auch: „Mitarbeiterdaten ändern"
-  - Erwartet: Öffne Team. → Bleib im Tab [ Tab „Mitarbeiterliste" ] — die Mitarbeiter stehen dort als Karten untereinander. → Klicke rechts in der Karte des Mitarbeiters auf das Menü mit den drei Punkten, dann auf den Eintrag „Bearbeiten“ mit dem Stift [ Symbol Pencil ]. → Ändere die Felder im Dialog und klicke auf [ Button „Speichern" ].
+  - Erwartet: Öffne Team. → Bleib im Tab [ Tab „Mitarbeiterliste" ] — die Mitarbeiter stehen dort als Karten untereinander. → Klicke rechts in der Karte des Mitarbeiters auf das Menü mit den drei Punkten, dann auf den Eintrag „Bearbeiten“ mit dem Stift [ Symbol Pencil ] — es öffnet sich der Dialog „Teammitglied bearbeiten“. → Ändere die Felder im Dialog und klicke auf [ Button „Speichern" ].
   - Wer darf das: Nur Admins mit der Berechtigung „Stammdaten verwalten“
   - Voraussetzung: Mitarbeiter anlegen
   - Hinweis: Qualifikationen ändern sich nicht in diesem Dialog, sondern im Tab „Qualifikationen“ oder über den Stift im Abschnitt Zertifikate.
@@ -95,19 +95,19 @@ jemanden zu einem Knopf, den es für ihn nicht gibt.
 - [x] `staff.link_central` · Seite `Staff`
   - Frage: „Mitarbeiter verknüpfen"
   - Auch: „Zentrale Verknüpfung herstellen"
-  - Erwartet: Öffne Team. → Bleib im Tab [ Tab „Mitarbeiterliste" ] — die Mitarbeiter stehen dort als Karten untereinander. → Klicke rechts in der Karte des Mitarbeiters auf das Menü mit den drei Punkten, dann auf den Eintrag „Bearbeiten“ mit dem Stift [ Symbol Pencil ]. → Scrolle im Dialog zum Abschnitt Zentrale Verknüpfung und wähle im Dropdown den zentralen Mitarbeiter. → Klicke unten im Dialog auf [ Button „Speichern" ].
+  - Erwartet: Öffne Team. → Bleib im Tab [ Tab „Mitarbeiterliste" ] — die Mitarbeiter stehen dort als Karten untereinander. → Klicke rechts in der Karte des Mitarbeiters auf das Menü mit den drei Punkten, dann auf den Eintrag „Bearbeiten“ mit dem Stift [ Symbol Pencil ] — es öffnet sich der Dialog „Teammitglied bearbeiten“. → Scrolle im Dialog zum Abschnitt Zentrale Verknüpfung und wähle im Dropdown den zentralen Mitarbeiter. → Klicke unten im Dialog auf [ Button „Speichern" ].
   - Wer darf das: Nur Admins mit der Berechtigung „Mitarbeiter-Verknüpfung“
   - Voraussetzung: Mitarbeiter anlegen · In der Zentrale ist ein Mitarbeiter angelegt, dem du zuordnen kannst.
 - [x] `certificate.upload` · Seite `Staff`
   - Frage: „Zertifikat hochladen"
   - Auch: „Qualifikationsnachweis hochladen"
-  - Erwartet: Öffne Team. → Bleib im Tab [ Tab „Mitarbeiterliste" ] — die Mitarbeiter stehen dort als Karten untereinander. → Klicke rechts in der Karte des Mitarbeiters auf das Menü mit den drei Punkten, dann auf den Eintrag „Bearbeiten“ mit dem Stift [ Symbol Pencil ]. → Scrolle im Dialog zum Abschnitt Zertifikate. → Klicke auf [ Button „Datei wählen" ] oder ziehe die Datei in das Feld. → Bestätige die erkannten Angaben und klicke auf [ Button „Hochladen" ].
+  - Erwartet: Öffne Team. → Bleib im Tab [ Tab „Mitarbeiterliste" ] — die Mitarbeiter stehen dort als Karten untereinander. → Klicke rechts in der Karte des Mitarbeiters auf das Menü mit den drei Punkten, dann auf den Eintrag „Bearbeiten“ mit dem Stift [ Symbol Pencil ] — es öffnet sich der Dialog „Teammitglied bearbeiten“. → Scrolle im Dialog zum Abschnitt Zertifikate. → Klicke auf [ Button „Datei wählen" ] oder ziehe die Datei in das Feld. → Bestätige die erkannten Angaben und klicke auf [ Button „Hochladen" ].
   - Wer darf das: Nur Admins mit der Berechtigung „Stammdaten verwalten“
   - Voraussetzung: Mitarbeiter anlegen · Die Qualifikation verlangt einen Nachweis — sonst erscheint das Upload-Feld gar nicht.
 - [x] `certificate.expiring` · Seite `Staff`
   - Frage: „Ablaufende Zertifikate"
   - Auch: „Qualifikationen laufen ab"
-  - Erwartet: Öffne Team. → Wähle den Tab [ Tab „Qualifikationen" ] — eine Zelle mit gelbem Warndreieck heißt: Nachweis fehlt oder ist abgelaufen. → Für das genaue Datum: zurück zum Tab [ Tab „Mitarbeiterliste" ] und in der Karte des Mitarbeiters auf das Menü mit den drei Punkten, dann auf den Eintrag „Bearbeiten“ mit dem Stift [ Symbol Pencil ] — im Abschnitt Zertifikate steht je Nachweis ein Badge wie „Läuft in 30 Tagen ab“.
+  - Erwartet: Öffne Team. → Wähle den Tab [ Tab „Qualifikationen" ] — eine Zelle mit gelbem Warndreieck heißt: Nachweis fehlt oder ist abgelaufen. → Für das genaue Datum: zurück zum Tab [ Tab „Mitarbeiterliste" ] und in der Karte des Mitarbeiters auf das Menü mit den drei Punkten, dann auf den Eintrag „Bearbeiten“ mit dem Stift [ Symbol Pencil ] — es öffnet sich der Dialog „Teammitglied bearbeiten“, in dem im Abschnitt Zertifikate je Nachweis ein Badge wie „Läuft in 30 Tagen ab“ steht.
   - Wer darf das: Nur Admins
 - [ ] `staff.doctor_sort` · Seite `Staff`
   - Frage: „Sortierung im Team ändern"
@@ -118,7 +118,7 @@ jemanden zu einem Knopf, den es für ihn nicht gibt.
 - [x] `certificate.analyze` · Seite `Staff`
   - Frage: „Zertifikat analysieren"
   - Auch: „Laufzeit erkennen"
-  - Erwartet: Öffne Team. → Bleib im Tab [ Tab „Mitarbeiterliste" ] — die Mitarbeiter stehen dort als Karten untereinander. → Klicke rechts in der Karte des Mitarbeiters auf das Menü mit den drei Punkten, dann auf den Eintrag „Bearbeiten“ mit dem Stift [ Symbol Pencil ]. → Scrolle im Dialog zum Abschnitt Zertifikate. → Lade das Zertifikat hoch; die Laufzeit wird automatisch erkannt.
+  - Erwartet: Öffne Team. → Bleib im Tab [ Tab „Mitarbeiterliste" ] — die Mitarbeiter stehen dort als Karten untereinander. → Klicke rechts in der Karte des Mitarbeiters auf das Menü mit den drei Punkten, dann auf den Eintrag „Bearbeiten“ mit dem Stift [ Symbol Pencil ] — es öffnet sich der Dialog „Teammitglied bearbeiten“. → Scrolle im Dialog zum Abschnitt Zertifikate. → Lade das Zertifikat hoch; die Laufzeit wird automatisch erkannt.
   - Wer darf das: Nur Admins
   - Voraussetzung: Mitarbeiter anlegen
 - [x] `certificate.remind` · Seite `Staff`
@@ -131,7 +131,7 @@ jemanden zu einem Knopf, den es für ihn nicht gibt.
 - [x] `staff.unlink_central` · Seite `Staff`
   - Frage: „Verknüpfung aufheben"
   - Auch: „Mitarbeiter-Verknüpfung lösen"
-  - Erwartet: Öffne Team. → Bleib im Tab [ Tab „Mitarbeiterliste" ] — die Mitarbeiter stehen dort als Karten untereinander. → Klicke rechts in der Karte des Mitarbeiters auf das Menü mit den drei Punkten, dann auf den Eintrag „Bearbeiten“ mit dem Stift [ Symbol Pencil ]. → Scrolle im Dialog zum Abschnitt Zentrale Verknüpfung und klicke rechts daneben auf [ Button „Trennen" ]. → Klicke unten im Dialog auf [ Button „Speichern" ] — erst damit ist die Verknüpfung wirklich gelöst.
+  - Erwartet: Öffne Team. → Bleib im Tab [ Tab „Mitarbeiterliste" ] — die Mitarbeiter stehen dort als Karten untereinander. → Klicke rechts in der Karte des Mitarbeiters auf das Menü mit den drei Punkten, dann auf den Eintrag „Bearbeiten“ mit dem Stift [ Symbol Pencil ] — es öffnet sich der Dialog „Teammitglied bearbeiten“. → Scrolle im Dialog zum Abschnitt Zentrale Verknüpfung und klicke rechts daneben auf [ Button „Trennen" ]. → Klicke unten im Dialog auf [ Button „Speichern" ] — erst damit ist die Verknüpfung wirklich gelöst.
   - Wer darf das: Nur Admins mit der Berechtigung „Mitarbeiter-Verknüpfung“
   - Voraussetzung: Mitarbeiter anlegen · Der Mitarbeiter ist bereits mit der Zentrale verknüpft — sonst gibt es nichts zu trennen.
   - Hinweis: „Trennen“ leert nur das Feld; ohne Speichern bleibt die Verknüpfung bestehen.
@@ -143,20 +143,20 @@ jemanden zu einem Knopf, den es für ihn nicht gibt.
 - [x] `staff.central_employees` · Seite `Staff`
   - Frage: „Zentrale Mitarbeiter durchsuchen"
   - Auch: „Zentrale Mitarbeiterliste anzeigen"
-  - Erwartet: Öffne Team. → Bleib im Tab [ Tab „Mitarbeiterliste" ] — die Mitarbeiter stehen dort als Karten untereinander. → Klicke rechts in der Karte des Mitarbeiters auf das Menü mit den drei Punkten, dann auf den Eintrag „Bearbeiten“ mit dem Stift [ Symbol Pencil ]. → Scrolle im Dialog zum Abschnitt Zentrale Verknüpfung — das Dropdown durchsucht das zentrale Mitarbeiterverzeichnis.
+  - Erwartet: Öffne Team. → Bleib im Tab [ Tab „Mitarbeiterliste" ] — die Mitarbeiter stehen dort als Karten untereinander. → Klicke rechts in der Karte des Mitarbeiters auf das Menü mit den drei Punkten, dann auf den Eintrag „Bearbeiten“ mit dem Stift [ Symbol Pencil ] — es öffnet sich der Dialog „Teammitglied bearbeiten“. → Scrolle im Dialog zum Abschnitt Zentrale Verknüpfung — das Dropdown durchsucht das zentrale Mitarbeiterverzeichnis.
   - Wer darf das: Nur Admins
   - Voraussetzung: Mitarbeiter anlegen
 - [x] `certificate.check` · Seite `Staff`
   - Frage: „Zertifikat prüfen"
   - Auch: „Nachweis validieren"
-  - Erwartet: Öffne Team. → Bleib im Tab [ Tab „Mitarbeiterliste" ] — die Mitarbeiter stehen dort als Karten untereinander. → Klicke rechts in der Karte des Mitarbeiters auf das Menü mit den drei Punkten, dann auf den Eintrag „Bearbeiten“ mit dem Stift [ Symbol Pencil ]. → Scrolle im Dialog zum Abschnitt Zertifikate. → Klicke auf [ Button „Datei wählen" ] — die KI-Prüfung startet automatisch und gibt den Upload erst frei, wenn ein passendes Zertifikat erkannt wurde. → Klicke auf [ Button „Hochladen" ], nachdem die Prüfung den Upload freigegeben hat.
+  - Erwartet: Öffne Team. → Bleib im Tab [ Tab „Mitarbeiterliste" ] — die Mitarbeiter stehen dort als Karten untereinander. → Klicke rechts in der Karte des Mitarbeiters auf das Menü mit den drei Punkten, dann auf den Eintrag „Bearbeiten“ mit dem Stift [ Symbol Pencil ] — es öffnet sich der Dialog „Teammitglied bearbeiten“. → Scrolle im Dialog zum Abschnitt Zertifikate. → Klicke auf [ Button „Datei wählen" ] — die KI-Prüfung startet automatisch und gibt den Upload erst frei, wenn ein passendes Zertifikat erkannt wurde. → Klicke auf [ Button „Hochladen" ], nachdem die Prüfung den Upload freigegeben hat.
   - Wer darf das: Nur Admins
   - Voraussetzung: Mitarbeiter anlegen
   - Hinweis: Erkennt die Prüfung kein passendes Zertifikat, bleibt „Hochladen“ gesperrt; über das Funken-Symbol startest du die Prüfung erneut.
 - [x] `certificate.list` · Seite `Staff`
   - Frage: „Zertifikate anzeigen"
   - Auch: „Nachweise auflisten"
-  - Erwartet: Öffne Team. → Bleib im Tab [ Tab „Mitarbeiterliste" ] — die Mitarbeiter stehen dort als Karten untereinander. → Klicke rechts in der Karte des Mitarbeiters auf das Menü mit den drei Punkten, dann auf den Eintrag „Bearbeiten“ mit dem Stift [ Symbol Pencil ]. → Scrolle im Dialog zum Abschnitt Zertifikate. → Dort sind alle Nachweise des Mitarbeiters gelistet.
+  - Erwartet: Öffne Team. → Bleib im Tab [ Tab „Mitarbeiterliste" ] — die Mitarbeiter stehen dort als Karten untereinander. → Klicke rechts in der Karte des Mitarbeiters auf das Menü mit den drei Punkten, dann auf den Eintrag „Bearbeiten“ mit dem Stift [ Symbol Pencil ] — es öffnet sich der Dialog „Teammitglied bearbeiten“. → Scrolle im Dialog zum Abschnitt Zertifikate. → Dort sind alle Nachweise des Mitarbeiters gelistet.
   - Wer darf das: Nur Admins
   - Voraussetzung: Mitarbeiter anlegen
 - [ ] `staff.notify` · Seite `ServiceStaffing`
@@ -172,19 +172,19 @@ jemanden zu einem Knopf, den es für ihn nicht gibt.
 - [x] `certificate.download` · Seite `Staff`
   - Frage: „Zertifikat herunterladen"
   - Auch: „Nachweis öffnen"
-  - Erwartet: Öffne Team. → Bleib im Tab [ Tab „Mitarbeiterliste" ] — die Mitarbeiter stehen dort als Karten untereinander. → Klicke rechts in der Karte des Mitarbeiters auf das Menü mit den drei Punkten, dann auf den Eintrag „Bearbeiten“ mit dem Stift [ Symbol Pencil ]. → Scrolle im Dialog zum Abschnitt Zertifikate. → Klicke beim Zertifikat auf das Augen-Symbol mit dem Titel „Anzeigen“ und lade die Datei im Dialog herunter.
+  - Erwartet: Öffne Team. → Bleib im Tab [ Tab „Mitarbeiterliste" ] — die Mitarbeiter stehen dort als Karten untereinander. → Klicke rechts in der Karte des Mitarbeiters auf das Menü mit den drei Punkten, dann auf den Eintrag „Bearbeiten“ mit dem Stift [ Symbol Pencil ] — es öffnet sich der Dialog „Teammitglied bearbeiten“. → Scrolle im Dialog zum Abschnitt Zertifikate. → Klicke beim Zertifikat auf das Augen-Symbol mit dem Titel „Anzeigen“ und lade die Datei im Dialog herunter.
   - Wer darf das: Nur Admins
   - Voraussetzung: Mitarbeiter anlegen · Für den Mitarbeiter ist bereits ein Zertifikat hochgeladen.
 - [x] `certificate.delete` · Seite `Staff`
   - Frage: „Zertifikat löschen"
   - Auch: „Nachweis entfernen"
-  - Erwartet: Öffne Team. → Bleib im Tab [ Tab „Mitarbeiterliste" ] — die Mitarbeiter stehen dort als Karten untereinander. → Klicke rechts in der Karte des Mitarbeiters auf das Menü mit den drei Punkten, dann auf den Eintrag „Bearbeiten“ mit dem Stift [ Symbol Pencil ]. → Scrolle im Dialog zum Abschnitt Zertifikate. → Klicke beim Zertifikat auf das Papierkorb-Symbol und bestätige im Dialog „Zertifikat löschen?“ mit „Löschen“.
+  - Erwartet: Öffne Team. → Bleib im Tab [ Tab „Mitarbeiterliste" ] — die Mitarbeiter stehen dort als Karten untereinander. → Klicke rechts in der Karte des Mitarbeiters auf das Menü mit den drei Punkten, dann auf den Eintrag „Bearbeiten“ mit dem Stift [ Symbol Pencil ] — es öffnet sich der Dialog „Teammitglied bearbeiten“. → Scrolle im Dialog zum Abschnitt Zertifikate. → Klicke beim Zertifikat auf das Papierkorb-Symbol und bestätige im Dialog „Zertifikat löschen?“ mit „Löschen“.
   - Wer darf das: Nur Admins
   - Voraussetzung: Mitarbeiter anlegen · Für den Mitarbeiter ist bereits ein Zertifikat hochgeladen.
 - [x] `certificate.update` · Seite `Staff`
   - Frage: „Zertifikat bearbeiten"
   - Auch: „Nachweis anpassen"
-  - Erwartet: Öffne Team. → Bleib im Tab [ Tab „Mitarbeiterliste" ] — die Mitarbeiter stehen dort als Karten untereinander. → Klicke rechts in der Karte des Mitarbeiters auf das Menü mit den drei Punkten, dann auf den Eintrag „Bearbeiten“ mit dem Stift [ Symbol Pencil ]. → Scrolle im Dialog zum Abschnitt Zertifikate. → Klicke beim Zertifikat das Kalender-Symbol mit dem Titel „Daten bearbeiten“. → Passe Ausstellungsdatum, Ablaufdatum oder Notiz an und klicke auf [ Button „Speichern" ].
+  - Erwartet: Öffne Team. → Bleib im Tab [ Tab „Mitarbeiterliste" ] — die Mitarbeiter stehen dort als Karten untereinander. → Klicke rechts in der Karte des Mitarbeiters auf das Menü mit den drei Punkten, dann auf den Eintrag „Bearbeiten“ mit dem Stift [ Symbol Pencil ] — es öffnet sich der Dialog „Teammitglied bearbeiten“. → Scrolle im Dialog zum Abschnitt Zertifikate. → Klicke beim Zertifikat das Kalender-Symbol mit dem Titel „Daten bearbeiten“. → Passe Ausstellungsdatum, Ablaufdatum oder Notiz an und klicke auf [ Button „Speichern" ].
   - Wer darf das: Nur Admins
   - Voraussetzung: Mitarbeiter anlegen · Für den Mitarbeiter ist bereits ein Zertifikat hochgeladen.
 - [ ] `dashboard.email_alerts` · Seite `MyDashboard`
@@ -252,7 +252,7 @@ jemanden zu einem Knopf, den es für ihn nicht gibt.
 - [x] `schedule.preview_confirm` · Seite `Schedule`
   - Frage: „Vorschläge übernehmen"
   - Auch: „Vorschläge verwerfen"
-  - Erwartet: Öffne Wochenplan. → Klicke in der Werkzeugleiste auf den Knopf „Auto-Fill“ und wähle „Vorschläge generieren“. → In der Leiste erscheint die Anzahl der Vorschläge. → Klicke [ Button „Alle übernehmen" ] oder [ Button „Verwerfen" ].
+  - Erwartet: Öffne Wochenplan. → Klicke in der Werkzeugleiste auf den Knopf „Auto-Fill“ und wähle „Vorschläge generieren“. → In der Leiste erscheint die Anzahl der Vorschläge. → Klicke in der Vorschlagsleiste auf „Alle übernehmen“ oder „Verwerfen“.
   - Wer darf das: Nur Admins mit der Berechtigung „Dienstplan bearbeiten“
   - Hinweis: Solange die Vorschau läuft, sind Ansichtswechsel und weitere Planung gesperrt.
 - [x] `schedule.undo` · Seite `Schedule`
@@ -383,7 +383,7 @@ jemanden zu einem Knopf, den es für ihn nicht gibt.
 - [x] `schedule.colors` · Seite `Schedule`
   - Frage: „Farben anpassen"
   - Auch: „Farbeinstellungen"
-  - Erwartet: Öffne Wochenplan. → Klicke in der Werkzeugleiste auf das Paletten-Symbol [ Symbol Palette ] („Farben anpassen“). → Wähle oben den Bereich — [ Tab „Funktionen" ], [ Tab „Arbeitsplätze" ], [ Tab „Rotationen" ], [ Tab „Abwesenheiten" ] oder [ Tab „Bereiche" ]. → Wähle für jeden Eintrag eine Farbe. Die Änderung wird sofort gespeichert.
+  - Erwartet: Öffne Wochenplan. → Klicke in der Werkzeugleiste auf das Paletten-Symbol [ Symbol Palette ] („Farben anpassen“). → Im Dialog „Farbeinstellungen“ wähle oben den Bereich — Funktionen, Arbeitsplätze, Rotationen, Abwesenheiten oder Bereiche. → Wähle für jeden Eintrag eine Farbe. Die Änderung wird sofort gespeichert.
   - Wer darf das: Nur Admins mit der Berechtigung „Dienstplan bearbeiten“
   - Voraussetzung: Arbeitsplatz anlegen
   - Hinweis: Die Farben gelten für den ganzen Mandanten — alle sehen den Plan so. Zurücksetzen stellt die Standardfarbe je Eintrag wieder her.
@@ -440,7 +440,7 @@ jemanden zu einem Knopf, den es für ihn nicht gibt.
 - [ ] `rotation.workplace_create` · Seite `Admin`
   - Frage: „Rotationsplatz anlegen"
   - Auch: „Rotationszeile erstellen"
-  - Erwartet: Öffne Adminbereich. → Wähle den Tab [ Tab „Verbünde" ] und wähle links den Rotationsverbund. → Klicke im Abschnitt „Rotationen“ auf [ Button „Rotation anlegen" ]. → Trage im Dialog „Rotation anlegen“ unter „Name“ den Namen der Arbeitsplatzzeile ein, zum Beispiel „Gyn 1“. → Wähle unter „Station (Mandant)“, zu welcher Station die Rotation gehört, und entscheide über „Zeitfenster aktivieren“ und „Aktiv“. → Klicke [ Button „Speichern" ].
+  - Erwartet: Öffne Adminbereich. → Wähle den Tab [ Tab „Verbünde" ] und wähle links den Rotationsverbund. → Klicke im Abschnitt „Rotationen“ auf [ Button „Rotation anlegen" ] — es öffnet sich der Dialog „Rotation anlegen“. → Trage im Dialog „Rotation anlegen“ unter „Name“ den Namen der Arbeitsplatzzeile ein, zum Beispiel „Gyn 1“. → Wähle unter „Station (Mandant)“, zu welcher Station die Rotation gehört, und entscheide über „Zeitfenster aktivieren“ und „Aktiv“. → Klicke [ Button „Speichern" ].
   - Wer darf das: Nur Admins
   - Voraussetzung: Verbund anlegen · Mandant zum Verbund hinzufügen
   - Hinweis: Das Stations-Feld bietet nur Mandanten mit Rolle „Station“ an und bleibt sonst auf „Keine Stations-Mandanten — zuerst hinzufügen“ stehen. Zeitfenster legst du erst nach dem Speichern an, über [ Button „Zeitfenster" ] in der Zeile.
@@ -457,7 +457,7 @@ jemanden zu einem Knopf, den es für ihn nicht gibt.
 - [ ] `rotation.workplace_timeslots` · Seite `Admin`
   - Frage: „Rotationsdienste pflegen"
   - Auch: „Frühdienst-Zeiten der Rotation"
-  - Erwartet: Öffne Adminbereich. → Wähle den Tab [ Tab „Verbünde" ] und wähle einen Rotationsverbund. → Klicke in der Zeile der Rotation auf [ Button „Zeitfenster" ] und dann [ Button „Zeitfenster hinzufügen" ].
+  - Erwartet: Öffne Adminbereich. → Wähle den Tab [ Tab „Verbünde" ] und wähle einen Rotationsverbund. → Klicke in der Zeile der Rotation auf [ Button „Zeitfenster" ] — es öffnet sich der Dialog „Zeitfenster für …“. → Klicke im Dialog auf [ Button „Zeitfenster hinzufügen" ].
   - Wer darf das: Nur Admins
 - [ ] `rotation.demand_create` · Seite `Schedule`
   - Frage: „Springer anfordern"
@@ -794,7 +794,7 @@ jemanden zu einem Knopf, den es für ihn nicht gibt.
 - [ ] `auth.register_user` · Seite `Admin`
   - Frage: „Benutzer anlegen"
   - Auch: „Benutzerkonto erstellen"
-  - Erwartet: Öffne Adminbereich. → Wähle den Tab [ Tab „Benutzer & Rollen" ]. → Klicke [ Button „Neuer Benutzer" ] und fülle Name, E-Mail, Passwort und Rolle aus. → Klicke [ Button „Erstellen" ].
+  - Erwartet: Öffne Adminbereich. → Wähle den Tab [ Tab „Benutzer & Rollen" ]. → Klicke [ Button „Neuer Benutzer" ]. → Fülle im Dialog „Neuen Benutzer anlegen“ Name, E-Mail, Passwort und Rolle aus. → Klicke [ Button „Erstellen" ].
   - Wer darf das: Nur Admins mit der Berechtigung „Benutzer verwalten“
   - Hinweis: Ein neues Passwort wird generiert und zusammen mit einem Verifizierungslink per E-Mail versendet.
 - [ ] `auth.update_user` · Seite `Admin`
@@ -972,8 +972,9 @@ jemanden zu einem Knopf, den es für ihn nicht gibt.
 - [ ] `group.shared_workplace_timeslots` · Seite `Admin`
   - Frage: „Zeitfenster im Verbund pflegen"
   - Auch: „Arbeitsplatz-Zeiten festlegen"
-  - Erwartet: Öffne Adminbereich. → Wähle den Tab [ Tab „Verbünde" ] und wähle einen Dienst-Verbund. → Klicke in der Zeile des Dienstes auf [ Button „Zeitfenster" ] und dann [ Button „Zeitfenster hinzufügen" ].
+  - Erwartet: Öffne Adminbereich. → Wähle den Tab [ Tab „Verbünde" ] und wähle einen Dienst-Verbund. → Klicke in der Zeile des Dienstes auf [ Button „Bearbeiten" ] — es öffnet sich der Dialog „Gemeinsamen Dienst bearbeiten“. → Aktiviere unter „Zeitfenster aktivieren“ die Zeitfenster und lege sie über [ Button „Neu" ] an.
   - Wer darf das: Nur Admins
+  - Hinweis: Zeitfenster eines gemeinsamen Dienstes werden im Bearbeiten-Dialog gepflegt, nicht in einer eigenen Zeile.
 - [ ] `group.eligible_staff` · Seite keine Seite
   - Frage: „Geeignete Mitarbeiter anzeigen"
   - Auch: „Qualifizierte Besetzung im Verbund"
@@ -1043,7 +1044,7 @@ jemanden zu einem Knopf, den es für ihn nicht gibt.
 - [ ] `workplace.link_member_add` · Seite `Admin`
   - Frage: „Arbeitsplatz als Link-Seite hinzufügen"
   - Auch: „Seite zum Link hinzufügen"
-  - Erwartet: Öffne Adminbereich. → Wähle den Tab [ Tab „Arbeitsplatz-Links" ]. → Wähle die Verknüpfung und füge den Arbeitsplatz über [ Button „Hinzufügen" ] hinzu.
+  - Erwartet: Öffne Adminbereich. → Wähle den Tab [ Tab „Arbeitsplatz-Links" ]. → Klicke in der Verknüpfung auf [ Button „Arbeitsplatz hinzufügen" ]. → Wähle Mandant und Arbeitsplatz und klicke auf „Hinzufügen“.
   - Wer darf das: Nur Admins mit der Berechtigung „Arbeitsplatz-Links verwalten“
 - [ ] `workplace.link_member_remove` · Seite `Admin`
   - Frage: „Arbeitsplatz aus Link entfernen"

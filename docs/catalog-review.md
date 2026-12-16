@@ -188,7 +188,7 @@ Prüfen: `[ ]` Seite richtig · `[ ]` Schritte richtig · `[ ]` Aliase passend �
 
 1. Öffne Team.
 2. Bleib im Tab [ Tab „Mitarbeiterliste" ] — die Mitarbeiter stehen dort als Karten untereinander.
-3. Klicke rechts in der Karte des Mitarbeiters auf das Menü mit den drei Punkten, dann auf den Eintrag „Bearbeiten“ mit dem Stift [ Symbol Pencil ].
+3. Klicke rechts in der Karte des Mitarbeiters auf das Menü mit den drei Punkten, dann auf den Eintrag „Bearbeiten“ mit dem Stift [ Symbol Pencil ] — es öffnet sich der Dialog „Teammitglied bearbeiten“.
 4. Ändere die Felder im Dialog und klicke auf [ Button „Speichern" ].
 
 **Voraussetzung:**
@@ -237,7 +237,7 @@ Prüfen: `[ ]` Seite richtig · `[ ]` Schritte richtig · `[ ]` Aliase passend �
 
 1. Öffne Team.
 2. Bleib im Tab [ Tab „Mitarbeiterliste" ] — die Mitarbeiter stehen dort als Karten untereinander.
-3. Klicke rechts in der Karte des Mitarbeiters auf das Menü mit den drei Punkten, dann auf den Eintrag „Bearbeiten“ mit dem Stift [ Symbol Pencil ].
+3. Klicke rechts in der Karte des Mitarbeiters auf das Menü mit den drei Punkten, dann auf den Eintrag „Bearbeiten“ mit dem Stift [ Symbol Pencil ] — es öffnet sich der Dialog „Teammitglied bearbeiten“.
 4. Scrolle im Dialog zum Abschnitt Zentrale Verknüpfung und wähle im Dropdown den zentralen Mitarbeiter.
 5. Klicke unten im Dialog auf [ Button „Speichern" ].
 
@@ -264,7 +264,7 @@ Prüfen: `[ ]` Seite richtig · `[ ]` Schritte richtig · `[ ]` Aliase passend �
 
 1. Öffne Team.
 2. Bleib im Tab [ Tab „Mitarbeiterliste" ] — die Mitarbeiter stehen dort als Karten untereinander.
-3. Klicke rechts in der Karte des Mitarbeiters auf das Menü mit den drei Punkten, dann auf den Eintrag „Bearbeiten“ mit dem Stift [ Symbol Pencil ].
+3. Klicke rechts in der Karte des Mitarbeiters auf das Menü mit den drei Punkten, dann auf den Eintrag „Bearbeiten“ mit dem Stift [ Symbol Pencil ] — es öffnet sich der Dialog „Teammitglied bearbeiten“.
 4. Scrolle im Dialog zum Abschnitt Zertifikate.
 5. Klicke auf [ Button „Datei wählen" ] oder ziehe die Datei in das Feld.
 6. Bestätige die erkannten Angaben und klicke auf [ Button „Hochladen" ].
@@ -292,7 +292,7 @@ Prüfen: `[ ]` Seite richtig · `[ ]` Schritte richtig · `[ ]` Aliase passend �
 
 1. Öffne Team.
 2. Wähle den Tab [ Tab „Qualifikationen" ] — eine Zelle mit gelbem Warndreieck heißt: Nachweis fehlt oder ist abgelaufen.
-3. Für das genaue Datum: zurück zum Tab [ Tab „Mitarbeiterliste" ] und in der Karte des Mitarbeiters auf das Menü mit den drei Punkten, dann auf den Eintrag „Bearbeiten“ mit dem Stift [ Symbol Pencil ] — im Abschnitt Zertifikate steht je Nachweis ein Badge wie „Läuft in 30 Tagen ab“.
+3. Für das genaue Datum: zurück zum Tab [ Tab „Mitarbeiterliste" ] und in der Karte des Mitarbeiters auf das Menü mit den drei Punkten, dann auf den Eintrag „Bearbeiten“ mit dem Stift [ Symbol Pencil ] — es öffnet sich der Dialog „Teammitglied bearbeiten“, in dem im Abschnitt Zertifikate je Nachweis ein Badge wie „Läuft in 30 Tagen ab“ steht.
 
 **Frage zum Testen:** „Ablaufende Zertifikate?"
 
@@ -334,7 +334,7 @@ Prüfen: `[ ]` Seite richtig · `[ ]` Schritte richtig · `[ ]` Aliase passend �
 
 1. Öffne Team.
 2. Bleib im Tab [ Tab „Mitarbeiterliste" ] — die Mitarbeiter stehen dort als Karten untereinander.
-3. Klicke rechts in der Karte des Mitarbeiters auf das Menü mit den drei Punkten, dann auf den Eintrag „Bearbeiten“ mit dem Stift [ Symbol Pencil ].
+3. Klicke rechts in der Karte des Mitarbeiters auf das Menü mit den drei Punkten, dann auf den Eintrag „Bearbeiten“ mit dem Stift [ Symbol Pencil ] — es öffnet sich der Dialog „Teammitglied bearbeiten“.
 4. Scrolle im Dialog zum Abschnitt Zertifikate.
 5. Lade das Zertifikat hoch; die Laufzeit wird automatisch erkannt.
 
@@ -387,7 +387,7 @@ Prüfen: `[ ]` Seite richtig · `[ ]` Schritte richtig · `[ ]` Aliase passend �
 
 1. Öffne Team.
 2. Bleib im Tab [ Tab „Mitarbeiterliste" ] — die Mitarbeiter stehen dort als Karten untereinander.
-3. Klicke rechts in der Karte des Mitarbeiters auf das Menü mit den drei Punkten, dann auf den Eintrag „Bearbeiten“ mit dem Stift [ Symbol Pencil ].
+3. Klicke rechts in der Karte des Mitarbeiters auf das Menü mit den drei Punkten, dann auf den Eintrag „Bearbeiten“ mit dem Stift [ Symbol Pencil ] — es öffnet sich der Dialog „Teammitglied bearbeiten“.
 4. Scrolle im Dialog zum Abschnitt Zentrale Verknüpfung und klicke rechts daneben auf [ Button „Trennen" ].
 5. Klicke unten im Dialog auf [ Button „Speichern" ] — erst damit ist die Verknüpfung wirklich gelöst.
 
@@ -435,7 +435,7 @@ Prüfen: `[ ]` Seite richtig · `[ ]` Schritte richtig · `[ ]` Aliase passend �
 
 1. Öffne Team.
 2. Bleib im Tab [ Tab „Mitarbeiterliste" ] — die Mitarbeiter stehen dort als Karten untereinander.
-3. Klicke rechts in der Karte des Mitarbeiters auf das Menü mit den drei Punkten, dann auf den Eintrag „Bearbeiten“ mit dem Stift [ Symbol Pencil ].
+3. Klicke rechts in der Karte des Mitarbeiters auf das Menü mit den drei Punkten, dann auf den Eintrag „Bearbeiten“ mit dem Stift [ Symbol Pencil ] — es öffnet sich der Dialog „Teammitglied bearbeiten“.
 4. Scrolle im Dialog zum Abschnitt Zentrale Verknüpfung — das Dropdown durchsucht das zentrale Mitarbeiterverzeichnis.
 
 **Voraussetzung:**
@@ -460,7 +460,7 @@ Prüfen: `[ ]` Seite richtig · `[ ]` Schritte richtig · `[ ]` Aliase passend �
 
 1. Öffne Team.
 2. Bleib im Tab [ Tab „Mitarbeiterliste" ] — die Mitarbeiter stehen dort als Karten untereinander.
-3. Klicke rechts in der Karte des Mitarbeiters auf das Menü mit den drei Punkten, dann auf den Eintrag „Bearbeiten“ mit dem Stift [ Symbol Pencil ].
+3. Klicke rechts in der Karte des Mitarbeiters auf das Menü mit den drei Punkten, dann auf den Eintrag „Bearbeiten“ mit dem Stift [ Symbol Pencil ] — es öffnet sich der Dialog „Teammitglied bearbeiten“.
 4. Scrolle im Dialog zum Abschnitt Zertifikate.
 5. Klicke auf [ Button „Datei wählen" ] — die KI-Prüfung startet automatisch und gibt den Upload erst frei, wenn ein passendes Zertifikat erkannt wurde.
 6. Klicke auf [ Button „Hochladen" ], nachdem die Prüfung den Upload freigegeben hat.
@@ -489,7 +489,7 @@ Prüfen: `[ ]` Seite richtig · `[ ]` Schritte richtig · `[ ]` Aliase passend �
 
 1. Öffne Team.
 2. Bleib im Tab [ Tab „Mitarbeiterliste" ] — die Mitarbeiter stehen dort als Karten untereinander.
-3. Klicke rechts in der Karte des Mitarbeiters auf das Menü mit den drei Punkten, dann auf den Eintrag „Bearbeiten“ mit dem Stift [ Symbol Pencil ].
+3. Klicke rechts in der Karte des Mitarbeiters auf das Menü mit den drei Punkten, dann auf den Eintrag „Bearbeiten“ mit dem Stift [ Symbol Pencil ] — es öffnet sich der Dialog „Teammitglied bearbeiten“.
 4. Scrolle im Dialog zum Abschnitt Zertifikate.
 5. Dort sind alle Nachweise des Mitarbeiters gelistet.
 
@@ -547,7 +547,7 @@ Prüfen: `[ ]` Seite richtig · `[ ]` Schritte richtig · `[ ]` Aliase passend �
 
 1. Öffne Team.
 2. Bleib im Tab [ Tab „Mitarbeiterliste" ] — die Mitarbeiter stehen dort als Karten untereinander.
-3. Klicke rechts in der Karte des Mitarbeiters auf das Menü mit den drei Punkten, dann auf den Eintrag „Bearbeiten“ mit dem Stift [ Symbol Pencil ].
+3. Klicke rechts in der Karte des Mitarbeiters auf das Menü mit den drei Punkten, dann auf den Eintrag „Bearbeiten“ mit dem Stift [ Symbol Pencil ] — es öffnet sich der Dialog „Teammitglied bearbeiten“.
 4. Scrolle im Dialog zum Abschnitt Zertifikate.
 5. Klicke beim Zertifikat auf das Augen-Symbol mit dem Titel „Anzeigen“ und lade die Datei im Dialog herunter.
 
@@ -574,7 +574,7 @@ Prüfen: `[ ]` Seite richtig · `[ ]` Schritte richtig · `[ ]` Aliase passend �
 
 1. Öffne Team.
 2. Bleib im Tab [ Tab „Mitarbeiterliste" ] — die Mitarbeiter stehen dort als Karten untereinander.
-3. Klicke rechts in der Karte des Mitarbeiters auf das Menü mit den drei Punkten, dann auf den Eintrag „Bearbeiten“ mit dem Stift [ Symbol Pencil ].
+3. Klicke rechts in der Karte des Mitarbeiters auf das Menü mit den drei Punkten, dann auf den Eintrag „Bearbeiten“ mit dem Stift [ Symbol Pencil ] — es öffnet sich der Dialog „Teammitglied bearbeiten“.
 4. Scrolle im Dialog zum Abschnitt Zertifikate.
 5. Klicke beim Zertifikat auf das Papierkorb-Symbol und bestätige im Dialog „Zertifikat löschen?“ mit „Löschen“.
 
@@ -601,7 +601,7 @@ Prüfen: `[ ]` Seite richtig · `[ ]` Schritte richtig · `[ ]` Aliase passend �
 
 1. Öffne Team.
 2. Bleib im Tab [ Tab „Mitarbeiterliste" ] — die Mitarbeiter stehen dort als Karten untereinander.
-3. Klicke rechts in der Karte des Mitarbeiters auf das Menü mit den drei Punkten, dann auf den Eintrag „Bearbeiten“ mit dem Stift [ Symbol Pencil ].
+3. Klicke rechts in der Karte des Mitarbeiters auf das Menü mit den drei Punkten, dann auf den Eintrag „Bearbeiten“ mit dem Stift [ Symbol Pencil ] — es öffnet sich der Dialog „Teammitglied bearbeiten“.
 4. Scrolle im Dialog zum Abschnitt Zertifikate.
 5. Klicke beim Zertifikat das Kalender-Symbol mit dem Titel „Daten bearbeiten“.
 6. Passe Ausstellungsdatum, Ablaufdatum oder Notiz an und klicke auf [ Button „Speichern" ].
@@ -858,7 +858,7 @@ Prüfen: `[ ]` Seite richtig · `[ ]` Schritte richtig · `[ ]` Aliase passend �
 1. Öffne Wochenplan.
 2. Klicke in der Werkzeugleiste auf den Knopf „Auto-Fill“ und wähle „Vorschläge generieren“.
 3. In der Leiste erscheint die Anzahl der Vorschläge.
-4. Klicke [ Button „Alle übernehmen" ] oder [ Button „Verwerfen" ].
+4. Klicke in der Vorschlagsleiste auf „Alle übernehmen“ oder „Verwerfen“.
 
 > Solange die Vorschau läuft, sind Ansichtswechsel und weitere Planung gesperrt.
 
@@ -1339,7 +1339,7 @@ Prüfen: `[ ]` Seite richtig · `[ ]` Schritte richtig · `[ ]` Aliase passend �
 
 1. Öffne Wochenplan.
 2. Klicke in der Werkzeugleiste auf das Paletten-Symbol [ Symbol Palette ] („Farben anpassen“).
-3. Wähle oben den Bereich — [ Tab „Funktionen" ], [ Tab „Arbeitsplätze" ], [ Tab „Rotationen" ], [ Tab „Abwesenheiten" ] oder [ Tab „Bereiche" ].
+3. Im Dialog „Farbeinstellungen“ wähle oben den Bereich — Funktionen, Arbeitsplätze, Rotationen, Abwesenheiten oder Bereiche.
 4. Wähle für jeden Eintrag eine Farbe. Die Änderung wird sofort gespeichert.
 
 **Voraussetzung:**
@@ -1548,7 +1548,7 @@ Prüfen: `[ ]` Seite richtig · `[ ]` Schritte richtig · `[ ]` Aliase passend �
 
 1. Öffne Adminbereich.
 2. Wähle den Tab [ Tab „Verbünde" ] und wähle links den Rotationsverbund.
-3. Klicke im Abschnitt „Rotationen“ auf [ Button „Rotation anlegen" ].
+3. Klicke im Abschnitt „Rotationen“ auf [ Button „Rotation anlegen" ] — es öffnet sich der Dialog „Rotation anlegen“.
 4. Trage im Dialog „Rotation anlegen“ unter „Name“ den Namen der Arbeitsplatzzeile ein, zum Beispiel „Gyn 1“.
 5. Wähle unter „Station (Mandant)“, zu welcher Station die Rotation gehört, und entscheide über „Zeitfenster aktivieren“ und „Aktiv“.
 6. Klicke [ Button „Speichern" ].
@@ -1618,7 +1618,8 @@ Prüfen: `[ ]` Seite richtig · `[ ]` Schritte richtig · `[ ]` Aliase passend �
 
 1. Öffne Adminbereich.
 2. Wähle den Tab [ Tab „Verbünde" ] und wähle einen Rotationsverbund.
-3. Klicke in der Zeile der Rotation auf [ Button „Zeitfenster" ] und dann [ Button „Zeitfenster hinzufügen" ].
+3. Klicke in der Zeile der Rotation auf [ Button „Zeitfenster" ] — es öffnet sich der Dialog „Zeitfenster für …“.
+4. Klicke im Dialog auf [ Button „Zeitfenster hinzufügen" ].
 
 **Frage zum Testen:** „Rotationsdienste pflegen?"
 
@@ -2845,8 +2846,9 @@ Prüfen: `[ ]` Seite richtig · `[ ]` Schritte richtig · `[ ]` Aliase passend �
 
 1. Öffne Adminbereich.
 2. Wähle den Tab [ Tab „Benutzer & Rollen" ].
-3. Klicke [ Button „Neuer Benutzer" ] und fülle Name, E-Mail, Passwort und Rolle aus.
-4. Klicke [ Button „Erstellen" ].
+3. Klicke [ Button „Neuer Benutzer" ].
+4. Fülle im Dialog „Neuen Benutzer anlegen“ Name, E-Mail, Passwort und Rolle aus.
+5. Klicke [ Button „Erstellen" ].
 
 > Ein neues Passwort wird generiert und zusammen mit einem Verifizierungslink per E-Mail versendet.
 
@@ -3527,7 +3529,10 @@ Prüfen: `[ ]` Seite richtig · `[ ]` Schritte richtig · `[ ]` Aliase passend �
 
 1. Öffne Adminbereich.
 2. Wähle den Tab [ Tab „Verbünde" ] und wähle einen Dienst-Verbund.
-3. Klicke in der Zeile des Dienstes auf [ Button „Zeitfenster" ] und dann [ Button „Zeitfenster hinzufügen" ].
+3. Klicke in der Zeile des Dienstes auf [ Button „Bearbeiten" ] — es öffnet sich der Dialog „Gemeinsamen Dienst bearbeiten“.
+4. Aktiviere unter „Zeitfenster aktivieren“ die Zeitfenster und lege sie über [ Button „Neu" ] an.
+
+> Zeitfenster eines gemeinsamen Dienstes werden im Bearbeiten-Dialog gepflegt, nicht in einer eigenen Zeile.
 
 **Frage zum Testen:** „Zeitfenster im Verbund pflegen?"
 
@@ -3795,7 +3800,8 @@ Prüfen: `[ ]` Seite richtig · `[ ]` Schritte richtig · `[ ]` Aliase passend �
 
 1. Öffne Adminbereich.
 2. Wähle den Tab [ Tab „Arbeitsplatz-Links" ].
-3. Wähle die Verknüpfung und füge den Arbeitsplatz über [ Button „Hinzufügen" ] hinzu.
+3. Klicke in der Verknüpfung auf [ Button „Arbeitsplatz hinzufügen" ].
+4. Wähle Mandant und Arbeitsplatz und klicke auf „Hinzufügen“.
 
 **Frage zum Testen:** „Arbeitsplatz als Link-Seite hinzufügen?"
 

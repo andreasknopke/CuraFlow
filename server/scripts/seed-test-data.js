@@ -20,6 +20,14 @@ const OTHER_TENANT_DB_NAME = process.env.TEST_OTHER_TENANT_DATABASE || 'curaflow
 const OTHER_TENANT_ID = process.env.TEST_OTHER_TENANT_ID || 'tenant-other';
 const OTHER_TENANT_NAME = process.env.TEST_OTHER_TENANT_NAME || 'CuraFlow Other Tenant';
 const TARGET_MONTH = process.env.TEST_TARGET_MONTH || '2026-05';
+// Dashboard task cards only list pending wishes whose end date is still in the
+// future. TARGET_MONTH is fixed, so the pending wish lives in the month after
+// the current one.
+const NEXT_MONTH = (() => {
+  const now = new Date();
+  const next = new Date(now.getFullYear(), now.getMonth() + 1, 1);
+  return `${next.getFullYear()}-${String(next.getMonth() + 1).padStart(2, '0')}`;
+})();
 const MYSQL_HOST = process.env.MYSQL_HOST || '127.0.0.1';
 const MYSQL_PORT = Number(process.env.MYSQL_PORT || '3306');
 const MYSQL_USER = process.env.MYSQL_USER || 'curaflow';
@@ -120,6 +128,11 @@ const shiftEntries = [
 
 const wishRequests = [
   ['wish-anna-may', 'doctor-anna', TARGET_MONTH, `${TARGET_MONTH}-12`, `${TARGET_MONTH}-12`, `${TARGET_MONTH}-12`, 'Dienst Vordergrund', 'service', 'approved', 'medium', 'Frühdienst bevorzugt', null, 'Frühdienst bevorzugt', false, null, null],
+  ['wish-anna-next-month', 'doctor-anna', NEXT_MONTH, `${NEXT_MONTH}-12`, `${NEXT_MONTH}-12`, `${NEXT_MONTH}-12`, 'Dienst Vordergrund', 'service', 'pending', 'medium', 'Offener Wunsch für die Dashboard-Aufgaben', null, null, false, null, null],
+];
+
+const shiftNotifications = [
+  ['shift-notification-anna-plan-change', 'shift-2026-05-05-foreground', 'doctor-anna', 'plan_change', 'pending', 0, null, `${NEXT_MONTH}-05`, 'Dienstplan geändert'],
 ];
 
 const trainingRotations = [
@@ -152,6 +165,48 @@ const systemSettings = [
 const colorSettings = [
   ['color-setting-vacation', 'Urlaub', 'position', '#22c55e', '#ffffff'],
   ['color-setting-services', 'Dienste', 'section', '#dbeafe', '#1e3a8a'],
+];
+
+// Verbünde live in the master database (cross-tenant). A seeded Dienst-Verbund
+// with a member and a shared workplace keeps the Admin → Verbünde screen out of
+// its empty state, so screens that only render per-group actions (bearbeiten,
+// löschen, Mitglieder, gemeinsame Dienste) have something to act on.
+const tenantGroups = [
+  [1, 'Verbund Test', 'Deterministischer Verbund für E2E-Tests', 1],
+];
+
+const tenantGroupMembers = [
+  [1, TENANT_ID, 'member'],
+];
+
+const sharedWorkplaces = [
+  ['shared-workplace-test', 1, 'Gemeinsamer Dienst Test', 'Dienste', 1, 0, 1, 1, 1, 1, 'seed-script'],
+];
+
+const sharedWorkplaceTimeslots = [
+  ['shared-timeslot-test-morning', 'shared-workplace-test', 'Frühdienst', '07:30:00', '15:30:00', 0, 0, 0],
+];
+
+const rotationGroups = [
+  [1, 'Rotationsverbund Test', 'Deterministischer Rotationsverbund für E2E-Tests', 1],
+];
+
+const rotationGroupMembers = [
+  [1, TENANT_ID, 'ward'],
+];
+
+const rotationWorkplaces = [
+  ['rotation-workplace-test', 1, TENANT_ID, 'Rotation Test', 1, 1, 'seed-script'],
+];
+
+const rotationTimeslots = [
+  ['rotation-timeslot-test-morning', 'rotation-workplace-test', 'Frühdienst', '07:30:00', '15:30:00', 0],
+];
+
+// A read-only workplace link keeps Admin → Arbeitsplatz-Links out of its empty
+// state, so the per-group "Arbeitsplatz hinzufügen" button renders.
+const workplaceLinkGroups = [
+  [1, 'Arbeitsplatz-Link Test', 'Deterministischer Arbeitsplatz-Link für E2E-Tests', 1],
 ];
 
 function sleep(ms) {
@@ -576,6 +631,71 @@ async function upsertDbToken(masterPool) {
   );
 }
 
+async function upsertMasterGroups(masterPool) {
+  await upsertRows(
+    masterPool,
+    'tenant_group',
+    ['id', 'name', 'description', 'is_active'],
+    tenantGroups
+  );
+
+  await upsertRows(
+    masterPool,
+    'tenant_group_member',
+    ['group_id', 'tenant_id', 'role'],
+    tenantGroupMembers
+  );
+
+  await upsertRows(
+    masterPool,
+    'shared_workplace',
+    ['id', 'group_id', 'name', 'category', 'service_type', 'allows_multiple', 'min_staff', 'optimal_staff', 'timeslots_enabled', 'is_active', 'created_by'],
+    sharedWorkplaces
+  );
+
+  await upsertRows(
+    masterPool,
+    'shared_workplace_timeslot',
+    ['id', 'shared_workplace_id', 'label', 'start_time', 'end_time', 'order', 'overlap_tolerance_minutes', 'spans_midnight'],
+    sharedWorkplaceTimeslots
+  );
+
+  await upsertRows(
+    masterPool,
+    'rotation_group',
+    ['id', 'name', 'description', 'is_active'],
+    rotationGroups
+  );
+
+  await upsertRows(
+    masterPool,
+    'rotation_group_member',
+    ['group_id', 'tenant_id', 'role'],
+    rotationGroupMembers
+  );
+
+  await upsertRows(
+    masterPool,
+    'rotation_workplace',
+    ['id', 'group_id', 'ward_tenant_id', 'name', 'timeslots_enabled', 'is_active', 'created_by'],
+    rotationWorkplaces
+  );
+
+  await upsertRows(
+    masterPool,
+    'rotation_timeslot',
+    ['id', 'rotation_workplace_id', 'label', 'start_time', 'end_time', 'order'],
+    rotationTimeslots
+  );
+
+  await upsertRows(
+    masterPool,
+    'workplace_link_group',
+    ['id', 'name', 'description', 'is_active'],
+    workplaceLinkGroups
+  );
+}
+
 async function seedTenantData(tenantPool) {
   await upsertRows(
     tenantPool,
@@ -631,6 +751,13 @@ async function seedTenantData(tenantPool) {
     'WishRequest',
     ['id', 'doctor_id', 'target_month', 'date', 'start_date', 'end_date', 'position', 'type', 'status', 'priority', 'reason', 'admin_comment', 'comment', 'user_viewed', 'range_start', 'range_end'],
     wishRequests
+  );
+
+  await upsertRows(
+    tenantPool,
+    'ShiftNotification',
+    ['id', 'shift_entry_id', 'doctor_id', 'type', 'status', 'acknowledged', 'sent_at', 'date', 'message'],
+    shiftNotifications
   );
 
   await upsertRows(
@@ -700,6 +827,7 @@ async function main() {
     await runTenantMigrations(otherTenantPool, OTHER_TENANT_ID);
 
     await upsertDbToken(masterPool);
+    await upsertMasterGroups(masterPool);
     await upsertMasterUsers(masterPool);
     await seedTenantData(tenantPool);
 
