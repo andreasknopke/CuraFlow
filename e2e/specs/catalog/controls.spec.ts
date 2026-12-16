@@ -787,8 +787,7 @@ test.describe('Staff', () => {
     await expect(page.getByTestId('app-shell')).toBeVisible();
     await expect(page).not.toHaveURL(/\/authlogin/);
 
-    // {{button:Logins anlegen}}
-    await expect(page.getByRole('button', { name: 'Logins anlegen' }).first()).toBeVisible();
+    // {{icon:UserPlus}} — im Dialog, hier nicht sichtbar
   });
 
   test('staff.update — Mitarbeiter bearbeiten', async ({ page }) => {

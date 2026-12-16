@@ -91,7 +91,7 @@ export interface GuideEntry {
 const OPEN_EMPLOYEE = [
     'Öffne **Team**.',
     'Bleib im Tab {{tab:Mitarbeiterliste}} — die Mitarbeiter stehen dort als Karten untereinander.',
-    'Klicke rechts in der Karte des Mitarbeiters auf den kleinen Stift {{icon:Pencil}} — sein Tooltip lautet „Teammitglied bearbeiten“.',
+    'Klicke rechts in der Karte des Mitarbeiters auf das Menü mit den drei Punkten, dann auf den Eintrag „Bearbeiten“ mit dem Stift {{icon:Pencil}}.',
 ];
 
 /** Continues `OPEN_EMPLOYEE` into the certificate section of the same dialog. */
@@ -257,7 +257,7 @@ export const guide: Record<string, GuideEntry> = {
     'staff.bulk_login': {
         steps: [
             'Öffne **Team**.',
-            'Klicke oben auf {{button:Logins anlegen}}.',
+            'Klicke oben auf das Symbol {{icon:UserPlus}} — es öffnet den Dialog „Logins anlegen“.',
             'Wähle im Dialog die Personen mit hinterlegter E-Mail-Adresse, vergib ein Passwort und starte das Anlegen.',
         ],
         note: 'Angeboten werden nur Personen, die eine E-Mail-Adresse haben und noch keinen Zugang besitzen. Das Passwort gilt für alle in diesem Durchlauf angelegten Konten.',
@@ -269,7 +269,7 @@ export const guide: Record<string, GuideEntry> = {
         steps: [
             'Öffne **Team**.',
             'Bleib im Tab {{tab:Mitarbeiterliste}} — die Mitarbeiter stehen dort als Karten untereinander.',
-            'Klicke rechts in der Karte des Mitarbeiters auf den kleinen Stift {{icon:Pencil}} — sein Tooltip lautet „Teammitglied bearbeiten“.',
+            'Klicke rechts in der Karte des Mitarbeiters auf das Menü mit den drei Punkten, dann auf den Eintrag „Bearbeiten“ mit dem Stift {{icon:Pencil}}.',
             'Ändere die Felder im Dialog und klicke auf {{button:Speichern}}.',
         ],
         note: 'Qualifikationen ändern sich nicht in diesem Dialog, sondern im Tab „Qualifikationen“ oder über den Stift im Abschnitt **Zertifikate**.',
@@ -1241,10 +1241,10 @@ export const guide: Record<string, GuideEntry> = {
         steps: [
             'Öffne **Team**.',
             'Wähle den Tab {{tab:Qualifikationen}} — eine Zelle mit gelbem Warndreieck heißt: Nachweis fehlt oder ist abgelaufen.',
-            // The icon and its tooltip belong to the same step: the gate checks
+            // The icon and its menu label belong to the same step: the gate checks
             // that the quoted phrase occurs where <Pencil> is rendered, and the
             // expiry badge lives in another component.
-            'Für das genaue Datum: zurück zum Tab {{tab:Mitarbeiterliste}} und in der Karte des Mitarbeiters auf den Stift {{icon:Pencil}} mit dem Tooltip „Teammitglied bearbeiten“ — im Abschnitt **Zertifikate** steht je Nachweis ein Badge wie „Läuft in 30 Tagen ab“.',
+            'Für das genaue Datum: zurück zum Tab {{tab:Mitarbeiterliste}} und in der Karte des Mitarbeiters auf das Menü mit den drei Punkten, dann auf den Eintrag „Bearbeiten“ mit dem Stift {{icon:Pencil}} — im Abschnitt **Zertifikate** steht je Nachweis ein Badge wie „Läuft in 30 Tagen ab“.',
         ],
     },
 

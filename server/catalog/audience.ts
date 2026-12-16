@@ -97,6 +97,9 @@ const DECLARED: Record<string, AudienceKind> = {
     'holiday.list': 'everyone',
     'workplace.visible_links': 'everyone',
     'rotation.visible': 'everyone',
+    /* Personal read path: the backend resolves the employee from the JWT and
+     * returns only his own rows, so every authenticated user may use it. */
+    'rotation.my_assignments': 'everyone',
     'rotation.demand_list': 'everyone',
     'rotation.demand_create': 'rotation-admin',
     'rotation.demand_cancel': 'rotation-admin',

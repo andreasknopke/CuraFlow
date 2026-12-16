@@ -530,7 +530,7 @@
       ],
       "steps": [
         "Öffne **Team**.",
-        "Klicke oben auf {{button:Logins anlegen}}.",
+        "Klicke oben auf das Symbol {{icon:UserPlus}} — es öffnet den Dialog „Logins anlegen“.",
         "Wähle im Dialog die Personen mit hinterlegter E-Mail-Adresse, vergib ein Passwort und starte das Anlegen."
       ],
       "note": "Angeboten werden nur Personen, die eine E-Mail-Adresse haben und noch keinen Zugang besitzen. Das Passwort gilt für alle in diesem Durchlauf angelegten Konten."
@@ -562,7 +562,7 @@
       "steps": [
         "Öffne **Team**.",
         "Bleib im Tab {{tab:Mitarbeiterliste}} — die Mitarbeiter stehen dort als Karten untereinander.",
-        "Klicke rechts in der Karte des Mitarbeiters auf den kleinen Stift {{icon:Pencil}} — sein Tooltip lautet „Teammitglied bearbeiten“.",
+        "Klicke rechts in der Karte des Mitarbeiters auf das Menü mit den drei Punkten, dann auf den Eintrag „Bearbeiten“ mit dem Stift {{icon:Pencil}}.",
         "Ändere die Felder im Dialog und klicke auf {{button:Speichern}}."
       ],
       "note": "Qualifikationen ändern sich nicht in diesem Dialog, sondern im Tab „Qualifikationen“ oder über den Stift im Abschnitt **Zertifikate**."
@@ -624,7 +624,7 @@
       "steps": [
         "Öffne **Team**.",
         "Bleib im Tab {{tab:Mitarbeiterliste}} — die Mitarbeiter stehen dort als Karten untereinander.",
-        "Klicke rechts in der Karte des Mitarbeiters auf den kleinen Stift {{icon:Pencil}} — sein Tooltip lautet „Teammitglied bearbeiten“.",
+        "Klicke rechts in der Karte des Mitarbeiters auf das Menü mit den drei Punkten, dann auf den Eintrag „Bearbeiten“ mit dem Stift {{icon:Pencil}}.",
         "Scrolle im Dialog zum Abschnitt **Zentrale Verknüpfung** und wähle im Dropdown den zentralen Mitarbeiter.",
         "Klicke unten im Dialog auf {{button:Speichern}}."
       ],
@@ -660,7 +660,7 @@
       "steps": [
         "Öffne **Team**.",
         "Bleib im Tab {{tab:Mitarbeiterliste}} — die Mitarbeiter stehen dort als Karten untereinander.",
-        "Klicke rechts in der Karte des Mitarbeiters auf den kleinen Stift {{icon:Pencil}} — sein Tooltip lautet „Teammitglied bearbeiten“.",
+        "Klicke rechts in der Karte des Mitarbeiters auf das Menü mit den drei Punkten, dann auf den Eintrag „Bearbeiten“ mit dem Stift {{icon:Pencil}}.",
         "Scrolle im Dialog zum Abschnitt **Zertifikate**.",
         "Klicke auf {{button:Datei wählen}} oder ziehe die Datei in das Feld.",
         "Bestätige die erkannten Angaben und klicke auf {{button:Hochladen}}."
@@ -688,7 +688,7 @@
       "steps": [
         "Öffne **Team**.",
         "Wähle den Tab {{tab:Qualifikationen}} — eine Zelle mit gelbem Warndreieck heißt: Nachweis fehlt oder ist abgelaufen.",
-        "Für das genaue Datum: zurück zum Tab {{tab:Mitarbeiterliste}} und in der Karte des Mitarbeiters auf den Stift {{icon:Pencil}} mit dem Tooltip „Teammitglied bearbeiten“ — im Abschnitt **Zertifikate** steht je Nachweis ein Badge wie „Läuft in 30 Tagen ab“."
+        "Für das genaue Datum: zurück zum Tab {{tab:Mitarbeiterliste}} und in der Karte des Mitarbeiters auf das Menü mit den drei Punkten, dann auf den Eintrag „Bearbeiten“ mit dem Stift {{icon:Pencil}} — im Abschnitt **Zertifikate** steht je Nachweis ein Badge wie „Läuft in 30 Tagen ab“."
       ],
       "note": null
     },
@@ -1857,7 +1857,7 @@
       "steps": [
         "Öffne **Team**.",
         "Bleib im Tab {{tab:Mitarbeiterliste}} — die Mitarbeiter stehen dort als Karten untereinander.",
-        "Klicke rechts in der Karte des Mitarbeiters auf den kleinen Stift {{icon:Pencil}} — sein Tooltip lautet „Teammitglied bearbeiten“.",
+        "Klicke rechts in der Karte des Mitarbeiters auf das Menü mit den drei Punkten, dann auf den Eintrag „Bearbeiten“ mit dem Stift {{icon:Pencil}}.",
         "Scrolle im Dialog zum Abschnitt **Zertifikate**.",
         "Lade das Zertifikat hoch; die Laufzeit wird automatisch erkannt."
       ],
@@ -2067,7 +2067,7 @@
       "steps": [
         "Öffne **Team**.",
         "Bleib im Tab {{tab:Mitarbeiterliste}} — die Mitarbeiter stehen dort als Karten untereinander.",
-        "Klicke rechts in der Karte des Mitarbeiters auf den kleinen Stift {{icon:Pencil}} — sein Tooltip lautet „Teammitglied bearbeiten“.",
+        "Klicke rechts in der Karte des Mitarbeiters auf das Menü mit den drei Punkten, dann auf den Eintrag „Bearbeiten“ mit dem Stift {{icon:Pencil}}.",
         "Scrolle im Dialog zum Abschnitt **Zentrale Verknüpfung** und klicke rechts daneben auf {{button:Trennen}}.",
         "Klicke unten im Dialog auf {{button:Speichern}} — erst damit ist die Verknüpfung wirklich gelöst."
       ],
@@ -2455,7 +2455,7 @@
       "steps": [
         "Öffne **Team**.",
         "Bleib im Tab {{tab:Mitarbeiterliste}} — die Mitarbeiter stehen dort als Karten untereinander.",
-        "Klicke rechts in der Karte des Mitarbeiters auf den kleinen Stift {{icon:Pencil}} — sein Tooltip lautet „Teammitglied bearbeiten“.",
+        "Klicke rechts in der Karte des Mitarbeiters auf das Menü mit den drei Punkten, dann auf den Eintrag „Bearbeiten“ mit dem Stift {{icon:Pencil}}.",
         "Scrolle im Dialog zum Abschnitt **Zentrale Verknüpfung** — das Dropdown durchsucht das zentrale Mitarbeiterverzeichnis."
       ],
       "note": null
@@ -2486,7 +2486,7 @@
       "steps": [
         "Öffne **Team**.",
         "Bleib im Tab {{tab:Mitarbeiterliste}} — die Mitarbeiter stehen dort als Karten untereinander.",
-        "Klicke rechts in der Karte des Mitarbeiters auf den kleinen Stift {{icon:Pencil}} — sein Tooltip lautet „Teammitglied bearbeiten“.",
+        "Klicke rechts in der Karte des Mitarbeiters auf das Menü mit den drei Punkten, dann auf den Eintrag „Bearbeiten“ mit dem Stift {{icon:Pencil}}.",
         "Scrolle im Dialog zum Abschnitt **Zertifikate**.",
         "Klicke auf {{button:Datei wählen}} — die KI-Prüfung startet automatisch und gibt den Upload erst frei, wenn ein passendes Zertifikat erkannt wurde.",
         "Klicke auf {{button:Hochladen}}, nachdem die Prüfung den Upload freigegeben hat."
@@ -2519,7 +2519,7 @@
       "steps": [
         "Öffne **Team**.",
         "Bleib im Tab {{tab:Mitarbeiterliste}} — die Mitarbeiter stehen dort als Karten untereinander.",
-        "Klicke rechts in der Karte des Mitarbeiters auf den kleinen Stift {{icon:Pencil}} — sein Tooltip lautet „Teammitglied bearbeiten“.",
+        "Klicke rechts in der Karte des Mitarbeiters auf das Menü mit den drei Punkten, dann auf den Eintrag „Bearbeiten“ mit dem Stift {{icon:Pencil}}.",
         "Scrolle im Dialog zum Abschnitt **Zertifikate**.",
         "Dort sind alle Nachweise des Mitarbeiters gelistet."
       ],
@@ -2994,7 +2994,7 @@
       "steps": [
         "Öffne **Team**.",
         "Bleib im Tab {{tab:Mitarbeiterliste}} — die Mitarbeiter stehen dort als Karten untereinander.",
-        "Klicke rechts in der Karte des Mitarbeiters auf den kleinen Stift {{icon:Pencil}} — sein Tooltip lautet „Teammitglied bearbeiten“.",
+        "Klicke rechts in der Karte des Mitarbeiters auf das Menü mit den drei Punkten, dann auf den Eintrag „Bearbeiten“ mit dem Stift {{icon:Pencil}}.",
         "Scrolle im Dialog zum Abschnitt **Zertifikate**.",
         "Klicke beim Zertifikat auf das Augen-Symbol mit dem Titel „Anzeigen“ und lade die Datei im Dialog herunter."
       ],
@@ -3030,7 +3030,7 @@
       "steps": [
         "Öffne **Team**.",
         "Bleib im Tab {{tab:Mitarbeiterliste}} — die Mitarbeiter stehen dort als Karten untereinander.",
-        "Klicke rechts in der Karte des Mitarbeiters auf den kleinen Stift {{icon:Pencil}} — sein Tooltip lautet „Teammitglied bearbeiten“.",
+        "Klicke rechts in der Karte des Mitarbeiters auf das Menü mit den drei Punkten, dann auf den Eintrag „Bearbeiten“ mit dem Stift {{icon:Pencil}}.",
         "Scrolle im Dialog zum Abschnitt **Zertifikate**.",
         "Klicke beim Zertifikat auf das Papierkorb-Symbol und bestätige im Dialog „Zertifikat löschen?“ mit „Löschen“."
       ],
@@ -3066,7 +3066,7 @@
       "steps": [
         "Öffne **Team**.",
         "Bleib im Tab {{tab:Mitarbeiterliste}} — die Mitarbeiter stehen dort als Karten untereinander.",
-        "Klicke rechts in der Karte des Mitarbeiters auf den kleinen Stift {{icon:Pencil}} — sein Tooltip lautet „Teammitglied bearbeiten“.",
+        "Klicke rechts in der Karte des Mitarbeiters auf das Menü mit den drei Punkten, dann auf den Eintrag „Bearbeiten“ mit dem Stift {{icon:Pencil}}.",
         "Scrolle im Dialog zum Abschnitt **Zertifikate**.",
         "Klicke beim Zertifikat das Kalender-Symbol mit dem Titel „Daten bearbeiten“.",
         "Passe Ausstellungsdatum, Ablaufdatum oder Notiz an und klicke auf {{button:Speichern}}."
@@ -3990,6 +3990,26 @@
       "steps": [
         "Öffne **Wochenplan** — Rotationsplätze und Springer-Einsätze des Verbunds erscheinen in den Rotationsspalten."
       ],
+      "note": null
+    },
+    {
+      "id": "rotation.my_assignments",
+      "label": "Eigene Einsätze sehen",
+      "aliases": [
+        "Eigene Einsätze sehen",
+        "Meine Springer-Einsätze"
+      ],
+      "summary": "Read the rotation assignments (Springerpool stints) the signed-in employee owns.",
+      "module": "rotation",
+      "ui": "Schedule",
+      "pageLabel": "Wochenplan",
+      "status": "draft",
+      "audience": {
+        "kind": "everyone",
+        "label": "Alle angemeldeten Benutzer"
+      },
+      "prerequisites": [],
+      "steps": [],
       "note": null
     },
     {
