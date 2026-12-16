@@ -122,7 +122,7 @@ describe('UserPermissionsDialog — regular user rights', () => {
     vi.clearAllMocks();
   });
 
-  it('shows only the visibility right, unchecked by default', () => {
+  it('shows only the visibility right, checked by default', () => {
     renderWithProviders(
       <UserPermissionsDialog
         open
@@ -135,25 +135,25 @@ describe('UserPermissionsDialog — regular user rights', () => {
     expect(screen.getByText('Rechte bearbeiten')).not.toBeNull();
     expect(screen.queryByText('Admin-Rechte bearbeiten')).toBeNull();
     const checkbox = screen.getByRole('checkbox', { name: /Dienste anderer Mitarbeiter sichtbar/i });
-    expect(checkbox.getAttribute('data-state')).toBe('unchecked');
+    expect(checkbox.getAttribute('data-state')).toBe('checked');
     expect(screen.queryByRole('checkbox', { name: /Benutzer verwalten/i })).toBeNull();
   });
 
-  it('pre-checks the right when the account already has it', () => {
+  it('unchecks the right when the account has it revoked', () => {
     renderWithProviders(
       <UserPermissionsDialog
         open
         onOpenChange={() => {}}
-        user={{ ...regularUser, permissions: { can_view_other_schedules: true } }}
+        user={{ ...regularUser, permissions: { can_view_other_schedules: false } }}
         currentUser={fullAdmin}
       />,
     );
 
     const checkbox = screen.getByRole('checkbox', { name: /Dienste anderer Mitarbeiter sichtbar/i });
-    expect(checkbox.getAttribute('data-state')).toBe('checked');
+    expect(checkbox.getAttribute('data-state')).toBe('unchecked');
   });
 
-  it('saves the toggled right and keeps unrelated stored keys', async () => {
+  it('saves the revoked right and keeps unrelated stored keys', async () => {
     const user = userEvent.setup();
     renderWithProviders(
       <UserPermissionsDialog
@@ -171,7 +171,7 @@ describe('UserPermissionsDialog — regular user rights', () => {
       expect(api.updateUser).toHaveBeenCalledWith('user-2', {
         permissions: {
           can_manage_users: false,
-          can_view_other_schedules: true,
+          can_view_other_schedules: false,
         },
       });
     });

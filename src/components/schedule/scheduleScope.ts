@@ -1,9 +1,10 @@
 /**
  * Visibility scoping for non-admin accounts on the Dienstplan views.
  *
- * A regular user normally sees only their own schedule. The admin UI can grant
- * the right `can_view_other_schedules` ("Dienste anderer Mitarbeiter sichtbar")
- * per account; admins always see everyone.
+ * A regular user sees the whole plan: the right `can_view_other_schedules`
+ * ("Dienste anderer Mitarbeiter sichtbar") is granted by default and an admin
+ * has to revoke it explicitly to reduce the account to its own schedule. Admins
+ * always see everyone.
  *
  * These helpers are pure so every plan view (Wochenplan, Mitarbeiterplan,
  * Dienstbesetzung, mobile) applies the same rule.
@@ -32,7 +33,7 @@ export interface ScopedPoolShift {
 
 /**
  * Ids that identify the viewer's own entries, or `null` when no restriction
- * applies (admin or user with `can_view_other_schedules`).
+ * applies (admin, or a user whose `can_view_other_schedules` is not revoked).
  *
  * Both the tenant `Doctor.id` and, when linked, the central employee id are
  * included — shifts/assignments may be stored under either shape.

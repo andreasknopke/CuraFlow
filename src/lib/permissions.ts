@@ -53,15 +53,21 @@ export type PermissionsObject = Partial<Record<PermissionKey, boolean>>;
 
 // ─── Non-admin user rights ───────────────────────────────────────────────────
 //
-// Admins have functional permissions (default: granted unless revoked).
-// Regular users have a small set of *visibility* rights instead, and these
-// default to OFF: an explicit `true` in `app_users.permissions` is required.
+// Regular users have a small set of *visibility* rights. Their effective value
+// when `app_users.permissions` carries no explicit boolean is declared in
+// `USER_PERMISSION_DEFAULTS`; `can_view_other_schedules` ships default-on so
+// every account keeps the visibility it had before the right existed and only
+// an explicit `false` revokes it. Mirrors `server/utils/permissions.ts`.
 
 export const USER_PERMISSION_KEYS = [
   'can_view_other_schedules',
 ] as const;
 
 export type UserPermissionKey = (typeof USER_PERMISSION_KEYS)[number];
+
+const USER_PERMISSION_DEFAULTS: Record<UserPermissionKey, boolean> = {
+  can_view_other_schedules: true,
+};
 
 export const USER_PERMISSION_LABELS: Record<UserPermissionKey, string> = {
   can_view_other_schedules: 'Dienste anderer Mitarbeiter sichtbar',
@@ -77,30 +83,31 @@ export interface UserRightsViewer {
 }
 
 /**
- * Check a non-admin user right. Unlike admin permissions, a missing or
- * non-boolean value is `false` (the right is opt-in).
+ * Check a non-admin user right. An explicit boolean in the stored permissions
+ * wins; anything else falls back to the key's declared default.
  */
 export function hasUserPermission(
   user: UserRightsViewer | null | undefined,
   key: UserPermissionKey,
 ): boolean {
   if (!user) return false;
-  let perms = user.permissions;
+  let perms: unknown = user.permissions;
   if (typeof perms === 'string') {
     try {
       perms = JSON.parse(perms);
     } catch {
-      return false;
+      perms = null;
     }
   }
-  if (!perms || typeof perms !== 'object' || Array.isArray(perms)) return false;
-  return (perms as Record<string, unknown>)[key] === true;
+  const stored = (perms && typeof perms === 'object' && !Array.isArray(perms))
+    ? (perms as Record<string, unknown>)[key]
+    : undefined;
+  return typeof stored === 'boolean' ? stored : USER_PERMISSION_DEFAULTS[key];
 }
 
 /**
  * Whether the viewer may see other employees' Dienstplan entries.
- * Admins always may; non-admins only with the explicit
- * `can_view_other_schedules` right.
+ * Admins always may; non-admins unless the right is explicitly revoked.
  */
 export function canViewOtherSchedules(
   user: UserRightsViewer | null | undefined,

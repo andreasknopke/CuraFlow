@@ -16,16 +16,20 @@ describe('canViewOtherSchedules', () => {
     })).toBe(true);
   });
 
-  it('defaults to off for regular users', () => {
-    expect(canViewOtherSchedules({ role: 'user' })).toBe(false);
-    expect(canViewOtherSchedules({ role: 'user', permissions: null })).toBe(false);
-    expect(canViewOtherSchedules({ role: 'user', permissions: {} })).toBe(false);
+  it('defaults to on for regular users', () => {
+    expect(canViewOtherSchedules({ role: 'user' })).toBe(true);
+    expect(canViewOtherSchedules({ role: 'user', permissions: null })).toBe(true);
+    expect(canViewOtherSchedules({ role: 'user', permissions: {} })).toBe(true);
+  });
+
+  it('revokes the right only with an explicit false', () => {
     expect(canViewOtherSchedules({ role: 'user', permissions: {
       can_view_other_schedules: false,
     } })).toBe(false);
+    expect(canViewOtherSchedules({ role: 'readonly', permissions: '{"can_view_other_schedules":false}' })).toBe(false);
   });
 
-  it('allows regular users with the explicit right', () => {
+  it('keeps the right for an explicit grant', () => {
     expect(canViewOtherSchedules({
       role: 'user',
       permissions: { can_view_other_schedules: true },
@@ -37,21 +41,26 @@ describe('canViewOtherSchedules', () => {
     })).toBe(true);
   });
 
-  it('rejects unknown/malformed values instead of guessing', () => {
-    expect(canViewOtherSchedules({ role: 'user', permissions: '{bad json' })).toBe(false);
-    expect(canViewOtherSchedules({ role: 'user', permissions: [] })).toBe(false);
+  it('falls back to the default for values that are not a boolean', () => {
+    expect(canViewOtherSchedules({ role: 'user', permissions: '{bad json' })).toBe(true);
+    expect(canViewOtherSchedules({ role: 'user', permissions: [] })).toBe(true);
     expect(canViewOtherSchedules({ role: 'user', permissions: {
       can_view_other_schedules: 'true',
-    } })).toBe(false);
+    } })).toBe(true);
     expect(canViewOtherSchedules(null)).toBe(false);
   });
 });
 
 describe('hasUserPermission', () => {
-  it('is opt-in and reads explicit boolean true only', () => {
+  it('prefers an explicit boolean over the default', () => {
     expect(hasUserPermission({ permissions: { can_view_other_schedules: true } }, 'can_view_other_schedules')).toBe(true);
-    expect(hasUserPermission({ permissions: {} }, 'can_view_other_schedules')).toBe(false);
-    expect(hasUserPermission({}, 'can_view_other_schedules')).toBe(false);
+    expect(hasUserPermission({ permissions: { can_view_other_schedules: false } }, 'can_view_other_schedules')).toBe(false);
+  });
+
+  it('falls back to the declared default for a missing key and denies without a user', () => {
+    expect(hasUserPermission({ permissions: {} }, 'can_view_other_schedules')).toBe(true);
+    expect(hasUserPermission({}, 'can_view_other_schedules')).toBe(true);
+    expect(hasUserPermission(null, 'can_view_other_schedules')).toBe(false);
   });
 
   it('labels the right for the admin UI', () => {

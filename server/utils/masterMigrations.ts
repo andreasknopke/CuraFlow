@@ -1,4 +1,4 @@
-import type { Pool, RowDataPacket } from 'mysql2/promise';
+import type { Pool, ResultSetHeader, RowDataPacket } from 'mysql2/promise';
 
 export async function runMasterMigrations(dbPool: Pool): Promise<Array<{migration: string; status: string; reason?: string; error?: string}>> {
   const results: Array<{migration: string; status: string; reason?: string; error?: string}> = [];
@@ -1490,6 +1490,28 @@ export async function runMasterMigrations(dbPool: Pool): Promise<Array<{migratio
     );
     return changed || SKIPPED;
   }, { duplicateCodes: ['ER_DUP_FIELDNAME'], duplicateReason: 'Spalte bereits vorhanden', skippedReason: 'Spalte bereits vorhanden' });
+
+  // ===== Visibility right for regular accounts =====
+  // "Dienste anderer Mitarbeiter sichtbar" starts granted, so every existing
+  // non-admin account gets the key explicitly. Rows that already carry a value
+  // for it — including an admin's deliberate `false` — are left alone, which
+  // keeps the statement idempotent across redeploys. Enforcement does not
+  // depend on this backfill: `canViewOtherSchedules` already treats a missing
+  // key as granted, so accounts created later need no write.
+  await run('backfill_user_can_view_other_schedules', async () => {
+    const [result] = await dbPool.execute(
+      `UPDATE app_users
+          SET permissions = JSON_SET(
+                COALESCE(NULLIF(CAST(permissions AS CHAR), ''), '{}'),
+                '$.can_view_other_schedules',
+                CAST('true' AS JSON)
+              )
+        WHERE role <> 'admin'
+          AND (permissions IS NULL
+               OR JSON_EXTRACT(permissions, '$.can_view_other_schedules') IS NULL)`
+    ) as [ResultSetHeader, unknown];
+    return result.affectedRows > 0 || SKIPPED;
+  });
 
   return results;
 }

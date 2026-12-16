@@ -1545,26 +1545,26 @@ describe('StaffPlanPage — rotations in the cell picker', () => {
     expect(await screen.findByText(/= CT Rotation/)).toBeInTheDocument();
   });
 
-  it('shows a regular user only their own row unless the visibility right is granted', async () => {
+  it('shows the team to a regular user by default', async () => {
     isReadOnly = true;
     profileExtras = { role: 'user', doctor_id: 'd1' };
     await renderPage();
 
     expect(await screen.findByText('Anna Meyer')).toBeInTheDocument();
-    expect(screen.queryByText('Bruno Kern')).not.toBeInTheDocument();
+    expect(screen.getByText('Bruno Kern')).toBeInTheDocument();
   });
 
-  it('shows the team to a regular user with the visibility right', async () => {
+  it('shows a regular user only their own row once the visibility right is revoked', async () => {
     isReadOnly = true;
     profileExtras = {
       role: 'user',
       doctor_id: 'd1',
-      permissions: { can_view_other_schedules: true },
+      permissions: { can_view_other_schedules: false },
     };
     await renderPage();
 
     expect(await screen.findByText('Anna Meyer')).toBeInTheDocument();
-    expect(screen.getByText('Bruno Kern')).toBeInTheDocument();
+    expect(screen.queryByText('Bruno Kern')).not.toBeInTheDocument();
   });
 });
 

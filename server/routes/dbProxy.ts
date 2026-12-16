@@ -502,9 +502,9 @@ router.post('/', async (req: Request, res: Response, next: NextFunction) => {
       effectiveAction === 'update' || effectiveAction === 'delete' ||
       effectiveAction === 'bulkCreate' || effectiveAction === 'bulkDelete'
     ) {
-      // Regular users see only their own Dienstplan unless an admin granted
-      // them `can_view_other_schedules`. Enforced server-side so the right
-      // cannot be bypassed by calling the API directly.
+      // Regular users see only their own Dienstplan when an admin revoked
+      // `can_view_other_schedules` (the right is granted by default). Enforced
+      // server-side so the rule cannot be bypassed by calling the API directly.
       let effectiveFilters: Record<string, unknown> = query || req.body.filters || {};
       const isShiftEntryRead = tableName === 'ShiftEntry'
         && (effectiveAction === 'list' || effectiveAction === 'filter');

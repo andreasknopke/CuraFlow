@@ -81,7 +81,8 @@ const VIEWER_USER = {
   email: 'viewer@test.local',
   role: 'user',
   must_change_password: false,
-  // Regular users only see their own row unless granted the visibility right.
+  // "Dienste anderer Mitarbeiter sichtbar" is granted by default, so this
+  // account sees the whole team; the restricted case passes an explicit false.
   doctor_id: 'doc-1',
   schedule_time_display_mode: 'time',
 };
@@ -512,8 +513,21 @@ describe('ScheduleBoard rendering (Pre-PR 3.0B)', () => {
     await waitFor(() => { expect(chip).toHaveTextContent('7-15'); });
   });
 
-  it('limits a regular user to their own schedule by default', async () => {
+  it('shows the whole team to a regular user by default', async () => {
     renderBoard({ user: VIEWER_USER });
+
+    expect(await screen.findByTestId('schedule-shift-shift-ct')).toBeInTheDocument();
+    expect(await screen.findByTestId('schedule-shift-shift-sonne')).toBeInTheDocument();
+    expect(screen.getAllByText('Dr. Ben Braun').length).toBeGreaterThan(0);
+  });
+
+  it('limits a regular user to their own schedule once the right is revoked', async () => {
+    renderBoard({
+      user: {
+        ...VIEWER_USER,
+        permissions: { can_view_other_schedules: false },
+      },
+    });
 
     expect(await screen.findByTestId('schedule-shift-shift-fg')).toBeInTheDocument();
     expect(await screen.findByTestId('schedule-shift-shift-mrt')).toBeInTheDocument();
@@ -524,19 +538,6 @@ describe('ScheduleBoard rendering (Pre-PR 3.0B)', () => {
     // Colleague rows are not rendered at all.
     expect(screen.queryByText('Dr. Ben Braun')).not.toBeInTheDocument();
     expect(screen.queryByText('Dr. Clara Chen')).not.toBeInTheDocument();
-  });
-
-  it('shows the whole team to a regular user granted "Dienste anderer Mitarbeiter sichtbar"', async () => {
-    renderBoard({
-      user: {
-        ...VIEWER_USER,
-        permissions: { can_view_other_schedules: true },
-      },
-    });
-
-    expect(await screen.findByTestId('schedule-shift-shift-ct')).toBeInTheDocument();
-    expect(await screen.findByTestId('schedule-shift-shift-sonne')).toBeInTheDocument();
-    expect(screen.getAllByText('Dr. Ben Braun').length).toBeGreaterThan(0);
   });
 
   it('shows the Zeitfenster name when that information is chosen', async () => {

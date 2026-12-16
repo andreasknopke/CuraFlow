@@ -34,11 +34,19 @@
 ### Sichtbarkeit für reguläre Benutzer
 
 Admins sehen immer den ganzen Dienstplan. Reguläre Konten (`user` / `readonly`) sehen
-standardmäßig **nur ihre eigene Zeile** (verknüpft über `app_users.doctor_id`, inkl.
-`Doctor.central_employee_id` für Joker-Einträge). Im Adminbereich → Benutzerverwaltung
-öffnet der Button **Rechte** bei nicht-admin Konten einen Dialog mit dem Recht
-**„Dienste anderer Mitarbeiter sichtbar"** (`app_users.permissions.can_view_other_schedules`,
-opt-in — Standard aus). Ist es gesetzt, sehen sie den Plan wie bisher (weiterhin read-only).
+den Plan weiterhin komplett: das Recht **„Dienste anderer Mitarbeiter sichtbar"**
+(`app_users.permissions.can_view_other_schedules`) ist **standardmäßig an** — erst ein
+ausdrückliches `false` schränkt ein. Ist es auf `false` gesetzt, sehen sie **nur ihre
+eigene Zeile** (verknüpft über `app_users.doctor_id`, inkl. `Doctor.central_employee_id`
+für Joker-Einträge). Im Adminbereich → Benutzerverwaltung öffnet der Button **Rechte**
+bei nicht-admin Konten den Dialog mit dem Recht (danach weiterhin read-only).
+
+Der Startwert liegt nicht nur im Code, sondern auch in der Datenbank: der Server-Start
+führt `runMasterMigrations` aus, dessen Schritt `backfill_user_can_view_other_schedules`
+den Key bei jedem Nicht-Admin-Konto setzt, das noch keinen Wert hat. Bereits gesetzte
+Werte — auch ein gewolltes `false` — bleiben unverändert, der Schritt ist damit
+idempotent über beliebig viele Deploys. Referenz-Migration:
+`server/migrations/039_backfill_user_can_view_other_schedules.sql`.
 
 Durchgesetzt wird die Regel zentral:
 

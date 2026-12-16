@@ -14,21 +14,28 @@ const doctors = [
 ];
 
 describe('resolveOwnScheduleScopeIds', () => {
-  it('returns null for admins and users with the right (unrestricted)', () => {
+  it('returns null for admins and for users without a revoked right (unrestricted)', () => {
     expect(resolveOwnScheduleScopeIds(doctors, { role: 'admin' })).toBeNull();
+    expect(resolveOwnScheduleScopeIds(doctors, { role: 'user' })).toBeNull();
     expect(resolveOwnScheduleScopeIds(doctors, {
       role: 'user',
       permissions: { can_view_other_schedules: true },
     })).toBeNull();
   });
 
-  it('returns the linked doctor + central ids for a regular user', () => {
-    expect([...resolveOwnScheduleScopeIds(doctors, { role: 'user', doctor_id: 'doc-1' })!])
-      .toEqual(['doc-1', 'emp-1']);
+  it('returns the linked doctor + central ids once the right is revoked', () => {
+    expect([...resolveOwnScheduleScopeIds(doctors, {
+      role: 'user',
+      doctor_id: 'doc-1',
+      permissions: { can_view_other_schedules: false },
+    })!]).toEqual(['doc-1', 'emp-1']);
   });
 
-  it('returns an empty set when a regular user has no linked doctor', () => {
-    expect(resolveOwnScheduleScopeIds(doctors, { role: 'user' })).toEqual(new Set());
+  it('returns an empty set when a restricted user has no linked doctor', () => {
+    expect(resolveOwnScheduleScopeIds(doctors, {
+      role: 'user',
+      permissions: { can_view_other_schedules: false },
+    })).toEqual(new Set());
     expect(resolveOwnScheduleScopeIds(doctors, null)).toEqual(new Set());
   });
 });

@@ -9,6 +9,7 @@ vi.mock('../index.js', () => ({
 import {
   USER_PERMISSION_KEYS,
   canViewOtherSchedules,
+  hasUserPermission,
   loadScheduleVisibility,
 } from '../utils/permissions.js';
 
@@ -29,14 +30,11 @@ describe('canViewOtherSchedules', () => {
     })).toBe(true);
   });
 
-  it('is opt-in for non-admin accounts', () => {
-    expect(canViewOtherSchedules({ role: 'user' })).toBe(false);
-    expect(canViewOtherSchedules({ role: 'user', permissions: null })).toBe(false);
-    expect(canViewOtherSchedules({ role: 'user', permissions: '{}' })).toBe(false);
-    expect(canViewOtherSchedules({
-      role: 'user',
-      permissions: { can_view_other_schedules: false },
-    })).toBe(false);
+  it('is default-on for non-admin accounts', () => {
+    expect(canViewOtherSchedules({ role: 'user' })).toBe(true);
+    expect(canViewOtherSchedules({ role: 'user', permissions: null })).toBe(true);
+    expect(canViewOtherSchedules({ role: 'user', permissions: '{}' })).toBe(true);
+    expect(canViewOtherSchedules({ role: 'user', permissions: '{bad' })).toBe(true);
     expect(canViewOtherSchedules({
       role: 'user',
       permissions: { can_view_other_schedules: true },
@@ -45,7 +43,30 @@ describe('canViewOtherSchedules', () => {
       role: 'user',
       permissions: '{"can_view_other_schedules":true}',
     })).toBe(true);
-    expect(canViewOtherSchedules({ role: 'user', permissions: '{bad' })).toBe(false);
+  });
+
+  it('revokes the right only with an explicit false', () => {
+    expect(canViewOtherSchedules({
+      role: 'user',
+      permissions: { can_view_other_schedules: false },
+    })).toBe(false);
+    expect(canViewOtherSchedules({
+      role: 'readonly',
+      permissions: '{"can_view_other_schedules":false}',
+    })).toBe(false);
+  });
+});
+
+describe('hasUserPermission', () => {
+  it('prefers an explicit boolean over the default', () => {
+    expect(hasUserPermission({ permissions: { can_view_other_schedules: false } }, 'can_view_other_schedules')).toBe(false);
+    expect(hasUserPermission({ permissions: { can_view_other_schedules: true } }, 'can_view_other_schedules')).toBe(true);
+  });
+
+  it('falls back to the declared default for a missing key and denies without a user', () => {
+    expect(hasUserPermission({ permissions: {} }, 'can_view_other_schedules')).toBe(true);
+    expect(hasUserPermission({}, 'can_view_other_schedules')).toBe(true);
+    expect(hasUserPermission(null, 'can_view_other_schedules')).toBe(false);
   });
 });
 
@@ -64,11 +85,25 @@ describe('loadScheduleVisibility', () => {
     });
   });
 
-  it('returns allowed=false for an active user without the right (keeps doctor link for own scope)', async () => {
+  it('grants an active user whose permissions object has no entry for the right', async () => {
     const masterDb = fakeMasterDb([{
       role: 'user',
       is_active: 1,
       permissions: null,
+      doctor_id: 'doc-7',
+    }]);
+
+    await expect(loadScheduleVisibility(masterDb as never, 'u-1')).resolves.toEqual({
+      allowed: true,
+      doctorId: 'doc-7',
+    });
+  });
+
+  it('revokes the right and keeps the doctor link for the own scope', async () => {
+    const masterDb = fakeMasterDb([{
+      role: 'user',
+      is_active: 1,
+      permissions: '{"can_view_other_schedules":false}',
       doctor_id: 'doc-7',
     }]);
 

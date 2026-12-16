@@ -740,8 +740,8 @@ router.get('/visible-rotations', async (req: Request, res: Response): Promise<vo
     let releasedAssignments = await loadAssignments(true);
     await enrichReleasedDestinations(db, releasedAssignments);
 
-    // Regular users only get their own rotation assignments unless an admin
-    // granted them `can_view_other_schedules` (same rule as the plan views).
+    // A regular user only gets their own rotation assignments once an admin has
+    // revoked `can_view_other_schedules` (same rule as the plan views).
     const scheduleVisibility = await loadScheduleVisibility(
       db,
       String((req as AuthRequest).user?.sub ?? ''),

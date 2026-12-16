@@ -41,14 +41,24 @@ export const PERMISSION_KEYS = [
 export type PermissionKey = typeof PERMISSION_KEYS[number];
 
 /**
- * Visibility rights for non-admin accounts. Unlike admin permissions these
- * default to OFF — only an explicit `true` grants them.
+ * Visibility rights for non-admin accounts.
+ *
+ * `USER_PERMISSION_DEFAULTS` is the effective value of a key when the stored
+ * `app_users.permissions` object carries no explicit boolean for it.
+ * `can_view_other_schedules` ships **default-on**: every account keeps the plan
+ * visibility it had before the right existed, and only an explicit `false`
+ * revokes it. A future right that should be opt-in gets `false` here — the
+ * record forces every key to declare its default.
  */
 export const USER_PERMISSION_KEYS = [
   'can_view_other_schedules',
 ] as const;
 
 export type UserPermissionKey = typeof USER_PERMISSION_KEYS[number];
+
+const USER_PERMISSION_DEFAULTS: Record<UserPermissionKey, boolean> = {
+  can_view_other_schedules: true,
+};
 
 function parsePermissionObject(stored: unknown): Record<string, unknown> | null {
   let parsed: unknown = stored;
@@ -63,20 +73,33 @@ function parsePermissionObject(stored: unknown): Record<string, unknown> | null 
 }
 
 /**
+ * Check a non-admin user right: an explicit boolean in the stored permissions
+ * wins, anything else (missing key, `null`, malformed object, non-boolean
+ * value) falls back to the key's declared default.
+ */
+export function hasUserPermission(
+  user: { permissions?: unknown } | null | undefined,
+  key: UserPermissionKey,
+): boolean {
+  if (!user) return false;
+  const stored = parsePermissionObject(user.permissions)?.[key];
+  return typeof stored === 'boolean' ? stored : USER_PERMISSION_DEFAULTS[key];
+}
+
+/**
  * Whether an account may see other employees' Dienstplan entries.
- * Admins always may; non-admins only with the explicit right.
+ * Admins always may; non-admins unless the right is explicitly revoked.
  */
 export function canViewOtherSchedules(
   user: { role?: unknown; permissions?: unknown } | null | undefined,
 ): boolean {
   if (!user) return false;
   if (user.role === 'admin') return true;
-  const parsed = parsePermissionObject(user.permissions);
-  return parsed?.can_view_other_schedules === true;
+  return hasUserPermission(user, 'can_view_other_schedules');
 }
 
 export interface ScheduleVisibility {
-  /** True for admins and for non-admins with `can_view_other_schedules`. */
+  /** True for admins and for non-admins whose right is not explicitly revoked. */
   allowed: boolean;
   /** `app_users.doctor_id` of the account, when set. */
   doctorId: string | null;

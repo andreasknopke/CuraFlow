@@ -373,4 +373,21 @@ describe('runMasterMigrations', () => {
     );
     expect(alters).toHaveLength(2);
   });
+
+  it('grants the schedule visibility right to regular accounts without overwriting stored values', async () => {
+    const dbPool = createMockDbPool();
+
+    await runMasterMigrations(dbPool);
+
+    const backfill = dbPool.calls.find(
+      ({ sql }) => sql.includes('UPDATE app_users') && sql.includes('$.can_view_other_schedules'),
+    );
+    expect(backfill?.sql).toContain("JSON_SET(");
+    expect(backfill?.sql).toContain("CAST('true' AS JSON)");
+    // Idempotent: only rows without an entry for the key are touched, so an
+    // admin's deliberate `false` survives every redeploy. Admins are excluded.
+    expect(backfill?.sql).toContain("WHERE role <> 'admin'");
+    expect(backfill?.sql).toContain("JSON_EXTRACT(permissions, '$.can_view_other_schedules') IS NULL");
+    expect(backfill?.params).toEqual([]);
+  });
 });

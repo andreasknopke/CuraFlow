@@ -487,9 +487,9 @@ Adding a new entity to `/api/db`:
 | Absence / non-service positions | `src/components/schedule/placement/types.ts` — `ABSENCE_POSITIONS`, `NON_SERVICE_POSITIONS`; `placementSettings.ts` — `ABSENCE_BLOCKING_POSITIONS`; `server/utils/centralAbsences.ts` — `CENTRAL_ABSENCE_POSITIONS` |
 | Active working days fallback | `src/components/schedule/placement/decide.ts` — `DEFAULT_ACTIVE_DAYS` |
 | Colors | `src/utils/colorDefaults.ts` — `DEFAULT_COLORS` |
-| Permissions | `server/utils/permissions.ts` — `PERMISSION_KEYS` |
+| Permissions | `server/utils/permissions.ts` — `PERMISSION_KEYS` (admins), `USER_PERMISSION_KEYS` (regular accounts) |
 | Export defaults | `src/components/schedule/exportSettings.ts` |
-| Migration numbers | `server/migrations/` (current max `033`) |
+| Migration numbers | `server/migrations/` (current max `039`) |
 
 ## Traps (things agents get wrong here)
 

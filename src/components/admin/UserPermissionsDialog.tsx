@@ -11,6 +11,8 @@ import {
   USER_PERMISSION_KEYS,
   USER_PERMISSION_LABELS,
   hasPermission,
+  hasUserPermission,
+  type UserPermissionKey,
 } from '@/lib/permissions';
 import { Loader2, ShieldAlert } from 'lucide-react';
 
@@ -65,8 +67,9 @@ export default function UserPermissionsDialog({ open, onOpenChange, user, curren
             perms[key] = true;
           }
         } else {
-          // User rights are opt-in: only an explicit `true` enables them.
-          perms[key] = user.permissions?.[key] === true;
+          // Effective value, so a default-on right shows as granted until an
+          // admin explicitly revokes it.
+          perms[key] = hasUserPermission(user, key as UserPermissionKey);
         }
       }
       setLocalPerms(perms);
