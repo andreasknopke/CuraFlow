@@ -44,7 +44,7 @@ import { isCentralAbsencePosition } from './centralAbsences.js';
  * scan reports exactly what the scheduler would treat as a blocker. Missing
  * keys in the stored `absence_blocking_rules` setting inherit these.
  */
-const ABSENCE_RULE_DEFAULTS: Record<string, boolean> = {
+export const ABSENCE_RULE_DEFAULTS: Record<string, boolean> = {
   Urlaub: true,
   Schichturlaub: true,
   Krank: true,

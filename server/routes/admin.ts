@@ -16,6 +16,8 @@ import { resolveMasterDbConfig } from '../utils/mysqlConfig.js';
 import { validatePasswordPolicy } from '../utils/passwordPolicy.js';
 import { ensureTenantBaseTables } from '../scripts/seed-runtime-shared.js';
 import { parseAllowedTenants, listAccessibleTenantTokens, resolveTenantIdFromToken } from '../utils/tenantAccess.js';
+import { buildRealtimeScope } from '../utils/realtime.js';
+import { syncMirrorAfterRotationWrite } from '../utils/rotationMirror.js';
 
 interface CuraRequest extends Request {
   db: Pool;
@@ -1025,6 +1027,17 @@ router.post('/rename-position', async (req: Request, res: Response, next: NextFu
       objectType: 'position',
       objectId: String(newName),
       details: { old_name: String(oldName), new_name: String(newName), ...stats },
+    });
+
+    // Mirror mode follows the new workplace name: re-sync after the rename.
+    await syncMirrorAfterRotationWrite({
+      tenantDb: dbPool,
+      masterDb: db,
+      actor: {
+        id: (req as unknown as CuraRequest).user?.sub,
+        email: (req as unknown as CuraRequest).user?.email,
+      },
+      realtimeScope: buildRealtimeScope((req as unknown as CuraRequest).dbToken),
     });
     
     res.json({

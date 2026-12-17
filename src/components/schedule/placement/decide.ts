@@ -90,7 +90,10 @@ export function findOccupyingShift(
   if (!workplace) return null;
   const customCategories = getWorkplaceCategoriesFromSettings([...world.systemSettings]);
   if (workplaceAllowsMultiple(workplace, customCategories)) return null;
-  return cellShifts(world, target, ignoreId)[0] ?? null;
+  // Mirror rows are derived data (rotation workplaces), not manual bookings:
+  // they never count as "occupying" a cell for displacement. The rotation-mirror
+  // sync suppresses them once a manual row lands in the cell.
+  return cellShifts(world, target, ignoreId).find((s) => !s.rotation_mirror) ?? null;
 }
 
 /** The shift shape `resolvePlacement` needs: only the identity fields. */
@@ -115,7 +118,10 @@ function otherShiftsOnDate(
       s.doctor_id === doctorId &&
       s.date === dateStr &&
       s.id !== excludeId &&
-      !isAbsencePosition(s.position),
+      !isAbsencePosition(s.position) &&
+      // Mirror rows are derived data: removing them when the doctor goes absent
+      // is the rotation-mirror sync's job (silent — no confirmation needed).
+      !s.rotation_mirror,
   );
 }
 

@@ -15,6 +15,7 @@ import {
   listShiftEntriesWithCentralAbsences,
   writeShiftEntryToCentralAbsence,
 } from '../utils/centralAbsences.js';
+import { syncMirrorAfterRotationWrite } from '../utils/rotationMirror.js';
 import { resolveTenantIdFromToken } from '../utils/tenantGroups.js';
 import { dbProxyDenialReason } from '../utils/dbAccessGuard.js';
 import { assertValidIdentifier } from '../utils/schema.js';
@@ -592,6 +593,20 @@ router.post('/', async (req: Request, res: Response, next: NextFunction): Promis
           actor,
         });
       }
+
+      // Mirror mode: a rotation change is the new source of truth, so manual
+      // removals (overrides) in the affected range are cleared and the
+      // materialized mirror rows are re-synced for the whole window (a manual
+      // row in a cell displaces another doctor's mirror).
+      await syncMirrorAfterRotationWrite({
+        tenantDb: dbPool,
+        masterDb: db,
+        doctorId: doctorId as string,
+        dateFrom: startDate,
+        dateTo: endDate,
+        actor: { id: actor.id, email: actor.email },
+        realtimeScope,
+      });
 
       res.json({
         success: true,

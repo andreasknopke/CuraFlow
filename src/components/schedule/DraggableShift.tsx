@@ -211,6 +211,9 @@ export default function DraggableShift({ shift, doctor, index, onRemove: _onRemo
     // Der Vermerk der Zelle ist Planner-Information, kein Chip: er erscheint
     // nur im Hover, damit die Zelle nicht höher wird.
     noteText,
+    // Mirror-mode chips are derived from the training rotation planner; surface
+    // that on hover so planners understand why the chip follows the rotation.
+    shift.rotation_mirror ? 'Aus dem Rotationsplaner übernommen (Spiegelmodus)' : null,
     onMarkerChange && !isPreview ? 'Rechtsklick: Marker setzen' : null,
   ].filter(Boolean).join('\n');
   

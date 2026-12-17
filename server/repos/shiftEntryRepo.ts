@@ -81,6 +81,14 @@ const loadDoctorLink = async (dbPool: Pool, doctorId: string | null | undefined)
   };
 };
 
+const toIsoDateValue = (value: unknown): string | null => {
+  if (value instanceof Date) {
+    return Number.isNaN(value.getTime()) ? null : value.toISOString().slice(0, 10);
+  }
+  if (typeof value === 'string' && value.length >= 10) return value.slice(0, 10);
+  return null;
+};
+
 interface CentralRoutingResult {
   tenantId: string | null;
   doctorLink?: DoctorLink | null;
@@ -187,13 +195,16 @@ const checkShiftConflict = async (
 
   if (allowsMultiple) return null;
 
+  // Mirror rows (rotation_mirror = 1) are derived data, not manual bookings:
+  // they must not block a manual placement into the cell. The rotation-mirror
+  // sync suppresses them once the manual row lands.
   let sql: string;
   let params: unknown[];
   if (timeslot_id) {
-    sql = 'SELECT id, doctor_id FROM ShiftEntry WHERE date = ? AND position = ? AND timeslot_id = ? LIMIT 1';
+    sql = 'SELECT id, doctor_id FROM ShiftEntry WHERE date = ? AND position = ? AND timeslot_id = ? AND rotation_mirror = 0 LIMIT 1';
     params = [date, positionStr, timeslot_id];
   } else {
-    sql = 'SELECT id, doctor_id FROM ShiftEntry WHERE date = ? AND position = ? LIMIT 1';
+    sql = 'SELECT id, doctor_id FROM ShiftEntry WHERE date = ? AND position = ? AND rotation_mirror = 0 LIMIT 1';
     params = [date, positionStr];
   }
 
@@ -590,8 +601,26 @@ export async function deleteShiftEntry({ dbPool, masterDb, req, id }: DeleteShif
   if (req.db) {
     const centralRouting = await resolveCentralShiftRouting({ dbPool, masterDb, req, action: 'delete', id });
     if (centralRouting?.mode === 'central') {
-      await deleteCentralAbsenceById(masterDb, id);
-      return { central: true };
+      const centralRow = await deleteCentralAbsenceById(masterDb, id);
+      if (!centralRow) return { central: true, deletedRecord: null };
+      // Report the deleted absence as a doctor row so the rotation-mirror sync
+      // re-derives the freed (doctor, date) — e.g. un-Frei restores the mirror.
+      let doctorId: string | null = null;
+      const [doctorRows] = await dbPool.execute<DbRow[]>(
+        'SELECT id FROM Doctor WHERE central_employee_id = ? ORDER BY id ASC LIMIT 1',
+        [centralRow.employee_id]
+      );
+      if (doctorRows.length > 0) doctorId = String(doctorRows[0].id);
+      return {
+        central: true,
+        deletedRecord: {
+          id,
+          doctor_id: doctorId,
+          date: toIsoDateValue(centralRow.date),
+          position: centralRow.position,
+          rotation_mirror: 0,
+        },
+      };
     }
   }
 

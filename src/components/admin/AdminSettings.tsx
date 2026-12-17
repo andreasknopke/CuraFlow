@@ -213,6 +213,33 @@ export default function AdminSettings() {
 
                     <div className="border p-4 rounded-lg bg-slate-50 space-y-3">
                         <div className="space-y-0.5">
+                            <Label htmlFor="admin-settings-training-rotation-mirror" className="text-sm font-semibold text-slate-700">
+                                Spiegelmodus Rotationsplaner
+                            </Label>
+                            <p className="text-xs text-slate-500">
+                                Zeigt die im Rotationsplaner eingeteilten Arbeitsplätze automatisch im
+                                Wochenplan an, solange sie nicht manuell anders belegt wurden. Manuelle
+                                Einteilungen und Abwesenheiten verdrängen den Spiegel; ein entfernter
+                                Spiegel-Chip kommt nicht zurück. Ist der Modus aktiv, wird der
+                                Rotationsplaner nicht mehr manuell in den Wochenplan übertragen.
+                            </p>
+                        </div>
+                        <div className="flex items-center justify-between">
+                            <span className="text-sm text-slate-700">Arbeitsplätze aus dem Rotationsplaner spiegeln</span>
+                            <Switch
+                                id="admin-settings-training-rotation-mirror"
+                                data-testid="admin-settings-training-rotation-mirror"
+                                checked={settings.find((s: SystemSetting) => s.key === 'training_rotation_mirror')?.value === 'true'}
+                                onCheckedChange={(checked: boolean | string) => { updateSettingMutation.mutate({
+                                    key: 'training_rotation_mirror',
+                                    value: checked ? 'true' : 'false'
+                                }); }}
+                            />
+                        </div>
+                    </div>
+
+                    <div className="border p-4 rounded-lg bg-slate-50 space-y-3">
+                        <div className="space-y-0.5">
                             <Label htmlFor="admin-settings-tisoware-import-mode" className="flex items-center gap-2 text-sm font-semibold text-slate-700">
                                 <RefreshCw className="w-4 h-4 text-blue-500" />
                                 Abwesenheiten-Import (Tisoware)

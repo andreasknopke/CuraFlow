@@ -130,12 +130,14 @@ export async function ensureTenantBaseTables(tenantPool) {
       end_time TIME DEFAULT NULL,
       break_minutes INT DEFAULT NULL,
       marker VARCHAR(16) DEFAULT NULL,
+      rotation_mirror TINYINT(1) NOT NULL DEFAULT 0,
       created_date DATETIME(3) DEFAULT CURRENT_TIMESTAMP(3),
       updated_date DATETIME(3) DEFAULT CURRENT_TIMESTAMP(3) ON UPDATE CURRENT_TIMESTAMP(3),
       created_by VARCHAR(255) DEFAULT 'seed',
       INDEX idx_shiftentry_date (date),
       INDEX idx_shiftentry_doctor (doctor_id),
-      INDEX idx_shiftentry_position (position)
+      INDEX idx_shiftentry_position (position),
+      INDEX idx_shiftentry_rotation_mirror (rotation_mirror)
     ) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci`,
     `CREATE TABLE IF NOT EXISTS WishRequest (
       id VARCHAR(36) PRIMARY KEY,
@@ -175,6 +177,16 @@ export async function ensureTenantBaseTables(tenantPool) {
       created_date DATETIME(3) DEFAULT CURRENT_TIMESTAMP(3),
       updated_date DATETIME(3) DEFAULT CURRENT_TIMESTAMP(3) ON UPDATE CURRENT_TIMESTAMP(3),
       created_by VARCHAR(255) DEFAULT 'seed'
+    ) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci`,
+    `CREATE TABLE IF NOT EXISTS TrainingRotationMirrorOverride (
+      id VARCHAR(36) PRIMARY KEY,
+      doctor_id VARCHAR(36) NOT NULL,
+      date DATE NOT NULL,
+      position VARCHAR(255) NOT NULL,
+      created_date DATETIME(3) DEFAULT CURRENT_TIMESTAMP(3),
+      created_by VARCHAR(255) DEFAULT 'seed',
+      UNIQUE KEY uk_rotation_mirror_override (doctor_id, date, position),
+      INDEX idx_rotation_mirror_override_date (date)
     ) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci`,
     `CREATE TABLE IF NOT EXISTS ScheduleRule (
       id VARCHAR(36) PRIMARY KEY,
@@ -461,6 +473,7 @@ export async function ensureTenantBaseTables(tenantPool) {
     ['end_time', 'TIME DEFAULT NULL'],
     ['break_minutes', 'INT DEFAULT NULL'],
     ['marker', 'VARCHAR(16) DEFAULT NULL'],
+    ['rotation_mirror', 'TINYINT(1) NOT NULL DEFAULT 0'],
   ]);
 
   await ensureColumns(tenantPool, 'TrainingRotation', [

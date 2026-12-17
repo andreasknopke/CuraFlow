@@ -26,6 +26,13 @@ import crypto from 'crypto';
 import type { Pool } from 'mysql2/promise';
 
 import { broadcastPlanUpdate, isPlanSyncEntity } from '../utils/realtime.js';
+import {
+  createMirrorOverride,
+  syncMirrorAfterRotationWrite,
+  syncMirrorAfterSettingWrite,
+  syncMirrorAfterShiftWrites,
+  toIsoDate,
+} from '../utils/rotationMirror.js';
 import { getValidColumns } from '../utils/schema.js';
 import { writeAuditLog, enrichAuditDetails } from '../utils/auditLog.js';
 import { insertRow, updateRow, deleteRow, selectRow, filterRows, bulkInsert } from '../utils/queryHelpers.js';
@@ -259,6 +266,72 @@ export const defaultAdapter: EntityAdapter = {
   },
 };
 
+/** Tables whose previous row matters to the mirror-mode triggers. */
+const MIRROR_PREVIOUS_ROW_TABLES = new Set(['ShiftEntry', 'TrainingRotation', 'SystemSetting']);
+
+async function loadPreviousMirrorRow(ctx: EntityContext): Promise<SqlRow | null> {
+  if (!ctx.id || !MIRROR_PREVIOUS_ROW_TABLES.has(ctx.tableName)) return null;
+  try {
+    return (await selectRow(ctx.dbPool, ctx.tableName, ctx.id)) as SqlRow | null;
+  } catch {
+    return null;
+  }
+}
+
+/** Reconcile the rotation mirror after ShiftEntry writes. */
+async function notifyMirrorAfterShiftWrites(ctx: EntityContext, rows: unknown): Promise<void> {
+  if (ctx.tableName !== 'ShiftEntry') return;
+  const list = (Array.isArray(rows) ? rows : [rows]).filter(
+    (row): row is Record<string, unknown> => Boolean(row) && typeof row === 'object',
+  );
+  if (list.length === 0) return;
+  await syncMirrorAfterShiftWrites({
+    tenantDb: ctx.dbPool,
+    masterDb: ctx.masterDb,
+    rows: list,
+    actor: ctx.actor,
+    realtimeScope: ctx.scope,
+  });
+}
+
+/** Reconcile the rotation mirror after TrainingRotation writes. */
+async function notifyMirrorAfterRotationWrites(ctx: EntityContext, records: unknown[]): Promise<void> {
+  if (ctx.tableName !== 'TrainingRotation') return;
+  const doctorIds = new Set<string>();
+  const dates: string[] = [];
+  for (const record of records) {
+    if (!record || typeof record !== 'object') continue;
+    const row = record as SqlRow;
+    if (typeof row.doctor_id === 'string' && row.doctor_id) doctorIds.add(row.doctor_id);
+    for (const key of ['start_date', 'end_date']) {
+      const iso = toIsoDate(row[key]);
+      if (iso) dates.push(iso);
+    }
+  }
+  dates.sort();
+  await syncMirrorAfterRotationWrite({
+    tenantDb: ctx.dbPool,
+    masterDb: ctx.masterDb,
+    doctorId: doctorIds.size === 1 ? [...doctorIds][0] : undefined,
+    dateFrom: dates.length > 0 ? dates[0] : undefined,
+    dateTo: dates.length > 0 ? dates[dates.length - 1] : undefined,
+    actor: ctx.actor,
+    realtimeScope: ctx.scope,
+  });
+}
+
+/** Reconcile the rotation mirror after a SystemSetting write (only the mirror key). */
+async function notifyMirrorAfterSettingWrite(ctx: EntityContext, key: unknown): Promise<void> {
+  if (ctx.tableName !== 'SystemSetting') return;
+  await syncMirrorAfterSettingWrite({
+    tenantDb: ctx.dbPool,
+    masterDb: ctx.masterDb,
+    settingKey: typeof key === 'string' ? key : undefined,
+    actor: ctx.actor,
+    realtimeScope: ctx.scope,
+  });
+}
+
 /**
  * The single dispatch path: guard → adapter action → core-owned post-effects
  * (audit, broadcast, afterCreate). Returns the value the router sends as JSON.
@@ -298,10 +371,19 @@ export async function dispatchEntityAction(ctx: EntityContext): Promise<unknown>
       notifyApprovers(ctx.masterDb, ctx.dbToken, 'wish_approvals', 'can_approve_wishes');
     }
     if (descriptor?.afterCreate) await descriptor.afterCreate(ctx, result);
+    await notifyMirrorAfterShiftWrites(ctx, ctx.data);
+    await notifyMirrorAfterRotationWrites(ctx, [result, ctx.data]);
+    await notifyMirrorAfterSettingWrite(ctx, ctx.data?.key);
     return result;
   }
 
   if (ctx.action === 'update') {
+    const previous = await loadPreviousMirrorRow(ctx);
+    // Mirror rows are derived: editing one converts it into a manual row so
+    // the user's edit wins; the sync then re-derives the untouched tuple.
+    if (ctx.tableName === 'ShiftEntry' && previous && previous.rotation_mirror && ctx.data) {
+      ctx.data.rotation_mirror = 0;
+    }
     const result = await impl(ctx);
     if (ctx.tableName === 'ShiftEntry') notifyDashboardChange(ctx.masterDb, ctx.dbToken, 'shift_changes', result, ctx.data);
     // Only a status decision matters to the user, not flags like user_viewed.
@@ -319,11 +401,20 @@ export async function dispatchEntityAction(ctx: EntityContext): Promise<unknown>
         originClientId: ctx.originClientId,
       });
     }
+    await notifyMirrorAfterShiftWrites(ctx, [previous, result]);
+    await notifyMirrorAfterRotationWrites(ctx, [previous, result, ctx.data]);
+    await notifyMirrorAfterSettingWrite(ctx, ctx.data?.key ?? previous?.key);
     return result;
   }
 
   if (ctx.action === 'delete') {
     const deletedRecord = await impl(ctx);
+    // Explicit "remove from workplace": a client delete of a materialized mirror
+    // row records an override so the sync does not re-create it. Derived-data
+    // removals (absence/displacement) never delete mirror rows client-side.
+    if (ctx.tableName === 'ShiftEntry' && deletedRecord && (deletedRecord as SqlRow).rotation_mirror) {
+      await createMirrorOverride(ctx.dbPool, deletedRecord as SqlRow);
+    }
     const audit = descriptor?.audit ?? 'enriched';
     if (audit !== 'none') {
       // The actor is identified by internal user id, never by e-mail address
@@ -363,6 +454,9 @@ export async function dispatchEntityAction(ctx: EntityContext): Promise<unknown>
         originClientId: ctx.originClientId,
       });
     }
+    await notifyMirrorAfterShiftWrites(ctx, deletedRecord);
+    await notifyMirrorAfterRotationWrites(ctx, [deletedRecord]);
+    await notifyMirrorAfterSettingWrite(ctx, (deletedRecord as SqlRow | null)?.key);
     return { success: true };
   }
 
@@ -382,6 +476,8 @@ export async function dispatchEntityAction(ctx: EntityContext): Promise<unknown>
         originClientId: ctx.originClientId,
       });
     }
+    await notifyMirrorAfterShiftWrites(ctx, result);
+    await notifyMirrorAfterRotationWrites(ctx, Array.isArray(result) ? result : []);
     return result;
   }
 
@@ -391,6 +487,10 @@ export async function dispatchEntityAction(ctx: EntityContext): Promise<unknown>
     // one per record — the single-request counterpart to N sequential deletes.
     if (ctx.tableName === 'ShiftEntry' && Array.isArray(result)) {
       notifyDashboardChange(ctx.masterDb, ctx.dbToken, 'shift_changes', result);
+      // Explicit "remove from workplace" for each deleted mirror row.
+      for (const row of result as Array<Record<string, unknown>>) {
+        if (row.rotation_mirror) await createMirrorOverride(ctx.dbPool, row);
+      }
     }
     if (Array.isArray(result) && result.length > 0 && isPlanSyncEntity(ctx.tableName)) {
       broadcastPlanUpdate({
@@ -402,6 +502,8 @@ export async function dispatchEntityAction(ctx: EntityContext): Promise<unknown>
         originClientId: ctx.originClientId,
       });
     }
+    await notifyMirrorAfterShiftWrites(ctx, result);
+    await notifyMirrorAfterRotationWrites(ctx, Array.isArray(result) ? result : []);
     return result;
   }
 

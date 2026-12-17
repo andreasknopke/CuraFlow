@@ -93,6 +93,13 @@ export interface ShiftEntry extends Auditable {
    * sort for the whole cell.
    */
   order_manual?: boolean | number | null;
+  /**
+   * Mirror mode: this row was materialized from a training rotation
+   * (Weiterbildungs-Rotationsplaner). Set by the rotation-mirror sync; the
+   * planner can displace it by manual placement or remove it (which records an
+   * override so the mirror does not come back).
+   */
+  rotation_mirror?: boolean | number | null;
   isPreview?: boolean;
   order: number;
   /** Set on central-absence entries imported from Tisoware or other tenants. Absent on local-only entries. */
