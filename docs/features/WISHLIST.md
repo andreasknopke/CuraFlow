@@ -45,15 +45,14 @@ Farben (identisch in Jahres- und Monatsansicht):
 | Geleistet | grau (`text-slate-500`) |
 | Geplant | dunkelgrün (`text-emerald-700`) |
 | Gewünscht | hellgrün (`text-emerald-400`) |
-| Wochenenden | grau (`text-slate-400`)
-
+| Wochenenden | grau (`text-slate-400`)| Vertragssoll | indigo (`text-indigo-600`) |
 Ein Klick auf das Zahnrad zeigt:
 
 | Option | Werte |
 |--------|-------|
 | Stunden anzeigen | aus / an (Standard: aus) |
 | Zeitraum | Pro Woche · Pro Monat · Woche und Monat (nur Monatsübersicht) |
-| Kennzahlen | Geleistet · Geplant · Gewünscht · Wochenenden |
+| Kennzahlen | Geleistet · Geplant · Gewünscht · Wochenenden · Vertragssoll |
 
 Bedeutung der Kennzahlen (je Mitarbeiter):
 
@@ -63,6 +62,7 @@ Bedeutung der Kennzahlen (je Mitarbeiter):
 | Geplant | Summe der Schichtdauern **ab heute** |
 | Gewünscht | Summe der Zeitfenster **offener** Dienstwünsche, die noch keine Schicht am Tag haben |
 | Wochenenden | Anzahl der Wochenendtage im Zeitraum mit Schicht |
+| Vertragssoll | Vertragliche Wochenstunden, anteilig auf den Zeitraum umgerechnet (`Wochenstunden × Tage / 7`) |
 
 - Die Dauer einer Schicht ist ihr eigenes Zeitfenster (individuell angepasst),
   sonst das Zeitfenster ihres Timeslots, sonst das Standard-Zeitfenster des
@@ -75,6 +75,8 @@ Bedeutung der Kennzahlen (je Mitarbeiter):
   hängt als `2 WE` an. Jede Kennzahl ist eigenständig eingefärbt.
 - Ein Wunsch für einen Tag, der schon eine Schicht hat, wird **nicht** zusätzlich
   gezählt (sonst Doppelzählung desselben Tages).
+- Die Wochenstunden der Kennzahl *Vertragssoll* werden wie in der Dienstplanung aufgelöst (lokales Ziel, zentrale Vertragsstunden, Arbeitszeitmodell, skaliert mit FTE). Gibt es keine belastbare Quelle, bleibt das Feld leer („–") statt einen 38,5-h-Standardwert zu erfinden.
+- Der Soll-Wert eines Zeitraums ist `Wochenstunden × Tage / 7`; so ergeben auch die auf Monatsgrenzen gekürzten Wochen in Summe das Monats-Soll.
 - Kein Abzug von Pausen; die Zahl entspricht der geplanten Anwesenheit.
 
 Berechnung: `src/components/wishlist/wishlistHours.ts` (rein, ohne UI).
@@ -92,7 +94,7 @@ Persistenz: `app_users.wish_hours_display` (JSON) über `PATCH /api/auth/me`.
 | `src/components/wishlist/WishYearView.jsx` | Jahreskalender-Darstellung |
 | `src/components/wishlist/WishMonthOverview.jsx` | Monatsübersicht aller Mitarbeitenden |
 | `src/components/wishlist/WishRequestDialog.jsx` | Dialog zum Eintragen/Bearbeiten eines Wunsches |
-| `src/components/wishlist/wishlistHours.ts` | Reine Berechnung der Stundenübersicht (geleistet/geplant/gewünscht/Wochenenden) |
+| `src/components/wishlist/wishlistHours.ts` | Reine Berechnung der Stundenübersicht (geleistet/geplant/gewünscht/Wochenenden/Soll) |
 | `src/components/wishlist/HoursSegments.tsx` | Farbige Darstellung einer Zeitraumsumme (grau/hellgrün/dunkelgrün) |
 | `src/components/wishlist/useWishlistHoursSettings.ts` | Gemeinsame Einstellung (Laden/Speichern) für beide Ansichten |
 | `src/components/wishlist/WishHoursSettingsPopover.tsx` | Zahnrad/„Stunden"-Popover (an/aus, Zeitraum, Kennzahlen) |

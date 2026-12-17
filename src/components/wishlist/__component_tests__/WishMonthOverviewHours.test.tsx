@@ -38,7 +38,7 @@ const SHIFTS = [
   { id: 's-2', doctor_id: 'doc-1', date: '2026-10-06', position: 'Notaufnahme', timeslot_id: 'ts-frueh' },
 ];
 
-function renderOverview() {
+function renderOverview(overrides: Record<string, unknown> = {}) {
   return renderWithProviders(
     <WishMonthOverview
       year={2026}
@@ -49,11 +49,12 @@ function renderOverview() {
       onDateChange={() => {}}
       workplaces={WORKPLACES as never}
       workplaceTimeslots={TIMESLOTS as never}
+      {...overrides}
     />,
   );
 }
 
-function renderYearView() {
+function renderYearView(overrides: Record<string, unknown> = {}) {
   return renderWithProviders(
     <WishYearView
       doctor={DOCTORS[0] as never}
@@ -62,6 +63,7 @@ function renderYearView() {
       shifts={SHIFTS as never}
       workplaces={WORKPLACES as never}
       workplaceTimeslots={TIMESLOTS as never}
+      {...overrides}
     />,
   );
 }
@@ -161,6 +163,26 @@ describe('WishMonthOverview hours summary', () => {
     expect(screen.getByTestId('wishlist-hours-2026-10-weekends-doc-1')).toHaveTextContent('0');
   });
 
+  it('shows the contractual target per month and per week when enabled', async () => {
+    mocks.me.mockResolvedValue({
+      wish_hours_display: JSON.stringify({
+        enabled: true,
+        period: 'both',
+        metrics: { worked: false, planned: false, wished: false, weekends: false, target: true },
+      }),
+    });
+
+    renderOverview({ targetWeeklyHoursByDoctorId: { 'doc-1': 35, 'doc-2': null } });
+
+    await screen.findByTestId('wishlist-hours-summary');
+    // October has 31 days: 35 h/week × 31/7 = 155 h.
+    expect(screen.getByTestId('wishlist-hours-2026-10-target-doc-1')).toHaveTextContent('155 h');
+    // Full calendar week KW 41 (5th–11th) is exactly the weekly target.
+    expect(screen.getByTestId('wishlist-hours-2026-W41-target-doc-1')).toHaveTextContent('35 h');
+    // A doctor without a contract source shows a dash, not "– h".
+    expect(screen.getByTestId('wishlist-hours-2026-10-target-doc-2')).toHaveTextContent(/^–$/);
+  });
+
   it('enables the summary from the settings popover and persists it', async () => {
     const user = userEvent.setup();
     renderOverview();
@@ -178,6 +200,23 @@ describe('WishMonthOverview hours summary', () => {
   });
 
   describe('year view', () => {
+    it('shows the contractual target in the year summary and the month header', async () => {
+      mocks.me.mockResolvedValue({
+        wish_hours_display: JSON.stringify({
+          enabled: true,
+          period: 'month',
+          metrics: { worked: false, planned: false, wished: false, weekends: false, target: true },
+        }),
+      });
+
+      renderYearView({ targetWeeklyHours: 35 });
+
+      await screen.findByTestId('wishlist-hours-summary');
+      // 35 h/week × 365 / 7 = 1825 h in 2026.
+      expect(screen.getByTestId('wishlist-year-hours-target')).toHaveTextContent('1825 h');
+      expect(screen.getByTestId('wishlist-year-month-hours-2026-10')).toHaveTextContent('Soll 155h');
+    });
+
     it('offers the gear and stays hidden by default', async () => {
       renderYearView();
 

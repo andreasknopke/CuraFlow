@@ -10,6 +10,7 @@ export const HOURS_TONE_CLASSES: Record<HoursTone, string> = {
     planned: 'text-emerald-700',
     wished: 'text-emerald-400',
     weekends: 'text-slate-400',
+    target: 'text-indigo-600',
 };
 
 interface HoursSegmentsProps {

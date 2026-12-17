@@ -1,7 +1,17 @@
-import { addDays, endOfMonth, format, isWeekend, startOfMonth, startOfWeek } from 'date-fns';
+import {
+  addDays,
+  differenceInCalendarDays,
+  endOfMonth,
+  format,
+  isWeekend,
+  parseISO,
+  startOfMonth,
+  startOfWeek,
+} from 'date-fns';
 import { de } from 'date-fns/locale';
 import type { ShiftEntry, WishRequest } from '@/types';
 import { selectTimeslotsForDate } from '@/utils/timeslotDays';
+import { resolveDoctorTargetWeeklyHours } from '@/components/schedule/doctorWorkTime';
 
 /**
  * Hours shown in the Wunschkiste (month overview).
@@ -15,9 +25,10 @@ import { selectTimeslotsForDate } from '@/utils/timeslotDays';
  *  - planned  → shifts from today on (already scheduled)
  *  - wished   → still open wishes with a resolvable window (not yet scheduled)
  *  - weekends → weekend days in the period that carry a shift
+ *  - target   → contractually expected hours (weekly target prorated to the period)
  */
 
-export type HoursMetric = 'worked' | 'planned' | 'wished' | 'weekends';
+export type HoursMetric = 'worked' | 'planned' | 'wished' | 'weekends' | 'target';
 
 /** Which periods the summary breaks down into. */
 export type HoursPeriod = 'week' | 'month' | 'both';
@@ -27,6 +38,7 @@ export const HOURS_METRIC_LABELS: Record<HoursMetric, string> = {
   planned: 'Geplant',
   wished: 'Gewünscht',
   weekends: 'Wochenenden',
+  target: 'Vertragssoll',
 };
 
 export const HOURS_PERIOD_LABELS: Record<HoursPeriod, string> = {
@@ -40,6 +52,7 @@ export const HOURS_METRIC_TOOLTIPS: Record<HoursMetric, string> = {
   planned: 'Geplante Stunden (Schichten ab heute)',
   wished: 'Gewünschte Stunden aus offenen Wünschen',
   weekends: 'Anzahl gearbeiteter Wochenendtage',
+  target: 'Soll-Stunden laut Vertrag bzw. Arbeitszeitmodell (Wochenstunden, auf den Zeitraum umgerechnet)',
 };
 
 /** True for metrics that count hours (as opposed to days). */
@@ -55,10 +68,10 @@ export interface WishlistHoursSettings {
 export const DEFAULT_WISHLIST_HOURS_SETTINGS: WishlistHoursSettings = {
   enabled: false,
   period: 'month',
-  metrics: { worked: true, planned: true, wished: true, weekends: false },
+  metrics: { worked: true, planned: true, wished: true, weekends: false, target: false },
 };
 
-const HOURS_METRICS: HoursMetric[] = ['worked', 'planned', 'wished', 'weekends'];
+const HOURS_METRICS: HoursMetric[] = ['worked', 'planned', 'wished', 'weekends', 'target'];
 const HOURS_PERIODS: HoursPeriod[] = ['week', 'month', 'both'];
 
 /** Parse the persisted user preference, falling back per-field. */
@@ -100,6 +113,7 @@ export const serializeWishlistHoursSettings = (settings: WishlistHoursSettings):
       planned: Boolean(settings?.metrics?.planned),
       wished: Boolean(settings?.metrics?.wished),
       weekends: Boolean(settings?.metrics?.weekends),
+      target: Boolean(settings?.metrics?.target),
     },
   });
 
@@ -109,6 +123,8 @@ export interface HoursSummary {
   /** Minutes of weeks that fall in the period. */
   wishedMinutes: number;
   weekendsWorked: number;
+  /** Contractually expected minutes in the period; `null` without a contract source. */
+  targetMinutes: number | null;
 }
 
 export const emptyHoursSummary = (): HoursSummary => ({
@@ -116,6 +132,7 @@ export const emptyHoursSummary = (): HoursSummary => ({
   plannedMinutes: 0,
   wishedMinutes: 0,
   weekendsWorked: 0,
+  targetMinutes: null,
 });
 
 interface TimeslotLike {
@@ -225,6 +242,8 @@ export interface HoursSummaryInput {
   /** Today's ISO date — splits worked from planned. */
   today: string;
   lookups: HoursLookups;
+  /** Weekly contract hours; `null`/`undefined` disables the target metric. */
+  targetWeeklyHours?: number | null;
 }
 
 /**
@@ -242,8 +261,18 @@ export const summariseWishlistHours = ({
   to,
   today,
   lookups,
+  targetWeeklyHours,
 }: HoursSummaryInput): HoursSummary => {
   const summary = emptyHoursSummary();
+
+  // Contract target: weekly hours distributed evenly over the period
+  // (days/7), so clipped calendar weeks sum to the month target.
+  if (typeof targetWeeklyHours === 'number' && Number.isFinite(targetWeeklyHours) && targetWeeklyHours > 0) {
+    const days = differenceInCalendarDays(parseISO(to), parseISO(from)) + 1;
+    if (days > 0) {
+      summary.targetMinutes = Math.round((targetWeeklyHours * 60 * days) / 7);
+    }
+  }
   const inPeriod = (date: unknown): date is string => {
     const value = typeof date === 'string' ? date.slice(0, 10) : '';
     return value >= from && value <= to;
@@ -342,7 +371,7 @@ export const formatHours = (minutes: number): string => {
 };
 
 /** Tone of a period label segment — drives its colour in the UI. */
-export type HoursTone = 'worked' | 'planned' | 'wished' | 'weekends';
+export type HoursTone = 'worked' | 'planned' | 'wished' | 'weekends' | 'target';
 
 export interface HoursSegment {
   key: string;
@@ -363,6 +392,7 @@ export const formatHoursSegments = (
     plannedMinutes: number;
     wishedMinutes: number;
     weekendsWorked: number;
+    targetMinutes?: number | null;
   },
   enabled: Record<HoursMetric, boolean>,
 ): HoursSegment[] => {
@@ -380,9 +410,61 @@ export const formatHoursSegments = (
   if (enabled.weekends && breakdown.weekendsWorked > 0) {
     segments.push({ key: 'weekends', text: `${breakdown.weekendsWorked} WE`, tone: 'weekends' });
   }
+  if (enabled.target && typeof breakdown.targetMinutes === 'number' && breakdown.targetMinutes > 0) {
+    segments.push({ key: 'target', text: `Soll ${formatHours(breakdown.targetMinutes)}h`, tone: 'target' });
+  }
 
   if (segments.length === 0) {
     segments.push({ key: 'zero', text: '0h', tone: 'worked' });
   }
   return segments;
+};
+
+/** Minimal shapes needed to resolve an employee's contractual weekly hours. */
+export interface ContractHoursDoctor {
+  fte?: number;
+  central_employee_id?: string | null;
+  target_weekly_hours?: number | null;
+}
+
+export interface ContractHoursModel {
+  hours_per_week?: number;
+  hours_per_day?: number;
+}
+
+export interface ContractHoursEmployee {
+  target_hours_per_week?: number | null;
+  model_hours_per_week?: number | null;
+}
+
+const positiveNumber = (value: unknown): number | null => {
+  const parsed = Number(value);
+  return Number.isFinite(parsed) && parsed > 0 ? parsed : null;
+};
+
+/**
+ * Contractual weekly hours of an employee, resolved with the same precedence as
+ * the planner (`resolveDoctorTargetWeeklyHours`): local target, central target,
+ * work-time model or central model, scaled by the employee's FTE.
+ *
+ * Returns `null` when no source is configured — the planner falls back to a
+ * 38.5 h default, which must not be presented here as a contractual value.
+ */
+export const resolveContractWeeklyHours = (
+  doctor: ContractHoursDoctor | null | undefined,
+  workTimeModel: ContractHoursModel | null | undefined,
+  centralEmployee: ContractHoursEmployee | null | undefined,
+): number | null => {
+  const hasSource = positiveNumber(doctor?.target_weekly_hours) !== null
+    || positiveNumber(centralEmployee?.target_hours_per_week) !== null
+    || positiveNumber(centralEmployee?.model_hours_per_week) !== null
+    || positiveNumber(workTimeModel?.hours_per_week) !== null;
+  if (!hasSource) return null;
+
+  const weekly = resolveDoctorTargetWeeklyHours(
+    doctor ?? null,
+    workTimeModel ?? null,
+    centralEmployee ?? null,
+  );
+  return Math.round(weekly * 10) / 10;
 };

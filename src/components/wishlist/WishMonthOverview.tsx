@@ -42,6 +42,8 @@ interface WishMonthOverviewProps {
     workplaceTimeslots?: WorkplaceTimeslot[];
     /** Farbe je Dienstname; siehe Kommentar am Zell-Renderer. */
     serviceColors?: Record<string, { bg: string; text: string }>;
+    /** Vertragliche Wochenstunden je Mitarbeiter (für die Soll-Kennzahl). */
+    targetWeeklyHoursByDoctorId?: Record<string, number | null>;
 }
 
 export default function WishMonthOverview({
@@ -59,6 +61,7 @@ export default function WishMonthOverview({
     workplaces = [],
     workplaceTimeslots = [],
     serviceColors = {},
+    targetWeeklyHoursByDoctorId = {},
 }: WishMonthOverviewProps) {
     const [hiddenDoctorIds, setHiddenDoctorIds] = useState<string[]>([]);
     const [isConfigOpen, setIsConfigOpen] = useState(false);
@@ -173,11 +176,12 @@ export default function WishMonthOverview({
                         to: range.to,
                         today,
                         lookups: hoursLookups,
+                        targetWeeklyHours: targetWeeklyHoursByDoctorId[String(doctor.id)] ?? null,
                     }),
                 ]),
             ),
         }));
-    }, [hoursSettings, enabledMetrics.length, year, month, visibleDoctors, shifts, wishes, hoursLookups]);
+    }, [hoursSettings, enabledMetrics.length, year, month, visibleDoctors, shifts, wishes, hoursLookups, targetWeeklyHoursByDoctorId]);
 
     const formatMetricValue = (summary: HoursSummary, metric: HoursMetric): string => {
         switch (metric) {
@@ -185,6 +189,7 @@ export default function WishMonthOverview({
             case 'planned': return formatHours(summary.plannedMinutes);
             case 'wished': return formatHours(summary.wishedMinutes);
             case 'weekends': return String(summary.weekendsWorked);
+            case 'target': return summary.targetMinutes === null ? '–' : formatHours(summary.targetMinutes);
             default: return '';
         }
     };
@@ -626,7 +631,7 @@ export default function WishMonthOverview({
                                                                     className="w-[45px] flex-shrink-0 p-1 text-center text-[10px] font-medium tabular-nums text-slate-700 border-r border-slate-100 last:border-r-0 cursor-help"
                                                                     data-testid={`wishlist-hours-${range.key}-${metric}-${doc.id}`}
                                                                 >
-                                                                    {value}{metric === 'weekends' ? '' : ' h'}
+                                                                    {value}{metric === 'weekends' || value === '–' ? '' : ' h'}
                                                                 </div>
                                                             </TooltipTrigger>
                                                             <TooltipContent>
