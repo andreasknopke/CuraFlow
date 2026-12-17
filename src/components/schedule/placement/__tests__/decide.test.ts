@@ -17,7 +17,7 @@ import type { PlacementRequest, PlacementTarget, PlacementWorld } from '../types
 
 // ── Fake world ───────────────────────────────────────────────────────────────
 
-const makeShift = (over: Partial<PlacementWorld['shifts'][number]> = {}) =>
+const makeShift = (over: Partial<PlacementWorld['shifts'][number]> & { rotation_mirror?: number } = {}) =>
   ({
     id: 's-1',
     date: '2026-09-07',
@@ -251,6 +251,39 @@ describe('absence placement', () => {
     );
     const ops = (plan as { operations: { op: string; id?: string }[] }).operations;
     expect(ops).not.toContainEqual({ op: 'delete', id: 'url' });
+  });
+});
+
+// ── Rotation mirror mode ───────────────────────────────────────────────────────
+
+describe('rotation mirror mode', () => {
+  it('ignores a mirror row when looking for the cell occupant', () => {
+    const w = world({ shifts: [makeShift({ id: 'mirror-1', position: 'Station A', rotation_mirror: 1 })] });
+    expect(findOccupyingShift(w, { date: '2026-09-07', position: 'Station A', timeslotId: null })).toBeNull();
+  });
+
+  it('does not displace a mirror row when creating into the cell', async () => {
+    const plan = await decidePlacement(
+      world({ shifts: [makeShift({ id: 'mirror-1', doctor_id: 'doc-2', position: 'Station A', rotation_mirror: 1 })] }),
+      create('doc-1'),
+    );
+    expect(plan.kind).toBe('apply');
+    const ops = (plan as { operations: { op: string; id?: string }[] }).operations;
+    expect(ops.some((o) => o.op === 'delete')).toBe(false);
+    expect(ops.at(-1)).toMatchObject({ op: 'create', data: { doctor_id: 'doc-1', position: 'Station A' } });
+  });
+
+  it('places an absence silently when the only entry is a mirror row', async () => {
+    const plan = await decidePlacement(
+      world({ shifts: [makeShift({ id: 'mirror-1', doctor_id: 'doc-1', position: 'Station A', rotation_mirror: 1 })] }),
+      create('doc-1', { position: 'Frei' }),
+    );
+    // The mirror row is derived data: the rotation-mirror sync removes it, so
+    // the client neither deletes it nor asks for confirmation.
+    expect(plan.kind).toBe('apply');
+    const ops = (plan as { operations: { op: string; id?: string }[] }).operations;
+    expect(ops.some((o) => o.op === 'delete')).toBe(false);
+    expect(ops.at(-1)).toMatchObject({ op: 'create', data: { position: 'Frei' } });
   });
 });
 
