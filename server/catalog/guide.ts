@@ -107,7 +107,7 @@ export const guide: Record<string, GuideEntry> = {
             'Ziehe einen Mitarbeiter aus der Seitenleiste in die gewünschte Zelle.',
             'Alternativ in **Dienstbesetzung**: auf die Zelle klicken und die Person im Dropdown wählen.',
         ],
-        note: 'Hat der Dienst mehrere Zeitfenster, fragt ein Dialog direkt nach dem Ziehen, welches gilt. Meldet die Prüfung ein Problem, kommt vor dem Speichern eine Rückfrage zum Überschreiben. Besteht für den Tag ein Dienstwunsch, wird er bei der Zuweisung automatisch genehmigt. Ist der Folgetag bereits belegt, fragt vorher ein Dialog „Folgetag bereits belegt“, ob der Auto-Frei-Eintrag den vorhandenen Dienst ersetzen soll.',
+        note: 'Hat der Dienst mehrere Zeitfenster, fragt ein Dialog direkt nach dem Ziehen, welches gilt. Meldet die Prüfung ein Problem, kommt vor dem Speichern eine Rückfrage zum Überschreiben. Besteht für den Tag ein offener Dienstwunsch, fragt ein Dialog, ob der Mitarbeiter eingetragen und der Dienstwunsch vermerkt oder ob der Dienstwunsch abgelehnt werden soll. Ist der Folgetag bereits belegt, fragt vorher ein Dialog „Folgetag bereits belegt“, ob der Auto-Frei-Eintrag den vorhandenen Dienst ersetzen soll.',
         prerequisites: [
             { capability: 'staff.create' },
             { capability: 'workplace.create' },

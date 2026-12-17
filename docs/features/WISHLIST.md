@@ -327,7 +327,23 @@ exportiert und erzeugt beim Anzeigen keinen Datensatz.
 
 ### Wunsch und tatsächliche Einteilung
 
-Wird eine Person für einen Tag eingeplant, entscheidet der Plan den Wunsch:
+Wird eine Person für einen Tag eingeplant, hat der Planer im Wochenplan bei
+offenen Dienstwünschen (`pending`/`noted`) zuerst die Wahl
+(`PendingWishDialog`):
+
+| Antwort | Wirkung |
+|---|---|
+| **Mitarbeiter eintragen und Dienstwunsch merken** | Dienst wird angelegt, Wunsch wird `noted` |
+| **Dienstwunsch ablehnen** | Dienst wird angelegt, Wunsch wird `rejected` |
+| **Abbrechen** | kein Dienst, keine Wunschänderung |
+
+Der Status wird vor dem Anlegen des `ShiftEntry` geschrieben, damit der
+Server-Nachlauf den Wunsch nicht mehr überstimmen kann. Ohne offenen Wunsch
+bleibt es beim bisherigen automatischen Ablauf; ein Klick auf einen
+Wunsch-Vorschlag (`WishSuggestionDialog`) gilt weiterhin als ausdrückliche
+Entscheidung.
+
+Außerhalb dieses Dialogs entscheidet der Server den Wunsch bei der Einteilung:
 
 | Wunsch | Eingeteilt für | Ergebnis |
 |---|---|---|

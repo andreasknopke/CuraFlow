@@ -78,15 +78,24 @@ function spies() {
     update: vi.fn(async (_id: string, _data: Record<string, unknown>) => {}),
     remove: vi.fn(async (_ids: string[]) => {}),
     reorder: vi.fn(async (_updates: { id: string; order: number }[]) => {}),
+    updateWishes: vi.fn(async (_updates: { id: string; status: 'noted' | 'rejected' }[]) => {}),
   };
 }
 
 function writesFrom(s: ReturnType<typeof spies>): PlacementWrites {
-  return { createMany: s.createMany, update: s.update, remove: s.remove, reorder: s.reorder };
+  return {
+    createMany: s.createMany,
+    update: s.update,
+    remove: s.remove,
+    reorder: s.reorder,
+    updateWishes: s.updateWishes,
+  };
 }
 
 /** A confirm port that answers a scripted sequence and records what it was asked. */
-function confirmPort(...answers: Array<{ proceed: boolean; removeAbsence?: boolean }>) {
+function confirmPort(
+  ...answers: Array<{ proceed: boolean; removeAbsence?: boolean; wishDecision?: 'noted' | 'rejected' }>
+) {
   const asked: PlacementConfirmation[] = [];
   const port: ConfirmPort = async (confirmation) => {
     asked.push(confirmation);
@@ -285,6 +294,69 @@ describe('placement module — applying a plan', () => {
 });
 
 // ── The confirm port ─────────────────────────────────────────────────────────
+
+describe('placement module — pending wish before assignment', () => {
+  const WISHES = [
+    {
+      id: 'wish-1',
+      doctor_id: 'doc-1',
+      date: '2026-09-07',
+      type: 'service',
+      position: 'Station A',
+      status: 'pending',
+    },
+  ] as unknown as NonNullable<PlacementWorld['wishes']>;
+
+  it('asks about an open wish and writes the chosen status before creating the shift', async () => {
+    const { port, asked } = confirmPort({ proceed: true, wishDecision: 'noted' });
+    const d = deps({ world: world({ wishes: WISHES }), confirm: port });
+
+    const outcome = await executePlacement(d, create());
+
+    expect(asked).toHaveLength(1);
+    expect(asked[0]?.pendingWish?.wishes).toEqual([
+      { id: 'wish-1', type: 'service', position: 'Station A' },
+    ]);
+    expect(d.spies.updateWishes).toHaveBeenCalledWith([{ id: 'wish-1', status: 'noted' }]);
+    expect(d.spies.updateWishes.mock.invocationCallOrder[0])
+      .toBeLessThan(d.spies.createMany.mock.invocationCallOrder[0]);
+    expect(outcome.status).toBe('applied');
+  });
+
+  it('writes rejected when the user rejects the wish', async () => {
+    const { port } = confirmPort({ proceed: true, wishDecision: 'rejected' });
+    const d = deps({ world: world({ wishes: WISHES }), confirm: port });
+
+    await executePlacement(d, create());
+
+    expect(d.spies.updateWishes).toHaveBeenCalledWith([{ id: 'wish-1', status: 'rejected' }]);
+    expect(d.spies.createMany).toHaveBeenCalled();
+  });
+
+  it('writes neither shift nor wish when the user cancels', async () => {
+    const { port } = confirmPort({ proceed: false });
+    const d = deps({ world: world({ wishes: WISHES }), confirm: port });
+
+    const outcome = await executePlacement(d, create());
+
+    expect(outcome).toEqual({ status: 'cancelled' });
+    expect(d.spies.updateWishes).not.toHaveBeenCalled();
+    expect(d.spies.createMany).not.toHaveBeenCalled();
+  });
+
+  it('skips the prompt when the caller already decided the wish', async () => {
+    const confirm = vi.fn(async () => ({ proceed: true }));
+    const d = deps({ world: world({ wishes: WISHES }), confirm });
+
+    const outcome = await executePlacement(d, {
+      ...(create() as Extract<PlacementRequest, { kind: 'create' }>),
+      skipPendingWishPrompt: true,
+    });
+
+    expect(confirm).not.toHaveBeenCalled();
+    expect(outcome.status).toBe('applied');
+  });
+});
 
 describe('placement module — confirm port', () => {
   const blockedWorld = (): PlacementWorld =>
