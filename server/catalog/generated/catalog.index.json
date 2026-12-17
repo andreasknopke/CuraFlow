@@ -287,6 +287,27 @@
       "requiredPermission": "can_manage_master_data"
     },
     {
+      "id": "staff.staffing_plan",
+      "summary": "Set an employee's monthly staffing share (FTE) or a status code in the Stellenplan.",
+      "aliases": [
+        "Stellenplan bearbeiten",
+        "Stellenanteil eintragen",
+        "Stellenanteil ändern",
+        "Teilzeitstelle eintragen",
+        "Teilzeit im Stellenplan",
+        "Halbe Stelle eintragen",
+        "Vollzeitstelle eintragen",
+        "FTE eintragen",
+        "Stellenanteil pro Monat"
+      ],
+      "module": "staff",
+      "status": "draft",
+      "endpoints": [
+        "POST /api/atomic"
+      ],
+      "requiredPermission": "can_manage_master_data"
+    },
+    {
       "id": "staff.role_settings",
       "summary": "Define the team roles (Funktionen) and which permissions each one carries.",
       "aliases": [
@@ -830,6 +851,25 @@
         "POST /api/db"
       ],
       "requiredPermission": "can_edit_schedule"
+    },
+    {
+      "id": "vacation.export",
+      "summary": "Export or print the absence plan as Excel, PDF or paper.",
+      "aliases": [
+        "Abwesenheiten exportieren",
+        "Abwesenheitsplan exportieren",
+        "Abwesenheiten drucken",
+        "Abwesenheiten als PDF",
+        "Abwesenheiten als Excel",
+        "Jahresübersicht Abwesenheiten exportieren",
+        "Exportieren und Drucken bei den Abwesenheiten"
+      ],
+      "module": "absence",
+      "status": "draft",
+      "endpoints": [
+        "POST /api/vacation/export"
+      ],
+      "requiredPermission": null
     },
     {
       "id": "vacation.settings",

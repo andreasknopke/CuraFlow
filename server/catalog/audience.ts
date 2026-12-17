@@ -59,6 +59,9 @@ const DECLARED: Record<string, AudienceKind> = {
      * of blocking the page, so every absence action is available to everyone. */
     'absence.create': 'everyone',
     'absence.cancel': 'everyone',
+    // The Export/Print menu sits outside `!isReadOnly`; the route scopes a
+    // non-admin to their own employee record and the positions they may see.
+    'vacation.export': 'everyone',
     'vacation.central_absences': 'everyone',
     'vacation.read_central_entitlement': 'everyone',
     'vacation.read_entitlement': 'everyone',

@@ -664,6 +664,39 @@ export const capabilities: Capability[] = [
         dispatch: 'entity Doctor, action update',
     },
     {
+        id: 'staff.staffing_plan',
+        ui: 'Staff',
+        summary: 'Set an employee\'s monthly staffing share (FTE) or a status code in the Stellenplan.',
+        aliases: [
+            'Stellenplan bearbeiten',
+            'Stellenanteil eintragen',
+            'Stellenanteil ändern',
+            'Teilzeitstelle eintragen',
+            'Teilzeit im Stellenplan',
+            'Halbe Stelle eintragen',
+            'Vollzeitstelle eintragen',
+            'FTE eintragen',
+            'Stellenanteil pro Monat',
+        ],
+        module: 'staff',
+        status: 'draft',
+        tenantScope: 'tenant',
+        requiredPermission: 'can_manage_master_data',
+        params: ['doctor', 'year', 'month', 'value'],
+        preconditions: [
+            {
+                kind: 'structural',
+                op: 'requires',
+                fact: 'doctor',
+                args: { doctor: 'doctor' },
+                gloss: 'The employee exists and is shown in the Stellenplan.',
+            },
+        ],
+        effects: [],
+        endpoints: ['POST /api/atomic'],
+        dispatch: 'operation upsertStaffing, entity StaffingPlanEntry',
+    },
+    {
         id: 'staff.role_settings',
         ui: 'Staff',
         summary: 'Define the team roles (Funktionen) and which permissions each one carries.',
@@ -1411,6 +1444,30 @@ export const capabilities: Capability[] = [
 
     /* ── Vacation ─────────────────────────────────────────────────────────── */
 
+    {
+        id: 'vacation.export',
+        ui: 'Vacation',
+        summary: 'Export or print the absence plan as Excel, PDF or paper.',
+        aliases: [
+            'Abwesenheiten exportieren',
+            'Abwesenheitsplan exportieren',
+            'Abwesenheiten drucken',
+            'Abwesenheiten als PDF',
+            'Abwesenheiten als Excel',
+            'Jahresübersicht Abwesenheiten exportieren',
+            'Exportieren und Drucken bei den Abwesenheiten',
+        ],
+        module: 'absence',
+        status: 'draft',
+        tenantScope: 'tenant',
+        // The menu sits outside `!isReadOnly`: read-only users export only
+        // their own record and the positions their view offers. The server
+        // route enforces that scope; no permission key is checked.
+        params: ['year', 'doctorIds'],
+        preconditions: [],
+        effects: [],
+        endpoints: ['POST /api/vacation/export'],
+    },
     {
         id: 'vacation.settings',
         ui: 'Vacation',

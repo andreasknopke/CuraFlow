@@ -1,4 +1,4 @@
-import { useState, useMemo } from 'react';
+import { useEffect, useState, useMemo } from 'react';
 import {
   format,
   eachDayOfInterval,
@@ -37,7 +37,7 @@ interface WeekdayRecurrenceDialogProps {
   activeType: string;
   selectedYear: number;
   selectedDoctorId: string;
-  onApply: (affectedDates: string[], existingShifts: ShiftEntry[]) => void;
+  onApply: (affectedDates: string[], existingShifts: ShiftEntry[], typeId: string) => void;
 }
 
 const WEEKDAYS = [
@@ -66,6 +66,13 @@ export default function WeekdayRecurrenceDialog({
   const [selectedWeekdays, setSelectedWeekdays] = useState<number[]>([]);
   const [rangeStart, setRangeStart] = useState(`${selectedYear}-01-01`);
   const [rangeEnd, setRangeEnd] = useState(`${selectedYear}-12-31`);
+  const [selectedTypeId, setSelectedTypeId] = useState(activeType);
+
+  // Every open starts from the status currently chosen on the page, but the
+  // user may switch it here without leaving the dialog.
+  useEffect(() => {
+    if (open) setSelectedTypeId(activeType);
+  }, [open, activeType]);
 
   const parsedStart = useMemo(() => parseISO(rangeStart), [rangeStart]);
   const parsedEnd = useMemo(() => parseISO(rangeEnd), [rangeEnd]);
@@ -112,16 +119,16 @@ export default function WeekdayRecurrenceDialog({
       .map((d) => format(d, 'yyyy-MM-dd'));
   }, [selectedWeekdays, parsedStart, parsedEnd, selectedDoctorId, isRangeValid]);
 
-  // Count how many affected dates already have the active type
+  // Count how many affected dates already have the selected type
   const existingCount = useMemo(() => {
     if (affectedDates.length === 0) return 0;
     const existingDates = new Set(
       existingShifts
-        .filter((s) => s.position === activeType)
+        .filter((s) => s.position === selectedTypeId)
         .map((s) => s.date),
     );
     return affectedDates.filter((d) => existingDates.has(d)).length;
-  }, [affectedDates, existingShifts, activeType]);
+  }, [affectedDates, existingShifts, selectedTypeId]);
 
   const newCount = affectedDates.length - existingCount;
 
@@ -129,7 +136,11 @@ export default function WeekdayRecurrenceDialog({
     if (selectedWeekdays.length === 0 || !selectedDoctorId || newCount === 0) {
       return;
     }
-    onApply(affectedDates, existingShifts.filter((s) => s.position === activeType));
+    onApply(
+      affectedDates,
+      existingShifts.filter((s) => s.position === selectedTypeId),
+      selectedTypeId,
+    );
     handleOpenChange(false);
   };
 
@@ -217,11 +228,15 @@ export default function WeekdayRecurrenceDialog({
                 .map((type) => (
                   <Button
                     key={type.id}
-                    variant={activeType === type.id ? 'default' : 'outline'}
+                    type="button"
+                    variant={selectedTypeId === type.id ? 'default' : 'outline'}
                     size="sm"
-                    className="pointer-events-none gap-2"
+                    onClick={() => { setSelectedTypeId(type.id); }}
+                    data-testid={`vacation-recurrence-type-${String(type.id).toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '')}`}
+                    aria-pressed={selectedTypeId === type.id}
+                    className="gap-2"
                     style={
-                      activeType === type.id
+                      selectedTypeId === type.id
                         ? {
                             backgroundColor: type.bgColor,
                             color: type.textColor,
@@ -238,9 +253,6 @@ export default function WeekdayRecurrenceDialog({
                   </Button>
                 ))}
             </div>
-            <p className="text-xs text-slate-400">
-              Der aktuell ausgewählte Status wird verwendet.
-            </p>
           </div>
 
           {/* Zusammenfassung */}

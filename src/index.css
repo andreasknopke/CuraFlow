@@ -360,6 +360,12 @@ button:focus-visible {
       position: static;
       background-color: transparent;
     }
+    /* Radix ScrollArea sets inline overflow/height styles; without these the
+       Abwesenheiten year table is clipped to the viewport width on paper. */
+    [data-radix-scroll-area-viewport] {
+      overflow: visible !important;
+      height: auto !important;
+    }
   }
 }
 /*

@@ -191,6 +191,14 @@ export const guide: Record<string, GuideEntry> = {
         note: 'Die Zuordnungen zu Mitarbeitern und Arbeitsplätzen werden mitgelöscht.',
         prerequisites: [{ capability: 'qualification.create' }],
     },
+    'vacation.export': {
+        steps: [
+            'Öffne **Abwesenheiten**.',
+            'Klicke in der Kopfzeile auf {{menu:Exportieren/Drucken}}.',
+            'Wähle „Nach Excel exportieren“, „Als PDF exportieren“ oder „Drucken“.',
+        ],
+        note: 'Exportiert wird das oben gewählte Jahr — in der Einzelansicht nur die ausgewählte Person, in der Jahresübersicht alle sichtbaren Mitarbeiter. Die Zellen tragen die festen Kürzel aus dem Mitarbeiterplan (U, SU, K, F, D, NV); die Legende unter der Matrix erklärt sie.',
+    },
     'absence.create': {
         steps: [
             'Öffne **Abwesenheiten**.',
@@ -272,7 +280,18 @@ export const guide: Record<string, GuideEntry> = {
             'Klicke rechts in der Karte des Mitarbeiters auf das Menü mit den drei Punkten, dann auf den Eintrag „Bearbeiten“ mit dem Stift {{icon:Pencil}} — es öffnet sich der Dialog „Teammitglied bearbeiten“.',
             'Ändere die Felder im Dialog und klicke auf {{button:Speichern}}.',
         ],
-        note: 'Qualifikationen ändern sich nicht in diesem Dialog, sondern im Tab „Qualifikationen“ oder über den Stift im Abschnitt **Zertifikate**.',
+        note: 'Qualifikationen ändern sich nicht in diesem Dialog, sondern im Tab „Qualifikationen“ oder über den Stift im Abschnitt **Zertifikate**. Stellenanteil und Wochen-h (Soll) sind bei bestehenden Mitarbeitern nur lesbar; Teilzeitstellen werden über den Tab „Stellenplan“ definiert.',
+        prerequisites: [{ capability: 'staff.create' }],
+    },
+    'staff.staffing_plan': {
+        steps: [
+            'Öffne **Team**.',
+            'Wechsle zum Tab {{tab:Stellenplan}} — dort steht jeder Mitarbeiter in einer Zeile mit den Monaten 1 bis 12.',
+            'Klicke in der Zeile des Mitarbeiters auf die Zelle des gewünschten Monats — es öffnet sich der Dialog „Stellenplan bearbeiten“.',
+            'Wähle unter „Eingabeart“ den „Zahlenwert (FTE)“ und trage 1,00 für Vollzeit, 0,50 für eine halbe Stelle oder einen anderen Anteil ein — alternativ den „Statuscode“ wie EZ oder MS.',
+            'Wähle unter „Anwenden auf“ „Nur diesen Monat“, „Alle folgenden Monate“ oder „Von – Bis“ und klicke auf {{button:Speichern}}.',
+        ],
+        note: '1,00 entspricht einer Vollzeitstelle, 0,50 einer halben Stelle; 0,00 gilt als "nicht verfügbar". Statuscodes (EZ, MS, KO, BV, OU) tragen einen Ausfall oder eine Abwesenheit ein. Leere Monatszellen werden automatisch aus dem Stellenanteil des Mitarbeiters gefüllt; die Zeile „Stellenplan (Soll)“ ganz unten legt den Soll-Stellenplan für das Jahr fest.',
         prerequisites: [{ capability: 'staff.create' }],
     },
     'staff.role_settings': {

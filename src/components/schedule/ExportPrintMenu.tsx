@@ -25,13 +25,22 @@ interface ExportPrintMenuProps {
     label?: string;
     /** Adds the Mitarbeiterplan cell-label section to the settings dialog. */
     showStaffPlanLabels?: boolean;
+    /**
+     * Whether the tenant-wide Excel settings entry is offered. The settings
+     * describe schedule and staff-plan exports (staff names, timeslots), so a
+     * page whose export has none of those hides it instead of opening a dialog
+     * that changes nothing there.
+     */
+    showSettings?: boolean;
 }
 
 /**
- * Shared "Exportieren/Drucken" menu for the Wochenplan and the Dienstbesetzung.
+ * Shared "Exportieren/Drucken" menu for the Wochenplan, Mitarbeiterplan,
+ * Dienstbesetzung and Abwesenheiten.
  *
- * Excel export, printing and the (tenant-wide) export settings live in one
- * dropdown so both plan views offer the same actions in the same place.
+ * Excel export, PDF export, printing and the (tenant-wide) export settings
+ * live in one dropdown so every plan view offers the same actions in the same
+ * place.
  */
 export default function ExportPrintMenu({
     onExportExcel,
@@ -41,6 +50,7 @@ export default function ExportPrintMenu({
     testIdPrefix,
     label = 'Exportieren/Drucken',
     showStaffPlanLabels = false,
+    showSettings = true,
 }: ExportPrintMenuProps) {
     return (
         <DropdownMenu>
@@ -81,19 +91,23 @@ export default function ExportPrintMenu({
                     <Printer className="w-4 h-4 mr-2 text-slate-500" />
                     Drucken
                 </DropdownMenuItem>
-                <DropdownMenuSeparator />
-                <ExportSettingsDialog
-                    showStaffPlanLabels={showStaffPlanLabels}
-                    trigger={
-                        <DropdownMenuItem
-                            onSelect={(e) => { e.preventDefault(); }}
-                            data-testid={`${testIdPrefix}-export-settings`}
-                        >
-                            <Settings2 className="w-4 h-4 mr-2 text-slate-500" />
-                            Einstellungen
-                        </DropdownMenuItem>
-                    }
-                />
+                {showSettings ? (
+                    <>
+                        <DropdownMenuSeparator />
+                        <ExportSettingsDialog
+                            showStaffPlanLabels={showStaffPlanLabels}
+                            trigger={
+                                <DropdownMenuItem
+                                    onSelect={(e) => { e.preventDefault(); }}
+                                    data-testid={`${testIdPrefix}-export-settings`}
+                                >
+                                    <Settings2 className="w-4 h-4 mr-2 text-slate-500" />
+                                    Einstellungen
+                                </DropdownMenuItem>
+                            }
+                        />
+                    </>
+                ) : null}
             </DropdownMenuContent>
         </DropdownMenu>
     );

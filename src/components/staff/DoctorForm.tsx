@@ -11,7 +11,7 @@ import { Switch } from "@/components/ui/switch";
 import { useTeamRoles, DEFAULT_TEAM_ROLES } from "@/components/settings/TeamRoleSettings";
 import DoctorQualificationEditor from "@/components/staff/DoctorQualificationEditor";
 import { toast } from "sonner";
-import { Mail, Loader2, Link2, Unlink, Filter } from "lucide-react";
+import { Mail, Loader2, Link2, Unlink, Filter, Lock } from "lucide-react";
 import type { Doctor } from '@/types';
 
 interface CentralEmployee {
@@ -71,6 +71,18 @@ export function getCentralWeeklyHours(employee: CentralEmployee | undefined, fal
   }
 
   return employee.target_hours_per_week ?? employee.model_hours_per_week ?? fallbackValue;
+}
+
+function ReadOnlyTag({ testId }: { testId: string }) {
+  return (
+    <span
+      className="inline-flex items-center gap-1 rounded-full bg-slate-100 px-1.5 py-0.5 text-[10px] font-medium text-slate-500"
+      data-testid={testId}
+    >
+      <Lock className="h-3 w-3" aria-hidden="true" />
+      Nur lesen
+    </span>
+  );
 }
 
 export default function DoctorForm({ open, onOpenChange, doctor, onSubmit }: DoctorFormProps) {
@@ -491,7 +503,10 @@ export default function DoctorForm({ open, onOpenChange, doctor, onSubmit }: Doc
 
           <div className="grid grid-cols-2 gap-4">
             <div className="grid gap-2">
-                <Label htmlFor="fte">Stellenanteil (1.0 = Vollzeit)</Label>
+                <Label htmlFor="fte" className="flex flex-wrap items-center gap-1.5">
+                    Stellenanteil (1.0 = Vollzeit)
+                    {doctor ? <ReadOnlyTag testId="staff-form-fte-readonly-badge" /> : null}
+                </Label>
                 {doctor ? (
                   <Input
                     id="fte"
@@ -518,21 +533,29 @@ export default function DoctorForm({ open, onOpenChange, doctor, onSubmit }: Doc
                 )}
             </div>
             <div className="grid gap-2">
-                <Label htmlFor="target_weekly_hours">Wochen-h (Soll)</Label>
-                {formData.central_employee_id ? (
+                <Label htmlFor="target_weekly_hours" className="flex flex-wrap items-center gap-1.5">
+                    Wochen-h (Soll)
+                    {doctor || formData.central_employee_id ? <ReadOnlyTag testId="staff-form-target-hours-readonly-badge" /> : null}
+                </Label>
+                {doctor || formData.central_employee_id ? (
                   <div>
                     <Input
                       id="target_weekly_hours"
                       data-testid="staff-form-target-hours-readonly"
                       type="number"
                       value={(() => {
+                        if (!formData.central_employee_id) {
+                          return formData.target_weekly_hours || '';
+                        }
                         const emp = centralEmployees.find((e: CentralEmployee) => e.id === formData.central_employee_id);
                         return getCentralWeeklyHours(emp, formData.target_weekly_hours || '');
                       })()}
                       disabled
                       className="bg-slate-100"
                     />
-                    <p className="text-[10px] text-slate-400 mt-0.5">Aus Zentrale</p>
+                    {formData.central_employee_id ? (
+                      <p className="text-[10px] text-slate-400 mt-0.5">Aus Zentrale</p>
+                    ) : null}
                   </div>
                 ) : (
                   <Input
@@ -549,6 +572,11 @@ export default function DoctorForm({ open, onOpenChange, doctor, onSubmit }: Doc
                 )}
             </div>
           </div>
+          {doctor ? (
+            <p className="text-xs text-slate-500 -mt-2" data-testid="staff-form-stellenplan-hint">
+              Teilzeitstellen werden über den Reiter Stellenplan definiert.
+            </p>
+          ) : null}
 
           <div className="grid gap-2 border rounded-lg p-3 bg-slate-50">
               <Label className="text-base">Arbeitszeitmodell (Teilzeit)</Label>

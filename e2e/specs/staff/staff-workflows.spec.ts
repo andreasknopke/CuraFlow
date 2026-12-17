@@ -92,7 +92,6 @@ test.describe('staff workflows', () => {
       await staffPage.editDoctor(createdDoctor.id, {
         name: updatedDoctorName,
         role: 'Oberarzt',
-        targetWeeklyHours: '36',
       });
       assertNoPageErrors(pageErrors);
 
@@ -106,7 +105,7 @@ test.describe('staff workflows', () => {
 
       expect(updatedDoctor.name).toBe(updatedDoctorName);
       expect(updatedDoctor.role).toBe('Oberarzt');
-      expect(Number(updatedDoctor.target_weekly_hours)).toBe(36);
+      expect(Number(updatedDoctor.target_weekly_hours)).toBe(32.5);
 
       await staffPage.deleteDoctor(createdDoctor.id);
 

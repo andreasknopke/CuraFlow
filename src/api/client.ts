@@ -1420,12 +1420,27 @@ class APIClient {
   }
 
   /**
+   * Employee × day Excel export for the Abwesenheiten page. The rows are the
+   * visible employees, the columns the days of the selected year; only absence
+   * rows are included and the cells carry the fixed absence codes.
+   */
+  async exportVacationToExcel(
+    year: number,
+    doctorIds: string[] = [],
+  ): Promise<unknown> {
+    return this.request('/api/vacation/export', {
+      method: 'POST',
+      body: JSON.stringify({ year, doctorIds }),
+    });
+  }
+
+  /**
    * Report a client-rendered export (PDF) so it appears in the data-export
    * audit trail. Failures must never block the download — callers use
    * `.catch(() => null)`.
    */
   async logPlanExport(
-    exportType: 'schedule_pdf' | 'service_staffing_pdf' | 'staff_plan_pdf',
+    exportType: 'schedule_pdf' | 'service_staffing_pdf' | 'staff_plan_pdf' | 'vacation_pdf',
     scope: Record<string, unknown> = {},
   ): Promise<unknown> {
     return this.request('/api/schedule/export-log', {
