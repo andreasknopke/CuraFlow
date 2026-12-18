@@ -1121,6 +1121,43 @@ class APIClient {
     );
   }
 
+  async listRotationTimeslotTemplates(groupId: string): Promise<unknown> {
+    return this.request(
+      `/api/rotations/${encodeURIComponent(groupId)}/timeslot-templates`,
+    );
+  }
+
+  async createRotationTimeslotTemplate(
+    groupId: string,
+    data: Record<string, unknown>,
+  ): Promise<unknown> {
+    return this.request(
+      `/api/rotations/${encodeURIComponent(groupId)}/timeslot-templates`,
+      { method: 'POST', body: JSON.stringify(data) },
+    );
+  }
+
+  async deleteRotationTimeslotTemplate(
+    groupId: string,
+    templateId: string,
+  ): Promise<unknown> {
+    return this.request(
+      `/api/rotations/${encodeURIComponent(groupId)}/timeslot-templates/${encodeURIComponent(templateId)}`,
+      { method: 'DELETE' },
+    );
+  }
+
+  async applyRotationTimeslotTemplate(
+    groupId: string,
+    workplaceId: string,
+    templateId: string,
+  ): Promise<unknown> {
+    return this.request(
+      `/api/rotations/${encodeURIComponent(groupId)}/workplaces/${encodeURIComponent(workplaceId)}/timeslots/apply-template`,
+      { method: 'POST', body: JSON.stringify({ template_id: templateId }) },
+    );
+  }
+
   async getVisibleRotations({
     from,
     to,

@@ -1181,6 +1181,23 @@ export async function runMasterMigrations(dbPool: Pool): Promise<Array<{migratio
     `);
   }, { duplicateCodes: ['ER_TABLE_EXISTS_ERROR'], duplicateReason: 'Tabelle bereits vorhanden' });
 
+  // Reusable sets of rotation time windows ("Zeitfenster-Sets"). A set is a
+  // named JSON array of { label, start_time, end_time, order } and can be
+  // applied to any rotation workplace, replacing its current slots.
+  await run('create_rotation_timeslot_template_table', async () => {
+    await dbPool.execute(`
+      CREATE TABLE IF NOT EXISTS rotation_timeslot_template (
+        id VARCHAR(36) PRIMARY KEY,
+        name VARCHAR(255) NOT NULL,
+        slots_json TEXT NOT NULL,
+        created_by VARCHAR(255) DEFAULT NULL,
+        created_at DATETIME(3) DEFAULT CURRENT_TIMESTAMP(3),
+        updated_at DATETIME(3) DEFAULT CURRENT_TIMESTAMP(3) ON UPDATE CURRENT_TIMESTAMP(3),
+        UNIQUE KEY uk_rotation_timeslot_template_name (name)
+      ) ${fkTableSuffix}
+    `);
+  }, { duplicateCodes: ['ER_TABLE_EXISTS_ERROR'], duplicateReason: 'Tabelle bereits vorhanden' });
+
   await run('create_rotation_assignment_table', async () => {
     await dbPool.execute(`
       CREATE TABLE IF NOT EXISTS rotation_assignment (

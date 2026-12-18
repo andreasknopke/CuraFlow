@@ -374,6 +374,19 @@ describe('runMasterMigrations', () => {
     expect(alters).toHaveLength(2);
   });
 
+  it('creates the rotation_timeslot_template table', async () => {
+    const dbPool = createMockDbPool();
+
+    await runMasterMigrations(dbPool);
+
+    const createTable = dbPool.calls.find(({ sql }) =>
+      sql.includes('CREATE TABLE IF NOT EXISTS rotation_timeslot_template')
+    );
+    expect(createTable).toBeDefined();
+    expect(createTable.sql).toContain('slots_json TEXT NOT NULL');
+    expect(createTable.sql).toContain('uk_rotation_timeslot_template_name');
+  });
+
   it('grants the schedule visibility right to regular accounts without overwriting stored values', async () => {
     const dbPool = createMockDbPool();
 

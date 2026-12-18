@@ -18,6 +18,16 @@ const mocks = vi.hoisted(() => ({
   createGroup: vi.fn(),
   updateGroup: vi.fn(),
   deleteGroup: vi.fn(),
+  listRotationGroups: vi.fn(),
+  listRotationGroupMembers: vi.fn(),
+  listRotationWorkplaces: vi.fn(),
+  listRotationTimeslots: vi.fn(),
+  createRotationTimeslot: vi.fn(),
+  deleteRotationTimeslot: vi.fn(),
+  listRotationTimeslotTemplates: vi.fn(),
+  createRotationTimeslotTemplate: vi.fn(),
+  deleteRotationTimeslotTemplate: vi.fn(),
+  applyRotationTimeslotTemplate: vi.fn(),
   toastSuccess: vi.fn(),
   toastError: vi.fn(),
 }));
@@ -36,6 +46,16 @@ vi.mock('@/api/client', () => ({
     createGroup: mocks.createGroup,
     updateGroup: mocks.updateGroup,
     deleteGroup: mocks.deleteGroup,
+    listRotationGroups: mocks.listRotationGroups,
+    listRotationGroupMembers: mocks.listRotationGroupMembers,
+    listRotationWorkplaces: mocks.listRotationWorkplaces,
+    listRotationTimeslots: mocks.listRotationTimeslots,
+    createRotationTimeslot: mocks.createRotationTimeslot,
+    deleteRotationTimeslot: mocks.deleteRotationTimeslot,
+    listRotationTimeslotTemplates: mocks.listRotationTimeslotTemplates,
+    createRotationTimeslotTemplate: mocks.createRotationTimeslotTemplate,
+    deleteRotationTimeslotTemplate: mocks.deleteRotationTimeslotTemplate,
+    applyRotationTimeslotTemplate: mocks.applyRotationTimeslotTemplate,
   },
 }));
 
@@ -81,6 +101,16 @@ describe('TenantGroupManagement', () => {
     mocks.updateSharedWorkplace.mockResolvedValue({ success: true });
     mocks.deleteSharedWorkplace.mockResolvedValue({});
     mocks.removeGroupMember.mockResolvedValue({});
+    mocks.listRotationGroups.mockResolvedValue({ groups: [] });
+    mocks.listRotationGroupMembers.mockResolvedValue({ members: [] });
+    mocks.listRotationWorkplaces.mockResolvedValue({ workplaces: [] });
+    mocks.listRotationTimeslots.mockResolvedValue({ timeslots: [] });
+    mocks.createRotationTimeslot.mockResolvedValue({});
+    mocks.deleteRotationTimeslot.mockResolvedValue({});
+    mocks.listRotationTimeslotTemplates.mockResolvedValue({ templates: [] });
+    mocks.createRotationTimeslotTemplate.mockResolvedValue({});
+    mocks.deleteRotationTimeslotTemplate.mockResolvedValue({});
+    mocks.applyRotationTimeslotTemplate.mockResolvedValue({ success: true });
     window.confirm = vi.fn(() => true);
   });
 
@@ -194,6 +224,79 @@ describe('TenantGroupManagement', () => {
     await waitFor(() => {
       expect(mocks.deleteSharedWorkplace).toHaveBeenCalledWith('1', '1');
       expect(screen.queryByTestId('admin-group-workplace-1')).not.toBeInTheDocument();
+    });
+  });
+
+  it('saves a rotation timeslot set and applies a saved set to a rotation', async () => {
+    const user = userEvent.setup();
+    const slots = [
+      { id: 's1', label: 'Früh', start_time: '07:00:00', end_time: '15:00:00', order: 0 },
+      { id: 's2', label: 'Spät', start_time: '15:00:00', end_time: '23:00:00', order: 1 },
+    ];
+    mocks.listGroups.mockResolvedValue({ groups: [] });
+    mocks.listRotationGroups.mockResolvedValue({
+      groups: [{ id: 7, name: 'Gyn Rotation', description: '', is_active: true }],
+    });
+    mocks.listRotationWorkplaces.mockResolvedValue({
+      workplaces: [
+        {
+          id: 'wp-1',
+          group_id: 7,
+          ward_tenant_id: 'tenant-a',
+          name: 'Gyn 1',
+          timeslots_enabled: true,
+          is_active: true,
+          allows_multiple: false,
+          auto_off: false,
+          allows_rotation_concurrently: false,
+          affects_availability: true,
+          allows_absence_overlap: false,
+          active_days: [1, 2, 3, 4, 5],
+        },
+      ],
+    });
+    mocks.listRotationTimeslots.mockResolvedValue({ timeslots: slots });
+    mocks.listRotationTimeslotTemplates.mockResolvedValue({
+      templates: [
+        {
+          id: 'tpl-1',
+          name: '7er-Set',
+          slots: [
+            { label: 'Früh', start_time: '07:00:00', end_time: '15:00:00', order: 0 },
+            { label: 'Spät', start_time: '15:00:00', end_time: '23:00:00', order: 1 },
+          ],
+        },
+      ],
+    });
+
+    renderWithProviders(<TenantGroupManagement />, { withAuthProvider: false, withToaster: false });
+
+    const workplaceRow = await screen.findByTestId('admin-rotation-workplace-wp-1');
+    await user.click(within(workplaceRow).getByRole('button', { name: /zeitfenster/i }));
+
+    const dialog = await screen.findByRole('dialog');
+    expect(await within(dialog).findByText('Früh')).toBeInTheDocument();
+
+    await user.click(within(dialog).getByRole('button', { name: /als set speichern/i }));
+    await user.type(within(dialog).getByLabelText('Name des Sets'), '7er-Set');
+    await user.click(within(dialog).getByRole('button', { name: /^speichern$/i }));
+
+    await waitFor(() => {
+      expect(mocks.createRotationTimeslotTemplate).toHaveBeenCalledWith('7', {
+        name: '7er-Set',
+        slots: [
+          { label: 'Früh', start_time: '07:00', end_time: '15:00', order: 0 },
+          { label: 'Spät', start_time: '15:00', end_time: '23:00', order: 1 },
+        ],
+      });
+    });
+
+    await user.click(within(dialog).getByRole('combobox'));
+    await user.click(await screen.findByRole('option', { name: /7er-Set/i }));
+    await user.click(within(dialog).getByRole('button', { name: /^anwenden$/i }));
+
+    await waitFor(() => {
+      expect(mocks.applyRotationTimeslotTemplate).toHaveBeenCalledWith('7', 'wp-1', 'tpl-1');
     });
   });
 });
