@@ -32,10 +32,9 @@ Darstellung als farbige Segmente direkt an Monat bzw. Kalenderwoche:
 
 ```
 Juni (95h+15h)     ← 95 h geleistet, 15 h geplant/gewünscht
-KW 23 (35h)
-KW 24 (30h)
-KW 25 (30h)
-KW 26 (+15h)       ← noch nichts geleistet, nur offen
+KW 23 (35h/40h)    ← mit aktivem Soll: geleistet/geplant als ist, Vertragssoll als soll
+KW 24 (0h/40h)     ← noch nichts geplant, Soll trotzdem sichtbar
+KW 26 (+15h)       ← ohne Soll: noch nichts geleistet, nur offen
 ```
 
 Farben (identisch in Jahres- und Monatsansicht):
@@ -45,14 +44,16 @@ Farben (identisch in Jahres- und Monatsansicht):
 | Geleistet | grau (`text-slate-500`) |
 | Geplant | dunkelgrün (`text-emerald-700`) |
 | Gewünscht | hellgrün (`text-emerald-400`) |
-| Wochenenden | grau (`text-slate-400`)| Vertragssoll | indigo (`text-indigo-600`) |
+| Wochenenden | grau (`text-slate-400`) |
+| Soll (Vertrag) | indigo (`text-indigo-600`) |
+
 Ein Klick auf das Zahnrad zeigt:
 
 | Option | Werte |
 |--------|-------|
 | Stunden anzeigen | aus / an (Standard: aus) |
 | Zeitraum | Pro Woche · Pro Monat · Woche und Monat (nur Monatsübersicht) |
-| Kennzahlen | Geleistet · Geplant · Gewünscht · Wochenenden · Vertragssoll |
+| Kennzahlen | Geleistet · Geplant · Gewünscht · Wochenenden · Soll |
 
 Bedeutung der Kennzahlen (je Mitarbeiter):
 
@@ -62,7 +63,7 @@ Bedeutung der Kennzahlen (je Mitarbeiter):
 | Geplant | Summe der Schichtdauern **ab heute** |
 | Gewünscht | Summe der Zeitfenster **offener** Dienstwünsche, die noch keine Schicht am Tag haben |
 | Wochenenden | Anzahl der Wochenendtage im Zeitraum mit Schicht |
-| Vertragssoll | Vertragliche Wochenstunden, anteilig auf den Zeitraum umgerechnet (`Wochenstunden × Tage / 7`) |
+| Soll | Vertragliche Wochenstunden, anteilig auf den Zeitraum umgerechnet (`Wochenstunden × Tage / 7`) |
 
 - Die Dauer einer Schicht ist ihr eigenes Zeitfenster (individuell angepasst),
   sonst das Zeitfenster ihres Timeslots, sonst das Standard-Zeitfenster des
@@ -73,9 +74,13 @@ Bedeutung der Kennzahlen (je Mitarbeiter):
   aktivierten Kennzahlen *Geplant* und *Gewünscht* summiert. Ist eine Seite 0,
   wird sie weggelassen (`(35h)` bzw. `(+15h)`); die Kennzahl *Wochenenden*
   hängt als `2 WE` an. Jede Kennzahl ist eigenständig eingefärbt.
+- Ist *Soll* aktiv, steht es als Nenner direkt hinter den geplanten/geleisteten
+  Stunden (ist/soll, z. B. `(28h/40h)` oder `(20h+8h/40h)`). Ohne
+  gearbeitete/geplante Stunden wird die Zahl `0h` ausgeschrieben. Gewünschte
+  Stunden folgen dahinter als `+5h`.
 - Ein Wunsch für einen Tag, der schon eine Schicht hat, wird **nicht** zusätzlich
   gezählt (sonst Doppelzählung desselben Tages).
-- Die Wochenstunden der Kennzahl *Vertragssoll* werden wie in der Dienstplanung aufgelöst (lokales Ziel, zentrale Vertragsstunden, Arbeitszeitmodell, skaliert mit FTE). Gibt es keine belastbare Quelle, bleibt das Feld leer („–") statt einen 38,5-h-Standardwert zu erfinden.
+- Die Wochenstunden der Kennzahl *Soll* werden wie in der Dienstplanung aufgelöst (lokales Ziel, zentrale Vertragsstunden, Arbeitszeitmodell, skaliert mit FTE). Gibt es keine belastbare Quelle, bleibt das Feld leer („–") statt einen 38,5-h-Standardwert zu erfinden.
 - Der Soll-Wert eines Zeitraums ist `Wochenstunden × Tage / 7`; so ergeben auch die auf Monatsgrenzen gekürzten Wochen in Summe das Monats-Soll.
 - Kein Abzug von Pausen; die Zahl entspricht der geplanten Anwesenheit.
 

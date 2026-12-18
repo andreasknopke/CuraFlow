@@ -38,7 +38,7 @@ export const HOURS_METRIC_LABELS: Record<HoursMetric, string> = {
   planned: 'Geplant',
   wished: 'Gewünscht',
   weekends: 'Wochenenden',
-  target: 'Vertragssoll',
+  target: 'Soll',
 };
 
 export const HOURS_PERIOD_LABELS: Record<HoursPeriod, string> = {
@@ -377,6 +377,8 @@ export interface HoursSegment {
   key: string;
   text: string;
   tone: HoursTone;
+  /** Rendered without gap to the previous segment (e.g. the `/40h` denominator). */
+  glue?: boolean;
 }
 
 /**
@@ -398,20 +400,37 @@ export const formatHoursSegments = (
 ): HoursSegment[] => {
   const segments: HoursSegment[] = [];
 
+  // The contract target is written as the denominator of the scheduled hours
+  // (ist/soll, e.g. `28h/40h`) — it belongs to the same period, and the
+  // separate `Soll …` label wrapped in the narrow week gutter.
+  const hasTarget = enabled.target
+    && typeof breakdown.targetMinutes === 'number'
+    && breakdown.targetMinutes > 0;
+
   if (enabled.worked && breakdown.workedMinutes > 0) {
     segments.push({ key: 'worked', text: `${formatHours(breakdown.workedMinutes)}h`, tone: 'worked' });
   }
   if (enabled.planned && breakdown.plannedMinutes > 0) {
     segments.push({ key: 'planned', text: `+${formatHours(breakdown.plannedMinutes)}h`, tone: 'planned' });
   }
+  if (hasTarget) {
+    // With no scheduled hours shown yet, the numerator is an explicit `0h` so
+    // the pair still reads as ist/soll rather than a bare target.
+    if (segments.length === 0) {
+      segments.push({ key: 'zero', text: '0h', tone: 'worked' });
+    }
+    segments.push({
+      key: 'target',
+      text: `/${formatHours(breakdown.targetMinutes as number)}h`,
+      tone: 'target',
+      glue: true,
+    });
+  }
   if (enabled.wished && breakdown.wishedMinutes > 0) {
     segments.push({ key: 'wished', text: `+${formatHours(breakdown.wishedMinutes)}h`, tone: 'wished' });
   }
   if (enabled.weekends && breakdown.weekendsWorked > 0) {
     segments.push({ key: 'weekends', text: `${breakdown.weekendsWorked} WE`, tone: 'weekends' });
-  }
-  if (enabled.target && typeof breakdown.targetMinutes === 'number' && breakdown.targetMinutes > 0) {
-    segments.push({ key: 'target', text: `Soll ${formatHours(breakdown.targetMinutes)}h`, tone: 'target' });
   }
 
   if (segments.length === 0) {

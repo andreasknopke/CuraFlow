@@ -417,15 +417,34 @@ describe('formatHoursSegments', () => {
     expect(keys).toEqual(['worked', 'weekends']);
   });
 
-  it('adds the contract target as its own segment when enabled', () => {
+  it('writes the contract target as the ist/soll denominator when enabled', () => {
     const segments = formatHoursSegments(
       { workedMinutes: 35 * 60, plannedMinutes: 0, wishedMinutes: 0, weekendsWorked: 0, targetMinutes: 40 * 60 },
       ALL_METRICS,
     );
     expect(segments).toEqual([
       { key: 'worked', text: '35h', tone: 'worked' },
-      { key: 'target', text: 'Soll 40h', tone: 'target' },
+      { key: 'target', text: '/40h', tone: 'target', glue: true },
     ]);
+  });
+
+  it('shows an explicit 0h numerator when there are no scheduled hours yet', () => {
+    const segments = formatHoursSegments(
+      { workedMinutes: 0, plannedMinutes: 0, wishedMinutes: 0, weekendsWorked: 0, targetMinutes: 40 * 60 },
+      ALL_METRICS,
+    );
+    expect(segments).toEqual([
+      { key: 'zero', text: '0h', tone: 'worked' },
+      { key: 'target', text: '/40h', tone: 'target', glue: true },
+    ]);
+  });
+
+  it('keeps wishes after the ist/soll pair', () => {
+    const segments = formatHoursSegments(
+      { workedMinutes: 28 * 60, plannedMinutes: 0, wishedMinutes: 5 * 60, weekendsWorked: 0, targetMinutes: 40 * 60 },
+      ALL_METRICS,
+    );
+    expect(segments.map((segment) => segment.text)).toEqual(['28h', '/40h', '+5h']);
   });
 
   it('omits the target segment when no source exists', () => {

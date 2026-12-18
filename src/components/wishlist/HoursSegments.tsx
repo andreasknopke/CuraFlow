@@ -32,7 +32,11 @@ export default function HoursSegments({ segments, className, testId, parentheses
                 {segments.map((segment) => (
                     <span
                         key={segment.key}
-                        className={cn('font-medium', HOURS_TONE_CLASSES[segment.tone])}
+                        className={cn(
+                            'font-medium',
+                            HOURS_TONE_CLASSES[segment.tone],
+                            segment.glue && '-ml-1',
+                        )}
                         data-tone={segment.tone}
                     >
                         {segment.text}

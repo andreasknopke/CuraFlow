@@ -214,7 +214,7 @@ describe('WishMonthOverview hours summary', () => {
       await screen.findByTestId('wishlist-hours-summary');
       // 35 h/week × 365 / 7 = 1825 h in 2026.
       expect(screen.getByTestId('wishlist-year-hours-target')).toHaveTextContent('1825 h');
-      expect(screen.getByTestId('wishlist-year-month-hours-2026-10')).toHaveTextContent('Soll 155h');
+      expect(screen.getByTestId('wishlist-year-month-hours-2026-10')).toHaveTextContent('(0h/155h)');
     });
 
     it('offers the gear and stays hidden by default', async () => {
