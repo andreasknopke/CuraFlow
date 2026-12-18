@@ -860,7 +860,7 @@ describe('ScheduleBoard rendering (Pre-PR 3.0B)', () => {
     await waitFor(() => {
       const deviating = screen.getByText('8–12');
       expect(deviating.className).toContain('text-red-600');
-      expect(deviating).toHaveAttribute('title', 'Abweichung von 7–14');
+      expect(deviating).toHaveAttribute('title', 'Gewünschtes Zeitfenster: 8–12');
     });
   });
 
@@ -909,7 +909,7 @@ describe('ScheduleBoard rendering (Pre-PR 3.0B)', () => {
     await waitFor(() => {
       const deviating = screen.getByText('8–15');
       expect(deviating.className).toContain('text-red-600');
-      expect(deviating).toHaveAttribute('title', 'Abweichung von 7–14');
+      expect(deviating).toHaveAttribute('title', 'Gewünschtes Zeitfenster: 8–15');
     });
 
     // Only the deviating window is flagged — the sibling keeps its time plain.
@@ -1032,7 +1032,7 @@ describe('ScheduleBoard rendering (Pre-PR 3.0B)', () => {
 
     expect(await screen.findByTestId('schedule-toolbar')).toBeInTheDocument();
 
-    const chip = await screen.findByTitle('Springer 4 · 8–12 · Abweichung von 7–14');
+    const chip = await screen.findByTitle('Springer 4 · Gewünschtes Zeitfenster: 8–12');
     const deviating = within(chip).getByText('8–12');
     expect(deviating.className).toContain('text-red-600');
     expect(deviating.className).toContain('font-bold');

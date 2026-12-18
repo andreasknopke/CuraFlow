@@ -181,7 +181,7 @@ describe('MobileScheduleView Springerpool', () => {
     });
 
     expect(screen.getByText('8–16:30')).toBeInTheDocument();
-    expect(screen.getByText('statt 7–15')).toBeInTheDocument();
+    expect(screen.queryByText(/statt/)).not.toBeInTheDocument();
   });
 
   it('renders no pool section when there is nothing assigned', () => {

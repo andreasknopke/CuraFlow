@@ -49,7 +49,7 @@ describe('DashboardServiceTable', () => {
     render(<DashboardServiceTable rows={[rotationRow({ start_time: '08:00:00', end_time: '16:30:00' })]} />);
 
     expect(screen.getByText('8–16:30')).toBeInTheDocument();
-    expect(screen.getByText('Springerpool · Station Gyn 1 (statt 7–15)')).toBeInTheDocument();
+    expect(screen.getByText('Springerpool · Station Gyn 1 · Gewünschtes Zeitfenster: 8–16:30')).toBeInTheDocument();
   });
 
   it('says so when neither a slot nor an override carries a window', () => {

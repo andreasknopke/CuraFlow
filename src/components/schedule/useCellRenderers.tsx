@@ -482,14 +482,18 @@ export function useCellRenderers(ctx: ScheduleBoardContextValue) {
                                     ? { backgroundColor: '#fef2f2', color: '#991b1b' }
                                     : roleColor;
                             const releasedPart = releasedChipTitlePart(assignment);
+                            const deviationTitle = timeDisplay.isDeviation && timeDisplay.label
+                                ? `Gewünschtes Zeitfenster: ${timeDisplay.label}`
+                                : null;
                             const chipTitle = isReleased
                                 ? [
                                     empName,
-                                    timeDisplay.label,
-                                    timeDisplay.isDeviation ? `Abweichung von ${timeDisplay.standardLabel}` : null,
+                                    deviationTitle ?? timeDisplay.label,
                                     releasedPart,
                                 ].filter(Boolean).join(' · ')
-                                : empName;
+                                : deviationTitle
+                                    ? `${empName} · ${deviationTitle}`
+                                    : empName;
                             const displayFontSize = effectiveGridFontSize;
                             const boxSize = shiftBoxSize;
 
@@ -588,7 +592,7 @@ export function useCellRenderers(ctx: ScheduleBoardContextValue) {
                                                                     timeDisplay.isDeviation ? 'font-bold text-red-600' : 'opacity-70',
                                                                 )}
                                                                 style={{ fontSize: `${Math.max(displayFontSize * 0.65, 8)}px` }}
-                                                                title={timeDisplay.isDeviation ? `Abweichung von ${timeDisplay.standardLabel}` : undefined}
+                                                                title={timeDisplay.isDeviation ? `Gewünschtes Zeitfenster: ${timeDisplay.label}` : undefined}
                                                             >
                                                                 {timeDisplay.label}
                                                             </div>
@@ -608,7 +612,7 @@ export function useCellRenderers(ctx: ScheduleBoardContextValue) {
                                                                         timeDisplay.isDeviation ? 'font-bold text-red-600' : 'opacity-60',
                                                                     )}
                                                                     style={{ fontSize: `${Math.max(displayFontSize * 0.55, 7)}px`, marginTop: '1px' }}
-                                                                    title={timeDisplay.isDeviation ? `Abweichung von ${timeDisplay.standardLabel}` : undefined}
+                                                                    title={timeDisplay.isDeviation ? `Gewünschtes Zeitfenster: ${timeDisplay.label}` : undefined}
                                                                 >
                                                                     {timeDisplay.label}
                                                                 </span>
@@ -697,8 +701,9 @@ export function useCellRenderers(ctx: ScheduleBoardContextValue) {
             const isReleased = Boolean(assignment.released);
             const chipTitle = [
                 empName,
-                timeDisplay.label,
-                timeDisplay.isDeviation ? `Abweichung von ${timeDisplay.standardLabel}` : null,
+                timeDisplay.isDeviation && timeDisplay.label
+                    ? `Gewünschtes Zeitfenster: ${timeDisplay.label}`
+                    : timeDisplay.label,
                 isOpenReturn ? 'Rückgabe angefordert' : null,
                 releasedChipTitlePart(assignment),
             ].filter(Boolean).join(' · ');

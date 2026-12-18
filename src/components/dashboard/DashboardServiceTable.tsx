@@ -78,8 +78,8 @@ export function DashboardServiceTable({ rows }: { rows: DashboardServiceRow[] })
                 <div className="mt-0.5 text-[11px] text-slate-400">
                   {assignment.released ? 'Übernommen' : 'Springerpool'}
                   {unitLabel ? ` · ${unitLabel}` : ''}
-                  {timeDisplay.isDeviation && timeDisplay.standardLabel
-                    ? ` (statt ${timeDisplay.standardLabel})`
+                  {timeDisplay.isDeviation && timeDisplay.label
+                    ? ` · Gewünschtes Zeitfenster: ${timeDisplay.label}`
                     : ''}
                 </div>
               </TableCell>
