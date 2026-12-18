@@ -615,7 +615,7 @@ function MonthCalendar({ month, getDayStatus, occupiedWishDates, onDateClick, on
                   data-testid={`wishlist-year-week-hours-${week.key}`}
                 >
                   {weekHours && (
-                    <HoursSegments segments={weekHours.segments} className="text-[9px]" parentheses />
+                    <HoursSegments segments={weekHours.segments} className="text-[9px]" layout="stacked" />
                   )}
                 </div>
               )}

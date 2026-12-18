@@ -31,10 +31,14 @@ Das Zahnrad/„Stunden"-Popover sitzt in **beiden** Ansichten an derselben Stell
 Darstellung als farbige Segmente direkt an Monat bzw. Kalenderwoche:
 
 ```
-Juni (95h+15h)     ← 95 h geleistet, 15 h geplant/gewünscht
-KW 23 (35h/40h)    ← mit aktivem Soll: geleistet/geplant als ist, Vertragssoll als soll
-KW 24 (0h/40h)     ← noch nichts geplant, Soll trotzdem sichtbar
-KW 26 (+15h)       ← ohne Soll: noch nichts geleistet, nur offen
+Juni (95h+15h)     ← Monat: 95 h geleistet, 15 h geplant/gewünscht
+KW 23  35h         ← Woche: ohne Klammern, ist über Soll mit Trennlinie
+       ───
+       40h
+KW 24   0h         ← noch nichts geplant, Soll trotzdem sichtbar
+       ───
+       40h
+KW 26  +15h        ← ohne Soll: noch nichts geleistet, nur offen
 ```
 
 Farben (identisch in Jahres- und Monatsansicht):
@@ -78,6 +82,9 @@ Bedeutung der Kennzahlen (je Mitarbeiter):
   Stunden (ist/soll, z. B. `(28h/40h)` oder `(20h+8h/40h)`). Ohne
   gearbeitete/geplante Stunden wird die Zahl `0h` ausgeschrieben. Gewünschte
   Stunden folgen dahinter als `+5h`.
+- In der schmalen Wochen-Spalte der Jahresansicht wird das Verhältnis
+  **gestapelt** dargestellt — Zähler über einer Trennlinie, Nenner darunter
+  (`35h` / `40h`) — und ohne Klammern, damit nichts umbricht.
 - Ein Wunsch für einen Tag, der schon eine Schicht hat, wird **nicht** zusätzlich
   gezählt (sonst Doppelzählung desselben Tages).
 - Die Wochenstunden der Kennzahl *Soll* werden wie in der Dienstplanung aufgelöst (lokales Ziel, zentrale Vertragsstunden, Arbeitszeitmodell, skaliert mit FTE). Gibt es keine belastbare Quelle, bleibt das Feld leer („–") statt einen 38,5-h-Standardwert zu erfinden.

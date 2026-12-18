@@ -204,7 +204,7 @@ describe('WishMonthOverview hours summary', () => {
       mocks.me.mockResolvedValue({
         wish_hours_display: JSON.stringify({
           enabled: true,
-          period: 'month',
+          period: 'both',
           metrics: { worked: false, planned: false, wished: false, weekends: false, target: true },
         }),
       });
@@ -215,6 +215,15 @@ describe('WishMonthOverview hours summary', () => {
       // 35 h/week × 365 / 7 = 1825 h in 2026.
       expect(screen.getByTestId('wishlist-year-hours-target')).toHaveTextContent('1825 h');
       expect(screen.getByTestId('wishlist-year-month-hours-2026-10')).toHaveTextContent('(0h/155h)');
+
+      // The week gutter stacks the ratio instead of wrapping it: no
+      // parentheses, no slash — numerator over a rule over the target.
+      const weekLabel = screen.getByTestId('wishlist-year-week-hours-2026-W41');
+      expect(weekLabel).not.toHaveTextContent('(');
+      expect(weekLabel).not.toHaveTextContent('/');
+      expect(weekLabel.querySelector('[data-tone="worked"]')).toHaveTextContent('0h');
+      expect(weekLabel.querySelector('[data-tone="target"]')).toHaveTextContent('35h');
+      expect(weekLabel.querySelector('.border-t')).toBeInTheDocument();
     });
 
     it('offers the gear and stays hidden by default', async () => {
@@ -281,8 +290,10 @@ describe('WishMonthOverview hours summary', () => {
 
       // The 5th/6th of October 2026 fall in KW 41; the week is clipped to the month.
       await waitFor(() => {
-        expect(screen.getByTestId('wishlist-year-week-hours-2026-W41')).toHaveTextContent('(14h)');
+        expect(screen.getByTestId('wishlist-year-week-hours-2026-W41')).toHaveTextContent('14h');
       });
+      // The narrow gutter renders bare hours, without parentheses.
+      expect(screen.getByTestId('wishlist-year-week-hours-2026-W41')).not.toHaveTextContent('(');
       // Worked hours stay grey, planned dark green.
       expect(
         screen.getByTestId('wishlist-year-week-hours-2026-W41').querySelector('[data-tone="worked"]'),
@@ -311,7 +322,7 @@ describe('WishMonthOverview hours summary', () => {
       await waitFor(() => {
         expect(screen.getByTestId('wishlist-year-month-hours-2026-10')).toHaveTextContent('(14h)');
       });
-      expect(screen.getByTestId('wishlist-year-week-hours-2026-W41')).toHaveTextContent('(14h)');
+      expect(screen.getByTestId('wishlist-year-week-hours-2026-W41')).toHaveTextContent('14h');
     });
 
     it('can be enabled from the year view', async () => {
