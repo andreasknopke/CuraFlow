@@ -12,6 +12,7 @@ import {
   getMultiStaffLayout,
   getMultiStaffNameDisplay,
   getShiftTimeWindow,
+  buildTimeslotSelectionOption,
   MIN_NAME_FONT_SIZE,
 } from '../scheduleBoardHelpers';
 
@@ -257,12 +258,71 @@ describe('getShiftTimeWindow', () => {
 
   it('shortens the window for a part-time employee instead of using the whole slot', () => {
     const shift = { id: 's1', position: 'Gyn 1', timeslot_id: 'ts-1', start_time: null, end_time: null } as any;
-    const partTimer = makeDoctor('Sandra Müller', 'SM');
+    const partTimer = {
+      ...makeDoctor('Sandra Müller', 'SM'),
+      fte: 0.8,
+      part_time_model: 'reduced_daily',
+      central_employee_id: 'employee-1',
+    };
+    const employees = new Map([['employee-1', { id: 'employee-1', target_hours_per_week: 40 }]]);
 
-    const result = getShiftTimeWindow(shift, partTimer, workplace, [SLOT] as any, noModels as any, noEmployees as any);
+    const result = getShiftTimeWindow(shift, partTimer, workplace, [SLOT] as any, noModels as any, employees as any);
 
-    expect(result?.startTime).toBe('08:00');
-    expect(result?.endTime).not.toBe('16:00');
+    expect(result).toEqual({ startTime: '08:00', endTime: '14:54' });
+  });
+
+  it('leaves a short Dienst untouched when the daily target is not shorter than the Dienst', () => {
+    const shortSlot = { id: 'ts-short', workplace_id: 'wp-gyn', label: 'Kurz', start_time: '07:00:00', end_time: '14:00:00' };
+    const shift = { id: 's1', position: 'Gyn 1', timeslot_id: 'ts-short', start_time: null, end_time: null } as any;
+    const fullTimer = { ...makeDoctor('Max Vollzeit', 'MV'), part_time_model: 'reduced_daily', target_weekly_hours: 40 };
+
+    const result = getShiftTimeWindow(shift, fullTimer, workplace, [shortSlot] as any, noModels as any, noEmployees as any);
+
+    expect(result).toEqual({ startTime: '07:00', endTime: '14:00' });
+  });
+
+  it('ignores reduced_daily for a full-time employee (FTE 1)', () => {
+    const shift = { id: 's1', position: 'Gyn 1', timeslot_id: 'ts-short', start_time: null, end_time: null } as any;
+    const shortSlot = { id: 'ts-short', workplace_id: 'wp-gyn', label: 'Kurz', start_time: '07:00:00', end_time: '14:00:00' };
+    // Full-time with the default 38.5 h contract (7.7 h/day). A 7 h Dienst
+    // must stay exactly 7 h and must not be filled up to 8 h.
+    const fullTimer = { ...makeDoctor('Max Vollzeit', 'MV'), fte: 1, part_time_model: 'reduced_daily' };
+
+    const result = getShiftTimeWindow(shift, fullTimer, workplace, [shortSlot] as any, noModels as any, noEmployees as any);
+
+    expect(result).toEqual({ startTime: '07:00', endTime: '14:00' });
+  });
+
+  it('ignores reduced_daily for a full-time employee on an 8 h Dienst', () => {
+    const shift = { id: 's1', position: 'Gyn 1', timeslot_id: 'ts-1', start_time: null, end_time: null } as any;
+    const fullTimer = { ...makeDoctor('Max Vollzeit', 'MV'), fte: 1, part_time_model: 'reduced_daily' };
+
+    const result = getShiftTimeWindow(shift, fullTimer, workplace, [SLOT] as any, noModels as any, noEmployees as any);
+    const option = buildTimeslotSelectionOption(SLOT as any, fullTimer as any, workplace, noModels as any, noEmployees as any);
+
+    expect(result).toEqual({ startTime: '08:00', endTime: '16:00' });
+    expect(option.effectiveTimeRange).toBe('08:00-16:00');
+    expect(option.customBreakMinutes).toBe(0);
+  });
+
+  it('never extends the Dienst end past the slot when a part-timer is reduced close to the slot end', () => {
+    const shift = { id: 's1', position: 'Gyn 1', timeslot_id: 'ts-1', start_time: null, end_time: null } as any;
+    // FTE 0.96 of 40 h → 7.7 h/day (462 min) vs 8 h slot. Adding the 30-minute
+    // break would push the end to 16:12; it must stay at the slot end 16:00.
+    const partTimer = {
+      ...makeDoctor('Sandra Müller', 'SM'),
+      fte: 0.96,
+      part_time_model: 'reduced_daily',
+      central_employee_id: 'employee-1',
+    };
+    const employees = new Map([['employee-1', { id: 'employee-1', target_hours_per_week: 40 }]]);
+
+    const result = getShiftTimeWindow(shift, partTimer, workplace, [SLOT] as any, noModels as any, employees as any);
+    const option = buildTimeslotSelectionOption(SLOT as any, partTimer as any, workplace, noModels as any, employees as any);
+
+    expect(result).toEqual({ startTime: '08:00', endTime: '16:00' });
+    expect(option.effectiveTimeRange).toBe('08:00-16:00');
+    expect(option.customBreakMinutes).toBe(18);
   });
 });
 

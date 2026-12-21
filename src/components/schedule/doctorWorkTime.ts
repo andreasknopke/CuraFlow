@@ -47,6 +47,19 @@ export function isFullDaysOffModel(doctor: Doctor | null | undefined): boolean {
   return Boolean(doctor) && doctor!.part_time_model === 'full_days_off';
 }
 
+/**
+ * True when the employee actually works part-time (FTE < 1.0).
+ *
+ * The part-time work models ("täglich reduziert" / "volle Tage mit freien
+ * Tagen") only apply to part-time employees. For full-time staff the daily
+ * target must not shorten or extend a Dienst — e.g. the default 38.5 h target
+ * (7.7 h/day) is slightly below an 8 h Dienst and must stay irrelevant.
+ */
+export function isPartTimeDoctor(doctor: Doctor | null | undefined): boolean {
+  const fte = parsePositiveNumber(doctor?.fte);
+  return fte !== null && fte < 1;
+}
+
 export function resolveDoctorTargetWeeklyHours(
     doctor: Doctor | null | undefined,
     workTimeModel: WorkTimeModel | null = null,

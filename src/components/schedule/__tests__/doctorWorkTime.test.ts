@@ -3,6 +3,7 @@ import { describe, expect, it } from 'vitest';
 import {
   getPartTimeWorkDaysPerWeek,
   isFullDaysOffModel,
+  isPartTimeDoctor,
   resolveDoctorTargetDailyHours,
   resolveDoctorTargetHoursForWeekdays,
   resolveDoctorTargetWeeklyHours,
@@ -98,6 +99,17 @@ describe('doctorWorkTime', () => {
 
       // reduced_daily → 40 * 0.8 = 32 weekly, 32/5 = 6.4 daily
       expect(resolveDoctorTargetDailyHours(doctor, null, centralEmployee)).toBe(6.4);
+    });
+  });
+
+  describe('isPartTimeDoctor', () => {
+    it('is true only below full-time FTE', () => {
+      expect(isPartTimeDoctor({ fte: 0.8 })).toBe(true);
+      expect(isPartTimeDoctor({ fte: 0.99 })).toBe(true);
+      expect(isPartTimeDoctor({ fte: 1 })).toBe(false);
+      expect(isPartTimeDoctor({ fte: 1.2 })).toBe(false);
+      expect(isPartTimeDoctor({})).toBe(false);
+      expect(isPartTimeDoctor(null)).toBe(false);
     });
   });
 

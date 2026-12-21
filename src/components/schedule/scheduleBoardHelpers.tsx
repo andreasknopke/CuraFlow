@@ -4,7 +4,7 @@ import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@/comp
 import type { Doctor, ShiftEntry, Workplace, WorkplaceTimeslot, WorkTimeModel } from '@/types';
 import type { CentralEmployee } from '@/types/master';
 import { isScheduleNameMode, type DoctorSortMode, type ScheduleNameMode } from '@/types/schedule';
-import { resolveDoctorTargetDailyHours } from '@/components/schedule/doctorWorkTime';
+import { isFullDaysOffModel, isPartTimeDoctor, resolveDoctorTargetDailyHours } from '@/components/schedule/doctorWorkTime';
 import { splitDoctorName } from '@/utils/doctorSorting';
 import { effectiveWorkTimeFactor } from '@/utils/workTimeBilling';
 import { selectTimeslotsForDate } from '@/utils/timeslotDays';
@@ -562,8 +562,13 @@ const getTimeslotDerivedTimeRange = (timeslot: WorkplaceTimeslot | undefined | n
     const slotDurationMinutes = end - start;
     const workTimeFactor = effectiveWorkTimeFactor(workplace);
     const scaledWorkMinutes = Math.round(slotDurationMinutes * workTimeFactor);
-    const isFullDaysOff = doctor?.part_time_model === 'full_days_off';
-    const doctorDailyMinutes = isFullDaysOff ? null : getDoctorTargetDailyMinutes(doctor, workTimeModelMap, centralEmployeesById);
+    // Die Tagesreduktion gilt nur für Teilzeitkräfte im Modell "täglich
+    // reduziert". Bei Vollzeit (FTE >= 1) ist das Modell irrelevant und darf
+    // einen Dienst weder verkürzen noch verlängern.
+    const applyDailyReduction = !isFullDaysOffModel(doctor) && isPartTimeDoctor(doctor);
+    const doctorDailyMinutes = applyDailyReduction
+        ? getDoctorTargetDailyMinutes(doctor, workTimeModelMap, centralEmployeesById)
+        : null;
 
     // Bei full_days_off wird die Reduktion ueber ganze freie Tage abgebildet,
     // nicht ueber verkuerzte Schichten. Daher immer den vollen Slot anzeigen.
@@ -577,12 +582,21 @@ const getTimeslotDerivedTimeRange = (timeslot: WorkplaceTimeslot | undefined | n
         };
     }
 
+    // Die Tagesarbeitszeit macht nur Sinn, wenn sie kürzer als der Dienst ist.
+    // Anzeigeende ist Tagesarbeitszeit + Pause, darf aber nie über das Ende
+    // des Dienstanzeigefensters hinausgehen — sonst würde ein kurzer Dienst
+    // optisch verlängert, sobald das Tagesziel knapp darunter liegt (Standard
+    // 7,7 h + 30 Min Pause = 8,2 h bei einem 8-h-Dienst). Die Pause kürzt sich
+    // dann auf den verbleibenden Rest.
+    const displayEnd = Math.min(end, start + doctorDailyMinutes + DEFAULT_BREAK_MINUTES);
+    const appliedBreakMinutes = Math.max(0, Math.round(displayEnd - start - doctorDailyMinutes));
+
     return {
         start,
         end: start + doctorDailyMinutes,
-        displayEnd: start + doctorDailyMinutes + DEFAULT_BREAK_MINUTES,
+        displayEnd,
         workMinutes: doctorDailyMinutes,
-        appliedBreakMinutes: DEFAULT_BREAK_MINUTES,
+        appliedBreakMinutes,
     };
 };
 
