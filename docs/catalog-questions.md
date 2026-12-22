@@ -10,9 +10,9 @@ weicht der Assistent davon ab, ist der Katalog falsch, nicht die Frage.
 Abgehakte Einträge (`[x]`) bleiben beim Neuerzeugen erhalten — setz dein Kreuz
 direkt in die Kästchen, `npm run catalog:questions` überschreibt es nicht.
 
-**183 Einträge** in 16 Modulen, 56 bereits abgehakt.
+**186 Einträge** in 16 Modulen, 56 bereits abgehakt.
 
-Ohne Schritte (8): `auth.disable_2fa`, `staff.notify`, `staff.send_email`, `group.shared_workplace_quotas`, `rotation.my_assignments`, `rotation.assignment_release`, `auth.verify_session`, `auth.my_groups` — hier ist die richtige Antwort „dazu habe ich keine Anleitung".
+Ohne Schritte (11): `auth.disable_2fa`, `staff.notify`, `staff.send_email`, `group.shared_workplace_quotas`, `rotation.timeslot_templates`, `rotation.workplace_apply_template`, `rotation.mirror_sync`, `rotation.my_assignments`, `rotation.assignment_release`, `auth.verify_session`, `auth.my_groups` — hier ist die richtige Antwort „dazu habe ich keine Anleitung".
 
 Ohne Seitenanker (4): `absence.conflict_scan`, `absence.conflict_acknowledge`, `group.shared_workplace_quotas`, `group.eligible_staff`.
 
@@ -24,7 +24,7 @@ jemanden zu einem Knopf, den es für ihn nicht gibt.
 |---|---|
 | `staff` | 26 |
 | `schedule` | 37 |
-| `rotation` | 15 |
+| `rotation` | 18 |
 | `absence` | 8 |
 | `wish` | 5 |
 | `auth` | 18 |
@@ -430,7 +430,7 @@ jemanden zu einem Knopf, den es für ihn nicht gibt.
   - Wer darf das: Alle angemeldeten Benutzer
   - Hinweis: Die Markierung gilt nur für dich und verschwindet beim Neuladen der Seite.
 
-## `rotation` (15)
+## `rotation` (18)
 
 - [x] `rotation.apply` · Seite `Training`
   - Frage: „Rotation anwenden"
@@ -466,6 +466,21 @@ jemanden zu einem Knopf, den es für ihn nicht gibt.
   - Auch: „Frühdienst-Zeiten der Rotation"
   - Erwartet: Öffne Adminbereich. → Wähle den Tab [ Tab „Verbünde" ] und wähle einen Rotationsverbund. → Klicke in der Zeile der Rotation auf [ Button „Zeitfenster" ] — es öffnet sich der Dialog „Zeitfenster für …“. → Klicke im Dialog auf [ Button „Zeitfenster hinzufügen" ].
   - Wer darf das: Nur Admins
+- [ ] `rotation.timeslot_templates` · Seite `Admin`
+  - Frage: „Zeitfenster-Sets anzeigen"
+  - Auch: „Zeitfenster-Set speichern"
+  - Erwartet: keine Anleitung hinterlegt
+  - Wer darf das: Nur Admins
+- [ ] `rotation.workplace_apply_template` · Seite `Admin`
+  - Frage: „Zeitfenster-Set anwenden"
+  - Auch: „Zeitfenster der Rotation übernehmen"
+  - Erwartet: keine Anleitung hinterlegt
+  - Wer darf das: Nur Admins
+- [ ] `rotation.mirror_sync` · Seite `Schedule`
+  - Frage: „Rotationsspiegel synchronisieren"
+  - Auch: „Spiegelmodus aktualisieren"
+  - Erwartet: keine Anleitung hinterlegt
+  - Wer darf das: Nur Admins mit der Berechtigung „Dienstplan bearbeiten“
 - [ ] `rotation.demand_create` · Seite `Schedule`
   - Frage: „Springer anfordern"
   - Auch: „Bedarfsanmeldung stellen"
@@ -1297,41 +1312,44 @@ Zum Einfügen in den Assistenten, eine Frage pro Zeile.
 143. Rotationsplatz ändern?
 144. Rotationsplatz löschen?
 145. Rotationsdienste pflegen?
-146. Springer anfordern?
-147. Bedarfsanmeldungen anzeigen?
-148. Bedarfsanmeldung zurückziehen?
-149. Sichtbare Rotationen anzeigen?
-150. Eigene Einsätze sehen?
-151. Springer freigeben?
-152. Springer einteilen?
-153. Springer umplanen?
-154. Springer entfernen?
-155. Arbeitsplatz-Link ändern?
-156. Arbeitsplatz-Link löschen?
-157. Arbeitsplatz als Link-Seite hinzufügen?
-158. Arbeitsplatz aus Link entfernen?
-159. Arbeitsplätze eines Mandanten anzeigen?
-160. Partner-Besetzung anzeigen?
-161. Sitzung prüfen?
-162. Meine Mandanten anzeigen?
-163. Mandant aktivieren?
-164. Verbünde des Benutzers?
-165. Zweiten Faktor bestätigen?
-166. Einmalcode per E-Mail senden?
-167. 2FA-Einrichtung abschließen?
-168. Passwortwechsel erzwingen?
-169. Datenbank-Token anzeigen?
-170. Datenbank-Token ändern?
-171. Datenbank-Token löschen?
-172. Token aktivieren?
-173. Datenbank-Verbindung testen?
-174. Datenbank anlegen?
-175. Migrationsstatus anzeigen?
-176. Arbeitsplatz umbenennen?
-177. Namen in Logs auflösen?
-178. Tisoware-Import abschalten?
-179. Design wählen?
-180. Fehlzeiten-Verlauf?
-181. Marker setzen?
-182. Vermerk hinzufügen?
-183. Mitarbeiter hervorheben?
+146. Zeitfenster-Sets anzeigen?
+147. Zeitfenster-Set anwenden?
+148. Rotationsspiegel synchronisieren?
+149. Springer anfordern?
+150. Bedarfsanmeldungen anzeigen?
+151. Bedarfsanmeldung zurückziehen?
+152. Sichtbare Rotationen anzeigen?
+153. Eigene Einsätze sehen?
+154. Springer freigeben?
+155. Springer einteilen?
+156. Springer umplanen?
+157. Springer entfernen?
+158. Arbeitsplatz-Link ändern?
+159. Arbeitsplatz-Link löschen?
+160. Arbeitsplatz als Link-Seite hinzufügen?
+161. Arbeitsplatz aus Link entfernen?
+162. Arbeitsplätze eines Mandanten anzeigen?
+163. Partner-Besetzung anzeigen?
+164. Sitzung prüfen?
+165. Meine Mandanten anzeigen?
+166. Mandant aktivieren?
+167. Verbünde des Benutzers?
+168. Zweiten Faktor bestätigen?
+169. Einmalcode per E-Mail senden?
+170. 2FA-Einrichtung abschließen?
+171. Passwortwechsel erzwingen?
+172. Datenbank-Token anzeigen?
+173. Datenbank-Token ändern?
+174. Datenbank-Token löschen?
+175. Token aktivieren?
+176. Datenbank-Verbindung testen?
+177. Datenbank anlegen?
+178. Migrationsstatus anzeigen?
+179. Arbeitsplatz umbenennen?
+180. Namen in Logs auflösen?
+181. Tisoware-Import abschalten?
+182. Design wählen?
+183. Fehlzeiten-Verlauf?
+184. Marker setzen?
+185. Vermerk hinzufügen?
+186. Mitarbeiter hervorheben?

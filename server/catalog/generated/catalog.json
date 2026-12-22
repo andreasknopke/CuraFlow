@@ -214,7 +214,7 @@
       ],
       "module": "schedule",
       "status": "verified",
-      "verifiedAt": "cf2eaabe",
+      "verifiedAt": "c7d11eb7",
       "verifiedRules": [
         "qualification_requirements",
         "absence_conflict",
@@ -4715,6 +4715,89 @@
         "POST /api/rotations/:groupId/workplaces/:workplaceId/timeslots",
         "PATCH /api/rotations/:groupId/workplaces/:workplaceId/timeslots/:timeslotId",
         "DELETE /api/rotations/:groupId/workplaces/:workplaceId/timeslots/:timeslotId"
+      ],
+      "dispatch": null,
+      "unmodelledRules": []
+    },
+    {
+      "id": "rotation.timeslot_templates",
+      "summary": "List, create and delete reusable timeslot sets (Zeitfenster-Sets) for rotation workplaces.",
+      "aliases": [
+        "Zeitfenster-Sets anzeigen",
+        "Zeitfenster-Set speichern",
+        "Zeitfenster-Set löschen"
+      ],
+      "module": "rotation",
+      "status": "draft",
+      "verifiedAt": null,
+      "verifiedRules": [],
+      "tenantScope": "cross-tenant",
+      "requiredPermission": null,
+      "ui": "Admin",
+      "params": [
+        "group",
+        "template"
+      ],
+      "preconditions": [],
+      "effects": [],
+      "endpoints": [
+        "GET /api/rotations/:groupId/timeslot-templates",
+        "POST /api/rotations/:groupId/timeslot-templates",
+        "DELETE /api/rotations/:groupId/timeslot-templates/:templateId"
+      ],
+      "dispatch": null,
+      "unmodelledRules": []
+    },
+    {
+      "id": "rotation.workplace_apply_template",
+      "summary": "Replace a rotation workplace's timeslots with a stored timeslot set.",
+      "aliases": [
+        "Zeitfenster-Set anwenden",
+        "Zeitfenster der Rotation übernehmen"
+      ],
+      "module": "rotation",
+      "status": "draft",
+      "verifiedAt": null,
+      "verifiedRules": [],
+      "tenantScope": "cross-tenant",
+      "requiredPermission": null,
+      "ui": "Admin",
+      "params": [
+        "group",
+        "workplace",
+        "template"
+      ],
+      "preconditions": [],
+      "effects": [],
+      "endpoints": [
+        "POST /api/rotations/:groupId/workplaces/:workplaceId/timeslots/apply-template"
+      ],
+      "dispatch": null,
+      "unmodelledRules": []
+    },
+    {
+      "id": "rotation.mirror_sync",
+      "summary": "Reconcile the materialized mirror rows of training rotations in the scheduler for a date window.",
+      "aliases": [
+        "Rotationsspiegel synchronisieren",
+        "Spiegelmodus aktualisieren"
+      ],
+      "module": "rotation",
+      "status": "draft",
+      "verifiedAt": null,
+      "verifiedRules": [],
+      "tenantScope": "tenant",
+      "requiredPermission": "can_edit_schedule",
+      "ui": "Schedule",
+      "params": [
+        "dateFrom",
+        "dateTo",
+        "doctor"
+      ],
+      "preconditions": [],
+      "effects": [],
+      "endpoints": [
+        "POST /api/rotation-mirror/sync"
       ],
       "dispatch": null,
       "unmodelledRules": []

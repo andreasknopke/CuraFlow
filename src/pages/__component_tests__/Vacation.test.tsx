@@ -119,8 +119,13 @@ vi.mock('@/components/settings/SectionConfigDialog', () => ({
   }),
 }));
 
-/** Future date so the day cell is editable and not hidden as past. */
-const futureDate = format(addDays(new Date(), 10), 'yyyy-MM-dd');
+/** Future date in the displayed (current) year so the day cell is rendered. */
+const futureDate = (() => {
+  const now = new Date();
+  const candidate = addDays(now, 10);
+  const clamped = candidate.getFullYear() === now.getFullYear() ? candidate : new Date(now.getFullYear(), 11, 31);
+  return format(clamped < now ? now : clamped, 'yyyy-MM-dd');
+})();
 const dayTestId = `vacation-day-${futureDate}`;
 /** 'Nicht verfügbar' → testid slug (same transform as the type buttons). */
 const nichtVerfugbarTestId = 'vacation-type-nicht-verf-gbar';

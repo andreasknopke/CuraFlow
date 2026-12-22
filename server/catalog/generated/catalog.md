@@ -1955,6 +1955,43 @@ Generated from `server/catalog/capabilities.ts`. Do not edit.
 
 **Effects:** 
 
+## `rotation.timeslot_templates` — List, create and delete reusable timeslot sets (Zeitfenster-Sets) for rotation workplaces.
+
+- **Status:** draft
+- **Module:** rotation
+- **UI:** `/Admin`
+- **Tenant scope:** cross-tenant
+- **Also called:** Zeitfenster-Sets anzeigen, Zeitfenster-Set speichern, Zeitfenster-Set löschen
+- **Params:** `group`, `template`
+- **Endpoints:** `GET /api/rotations/:groupId/timeslot-templates`, `POST /api/rotations/:groupId/timeslot-templates`, `DELETE /api/rotations/:groupId/timeslot-templates/:templateId`
+
+**Effects:** 
+
+## `rotation.workplace_apply_template` — Replace a rotation workplace's timeslots with a stored timeslot set.
+
+- **Status:** draft
+- **Module:** rotation
+- **UI:** `/Admin`
+- **Tenant scope:** cross-tenant
+- **Also called:** Zeitfenster-Set anwenden, Zeitfenster der Rotation übernehmen
+- **Params:** `group`, `workplace`, `template`
+- **Endpoints:** `POST /api/rotations/:groupId/workplaces/:workplaceId/timeslots/apply-template`
+
+**Effects:** 
+
+## `rotation.mirror_sync` — Reconcile the materialized mirror rows of training rotations in the scheduler for a date window.
+
+- **Status:** draft
+- **Module:** rotation
+- **UI:** `/Schedule`
+- **Tenant scope:** tenant
+- **Permission:** `can_edit_schedule`
+- **Also called:** Rotationsspiegel synchronisieren, Spiegelmodus aktualisieren
+- **Params:** `dateFrom`, `dateTo`, `doctor`
+- **Endpoints:** `POST /api/rotation-mirror/sync`
+
+**Effects:** 
+
 ## `rotation.demand_create` — Request a Springer for a rotation workplace on a date.
 
 - **Status:** draft

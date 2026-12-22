@@ -2276,6 +2276,51 @@
       "requiredPermission": null
     },
     {
+      "id": "rotation.timeslot_templates",
+      "summary": "List, create and delete reusable timeslot sets (Zeitfenster-Sets) for rotation workplaces.",
+      "aliases": [
+        "Zeitfenster-Sets anzeigen",
+        "Zeitfenster-Set speichern",
+        "Zeitfenster-Set löschen"
+      ],
+      "module": "rotation",
+      "status": "draft",
+      "endpoints": [
+        "GET /api/rotations/:groupId/timeslot-templates",
+        "POST /api/rotations/:groupId/timeslot-templates",
+        "DELETE /api/rotations/:groupId/timeslot-templates/:templateId"
+      ],
+      "requiredPermission": null
+    },
+    {
+      "id": "rotation.workplace_apply_template",
+      "summary": "Replace a rotation workplace's timeslots with a stored timeslot set.",
+      "aliases": [
+        "Zeitfenster-Set anwenden",
+        "Zeitfenster der Rotation übernehmen"
+      ],
+      "module": "rotation",
+      "status": "draft",
+      "endpoints": [
+        "POST /api/rotations/:groupId/workplaces/:workplaceId/timeslots/apply-template"
+      ],
+      "requiredPermission": null
+    },
+    {
+      "id": "rotation.mirror_sync",
+      "summary": "Reconcile the materialized mirror rows of training rotations in the scheduler for a date window.",
+      "aliases": [
+        "Rotationsspiegel synchronisieren",
+        "Spiegelmodus aktualisieren"
+      ],
+      "module": "rotation",
+      "status": "draft",
+      "endpoints": [
+        "POST /api/rotation-mirror/sync"
+      ],
+      "requiredPermission": "can_edit_schedule"
+    },
+    {
       "id": "rotation.demand_create",
       "summary": "Request a Springer for a rotation workplace on a date.",
       "aliases": [

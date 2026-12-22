@@ -1971,6 +1971,43 @@
       "summary": "Manage the Früh-, Mittel- and Spätdienst timeslots of a rotation workplace."
     },
     {
+      "id": "rotation.timeslot_templates",
+      "label": "Zeitfenster-Sets anzeigen",
+      "aliases": [
+        "Zeitfenster-Sets anzeigen",
+        "Zeitfenster-Set speichern",
+        "Zeitfenster-Set löschen"
+      ],
+      "module": "rotation",
+      "status": "draft",
+      "tenantScope": "cross-tenant",
+      "summary": "List, create and delete reusable timeslot sets (Zeitfenster-Sets) for rotation workplaces."
+    },
+    {
+      "id": "rotation.workplace_apply_template",
+      "label": "Zeitfenster-Set anwenden",
+      "aliases": [
+        "Zeitfenster-Set anwenden",
+        "Zeitfenster der Rotation übernehmen"
+      ],
+      "module": "rotation",
+      "status": "draft",
+      "tenantScope": "cross-tenant",
+      "summary": "Replace a rotation workplace's timeslots with a stored timeslot set."
+    },
+    {
+      "id": "rotation.mirror_sync",
+      "label": "Rotationsspiegel synchronisieren",
+      "aliases": [
+        "Rotationsspiegel synchronisieren",
+        "Spiegelmodus aktualisieren"
+      ],
+      "module": "rotation",
+      "status": "draft",
+      "tenantScope": "tenant",
+      "summary": "Reconcile the materialized mirror rows of training rotations in the scheduler for a date window."
+    },
+    {
       "id": "rotation.demand_create",
       "label": "Springer anfordern",
       "aliases": [

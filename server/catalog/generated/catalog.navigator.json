@@ -3962,6 +3962,67 @@
       "note": null
     },
     {
+      "id": "rotation.timeslot_templates",
+      "label": "Zeitfenster-Sets anzeigen",
+      "aliases": [
+        "Zeitfenster-Sets anzeigen",
+        "Zeitfenster-Set speichern",
+        "Zeitfenster-Set löschen"
+      ],
+      "summary": "List, create and delete reusable timeslot sets (Zeitfenster-Sets) for rotation workplaces.",
+      "module": "rotation",
+      "ui": "Admin",
+      "pageLabel": "Adminbereich",
+      "status": "draft",
+      "audience": {
+        "kind": "admin",
+        "label": "Nur Admins"
+      },
+      "prerequisites": [],
+      "steps": [],
+      "note": null
+    },
+    {
+      "id": "rotation.workplace_apply_template",
+      "label": "Zeitfenster-Set anwenden",
+      "aliases": [
+        "Zeitfenster-Set anwenden",
+        "Zeitfenster der Rotation übernehmen"
+      ],
+      "summary": "Replace a rotation workplace's timeslots with a stored timeslot set.",
+      "module": "rotation",
+      "ui": "Admin",
+      "pageLabel": "Adminbereich",
+      "status": "draft",
+      "audience": {
+        "kind": "admin",
+        "label": "Nur Admins"
+      },
+      "prerequisites": [],
+      "steps": [],
+      "note": null
+    },
+    {
+      "id": "rotation.mirror_sync",
+      "label": "Rotationsspiegel synchronisieren",
+      "aliases": [
+        "Rotationsspiegel synchronisieren",
+        "Spiegelmodus aktualisieren"
+      ],
+      "summary": "Reconcile the materialized mirror rows of training rotations in the scheduler for a date window.",
+      "module": "rotation",
+      "ui": "Schedule",
+      "pageLabel": "Wochenplan",
+      "status": "draft",
+      "audience": {
+        "kind": "admin",
+        "label": "Nur Admins mit der Berechtigung „Dienstplan bearbeiten“"
+      },
+      "prerequisites": [],
+      "steps": [],
+      "note": null
+    },
+    {
       "id": "rotation.demand_create",
       "label": "Springer anfordern",
       "aliases": [
