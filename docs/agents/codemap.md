@@ -286,6 +286,24 @@ Semantics worth knowing:
   `TrainingMultiYearOverview.tsx`, `TransferToSchedulerDialog.tsx`).
 - Server: `server/routes/staff.ts`, `certificates.ts`; utils
   `qualificationEvidence.ts`, `certificateAnalyzer.ts`.
+- **Mirror mode (Spiegelmodus)**: mirrors the Weiterbildungs-Rotationsplaner
+  workplaces into the scheduler as materialized `ShiftEntry` rows
+  (`rotation_mirror = 1`). Pure planner `planRotationMirrorRows` in
+  `server/utils/rotationMirrorPlan.ts` (`mirrorKey`, `doctorDateKey`,
+  `cellDateKey`, `workplaceAllowsMultiple`); sync engine
+  `server/utils/rotationMirror.ts` (`syncTrainingRotationMirror` reconcile,
+  `createMirrorOverride`, `isMirrorEnabled`, `syncMirrorAfterShiftWrites`,
+  `syncMirrorAfterRotationWrite`, `syncMirrorAfterSettingWrite`); availability
+  port `server/utils/staffingAvailability.ts` (`isDoctorAvailable`, UTC days);
+  endpoint `POST /api/rotation-mirror/sync` (`server/routes/rotationMirror.ts`);
+  triggers `replaceTrainingRotationRange` (`server/routes/atomic.ts`), admin
+  position rename (`server/routes/admin.ts`), and the registry
+  (`server/repos/registry.ts`: `notifyMirrorAfterShiftWrites`,
+  `notifyMirrorAfterRotationWrites`, `notifyMirrorAfterSettingWrite`); sentinel
+  skip in `server/repos/shiftEntryRepo.ts`; migration `040_add_rotation_mirror.sql`
+  (`ShiftEntry.rotation_mirror`, `TrainingRotationMirrorOverride`). Admin
+  toggle `training_rotation_mirror` in `src/components/admin/AdminSettings.tsx`.
+  See ADR-0007.
 - Deep dive: `docs/features/TRAINING.md`.
 
 ## Feature: service staffing and staffing plan

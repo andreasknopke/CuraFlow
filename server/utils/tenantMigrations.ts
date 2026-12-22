@@ -378,6 +378,13 @@ export async function runTenantMigrations(dbPool: Pool, cacheKey = 'default'): P
   await addCol('add_shiftentry_order_manual',
     `ALTER TABLE ShiftEntry ADD COLUMN order_manual TINYINT(1) NOT NULL DEFAULT 0`);
 
+  // Mirror mode: this ShiftEntry was materialized from a training rotation.
+  // Set by the rotation-mirror sync; cleared when the planner edits the row.
+  await addCol('add_shiftentry_rotation_mirror',
+    `ALTER TABLE ShiftEntry ADD COLUMN rotation_mirror TINYINT(1) NOT NULL DEFAULT 0`);
+  await createIdx('add_shiftentry_rotation_mirror_index',
+    `CREATE INDEX idx_shiftentry_rotation_mirror ON ShiftEntry(rotation_mirror)`);
+
   // ── Doctor: Vertragliche Wochenstunden (Wochen-h wie in Excel) ──
   await addCol('add_doctor_target_weekly_hours',
     `ALTER TABLE Doctor ADD COLUMN target_weekly_hours DECIMAL(4,1) DEFAULT NULL`);
@@ -510,6 +517,22 @@ export async function runTenantMigrations(dbPool: Pool, cacheKey = 'default'): P
       created_by VARCHAR(255),
       UNIQUE KEY uk_absence_conflict_ack (doctor_id, date, absence_position, workplace),
       INDEX idx_absence_conflict_ack_date (date)
+    ) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci
+  `);
+
+  // ── PHASE N+1: Training-rotation mirror overrides ("manuell entfernt") ──
+  // Remembers the (doctor, date, position) tuples where a planner explicitly
+  // removed a mirror chip, so the rotation-mirror sync does not re-create it.
+  await createTbl('create_training_rotation_mirror_override_table', `
+    CREATE TABLE IF NOT EXISTS TrainingRotationMirrorOverride (
+      id VARCHAR(36) PRIMARY KEY,
+      doctor_id VARCHAR(36) NOT NULL,
+      date DATE NOT NULL,
+      position VARCHAR(255) NOT NULL,
+      created_date DATETIME(3),
+      created_by VARCHAR(255),
+      UNIQUE KEY uk_rotation_mirror_override (doctor_id, date, position),
+      INDEX idx_rotation_mirror_override_date (date)
     ) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci
   `);
 

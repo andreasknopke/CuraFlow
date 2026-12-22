@@ -519,9 +519,31 @@ export async function writeShiftEntryToCentralAbsence({
   return (rows as DbRow[])[0] ? mapCentralRowToShiftEntry((rows as DbRow[])[0], doctorId) : null;
 }
 
-export async function deleteCentralAbsenceById(masterDb: Pool, id: string): Promise<void> {
+export interface DeletedCentralAbsence {
+  employee_id: string;
+  date: unknown;
+  position: string;
+}
+
+/**
+ * Delete a central absence row and return what was removed. Callers that only
+ * need the deletion can ignore the return value; the ShiftEntry delete path
+ * uses it to reconcile the rotation mirror for the freed (employee, date).
+ */
+export async function deleteCentralAbsenceById(masterDb: Pool, id: string): Promise<DeletedCentralAbsence | null> {
   await ensureCentralAbsenceTables(masterDb);
+  const [rows] = await masterDb.execute<RowDataPacket[]>(
+    'SELECT employee_id, date, position FROM CentralAbsenceEntry WHERE id = ? LIMIT 1',
+    [id]
+  );
   await masterDb.execute('DELETE FROM CentralAbsenceEntry WHERE id = ?', [id]);
+  const row = rows[0];
+  if (!row) return null;
+  return {
+    employee_id: String(row.employee_id),
+    date: row.date,
+    position: String(row.position),
+  };
 }
 
 // Update the position of a central absence entry in place. Used by the

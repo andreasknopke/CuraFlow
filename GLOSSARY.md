@@ -19,6 +19,7 @@ For "where does X live?" start with [docs/agents/codemap.md](docs/agents/codemap
 
 - **Qualification requirements**: workplaces declare required/excluded/discouraged/optional qualification IDs; doctors carry qualification IDs.
 - **Training mode (Ausbildungsmodus, setting `qualification_training_mode`)**: tenant toggle. An unqualified doctor may occupy a position if a qualified colleague is present; the placement then carries a **supervisor override**.
+- **Mirror mode (Spiegelmodus, setting `training_rotation_mirror`)**: tenant toggle that mirrors the Weiterbildungs-Rotationsplaner workplaces into the scheduler as materialized `ShiftEntry` rows (`rotation_mirror = 1`). The rotation plan stays the source of truth: a server sync derives the desired rows and reconciles them, triggered by rotation changes, the setting itself (enabling materializes, disabling deletes), any `ShiftEntry` write, and a safety-net endpoint. A mirror row is not planned when an override exists, the doctor is manually assigned / has a blocking absence / is unavailable, or the cell is manually occupied (single-occupancy workplaces only, per `allows_multiple`) or blocked; removing the cause (e.g. un-Frei) re-creates it. Editing a mirror row converts it to a manual row. Owner: `server/utils/rotationMirrorPlan.ts` (`planRotationMirrorRows`, pure planner) and `server/utils/rotationMirror.ts` (`syncTrainingRotationMirror` reconcile, `createMirrorOverride`, `syncMirrorAfter*` triggers). See ADR-0007.
 
 ## Shift placement (deepened 2026-09; placement module 2026-10)
 

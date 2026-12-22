@@ -40,9 +40,10 @@ CuraFlow verwendet **MySQL 8** als Datenspeicher. Die Datenhaltung ist **multi-t
 | Master | `CostCenter` / `TenantCostCenter` / `EmployeeCostCenter` | Kostenstellen |
 | Tenant | `Doctor` | Mitarbeitende im Dienstplan |
 | Tenant | `Workplace` | Arbeitsbereiche (CT, MRT, Dienste, …) |
-| Tenant | `ShiftEntry` | Dienstplan-Einträge (`marker`, `order_manual` = manuelle Chip-Reihenfolge der Zelle) |
+| Tenant | `ShiftEntry` | Dienstplan-Einträge (`marker`, `order_manual` = manuelle Chip-Reihenfolge der Zelle, `rotation_mirror` = aus dem Rotationsplaner gespiegelt) |
 | Tenant | `WishRequest` | Dienstwünsche |
 | Tenant | `TrainingRotation` | Weiterbildungs-Rotationen |
+| Tenant | `TrainingRotationMirrorOverride` | Spiegelmodus: bewusst entfernte Chips (werden nicht neu erzeugt) |
 | Tenant | `ScheduleRule` | Planungsregeln (derzeit ohne aktives Feature) |
 | Tenant | `ColorSetting` | Farbschemata |
 | Tenant | `ScheduleNote` | Tagesnotizen im Plan |
@@ -403,6 +404,7 @@ CREATE TABLE IF NOT EXISTS ShiftEntry (
   end_time TIME DEFAULT NULL,
   break_minutes INT DEFAULT NULL,
   marker VARCHAR(16) DEFAULT NULL,  -- optionaler Emoji-Marker am Chip
+  rotation_mirror TINYINT(1) NOT NULL DEFAULT 0,  -- aus dem Rotationsplaner gespiegelt (Spiegelmodus, ADR-0007)
   created_date DATETIME(3) DEFAULT CURRENT_TIMESTAMP(3),
   updated_date DATETIME(3) DEFAULT CURRENT_TIMESTAMP(3) ON UPDATE CURRENT_TIMESTAMP(3),
   created_by VARCHAR(255) DEFAULT 'seed',
@@ -423,6 +425,10 @@ CREATE TABLE IF NOT EXISTS ShiftEntry (
 ### `TrainingRotation` — Weiterbildungs-Rotationen
 
 `id` (PK), `doctor_id` (NOT NULL), `title`, `workplace_id`, `modality`, `start_date` (NOT NULL), `end_date` (NOT NULL), `status` DEFAULT 'planned', `notes`, `created_date`, `updated_date`, `created_by`.
+
+### `TrainingRotationMirrorOverride` — Spiegelmodus-Overrides
+
+`id` (PK), `doctor_id` (NOT NULL), `date` (NOT NULL), `position` (NOT NULL), `created_date`, `created_by` — UNIQUE `(doctor_id, date, position)`. Merkt bewusst entfernte gespiegelte Chips (`rotation_mirror = 1`), damit der Sync sie nicht neu erzeugt. Wird bei einer Rotations-Änderung für den betroffenen Mitarbeiter/Zeitraum geleert (die Rotation ist dann die neue Quelle der Wahrheit). Siehe ADR-0007.
 
 ### `ScheduleRule` — Planungsregeln
 
