@@ -37,6 +37,9 @@ import { isAutoFreiSource, planAutoFreiPlacement } from '@/utils/autoFrei';
 import AutoFreiReplaceDialog from '@/components/schedule/AutoFreiReplaceDialog';
 import WishSuggestionDialog from '@/components/schedule/WishSuggestionDialog';
 import { useWishSuggestionPrompt } from '@/components/schedule/useSuggestionPrompt';
+import PendingWishDialog from '@/components/schedule/PendingWishDialog';
+import { usePendingWishPrompt } from '@/components/schedule/usePendingWishPrompt';
+import { findOpenPendingWishes, wishStatusForAnswer } from '@/components/schedule/pendingWishAssignment';
 import { useAbsenceSuggestions } from '@/components/schedule/useAbsenceSuggestions';
 import {
     absenceRequestByDoctorForDate,
@@ -827,6 +830,9 @@ export default function ServiceStaffingPage() {
      * benutzen — gleiche Validierung und gleiche Dialoge wie eine Auswahl.
      */
     const wishSuggestionPrompt = useWishSuggestionPrompt();
+    // Rückfrage bei widersprechendem offenem Wunsch — derselbe Dialog wie im
+    // Wochenplan (Placement-Modul), bevor hier etwas geschrieben wird.
+    const pendingWishPrompt = usePendingWishPrompt();
     const acceptSuggestion = async (day: Date, position: string, suggestion: SuggestionWish) => {
         const doctorId = String(suggestion.doctor_id ?? '');
         if (!doctorId) return;
@@ -915,6 +921,40 @@ export default function ServiceStaffingPage() {
                 const timeslotId = timeslotSelection && typeof timeslotSelection === 'object'
                     ? timeslotSelection.timeslotId ?? null
                     : (timeslotSelection ?? null);
+
+                // Widerspricht ein offener Wunsch dem Dienst („Kein Dienst"
+                // oder „Dienst vermeiden: genau dieser")? Wie im Wochenplan
+                // zuerst fragen: Abbrechen schreibt nichts, sonst bekommt
+                // der Wunsch die gewählte Status-Entscheidung, bevor der
+                // Dienst entsteht.
+                if (doctorId !== 'DELETE') {
+                    const contradictingWishes = findOpenPendingWishes(wishes, doctorId, dateStr)
+                        .filter(wish => wish.type === 'no_service'
+                            || (wish.type === 'avoid_service' && wish.position === position));
+                    if (contradictingWishes.length > 0) {
+                        const answer = await pendingWishPrompt.ask({
+                            doctorId,
+                            doctorName: doctors.find(d => d.id === doctorId)?.name,
+                            date: dateStr,
+                            position,
+                            wishes: contradictingWishes,
+                        });
+                        if (answer === 'cancel') return;
+                        const wishStatus = wishStatusForAnswer(answer);
+                        if (wishStatus) {
+                            try {
+                                for (const wish of contradictingWishes) {
+                                    await db.WishRequest.update(wish.id, { status: wishStatus, user_viewed: false });
+                                }
+                                refreshWishesAfterWrite();
+                            } catch (wishError) {
+                                const detail = wishError instanceof Error ? wishError.message : String(wishError);
+                                toast.error(`Dienstwunsch konnte nicht aktualisiert werden: ${detail}. Der Dienst wurde nicht eingetragen.`);
+                                return;
+                            }
+                        }
+                    }
+                }
 
                 // Zentrale Validierung mit Override-Möglichkeit
                 if (doctorId !== 'DELETE') {
@@ -1760,6 +1800,7 @@ export default function ServiceStaffingPage() {
                                                                         searchText: [doc.initials, doc.role, warningText].filter(Boolean).join(' '),
                                                                         sortLabel: doc.name,
                                                                         itemClassName: `${ranking.itemClassName} ${ranking.tone === 'none' && (hasPreferredWarning || hasDiscouragedWarning) ? 'text-amber-700' : ''}`.trim(),
+                                                                        rank: ranking.rank,
                                                                     };
                                                                 }),
                                                             ]}
@@ -1868,6 +1909,7 @@ export default function ServiceStaffingPage() {
             {/* Auto-Frei asks before the write; "Abbrechen" writes nothing. */}
             <AutoFreiReplaceDialog {...autoFreiReplace.dialogProps} />
             <WishSuggestionDialog {...wishSuggestionPrompt.dialogProps} />
+            <PendingWishDialog {...pendingWishPrompt.dialogProps} />
 
             <style>{`
                 @media print {

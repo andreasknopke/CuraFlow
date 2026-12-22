@@ -21,6 +21,12 @@ interface EmployeeOption {
   sortLabel?: string;
   triggerLabel?: string;
   itemClassName?: string;
+  /**
+   * Optional caller-provided priority (0 = first). Options are grouped by rank
+   * before the alphabetical order is applied, so callers that rank their
+   * candidates (e.g. by service wish) keep the winner on top.
+   */
+  rank?: number;
 }
 
 interface EmployeeSelectProps {
@@ -122,7 +128,11 @@ export default function EmployeeSelect({
 
         return haystack.includes(normalizedQuery);
       })
-      .sort((left, right) => compareLabels(left.sortLabel || left.label || '', right.sortLabel || right.label || '', sortDirection));
+      .sort((left, right) => {
+        const rankDelta = (left.rank ?? 0) - (right.rank ?? 0);
+        if (rankDelta !== 0) return rankDelta;
+        return compareLabels(left.sortLabel || left.label || '', right.sortLabel || right.label || '', sortDirection);
+      });
   }, [options, search, sortDirection]);
 
   React.useEffect(() => {

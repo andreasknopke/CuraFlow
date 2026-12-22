@@ -105,7 +105,9 @@ export const resolveStaffingWishRanking = (
 ): StaffingWishRanking => {
   if (!servicePosition || !wishes || wishes.length === 0) return EMPTY;
 
-  let best: StaffingWishRanking = EMPTY;
+  // Start without a winner: `contradicts` ranks below `none`, so seeding with
+  // EMPTY would hide every contradiction.
+  let best: StaffingWishRanking | null = null;
   for (const wish of wishes) {
     if (wish.status === 'rejected') continue;
     const tone = toneFor(wish, servicePosition);
@@ -116,10 +118,10 @@ export const resolveStaffingWishRanking = (
       label: labelFor(wish),
       itemClassName: CLASS_BY_TONE[tone],
     };
-    if (candidate.rank < best.rank) best = candidate;
+    if (best === null || candidate.rank < best.rank) best = candidate;
   }
 
-  return best;
+  return best ?? EMPTY;
 };
 
 /** Stabile Sortierung: nur die Rangstufe, die bestehende Reihenfolge bleibt. */
