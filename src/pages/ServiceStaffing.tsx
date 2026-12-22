@@ -2,9 +2,9 @@
 import { useState, useMemo, useEffect, useCallback } from 'react';
 import { useQuery, useMutation, useQueryClient, keepPreviousData } from '@tanstack/react-query';
 import { toast } from 'sonner';
-import { api, db } from "@/api/client";
+import { api, db, planDb } from "@/api/client";
 import { useAuth } from '@/components/AuthProvider';
-import { format, startOfMonth, endOfMonth, eachDayOfInterval, addMonths, subMonths, isWeekend, parseISO } from 'date-fns';
+import { format, startOfMonth, endOfMonth, startOfWeek, eachDayOfInterval, addDays, addMonths, subMonths, isWeekend, parseISO } from 'date-fns';
 import { de } from 'date-fns/locale';
 import { ChevronLeft, ChevronRight, Send, Globe2, Plus, Eye } from 'lucide-react';
 import { Button } from '@/components/ui/button';
@@ -83,6 +83,7 @@ import {
 import { NAME_MODE_OPTIONS } from '@/components/schedule/scheduleBoardHelpers';
 import type { ScheduleNameMode, ScheduleTimeDisplayMode } from '@/types/schedule';
 import type { ServiceStaffingViewState } from '@/types/viewPreferences';
+import type { PlanReleasePeriod } from '@/types/planRelease';
 import PoolShiftEditDialog from '@/components/schedule/PoolShiftEditDialog';
 import TimeslotSelectionDialog from '@/components/schedule/TimeslotSelectionDialog';
 import StaffPlanNoteDialog from '@/components/schedule/StaffPlanNoteDialog';
@@ -104,6 +105,7 @@ import WorkplaceConfigDialog from '@/components/settings/WorkplaceConfigDialog';
 import ColorSettingsDialog from '@/components/settings/ColorSettingsDialog';
 import { useSectionConfig } from '@/components/settings/SectionConfigDialog';
 import { useScheduleColors } from '@/hooks/useScheduleColors';
+import PlanReleaseBar from '@/components/schedule/PlanReleaseBar';
 
 const STATIC_SERVICE_TYPES = [];
 
@@ -113,6 +115,7 @@ export default function ServiceStaffingPage() {
     const { getSectionName } = useSectionConfig();
     const { isPublicHoliday } = useHolidays();
     const [currentDate, setCurrentDate] = useState(new Date());
+    const [releasePeriod, setReleasePeriod] = useState<PlanReleasePeriod>('month');
     const queryClient = useQueryClient();
     const servicesCaption = getSectionName('Dienste');
     const servicesPageTitle = servicesCaption === 'Dienste' ? 'Dienstbesetzung' : servicesCaption;
@@ -201,11 +204,11 @@ export default function ServiceStaffingPage() {
 
     const dbTokenId = getActiveTokenId();
 
-    const shiftsQueryKey = ['shifts', fetchRange.start, fetchRange.end];
+    const shiftsQueryKey = ['shifts', 'service_staffing', fetchRange.start, fetchRange.end];
 
     const { data: rawAllShifts = [] } = useQuery({
         queryKey: shiftsQueryKey,
-        queryFn: () => db.ShiftEntry.filter({
+        queryFn: () => planDb.serviceStaffing.ShiftEntry.filter({
             date: { $gte: fetchRange.start, $lte: fetchRange.end }
         }, null, 5000),
         keepPreviousData: true,
@@ -342,7 +345,7 @@ export default function ServiceStaffingPage() {
 
     // Undo of the last three user actions, including every side effect
     // (auto-Frei, released rotation, removed absence).
-    const undoJournal = useShiftUndoJournal({ queryKey: shiftsQueryKey });
+    const undoJournal = useShiftUndoJournal({ queryKey: shiftsQueryKey, planType: 'service_staffing' });
     const undoLastAction = useCallback(() => { void undoJournal.undo(); }, [undoJournal.undo]);
 
     // Same Ctrl+Z binding as the Wochenplan and the Mitarbeiterplan.
@@ -423,6 +426,24 @@ export default function ServiceStaffingPage() {
 
     const monthStart = startOfMonth(currentDate);
     const monthEnd = endOfMonth(currentDate);
+    const releaseRange = useMemo(() => {
+        if (releasePeriod === 'day') {
+            const date = format(currentDate, 'yyyy-MM-dd');
+            return { start: date, end: date };
+        }
+        if (releasePeriod === 'week') {
+            const start = startOfWeek(currentDate, { weekStartsOn: 1 });
+            return { start: format(start, 'yyyy-MM-dd'), end: format(addDays(start, 6), 'yyyy-MM-dd') };
+        }
+        return { start: format(monthStart, 'yyyy-MM-dd'), end: format(monthEnd, 'yyyy-MM-dd') };
+    }, [currentDate, releasePeriod, monthStart, monthEnd]);
+    const navigateRelease = useCallback((direction: -1 | 1) => {
+        setCurrentDate((current) => {
+            if (releasePeriod === 'day') return addDays(current, direction);
+            if (releasePeriod === 'week') return addDays(current, direction * 7);
+            return addMonths(current, direction);
+        });
+    }, [releasePeriod]);
     const days = eachDayOfInterval({ start: monthStart, end: monthEnd });
 
     const relevantPositions = serviceTypes.map(t => t.id);
@@ -678,7 +699,7 @@ export default function ServiceStaffingPage() {
     };
 
     const updateShiftMutation = useMutation({
-        mutationFn: ({ id, data }) => db.ShiftEntry.update(id, data),
+        mutationFn: ({ id, data }) => planDb.serviceStaffing.ShiftEntry.update(id, data),
         // Capture the row before the write so undo can restore it.
         onMutate: ({ id }) => ({ previous: allShifts.find(s => s.id === id) }),
         onSuccess: (updatedShift, { id, data }, context) => {
@@ -698,7 +719,7 @@ export default function ServiceStaffingPage() {
     });
 
     const createShiftMutation = useMutation({
-        mutationFn: (data) => db.ShiftEntry.create(data),
+        mutationFn: (data) => planDb.serviceStaffing.ShiftEntry.create(data),
         onSuccess: (createdShift, data) => {
             trackDbChange();
             applyShiftListUpdate((list) => [...list, createdShift]);
@@ -709,7 +730,7 @@ export default function ServiceStaffingPage() {
     });
 
     const deleteShiftMutation = useMutation({
-        mutationFn: (id) => db.ShiftEntry.delete(id),
+        mutationFn: (id) => planDb.serviceStaffing.ShiftEntry.delete(id),
         // Capture the full row before the delete so undo can recreate it.
         onMutate: (id) => ({ previous: allShifts.find(s => s.id === id) }),
         onSuccess: (_deletedShift, id, context) => {
@@ -1221,6 +1242,14 @@ export default function ServiceStaffingPage() {
 
     return (
         <div className="flex min-h-0 w-full max-w-none flex-col p-2 sm:p-4 lg:px-2 print:p-0 print:max-w-none" data-testid="servicestaffing-page">
+            <PlanReleaseBar
+                planType="service_staffing"
+                period={releasePeriod}
+                startDate={releaseRange.start}
+                endDate={releaseRange.end}
+                onPeriodChange={setReleasePeriod}
+                onNavigate={navigateRelease}
+            />
             {/* Header - Hidden on Print */}
             <div className="flex flex-col gap-4 mb-4 sm:mb-6 print:hidden">
                 <h1 className="text-2xl sm:text-3xl font-bold text-slate-900">{servicesPageTitle}</h1>

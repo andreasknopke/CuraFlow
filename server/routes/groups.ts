@@ -49,6 +49,7 @@ import {
 } from '../utils/sharedShiftTenantRules.js';
 import { getPublicHolidayDatesForYear } from './holidays.js';
 import { ensureCentralAbsenceTables, isCentralAbsencePosition, loadLinkedDoctors } from '../utils/centralAbsences.js';
+import { recordReleasedPlanChanges } from '../utils/planReleaseService.js';
 import {
   ensureCentralWishTables,
   CENTRAL_WISH_WRITABLE_COLUMNS,
@@ -303,7 +304,7 @@ async function loadTenantRuleContext({ employeeId, billingTenantId, dateStr }: a
   };
 }
 
-async function ensureTenantAutoFreiEntry({ shiftId, workplace, tenantToken, tenantDoctorId, autoFreiDate, tenantShifts }: any) {
+async function ensureTenantAutoFreiEntry({ shiftId, workplace, tenantToken, tenantDoctorId, autoFreiDate, tenantShifts, actor }: any) {
   if (!workplace?.auto_off || !autoFreiDate) {
     return;
   }
@@ -315,16 +316,23 @@ async function ensureTenantAutoFreiEntry({ shiftId, workplace, tenantToken, tena
   }
 
   const marker = buildSharedShiftAutoFreiMarker(shiftId);
+  const id = crypto.randomUUID();
   await withTenantDb(tenantToken, async (pool: any) => {
     await pool.execute(
       `INSERT INTO ShiftEntry (id, date, doctor_id, position, created_by)
        VALUES (?, ?, ?, ?, ?)`,
-      [crypto.randomUUID(), autoFreiDate, String(tenantDoctorId), 'Frei', marker]
+      [id, autoFreiDate, String(tenantDoctorId), 'Frei', marker]
     );
+    await recordReleasedPlanChanges(pool, [{
+      id,
+      date: autoFreiDate,
+      doctor_id: String(tenantDoctorId),
+      position: 'Frei',
+    }], 'created', actor);
   });
 }
 
-async function cleanupTenantAutoFreiEntry({ shiftId, tenantId }: any) {
+async function cleanupTenantAutoFreiEntry({ shiftId, tenantId, actor }: any) {
   if (!tenantId) {
     return;
   }
@@ -334,7 +342,25 @@ async function cleanupTenantAutoFreiEntry({ shiftId, tenantId }: any) {
   }
   const marker = buildSharedShiftAutoFreiMarker(shiftId);
   await withTenantDb(tenantToken, async (pool: any) => {
+    const [rows] = await pool.execute(
+      'SELECT id, date, doctor_id, position FROM ShiftEntry WHERE created_by = ?',
+      [marker]
+    );
     await pool.execute('DELETE FROM ShiftEntry WHERE created_by = ?', [marker]);
+    await recordReleasedPlanChanges(pool, rows, 'deleted', actor);
+  });
+}
+
+async function deleteTenantShiftEntries({ tenantToken, ids, actor }: any) {
+  if (ids.length === 0) return;
+  await withTenantDb(tenantToken, async (pool: any) => {
+    const placeholders = ids.map(() => '?').join(',');
+    const [rows] = await pool.execute(
+      `SELECT id, date, doctor_id, position FROM ShiftEntry WHERE id IN (${placeholders})`,
+      ids
+    );
+    await pool.execute(`DELETE FROM ShiftEntry WHERE id IN (${placeholders})`, ids);
+    await recordReleasedPlanChanges(pool, rows, 'deleted', actor);
   });
 }
 
@@ -2005,15 +2031,11 @@ router.post('/:groupId/shifts', requirePermission('can_assign_pool_shifts'), asy
       const rotationConflicts = (tenantRuleResult.blockers || []).filter((b: any) => b.rule === 'rotation_conflict' && b.rotationShiftId
       );
       if (rotationConflicts.length > 0) {
-        await withTenantDb(tenantRuleContext.tenantToken, async (pool: any) => {
-          const ids = rotationConflicts.map((b: any) => b.rotationShiftId).filter(Boolean);
-          if (ids.length > 0) {
-            const placeholders = ids.map(() => '?').join(',');
-            await pool.execute(
-              `DELETE FROM ShiftEntry WHERE id IN (${placeholders})`,
-              ids
-            );
-          }
+        const ids = rotationConflicts.map((b: any) => b.rotationShiftId).filter(Boolean);
+        await deleteTenantShiftEntries({
+          tenantToken: tenantRuleContext.tenantToken,
+          ids,
+          actor: { id: (req as CuraRequest).user?.sub, email: (req as CuraRequest).user?.email },
         });
       }
     }
@@ -2034,6 +2056,7 @@ router.post('/:groupId/shifts', requirePermission('can_assign_pool_shifts'), asy
       tenantDoctorId: tenantRuleContext.tenantDoctorId,
       autoFreiDate: tenantRuleResult.autoFreiDate,
       tenantShifts: tenantRuleContext.tenantShifts,
+      actor: { id: (req as CuraRequest).user?.sub, email: (req as CuraRequest).user?.email },
     });
     res.status(201).json({
       id,
@@ -2140,24 +2163,21 @@ router.patch('/:groupId/shifts/:shiftId', requirePermission('can_assign_pool_shi
       const rotationConflicts = (tenantRuleResult.blockers || []).filter((b: any) => b.rule === 'rotation_conflict' && b.rotationShiftId
       );
       if (rotationConflicts.length > 0) {
-        await withTenantDb(tenantRuleContext.tenantToken, async (pool: any) => {
-          const ids = rotationConflicts.map((b: any) => b.rotationShiftId).filter(Boolean);
-          if (ids.length > 0) {
-            const placeholders = ids.map(() => '?').join(',');
-            await pool.execute(
-              `DELETE FROM ShiftEntry WHERE id IN (${placeholders})`,
-              ids
-            );
-          }
+        const ids = rotationConflicts.map((b: any) => b.rotationShiftId).filter(Boolean);
+        await deleteTenantShiftEntries({
+          tenantToken: tenantRuleContext.tenantToken,
+          ids,
+          actor: { id: (req as CuraRequest).user?.sub, email: (req as CuraRequest).user?.email },
         });
       }
     }
 
     values.push(String(req.params.shiftId));
     await db.execute(`UPDATE shared_shift_entry SET ${fields.join(', ')} WHERE id = ?`, values);
-    await cleanupTenantAutoFreiEntry({ shiftId: String(req.params.shiftId), tenantId: currentShift.billing_tenant_id });
+    const actor = { id: (req as CuraRequest).user?.sub, email: (req as CuraRequest).user?.email };
+    await cleanupTenantAutoFreiEntry({ shiftId: String(req.params.shiftId), tenantId: currentShift.billing_tenant_id, actor });
     if (String(nextState.billing_tenant_id) !== String(currentShift.billing_tenant_id)) {
-      await cleanupTenantAutoFreiEntry({ shiftId: String(req.params.shiftId), tenantId: nextState.billing_tenant_id });
+      await cleanupTenantAutoFreiEntry({ shiftId: String(req.params.shiftId), tenantId: nextState.billing_tenant_id, actor });
     }
     await ensureTenantAutoFreiEntry({
       shiftId: String(req.params.shiftId),
@@ -2166,6 +2186,7 @@ router.patch('/:groupId/shifts/:shiftId', requirePermission('can_assign_pool_shi
       tenantDoctorId: tenantRuleContext.tenantDoctorId,
       autoFreiDate: tenantRuleResult.autoFreiDate,
       tenantShifts: tenantRuleContext.tenantShifts,
+      actor: { id: (req as CuraRequest).user?.sub, email: (req as CuraRequest).user?.email },
     });
     res.json({
       success: true,
@@ -2193,7 +2214,11 @@ router.delete('/:groupId/shifts/:shiftId', requirePermission('can_assign_pool_sh
     ) as [any[], any];
     if (rows.length === 0) return res.status(404).json({ error: 'Schicht nicht gefunden' });
 
-    await cleanupTenantAutoFreiEntry({ shiftId: String(req.params.shiftId), tenantId: rows[0].billing_tenant_id });
+    await cleanupTenantAutoFreiEntry({
+      shiftId: String(req.params.shiftId),
+      tenantId: rows[0].billing_tenant_id,
+      actor: { id: (req as CuraRequest).user?.sub, email: (req as CuraRequest).user?.email },
+    });
     const [result] = await db.execute(
       `DELETE s FROM shared_shift_entry s
          JOIN shared_workplace w ON w.id = s.shared_workplace_id

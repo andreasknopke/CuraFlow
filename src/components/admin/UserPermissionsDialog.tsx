@@ -12,6 +12,7 @@ import {
   USER_PERMISSION_LABELS,
   hasPermission,
   hasUserPermission,
+  isOptInPermissionKey,
   type UserPermissionKey,
 } from '@/lib/permissions';
 import { Loader2, ShieldAlert } from 'lucide-react';
@@ -61,7 +62,9 @@ export default function UserPermissionsDialog({ open, onOpenChange, user, curren
           const granterLacks = currentUser
             ? !hasPermission(currentUser, key as typeof PERMISSION_KEYS[number])
             : false;
-          if (granterLacks || user.permissions?.[key] === false) {
+          if (isOptInPermissionKey(key)) {
+            perms[key] = !granterLacks && user.permissions?.[key] === true;
+          } else if (granterLacks || user.permissions?.[key] === false) {
             perms[key] = false;
           } else {
             perms[key] = true;

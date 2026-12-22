@@ -3,7 +3,10 @@ import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 const bulkDelete = vi.fn();
 
 vi.mock('@/api/client', () => ({
-    db: { ShiftEntry: { bulkDelete: (...args: unknown[]) => bulkDelete(...args) } },
+    planDb: {
+        schedule: { ShiftEntry: { bulkDelete: (...args: unknown[]) => bulkDelete(...args) } },
+        serviceStaffing: { ShiftEntry: { bulkDelete: (...args: unknown[]) => bulkDelete(...args) } },
+    },
 }));
 
 import { deleteShiftsBulk } from '../bulkDeleteShifts';

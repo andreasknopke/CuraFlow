@@ -9,7 +9,7 @@ import { broadcastUserEvent, buildRealtimeScope, registerRealtimeClient } from '
 import { getEmailProviderInfo, sendEmail, escapeEmailHtml } from '../utils/email.js';
 import { loadUserGroupContext, listUserGroups } from '../utils/tenantGroups.js';
 import { parseAllowedTenants, listAccessibleTenantTokens, checkTenantGrant, isUserVisibleToGranter } from '../utils/tenantAccess.js';
-import { requirePermission, isSuperAdmin, loadPermissions, clampPermissionsToGranter, diffPermissionChanges, ALL_PERMISSIONS_TRUE, requireSuperAdmin, denySuperAdmin } from '../utils/permissions.js';
+import { requirePermission, isSuperAdmin, loadPermissions, clampPermissionsToGranter, diffPermissionChanges, DEFAULT_ADMIN_PERMISSIONS, requireSuperAdmin, denySuperAdmin } from '../utils/permissions.js';
 import { logAuthEvent, logPermissionChange, logPersonalDataDeletion, requestContext } from '../utils/auditEvents.js';
 import { writeAuditLog } from '../utils/auditLog.js';
 import {
@@ -1010,7 +1010,7 @@ router.post('/register', authMiddleware, requirePermission('can_manage_users'), 
     let permissions: string | null = null;
     if (role === 'admin') {
       const granterPerms = await loadGranterPermissions(authReq.user!);
-      permissions = JSON.stringify(granterPerms ?? ALL_PERMISSIONS_TRUE);
+      permissions = JSON.stringify(granterPerms ?? DEFAULT_ADMIN_PERMISSIONS);
     }
 
     // Tenant scoping (mandatory): a new account must be granted at least one
@@ -1809,12 +1809,12 @@ router.patch('/users/:userId', authMiddleware, requirePermission('can_manage_use
     if (resultingRole === 'admin' && (promotingToAdmin || data.permissions !== undefined)) {
       const granterPerms = await loadGranterPermissions(authReq.user!);
       if (data.permissions === undefined) {
-        data.permissions = granterPerms ?? ALL_PERMISSIONS_TRUE;
+        data.permissions = granterPerms ?? DEFAULT_ADMIN_PERMISSIONS;
       } else {
         const incoming = typeof data.permissions === 'string'
           ? JSON.parse(data.permissions)
           : data.permissions;
-        data.permissions = clampPermissionsToGranter(incoming, (granterPerms ?? ALL_PERMISSIONS_TRUE) as Parameters<typeof clampPermissionsToGranter>[1]);
+        data.permissions = clampPermissionsToGranter(incoming, (granterPerms ?? DEFAULT_ADMIN_PERMISSIONS) as Parameters<typeof clampPermissionsToGranter>[1]);
       }
     }
     

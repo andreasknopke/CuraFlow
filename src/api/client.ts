@@ -38,6 +38,11 @@ import type {
   PushTestResult,
   AssistantAnswer,
   MyRotationAssignment,
+  PlanType,
+  PlanReleaseStatus,
+  PlanReleaseInput,
+  PlanReleaseStatusResponse,
+  PlanEntriesResponse,
 } from '@/types';
 
 // ─── Types ───────────────────────────────────────────────────────────────────
@@ -276,6 +281,67 @@ class APIClient {
     const enabled = localStorage.getItem(DB_TOKEN_ENABLED_KEY) === 'true';
     if (!enabled) return null;
     return localStorage.getItem(DB_TOKEN_KEY);
+  }
+
+  async getPlanEntries(planType: PlanType, startDate: string, endDate: string, limit?: number): Promise<PlanEntriesResponse> {
+    const params = new URLSearchParams({ startDate, endDate });
+    if (limit !== undefined) params.set('limit', String(limit));
+    const response = await this.request(`/api/plan-entries/${planType}?${params.toString()}`) as { data: PlanEntriesResponse };
+    return response.data;
+  }
+
+  async createPlanEntry(planType: PlanType, data: Record<string, unknown>): Promise<unknown> {
+    const response = await this.request(`/api/plan-entries/${planType}`, { method: 'POST', body: data }) as { data: unknown };
+    return response.data;
+  }
+
+  async updatePlanEntry(planType: PlanType, id: string, data: Record<string, unknown>): Promise<unknown> {
+    const response = await this.request(`/api/plan-entries/${planType}/${id}`, { method: 'PUT', body: data }) as { data: unknown };
+    return response.data;
+  }
+
+  async deletePlanEntry(planType: PlanType, id: string): Promise<void> {
+    await this.request(`/api/plan-entries/${planType}/${id}`, { method: 'DELETE' });
+  }
+
+  async bulkCreatePlanEntries(planType: PlanType, data: Array<Record<string, unknown>>): Promise<unknown[]> {
+    const response = await this.request(`/api/plan-entries/${planType}/bulk`, {
+      method: 'POST',
+      body: { data },
+    }) as { data: unknown[] };
+    return response.data;
+  }
+
+  async bulkDeletePlanEntries(planType: PlanType, ids: string[]): Promise<void> {
+    await this.request(`/api/plan-entries/${planType}/bulk`, {
+      method: 'DELETE',
+      body: { ids },
+    });
+  }
+
+  async getPlanReleaseStatus(planType: PlanType, startDate: string, endDate: string): Promise<PlanReleaseStatusResponse> {
+    const response = await this.request(`/api/plan-release/${planType}/${startDate}/${endDate}`) as { data: PlanReleaseStatusResponse };
+    return response.data;
+  }
+
+  async savePlanRelease(input: PlanReleaseInput): Promise<void> {
+    await this.request(`/api/plan-release/${input.planType}/${input.startDate}/${input.endDate}`, {
+      method: 'PUT',
+      body: {
+        planType: input.planType,
+        period: input.period,
+        startDate: input.startDate,
+        endDate: input.endDate,
+        status: input.status,
+      },
+    });
+  }
+
+  async setMinimumReleaseStatus(status: PlanReleaseStatus): Promise<void> {
+    await this.request('/api/plan-release/minimum-status', {
+      method: 'PUT',
+      body: { status },
+    });
   }
 
   async request(endpoint: string, options: RequestOptions = {}): Promise<unknown> {
@@ -1945,6 +2011,49 @@ export class EntityClient<T = unknown> {
 }
 
 // ─── Named Entity Clients ────────────────────────────────────────────────────
+
+export class PlanEntryClient {
+  constructor(private readonly planType: PlanType) {}
+
+  async filter(
+    query: Record<string, unknown>,
+    options: Record<string, unknown> | null = {},
+    limit?: number,
+  ): Promise<ShiftEntry[]> {
+    const date = query.date as string | { $gte?: string; $lte?: string } | undefined;
+    const startDate = typeof date === 'string' ? date : date?.$gte;
+    const endDate = typeof date === 'string' ? date : date?.$lte;
+    if (!startDate || !endDate) throw new Error('Planabfrage benötigt einen Datumsbereich');
+    const resolvedLimit = limit ?? (typeof options?.limit === 'number' ? options.limit : undefined);
+    const result = await api.getPlanEntries(this.planType, startDate, endDate, resolvedLimit);
+    return result.entries;
+  }
+
+  async create(data: Record<string, unknown>): Promise<ShiftEntry> {
+    return await api.createPlanEntry(this.planType, data) as ShiftEntry;
+  }
+
+  async update(id: string, data: Record<string, unknown>): Promise<ShiftEntry> {
+    return await api.updatePlanEntry(this.planType, id, data) as ShiftEntry;
+  }
+
+  async delete(id: string): Promise<void> {
+    await api.deletePlanEntry(this.planType, id);
+  }
+
+  async bulkCreate(dataArray: Array<Record<string, unknown>>): Promise<ShiftEntry[]> {
+    return await api.bulkCreatePlanEntries(this.planType, dataArray) as ShiftEntry[];
+  }
+
+  async bulkDelete(ids: string[]): Promise<void> {
+    await api.bulkDeletePlanEntries(this.planType, ids);
+  }
+}
+
+export const planDb = {
+  schedule: { ShiftEntry: new PlanEntryClient('schedule') },
+  serviceStaffing: { ShiftEntry: new PlanEntryClient('service_staffing') },
+};
 
 export const db = {
   Doctor: new EntityClient<Doctor>('Doctor'),

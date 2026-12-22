@@ -123,6 +123,7 @@ describe('loadScheduleVisibility', () => {
 
     await expect(loadScheduleVisibility(masterDb as never, 'u-1')).resolves.toEqual({
       allowed: true,
+      isAdmin: true,
       doctorId: null,
     });
   });

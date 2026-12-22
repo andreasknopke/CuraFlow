@@ -20,8 +20,8 @@ import { toast } from 'sonner';
 import { format } from 'date-fns';
 import { de } from 'date-fns/locale';
 
-import { db } from '@/api/client';
-import type { Doctor, ShiftEntry, SystemSetting, WishRequest, Workplace, WorkplaceTimeslot } from '@/types';
+import { planDb } from '@/api/client';
+import type { Doctor, PlanType, ShiftEntry, SystemSetting, WishRequest, Workplace, WorkplaceTimeslot } from '@/types';
 import { trackDbChange } from '@/components/utils/dbTracker';
 import { useShiftValidation } from '@/components/validation/useShiftValidation';
 import { useOverrideValidation } from '@/components/validation/useOverrideValidation';
@@ -88,6 +88,8 @@ export interface UseShiftAssignmentOptions {
   user?: { id?: string; email?: string; name?: string } | null;
   /** Tenant settings — only the auto-Frei auto-replace switch is read. */
   systemSettings?: readonly SystemSetting[];
+  /** Plan domain used for dedicated plan-entry routes and release history. */
+  planType?: PlanType;
 }
 
 export interface UseShiftAssignmentReturn {
@@ -160,10 +162,12 @@ export function useShiftAssignment({
   canEdit,
   user,
   systemSettings = [],
+  planType = 'schedule',
 }: UseShiftAssignmentOptions): UseShiftAssignmentReturn {
   const queryClient = useQueryClient();
+  const shiftClient = planType === 'schedule' ? planDb.schedule.ShiftEntry : planDb.serviceStaffing.ShiftEntry;
   const [timeslotDialog, setTimeslotDialog] = useState<TimeslotDialogState>(CLOSED_TIMESLOT_DIALOG);
-  const undoJournal = useShiftUndoJournal({ queryKey: shiftsQueryKey });
+  const undoJournal = useShiftUndoJournal({ queryKey: shiftsQueryKey, planType });
   const autoFreiReplace = useAutoFreiReplace({ settings: systemSettings });
 
   const { validate, checkCrossTenantConflicts } = useShiftValidation(shifts, {
@@ -227,7 +231,7 @@ export function useShiftAssignment({
   }, [queryClient, wishes]);
 
   const createShiftMutation = useMutation({
-    mutationFn: (data: Record<string, unknown>) => db.ShiftEntry.create(data),
+    mutationFn: (data: Record<string, unknown>) => shiftClient.create(data),
     onSuccess: (created, variables) => {
       trackDbChange();
       patchShiftList((list) => (created?.id ? [...list, created] : list));
@@ -242,7 +246,7 @@ export function useShiftAssignment({
 
   const updateShiftMutation = useMutation({
     mutationFn: ({ id, data }: { id: string; data: Record<string, unknown> }) =>
-      db.ShiftEntry.update(id, data),
+      shiftClient.update(id, data),
     // Capture the row before the write so "Schritt zurück" can restore it.
     onMutate: ({ id }: { id: string; data: Record<string, unknown> }) =>
       ({ previous: shifts.find((shift) => shift.id === id) }),
@@ -266,7 +270,7 @@ export function useShiftAssignment({
   });
 
   const deleteShiftMutation = useMutation({
-    mutationFn: (id: string) => db.ShiftEntry.delete(id),
+    mutationFn: (id: string) => shiftClient.delete(id),
     onMutate: (id: string) => ({ previous: shifts.find((shift) => shift.id === id) }),
     onSuccess: (_deleted, id, context) => {
       trackDbChange();

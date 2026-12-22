@@ -144,6 +144,64 @@ export const server = setupServer();
 export function createDbHandlers({ entities = {}, onRequest }: any = {}) {
   const store = createEntityStore(entities);
 
+  const planEntryHandlers = [
+    http.get('*/api/plan-entries/:planType', ({ params, request }) => {
+      const url = new URL(request.url);
+      const startDate = url.searchParams.get('startDate') ?? '';
+      const endDate = url.searchParams.get('endDate') ?? '';
+      const limit = Number(url.searchParams.get('limit')) || undefined;
+      const entries = store.filter('ShiftEntry', { date: { $gte: startDate, $lte: endDate } });
+      return HttpResponse.json({
+        data: {
+          entries: limit ? entries.slice(0, limit) : entries,
+          minimumStatus: 'released',
+          planType: params.planType,
+        },
+      });
+    }),
+    http.post('*/api/plan-entries/:planType/bulk', async ({ request }) => {
+      const payload: any = await request.json();
+      const records = store.bulkCreate('ShiftEntry', payload.data ?? []);
+      onRequest?.({ action: 'bulkCreate', table: 'ShiftEntry', data: payload.data }, store);
+      return HttpResponse.json({ data: records });
+    }),
+    http.post('*/api/plan-entries/:planType', async ({ request }) => {
+      const data: any = await request.json();
+      const record = store.create('ShiftEntry', data);
+      onRequest?.({ action: 'create', table: 'ShiftEntry', data }, store);
+      return HttpResponse.json({ data: record });
+    }),
+    http.put('*/api/plan-entries/:planType/:id', async ({ params, request }) => {
+      const data: any = await request.json();
+      const record = store.update('ShiftEntry', params.id, data);
+      onRequest?.({ action: 'update', table: 'ShiftEntry', id: params.id, data }, store);
+      return record
+        ? HttpResponse.json({ data: record })
+        : errorResponse(404, `ShiftEntry ${params.id} not found`);
+    }),
+    http.delete('*/api/plan-entries/:planType/bulk', async ({ request }) => {
+      const payload: any = await request.json();
+      const ids: string[] = payload.ids ?? [];
+      ids.forEach((id) => store.delete('ShiftEntry', id));
+      onRequest?.({ action: 'bulkDelete', table: 'ShiftEntry', data: { ids } }, store);
+      return HttpResponse.json({ data: null });
+    }),
+    http.delete('*/api/plan-entries/:planType/:id', ({ params }) => {
+      const deleted = store.delete('ShiftEntry', params.id);
+      onRequest?.({ action: 'delete', table: 'ShiftEntry', id: params.id }, store);
+      return deleted
+        ? HttpResponse.json({ data: null })
+        : errorResponse(404, `ShiftEntry ${params.id} not found`);
+    }),
+    http.get('*/api/plan-release/:planType/:startDate/:endDate', () =>
+      HttpResponse.json({
+        data: { releases: [], minimumStatus: 'released', changes: [] },
+      }),
+    ),
+    http.put('*/api/plan-release/minimum-status', () => HttpResponse.json({ data: null })),
+    http.put('*/api/plan-release/:planType/:startDate/:endDate', () => HttpResponse.json({ data: null })),
+  ];
+
   return [
     http.post('*/api/db', async ({ request }) => {
       const payload: any = await request.json();
@@ -178,6 +236,7 @@ export function createDbHandlers({ entities = {}, onRequest }: any = {}) {
           return errorResponse(400, `Unsupported db action: ${action}`);
       }
     }),
+    ...planEntryHandlers,
   ];
 }
 

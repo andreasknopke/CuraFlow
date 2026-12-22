@@ -152,8 +152,17 @@ vi.mock('@/api/client', () => ({
     },
   },
   api: { exportStaffPlanToExcel, logPlanExport, request: apiRequest },
+  planDb: {
+    schedule: {
+      ShiftEntry: {
+        filter: () => Promise.resolve(shiftsOverride ?? shiftsFixture()),
+        update: updateShiftEntry,
+      },
+    },
+  },
 }));
 
+vi.mock('@/components/schedule/PlanReleaseBar', () => ({ default: () => null }));
 vi.mock('@/components/schedule/planPdf', () => ({ savePlanPdf }));
 vi.mock('@/utils/excelDownload', () => ({ downloadExcelFile }));
 

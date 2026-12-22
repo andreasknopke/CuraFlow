@@ -1,4 +1,5 @@
-import { db } from '@/api/client';
+import { planDb } from '@/api/client';
+import type { PlanType } from '@/types';
 import { enqueueBulkDelete } from './bulkDeleteQueue';
 
 /**
@@ -28,13 +29,14 @@ function httpStatusOf(error: unknown): number | undefined {
     return typeof status === 'number' ? status : undefined;
 }
 
-async function deleteBatch(ids: string[]): Promise<void> {
+async function deleteBatch(ids: string[], planType: PlanType): Promise<void> {
     if (ids.length === 0) return;
 
     let attempt = 0;
     for (;;) {
         try {
-            await db.ShiftEntry.bulkDelete(ids);
+            const client = planType === 'schedule' ? planDb.schedule.ShiftEntry : planDb.serviceStaffing.ShiftEntry;
+            await client.bulkDelete(ids);
             return;
         } catch (error) {
             if (httpStatusOf(error) !== 429) throw error;
@@ -45,8 +47,8 @@ async function deleteBatch(ids: string[]): Promise<void> {
                 // sequentially. A single id cannot be split, so rethrow.
                 if (ids.length < 2) throw error;
                 const mid = Math.ceil(ids.length / 2);
-                await deleteBatch(ids.slice(0, mid));
-                await deleteBatch(ids.slice(mid));
+                await deleteBatch(ids.slice(0, mid), planType);
+                await deleteBatch(ids.slice(mid), planType);
                 return;
             }
             await wait(RETRY_BASE_DELAY_MS * attempt);
@@ -55,6 +57,6 @@ async function deleteBatch(ids: string[]): Promise<void> {
 }
 
 /** Delete ShiftEntries by id: one request, queued, 429-resilient. */
-export async function deleteShiftsBulk(ids: string[]): Promise<void> {
-    await enqueueBulkDelete(() => deleteBatch(ids));
+export async function deleteShiftsBulk(ids: string[], planType: PlanType = 'schedule'): Promise<void> {
+    await enqueueBulkDelete(() => deleteBatch(ids, planType));
 }

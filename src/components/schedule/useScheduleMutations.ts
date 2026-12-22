@@ -1,7 +1,7 @@
 import { format } from 'date-fns';
 import { toast } from 'sonner';
 import { useMutation } from '@tanstack/react-query';
-import { db } from '@/api/client';
+import { db, planDb } from '@/api/client';
 import { deleteShiftsBulk } from '@/utils/bulkDeleteShifts';
 import type { Doctor, ShiftEntry, ScheduleBlock, ScheduleNote, SystemSetting, WishRequest } from '@/types';
 
@@ -85,7 +85,7 @@ export function useScheduleMutations({
   });
 
   const createShiftMutation = useMutation<ShiftEntry, Error, Partial<ShiftEntry>, CreateShiftContext>({
-    mutationFn: (data: Partial<ShiftEntry>) => db.ShiftEntry.create(data),
+    mutationFn: (data: Partial<ShiftEntry>) => planDb.schedule.ShiftEntry.create(data),
     onMutate: async (newData) => {
         await queryClient.cancelQueries({ queryKey: shiftsQueryKey });
         const previousShifts = queryClient.getQueryData<ShiftEntry[]>(shiftsQueryKey);
@@ -129,7 +129,7 @@ export function useScheduleMutations({
   });
 
   const bulkCreateShiftsMutation = useMutation<ShiftEntry[], Error, Partial<ShiftEntry>[], CreateShiftContext>({
-    mutationFn: (shiftsData: Partial<ShiftEntry>[]) => db.ShiftEntry.bulkCreate(shiftsData),
+    mutationFn: (shiftsData: Partial<ShiftEntry>[]) => planDb.schedule.ShiftEntry.bulkCreate(shiftsData),
     onMutate: async (newShifts) => {
         await queryClient.cancelQueries({ queryKey: shiftsQueryKey });
         const previousShifts = queryClient.getQueryData<ShiftEntry[]>(shiftsQueryKey);
@@ -169,7 +169,7 @@ export function useScheduleMutations({
   });
 
   const updateShiftMutation = useMutation<ShiftEntry, Error, { id: string; data: Partial<ShiftEntry> }, UpdateShiftContext>({
-    mutationFn: ({ id, data }: { id: string; data: Partial<ShiftEntry> }) => db.ShiftEntry.update(id, data),
+    mutationFn: ({ id, data }: { id: string; data: Partial<ShiftEntry> }) => planDb.schedule.ShiftEntry.update(id, data),
     onMutate: async ({ id, data }) => {
         await queryClient.cancelQueries({ queryKey: shiftsQueryKey });
 
@@ -252,7 +252,7 @@ export function useScheduleMutations({
 
   // Dedicated mutations for automatic background operations
   const createAutoFreiMutation = useMutation<ShiftEntry, Error, Partial<ShiftEntry>>({
-    mutationFn: (data: Partial<ShiftEntry>) => db.ShiftEntry.create(data),
+    mutationFn: (data: Partial<ShiftEntry>) => planDb.schedule.ShiftEntry.create(data),
     onSuccess: (data) => {
         setUndoStack((prev) => {
             const undoAction = { type: 'DELETE', id: data.id };
@@ -267,7 +267,7 @@ export function useScheduleMutations({
   });
 
   const updateAutoFreiMutation = useMutation<ShiftEntry, Error, { id: string; data: Partial<ShiftEntry> }, AutoFreiContext>({
-    mutationFn: ({ id, data }: { id: string; data: Partial<ShiftEntry> }) => db.ShiftEntry.update(id, data),
+    mutationFn: ({ id, data }: { id: string; data: Partial<ShiftEntry> }) => planDb.schedule.ShiftEntry.update(id, data),
     onMutate: async ({ id }) => {
         const oldShift = allShifts.find((s: ShiftEntry) => s.id === id);
         return { oldShift };
@@ -289,7 +289,7 @@ export function useScheduleMutations({
     onError: (error) => { console.error('Auto-Frei update failed:', error); }
   });
 
-  const deleteShiftMutation = useMutation<ShiftEntry, Error, string, DeleteShiftContext>({
+  const deleteShiftMutation = useMutation<void, Error, string, DeleteShiftContext>({
     mutationFn: async (id: string) => {
         const shiftToDelete = allShifts.find((s: ShiftEntry) => s.id === id);
 
@@ -307,7 +307,7 @@ export function useScheduleMutations({
             }
         }
 
-        return db.ShiftEntry.delete(id);
+        return planDb.schedule.ShiftEntry.delete(id);
     },
     onMutate: async (id) => {
         await queryClient.cancelQueries({ queryKey: shiftsQueryKey });

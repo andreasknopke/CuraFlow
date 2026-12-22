@@ -24,6 +24,12 @@ const ACCOUNT_LEVEL_TABLES = new Set([
   'db_tokens',
 ]);
 
+const PLAN_RELEASE_TABLES = new Set([
+  'planrelease',
+  'planreleasechange',
+  'planreleasesetting',
+]);
+
 /**
  * True when `tableName` names an account/auth table that the generic DB proxy
  * must never touch. Matching is case-insensitive so `App_Users` etc. are caught.
@@ -44,9 +50,13 @@ export function isAccountLevelTable(tableName: unknown): boolean {
 export function dbProxyDenialReason(
   tableName: unknown,
   isCustomDb: boolean | undefined,
+  _data?: unknown,
 ): string | null {
   if (isAccountLevelTable(tableName)) {
     return 'Zugriff auf diese Tabelle ist über den generischen Datenbank-Endpunkt nicht erlaubt.';
+  }
+  if (typeof tableName === 'string' && PLAN_RELEASE_TABLES.has(tableName.toLowerCase())) {
+    return 'Planfreigaben werden über den eigenen API-Endpunkt verwaltet.';
   }
   if (!isCustomDb) {
     return 'Der generische Datenbank-Endpunkt ist nur mit aktivem Mandanten-Token erlaubt.';

@@ -36,6 +36,8 @@ import rotationsRouter from './routes/rotations.js';
 import workplaceLinksRouter from './routes/workplaceLinks.js';
 import absenceConflictsRouter from './routes/absenceConflicts.js';
 import rotationMirrorRouter from './routes/rotationMirror.js';
+import planReleaseRouter from './routes/planRelease.js';
+import planEntriesRouter from './routes/planEntries.js';
 import vacationRouter from './routes/vacation.js';
 import absenceRequestsRouter from './routes/absenceRequests.js';
 import tisowareRouter from './routes/tisoware.js';
@@ -764,6 +766,8 @@ app.use('/api/rotations', rotationsRouter);
 app.use('/api/workplace-links', workplaceLinksRouter);
 app.use('/api/absence-conflicts', absenceConflictsRouter);
 app.use('/api/rotation-mirror', rotationMirrorRouter);
+app.use('/api/plan-release', planReleaseRouter);
+app.use('/api/plan-entries', planEntriesRouter);
 
 // ===== SPA fallback (Coolify / single-container deployment) =====
 if (fs.existsSync(distPath)) {

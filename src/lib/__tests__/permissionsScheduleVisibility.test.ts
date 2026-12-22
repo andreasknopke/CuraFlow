@@ -3,8 +3,18 @@ import { describe, expect, it } from 'vitest';
 import {
   USER_PERMISSION_LABELS,
   canViewOtherSchedules,
+  hasPermission,
   hasUserPermission,
 } from '@/lib/permissions';
+
+describe('can_release_plans', () => {
+  it('is opt-in for admins and remains available to super-admins', () => {
+    expect(hasPermission({ role: 'admin', permissions: null }, 'can_release_plans')).toBe(false);
+    expect(hasPermission({ role: 'admin', permissions: {} }, 'can_release_plans')).toBe(false);
+    expect(hasPermission({ role: 'admin', permissions: { can_release_plans: true } }, 'can_release_plans')).toBe(true);
+    expect(hasPermission({ role: 'admin', is_super_admin: true, permissions: null }, 'can_release_plans')).toBe(true);
+  });
+});
 
 describe('canViewOtherSchedules', () => {
   it('always allows admins regardless of stored permissions', () => {

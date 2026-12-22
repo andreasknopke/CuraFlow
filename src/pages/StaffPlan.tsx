@@ -38,7 +38,7 @@ import {
 import { de } from 'date-fns/locale';
 import { CalendarDays, ChevronLeft, ChevronRight, Eye } from 'lucide-react';
 
-import { db, api } from '@/api/client';
+import { db, api, planDb } from '@/api/client';
 import { useAuth } from '@/components/AuthProvider';
 import { useHolidays } from '@/components/useHolidays';
 import { Button } from '@/components/ui/button';
@@ -109,6 +109,7 @@ import {
 } from '@/utils/shiftAbbreviation';
 import type { Doctor, ShiftEntry, StaffPlanCellNote, Workplace, WorkplaceTimeslot } from '@/types';
 import type { StaffPlanViewState } from '@/types/viewPreferences';
+import PlanReleaseBar from '@/components/schedule/PlanReleaseBar';
 
 /** Which span of dates the columns cover. */
 type Granularity = 'day' | 'week' | 'month';
@@ -432,7 +433,7 @@ export default function StaffPlanPage() {
 
   const { data: rawAllShifts = [] } = useQuery({
     queryKey: shiftsQueryKey,
-    queryFn: () => db.ShiftEntry.filter({
+    queryFn: () => planDb.schedule.ShiftEntry.filter({
       date: { $gte: fetchRange.start, $lte: fetchRange.end },
     }, { limit: 5000 }),
     placeholderData: keepPreviousData,
@@ -933,7 +934,7 @@ export default function StaffPlanPage() {
    */
   const markerMutation = useMutation({
     mutationFn: (input: { id: string; marker: string | null }) =>
-      db.ShiftEntry.update(input.id, { marker: input.marker }),
+      planDb.schedule.ShiftEntry.update(input.id, { marker: input.marker }),
     onSuccess: (_updated, { id, marker }) => {
       // Patch the cached list: a refetch would reload up to 5,000 rows for one
       // click. The realtime listener reconciles with the server afterwards.
@@ -1139,6 +1140,7 @@ export default function StaffPlanPage() {
       className="flex min-h-0 w-full max-w-none flex-col p-2 sm:p-4 lg:px-2 print:p-0"
       data-testid="staff-plan-page"
     >
+      <PlanReleaseBar planType="schedule" period={granularity} startDate={format(range.start, 'yyyy-MM-dd')} endDate={format(range.end, 'yyyy-MM-dd')} />
       <div className="mb-4 flex flex-col gap-3 print:hidden">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <h1 className="text-2xl font-bold text-slate-900 sm:text-3xl">Mitarbeiterplan</h1>

@@ -19,6 +19,7 @@ import { syncMirrorAfterRotationWrite } from '../utils/rotationMirror.js';
 import { resolveTenantIdFromToken } from '../utils/tenantGroups.js';
 import { dbProxyDenialReason } from '../utils/dbAccessGuard.js';
 import { assertValidIdentifier } from '../utils/schema.js';
+import { recordReleasedPlanChanges } from '../utils/planReleaseService.js';
 import { createKysely } from '../utils/db.js';
 import { sql } from 'kysely';
 import type { Kysely } from 'kysely';
@@ -79,12 +80,19 @@ router.post('/', async (req: Request, res: Response, next: NextFunction): Promis
       id: curaReq.user?.sub || undefined,
       email: userEmail,
     };
+    const recordAtomicPlanChange = async (
+      action: 'created' | 'updated' | 'deleted',
+      entries: Array<Record<string, unknown> | null>,
+    ): Promise<void> => {
+      if (entity !== 'ShiftEntry') return;
+      await recordReleasedPlanChanges(dbPool, entries.filter((entry): entry is Record<string, unknown> => entry !== null), action, actor);
+    };
     // Security: like /api/db, the generic atomic endpoint must never reach the
     // master (account/auth) database. Without a tenant token, curaReq.db is the
     // master pool, which would let any authenticated user escalate via
     // app_users or read db_tokens. Reject master-pool requests and hard-block
     // account/auth tables by name.
-    const denial = dbProxyDenialReason(entity, curaReq.isCustomDb);
+    const denial = dbProxyDenialReason(entity, curaReq.isCustomDb, data);
     if (denial) {
       res.status(403).json({ error: denial });
       return;
@@ -307,6 +315,7 @@ router.post('/', async (req: Request, res: Response, next: NextFunction): Promis
       }
 
       const result = await updateRecord(entity as string, id as string, data as Record<string, unknown>);
+      await recordAtomicPlanChange('updated', [current, result]);
       if (entity === 'ShiftEntry') notifyDashboardChange(db, curaReq.dbToken, 'shift_changes', result, current);
       if (isPlanSyncEntity(entity as string)) {
         broadcastPlanUpdate({
@@ -372,6 +381,7 @@ router.post('/', async (req: Request, res: Response, next: NextFunction): Promis
       }
 
       const result = await createRecord(entity as string, data as Record<string, unknown>);
+      await recordAtomicPlanChange('created', [result]);
       if (entity === 'ShiftEntry') notifyDashboardChange(db, curaReq.dbToken, 'shift_changes', result);
       if (isPlanSyncEntity(entity as string)) {
         broadcastPlanUpdate({

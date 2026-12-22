@@ -155,8 +155,8 @@ DroppableCell (@hello-pangea/dnd)
           → confirm(confirmation)                 // ConfirmPort → OverrideConfirmDialog
           → writes.createMany / update / remove / reorder
               → useScheduleMutations.ts           // optimistic + undo + toasts
-                  → db.ShiftEntry.*               // HTTP POST /api/db
-                      → server/routes/dbProxy.ts
+                  → planDb.schedule.ShiftEntry.*  // HTTP /api/plan-entries/schedule
+                      → server/routes/planEntries.ts
                           → dispatchEntityAction (server/repos/registry.ts)
                               → ShiftEntry descriptor (server/repos/entityDescriptors.ts)
                                   → server/repos/shiftEntryRepo.ts
@@ -182,6 +182,25 @@ Semantics worth knowing:
   belong to the rotation owner (`server/routes/rotations.ts`).
 - Every plan creates in bulk (`createMany`), even a single shift — one code
   path, one undo entry.
+
+## Feature: plan release status
+
+- `server/routes/planRelease.ts` — `/api/plan-release/*`: release periods,
+  tenant minimum status, and admin-visible post-release changes.
+- `server/routes/planEntries.ts` — `/api/plan-entries/:planType/*`: dedicated
+  ShiftEntry reads/writes for `schedule` and `service_staffing`.
+- `server/utils/planRelease.ts` — status/period types and
+  `resolvePlanRelease` (day > week > month; missing records default to
+  `released` for legacy data).
+- `server/utils/planReleaseService.ts` — visibility filtering, plan
+  classification, release persistence, and `recordReleasedPlanChanges`.
+  Service entries must satisfy both release domains; audit records include
+  doctor and position details for the shared UI.
+- `src/api/client.ts` — `PlanEntryClient`, `planDb`, and release API methods.
+  `src/components/schedule/PlanReleaseBar.tsx` — shared status/change UI.
+- Generic `/api/db` ShiftEntry reads and `/api/schedule/export*` also enforce
+  release visibility. Do not bypass the dedicated clients with `db.ShiftEntry`
+  when changing a plan; otherwise post-release auditing is easy to miss.
 
 ## Feature: shift validation (the single rule owner)
 

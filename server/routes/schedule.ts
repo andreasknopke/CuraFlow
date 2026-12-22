@@ -32,6 +32,8 @@ import { buildStaffPlanMatrix, parseLegend, parsePositionLabels } from '../utils
 import { loadLinkedWorkplaceShiftsForTenant, buildLinkedWorkplaceShiftLines, buildLinkedExportColumns, type LinkedWorkplacePartnerShifts } from '../utils/workplaceLinks.js';
 import { resolveTenantIdFromToken } from '../utils/tenantAccess.js';
 import { logDataExport } from '../utils/auditEvents.js';
+import { loadScheduleVisibility } from '../utils/permissions.js';
+import { filterShiftEntriesByReleaseVisibility } from '../utils/planReleaseService.js';
 
 const router = express.Router();
 router.use(authMiddleware);
@@ -39,6 +41,7 @@ router.use(authMiddleware);
 type ExtendedRequest = Request & {
   user?: { sub?: string; role?: string; doctor_id?: string; [key: string]: unknown };
   db?: Pool;
+  isCustomDb?: boolean;
 };
 
 interface ShiftRow {
@@ -50,6 +53,21 @@ interface ShiftRow {
   end_time?: string;
   timeslot_id?: string;
   [key: string]: unknown;
+}
+
+async function filterExportShiftRows(
+  req: ExtendedRequest,
+  dbPool: Pool,
+  rows: ShiftRow[],
+): Promise<ShiftRow[]> {
+  if (!req.db || !req.isCustomDb) return [];
+  const visibility = await loadScheduleVisibility(db, String(req.user?.sub ?? ''));
+  const scopedRows = visibility.isAdmin === true || visibility.allowed
+    ? rows
+    : visibility.doctorId == null
+      ? []
+      : rows.filter((row) => String(row.doctor_id) === String(visibility.doctorId));
+  return filterShiftEntriesByReleaseVisibility(dbPool, scopedRows, visibility.isAdmin === true);
 }
 
 interface DoctorRow {
@@ -162,6 +180,11 @@ router.post('/export-log', async (req: Request, res: Response, next: NextFunctio
 // ===== EXPORT SCHEDULE TO EXCEL =====
 router.post('/export', async (req: Request, res: Response, next: NextFunction): Promise<void> => {
   try {
+    const extReq = req as ExtendedRequest;
+    if (!extReq.db || !extReq.isCustomDb) {
+      res.status(403).json({ error: 'Mandant konnte nicht aufgelöst werden.' });
+      return;
+    }
     const body = req.body as Record<string, unknown>;
     const { startDate, endDate, hiddenRows = [], nameMode, positions, includeLinkedWorkplaces } = body;
 
@@ -172,7 +195,6 @@ router.post('/export', async (req: Request, res: Response, next: NextFunction): 
 
     const start = parseISO(String(startDate));
     const end = parseISO(String(endDate));
-    const extReq = req as ExtendedRequest;
     const dbPool = extReq.db || db;
 
     // Which staff-name representation should appear in the exported cells?
@@ -209,7 +231,7 @@ router.post('/export', async (req: Request, res: Response, next: NextFunction): 
       : (tenantNameMode ?? DEFAULT_SCHEDULE_EXPORT_NAME_MODE);
 
     // Fetch all required data from database
-    const shiftRows = (extReq.db
+    let shiftRows = (extReq.db
       ? await listShiftEntriesWithCentralAbsences({
           tenantDb: dbPool,
           masterDb: db,
@@ -225,6 +247,7 @@ router.post('/export', async (req: Request, res: Response, next: NextFunction): 
           `SELECT * FROM ShiftEntry WHERE date >= ? AND date <= ? ORDER BY date, \`order\``,
           [String(startDate), String(endDate)]
         ) as [ShiftRow[], unknown])[0]) as ShiftRow[];
+    shiftRows = await filterExportShiftRows(extReq, dbPool, shiftRows);
 
     const [doctorRows] = await dbPool.execute(`SELECT * FROM Doctor`) as [DoctorRow[], unknown];
     const [workplaceRows] = await dbPool.execute(`SELECT * FROM Workplace ORDER BY \`order\``) as [WorkplaceRow[], unknown];
@@ -367,12 +390,16 @@ router.post('/export', async (req: Request, res: Response, next: NextFunction): 
     if (includeLinkedWorkplaces) {
       try {
         const activeTenantId = await resolveTenantIdFromToken(db, req.headers['x-db-token'] as string | undefined);
-        linkedShiftsByOwnName = await loadLinkedWorkplaceShiftsForTenant(
-          db,
-          activeTenantId,
-          String(startDate),
-          String(endDate)
-        );
+        const visibility = await loadScheduleVisibility(db, String(extReq.user?.sub ?? ''));
+        if (visibility.isAdmin === true || visibility.allowed) {
+          linkedShiftsByOwnName = await loadLinkedWorkplaceShiftsForTenant(
+            db,
+            activeTenantId,
+            String(startDate),
+            String(endDate),
+            visibility.isAdmin === true
+          );
+        }
       } catch (e) {
         // Linked workplaces are an additive enhancement — never fail the
         // whole export because a partner tenant could not be reached.
@@ -609,6 +636,11 @@ router.post('/export', async (req: Request, res: Response, next: NextFunction): 
 // the position-major export above.
 router.post('/export-staff-plan', async (req: Request, res: Response, next: NextFunction): Promise<void> => {
   try {
+    const extReq = req as ExtendedRequest;
+    if (!extReq.db || !extReq.isCustomDb) {
+      res.status(403).json({ error: 'Mandant konnte nicht aufgelöst werden.' });
+      return;
+    }
     const body = req.body as Record<string, unknown>;
     const { startDate, endDate, nameMode, labelMode, positionLabels, legend } = body;
 
@@ -636,10 +668,9 @@ router.post('/export-staff-plan', async (req: Request, res: Response, next: Next
     // The legend only makes sense for abbreviations — in "ausgeschrieben" mode
     // the cells already carry the full service name.
     const legendEntries = labelModeValue === 'abbreviation' ? parseLegend(legend) : [];
-    const extReq = req as ExtendedRequest;
     const dbPool = extReq.db || db;
 
-    const shiftRows = (extReq.db
+    let shiftRows = (extReq.db
       ? await listShiftEntriesWithCentralAbsences({
           tenantDb: dbPool,
           masterDb: db,
@@ -650,10 +681,18 @@ router.post('/export-staff-plan', async (req: Request, res: Response, next: Next
           `SELECT * FROM ShiftEntry WHERE date >= ? AND date <= ? ORDER BY date, \`order\``,
           [String(startDate), String(endDate)]
         ) as [ShiftRow[], unknown])[0]) as ShiftRow[];
+    shiftRows = await filterExportShiftRows(extReq, dbPool, shiftRows);
 
     const [doctorRows] = await dbPool.execute(
       `SELECT * FROM Doctor ORDER BY \`order\``
     ) as [DoctorRow[], unknown];
+    const exportVisibility = await loadScheduleVisibility(db, String(extReq.user?.sub ?? ''));
+    const canViewOtherDoctors = exportVisibility.isAdmin === true || exportVisibility.allowed;
+    const visibleDoctorRows = canViewOtherDoctors
+      ? doctorRows
+      : exportVisibility.doctorId == null
+        ? []
+        : doctorRows.filter((doctor) => String(doctor.id) === String(exportVisibility.doctorId));
 
     // Planner notes of the exported range. The table is created by the tenant
     // base schema; a tenant that has not run it yet must still get its plan, so
@@ -667,6 +706,11 @@ router.post('/export-staff-plan', async (req: Request, res: Response, next: Next
     } catch (error) {
       console.warn('[staff-plan export] StaffPlanCellNote unavailable:', (error as Error).message);
     }
+    const visibleNoteRows = canViewOtherDoctors
+      ? noteRows
+      : exportVisibility.doctorId == null
+        ? []
+        : noteRows.filter((note) => String(note.doctor_id) === String(exportVisibility.doctorId));
 
     // Staff-name representation: the request may override the tenant default,
     // exactly like the Wochenplan export does.
@@ -695,10 +739,10 @@ router.post('/export-staff-plan', async (req: Request, res: Response, next: Next
     }
 
     const rows = buildStaffPlanMatrix({
-      doctors: doctorRows,
+      doctors: visibleDoctorRows,
       dates,
       shifts: shiftRows,
-      notes: noteRows as Array<{ doctor_id?: string | number | null; date: string; content?: string | null }>,
+      notes: visibleNoteRows as Array<{ doctor_id?: string | number | null; date: string; content?: string | null }>,
       labelFor: (doctor) => getScheduleNameLabel(
         { name: doctor.name ?? undefined, initials: doctor.initials ?? undefined },
         effectiveNameMode,

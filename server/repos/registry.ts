@@ -38,6 +38,7 @@ import { writeAuditLog, enrichAuditDetails } from '../utils/auditLog.js';
 import { insertRow, updateRow, deleteRow, selectRow, filterRows, bulkInsert } from '../utils/queryHelpers.js';
 import { fromSqlRow } from '../utils/sqlMarshal.js';
 import { notifyApprovers, notifyDashboardChange } from '../utils/webPush.js';
+import { recordReleasedPlanChanges } from '../utils/planReleaseService.js';
 
 type SqlRow = Record<string, unknown>;
 
@@ -78,6 +79,8 @@ export interface EntityContext {
   bulkData?: SqlRow[];
   /** Id array for bulkDelete (one request for a whole "clear week/month" batch). */
   bulkIds?: string[];
+  /** Dedicated plan routes record their own previous rows; generic proxy writes use this hook. */
+  recordPlanReleaseChanges?: boolean;
   id?: string;
   filters?: SqlRow;
   sort?: string;
@@ -332,6 +335,21 @@ async function notifyMirrorAfterSettingWrite(ctx: EntityContext, key: unknown): 
   });
 }
 
+async function recordGenericPlanReleaseAudit(
+  ctx: EntityContext,
+  action: 'created' | 'updated' | 'deleted',
+  entries: unknown[],
+): Promise<void> {
+  if (!ctx.recordPlanReleaseChanges || ctx.tableName !== 'ShiftEntry') return;
+  const rows = entries.filter((entry): entry is Record<string, unknown> => (
+    typeof entry === 'object' && entry !== null
+    && typeof (entry as Record<string, unknown>).id === 'string'
+    && (entry as Record<string, unknown>).date !== undefined
+  ));
+  if (rows.length === 0) return;
+  await recordReleasedPlanChanges(ctx.dbPool, rows, action, ctx.actor);
+}
+
 /**
  * The single dispatch path: guard → adapter action → core-owned post-effects
  * (audit, broadcast, afterCreate). Returns the value the router sends as JSON.
@@ -374,6 +392,7 @@ export async function dispatchEntityAction(ctx: EntityContext): Promise<unknown>
     await notifyMirrorAfterShiftWrites(ctx, ctx.data);
     await notifyMirrorAfterRotationWrites(ctx, [result, ctx.data]);
     await notifyMirrorAfterSettingWrite(ctx, ctx.data?.key);
+    await recordGenericPlanReleaseAudit(ctx, 'created', [result]);
     return result;
   }
 
@@ -404,6 +423,7 @@ export async function dispatchEntityAction(ctx: EntityContext): Promise<unknown>
     await notifyMirrorAfterShiftWrites(ctx, [previous, result]);
     await notifyMirrorAfterRotationWrites(ctx, [previous, result, ctx.data]);
     await notifyMirrorAfterSettingWrite(ctx, ctx.data?.key ?? previous?.key);
+    await recordGenericPlanReleaseAudit(ctx, 'updated', [previous, result]);
     return result;
   }
 
@@ -457,6 +477,7 @@ export async function dispatchEntityAction(ctx: EntityContext): Promise<unknown>
     await notifyMirrorAfterShiftWrites(ctx, deletedRecord);
     await notifyMirrorAfterRotationWrites(ctx, [deletedRecord]);
     await notifyMirrorAfterSettingWrite(ctx, (deletedRecord as SqlRow | null)?.key);
+    await recordGenericPlanReleaseAudit(ctx, 'deleted', [deletedRecord]);
     return { success: true };
   }
 
@@ -478,6 +499,7 @@ export async function dispatchEntityAction(ctx: EntityContext): Promise<unknown>
     }
     await notifyMirrorAfterShiftWrites(ctx, result);
     await notifyMirrorAfterRotationWrites(ctx, Array.isArray(result) ? result : []);
+    await recordGenericPlanReleaseAudit(ctx, 'created', Array.isArray(result) ? result : []);
     return result;
   }
 
@@ -504,6 +526,7 @@ export async function dispatchEntityAction(ctx: EntityContext): Promise<unknown>
     }
     await notifyMirrorAfterShiftWrites(ctx, result);
     await notifyMirrorAfterRotationWrites(ctx, Array.isArray(result) ? result : []);
+    await recordGenericPlanReleaseAudit(ctx, 'deleted', Array.isArray(result) ? result : []);
     return result;
   }
 

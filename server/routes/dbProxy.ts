@@ -36,6 +36,7 @@ import { dispatchEntityAction, type EntityContext } from '../repos/registry.js';
 import { registerAllEntityDescriptors, ensureScheduleBlockTable } from '../repos/entityDescriptors.js';
 import { dbProxyDenialReason } from '../utils/dbAccessGuard.js';
 import { loadScheduleVisibility } from '../utils/permissions.js';
+import { filterShiftEntriesByReleaseVisibility } from '../utils/planReleaseService.js';
 
 // Per-entity descriptors (Workplace, Qualification, WishRequest, Doctor,
 // ShiftEntry) and the write-permission guards live in repos/entityDescriptors.ts
@@ -366,6 +367,8 @@ router.post('/', async (req: Request, res: Response, next: NextFunction) => {
     const { action, operation, entity, table, data, id, ids, query, sort, limit, skip } = req.body;
     const effectiveAction = action || operation; // Support both 'action' and 'operation' keys
     const tableName = entity || table;
+    const isShiftWrite = tableName === 'ShiftEntry'
+      && ['create', 'update', 'delete', 'bulkCreate', 'bulkDelete'].includes(effectiveAction);
     
     // Get the database pool (set by tenantDbMiddleware)
     const dbPool = creq.db || db;
@@ -413,7 +416,7 @@ router.post('/', async (req: Request, res: Response, next: NextFunction) => {
     // database. Without a tenant token, req.db is the master pool, which would
     // let any authenticated user escalate via app_users or read db_tokens.
     // Reject master-pool requests and hard-block account/auth tables by name.
-    const denial = dbProxyDenialReason(tableName, creq.isCustomDb);
+    const denial = dbProxyDenialReason(tableName, creq.isCustomDb, data);
     if (denial) {
       return res.status(403).json({ error: denial });
     }
@@ -506,10 +509,12 @@ router.post('/', async (req: Request, res: Response, next: NextFunction) => {
       // `can_view_other_schedules` (the right is granted by default). Enforced
       // server-side so the rule cannot be bypassed by calling the API directly.
       let effectiveFilters: Record<string, unknown> = query || req.body.filters || {};
+      let shiftVisibility: Awaited<ReturnType<typeof loadScheduleVisibility>> | undefined;
       const isShiftEntryRead = tableName === 'ShiftEntry'
-        && (effectiveAction === 'list' || effectiveAction === 'filter');
+        && (effectiveAction === 'list' || effectiveAction === 'filter' || effectiveAction === 'get');
       if (isShiftEntryRead) {
-        const visibility = await loadScheduleVisibility(db, String(creq.user?.sub ?? ''));
+        shiftVisibility = await loadScheduleVisibility(db, String(creq.user?.sub ?? ''));
+        const visibility = shiftVisibility;
         if (!visibility.allowed) {
           const ownDoctorId = visibility.doctorId
             || (typeof creq.user?.doctor_id === 'string' ? creq.user.doctor_id : null);
@@ -537,13 +542,27 @@ router.post('/', async (req: Request, res: Response, next: NextFunction) => {
         data,
         bulkData: effectiveAction === 'bulkCreate' && Array.isArray(data) ? data : undefined,
         bulkIds: effectiveAction === 'bulkDelete' && Array.isArray(ids) ? (ids as unknown[]).map(String) : undefined,
+        recordPlanReleaseChanges: isShiftWrite,
         id,
         filters: effectiveFilters as EntityContext['filters'],
         sort,
         limit,
         skip,
       };
-      return res.json(await dispatchEntityAction(ctx));
+      const result = await dispatchEntityAction(ctx);
+      if (isShiftEntryRead) {
+        const rows = effectiveAction === 'get'
+          ? (result ? [result] : [])
+          : (Array.isArray(result) ? result : []);
+        const visibility = shiftVisibility ?? await loadScheduleVisibility(db, String(creq.user?.sub ?? ''));
+        const visibleRows = await filterShiftEntriesByReleaseVisibility(
+          dbPool,
+          rows,
+          visibility.isAdmin === true,
+        );
+        return res.json(effectiveAction === 'get' ? (visibleRows[0] ?? null) : visibleRows);
+      }
+      return res.json(result);
     }
 
     return res.status(400).json({ error: 'Unknown action' });

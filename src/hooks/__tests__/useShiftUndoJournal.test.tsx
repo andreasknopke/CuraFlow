@@ -10,12 +10,14 @@ const deleteShift = vi.fn<(...args: unknown[]) => Promise<unknown>>();
 const bulkCreateShift = vi.fn<(...args: unknown[]) => Promise<unknown>>();
 
 vi.mock('@/api/client', () => ({
-  db: {
-    ShiftEntry: {
-      create: (...args: unknown[]) => createShift(...args),
-      update: (...args: unknown[]) => updateShift(...args),
-      delete: (...args: unknown[]) => deleteShift(...args),
-      bulkCreate: (...args: unknown[]) => bulkCreateShift(...args),
+  planDb: {
+    schedule: {
+      ShiftEntry: {
+        create: (...args: unknown[]) => createShift(...args),
+        update: (...args: unknown[]) => updateShift(...args),
+        delete: (...args: unknown[]) => deleteShift(...args),
+        bulkCreate: (...args: unknown[]) => bulkCreateShift(...args),
+      },
     },
   },
 }));

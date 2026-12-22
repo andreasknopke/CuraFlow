@@ -15,11 +15,13 @@ const mocks = vi.hoisted(() => ({
 }));
 
 vi.mock('@/api/client', () => ({
-  db: {
-    ShiftEntry: {
-      create: mocks.create,
-      update: vi.fn(() => Promise.resolve({})),
-      delete: vi.fn(() => Promise.resolve(true)),
+  planDb: {
+    schedule: {
+      ShiftEntry: {
+        create: mocks.create,
+        update: vi.fn(() => Promise.resolve({})),
+        delete: vi.fn(() => Promise.resolve(true)),
+      },
     },
   },
 }));

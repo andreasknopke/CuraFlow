@@ -17,7 +17,8 @@
 import { useCallback, useRef, useState } from 'react';
 import { useQueryClient, type QueryKey } from '@tanstack/react-query';
 import { toast } from 'sonner';
-import { db } from '@/api/client';
+import { planDb } from '@/api/client';
+import type { PlanType } from '@/types';
 
 /** A full shift row, kept as a restore point. */
 export type ShiftSnapshot = Record<string, unknown> & { id: string };
@@ -89,11 +90,14 @@ export interface UseShiftUndoJournalResult {
 export function useShiftUndoJournal({
   queryKey,
   maxEntries = MAX_UNDO_ENTRIES,
+  planType = 'schedule',
 }: {
   queryKey: QueryKey;
   maxEntries?: number;
+  planType?: PlanType;
 }): UseShiftUndoJournalResult {
   const queryClient = useQueryClient();
+  const shiftClient = planType === 'schedule' ? planDb.schedule.ShiftEntry : planDb.serviceStaffing.ShiftEntry;
   const [stack, setStack] = useState<ShiftUndoEntry[]>([]);
   const [isUndoing, setIsUndoing] = useState(false);
   const currentRef = useRef<ShiftUndoEntry | null>(null);
@@ -164,15 +168,15 @@ export function useShiftUndoJournal({
     setIsUndoing(true);
     try {
       for (const row of entry.created) {
-        await db.ShiftEntry.delete(row.id);
+        await shiftClient.delete(row.id);
       }
       for (const { id, previous } of entry.updated) {
-        await db.ShiftEntry.update(id, toWritePayload(previous));
+        await shiftClient.update(id, toWritePayload(previous));
       }
       if (entry.deleted.length === 1) {
-        await db.ShiftEntry.create(toWritePayload(entry.deleted[0]));
+        await shiftClient.create(toWritePayload(entry.deleted[0]));
       } else if (entry.deleted.length > 1) {
-        await db.ShiftEntry.bulkCreate(entry.deleted.map(toWritePayload));
+        await shiftClient.bulkCreate(entry.deleted.map(toWritePayload));
       }
 
       applyToCache(entry);

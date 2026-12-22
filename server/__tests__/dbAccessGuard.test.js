@@ -53,6 +53,13 @@ describe('dbAccessGuard — master-DB / account-table block', () => {
       expect(dbProxyDenialReason('db_tokens', true)).toBeTypeOf('string');
     });
 
+    it('blocks plan release tables and the release setting from generic CRUD', () => {
+      expect(dbProxyDenialReason('PlanRelease', true)).toBeTypeOf('string');
+      expect(dbProxyDenialReason('PlanReleaseChange', true)).toBeTypeOf('string');
+      expect(dbProxyDenialReason('PlanReleaseSetting', true)).toBeTypeOf('string');
+      expect(dbProxyDenialReason('SystemSetting', true, { key: 'plan_release_minimum_status' })).toBeNull();
+    });
+
     it('allows an ordinary tenant table on a tenant pool', () => {
       expect(dbProxyDenialReason('Doctor', true)).toBeNull();
       expect(dbProxyDenialReason('ShiftEntry', true)).toBeNull();

@@ -24,7 +24,15 @@ export const PERMISSION_KEYS = [
   'can_send_schedule_emails',
   'can_assign_pool_shifts',
   'can_edit_schedule',
+  'can_release_plans',
 ] as const;
+
+export const OPT_IN_PERMISSION_KEYS = ['can_release_plans'] as const;
+export type OptInPermissionKey = (typeof OPT_IN_PERMISSION_KEYS)[number];
+
+export function isOptInPermissionKey(key: string): key is OptInPermissionKey {
+  return (OPT_IN_PERMISSION_KEYS as readonly string[]).includes(key);
+}
 
 export type PermissionKey = (typeof PERMISSION_KEYS)[number];
 
@@ -45,6 +53,7 @@ export const PERMISSION_LABELS: Record<PermissionKey, string> = {
   can_send_schedule_emails: 'Dienstplan-E-Mails versenden',
   can_assign_pool_shifts: 'Pool-Dienste besetzen',
   can_edit_schedule: 'Dienstplan bearbeiten (tenant-eigene Schichten)',
+  can_release_plans: 'Pläne freigeben und Mindeststatus festlegen',
 };
 
 // ─── Helper ──────────────────────────────────────────────────────────────────
@@ -134,6 +143,7 @@ export function hasPermission(
   if (user.is_super_admin) return true;
 
   const perms = user.permissions;
+  if (isOptInPermissionKey(key)) return perms?.[key] === true;
   if (!perms || typeof perms !== 'object') return true; // lockout-safe
   // Every key defaults to true unless explicitly set to false
   return perms[key] !== false;

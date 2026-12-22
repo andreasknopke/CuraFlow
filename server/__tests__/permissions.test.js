@@ -6,7 +6,7 @@ import { describe, expect, it, beforeEach, vi } from 'vitest';
 // as a parameter, so the stub never runs.
 vi.mock('../index.js', () => ({ db: { execute: async () => [[], []] }, getTenantDb: () => ({}), removeTenantPool: () => {} }));
 
-import { checkAdminPermission, clampPermissionsToGranter, requirePermission, requireSuperAdmin, denySuperAdmin, listActiveAdminUserIdsForTenant } from '../utils/permissions.js';
+import { checkAdminPermission, clampPermissionsToGranter, loadPermissions, requirePermission, requireSuperAdmin, denySuperAdmin, listActiveAdminUserIdsForTenant } from '../utils/permissions.js';
 import { db } from '../index.js';
 
 /**
@@ -26,6 +26,23 @@ beforeEach(() => {
   // No super-admin env leaks across tests; the super-admin branch is exercised
   // explicitly below with a configured env.
   delete process.env.SUPER_ADMINS_EMAILS;
+});
+
+describe('can_release_plans — separate opt-in release right', () => {
+  it('is not granted to an existing admin by default', () => {
+    expect(loadPermissions({ role: 'admin', permissions: null }).can_release_plans).toBe(false);
+    expect(loadPermissions({ role: 'admin', permissions: {} }).can_release_plans).toBe(false);
+  });
+
+  it('is granted only by an explicit permission or super-admin status', async () => {
+    const admin = { email: 'a@x.de', role: 'admin', is_active: 1, permissions: JSON.stringify({ can_release_plans: true }) };
+    await expect(checkAdminPermission(dbWith([admin]), 'u-1', 'can_release_plans'))
+      .resolves.toEqual({ allowed: true, reason: 'checked' });
+
+    process.env.SUPER_ADMINS_EMAILS = 'boss@x.de';
+    await expect(checkAdminPermission(dbWith([{ ...admin, email: 'boss@x.de', permissions: null }]), 'u-1', 'can_release_plans'))
+      .resolves.toEqual({ allowed: true, reason: 'super_admin' });
+  });
 });
 
 describe('checkAdminPermission — DB-backed admin/permission resolution (S7 / F4)', () => {

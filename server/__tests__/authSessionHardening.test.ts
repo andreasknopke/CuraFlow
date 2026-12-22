@@ -303,6 +303,21 @@ describe('PATCH /users/:userId', () => {
     expect(res.statusCode).toBe(404);
   });
 
+  it('does not grant plan-release permission when the granter disappears during promotion', async () => {
+    installDb({
+      actor: { ...ACTOR, is_active: 0 },
+      target: TARGET,
+      granterTenants: '["tenant-a"]',
+    });
+
+    const res = await patchUser({ role: 'admin' });
+
+    expect(res.statusCode).toBe(200);
+    const update = dbMock.execute.mock.calls.find(([sql]) => String(sql).includes('UPDATE app_users'));
+    const permissions = update?.[1].find((value) => typeof value === 'string' && value.includes('can_release_plans'));
+    expect(JSON.parse(String(permissions)).can_release_plans).toBe(false);
+  });
+
   it('applies an in-scope field update', async () => {
     installDb({ actor: ACTOR, target: TARGET, granterTenants: '["tenant-a"]' });
 

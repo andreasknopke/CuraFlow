@@ -26,7 +26,7 @@ import {
   DropdownMenuRadioItem,
 } from "@/components/ui/dropdown-menu";
 import { ScrollArea } from "@/components/ui/scroll-area";
-import { db, api } from "@/api/client";
+import { db, api, planDb } from "@/api/client";
 import type { Doctor, ShiftEntry, Workplace, WorkplaceTimeslot, WorkTimeModel, ScheduleBlock, WishRequest, ScheduleNameMode, ScheduleTimeDisplayMode, MyRotationAssignment } from '@/types';
 import { isScheduleTimeDisplayMode } from '@/types/schedule';
 import type { ScheduleViewState } from '@/types/viewPreferences';
@@ -50,6 +50,7 @@ import ExportPrintMenu from './ExportPrintMenu';
 import { orderSections, isStickySectionAt, moveSectionToEnd } from '@/utils/sectionOrder';
 import { useViewportBoundedHeight } from './useViewportBoundedHeight';
 import { downloadExcelFile } from '@/utils/excelDownload';
+import PlanReleaseBar from '@/components/schedule/PlanReleaseBar';
 import { resolveScheduleTimeLabel } from '@/utils/scheduleTimeDisplay';
 import { resolveWishServiceColor } from '@/utils/scheduleColors';
 import { AVOID_STRIKE_STYLE } from '@/components/wishlist/wishCellResolution';
@@ -508,16 +509,16 @@ export default function ScheduleBoard() {
       try {
           for (const action of actions) {
               if (action.type === 'DELETE') {
-                  await db.ShiftEntry.delete(action.id!);
+                  await planDb.schedule.ShiftEntry.delete(action.id!);
               } else if (action.type === 'CREATE') {
-                  await db.ShiftEntry.create(action.data as Record<string, unknown>);
+                  await planDb.schedule.ShiftEntry.create(action.data as Record<string, unknown>);
               } else if (action.type === 'UPDATE') {
-                  await db.ShiftEntry.update(action.id!, action.data as Record<string, unknown>);
+                  await planDb.schedule.ShiftEntry.update(action.id!, action.data as Record<string, unknown>);
               } else if (action.type === 'BULK_CREATE') {
-                  await db.ShiftEntry.bulkCreate(action.data as Record<string, unknown>[]);
+                  await planDb.schedule.ShiftEntry.bulkCreate(action.data as Record<string, unknown>[]);
               } else if (action.type === 'BULK_DELETE') {
                   // One queued, 429-resilient request for the whole batch.
-                  await deleteShiftsBulk(action.ids!);
+                  await deleteShiftsBulk(action.ids!, 'schedule');
               }
           }
           queryClient.invalidateQueries({ queryKey: ['shifts'] });
@@ -849,9 +850,21 @@ export default function ScheduleBoard() {
       };
   }, [currentDate]);
 
+  const planReleaseRange = useMemo(() => {
+    if (viewMode === 'day') {
+      const date = format(currentDate, 'yyyy-MM-dd');
+      return { start: date, end: date };
+    }
+    if (viewMode === 'month') {
+      return { start: format(startOfMonth(currentDate), 'yyyy-MM-dd'), end: format(endOfMonth(currentDate), 'yyyy-MM-dd') };
+    }
+    const start = startOfWeek(currentDate, { weekStartsOn: 1 });
+    return { start: format(start, 'yyyy-MM-dd'), end: format(addDays(start, 6), 'yyyy-MM-dd') };
+  }, [currentDate, viewMode]);
+
   const { data: rawAllShifts = [] as any } = useQuery({
     queryKey: ['shifts', fetchRange.start, fetchRange.end],
-    queryFn: () => db.ShiftEntry.filter({
+    queryFn: () => planDb.schedule.ShiftEntry.filter({
         date: { $gte: fetchRange.start, $lte: fetchRange.end }
     }),
     placeholderData: keepPreviousData,
@@ -1178,7 +1191,7 @@ export default function ScheduleBoard() {
 
   const { data: fairnessShifts = [] } = useQuery({
     queryKey: ['shifts-history', fairnessRange.start, fairnessRange.end],
-    queryFn: () => db.ShiftEntry.filter({
+    queryFn: () => planDb.schedule.ShiftEntry.filter({
       date: { $gte: fairnessRange.start, $lte: fairnessRange.end }
     }),
     staleTime: 5 * 60 * 1000,
@@ -3321,7 +3334,7 @@ export default function ScheduleBoard() {
       if (!previewShifts) return;
       // Remove isPreview flag before saving
     const shiftsToCreate = previewShifts.map(({ isPreview: _isPreview, id: _id, ...rest }) => rest);
-      await db.ShiftEntry.bulkCreate(shiftsToCreate);
+      await planDb.schedule.ShiftEntry.bulkCreate(shiftsToCreate);
       queryClient.invalidateQueries({ queryKey: ['shifts'] });
       setPreviewShifts(null);
       setPreviewCategories(null);
@@ -4150,6 +4163,8 @@ export default function ScheduleBoard() {
   // Mobile View
   if (isMobile) {
       return (
+          <>
+          <PlanReleaseBar planType="schedule" period={viewMode} startDate={planReleaseRange.start} endDate={planReleaseRange.end} />
           <MobileScheduleView
               currentDate={currentDate}
               setCurrentDate={setCurrentDate}
@@ -4171,6 +4186,7 @@ export default function ScheduleBoard() {
               rotationAssignments={mobileRotationAssignments}
               ownReleasedRotationAssignments={ownReleasedForBoard}
           />
+          </>
       );
   }
 
@@ -4183,6 +4199,7 @@ export default function ScheduleBoard() {
                 className="flex flex-wrap gap-2 items-center bg-surface p-2 sm:p-4 rounded-lg shadow-sm border border-slate-200 print:hidden"
                 data-testid="schedule-toolbar"
             >
+        <PlanReleaseBar planType="schedule" period={viewMode} startDate={planReleaseRange.start} endDate={planReleaseRange.end} />
         <div className="flex flex-wrap items-center gap-2">
         {/* VoiceControl removed - moved to Layout */}
 

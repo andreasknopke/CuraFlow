@@ -71,6 +71,16 @@ vi.mock('@/api/client', () => ({
     ColorSetting: { list: () => Promise.resolve([]) },
     StaffingPlanEntry: { filter: () => Promise.resolve([]) },
   },
+  planDb: {
+    schedule: {
+      ShiftEntry: {
+        filter: () => Promise.resolve(shiftsFixture),
+        bulkCreate: (data: unknown) => bulkCreate(data),
+        bulkDelete: (ids: string[]) => bulkDelete(ids),
+        delete: (id: string) => deleteShift(id),
+      },
+    },
+  },
   api: {
     request: (url: string) => apiRequest(url),
     checkAndCreate: (model: string, data: unknown, opts?: unknown) => checkAndCreate(model, data, opts),

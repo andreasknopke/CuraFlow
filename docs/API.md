@@ -152,6 +152,44 @@ Unterstützte Operatoren: `$gte`, `$lte`, `$gt`, `$lt`, `$eq`, `$ne`, `$in`
 
 ---
 
+## Planfreigabe (`/api/plan-release`, `/api/plan-entries`)
+
+`planType` ist entweder `schedule` (Gesamteinsatzplan) oder `service_staffing`
+(Dienstbesetzung). Ein Plan ohne zugehörigen Freigabedatensatz gilt als
+`released` (Kompatibilität mit Bestandsdaten). Der mandantenweite Mindeststatus
+bestimmt, ab welchem Status Nicht-Admins Einträge sehen: `draft` zeigt alle,
+`review` zeigt `review` und `released`, `released` zeigt nur freigegebene Pläne.
+Tag hat Vorrang vor Woche vor Monat. Admins sehen unabhängig davon alle Einträge.
+
+| Methode | Endpunkt | Beschreibung |
+|---|---|---|
+| GET | `/api/plan-release/:planType/:startDate/:endDate` | Freigaben und Mindeststatus abrufen |
+| PUT | `/api/plan-release/:planType/:startDate/:endDate` | Freigabestatus setzen (`can_release_plans`) |
+| PUT | `/api/plan-release/minimum-status` | Mindeststatus setzen (`can_release_plans`) |
+| GET | `/api/plan-entries/:planType?startDate=YYYY-MM-DD&endDate=YYYY-MM-DD` | Sichtbare Planeinträge abrufen |
+| POST | `/api/plan-entries/:planType` | Planeintrag erstellen (`can_edit_schedule`) |
+| PUT | `/api/plan-entries/:planType/:id` | Planeintrag aktualisieren |
+| DELETE | `/api/plan-entries/:planType/:id` | Planeintrag löschen |
+| POST | `/api/plan-entries/:planType/bulk` | Planeinträge bulk erstellen |
+| DELETE | `/api/plan-entries/:planType/bulk` | Planeinträge bulk löschen |
+
+```http
+PUT /api/plan-release/schedule/2026-04-13/2026-04-19
+Content-Type: application/json
+
+{"planType":"schedule","period":"week","startDate":"2026-04-13","endDate":"2026-04-19","status":"released"}
+```
+
+Nach einer ausdrücklichen Freigabe werden Admin-Änderungen in
+`PlanReleaseChange` protokolliert und in der Antwort des Status-Endpunkts für
+Benutzer mit `can_release_plans` als `changes` zurückgegeben. Die Einträge
+enthalten Datum, Arzt (sofern auflösbar), Position, Aktion, Akteur und
+Zeitstempel. Nicht-Admins erhalten keine Änderungsliste. Auch generische
+`ShiftEntry`-Lesezugriffe und die Excel-Exporte `/api/schedule/export` sowie
+`/api/schedule/export-staff-plan` wenden dieselbe Sichtbarkeitsprüfung an.
+
+---
+
 ## Dienstplan (`/api/schedule`)
 
 | Methode | Endpunkt | Beschreibung |

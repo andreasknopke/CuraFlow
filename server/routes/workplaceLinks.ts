@@ -21,7 +21,7 @@ import express from 'express';
 import crypto from 'crypto';
 import { db } from '../index.js';
 import { authMiddleware } from './auth.js';
-import { requirePermission } from '../utils/permissions.js';
+import { requirePermission, loadScheduleVisibility } from '../utils/permissions.js';
 import { resolveTenantIdFromToken } from '../utils/tenantGroups.js';
 import {
   listWorkplaceLinkGroups,
@@ -89,6 +89,8 @@ router.get('/visible-links', async (req: Request, res: Response): Promise<void> 
     }
 
     const { from, to } = req.query as Record<string, unknown>;
+    const visibility = await loadScheduleVisibility(db, String((req as ExtendedRequest).user?.sub ?? ''));
+    const isAdmin = visibility.isAdmin === true;
 
     // Group partner workplace names by tenant to minimize DB connections.
     const namesByTenant = new Map<string, Set<string>>();
@@ -109,7 +111,7 @@ router.get('/visible-links', async (req: Request, res: Response): Promise<void> 
       try {
         const token = await loadTenantTokenById(db, tenantId);
         if (token) {
-          const rows = await fetchPartnerShifts(token, [...namesSet], from as string | undefined, to as string | undefined);
+          const rows = await fetchPartnerShifts(token, [...namesSet], from as string | undefined, to as string | undefined, isAdmin);
           for (const row of rows) {
             const list = byName.get(row.position) || [];
             list.push({

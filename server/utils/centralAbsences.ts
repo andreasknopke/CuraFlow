@@ -166,6 +166,15 @@ const buildWhereClause = (filters: SqlRow = {}): { sql: string; params: unknown[
     if (value === undefined) continue;
 
     if (value && typeof value === 'object' && !Array.isArray(value)) {
+      if (hasOwn(value, '$in') && Array.isArray((value as SqlRow).$in)) {
+        const values = (value as SqlRow).$in as unknown[];
+        if (values.length === 0) {
+          clauses.push('1 = 0');
+        } else {
+          clauses.push(`\`${key}\` IN (${values.map(() => '?').join(', ')})`);
+          params.push(...values);
+        }
+      }
       if (hasOwn(value, '$gte')) {
         clauses.push(`\`${key}\` >= ?`);
         params.push((value as SqlRow).$gte);
@@ -356,6 +365,16 @@ export async function listShiftEntriesWithCentralAbsences({
   if (filters.id && typeof filters.id !== 'object') {
     centralClauses.push('id = ?');
     centralParams.push(filters.id);
+  } else if (filters.id && typeof filters.id === 'object') {
+    if (hasOwn(filters.id, '$in') && Array.isArray((filters.id as SqlRow).$in)) {
+      const ids = (filters.id as SqlRow).$in as unknown[];
+      if (ids.length === 0) {
+        centralClauses.push('1 = 0');
+      } else {
+        centralClauses.push(`id IN (${ids.map(() => '?').join(', ')})`);
+        centralParams.push(...ids);
+      }
+    }
   }
 
   if (filters.position && typeof filters.position !== 'object') {

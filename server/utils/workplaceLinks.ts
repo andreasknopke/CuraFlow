@@ -20,6 +20,7 @@
 import { createPool } from 'mysql2/promise';
 import type { Pool, RowDataPacket } from 'mysql2/promise';
 import { parseDbToken } from './crypto.js';
+import { filterShiftEntriesByReleaseVisibility } from './planReleaseService.js';
 
 interface LinkGroup extends RowDataPacket {
   id: string;
@@ -158,6 +159,8 @@ export interface TokenRow extends RowDataPacket {
 }
 
 interface PartnerShiftRow {
+  id: string;
+  doctor_id?: string | null;
   date: string;
   position: string;
   start_time: string | null;
@@ -258,7 +261,8 @@ export async function fetchPartnerShifts(
   token: TokenRow,
   workplaceNames: string[],
   from: string | undefined,
-  to: string | undefined
+  to: string | undefined,
+  isAdmin = false
 ): Promise<PartnerShiftResult[]> {
   if (workplaceNames.length === 0) return [];
   return withTenantDb(token, async (pool) => {
@@ -270,7 +274,7 @@ export async function fetchPartnerShifts(
     const dateWhere = dateFilter.length > 0 ? `AND ${dateFilter.join(' AND ')}` : '';
 
     const [rows] = await pool.execute(
-      `SELECT s.date, s.position, s.start_time, s.end_time, s.timeslot_id, d.name AS doctor_name, d.role AS doctor_role
+      `SELECT s.id, s.doctor_id, s.date, s.position, s.start_time, s.end_time, s.timeslot_id, d.name AS doctor_name, d.role AS doctor_role
          FROM ShiftEntry s
          LEFT JOIN Doctor d ON d.id = s.doctor_id
         WHERE s.position IN (${placeholders})
@@ -278,9 +282,10 @@ export async function fetchPartnerShifts(
         ORDER BY s.date ASC`,
       params as (string | number)[]
     ) as [(PartnerShiftRow & RowDataPacket)[], unknown];
+    const visibleRows = await filterShiftEntriesByReleaseVisibility(pool, rows, isAdmin);
 
     // Collect distinct timeslot_ids that need time resolution
-    const timeslotIds = rows
+    const timeslotIds = visibleRows
       .filter((r) => !r.start_time && r.timeslot_id)
       .map((r) => String(r.timeslot_id))
       .filter(Boolean);
@@ -304,7 +309,7 @@ export async function fetchPartnerShifts(
     }
 
     // Fill in missing start_time/end_time from the timeslot lookup
-    return rows.map((r) => {
+    return visibleRows.map((r) => {
       let startTime: string | null = r.start_time;
       let endTime: string | null = r.end_time;
       if (!startTime && r.timeslot_id && timeslotMap.has(String(r.timeslot_id))) {
@@ -377,7 +382,8 @@ export async function loadLinkedWorkplaceShiftsForTenant(
   masterDb: Pool,
   tenantId: string | null | undefined,
   from: string | undefined,
-  to: string | undefined
+  to: string | undefined,
+  isAdmin = false
 ): Promise<Map<string, LinkedWorkplacePartnerShifts[]>> {
   const linksByOwnName = await loadLinkedWorkplacesForTenant(masterDb, tenantId);
   if (linksByOwnName.size === 0) return new Map();
@@ -399,7 +405,7 @@ export async function loadLinkedWorkplaceShiftsForTenant(
     try {
       const token = await loadTenantTokenById(masterDb, partnerTenantId);
       if (token) {
-        const rows = await fetchPartnerShifts(token, [...namesSet], from, to);
+        const rows = await fetchPartnerShifts(token, [...namesSet], from, to, isAdmin);
         for (const row of rows) {
           const list = byName.get(row.position) || [];
           list.push({

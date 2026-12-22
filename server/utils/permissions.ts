@@ -36,7 +36,15 @@ export const PERMISSION_KEYS = [
   'can_send_schedule_emails',
   'can_assign_pool_shifts',
   'can_edit_schedule',
+  'can_release_plans',
 ] as const;
+
+export const OPT_IN_PERMISSION_KEYS = ['can_release_plans'] as const;
+export type OptInPermissionKey = typeof OPT_IN_PERMISSION_KEYS[number];
+
+export function isOptInPermissionKey(key: string): key is OptInPermissionKey {
+  return (OPT_IN_PERMISSION_KEYS as readonly string[]).includes(key);
+}
 
 export type PermissionKey = typeof PERMISSION_KEYS[number];
 
@@ -101,6 +109,8 @@ export function canViewOtherSchedules(
 export interface ScheduleVisibility {
   /** True for admins and for non-admins whose right is not explicitly revoked. */
   allowed: boolean;
+  /** True only when the master DB role is admin; absent otherwise. */
+  isAdmin?: boolean;
   /** `app_users.doctor_id` of the account, when set. */
   doctorId: string | null;
 }
@@ -125,6 +135,7 @@ export async function loadScheduleVisibility(
     if (!row || !row.is_active) return { allowed: false, doctorId: null };
     return {
       allowed: canViewOtherSchedules({ role: row.role, permissions: row.permissions }),
+      ...(row.role === 'admin' ? { isAdmin: true } : {}),
       doctorId: row.doctor_id ? String(row.doctor_id) : null,
     };
   } catch (err) {
@@ -141,6 +152,17 @@ interface PermissionsMap {
 export const ALL_PERMISSIONS_TRUE = Object.fromEntries(
   PERMISSION_KEYS.map((key) => [key, true]),
 ) as Record<PermissionKey, true>;
+
+function withOptInDefaults(permissions: Record<PermissionKey, boolean>): Record<PermissionKey, boolean> {
+  const result = { ...permissions };
+  for (const key of OPT_IN_PERMISSION_KEYS) result[key] = false;
+  return result;
+}
+
+/** Safe inheritance baseline for ordinary admins; super-admins use ALL_PERMISSIONS_TRUE. */
+export const DEFAULT_ADMIN_PERMISSIONS: Record<PermissionKey, boolean> = withOptInDefaults({
+  ...ALL_PERMISSIONS_TRUE,
+});
 
 interface PermissionUserInput {
   role?: string;
@@ -171,12 +193,16 @@ export function clampPermissionsToGranter(
   granterPerms: PermissionsMap,
 ): Record<PermissionKey, boolean> {
   const incomingRecord = isPermissionObject(incoming) ? incoming : (incoming || {});
-  const clamped: Record<PermissionKey, boolean> = {
+  const clamped: Record<PermissionKey, boolean> = withOptInDefaults({
     ...ALL_PERMISSIONS_TRUE,
     ...incomingRecord,
-  } as Record<PermissionKey, boolean>;
+  } as Record<PermissionKey, boolean>);
   for (const key of PERMISSION_KEYS) {
-    if (granterPerms[key] === false) clamped[key] = false;
+    if (isOptInPermissionKey(key)) {
+      clamped[key] = granterPerms[key] === true && incomingRecord[key] === true;
+    } else if (granterPerms[key] === false) {
+      clamped[key] = false;
+    }
   }
   return clamped;
 }
@@ -195,8 +221,12 @@ function deniedPermissionKeys(stored: unknown): Set<PermissionKey> {
       parsed = null;
     }
   }
-  if (!isPermissionObject(parsed)) return new Set();
-  return new Set(PERMISSION_KEYS.filter((key) => parsed[key] === false));
+  if (!isPermissionObject(parsed)) {
+    return new Set(OPT_IN_PERMISSION_KEYS);
+  }
+  return new Set(PERMISSION_KEYS.filter((key) => (
+    isOptInPermissionKey(key) ? parsed[key] !== true : parsed[key] === false
+  )));
 }
 
 /**
@@ -290,13 +320,15 @@ export function loadPermissions(
 
   // Lockout-safe: missing / empty → full access
   if (!isPermissionObject(stored)) {
-    return { ...ALL_PERMISSIONS_TRUE };
+    return withOptInDefaults({ ...ALL_PERMISSIONS_TRUE });
   }
 
   // Merge: every key defaults to `true` unless explicitly set to `false`
-  const result: Record<PermissionKey, boolean> = { ...ALL_PERMISSIONS_TRUE };
+  const result: Record<PermissionKey, boolean> = withOptInDefaults({ ...ALL_PERMISSIONS_TRUE });
   for (const key of PERMISSION_KEYS) {
-    if (stored[key] === false) {
+    if (isOptInPermissionKey(key)) {
+      result[key] = stored[key] === true;
+    } else if (stored[key] === false) {
       result[key] = false;
     }
   }

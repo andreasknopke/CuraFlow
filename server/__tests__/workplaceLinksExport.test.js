@@ -6,16 +6,29 @@ const mocks = vi.hoisted(() => ({
   state: {
     colorSettingRows: [{ name: 'Azubi', bg_color: '#3b82f6', text_color: '#ffffff' }],
     throwOnColorSetting: false,
+    partnerReleaseStatus: 'released',
   },
 }));
 
 vi.mock('mysql2/promise', () => ({
   createPool: vi.fn(() => ({
     execute: vi.fn(async (sql) => {
+      if (/FROM PlanReleaseSetting/.test(sql)) {
+        return [[{ status: 'released' }]];
+      }
+      if (/FROM PlanRelease/.test(sql)) {
+        return [mocks.state.partnerReleaseStatus === 'draft' ? [{
+          id: 'partner-draft', plan_type: 'schedule', period: 'day',
+          start_date: '2026-10-26', end_date: '2026-10-27', status: 'draft',
+        }] : []];
+      }
+      if (/FROM Workplace\s/.test(sql)) {
+        return [[{ name: 'CT1' }]];
+      }
       if (/FROM ShiftEntry/.test(sql)) {
         return [[
-          { date: '2026-10-26', position: 'CT1', start_time: '07:00:00', end_time: '15:00:00', timeslot_id: null, doctor_name: 'Dr. X', doctor_role: 'MTR' },
-          { date: '2026-10-27', position: 'CT1', start_time: null, end_time: null, timeslot_id: 'ts1', doctor_name: null, doctor_role: null },
+          { id: 'shift-1', date: '2026-10-26', position: 'CT1', start_time: '07:00:00', end_time: '15:00:00', timeslot_id: null, doctor_name: 'Dr. X', doctor_role: 'MTR' },
+          { id: 'shift-2', date: '2026-10-27', position: 'CT1', start_time: null, end_time: null, timeslot_id: 'ts1', doctor_name: null, doctor_role: null },
         ]];
       }
       if (/FROM ColorSetting/.test(sql)) {
@@ -192,6 +205,16 @@ describe('fetchPartnerShifts — role passthrough', () => {
   it('includes the assigned person\'s role from the Doctor table', async () => {
     const rows = await fetchPartnerShifts({ id: 't2', name: 'MTR', token: 'enc' }, ['CT1'], undefined, undefined);
     expect(rows.map((r) => r.doctor_role)).toEqual(['MTR', null]);
+  });
+
+  it('hides unreleased partner shifts from non-admins', async () => {
+    mocks.state.partnerReleaseStatus = 'draft';
+    const rows = await fetchPartnerShifts(
+      { id: 't2', name: 'MTR', token: 'enc' },
+      ['CT1'], undefined, undefined, false,
+    );
+    expect(rows).toEqual([]);
+    mocks.state.partnerReleaseStatus = 'released';
   });
 });
 
