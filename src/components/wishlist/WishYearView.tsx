@@ -58,8 +58,8 @@ interface WishYearViewProps {
    * gewünscht ist — deshalb gilt sie unabhängig von den Häkchen in der Liste.
    * Rot bleibt für „Kein Dienst" reserviert.
    */
-  serviceColors?: Record<string, { bg: string; text: string }>;
-}
+  serviceColors?: Record<string, { bg: string; text: string }>;  /** Vertragliche Wochenstunden des angezeigten Mitarbeiters (Soll-Kennzahl). */
+  targetWeeklyHours?: number | null;}
 
 interface MonthCalendarProps {
   month: Date;
@@ -87,7 +87,7 @@ interface MonthCalendarProps {
   serviceColors?: Record<string, { bg: string; text: string }>;
 }
 
-export default function WishYearView({ doctor, year, wishes, shifts, contractInfo, occupiedWishDates, onToggle, onRangeSelect, minSelectableDate, activeType, isSchoolHoliday, isPublicHoliday, workplaces = [], workplaceTimeslots = [], serviceColors = {} }: WishYearViewProps) {
+export default function WishYearView({ doctor, year, wishes, shifts, contractInfo, occupiedWishDates, onToggle, onRangeSelect, minSelectableDate, activeType, isSchoolHoliday, isPublicHoliday, workplaces = [], workplaceTimeslots = [], serviceColors = {}, targetWeeklyHours = null }: WishYearViewProps) {
   // Wunschmarkierung ist immer ausgeschaltet
   const showOccupiedDates = false;
 
@@ -135,8 +135,9 @@ export default function WishYearView({ doctor, year, wishes, shifts, contractInf
       to,
       today,
       lookups: looks,
+      targetWeeklyHours,
     })
-  ), [shifts, wishes, doctor.id, today, looks]);
+  ), [shifts, wishes, doctor.id, today, looks, targetWeeklyHours]);
 
   /** Segments for a range: worked (grey) + planned (dark green) + wished (light green). */
   const rangeSegments = useMemo(() => (
@@ -318,14 +319,22 @@ export default function WishYearView({ doctor, year, wishes, shifts, contractInf
                 <span
                   className={cn(
                     'font-semibold tabular-nums',
-                    HOURS_TONE_CLASSES[metric === 'planned' ? 'planned' : metric === 'wished' ? 'wished' : metric === 'weekends' ? 'weekends' : 'worked'],
+                    HOURS_TONE_CLASSES[
+                      metric === 'planned' ? 'planned'
+                        : metric === 'wished' ? 'wished'
+                          : metric === 'weekends' ? 'weekends'
+                            : metric === 'target' ? 'target'
+                              : 'worked'
+                    ],
                   )}
                 >
                   {metric === 'worked' ? formatHours(yearSummary.workedMinutes)
                     : metric === 'planned' ? formatHours(yearSummary.plannedMinutes)
                       : metric === 'wished' ? formatHours(yearSummary.wishedMinutes)
-                        : String(yearSummary.weekendsWorked)}
-                  {isHourMetric(metric) ? ' h' : ''}
+                        : metric === 'target'
+                          ? (yearSummary.targetMinutes === null ? '–' : formatHours(yearSummary.targetMinutes))
+                          : String(yearSummary.weekendsWorked)}
+                  {isHourMetric(metric) && !(metric === 'target' && yearSummary.targetMinutes === null) ? ' h' : ''}
                 </span>
               </span>
             ))}
@@ -606,7 +615,7 @@ function MonthCalendar({ month, getDayStatus, occupiedWishDates, onDateClick, on
                   data-testid={`wishlist-year-week-hours-${week.key}`}
                 >
                   {weekHours && (
-                    <HoursSegments segments={weekHours.segments} className="text-[9px]" parentheses />
+                    <HoursSegments segments={weekHours.segments} className="text-[9px]" layout="stacked" />
                   )}
                 </div>
               )}

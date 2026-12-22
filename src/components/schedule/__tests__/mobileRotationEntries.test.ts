@@ -376,7 +376,7 @@ describe('labels', () => {
       WORKPLACE,
     );
 
-    expect(rotationEntryChipTitle(entry)).toBe('Gyn 1 · Frühdienst · (8–16:30) – abweichend von 7–15');
+    expect(rotationEntryChipTitle(entry)).toBe('Gyn 1 · Frühdienst · Gewünschtes Zeitfenster: 8–16:30');
   });
 
   it('marks an over-taken stint as taken over by the ward', () => {

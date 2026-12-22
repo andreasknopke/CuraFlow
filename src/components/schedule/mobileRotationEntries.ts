@@ -269,17 +269,18 @@ export function rotationEntryChipTitle(entry: MobileRotationEntry): string {
   const parts = [
     entry.workplace.name,
     entry.slotLabel,
-    entry.timeLabel ? `(${entry.timeLabel})` : null,
+    entry.timeLabel
+      ? (entry.isDeviation
+        ? `Gewünschtes Zeitfenster: ${entry.timeLabel}`
+        : `(${entry.timeLabel})`)
+      : null,
   ].filter(Boolean);
   const base = parts.join(' · ');
-  const deviation = entry.isDeviation && entry.standardLabel
-    ? ` – abweichend von ${entry.standardLabel}`
-    : '';
-  if (!entry.released) return `${base}${deviation}`;
+  if (!entry.released) return base;
   const destination = releasedDestinationLabel(entry);
   return destination
-    ? `${base}${deviation} – übernommen: ${destination}`
-    : `${base}${deviation} – von der Station übernommen`;
+    ? `${base} – übernommen: ${destination}`
+    : `${base} – von der Station übernommen`;
 }
 
 /**

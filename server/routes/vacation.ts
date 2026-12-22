@@ -1,5 +1,7 @@
 import type { Pool, RowDataPacket } from 'mysql2/promise';
 import type { Request, Response, NextFunction } from 'express';
+import ExcelJS from 'exceljs';
+import { addDays, format, parseISO } from 'date-fns';
 /**
  * Tenant-side vacation endpoints.
  *
@@ -28,6 +30,11 @@ import { authMiddleware } from './auth.js';
 import { requirePermission } from '../utils/permissions.js';
 import { db, getTenantDb } from '../index.js';
 import { resolveTenantIdFromToken } from '../utils/tenantGroups.js';
+import { listShiftEntriesWithCentralAbsences } from '../utils/centralAbsences.js';
+import { buildAbsenceExport } from '../utils/absenceExport.js';
+import type { StaffPlanExportDoctor, StaffPlanExportShift } from '../utils/staffPlanExport.js';
+import { EXPORT_DAY_COLUMN_WIDTH } from '../utils/scheduleExportSections.js';
+import { logDataExport } from '../utils/auditEvents.js';
 import {
   fetchCentralAbsencesForDoctor,
   fetchCentralEntitlementsForTenant,
@@ -73,6 +80,22 @@ function parseOptionalIsoDate(raw: unknown): string | null | undefined {
 
 type ExtendedRequest = Request & {
   user?: { sub?: string; role?: string; doctor_id?: string; [key: string]: unknown };
+  db?: Pool;
+};
+
+/** Absence positions a read-only user sees on the Abwesenheiten page. */
+const READ_ONLY_EXPORT_POSITIONS = new Set(['Urlaub', 'Frei', 'Dienstreise']);
+
+/** Upper bound for the client-supplied doctor list. */
+const MAX_EXPORT_DOCTORS = 2000;
+
+const EXPORT_DAY_NAMES = ['So', 'Mo', 'Di', 'Mi', 'Do', 'Fr', 'Sa'];
+
+const formatExportDateHeader = (date: Date): string => {
+  const day = date.getDate().toString().padStart(2, '0');
+  const month = (date.getMonth() + 1).toString().padStart(2, '0');
+  const weekday = EXPORT_DAY_NAMES[date.getDay()];
+  return `${day}.${month}.${date.getFullYear()} (${weekday})`;
 };
 
 /**
@@ -585,6 +608,160 @@ router.post('/tisoware-refresh', async (req: Request, res: Response, next: NextF
       code: (error as { code?: string }).code,
     });
     return next(error);
+  }
+});
+
+// ===== EXPORT ABWESENHEITEN TO EXCEL =====
+// Mirrors the Mitarbeiterplan export: employees are the rows, the days of the
+// selected year are the columns and the cells carry the fixed absence codes
+// (U, SU, K, …) with a legend below. Only absence rows are exported — the
+// Abwesenheiten page never shows services. Non-admins are scoped to their own
+// employee record and to the positions their view offers.
+router.post('/export', async (req: Request, res: Response, next: NextFunction): Promise<void> => {
+  try {
+    const body = (req.body as Record<string, unknown>) || {};
+    const year = Number(body.year);
+    if (!Number.isInteger(year) || year < 1970 || year > 2999) {
+      res.status(400).json({ error: 'Parameter "year" ist erforderlich (z.B. 2026).' });
+      return;
+    }
+
+    const extReq = req as ExtendedRequest;
+    const dbPool = extReq.db || db;
+    const isAdmin = extReq.user?.role === 'admin';
+    const ownDoctorId = typeof extReq.user?.doctor_id === 'string' ? extReq.user.doctor_id : null;
+
+    const rawDoctorIds = Array.isArray(body.doctorIds) ? body.doctorIds : [];
+    const requestedIds = [...new Set(
+      rawDoctorIds.map((id) => String(id ?? '').trim()).filter(Boolean),
+    )];
+    if (requestedIds.length > MAX_EXPORT_DOCTORS) {
+      res.status(422).json({
+        error: `Zu viele Mitarbeiter ausgewählt (max. ${MAX_EXPORT_DOCTORS}).`,
+      });
+      return;
+    }
+
+    if (!isAdmin && !ownDoctorId) {
+      res.status(403).json({ error: 'Kein Mitarbeiterprofil verknüpft.' });
+      return;
+    }
+
+    const scopeIds = isAdmin
+      ? (requestedIds.length > 0 ? new Set(requestedIds) : null)
+      : new Set([ownDoctorId as string]);
+    const allowedPositions = isAdmin ? undefined : READ_ONLY_EXPORT_POSITIONS;
+
+    const [doctorRows] = await dbPool.execute(
+      `SELECT id, name, initials, \`order\`, is_active FROM Doctor ORDER BY \`order\``
+    ) as [Array<Record<string, unknown>>, unknown];
+
+    const doctors = (doctorRows as unknown as StaffPlanExportDoctor[])
+      .filter((doctor) => !scopeIds || scopeIds.has(String(doctor.id)));
+    if (doctors.length === 0) {
+      res.status(404).json({ error: 'Keine Mitarbeiter für den Export gefunden.' });
+      return;
+    }
+
+    const startDate = `${year}-01-01`;
+    const endDate = `${year}-12-31`;
+    const shiftRows = extReq.db
+      ? await listShiftEntriesWithCentralAbsences({
+          tenantDb: dbPool,
+          masterDb: db,
+          filters: { date: { $gte: startDate, $lte: endDate } },
+          sort: 'date',
+        })
+      : (await dbPool.execute(
+          'SELECT * FROM ShiftEntry WHERE date >= ? AND date <= ? ORDER BY date',
+          [startDate, endDate],
+        ) as [Array<Record<string, unknown>>, unknown])[0];
+
+    const dates: string[] = [];
+    const dayLabels: string[] = [];
+    let cursor = parseISO(startDate);
+    const lastDay = parseISO(endDate);
+    while (cursor <= lastDay) {
+      dates.push(format(cursor, 'yyyy-MM-dd'));
+      dayLabels.push(formatExportDateHeader(cursor));
+      cursor = addDays(cursor, 1);
+    }
+
+    const { rows, legend } = buildAbsenceExport({
+      doctors,
+      dates,
+      shifts: shiftRows as unknown as StaffPlanExportShift[],
+      allowedPositions,
+      labelFor: (doctor) => String(doctor.name ?? doctor.initials ?? ''),
+    });
+
+    const workbook = new ExcelJS.Workbook();
+    const sheet = workbook.addWorksheet('Abwesenheiten');
+
+    sheet.columns = [
+      { header: 'Mitarbeiter', key: 'staff', width: 28 },
+      ...dates.map((_, index) => ({
+        header: dayLabels[index],
+        key: `day_${index}`,
+        width: EXPORT_DAY_COLUMN_WIDTH,
+      })),
+    ];
+
+    const headerRow = sheet.getRow(1);
+    headerRow.height = 25;
+    headerRow.font = { bold: true };
+    headerRow.alignment = { vertical: 'middle', horizontal: 'center' };
+    headerRow.eachCell((cell) => {
+      cell.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FFF1F5F9' } };
+      cell.border = {
+        top: { style: 'thin' }, left: { style: 'thin' }, bottom: { style: 'thin' }, right: { style: 'thin' },
+      };
+    });
+
+    for (const row of rows) {
+      const data: Record<string, string> = { staff: row.label };
+      row.cells.forEach((value, index) => { data[`day_${index}`] = value; });
+      const excelRow = sheet.addRow(data);
+
+      excelRow.eachCell({ includeEmpty: true }, (cell, columnNumber) => {
+        cell.border = {
+          top: { style: 'thin' }, left: { style: 'thin' }, bottom: { style: 'thin' }, right: { style: 'thin' },
+        };
+        if (columnNumber === 1) {
+          cell.font = { bold: true };
+          cell.alignment = { vertical: 'middle', wrapText: true };
+          return;
+        }
+        cell.alignment = { vertical: 'middle', horizontal: 'center' };
+      });
+    }
+
+    if (legend.length > 0) {
+      sheet.addRow([]);
+      const legendHeader = sheet.addRow(['Legende']);
+      legendHeader.font = { bold: true };
+      legendHeader.getCell(1).fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: 'FFF1F5F9' } };
+      for (const entry of legend) {
+        sheet.addRow([entry]);
+      }
+    }
+
+    sheet.views = [{ state: 'frozen', xSplit: 1, ySplit: 1 }];
+
+    const buffer = await workbook.xlsx.writeBuffer();
+    const base64 = Buffer.from(buffer).toString('base64');
+
+    await logDataExport(dbPool, {
+      actorId: extReq.user?.sub as string,
+      exportType: 'vacation_excel',
+      format: 'xlsx',
+      scope: { year, doctorIds: doctors.map((doctor) => String(doctor.id)) },
+    });
+
+    res.json({ file: base64 });
+  } catch (error) {
+    console.error('Vacation export error:', error);
+    next(error);
   }
 });
 

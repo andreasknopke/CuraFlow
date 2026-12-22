@@ -587,6 +587,187 @@ router.delete('/:groupId/workplaces/:workplaceId/timeslots/:timeslotId', async (
 });
 
 // ============================================================
+//  TIMESLOT TEMPLATES (reusable Zeitfenster sets)
+// ============================================================
+
+interface TemplateSlot {
+  label: string;
+  start_time: string;
+  end_time: string;
+  order: number;
+}
+
+/**
+ * Validate and normalize a list of template slots.
+ * Returns null when the payload is not a non-empty array of valid slots.
+ */
+function sanitizeTemplateSlots(raw: unknown): TemplateSlot[] | null {
+  if (!Array.isArray(raw) || raw.length === 0) return null;
+  const slots: TemplateSlot[] = [];
+  for (let index = 0; index < raw.length; index++) {
+    const input = raw[index] as Record<string, unknown> | null | undefined;
+    const label = typeof input?.label === 'string' ? input.label.trim() : '';
+    const start_time = normalizeTimeOfDay(input?.start_time);
+    const end_time = normalizeTimeOfDay(input?.end_time);
+    if (!label || label.length > 100 || !start_time || !end_time) return null;
+    slots.push({ label, start_time, end_time, order: index });
+  }
+  return slots;
+}
+
+/** Parse slots_json, returning null when the stored value cannot be used. */
+function parseTemplateSlots(raw: unknown): TemplateSlot[] | null {
+  if (typeof raw !== 'string') return null;
+  try {
+    return sanitizeTemplateSlots(JSON.parse(raw));
+  } catch {
+    return null;
+  }
+}
+
+// GET /:groupId/timeslot-templates
+router.get('/:groupId/timeslot-templates', async (req: Request, res: Response): Promise<void> => {
+  try {
+    const ctx = await loadCtx(req as AuthRequest, res);
+    if (!ctx) return;
+    await requireRotationGroupReadAccess(db, ctx, req.params.groupId as string);
+    const [rows] = await db.execute(
+      `SELECT id, name, slots_json, created_at
+         FROM rotation_timeslot_template
+        ORDER BY name ASC`
+    ) as [Record<string, unknown>[], unknown];
+    res.json({
+      templates: rows.map((row) => ({
+        id: row.id,
+        name: row.name,
+        slots: parseTemplateSlots(row.slots_json) || [],
+        created_at: row.created_at,
+      })),
+    });
+  } catch (err) {
+    handleError(res, err);
+  }
+});
+
+// POST /:groupId/timeslot-templates (rotation admin)
+router.post('/:groupId/timeslot-templates', async (req: Request, res: Response): Promise<void> => {
+  try {
+    const ctx = await loadCtx(req as AuthRequest, res);
+    if (!ctx) return;
+    requireRotationGroupWriteAccess(ctx, req.params.groupId as string);
+    const { name, slots } = req.body || {};
+    const trimmedName = typeof name === 'string' ? name.trim() : '';
+    if (!trimmedName || trimmedName.length > 255) {
+      res.status(400).json({ error: 'Name ist erforderlich' });
+      return;
+    }
+    const sanitized = sanitizeTemplateSlots(slots);
+    if (!sanitized) {
+      res.status(400).json({ error: 'Mindestens ein Zeitfenster mit Bezeichnung, Start und Ende ist erforderlich' });
+      return;
+    }
+    const id = crypto.randomUUID();
+    await db.execute(
+      `INSERT INTO rotation_timeslot_template (id, name, slots_json, created_by)
+       VALUES (?, ?, ?, ?)`,
+      [id, trimmedName, JSON.stringify(sanitized),
+       (req as AuthRequest).user?.email || (req as AuthRequest).user?.sub || null]
+    );
+    res.status(201).json({ template: { id, name: trimmedName, slots: sanitized } });
+  } catch (err) {
+    if ((err as Record<string, unknown>).code === 'ER_DUP_ENTRY') {
+      res.status(409).json({ error: 'Ein Zeitfenster-Set mit diesem Namen existiert bereits' });
+      return;
+    }
+    handleError(res, err);
+  }
+});
+
+// DELETE /:groupId/timeslot-templates/:templateId (rotation admin)
+router.delete('/:groupId/timeslot-templates/:templateId', async (req: Request, res: Response): Promise<void> => {
+  try {
+    const ctx = await loadCtx(req as AuthRequest, res);
+    if (!ctx) return;
+    requireRotationGroupWriteAccess(ctx, req.params.groupId as string);
+    await db.execute(
+      'DELETE FROM rotation_timeslot_template WHERE id = ?',
+      [req.params.templateId]
+    );
+    res.status(204).end();
+  } catch (err) {
+    handleError(res, err);
+  }
+});
+
+// POST /:groupId/workplaces/:workplaceId/timeslots/apply-template (rotation admin)
+// Replaces the workplace's current timeslots with the stored template's slots.
+router.post('/:groupId/workplaces/:workplaceId/timeslots/apply-template', async (req: Request, res: Response): Promise<void> => {
+  try {
+    const ctx = await loadCtx(req as AuthRequest, res);
+    if (!ctx) return;
+    requireRotationGroupWriteAccess(ctx, req.params.groupId as string);
+    const { template_id } = req.body || {};
+    if (!template_id) {
+      res.status(400).json({ error: 'template_id ist erforderlich' });
+      return;
+    }
+
+    const [workplaceRows] = await db.execute(
+      'SELECT id FROM rotation_workplace WHERE id = ? AND group_id = ?',
+      [req.params.workplaceId, req.params.groupId as string]
+    ) as [Record<string, unknown>[], unknown];
+    if (workplaceRows.length === 0) {
+      res.status(404).json({ error: 'Rotation nicht gefunden' });
+      return;
+    }
+
+    const [templateRows] = await db.execute(
+      'SELECT slots_json FROM rotation_timeslot_template WHERE id = ?',
+      [String(template_id)]
+    ) as [Record<string, unknown>[], unknown];
+    if (templateRows.length === 0) {
+      res.status(404).json({ error: 'Zeitfenster-Set nicht gefunden' });
+      return;
+    }
+    const slots = parseTemplateSlots(templateRows[0].slots_json);
+    if (!slots) {
+      res.status(422).json({ error: 'Gespeichertes Zeitfenster-Set ist ungültig' });
+      return;
+    }
+
+    const conn = await db.getConnection();
+    try {
+      await conn.beginTransaction();
+      await conn.execute(
+        'DELETE FROM rotation_timeslot WHERE rotation_workplace_id = ?',
+        [req.params.workplaceId]
+      );
+      for (const slot of slots) {
+        await conn.execute(
+          `INSERT INTO rotation_timeslot (id, rotation_workplace_id, label, start_time, end_time, \`order\`)
+           VALUES (?, ?, ?, ?, ?, ?)`,
+          [crypto.randomUUID(), req.params.workplaceId, slot.label, slot.start_time, slot.end_time, slot.order]
+        );
+      }
+      await conn.execute(
+        'UPDATE rotation_workplace SET timeslots_enabled = 1 WHERE id = ? AND group_id = ?',
+        [req.params.workplaceId, req.params.groupId as string]
+      );
+      await conn.commit();
+    } catch (err) {
+      await conn.rollback();
+      throw err;
+    } finally {
+      conn.release();
+    }
+
+    res.json({ success: true, count: slots.length });
+  } catch (err) {
+    handleError(res, err);
+  }
+});
+
+// ============================================================
 //  VISIBLE ROTATIONS — the key scoping endpoint
 // ============================================================
 

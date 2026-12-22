@@ -69,6 +69,7 @@ import { useAllDoctorQualifications, useAllWorkplaceQualifications, useQualifica
 import { buildRowQualSets, matchesRowQualFilter, getDoctorRowQualHint, getDoctorRowQualRingClass, rowKey as buildRowFilterKey } from '@/components/schedule/rowQualFilter';
 import OverrideConfirmDialog from '@/components/validation/OverrideConfirmDialog';
 import AutoFreiReplaceDialog from '@/components/schedule/AutoFreiReplaceDialog';
+import PendingWishDialog from '@/components/schedule/PendingWishDialog';
 import WishSuggestionDialog from '@/components/schedule/WishSuggestionDialog';
 import { useAbsenceSuggestionPrompt, useWishSuggestionPrompt } from '@/components/schedule/useSuggestionPrompt';
 import { useAbsenceSuggestions } from '@/components/schedule/useAbsenceSuggestions';
@@ -3158,13 +3159,14 @@ export default function ScheduleBoard() {
     doctors: doctors ?? [],
     workplaces: workplaces ?? [],
     systemSettings: systemSettings ?? [],
+    wishes: (wishes ?? []) as PlacementWorld['wishes'],
     isPublicHoliday,
     getScheduleBlock,
     validate,
     crossTenantConflicts: checkCrossTenantConflicts,
-  }), [currentWeekShifts, allShifts, doctors, workplaces, systemSettings, isPublicHoliday, getScheduleBlock, validate, checkCrossTenantConflicts]);
+  }), [currentWeekShifts, allShifts, doctors, workplaces, systemSettings, wishes, isPublicHoliday, getScheduleBlock, validate, checkCrossTenantConflicts]);
 
-  const { place, autoFreiDialogProps } = useSchedulePlacement({
+  const { place, autoFreiDialogProps, pendingWishDialogProps } = useSchedulePlacement({
     getWorld: getPlacementWorld,
     createShifts: mutations.bulkCreateShiftsMutation,
     updateShift: mutations.updateShiftMutation,
@@ -3228,6 +3230,8 @@ export default function ScheduleBoard() {
       kind: 'create',
       source: { kind: 'available', doctorId },
       target: { date, position, timeslotId },
+      // The suggestion dialog already asked about this wish.
+      skipPendingWishPrompt: true,
     });
   }, [place, wishSuggestionPrompt, doctorById, canApproveWishes]);
 
@@ -5391,6 +5395,7 @@ export default function ScheduleBoard() {
 
       {/* Same auto-Frei question as the Dienstbesetzung and Mitarbeiterplan. */}
       <AutoFreiReplaceDialog {...autoFreiDialogProps} />
+      <PendingWishDialog {...pendingWishDialogProps} />
 
       {/* Ein Vorschlag wird nicht sofort eingetragen — erst diese Rückfrage. */}
       <WishSuggestionDialog {...wishSuggestionPrompt.dialogProps} />

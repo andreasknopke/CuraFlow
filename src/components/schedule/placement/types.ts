@@ -9,7 +9,8 @@
  * @module schedule/placement/types
  */
 
-import type { Doctor, ShiftEntry, SystemSetting, Workplace } from '@/types';
+import type { Doctor, ShiftEntry, SystemSetting, WishRequest, Workplace } from '@/types';
+import type { PendingWishItem } from '../pendingWishAssignment';
 
 /** Where the placement comes from. */
 export type PlacementSource =
@@ -44,8 +45,16 @@ export type PlacementCell = PlacementTarget;
  * timeslot dialog produced. It is merged into the created or updated shift.
  */
 export type PlacementRequest =
-  | { kind: 'create'; source: PlacementSource; target: PlacementTarget; data?: Record<string, unknown>; skipValidation?: boolean }
-  | { kind: 'move'; shiftId: string; target: PlacementTarget; copy?: boolean; data?: Record<string, unknown>; skipValidation?: boolean }
+  | {
+      kind: 'create';
+      source: PlacementSource;
+      target: PlacementTarget;
+      data?: Record<string, unknown>;
+      skipValidation?: boolean;
+      /** Used when the wish was already decided in another dialog (e.g. suggestion click). */
+      skipPendingWishPrompt?: boolean;
+    }
+  | { kind: 'move'; shiftId: string; target: PlacementTarget; copy?: boolean; data?: Record<string, unknown>; skipValidation?: boolean; skipPendingWishPrompt?: boolean }
   | { kind: 'delete'; shiftId: string }
   /** Re-indexing inside one cell. The board computes the order from the drag
    *  indices; the module owns the write. */
@@ -90,6 +99,11 @@ export interface PlacementConfirmation {
    * leaves untouched.
    */
   autoFreiReplace?: { existingPosition: string; replaceShiftId: string };
+  /**
+   * Open service wishes of the employee on that day. Their status is written
+   * before the create so the server-side wish sync cannot answer them silently.
+   */
+  pendingWish?: { wishes: PendingWishItem[] };
 }
 
 /**
@@ -115,6 +129,8 @@ export interface PlacementWorld {
   workplaces: readonly Workplace[];
   /** Tenant settings — the custom workplace categories that drive occupancy. */
   systemSettings: readonly SystemSetting[];
+  /** Wishes in the visible range; open ones are asked about before assignment. */
+  wishes?: readonly WishRequest[];
   isPublicHoliday: (date: Date) => unknown;
   /** Persistent DB block on a cell, if any. */
   getScheduleBlock: (date: string, position: string, timeslotId?: string) => { reason?: string | null } | undefined;

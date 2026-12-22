@@ -41,6 +41,10 @@ const deleteGroupShift = vi.fn((_groupId: string, _shiftId: string) => Promise.r
 const deleteRotationAssignment = vi.fn((_groupId: string, _assignmentId: string) => Promise.resolve({}));
 const getVisiblePoolShifts = vi.fn((_params: unknown) => Promise.resolve({ shifts: poolShiftsFixture }));
 const getVisibleRotations = vi.fn((_params: unknown) => Promise.resolve({ ...rotationsFixture, releasedAssignments: [], demands: [] }));
+const exportVacationToExcel = vi.fn((_year: number, _doctorIds?: string[]) => Promise.resolve({ file: 'QuJD' }));
+const logPlanExport = vi.fn((_type: string, _scope?: Record<string, unknown>) => Promise.resolve({ success: true }));
+const savePlanPdf = vi.fn((_model: Record<string, unknown>, _options: Record<string, unknown>) => {});
+const downloadExcelFile = vi.fn();
 
 const apiRequest = vi.fn((url: string) => {
   if (url.startsWith('/api/master/employees')) return Promise.resolve({ employees: [] });
@@ -77,8 +81,13 @@ vi.mock('@/api/client', () => ({
     deleteGroupShift: (groupId: string, shiftId: string) => deleteGroupShift(groupId, shiftId),
     deleteRotationAssignment: (groupId: string, assignmentId: string) =>
       deleteRotationAssignment(groupId, assignmentId),
+    exportVacationToExcel: (year: number, doctorIds?: string[]) => exportVacationToExcel(year, doctorIds),
+    logPlanExport: (type: string, scope?: Record<string, unknown>) => logPlanExport(type, scope),
   },
 }));
+
+vi.mock('@/components/schedule/planPdf', () => ({ savePlanPdf }));
+vi.mock('@/utils/excelDownload', () => ({ downloadExcelFile }));
 
 vi.mock('@/components/AuthProvider', () => ({
   useAuth: () => ({
@@ -144,6 +153,10 @@ describe('Vacation planner conflict detection', () => {
     getVisiblePoolShifts.mockClear();
     getVisibleRotations.mockClear();
     apiRequest.mockClear();
+    exportVacationToExcel.mockClear();
+    logPlanExport.mockClear();
+    savePlanPdf.mockClear();
+    downloadExcelFile.mockClear();
     localStorage.clear();
   });
 
@@ -295,5 +308,99 @@ describe('Vacation planner conflict detection', () => {
     await waitFor(() => expect(bulkDelete).toHaveBeenCalledWith(['s-absence']));
     expect(screen.queryByTestId('vacation-conflict-dialog')).not.toBeInTheDocument();
     expect(checkAndCreate).not.toHaveBeenCalled();
+  });
+});
+
+interface PdfModel {
+  title: string;
+  subtitle: string;
+  labelHeader: string;
+  columns: string[];
+  sections: Array<{ title: string; rows: Array<{ label: string; cells: string[] }> }>;
+  legend: string[];
+}
+
+describe('Vacation planner export', () => {
+  /** April 15 of the displayed year — always inside the exported range. */
+  const exportDate = format(new Date(new Date().getFullYear(), 3, 15), 'yyyy-MM-dd');
+
+  beforeEach(() => {
+    shiftsFixture = [];
+    poolShiftsFixture = [];
+    rotationsFixture = { workplaces: [], assignments: [] };
+    localStorage.clear();
+  });
+
+  it('offers Excel, PDF and print in the header without the schedule export settings', async () => {
+    const user = userEvent.setup();
+    await renderPage();
+
+    await user.click(await screen.findByTestId('vacation-export'));
+
+    expect(screen.getByTestId('vacation-export-excel')).toBeInTheDocument();
+    expect(screen.getByTestId('vacation-export-pdf')).toBeInTheDocument();
+    expect(screen.getByTestId('vacation-print')).toBeInTheDocument();
+    expect(screen.queryByTestId('vacation-export-settings')).not.toBeInTheDocument();
+  });
+
+  it('exports the selected employee of the single view to Excel', async () => {
+    const user = userEvent.setup();
+    await renderPage();
+    await screen.findByTestId(dayTestId);
+
+    await user.click(screen.getByTestId('vacation-export'));
+    await user.click(screen.getByTestId('vacation-export-excel'));
+
+    const year = new Date().getFullYear();
+    await waitFor(() => {
+      expect(exportVacationToExcel).toHaveBeenCalledWith(year, ['d1']);
+    });
+    expect(downloadExcelFile).toHaveBeenCalledWith('QuJD', `Abwesenheiten_${year}.xlsx`);
+  });
+
+  it('draws the PDF from the data and reports it to the audit trail', async () => {
+    const user = userEvent.setup();
+    shiftsFixture = [
+      { id: 's-u', doctor_id: 'd1', date: exportDate, position: 'Urlaub' },
+      { id: 's-k', doctor_id: 'd1', date: format(new Date(new Date().getFullYear(), 3, 16), 'yyyy-MM-dd'), position: 'Krank' },
+    ];
+    await renderPage();
+    await screen.findByTestId(dayTestId);
+
+    await user.click(screen.getByTestId('vacation-export'));
+    await user.click(screen.getByTestId('vacation-export-pdf'));
+
+    expect(savePlanPdf).toHaveBeenCalledTimes(1);
+    const [model, options] = savePlanPdf.mock.calls[0] as unknown as [PdfModel, { fileName: string; format: string }];
+    expect(model.title).toBe('Abwesenheiten');
+    expect(model.sections).toHaveLength(12);
+    expect(model.columns).toHaveLength(31);
+    expect(model.sections[3].rows[0].label).toBe('Anna Meyer');
+    expect(model.sections[3].rows[0].cells[14]).toBe('U');
+    expect(model.sections[3].rows[0].cells[15]).toBe('K');
+    expect(model.legend).toEqual(expect.arrayContaining(['U = Urlaub', 'K = Krank']));
+    expect(options.fileName).toBe(`Abwesenheiten_${new Date().getFullYear()}.pdf`);
+    expect(options.format).toBe('a3');
+    expect(logPlanExport).toHaveBeenCalledWith(
+      'vacation_pdf',
+      expect.objectContaining({ year: new Date().getFullYear(), doctorIds: ['d1'] }),
+    );
+  });
+
+  it('prints the page', async () => {
+    const user = userEvent.setup();
+    const printMock = vi.fn();
+    vi.stubGlobal('print', printMock);
+    try {
+      await renderPage();
+      await screen.findByTestId(dayTestId);
+
+      await user.click(screen.getByTestId('vacation-export'));
+      await user.click(screen.getByTestId('vacation-print'));
+
+      expect(printMock).toHaveBeenCalledTimes(1);
+    } finally {
+      vi.unstubAllGlobals();
+    }
   });
 });

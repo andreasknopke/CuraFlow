@@ -188,7 +188,7 @@
         "Ziehe einen Mitarbeiter aus der Seitenleiste in die gewünschte Zelle.",
         "Alternativ in **Dienstbesetzung**: auf die Zelle klicken und die Person im Dropdown wählen."
       ],
-      "note": "Hat der Dienst mehrere Zeitfenster, fragt ein Dialog direkt nach dem Ziehen, welches gilt. Meldet die Prüfung ein Problem, kommt vor dem Speichern eine Rückfrage zum Überschreiben. Besteht für den Tag ein Dienstwunsch, wird er bei der Zuweisung automatisch genehmigt. Ist der Folgetag bereits belegt, fragt vorher ein Dialog „Folgetag bereits belegt“, ob der Auto-Frei-Eintrag den vorhandenen Dienst ersetzen soll."
+      "note": "Hat der Dienst mehrere Zeitfenster, fragt ein Dialog direkt nach dem Ziehen, welches gilt. Meldet die Prüfung ein Problem, kommt vor dem Speichern eine Rückfrage zum Überschreiben. Besteht für den Tag ein offener Dienstwunsch, fragt ein Dialog, ob der Mitarbeiter eingetragen und der Dienstwunsch vermerkt oder ob der Dienstwunsch abgelehnt werden soll. Ist der Folgetag bereits belegt, fragt vorher ein Dialog „Folgetag bereits belegt“, ob der Auto-Frei-Eintrag den vorhandenen Dienst ersetzen soll."
     },
     {
       "id": "shift.move",
@@ -565,7 +565,45 @@
         "Klicke rechts in der Karte des Mitarbeiters auf das Menü mit den drei Punkten, dann auf den Eintrag „Bearbeiten“ mit dem Stift {{icon:Pencil}} — es öffnet sich der Dialog „Teammitglied bearbeiten“.",
         "Ändere die Felder im Dialog und klicke auf {{button:Speichern}}."
       ],
-      "note": "Qualifikationen ändern sich nicht in diesem Dialog, sondern im Tab „Qualifikationen“ oder über den Stift im Abschnitt **Zertifikate**."
+      "note": "Qualifikationen ändern sich nicht in diesem Dialog, sondern im Tab „Qualifikationen“ oder über den Stift im Abschnitt **Zertifikate**. Stellenanteil und Wochen-h (Soll) sind bei bestehenden Mitarbeitern nur lesbar; Teilzeitstellen werden über den Tab „Stellenplan“ definiert."
+    },
+    {
+      "id": "staff.staffing_plan",
+      "label": "Stellenplan bearbeiten",
+      "aliases": [
+        "Stellenplan bearbeiten",
+        "Stellenanteil eintragen",
+        "Stellenanteil ändern",
+        "Teilzeitstelle eintragen",
+        "Teilzeit im Stellenplan",
+        "Halbe Stelle eintragen",
+        "Vollzeitstelle eintragen",
+        "FTE eintragen",
+        "Stellenanteil pro Monat"
+      ],
+      "summary": "Set an employee's monthly staffing share (FTE) or a status code in the Stellenplan.",
+      "module": "staff",
+      "ui": "Staff",
+      "pageLabel": "Team",
+      "status": "draft",
+      "audience": {
+        "kind": "admin",
+        "label": "Nur Admins mit der Berechtigung „Stammdaten verwalten“"
+      },
+      "prerequisites": [
+        {
+          "text": "Mitarbeiter anlegen",
+          "capabilityId": "staff.create"
+        }
+      ],
+      "steps": [
+        "Öffne **Team**.",
+        "Wechsle zum Tab {{tab:Stellenplan}} — dort steht jeder Mitarbeiter in einer Zeile mit den Monaten 1 bis 12.",
+        "Klicke in der Zeile des Mitarbeiters auf die Zelle des gewünschten Monats — es öffnet sich der Dialog „Stellenplan bearbeiten“.",
+        "Wähle unter „Eingabeart“ den „Zahlenwert (FTE)“ und trage 1,00 für Vollzeit, 0,50 für eine halbe Stelle oder einen anderen Anteil ein — alternativ den „Statuscode“ wie EZ oder MS.",
+        "Wähle unter „Anwenden auf“ „Nur diesen Monat“, „Alle folgenden Monate“ oder „Von – Bis“ und klicke auf {{button:Speichern}}."
+      ],
+      "note": "1,00 entspricht einer Vollzeitstelle, 0,50 einer halben Stelle; 0,00 gilt als \"nicht verfügbar\". Statuscodes (EZ, MS, KO, BV, OU) tragen einen Ausfall oder eine Abwesenheit ein. Leere Monatszellen werden automatisch aus dem Stellenanteil des Mitarbeiters gefüllt; die Zeile „Stellenplan (Soll)“ ganz unten legt den Soll-Stellenplan für das Jahr fest."
     },
     {
       "id": "staff.role_settings",
@@ -1498,6 +1536,35 @@
         "Blende Bereiche aus, die du nicht brauchst."
       ],
       "note": "Ein umbenannter Bereich heißt danach überall so — auch in der Seitenleiste und in den Antworten des Assistenten."
+    },
+    {
+      "id": "vacation.export",
+      "label": "Abwesenheiten exportieren",
+      "aliases": [
+        "Abwesenheiten exportieren",
+        "Abwesenheitsplan exportieren",
+        "Abwesenheiten drucken",
+        "Abwesenheiten als PDF",
+        "Abwesenheiten als Excel",
+        "Jahresübersicht Abwesenheiten exportieren",
+        "Exportieren und Drucken bei den Abwesenheiten"
+      ],
+      "summary": "Export or print the absence plan as Excel, PDF or paper.",
+      "module": "absence",
+      "ui": "Vacation",
+      "pageLabel": "Abwesenheiten",
+      "status": "draft",
+      "audience": {
+        "kind": "everyone",
+        "label": "Alle angemeldeten Benutzer"
+      },
+      "prerequisites": [],
+      "steps": [
+        "Öffne **Abwesenheiten**.",
+        "Klicke in der Kopfzeile auf {{menu:Exportieren/Drucken}}.",
+        "Wähle „Nach Excel exportieren“, „Als PDF exportieren“ oder „Drucken“."
+      ],
+      "note": "Exportiert wird das oben gewählte Jahr — in der Einzelansicht nur die ausgewählte Person, in der Jahresübersicht alle sichtbaren Mitarbeiter. Die Zellen tragen die festen Kürzel aus dem Mitarbeiterplan (U, SU, K, F, D, NV); die Legende unter der Matrix erklärt sie."
     },
     {
       "id": "vacation.settings",

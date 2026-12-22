@@ -860,7 +860,7 @@ describe('ScheduleBoard rendering (Pre-PR 3.0B)', () => {
     await waitFor(() => {
       const deviating = screen.getByText('8–12');
       expect(deviating.className).toContain('text-red-600');
-      expect(deviating).toHaveAttribute('title', 'Abweichung von 7–14');
+      expect(deviating).toHaveAttribute('title', 'Gewünschtes Zeitfenster: 8–12');
     });
   });
 
@@ -909,7 +909,7 @@ describe('ScheduleBoard rendering (Pre-PR 3.0B)', () => {
     await waitFor(() => {
       const deviating = screen.getByText('8–15');
       expect(deviating.className).toContain('text-red-600');
-      expect(deviating).toHaveAttribute('title', 'Abweichung von 7–14');
+      expect(deviating).toHaveAttribute('title', 'Gewünschtes Zeitfenster: 8–15');
     });
 
     // Only the deviating window is flagged — the sibling keeps its time plain.
@@ -1032,7 +1032,7 @@ describe('ScheduleBoard rendering (Pre-PR 3.0B)', () => {
 
     expect(await screen.findByTestId('schedule-toolbar')).toBeInTheDocument();
 
-    const chip = await screen.findByTitle('Springer 4 · 8–12 · Abweichung von 7–14');
+    const chip = await screen.findByTitle('Springer 4 · Gewünschtes Zeitfenster: 8–12');
     const deviating = within(chip).getByText('8–12');
     expect(deviating.className).toContain('text-red-600');
     expect(deviating.className).toContain('font-bold');
@@ -1058,6 +1058,26 @@ describe('ScheduleBoard rendering (Pre-PR 3.0B)', () => {
     // must be a dnd source (the pool planner side always was).
     const chip = document.querySelector('[data-rfd-draggable-id="pool-springer-a-1"]');
     expect(chip).not.toBeNull();
+  });
+
+  it('renders a ward chip with its own time window instead of crashing', async () => {
+    // Regression: assignments without a timeslot ("Individuell") used to render
+    // their Draggable outside any Droppable, throwing an invariant during render.
+    renderBoard({
+      extraGetHandlers: [
+        wardRotationHandler([
+          {
+            id: 'a-custom', rotation_workplace_id: 'rw-gyn1', group_id: 5, date: FOCUS_DATE,
+            employee_id: 'doc-1', employee_name: 'Springer 4', employee_initials: 'SP4',
+            timeslot_id: null, start_time: '08:00:00', end_time: '12:00:00',
+          },
+        ]),
+      ],
+    });
+
+    expect(await screen.findByTestId('schedule-toolbar')).toBeInTheDocument();
+    expect(await screen.findByTitle('Springer 4 · 8–12')).toHaveTextContent('SP4');
+    expect(document.querySelector('[data-rfd-draggable-id="pool-springer-a-custom"]')).not.toBeNull();
   });
 
   it('keeps a chip with an open return request static', async () => {

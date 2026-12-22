@@ -8,7 +8,7 @@ import {
 } from '@/components/wishlist/wishlistHours';
 import type { HoursMetric, HoursPeriod, WishlistHoursSettings } from '@/components/wishlist/wishlistHours';
 
-const METRICS: HoursMetric[] = ['worked', 'planned', 'wished', 'weekends'];
+const METRICS: HoursMetric[] = ['worked', 'planned', 'wished', 'weekends', 'target'];
 const PERIODS: HoursPeriod[] = ['week', 'month', 'both'];
 
 interface WishHoursSettingsPopoverProps {

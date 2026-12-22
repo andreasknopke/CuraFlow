@@ -20,7 +20,7 @@ import { ToggleGroup, ToggleGroupItem } from '@/components/ui/toggle-group';
 import SharedTimeslotEditor from '@/components/admin/SharedTimeslotEditor';
 import SharedWorkplaceQualificationsDialog from '@/components/admin/SharedWorkplaceQualificationsDialog';
 import { SERVICE_TYPES } from '@/components/settings/serviceTypes';
-import { ArrowsUpFromLine, Building2, Clock, Globe2, Loader2, Pencil, Plus, ShieldCheck, Trash2, Users } from 'lucide-react';
+import { ArrowsUpFromLine, Building2, Clock, Globe2, Loader2, Pencil, Plus, Save, ShieldCheck, Trash2, Users } from 'lucide-react';
 
 // ——— local interfaces ———
 
@@ -142,6 +142,23 @@ interface TimeslotForm {
     start_time: string;
     end_time: string;
     order: number;
+}
+
+interface TemplateSlot {
+    label: string;
+    start_time: string;
+    end_time: string;
+    order?: number;
+}
+
+interface TimeslotTemplate {
+    id: string;
+    name: string;
+    slots: TemplateSlot[];
+}
+
+interface TimeslotTemplatesResponse {
+    templates: TimeslotTemplate[];
 }
 
 // ——— defaults ———
@@ -1781,6 +1798,9 @@ function RotationTimeslotEditor({ groupId, workplace, onClose }: RotationTimeslo
     const queryClient = useQueryClient();
     const [showForm, setShowForm] = useState(false);
     const [form, setForm] = useState<TimeslotForm>({ label: '', start_time: '07:00', end_time: '15:00', order: 0 });
+    const [showSaveTemplateForm, setShowSaveTemplateForm] = useState(false);
+    const [templateName, setTemplateName] = useState('');
+    const [selectedTemplateId, setSelectedTemplateId] = useState('');
 
     const { data: timeslotsResponse, isLoading } = useQuery<TimeslotsResponse>({
         queryKey: ['admin', 'rotation-timeslots', groupId, workplace.id],
@@ -1788,11 +1808,23 @@ function RotationTimeslotEditor({ groupId, workplace, onClose }: RotationTimeslo
         staleTime: 10_000,
     });
 
+    const { data: templatesResponse } = useQuery<TimeslotTemplatesResponse>({
+        queryKey: ['admin', 'rotation-timeslot-templates'],
+        queryFn: () => api.listRotationTimeslotTemplates(String(groupId!)) as Promise<TimeslotTemplatesResponse>,
+        staleTime: 10_000,
+    });
+
     const timeslots: Timeslot[] = Array.isArray(timeslotsResponse?.timeslots) ? timeslotsResponse.timeslots : [];
+    const templates: TimeslotTemplate[] = Array.isArray(templatesResponse?.templates) ? templatesResponse.templates : [];
+    const selectedTemplate = templates.find((t: TimeslotTemplate) => t.id === selectedTemplateId) || null;
 
     const invalidate = () => {
         queryClient.invalidateQueries({ queryKey: ['admin', 'rotation-timeslots', groupId, workplace.id] });
         queryClient.invalidateQueries({ queryKey: ['rotations', 'visible-rotations'] });
+    };
+
+    const invalidateTemplates = () => {
+        queryClient.invalidateQueries({ queryKey: ['admin', 'rotation-timeslot-templates'] });
     };
 
     const createMutation = useMutation({
@@ -1815,6 +1847,66 @@ function RotationTimeslotEditor({ groupId, workplace, onClose }: RotationTimeslo
         onError: (error: Error) => toast.error(error.message || 'Zeitfenster konnte nicht gelöscht werden'),
     });
 
+    const createTemplateMutation = useMutation({
+        mutationFn: (data: { name: string; slots: TemplateSlot[] }) => api.createRotationTimeslotTemplate(String(groupId!), data as unknown as Record<string, unknown>),
+        onSuccess: () => {
+            invalidateTemplates();
+            setShowSaveTemplateForm(false);
+            setTemplateName('');
+            toast.success('Zeitfenster-Set gespeichert');
+        },
+        onError: (error: Error) => toast.error(error.message || 'Zeitfenster-Set konnte nicht gespeichert werden'),
+    });
+
+    const deleteTemplateMutation = useMutation({
+        mutationFn: (templateId: string) => api.deleteRotationTimeslotTemplate(String(groupId!), templateId),
+        onSuccess: () => {
+            invalidateTemplates();
+            setSelectedTemplateId('');
+            toast.success('Zeitfenster-Set gelöscht');
+        },
+        onError: (error: Error) => toast.error(error.message || 'Zeitfenster-Set konnte nicht gelöscht werden'),
+    });
+
+    const applyTemplateMutation = useMutation({
+        mutationFn: (templateId: string) => api.applyRotationTimeslotTemplate(String(groupId!), String(workplace.id), templateId),
+        onSuccess: () => {
+            invalidate();
+            queryClient.invalidateQueries({ queryKey: ['admin', 'rotation-group-workplaces', groupId] });
+            toast.success('Zeitfenster-Set angewendet');
+        },
+        onError: (error: Error) => toast.error(error.message || 'Zeitfenster-Set konnte nicht angewendet werden'),
+    });
+
+    const handleSaveTemplate = () => {
+        if (!templateName.trim()) {
+            toast.error('Name für das Set erforderlich');
+            return;
+        }
+        if (timeslots.length === 0) {
+            toast.error('Keine Zeitfenster vorhanden');
+            return;
+        }
+        createTemplateMutation.mutate({
+            name: templateName.trim(),
+            slots: timeslots.map((ts: Timeslot, index: number) => ({
+                label: ts.label,
+                start_time: (ts.start_time || '').slice(0, 5),
+                end_time: (ts.end_time || '').slice(0, 5),
+                order: index,
+            })),
+        });
+    };
+
+    const handleApplyTemplate = () => {
+        if (!selectedTemplate) return;
+        if (timeslots.length > 0) {
+            const confirmed = confirm(`Vorhandene ${timeslots.length} Zeitfenster werden durch „${selectedTemplate.name}" (${selectedTemplate.slots.length}) ersetzt. Fortfahren?`);
+            if (!confirmed) return;
+        }
+        applyTemplateMutation.mutate(selectedTemplate.id);
+    };
+
     return (
         <Dialog open={true} onOpenChange={(open: boolean) => { if (!open) onClose(); }}>
             <DialogContent className="!gap-0 p-0">
@@ -1823,6 +1915,72 @@ function RotationTimeslotEditor({ groupId, workplace, onClose }: RotationTimeslo
                     <DialogDescription>Früh-/Mittel-/Spätdienst für diese Rotation.</DialogDescription>
                 </DialogHeader>
                 <div className="px-6 py-4 space-y-3">
+                    <div className="flex flex-wrap items-center gap-2">
+                        <Select value={selectedTemplateId} onValueChange={setSelectedTemplateId}>
+                            <SelectTrigger className="h-8 min-w-[180px] flex-1">
+                                <SelectValue placeholder={templates.length === 0 ? 'Noch keine Sets gespeichert' : 'Gespeichertes Set wählen'} />
+                            </SelectTrigger>
+                            <SelectContent>
+                                {templates.map((template: TimeslotTemplate) => (
+                                    <SelectItem key={template.id} value={template.id}>
+                                        {template.name} ({template.slots.length})
+                                    </SelectItem>
+                                ))}
+                            </SelectContent>
+                        </Select>
+                        <Button
+                            size="sm"
+                            variant="outline"
+                            disabled={!selectedTemplate || applyTemplateMutation.isPending}
+                            onClick={handleApplyTemplate}
+                        >
+                            {applyTemplateMutation.isPending ? <Loader2 className="mr-1 h-3.5 w-3.5 animate-spin" /> : null}
+                            Anwenden
+                        </Button>
+                        {selectedTemplate ? (
+                            <Button
+                                size="sm"
+                                variant="ghost"
+                                className="text-red-600 hover:bg-red-50 hover:text-red-700"
+                                disabled={deleteTemplateMutation.isPending}
+                                onClick={() => { deleteTemplateMutation.mutate(selectedTemplate.id); }}
+                                title="Set löschen"
+                            >
+                                <Trash2 className="h-3.5 w-3.5" />
+                            </Button>
+                        ) : null}
+                        {timeslots.length > 0 ? (
+                            <Button size="sm" variant="outline" onClick={() => { setShowSaveTemplateForm(true); }}>
+                                <Save className="mr-1 h-3.5 w-3.5" /> Als Set speichern
+                            </Button>
+                        ) : null}
+                    </div>
+
+                    {showSaveTemplateForm ? (
+                        <div className="rounded-lg border border-amber-200 bg-amber-50 p-3 space-y-2">
+                            <Label htmlFor="rotation-template-name" className="text-sm">Name des Sets</Label>
+                            <div className="flex gap-2">
+                                <Input
+                                    id="rotation-template-name"
+                                    value={templateName}
+                                    onChange={(e: React.ChangeEvent<HTMLInputElement>) => { setTemplateName(e.target.value); }}
+                                    placeholder="z. B. 7-Tage-Rotation"
+                                    onKeyDown={(e: React.KeyboardEvent<HTMLInputElement>) => { if (e.key === 'Enter') handleSaveTemplate(); }}
+                                />
+                                <Button size="sm" onClick={handleSaveTemplate} disabled={createTemplateMutation.isPending}>
+                                    {createTemplateMutation.isPending ? <Loader2 className="mr-1 h-3.5 w-3.5 animate-spin" /> : null}
+                                    Speichern
+                                </Button>
+                                <Button size="sm" variant="ghost" onClick={() => { setShowSaveTemplateForm(false); setTemplateName(''); }}>
+                                    Abbrechen
+                                </Button>
+                            </div>
+                            <p className="text-xs text-amber-700">
+                                Speichert die aktuellen {timeslots.length} Zeitfenster als wiederverwendbares Set.
+                            </p>
+                        </div>
+                    ) : null}
+
                     {isLoading ? (
                         <div className="flex items-center justify-center py-4 text-sm text-slate-500">
                             <Loader2 className="mr-2 h-4 w-4 animate-spin" /> Lade Zeitfenster …

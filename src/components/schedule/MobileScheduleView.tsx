@@ -527,9 +527,6 @@ export default function MobileScheduleView({
                         <div className={`text-sm font-semibold ${entry.isDeviation ? 'text-red-600' : 'text-slate-700'}`}>
                             {entry.timeLabel ?? 'Zeit offen'}
                         </div>
-                        {entry.isDeviation && entry.standardLabel && (
-                            <div className="text-[10px] text-slate-400">statt {entry.standardLabel}</div>
-                        )}
                     </div>
                 </div>
             );
@@ -557,9 +554,6 @@ export default function MobileScheduleView({
                     <div className={`text-sm font-semibold ${entry.isDeviation ? 'text-red-600' : 'text-slate-700'}`}>
                         {entry.timeLabel ?? 'Zeit offen'}
                     </div>
-                    {entry.isDeviation && entry.standardLabel && (
-                        <div className="text-[10px] text-slate-400">statt {entry.standardLabel}</div>
-                    )}
                 </div>
             </div>
         );

@@ -31,6 +31,7 @@ import type { WorkplaceTimeslot } from '@/types';
 import type { WishListViewState } from '@/types/viewPreferences';
 import { selectTimeslotsForDate } from '@/utils/timeslotDays';
 import { resolveWishServiceColor } from '@/utils/scheduleColors';
+import { resolveContractWeeklyHours } from '@/components/wishlist/wishlistHours';
 
 const getDateRangeDays = (startDate, endDate) => {
     if (!startDate || !endDate) return [];
@@ -385,6 +386,50 @@ export default function WishListPage() {
         staleTime: 10 * 60 * 1000,
         refetchOnWindowFocus: false,
     });
+
+    // Arbeitszeitmodelle und mandantenweite zentrale Mitarbeiter, um die
+    // vertraglichen Wochenstunden auch für Nicht-Admins aufzulösen.
+    const { data: workTimeModels = [] } = useQuery({
+        queryKey: ['workTimeModels'],
+        queryFn: async () => {
+            try {
+                const res = await api.request('/api/staff/work-time-models') as { models?: unknown[] };
+                return res.models || [];
+            } catch {
+                return [];
+            }
+        },
+        staleTime: 30 * 60 * 1000,
+        refetchOnWindowFocus: false,
+    });
+
+    const { data: tenantCentralEmployees = [] } = useQuery({
+        queryKey: ['tenant-central-employees-for-wishlist'],
+        queryFn: async () => {
+            try {
+                const res = await api.request('/api/staff/central-employees') as { employees?: unknown[] };
+                return res.employees || [];
+            } catch {
+                return [];
+            }
+        },
+        staleTime: 10 * 60 * 1000,
+        refetchOnWindowFocus: false,
+    });
+
+    const targetWeeklyHoursByDoctorId = useMemo(() => {
+        const modelsById = new Map(workTimeModels.map((model) => [String(model.id), model]));
+        const employeesById = new Map(tenantCentralEmployees.map((employee) => [String(employee.id), employee]));
+        const result = {};
+        doctorsForSelection.forEach((doctor) => {
+            const model = doctor.work_time_model_id ? modelsById.get(String(doctor.work_time_model_id)) : null;
+            const employee = doctor.central_employee_id
+                ? employeesById.get(String(doctor.central_employee_id))
+                : null;
+            result[doctor.id] = resolveContractWeeklyHours(doctor, model ?? null, employee ?? null);
+        });
+        return result;
+    }, [doctorsForSelection, workTimeModels, tenantCentralEmployees]);
 
   // Select first doctor by default or user's assigned doctor. Waits for the
   // stored view state, otherwise this effect would overwrite the remembered
@@ -1431,6 +1476,7 @@ export default function WishListPage() {
                          workplaces={workplaces}
                          workplaceTimeslots={workplaceTimeslots}
                          serviceColors={serviceColors}
+                         targetWeeklyHours={targetWeeklyHoursByDoctorId[selectedDoctor.id] ?? null}
                      />
                   ) : (
                     <div className="text-center py-12 text-slate-500">
@@ -1457,6 +1503,7 @@ export default function WishListPage() {
                       workplaces={workplaces}
                       workplaceTimeslots={workplaceTimeslots}
                       serviceColors={serviceColors}
+                      targetWeeklyHoursByDoctorId={targetWeeklyHoursByDoctorId}
                   />
               </TabsContent>
           </Tabs>
@@ -1477,6 +1524,7 @@ export default function WishListPage() {
                  workplaces={workplaces}
                  workplaceTimeslots={workplaceTimeslots}
                  serviceColors={serviceColors}
+                 targetWeeklyHours={targetWeeklyHoursByDoctorId[selectedDoctor.id] ?? null}
              />
         ) : (
             <div className="text-center py-12 text-slate-500">

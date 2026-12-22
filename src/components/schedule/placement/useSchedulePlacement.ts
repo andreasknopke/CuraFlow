@@ -14,10 +14,14 @@
  */
 
 import { useCallback, useMemo } from 'react';
+import { useQueryClient } from '@tanstack/react-query';
 import { toast } from 'sonner';
+import { db } from '@/api/client';
 import type { ShiftEntry, SystemSetting } from '@/types';
 import { usePlacement, type ConfirmPort, type PlacementWrites, type PlacementOutcome } from './usePlacement';
 import { useAutoFreiReplace } from '../useAutoFreiReplace';
+import { usePendingWishPrompt } from '../usePendingWishPrompt';
+import { wishStatusForAnswer } from '../pendingWishAssignment';
 import type { PlacementCell, PlacementRequest, PlacementWorld } from './types';
 
 type Mutator<TArgs, TResult> = {
@@ -59,6 +63,7 @@ function report(outcome: PlacementOutcome): void {
 }
 
 export function useSchedulePlacement(deps: SchedulePlacementDeps) {
+  const queryClient = useQueryClient();
   const writes = useMemo<PlacementWrites>(
     () => ({
       createMany: (data) => deps.createShifts.mutateAsync(data).then(() => undefined),
@@ -73,14 +78,39 @@ export function useSchedulePlacement(deps: SchedulePlacementDeps) {
             ? { order: u.order }
             : { order: u.order, order_manual: u.order_manual },
         }))).then(() => undefined),
+      updateWishes: async (updates) => {
+        try {
+          for (const update of updates) {
+            await db.WishRequest.update(update.id, { status: update.status, user_viewed: false });
+          }
+          await queryClient.invalidateQueries({ queryKey: ['wishes'] });
+        } catch (error) {
+          toast.error('Dienstwunsch konnte nicht aktualisiert werden: '
+            + (error instanceof Error ? error.message : 'Unbekannter Fehler'));
+          throw error;
+        }
+      },
     }),
-    [deps.createShifts, deps.updateShift, deps.bulkDelete],
+    [deps.createShifts, deps.updateShift, deps.bulkDelete, queryClient],
   );
 
   const autoFreiReplace = useAutoFreiReplace({ settings: deps.systemSettings });
+  const { ask: askPendingWish, dialogProps: pendingWishDialogProps } = usePendingWishPrompt();
 
   const confirm = useMemo<ConfirmPort>(
     () => async (confirmation) => {
+      if (confirmation.pendingWish) {
+        const answer = await askPendingWish({
+          doctorId: confirmation.doctorId,
+          doctorName: confirmation.doctorName ?? '',
+          date: confirmation.date,
+          position: confirmation.position,
+          wishes: confirmation.pendingWish.wishes,
+        });
+        if (answer === 'cancel') return { proceed: false };
+        return { proceed: true, wishDecision: wishStatusForAnswer(answer) ?? undefined };
+      }
+
       // The auto-Frei next-day question is the same one the Dienstbesetzung and
       // the Mitarbeiterplan ask, so it goes through the shared prompt instead of
       // the generic override dialog.
@@ -111,7 +141,7 @@ export function useSchedulePlacement(deps: SchedulePlacementDeps) {
       });
       return { proceed: confirmed, removeAbsence };
     },
-    [autoFreiReplace, deps.requestOverride],
+    [autoFreiReplace, deps.requestOverride, askPendingWish],
   );
 
   const place = usePlacement({
@@ -135,5 +165,7 @@ export function useSchedulePlacement(deps: SchedulePlacementDeps) {
     place: placeRequest,
     /** Render `<AutoFreiReplaceDialog {...autoFreiDialogProps} />` next to the board. */
     autoFreiDialogProps: autoFreiReplace.dialogProps,
+    /** Render `<PendingWishDialog {...pendingWishDialogProps} />` next to the board. */
+    pendingWishDialogProps,
   };
 }

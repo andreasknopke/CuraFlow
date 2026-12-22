@@ -5,7 +5,7 @@
  * capability claims. A renamed button, a moved tab or a removed symbol fails
  * here, which is the failure a changed label is supposed to cause.
  *
- * 101 capabilities, 157 controls, 12 pages.
+ * 103 capabilities, 160 controls, 12 pages.
  *
  * A failure on a control that only exists inside a dialog is not a bug in
  * this file: the guide is then missing the step that opens the dialog.
@@ -774,6 +774,16 @@ test.describe('Staff', () => {
     // {{button:Speichern}} — im Dialog, hier nicht sichtbar
   });
 
+  test('staff.staffing_plan — Stellenplan bearbeiten', async ({ page }) => {
+    await page.goto('/staff');
+    await expect(page.getByTestId('app-shell')).toBeVisible();
+    await expect(page).not.toHaveURL(/\/authlogin/);
+
+    // {{tab:Stellenplan}}
+    await page.getByRole('tab', { name: 'Stellenplan' }).first().click();
+    // {{button:Speichern}} — im Dialog, hier nicht sichtbar
+  });
+
   test('staff.role_settings — Funktionen verwalten', async ({ page }) => {
     await page.goto('/staff');
     await expect(page.getByTestId('app-shell')).toBeVisible();
@@ -987,6 +997,15 @@ test.describe('Statistics', () => {
 
 test.describe('Vacation', () => {
   // /vacation
+  test('vacation.export — Abwesenheiten exportieren', async ({ page }) => {
+    await page.goto('/vacation');
+    await expect(page.getByTestId('app-shell')).toBeVisible();
+    await expect(page).not.toHaveURL(/\/authlogin/);
+
+    // {{menu:Exportieren/Drucken}}
+    await expect(page.getByRole('button', { name: 'Exportieren/Drucken' }).first()).toBeVisible();
+  });
+
   test('vacation.settings — Einstellungen der Abwesenheiten', async ({ page }) => {
     await page.goto('/vacation');
     await expect(page.getByTestId('app-shell')).toBeVisible();

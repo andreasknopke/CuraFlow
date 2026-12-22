@@ -25,7 +25,7 @@ const StickyHorizontalScrollbar = React.forwardRef<
       <ScrollAreaPrimitive.Root
         ref={ref}
         type="always"
-        className={cn("relative overflow-hidden max-h-full", className)}
+        className={cn("relative overflow-hidden max-h-full print:overflow-visible print:max-h-none", className)}
         {...props}
       >
         {/* Viewport — handles both horizontal and vertical scrolling. The

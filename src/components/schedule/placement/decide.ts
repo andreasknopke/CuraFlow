@@ -20,6 +20,7 @@ import { planAutoFreiPlacement } from '@/utils/autoFrei';
 import { getWorkplaceCategoriesFromSettings, workplaceAllowsMultiple } from '@/utils/workplaceCategoryUtils';
 import { resolvePlacement } from '@/components/validation/placement/placementDecision';
 import { AUTO_FREI_NOTE, AUTO_FREI_POSITION } from '../autoFreiReplace';
+import { findOpenPendingWishes, type PendingWishItem } from '../pendingWishAssignment';
 import { ABSENCE_POSITIONS, NON_SERVICE_POSITIONS } from './types';
 import type {
   PlacementCell,
@@ -305,6 +306,31 @@ function autoFreiCleanupIds(world: PlacementWorld, doctorId: string, dateStr: st
   return plan.kind === 'cleanup' && plan.shift.id ? [plan.shift.id] : [];
 }
 
+/** Positions that are not a work assignment and therefore answer no wish. */
+const isWishlessPosition = (position: string): boolean =>
+  isNonServicePosition(position) || position === 'Schichturlaub';
+
+/** The open wishes question for a placement, or null when there is none. */
+function pendingWishConfirmation(
+  world: PlacementWorld,
+  doctorId: string,
+  target: PlacementTarget,
+  skip = false,
+): PlacementConfirmation | null {
+  if (skip || isWishlessPosition(target.position)) return null;
+  const wishes = findOpenPendingWishes(world.wishes, doctorId, target.date);
+  if (wishes.length === 0) return null;
+  return {
+    blockers: [],
+    warnings: [],
+    doctorId,
+    doctorName: world.doctors.find((d) => d.id === doctorId)?.name,
+    date: target.date,
+    position: target.position,
+    pendingWish: { wishes },
+  };
+}
+
 /** Shared pre-flight: cell block + active-day checks. */
 function decideGuards(world: PlacementWorld, target: PlacementTarget): PlacementPlan | null {
   const block = world.getScheduleBlock(target.date, target.position, target.timeslotId ?? undefined);
@@ -393,7 +419,7 @@ function decideAbsence(
 }
 
 function decideCreateRequest(world: PlacementWorld, request: Extract<PlacementRequest, { kind: 'create' }>): Promise<PlacementPlan> | PlacementPlan {
-  const { source, target, data, skipValidation } = request;
+  const { source, target, data, skipValidation, skipPendingWishPrompt } = request;
   const guard = decideGuards(world, target);
   if (guard) return guard;
 
@@ -417,8 +443,10 @@ function decideCreateRequest(world: PlacementWorld, request: Extract<PlacementRe
   warnings.push(...outcome.warnings);
 
   const confirmations: PlacementConfirmation[] = outcome.confirmation ? [outcome.confirmation] : [];
+  const wishConfirmation = pendingWishConfirmation(world, doctorId, target, skipPendingWishPrompt);
   return decideConflicts(world, doctorId, target, undefined, skipValidation).then((conflict) => {
     if (conflict) confirmations.unshift(conflict);
+    if (wishConfirmation) confirmations.unshift(wishConfirmation);
     if (confirmations.length > 0) {
       return { kind: 'confirm', confirmations, operations: outcome.operations, warnings } satisfies PlacementPlan;
     }
@@ -451,8 +479,13 @@ function decideMoveRequest(world: PlacementWorld, request: Extract<PlacementRequ
       return { kind: 'apply', operations: outcome.operations, warnings };
     }
     warnings.push(...limitWarnings(world, doctorId, target.date, target.position));
+    const wishConfirmation = pendingWishConfirmation(world, doctorId, target, request.skipPendingWishPrompt);
     return decideConflicts(world, doctorId, target).then((conflict) => {
-      const confirmations = [conflict, autoFreiConfirmation].filter(Boolean) as PlacementConfirmation[];
+      const confirmations = [
+        ...(wishConfirmation ? [wishConfirmation] : []),
+        conflict,
+        autoFreiConfirmation,
+      ].filter(Boolean) as PlacementConfirmation[];
       if (confirmations.length > 0) return { kind: 'confirm', confirmations, operations: outcome.operations, warnings } satisfies PlacementPlan;
       return { kind: 'apply', operations: outcome.operations, warnings } satisfies PlacementPlan;
     });
@@ -524,19 +557,28 @@ function decideMoveRequest(world: PlacementWorld, request: Extract<PlacementRequ
   const autoFrei = planAutoFreiCreate(world, doctorId, target);
   operations.push(...autoFrei.operations);
   warnings.push(...autoFrei.warnings);
+  const wishConfirmation = pendingWishConfirmation(world, doctorId, target, request.skipPendingWishPrompt);
   if (autoFrei.confirmation) {
     return decideConflicts(world, doctorId, target, shiftId).then((conflict) => {
-      const confirmations = [conflict, autoFrei.confirmation].filter(Boolean) as PlacementConfirmation[];
+      const confirmations = [
+        ...(wishConfirmation ? [wishConfirmation] : []),
+        conflict,
+        autoFrei.confirmation,
+      ].filter(Boolean) as PlacementConfirmation[];
       if (confirmations.length === 0) return { kind: 'apply', operations, warnings } satisfies PlacementPlan;
       return { kind: 'confirm', confirmations, operations, warnings } satisfies PlacementPlan;
     });
   }
 
-  return decideConflicts(world, doctorId, target, shiftId).then((conflict) =>
-    conflict
-      ? { kind: 'confirm', confirmations: [conflict], operations, warnings } satisfies PlacementPlan
-      : { kind: 'apply', operations, warnings } satisfies PlacementPlan,
-  );
+  return decideConflicts(world, doctorId, target, shiftId).then((conflict) => {
+    const confirmations = [
+      ...(wishConfirmation ? [wishConfirmation] : []),
+      conflict,
+    ].filter(Boolean) as PlacementConfirmation[];
+    return confirmations.length > 0
+      ? { kind: 'confirm', confirmations, operations, warnings } satisfies PlacementPlan
+      : { kind: 'apply', operations, warnings } satisfies PlacementPlan;
+  });
 }
 
 function decideDeleteRequest(world: PlacementWorld, request: Extract<PlacementRequest, { kind: 'delete' }>): PlacementPlan {
@@ -561,10 +603,21 @@ async function decideBatchRequest(world: PlacementWorld, request: Extract<Placem
   const operations: PlacementOperation[] = [];
   const warnings: string[] = [];
   const confirmations: PlacementConfirmation[] = [];
+  const pendingWishItems = new Map<string, PendingWishItem>();
+  let pendingWishDate: string | null = null;
   let skippedCount = 0;
 
   for (const dateStr of assignableDays) {
     const t = target(dateStr);
+
+    if (!isWishlessPosition(position)) {
+      for (const wish of findOpenPendingWishes(world.wishes, doctorId, dateStr)) {
+        if (!pendingWishItems.has(wish.id)) {
+          pendingWishItems.set(wish.id, wish);
+          if (!pendingWishDate) pendingWishDate = dateStr;
+        }
+      }
+    }
 
     const result = world.validate(doctorId, dateStr, position, {});
     const decision = resolvePlacement(result, {
@@ -627,6 +680,17 @@ async function decideBatchRequest(world: PlacementWorld, request: Extract<Placem
   const skippedBlocked = weekDays.length - assignableDays.length;
   if (operations.length === 0) {
     return { kind: 'blocked', reason: `Keine Tage zum Zuweisen (${skippedBlocked + skippedCount} gesperrt, inaktiv oder bereits vorhanden).` };
+  }
+  if (pendingWishDate && pendingWishItems.size > 0) {
+    confirmations.unshift({
+      blockers: [],
+      warnings: [],
+      doctorId,
+      doctorName: world.doctors.find((d) => d.id === doctorId)?.name,
+      date: pendingWishDate,
+      position,
+      pendingWish: { wishes: [...pendingWishItems.values()] },
+    });
   }
   if (confirmations.length > 0) return { kind: 'confirm', confirmations, operations, warnings };
   const summary: string[] = [];

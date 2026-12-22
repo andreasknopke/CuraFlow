@@ -8,6 +8,7 @@ import {
   getWishMinutes,
   monthRange,
   parseWishlistHoursSettings,
+  resolveContractWeeklyHours,
   serializeWishlistHoursSettings,
   summariseWishlistHours,
   weekRangesInMonth,
@@ -233,6 +234,74 @@ describe('summariseWishlistHours', () => {
   it('returns zeroes for an employee without data', () => {
     expect(summariseWishlistHours({ ...base, shifts: [], wishes: [] })).toEqual(emptyHoursSummary());
   });
+
+  it('prorates the contract target over the period', () => {
+    const summary = summariseWishlistHours({
+      ...base,
+      shifts: [],
+      wishes: [],
+      targetWeeklyHours: 35,
+    });
+
+    // 35 h/week × 31 days / 7 = 155 h in October.
+    expect(summary.targetMinutes).toBe(155 * 60);
+  });
+
+  it('leaves the target empty without a contract source', () => {
+    const summary = summariseWishlistHours({ ...base, shifts: [], wishes: [] });
+    expect(summary.targetMinutes).toBeNull();
+  });
+
+  it('uses the same weekly target for a full calendar week', () => {
+    const summary = summariseWishlistHours({
+      ...base,
+      from: '2026-10-05',
+      to: '2026-10-11',
+      shifts: [],
+      wishes: [],
+      targetWeeklyHours: 35,
+    });
+    expect(summary.targetMinutes).toBe(35 * 60);
+  });
+
+  it('clips the target of a partial calendar week to its days', () => {
+    const summary = summariseWishlistHours({
+      ...base,
+      from: '2026-10-01',
+      to: '2026-10-04',
+      shifts: [],
+      wishes: [],
+      targetWeeklyHours: 35,
+    });
+    expect(summary.targetMinutes).toBe(Math.round((35 * 60 * 4) / 7));
+  });
+});
+
+describe('resolveContractWeeklyHours', () => {
+  it('uses the local weekly target when not linked to the centre', () => {
+    expect(resolveContractWeeklyHours({ target_weekly_hours: 30 }, null, null)).toBe(30);
+  });
+
+  it('scales a central full-time value by the employee FTE', () => {
+    expect(resolveContractWeeklyHours(
+      { fte: 0.5, central_employee_id: 'emp-1' },
+      null,
+      { target_hours_per_week: 40 },
+    )).toBe(20);
+  });
+
+  it('falls back to the work-time model hours', () => {
+    expect(resolveContractWeeklyHours(
+      { fte: 0.8 },
+      { hours_per_week: 40 },
+      null,
+    )).toBe(32);
+  });
+
+  it('returns null when no contract source exists', () => {
+    expect(resolveContractWeeklyHours({ fte: 1 }, null, null)).toBeNull();
+    expect(resolveContractWeeklyHours(null, null, null)).toBeNull();
+  });
 });
 
 describe('settings persistence', () => {
@@ -244,7 +313,7 @@ describe('settings persistence', () => {
     const settings = {
       enabled: true,
       period: 'both' as const,
-      metrics: { worked: true, planned: false, wished: true, weekends: true },
+      metrics: { worked: true, planned: false, wished: true, weekends: true, target: true },
     };
 
     expect(parseWishlistHoursSettings(serializeWishlistHoursSettings(settings))).toEqual(settings);
@@ -259,6 +328,11 @@ describe('settings persistence', () => {
     expect(parseWishlistHoursSettings(null)).toEqual(DEFAULT_WISHLIST_HOURS_SETTINGS);
     expect(parseWishlistHoursSettings({ period: 'nonsense' }).period).toBe('month');
     expect(parseWishlistHoursSettings({ metrics: { worked: 'yes' } }).metrics.worked).toBe(true);
+  });
+
+  it('keeps the target off for settings saved before it existed', () => {
+    const parsed = parseWishlistHoursSettings({ enabled: true, metrics: { worked: true } });
+    expect(parsed.metrics.target).toBe(false);
   });
 });
 
@@ -295,7 +369,7 @@ describe('formatHours', () => {
   });
 });
 
-const ALL_METRICS = { worked: true, planned: true, wished: true, weekends: true };
+const ALL_METRICS = { worked: true, planned: true, wished: true, weekends: true, target: true };
 
 describe('formatHoursSegments', () => {
   it('splits a period into worked and planned segments', () => {
@@ -338,8 +412,47 @@ describe('formatHoursSegments', () => {
       planned: false,
       wished: false,
       weekends: true,
+      target: false,
     }).map((segment) => segment.key);
     expect(keys).toEqual(['worked', 'weekends']);
+  });
+
+  it('writes the contract target as the ist/soll denominator when enabled', () => {
+    const segments = formatHoursSegments(
+      { workedMinutes: 35 * 60, plannedMinutes: 0, wishedMinutes: 0, weekendsWorked: 0, targetMinutes: 40 * 60 },
+      ALL_METRICS,
+    );
+    expect(segments).toEqual([
+      { key: 'worked', text: '35h', tone: 'worked' },
+      { key: 'target', text: '/40h', tone: 'target', glue: true },
+    ]);
+  });
+
+  it('shows an explicit 0h numerator when there are no scheduled hours yet', () => {
+    const segments = formatHoursSegments(
+      { workedMinutes: 0, plannedMinutes: 0, wishedMinutes: 0, weekendsWorked: 0, targetMinutes: 40 * 60 },
+      ALL_METRICS,
+    );
+    expect(segments).toEqual([
+      { key: 'zero', text: '0h', tone: 'worked' },
+      { key: 'target', text: '/40h', tone: 'target', glue: true },
+    ]);
+  });
+
+  it('keeps wishes after the ist/soll pair', () => {
+    const segments = formatHoursSegments(
+      { workedMinutes: 28 * 60, plannedMinutes: 0, wishedMinutes: 5 * 60, weekendsWorked: 0, targetMinutes: 40 * 60 },
+      ALL_METRICS,
+    );
+    expect(segments.map((segment) => segment.text)).toEqual(['28h', '/40h', '+5h']);
+  });
+
+  it('omits the target segment when no source exists', () => {
+    const segments = formatHoursSegments(
+      { workedMinutes: 35 * 60, plannedMinutes: 0, wishedMinutes: 0, weekendsWorked: 0, targetMinutes: null },
+      ALL_METRICS,
+    );
+    expect(segments.map((segment) => segment.key)).toEqual(['worked']);
   });
 
   it('keeps one decimal', () => {

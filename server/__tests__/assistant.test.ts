@@ -124,6 +124,8 @@ describe('alias fallback never names the wrong function', () => {
         ['Wo lade ich ein Zertifikat hoch?', 'certificate.upload'],
         ['Wo sehe ich ablaufende Qualifikationen?', 'certificate.expiring'],
         ['Wie exportiere ich den Dienstplan?', 'schedule.export'],
+        ['Wie exportiere ich die Abwesenheiten?', 'vacation.export'],
+        ['Abwesenheiten drucken', 'vacation.export'],
         ['Wie sende ich den Plan per E-Mail?', 'schedule.email_roster'],
         ['Wo setze ich den Urlaubsanspruch?', 'vacation.entitlement.set'],
         ['Wie kann ich jemanden krankschreiben?', 'absence.create'],
@@ -201,6 +203,11 @@ describe('alias fallback never names the wrong function', () => {
         // so — the aliases have to carry the same word.
         ['Wie füge ich ein Teammitglied hinzu?', 'staff.create'],
         ['Wie bearbeite ich ein Teammitglied im Team?', 'staff.update'],
+        // Teilzeit- und Vollzeitstellen stehen im Stellenplan-Tab, nicht im
+        // Dialog „Teammitglied bearbeiten“ (dessen Stellenanteil nur lesbar ist).
+        ['Wo bearbeite ich den Stellenplan?', 'staff.staffing_plan'],
+        ['Wie trage ich eine Teilzeitstelle im Stellenplan ein?', 'staff.staffing_plan'],
+        ['Wie trage ich eine halbe Stelle im Stellenplan ein?', 'staff.staffing_plan'],
         // Creating logins is not logging in. Before the entry existed this was
         // answered with auth.login — the login screen — which is the opposite of
         // what was asked.

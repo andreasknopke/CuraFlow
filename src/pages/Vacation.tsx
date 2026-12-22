@@ -4,7 +4,8 @@ import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { toast } from 'sonner';
 import { api, db } from "@/api/client";
 import { useAuth } from '@/components/AuthProvider';
-import { format, getYear, startOfYear, endOfYear, eachDayOfInterval, isAfter, startOfDay } from 'date-fns';
+import { format, getYear, startOfYear, endOfYear, eachDayOfInterval, getDaysInMonth, isAfter, startOfDay } from 'date-fns';
+import { de } from 'date-fns/locale';
 import { ChevronLeft, ChevronRight, Eraser, RotateCcw, Wand2 } from 'lucide-react';
 import { isDoctorAvailable } from '@/components/schedule/staffingUtils';
 import { Button } from '@/components/ui/button';
@@ -21,6 +22,10 @@ import AbsenceRequestActionDialog from '@/components/vacation/AbsenceRequestActi
 import AbsenceEntryChoiceDialog from '@/components/vacation/AbsenceEntryChoiceDialog';
 import type { AbsenceEntryChoice } from '@/components/vacation/AbsenceEntryChoiceDialog';
 import WeekdayRecurrenceDialog from '@/components/vacation/WeekdayRecurrenceDialog';
+import ExportPrintMenu from '@/components/schedule/ExportPrintMenu';
+import { savePlanPdf } from '@/components/schedule/planPdf';
+import { downloadExcelFile } from '@/utils/excelDownload';
+import { absenceAbbreviation } from '@/utils/shiftAbbreviation';
 import { parseAnnualVacationDays, computeVacationBalance, decidePositionsForUrlaubsDays } from '@/components/vacation/vacationBalance';
 import { findWithdrawableRequests, isOpenAbsenceRequestStatus, READ_ONLY_ABSENCE_POSITIONS } from '@/components/vacation/absenceRequestUtils';
 
@@ -735,6 +740,7 @@ export default function VacationPage() {
 
   const [rangeStart, setRangeStart] = useState(null);
   const [weekdayDialogOpen, setWeekdayDialogOpen] = useState(false);
+  const [isExporting, setIsExporting] = useState(false);
 
   // Conflict Dialog State
   const [conflictDialog, setConflictDialog] = useState({
@@ -1604,7 +1610,117 @@ export default function VacationPage() {
          });
   };
 
-  const handleWeekdayApply = (affectedDates, existingSameTypeShifts) => {
+  // ─── Export & Druck ───────────────────────────────────────────────────
+  //
+  // The same menu the other plan pages carry. Both exports mirror the view
+  // on screen: the single view exports the selected employee, the yearly
+  // overview all visible employees.
+
+  const getExportDoctors = () => (viewMode === 'single'
+    ? (selectedDoctor ? [selectedDoctor] : [])
+    : visibleDoctors);
+
+  const handlePrint = () => {
+    window.print();
+  };
+
+  const handleExportExcel = async () => {
+    const exportDoctors = getExportDoctors();
+    if (exportDoctors.length === 0) {
+      toast.info('Keine Mitarbeiter zum Exportieren.');
+      return;
+    }
+    setIsExporting(true);
+    try {
+      const data = await api.exportVacationToExcel(selectedYear, exportDoctors.map((doctor) => doctor.id));
+      downloadExcelFile(
+        String((data as { file?: string } | null)?.file ?? ''),
+        `Abwesenheiten_${selectedYear}.xlsx`,
+      );
+    } catch (error) {
+      console.error('Export Error:', error);
+      toast.error('Export fehlgeschlagen: ' + (error?.message || 'Unbekannter Fehler'));
+    } finally {
+      setIsExporting(false);
+    }
+  };
+
+  const handleExportPdf = () => {
+    const exportDoctors = getExportDoctors();
+    if (exportDoctors.length === 0) {
+      toast.info('Keine Mitarbeiter zum Exportieren.');
+      return;
+    }
+
+    const allowedDoctors = new Set(exportDoctors.map((doctor) => doctor.id));
+    const statusByCell = new Map();
+    allShifts.forEach((shift) => {
+      if (!allowedDoctors.has(shift.doctor_id)) return;
+      if (!absencePositions.includes(shift.position)) return;
+      statusByCell.set(`${shift.doctor_id}|${String(shift.date).slice(0, 10)}`, shift.position);
+    });
+
+    // Every month is a section with 31 day columns; shorter months leave the
+    // trailing cells empty so the PDF uses one shared column layout.
+    const dayColumns = Array.from({ length: 31 }, (_, index) => String(index + 1));
+    const usedPositions = new Set();
+    const sections = [];
+    for (let monthIndex = 0; monthIndex < 12; monthIndex += 1) {
+      const monthDate = new Date(selectedYear, monthIndex, 1);
+      const daysInMonth = getDaysInMonth(monthDate);
+      const rows = exportDoctors.map((doctor) => ({
+        label: doctor.name,
+        cells: dayColumns.map((_, dayIndex) => {
+          if (dayIndex >= daysInMonth) return '';
+          const dateStr = format(new Date(selectedYear, monthIndex, dayIndex + 1), 'yyyy-MM-dd');
+          let position = statusByCell.get(`${doctor.id}|${dateStr}`);
+          // A Schichturlaub marking lives in the side table, not in the
+          // position column; show it the way the selected employee's view does.
+          if (
+            position
+            && viewMode === 'single'
+            && doctor.id === selectedDoctorId
+            && selectedShiftVacationDates.has(dateStr)
+          ) {
+            position = 'Schichturlaub';
+          }
+          if (!position) return '';
+          if (absenceAbbreviation(position)) usedPositions.add(position);
+          return absenceAbbreviation(position) ?? position;
+        }),
+      }));
+      sections.push({
+        title: format(monthDate, 'MMMM yyyy', { locale: de }),
+        rows,
+      });
+    }
+
+    const legend = ['Urlaub', 'Schichturlaub', 'Krank', 'Frei', 'Dienstreise', 'Nicht verfügbar']
+      .filter((position) => usedPositions.has(position))
+      .map((position) => `${absenceAbbreviation(position)} = ${position}`);
+
+    savePlanPdf({
+      title: absencesCaption,
+      subtitle: viewMode === 'single' && selectedDoctor
+        ? `${selectedDoctor.name} · ${selectedYear}`
+        : String(selectedYear),
+      labelHeader: 'Mitarbeiter',
+      columns: dayColumns,
+      sections,
+      legend,
+    }, {
+      fileName: `Abwesenheiten_${selectedYear}.pdf`,
+      orientation: 'landscape',
+      format: 'a3',
+    });
+
+    void (api.logPlanExport('vacation_pdf', {
+      year: selectedYear,
+      doctorIds: exportDoctors.map((doctor) => doctor.id),
+    }) as Promise<unknown>).catch(() => null);
+  };
+
+  const handleWeekdayApply = (affectedDates, existingSameTypeShifts, typeId = activeType) => {
     if (!selectedDoctorId || affectedDates.length === 0) return;
 
     const existingDateSet = new Set(
@@ -1615,7 +1731,7 @@ export default function VacationPage() {
       .filter((dateStr) => !existingDateSet.has(dateStr))
       .map((dateStr) => ({
         date: dateStr,
-        position: activeType,
+        position: typeId,
         doctor_id: selectedDoctorId,
       }));
 
@@ -1691,8 +1807,8 @@ export default function VacationPage() {
   }, [allAbsenceRequests]);
 
   return (
-    <div className="w-full max-w-none" data-testid="vacation-page">
-      <div className="flex flex-col md:flex-row justify-between items-center mb-8 gap-4">
+    <div className="w-full max-w-none print:p-0" data-testid="vacation-page">
+      <div className="flex flex-col md:flex-row justify-between items-center mb-8 gap-4 print:hidden">
         <div>
           <h1 className="text-3xl font-bold text-slate-900">{absencesCaption}</h1>
           <p className="text-slate-500 mt-1">Übersicht der {absencesCaption} und {availableCaption}</p>
@@ -1721,6 +1837,15 @@ export default function VacationPage() {
                     <AppSettingsDialog />
                 </>
             )}
+
+            <ExportPrintMenu
+                onExportExcel={handleExportExcel}
+                onExportPdf={handleExportPdf}
+                onPrint={handlePrint}
+                isExporting={isExporting}
+                testIdPrefix="vacation"
+                showSettings={false}
+            />
             
             <div className="bg-slate-100 p-1 rounded-lg flex">
                 <button 
@@ -1770,7 +1895,7 @@ export default function VacationPage() {
         </div>
       </div>
       
-      <div className="flex gap-2 mb-6 overflow-x-auto pb-2">
+      <div className="flex gap-2 mb-6 overflow-x-auto pb-2 print:hidden">
           {absenceTypes.map(type => (
                <Button
                    key={type.id}
@@ -1807,6 +1932,14 @@ export default function VacationPage() {
               </Button>
             </div>
           )}
+      </div>
+
+      {/* Print Header */}
+      <div className="hidden print:block mb-4">
+        <h1 className="text-2xl font-bold text-center">
+          {absencesCaption} {selectedYear}
+          {viewMode === 'single' && selectedDoctor ? ` – ${selectedDoctor.name}` : ''}
+        </h1>
       </div>
 
       {viewMode === 'single' ? (
@@ -1865,6 +1998,11 @@ export default function VacationPage() {
             onDeleteRequest={(requestId) => deleteRequestMutation.mutate(requestId)}
             />
       )}
+
+      {/* Print Footer */}
+      <div className="hidden print:block mt-8 text-xs text-slate-400 text-center">
+        Erstellt am {format(new Date(), 'dd.MM.yyyy HH:mm', { locale: de })}
+      </div>
       
       {/* Wochentag-Wiederholung Dialog */}
       {!isReadOnly && (

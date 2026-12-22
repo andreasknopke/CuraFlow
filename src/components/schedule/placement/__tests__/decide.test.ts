@@ -533,3 +533,42 @@ describe('batch weekday placement', () => {
     expect(plan).toEqual({ kind: 'blocked', reason: 'Keine Tage zum Zuweisen (5 gesperrt, inaktiv oder bereits vorhanden).' });
   });
 });
+
+describe('open wish before assignment', () => {
+  const WISHES = [
+    {
+      id: 'wish-1',
+      doctor_id: 'doc-1',
+      date: '2026-09-07',
+      type: 'service',
+      position: 'Station A',
+      status: 'pending',
+    },
+  ] as unknown as NonNullable<PlacementWorld['wishes']>;
+
+  it('adds a pending-wish confirmation when an open wish exists that day', async () => {
+    const plan = await decidePlacement(world({ wishes: WISHES }), create('doc-1'));
+
+    expect(plan.kind).toBe('confirm');
+    const confirmations = (plan as { confirmations: { pendingWish?: { wishes: { id: string }[] } }[] }).confirmations;
+    expect(confirmations[0]?.pendingWish?.wishes.map((w) => w.id)).toEqual(['wish-1']);
+  });
+
+  it('does not ask for an absence placement', async () => {
+    const plan = await decidePlacement(
+      world({ wishes: WISHES, workplaces: [makeWorkplace('Urlaub')] }),
+      create('doc-1', { position: 'Urlaub' }),
+    );
+
+    expect(plan.kind).toBe('apply');
+  });
+
+  it('does not ask when the caller already decided the wish', async () => {
+    const plan = await decidePlacement(world({ wishes: WISHES }), {
+      ...create('doc-1'),
+      skipPendingWishPrompt: true,
+    } as PlacementRequest);
+
+    expect(plan.kind).toBe('apply');
+  });
+});

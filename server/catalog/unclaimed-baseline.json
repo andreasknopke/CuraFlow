@@ -1,6 +1,6 @@
 {
   "note": "Routes no capability claims yet. Only shrinks. See ADR-0002 and ADR-0003.",
-  "totalRoutes": 183,
+  "totalRoutes": 185,
   "unclaimed": [
     "GET /api/admin/test",
     "GET /api/admin/users",
@@ -27,7 +27,6 @@
     "POST /api/admin/run-timeslot-migrations",
     "POST /api/admin/tools",
     "POST /api/admin/wish-reminder/check",
-    "POST /api/atomic",
     "POST /api/auth/cowork/invites",
     "POST /api/auth/cowork/invites/:inviteId/cancel",
     "POST /api/auth/cowork/invites/:inviteId/decline",

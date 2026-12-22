@@ -33,4 +33,31 @@ describe('HoursSegments', () => {
 
     expect(screen.getByTestId('hours')).toHaveTextContent('(35h+10h+5h)');
   });
+
+  describe('stacked layout', () => {
+    const RATIO: HoursSegment[] = [
+      { key: 'worked', text: '15h', tone: 'worked' },
+      { key: 'target', text: '/40h', tone: 'target', glue: true },
+    ];
+
+    it('places the target under the scheduled hours with a rule, without slash or parentheses', () => {
+      render(<HoursSegments segments={RATIO} testId="hours" layout="stacked" />);
+
+      const root = screen.getByTestId('hours');
+      expect(root).not.toHaveTextContent('/');
+      expect(root).not.toHaveTextContent('(');
+      expect(root.querySelector('[data-tone="worked"]')).toHaveTextContent('15h');
+      expect(root.querySelector('[data-tone="target"]')).toHaveTextContent('40h');
+      expect(root.querySelector('.border-t')).toBeInTheDocument();
+    });
+
+    it('falls back to a single bare line when no target is enabled', () => {
+      render(<HoursSegments segments={SEGMENTS} testId="hours" layout="stacked" />);
+
+      const root = screen.getByTestId('hours');
+      expect(root).toHaveTextContent('35h+10h+5h');
+      expect(root).not.toHaveTextContent('(');
+      expect(root.querySelector('.border-t')).toBeNull();
+    });
+  });
 });

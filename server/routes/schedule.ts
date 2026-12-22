@@ -141,7 +141,7 @@ router.post('/export-log', async (req: Request, res: Response, next: NextFunctio
 
     // Only the client-rendered plan exports are accepted, so the endpoint
     // cannot be used to write arbitrary audit entries.
-    const allowedTypes = ['schedule_pdf', 'service_staffing_pdf', 'staff_plan_pdf'];
+    const allowedTypes = ['schedule_pdf', 'service_staffing_pdf', 'staff_plan_pdf', 'vacation_pdf'];
     if (!allowedTypes.includes(exportType)) {
       res.status(400).json({ error: 'Unbekannter Exporttyp' });
       return;

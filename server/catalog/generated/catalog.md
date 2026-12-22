@@ -295,6 +295,22 @@ Generated from `server/catalog/capabilities.ts`. Do not edit.
 
 **Effects:** add doctor(doctor)
 
+## `staff.staffing_plan` — Set an employee's monthly staffing share (FTE) or a status code in the Stellenplan.
+
+- **Status:** draft
+- **Module:** staff
+- **UI:** `/Staff`
+- **Tenant scope:** tenant
+- **Permission:** `can_manage_master_data`
+- **Also called:** Stellenplan bearbeiten, Stellenanteil eintragen, Stellenanteil ändern, Teilzeitstelle eintragen, Teilzeit im Stellenplan, Halbe Stelle eintragen, Vollzeitstelle eintragen, FTE eintragen, Stellenanteil pro Monat
+- **Params:** `doctor`, `year`, `month`, `value`
+- **Endpoints:** `POST /api/atomic`
+
+**Requires (structural):**
+- The employee exists and is shown in the Stellenplan.
+
+**Effects:** 
+
 ## `staff.role_settings` — Define the team roles (Funktionen) and which permissions each one carries.
 
 - **Status:** draft
@@ -760,6 +776,18 @@ Generated from `server/catalog/capabilities.ts`. Do not edit.
 - **Also called:** Panel-Konfiguration, Bereiche anpassen, Abschnitte sortieren, Bereiche umbenennen, Bereiche ausblenden
 - **Params:** `section`, `order`
 - **Endpoints:** `POST /api/db`
+
+**Effects:** 
+
+## `vacation.export` — Export or print the absence plan as Excel, PDF or paper.
+
+- **Status:** draft
+- **Module:** absence
+- **UI:** `/Vacation`
+- **Tenant scope:** tenant
+- **Also called:** Abwesenheiten exportieren, Abwesenheitsplan exportieren, Abwesenheiten drucken, Abwesenheiten als PDF, Abwesenheiten als Excel, Jahresübersicht Abwesenheiten exportieren, Exportieren und Drucken bei den Abwesenheiten
+- **Params:** `year`, `doctorIds`
+- **Endpoints:** `POST /api/vacation/export`
 
 **Effects:** 
 

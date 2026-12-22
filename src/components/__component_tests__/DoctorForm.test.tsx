@@ -35,7 +35,7 @@ vi.mock('@/components/staff/DoctorQualificationEditor', () => ({
   ),
 }));
 
-function renderDoctorForm({ doctors = [] as any[], qualifications = [] as any[], onSubmit = vi.fn() } = {}) {
+function renderDoctorForm({ doctors = [] as any[], qualifications = [] as any[], onSubmit = vi.fn(), doctor = null as any } = {}) {
   server.use(
     ...createDbHandlers({
       entities: {
@@ -55,7 +55,7 @@ function renderDoctorForm({ doctors = [] as any[], qualifications = [] as any[],
   return {
     onSubmit,
     ...renderWithProviders(
-      <DoctorForm open onOpenChange={() => {}} doctor={null} onSubmit={onSubmit} />,
+      <DoctorForm open onOpenChange={() => {}} doctor={doctor} onSubmit={onSubmit} />,
       { withAuthProvider: false }
     ),
   };
@@ -152,5 +152,28 @@ describe('DoctorForm', () => {
     expect(getCentralWeeklyHours({ target_hours_per_week: 40, model_hours_per_week: null } as any, '')).toBe(40);
     expect(getCentralWeeklyHours({ target_hours_per_week: null, model_hours_per_week: 38.5 } as any, '')).toBe(38.5);
     expect(getCentralWeeklyHours(null as any, '')).toBe('');
+  });
+
+  it('marks Stellenanteil and Wochen-h (Soll) as read-only when editing', async () => {
+    renderDoctorForm({
+      doctor: {
+        id: 'doctor-edit',
+        name: 'Anna Adler',
+        initials: 'AA',
+        role: 'Assistenzarzt',
+        fte: 0.5,
+        target_weekly_hours: 20,
+      },
+    });
+
+    expect(await screen.findByTestId('staff-form-fte-readonly')).toBeDisabled();
+    expect(screen.getByTestId('staff-form-fte-readonly-badge')).toBeInTheDocument();
+    const weeklyHours = screen.getByTestId('staff-form-target-hours-readonly');
+    expect(weeklyHours).toBeDisabled();
+    expect(weeklyHours).toHaveValue(20);
+    expect(screen.getByTestId('staff-form-target-hours-readonly-badge')).toBeInTheDocument();
+    expect(screen.getByTestId('staff-form-stellenplan-hint')).toHaveTextContent(
+      'Teilzeitstellen werden über den Reiter Stellenplan definiert.'
+    );
   });
 });

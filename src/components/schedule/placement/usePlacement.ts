@@ -24,6 +24,12 @@ export interface PlacementWrites {
   update(id: string, data: Record<string, unknown>): Promise<void>;
   remove(ids: string[]): Promise<void>;
   reorder(updates: { id: string; order: number; order_manual?: boolean }[]): Promise<void>;
+  /**
+   * Writes the answered wish statuses BEFORE the shift creates: the server
+   * answers still-pending wishes automatically on create, so the explicit
+   * choice has to land first.
+   */
+  updateWishes?(updates: { id: string; status: 'noted' | 'rejected' }[]): Promise<void>;
 }
 
 /**
@@ -36,7 +42,13 @@ export interface PlacementWrites {
  */
 export type ConfirmPort = (
   confirmation: PlacementConfirmation,
-) => Promise<{ proceed: boolean; removeAbsence?: boolean; skipOperationIds?: string[] }>;
+) => Promise<{
+    proceed: boolean;
+    removeAbsence?: boolean;
+    skipOperationIds?: string[];
+    /** Set for a pending-wish question: the status chosen for the open wishes. */
+    wishDecision?: 'noted' | 'rejected';
+  }>;
 
 export type PlacementOutcome =
   | { status: 'applied'; operations: PlacementOperation[]; warnings: string[] }
@@ -108,6 +120,7 @@ export async function executePlacement(deps: PlacementDeps, request: PlacementRe
 
     let operations = plan.operations;
 
+    const wishUpdates = new Map<string, 'noted' | 'rejected'>();
     if (plan.kind === 'confirm') {
       const alreadyRemoved = new Set<string>();
       const skipped = new Set<string>();
@@ -115,6 +128,11 @@ export async function executePlacement(deps: PlacementDeps, request: PlacementRe
         const decision = await confirm(confirmation);
         if (!decision.proceed) return { status: 'cancelled' };
         for (const id of decision.skipOperationIds ?? []) skipped.add(id);
+        if (confirmation.pendingWish && decision.wishDecision) {
+          for (const wish of confirmation.pendingWish.wishes) {
+            wishUpdates.set(wish.id, decision.wishDecision);
+          }
+        }
         const preDelete = preDeleteIds(confirmation, true, decision.removeAbsence);
         if (preDelete.length > 0) {
           await writes.remove(preDelete);
@@ -130,6 +148,12 @@ export async function executePlacement(deps: PlacementDeps, request: PlacementRe
         if (skipped.size > 0 && 'id' in op && typeof op.id === 'string' && skipped.has(op.id)) return false;
         return true;
       });
+    }
+
+    if (wishUpdates.size > 0 && writes.updateWishes) {
+      await writes.updateWishes(
+        [...wishUpdates].map(([id, status]) => ({ id, status })),
+      );
     }
 
     await applyOperations(operations, writes);
