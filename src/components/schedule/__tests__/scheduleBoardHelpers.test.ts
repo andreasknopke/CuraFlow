@@ -13,6 +13,7 @@ import {
   getMultiStaffNameDisplay,
   getShiftTimeWindow,
   buildTimeslotSelectionOption,
+  formatWeekRangeLabel,
   MIN_NAME_FONT_SIZE,
 } from '../scheduleBoardHelpers';
 
@@ -391,5 +392,17 @@ describe('getInitialScheduleState', () => {
     const state = getInitialScheduleState(new URLSearchParams('date=not-a-date'));
 
     expect(format(state.currentDate, 'yyyy-MM-dd')).toBe('2026-07-08');
+  });
+});
+
+describe('formatWeekRangeLabel', () => {
+  it('always shows the year for a normal week', () => {
+    expect(formatWeekRangeLabel(new Date(2026, 11, 20), new Date(2026, 11, 26)))
+      .toBe('20. Dez. - 26. Dez. 2026');
+  });
+
+  it('shows both years when the week spans the turn of the year', () => {
+    expect(formatWeekRangeLabel(new Date(2025, 11, 29), new Date(2026, 0, 4)))
+      .toBe('29. Dez. 2025 - 4. Jan. 2026');
   });
 });

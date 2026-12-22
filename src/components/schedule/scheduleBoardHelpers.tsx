@@ -1,5 +1,6 @@
 import type { CSSProperties } from 'react';
-import { isValid } from 'date-fns';
+import { format, isValid } from 'date-fns';
+import { de } from 'date-fns/locale';
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@/components/ui/tooltip';
 import type { Doctor, ShiftEntry, Workplace, WorkplaceTimeslot, WorkTimeModel } from '@/types';
 import type { CentralEmployee } from '@/types/master';
@@ -465,6 +466,19 @@ export const getInitialNameMode = (
 export const formatTimeslotTimeRange = (startTime: string | undefined | null, endTime: string | undefined | null): string => {
     if (!startTime || !endTime) return '';
     return `${startTime.substring(0, 5)}-${endTime.substring(0, 5)}`;
+};
+
+/**
+ * Header label for a week range, e.g. "20. Dez - 26. Dez 2026".
+ * The year is always shown — the board restores the last viewed week, so a
+ * bare "20. Dez - 26. Dez" would not reveal whether it is this or another
+ * year. A week that spans the turn of the year shows both years.
+ */
+export const formatWeekRangeLabel = (start: Date, end: Date): string => {
+    const startLabel = format(start, 'd. MMM', { locale: de });
+    const endLabel = format(end, 'd. MMM yyyy', { locale: de });
+    if (start.getFullYear() === end.getFullYear()) return `${startLabel} - ${endLabel}`;
+    return `${startLabel} ${start.getFullYear()} - ${endLabel}`;
 };
 
 export const formatTimeslotStartTime = (startTime: string | undefined | null): string | null => {

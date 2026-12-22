@@ -142,6 +142,7 @@ import {
   getInitialNameMode,
   getDoctorNameLabel,
   getShiftTimeRangeLabel,
+  formatWeekRangeLabel,
 } from './scheduleBoardHelpers';
 import type { ScheduleViewMode, SectionTab } from './scheduleBoardHelpers';
 import { useScheduleMutations } from './useScheduleMutations';
@@ -4219,7 +4220,7 @@ export default function ScheduleBoard() {
                 data-testid="schedule-current-period"
             >
               {viewMode === 'week' ? (
-                  `${format(weekDays[0], 'd. MMM', { locale: de })} - ${format(weekDays[6], 'd. MMM', { locale: de })}`
+                  formatWeekRangeLabel(weekDays[0], weekDays[6])
                             ) : viewMode === 'month' ? (
                                     format(currentDate, 'MMMM yyyy', { locale: de })
               ) : (

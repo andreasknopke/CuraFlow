@@ -114,7 +114,12 @@ function seedAdminToken() {
 /** The period label the board renders for a week view anchored on `anchor`. */
 function expectedWeekLabel(anchor: Date): string {
   const start = startOfWeek(anchor, { weekStartsOn: 1 });
-  return `${format(start, 'd. MMM', { locale: de })} - ${format(addDays(start, 6), 'd. MMM', { locale: de })}`;
+  const end = addDays(start, 6);
+  const endLabel = format(end, 'd. MMM yyyy', { locale: de });
+  if (start.getFullYear() === end.getFullYear()) {
+    return `${format(start, 'd. MMM', { locale: de })} - ${endLabel}`;
+  }
+  return `${format(start, 'd. MMM', { locale: de })} ${start.getFullYear()} - ${endLabel}`;
 }
 
 /**
