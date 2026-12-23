@@ -90,13 +90,14 @@ export default function PlanReleaseBar({ planType, period, startDate, endDate }:
   const statusButton = (
     <button
       type="button"
-      aria-label={`Planfreigabe: ${PLAN_RELEASE_STATUS_LABELS[status]}`}
-      title={`Planfreigabe: ${PLAN_RELEASE_STATUS_LABELS[status]}`}
+      aria-label={`Planfreigabe: ${PLAN_RELEASE_STATUS_LABELS[status]}${release?.version ? `, Version ${release.version}` : ''}`}
+      title={`Planfreigabe: ${PLAN_RELEASE_STATUS_LABELS[status]}${release?.version ? `, Version ${release.version}` : ''}`}
       aria-disabled={!canManage}
       className={`inline-flex h-8 w-8 items-center justify-center rounded-md border ${status === 'released' ? 'border-emerald-200 bg-emerald-50 text-emerald-800' : status === 'review' ? 'border-amber-200 bg-amber-50 text-amber-800' : 'border-slate-200 bg-slate-50 text-slate-700'} ${canManage ? 'cursor-pointer hover:bg-slate-100' : 'cursor-default'}`}
       data-testid="plan-release-status-button"
     >
       <StatusIcon className="h-4 w-4" aria-hidden="true" />
+      {release?.version ? <span className="text-[9px] font-bold">V{release.version}</span> : null}
     </button>
   );
 

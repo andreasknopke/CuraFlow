@@ -62,6 +62,17 @@ describe('PlanReleaseBar', () => {
     }));
   });
 
+  it('zeigt die Version nach einer Rücknahme am Freigabebutton', async () => {
+    getStatusMock.mockResolvedValue({
+      releases: [{ id: 'release-1', plan_type: 'schedule', period: 'week', start_date: '2026-04-13', end_date: '2026-04-19', status: 'draft', version: 2 }],
+      minimumStatus: 'review',
+      changes: [],
+    });
+    renderBar();
+
+    expect(await screen.findByRole('button', { name: /Planfreigabe: Entwurf/ })).toHaveTextContent('V2');
+  });
+
   it('erkennt Freigaben auch bei ISO-Datetime-Werten aus der Datenbank', async () => {
     getStatusMock.mockResolvedValue({
       releases: [{ id: 'release-1', plan_type: 'schedule', period: 'week', start_date: '2026-04-13T00:00:00.000Z', end_date: '2026-04-19T00:00:00.000Z', status: 'draft' }],

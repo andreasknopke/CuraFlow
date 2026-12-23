@@ -20,6 +20,8 @@ export interface PlanReleaseRecord {
   start_date: string;
   end_date: string;
   status: PlanReleaseStatus;
+  version?: number;
+  released_at?: string | null;
   created_by?: string | null;
   updated_by?: string | null;
   created_date?: string;
@@ -34,6 +36,7 @@ export interface PlanReleaseChange {
   date: string;
   action: 'created' | 'updated' | 'deleted';
   actor_id?: string | null;
+  actor_name?: string | null;
   position?: string | null;
   doctor_name?: string | null;
   created_date: string;

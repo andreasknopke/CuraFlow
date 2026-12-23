@@ -10,6 +10,7 @@ import {
   getPlanRelease,
   getPlanReleases,
   listPlanReleaseChanges,
+  resolvePlanReleaseActorNames,
   savePlanRelease,
   setMinimumReleaseStatus,
   type PlanReleaseActor,
@@ -86,7 +87,8 @@ router.get('/:planType/:startDate/:endDate', async (req: Request, res: Response,
       getPlanReleases(tenantDb, startDate, endDate, planType),
       getMinimumReleaseStatus(tenantDb),
     ]);
-    const changes = await listPlanReleaseChanges(tenantDb, startDate, endDate, planType);
+    const storedChanges = await listPlanReleaseChanges(tenantDb, startDate, endDate, planType);
+    const changes = await resolvePlanReleaseActorNames(db, storedChanges);
     res.json({ data: { releases, minimumStatus, changes } });
   } catch (error) {
     next(error);

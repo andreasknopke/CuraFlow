@@ -242,6 +242,8 @@ export async function ensureTenantBaseTables(tenantPool) {
       start_date DATE NOT NULL,
       end_date DATE NOT NULL,
       status VARCHAR(16) NOT NULL,
+      version INT NOT NULL DEFAULT 0,
+      released_at DATETIME(3) DEFAULT NULL,
       created_by VARCHAR(255) DEFAULT NULL,
       updated_by VARCHAR(255) DEFAULT NULL,
       created_date DATETIME(3) DEFAULT CURRENT_TIMESTAMP(3),
@@ -422,6 +424,12 @@ export async function ensureTenantBaseTables(tenantPool) {
   await ensureColumns(tenantPool, 'ShiftNotification', [
     ['acknowledged', 'TINYINT(1) DEFAULT 0'],
   ]);
+
+  await ensureColumns(tenantPool, 'PlanRelease', [
+    ['version', 'INT NOT NULL DEFAULT 0'],
+    ['released_at', 'DATETIME(3) DEFAULT NULL'],
+  ]);
+  await tenantPool.execute("UPDATE PlanRelease SET version = 1 WHERE status = 'released' AND version = 0");
 
   // Patch WishRequest for tenants whose table predates the current schema.
   // CREATE TABLE IF NOT EXISTS above is a no-op for an existing table, so

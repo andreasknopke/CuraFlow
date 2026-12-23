@@ -11,6 +11,7 @@ const auditMock = vi.hoisted(() => vi.fn());
 const releasesMock = vi.hoisted(() => vi.fn());
 const minimumMock = vi.hoisted(() => vi.fn());
 const changesMock = vi.hoisted(() => vi.fn());
+const actorNamesMock = vi.hoisted(() => vi.fn());
 
 vi.mock('../index.js', () => ({ db: { execute: vi.fn() } }));
 vi.mock('../routes/auth.js', () => ({
@@ -30,6 +31,7 @@ vi.mock('../utils/planReleaseService.js', async (importOriginal) => ({
   getPlanReleases: releasesMock,
   getMinimumReleaseStatus: minimumMock,
   listPlanReleaseChanges: changesMock,
+  resolvePlanReleaseActorNames: actorNamesMock,
 }));
 vi.mock('../utils/auditEvents.js', () => ({ logPlanChange: auditMock }));
 
@@ -49,6 +51,7 @@ beforeEach(async () => {
   releasesMock.mockResolvedValue([]);
   minimumMock.mockResolvedValue('released');
   changesMock.mockResolvedValue([]);
+  actorNamesMock.mockImplementation(async (_db, changes) => changes);
 
   const app = express();
   app.use(express.json());
@@ -118,6 +121,19 @@ describe('Planfreigabe-Route', () => {
 
     expect(response.status).toBe(200);
     await expect(response.json()).resolves.toMatchObject({ data: { changes: [{ id: 'change-1' }] } });
+  });
+
+  it('ergänzt die Änderungshistorie um die Admin-Namen', async () => {
+    changesMock.mockResolvedValue([{ id: 'change-1', actor_id: 'admin-1' }]);
+    actorNamesMock.mockResolvedValue([{ id: 'change-1', actor_id: 'admin-1', actor_name: 'Dr. Admin' }]);
+
+    const response = await request('/schedule/2026-04-01/2026-04-30');
+
+    expect(response.status).toBe(200);
+    await expect(response.json()).resolves.toMatchObject({
+      data: { changes: [{ id: 'change-1', actor_name: 'Dr. Admin' }] },
+    });
+    expect(actorNamesMock).toHaveBeenCalledWith(expect.anything(), [{ id: 'change-1', actor_id: 'admin-1' }]);
   });
 
   it('speichert eine Monatsfreigabe und protokolliert sie', async () => {

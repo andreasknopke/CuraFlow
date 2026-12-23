@@ -545,6 +545,8 @@ export async function runTenantMigrations(dbPool: Pool, cacheKey = 'default'): P
       start_date DATE NOT NULL,
       end_date DATE NOT NULL,
       status VARCHAR(16) NOT NULL,
+      version INT NOT NULL DEFAULT 0,
+      released_at DATETIME(3) DEFAULT NULL,
       created_by VARCHAR(255) DEFAULT NULL,
       updated_by VARCHAR(255) DEFAULT NULL,
       created_date DATETIME(3) DEFAULT CURRENT_TIMESTAMP(3),
@@ -577,6 +579,21 @@ export async function runTenantMigrations(dbPool: Pool, cacheKey = 'default'): P
       updated_date DATETIME(3) DEFAULT CURRENT_TIMESTAMP(3) ON UPDATE CURRENT_TIMESTAMP(3)
     ) CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci
   `);
+
+  await addCol('add_plan_release_version',
+    'ALTER TABLE PlanRelease ADD COLUMN version INT NOT NULL DEFAULT 0 AFTER status');
+  await addCol('add_plan_release_released_at',
+    'ALTER TABLE PlanRelease ADD COLUMN released_at DATETIME(3) DEFAULT NULL AFTER version');
+  await run('backfill_plan_release_versions', async () => {
+    const [result] = await dbPool.execute<ResultSetHeader>(
+      "UPDATE PlanRelease SET version = 1 WHERE status = 'released' AND version = 0",
+    );
+    results.push({
+      migration: 'backfill_plan_release_versions',
+      status: 'success',
+      message: `${result.affectedRows ?? 0} bestehende Freigaben versioniert`,
+    });
+  });
 
   // ── PHASE N+2: "Nicht verfügbar" blockiert wie "Frei" (absence_blocking_rules) ──
   await run('set_absence_blocking_rules_unavailable_blocking', async () => {

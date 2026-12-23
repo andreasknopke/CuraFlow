@@ -274,6 +274,46 @@ describe('Planfreigabe', () => {
     expect(calls[1].params).toEqual(expect.arrayContaining(['schedule', 'week', '2026-04-20', '2026-04-26', 'review']));
   });
 
+  it('versioniert Freigabe und Rücknahme atomar mit neuem Freigabezeitpunkt', async () => {
+    const { savePlanRelease } = await import('../utils/planReleaseService.js');
+    const calls: Array<{ sql: string; params: unknown[] }> = [];
+    const pool = {
+      execute: async (sql: string, params: unknown[] = []) => {
+        calls.push({ sql, params });
+        return [[], []];
+      },
+    };
+
+    await savePlanRelease(pool as never, {
+      planType: 'schedule', period: 'week', startDate: '2026-04-13', endDate: '2026-04-19', status: 'released',
+    }, { id: 'admin-1' });
+
+    const insert = calls.find((call) => call.sql.includes('INSERT INTO PlanRelease'));
+    expect(insert?.sql).toContain('version = CASE');
+    expect(insert?.sql).toContain("VALUES(status) = 'released'");
+    expect(insert?.sql).toContain('released_at');
+    expect(insert?.sql).toContain('CURRENT_TIMESTAMP(3)');
+    expect(insert?.sql.indexOf('version = CASE')).toBeLessThan(insert?.sql.indexOf('status = VALUES(status)') ?? -1);
+  });
+
+  it('ordnet Admin-IDs ihre Namen aus dem Kontoverzeichnis zu', async () => {
+    const { resolvePlanReleaseActorNames } = await import('../utils/planReleaseService.js');
+    const pool = {
+      execute: async (sql: string, params: unknown[] = []) => {
+        expect(sql).toContain('FROM app_users');
+        expect(params).toEqual(['admin-1', 'admin-2']);
+        return [[{ id: 'admin-1', email: 'admin@example.com', full_name: 'Dr. Admin' }], []];
+      },
+    };
+    const changes = [{ id: 'change-1', actor_id: 'admin-1' }, { id: 'change-2', actor_id: 'admin-2' }];
+
+    await expect(resolvePlanReleaseActorNames(pool as never, changes))
+      .resolves.toEqual([
+        { id: 'change-1', actor_id: 'admin-1', actor_name: 'Dr. Admin' },
+        { id: 'change-2', actor_id: 'admin-2', actor_name: null },
+      ]);
+  });
+
   it('failt bei einem Datenbankfehler beim Mindeststatus geschlossen', async () => {
     const { getMinimumReleaseStatus } = await import('../utils/planReleaseService.js');
     const pool = { execute: async () => { throw new Error('database unavailable'); } };

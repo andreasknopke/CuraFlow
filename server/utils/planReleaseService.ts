@@ -155,13 +155,50 @@ export async function savePlanRelease(
   }
 
   await dbPool.execute(
-    `INSERT INTO PlanRelease (id, plan_type, period, start_date, end_date, status, created_by, updated_by)
-     VALUES (?, ?, ?, ?, ?, ?, ?, ?)
-     ON DUPLICATE KEY UPDATE end_date = VALUES(end_date), status = VALUES(status),
+    `INSERT INTO PlanRelease
+       (id, plan_type, period, start_date, end_date, status, version, released_at, created_by, updated_by)
+     VALUES (?, ?, ?, ?, ?, ?, ?, CASE WHEN ? = 'released' THEN CURRENT_TIMESTAMP(3) ELSE NULL END, ?, ?)
+     ON DUPLICATE KEY UPDATE
+       version = CASE
+         WHEN PlanRelease.status = 'released' AND VALUES(status) <> 'released' THEN PlanRelease.version + 1
+         WHEN PlanRelease.version = 0 AND VALUES(status) = 'released' THEN 1
+         ELSE PlanRelease.version
+       END,
+       released_at = CASE
+         WHEN VALUES(status) = 'released' AND PlanRelease.status <> 'released' THEN CURRENT_TIMESTAMP(3)
+         ELSE PlanRelease.released_at
+       END,
+       end_date = VALUES(end_date), status = VALUES(status),
        updated_by = VALUES(updated_by), updated_date = CURRENT_TIMESTAMP(3)`,
     [crypto.randomUUID(), input.planType, input.period, input.startDate, input.endDate,
-      input.status, actor.id || actor.email || 'system', actor.id || actor.email || 'system'],
+      input.status, input.status === 'released' ? 1 : 0, input.status,
+      actor.id || actor.email || 'system', actor.id || actor.email || 'system'],
   );
+}
+
+export async function resolvePlanReleaseActorNames<T extends object>(
+  masterDb: Pool,
+  changes: T[],
+): Promise<Array<T & { actor_name: string | null }>> {
+  const actorId = (change: T): unknown => (change as { actor_id?: unknown }).actor_id;
+  const actorIds = [...new Set(changes
+    .map(actorId)
+    .filter((id): id is string => typeof id === 'string' && id.length > 0))];
+  if (actorIds.length === 0) {
+    return changes.map((change) => ({ ...change, actor_name: null }));
+  }
+  const [rows] = await masterDb.execute<RowDataPacket[]>(
+    `SELECT id, full_name FROM app_users WHERE id IN (${actorIds.map(() => '?').join(', ')})`,
+    actorIds,
+  );
+  const names = new Map(rows.map((row) => [String(row.id), String(row.full_name ?? '')]));
+  return changes.map((change) => {
+    const id = actorId(change);
+    return {
+      ...change,
+      actor_name: typeof id === 'string' ? names.get(id) || null : null,
+    };
+  });
 }
 
 export async function getPlanRelease(
@@ -170,7 +207,7 @@ export async function getPlanRelease(
   planType: PlanType,
 ): Promise<ReturnType<typeof resolvePlanRelease>> {
   const [rows] = await dbPool.execute<RowDataPacket[]>(
-    `SELECT id, plan_type, period, start_date, end_date, status FROM PlanRelease
+    `SELECT id, plan_type, period, start_date, end_date, status, version, released_at FROM PlanRelease
      WHERE plan_type = ? AND start_date <= ? AND end_date >= ?`,
     [planType, date, date],
   );
@@ -184,8 +221,8 @@ export async function getPlanReleases(
   planType: PlanType,
 ): Promise<RowDataPacket[]> {
   const [rows] = await dbPool.execute<RowDataPacket[]>(
-    `SELECT id, plan_type, period, start_date, end_date, status, created_by, updated_by,
-       created_date, updated_date FROM PlanRelease
+    `SELECT id, plan_type, period, start_date, end_date, status, version, released_at,
+       created_by, updated_by, created_date, updated_date FROM PlanRelease
      WHERE plan_type = ? AND start_date <= ? AND end_date >= ? ORDER BY start_date`,
     [planType, endDate, startDate],
   );

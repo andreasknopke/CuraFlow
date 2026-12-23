@@ -2,7 +2,12 @@ import { createContext, useContext, type ReactNode } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { api } from '@/api/client';
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
-import type { PlanReleaseChange, PlanType } from '@/types';
+import {
+  type PlanReleaseChange,
+  type PlanReleasePeriod,
+  type PlanReleaseRecord,
+  type PlanType,
+} from '@/types';
 
 const PlanReleaseChangesContext = createContext<PlanReleaseChange[] | null>(null);
 const EMPTY_CHANGES: PlanReleaseChange[] = [];
@@ -16,15 +21,38 @@ interface PlanReleaseChangesProviderProps {
   children: ReactNode;
 }
 
+const periodPriority: Record<PlanReleasePeriod, number> = { day: 3, week: 2, month: 1 };
+
+function changesForCurrentCycle(
+  releases: PlanReleaseRecord[],
+  changes: PlanReleaseChange[],
+  planType: PlanType,
+): PlanReleaseChange[] {
+  return changes.filter((change) => {
+    const date = dateOnly(change.date);
+    const release = releases
+      .filter((item) => item.plan_type === planType
+        && dateOnly(item.start_date) <= date && dateOnly(item.end_date) >= date)
+      .sort((left, right) => periodPriority[right.period] - periodPriority[left.period])[0];
+    if (!release) return true;
+    if (release.status !== 'released') return false;
+    if (!release.released_at) return true;
+    return new Date(change.created_date).getTime() >= new Date(release.released_at).getTime();
+  });
+}
+
 /** Loads the audit list once for a visible plan range and shares it with cells. */
 export function PlanReleaseChangesProvider({ planType, startDate, endDate, children }: PlanReleaseChangesProviderProps) {
   const { data } = useQuery({
     queryKey: ['plan-release', 'changes', planType, startDate, endDate],
     queryFn: () => api.getPlanReleaseStatus(planType, startDate, endDate),
   });
+  const changes = data
+    ? changesForCurrentCycle(data.releases, data.changes, planType)
+    : EMPTY_CHANGES;
 
   return (
-    <PlanReleaseChangesContext.Provider value={data?.changes ?? EMPTY_CHANGES}>
+    <PlanReleaseChangesContext.Provider value={data ? changes : null}>
       {children}
     </PlanReleaseChangesContext.Provider>
   );
@@ -84,7 +112,7 @@ export function PlanReleaseChangeMarker({ date, position, doctorId }: PlanReleas
           {matching.map((change) => (
             <li key={change.id} className="rounded border border-amber-200 bg-amber-50 p-2 text-amber-950">
               <div>{formatPlanDate(change.date)} · {change.doctor_name ?? change.doctor_id ?? change.shift_id}</div>
-              <div>{change.position ?? 'Planeintrag'} · {actionLabels[change.action]} · {change.actor_id ?? 'system'}{formatChangeTime(change.created_date)}</div>
+              <div>{change.position ?? 'Planeintrag'} · {actionLabels[change.action]} · {change.actor_name ? `${change.actor_name} (${change.actor_id ?? 'system'})` : change.actor_id ?? 'system'}{formatChangeTime(change.created_date)}</div>
             </li>
           ))}
         </ul>
