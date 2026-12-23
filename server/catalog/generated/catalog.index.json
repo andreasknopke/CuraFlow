@@ -853,6 +853,89 @@
       "requiredPermission": "can_edit_schedule"
     },
     {
+      "id": "schedule.entries_read",
+      "summary": "Read visible schedule and service staffing entries for a date range.",
+      "aliases": [
+        "Plan anzeigen",
+        "Planeinträge anzeigen",
+        "Einsatzplan anzeigen"
+      ],
+      "module": "schedule",
+      "status": "draft",
+      "endpoints": [
+        "GET /api/plan-entries/:planType"
+      ],
+      "requiredPermission": null
+    },
+    {
+      "id": "schedule.entries_write",
+      "summary": "Create, update, move or delete schedule and service staffing entries.",
+      "aliases": [
+        "Planeintrag ändern",
+        "Dienst ändern",
+        "Einsatzplan ändern",
+        "Mehrere Dienste ändern"
+      ],
+      "module": "schedule",
+      "status": "draft",
+      "endpoints": [
+        "POST /api/plan-entries/:planType",
+        "POST /api/plan-entries/:planType/bulk",
+        "PUT /api/plan-entries/:planType/:id",
+        "DELETE /api/plan-entries/:planType/:id",
+        "DELETE /api/plan-entries/:planType/bulk"
+      ],
+      "requiredPermission": "can_edit_schedule"
+    },
+    {
+      "id": "schedule.release_read",
+      "summary": "Read plan release statuses, the tenant minimum status and post-release changes.",
+      "aliases": [
+        "Freigabestatus anzeigen",
+        "Planänderungen anzeigen",
+        "Änderungen nach Freigabe",
+        "Mindeststatus anzeigen"
+      ],
+      "module": "schedule",
+      "status": "draft",
+      "endpoints": [
+        "GET /api/plan-release/:planType/:date",
+        "GET /api/plan-release/:planType/:startDate/:endDate",
+        "GET /api/plan-release/minimum-status"
+      ],
+      "requiredPermission": null
+    },
+    {
+      "id": "schedule.release_set",
+      "summary": "Set the release status of a day, week or month plan.",
+      "aliases": [
+        "Plan freigeben",
+        "Freigabestatus ändern",
+        "Einsatzplan freigeben"
+      ],
+      "module": "schedule",
+      "status": "draft",
+      "endpoints": [
+        "PUT /api/plan-release/:planType/:startDate/:endDate"
+      ],
+      "requiredPermission": "can_release_plans"
+    },
+    {
+      "id": "schedule.release_minimum",
+      "summary": "Set the tenant-wide minimum release status required for non-admin plan visibility.",
+      "aliases": [
+        "Mindeststatus festlegen",
+        "Sichtbarkeit für Nicht-Admins",
+        "Planfreigaben einstellen"
+      ],
+      "module": "schedule",
+      "status": "draft",
+      "endpoints": [
+        "PUT /api/plan-release/minimum-status"
+      ],
+      "requiredPermission": "can_release_plans"
+    },
+    {
       "id": "vacation.export",
       "summary": "Export or print the absence plan as Excel, PDF or paper.",
       "aliases": [

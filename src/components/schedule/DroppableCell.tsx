@@ -31,13 +31,14 @@ interface DroppableCellProps {
   isOccupied?: boolean | undefined;
   /** Chips of this cell follow the planner's own order, not the clock. */
   isManualOrder?: boolean | undefined;
+  releaseChangeMarker?: ReactNode;
 }
 
 export default function DroppableCell({ 
     id, isToday, isWeekend, isDisabled, isReadOnly, disabledText, children, 
     isAlternate, baseClassName, baseStyle, isTrainingHighlight, renderClone,
   isBlocked, blockReason, onContextMenu, isCompact = false, testId,
-  infoReason, isOccupied, isManualOrder = false
+  infoReason, isOccupied, isManualOrder = false, releaseChangeMarker
 }: DroppableCellProps) {
   const cellRef = useRef<HTMLDivElement | null>(null);
   const [cellWidth, setCellWidth] = useState<number | null>(null);
@@ -122,6 +123,7 @@ export default function DroppableCell({
                   )}
               </div>
           )}
+          {releaseChangeMarker}
           {typeof children === 'function' ? children({ cellWidth }) : children}
           {/* Always hide placeholder to prevent layout shift */}
           <div style={{ display: 'none' }}>{provided.placeholder}</div>

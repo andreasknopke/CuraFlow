@@ -100,12 +100,14 @@ import ExportPrintMenu from '@/components/schedule/ExportPrintMenu';
 import { savePlanPdf } from '@/components/schedule/planPdf';
 import { getScheduleExportSettingsFromSettings } from '@/components/schedule/exportSettings';
 import { downloadExcelFile } from '@/utils/excelDownload';
+import { invalidatePlanReleaseQueries } from '@/utils/planReleaseInvalidation';
 
 import WorkplaceConfigDialog from '@/components/settings/WorkplaceConfigDialog';
 import ColorSettingsDialog from '@/components/settings/ColorSettingsDialog';
 import { useSectionConfig } from '@/components/settings/SectionConfigDialog';
 import { useScheduleColors } from '@/hooks/useScheduleColors';
 import PlanReleaseBar from '@/components/schedule/PlanReleaseBar';
+import { PlanReleaseChangeMarker, PlanReleaseChangesProvider } from '@/components/schedule/PlanReleaseChanges';
 
 const STATIC_SERVICE_TYPES = [];
 
@@ -704,6 +706,7 @@ export default function ServiceStaffingPage() {
         onMutate: ({ id }) => ({ previous: allShifts.find(s => s.id === id) }),
         onSuccess: (updatedShift, { id, data }, context) => {
             trackDbChange();
+            void invalidatePlanReleaseQueries(queryClient);
             applyShiftListUpdate((list) => list.map(s => {
                 if (s.id !== id) return s;
                 // Prefer the server-returned row; fall back to merging the
@@ -722,6 +725,7 @@ export default function ServiceStaffingPage() {
         mutationFn: (data) => planDb.serviceStaffing.ShiftEntry.create(data),
         onSuccess: (createdShift, data) => {
             trackDbChange();
+            void invalidatePlanReleaseQueries(queryClient);
             applyShiftListUpdate((list) => [...list, createdShift]);
             refreshWishesAfterWrite();
             undoJournal.recordCreated(createdShift);
@@ -735,6 +739,7 @@ export default function ServiceStaffingPage() {
         onMutate: (id) => ({ previous: allShifts.find(s => s.id === id) }),
         onSuccess: (_deletedShift, id, context) => {
             trackDbChange();
+            void invalidatePlanReleaseQueries(queryClient);
             applyShiftListUpdate((list) => list.filter(s => s.id !== id));
             if (context?.previous) undoJournal.recordDeleted(context.previous);
         },
@@ -1241,6 +1246,7 @@ export default function ServiceStaffingPage() {
     };
 
     return (
+        <PlanReleaseChangesProvider planType="service_staffing" startDate={format(monthStart, 'yyyy-MM-dd')} endDate={format(monthEnd, 'yyyy-MM-dd')}>
         <div className="flex min-h-0 w-full max-w-none flex-col p-2 sm:p-4 lg:px-2 print:p-0 print:max-w-none" data-testid="servicestaffing-page">
             <PlanReleaseBar
                 planType="service_staffing"
@@ -1416,7 +1422,8 @@ export default function ServiceStaffingPage() {
                                             const shifts = crossTenantShiftsByCell.get(`${wp.id}|${dateStr}`) || [];
                                             const canWrite = !isReadOnly && (wp.canWrite !== false);
                                             return (
-                                                <td key={type.id} className="px-4 py-1">
+                                                <td key={type.id} className="relative px-4 py-1">
+                                                    <PlanReleaseChangeMarker date={dateStr} position={wp.name} />
                                                     <div className="flex flex-wrap items-center gap-1 min-h-[32px]">
                                                         {shifts.map((shift) => (
                                                             <button
@@ -1626,7 +1633,8 @@ export default function ServiceStaffingPage() {
                                             : [];
 
                                         return (
-                                            <td key={type.id} className="px-4 py-1" data-testid={`service-staffing-cell-${dateStr}-${type.id.replace(/\s+/g, '_')}`}>
+                                            <td key={type.id} className="relative px-4 py-1" data-testid={`service-staffing-cell-${dateStr}-${type.id.replace(/\s+/g, '_')}`}>
+                                                <PlanReleaseChangeMarker date={dateStr} position={type.id} />
                                                 <div className="print:hidden flex flex-wrap items-center gap-1">
                                                     {isMulti && cellShifts.map((shift) => {
                                                         const doc = doctors.find(d => d.id === shift.doctor_id);
@@ -1963,5 +1971,6 @@ export default function ServiceStaffingPage() {
                 }
             `}</style>
         </div>
+        </PlanReleaseChangesProvider>
     );
 }

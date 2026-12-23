@@ -779,6 +779,69 @@ Generated from `server/catalog/capabilities.ts`. Do not edit.
 
 **Effects:** 
 
+## `schedule.entries_read` — Read visible schedule and service staffing entries for a date range.
+
+- **Status:** draft
+- **Module:** schedule
+- **UI:** `/Schedule`
+- **Tenant scope:** tenant
+- **Also called:** Plan anzeigen, Planeinträge anzeigen, Einsatzplan anzeigen
+- **Params:** `planType`, `startDate`, `endDate`
+- **Endpoints:** `GET /api/plan-entries/:planType`
+
+**Effects:** 
+
+## `schedule.entries_write` — Create, update, move or delete schedule and service staffing entries.
+
+- **Status:** draft
+- **Module:** schedule
+- **UI:** `/Schedule`
+- **Tenant scope:** tenant
+- **Permission:** `can_edit_schedule`
+- **Also called:** Planeintrag ändern, Dienst ändern, Einsatzplan ändern, Mehrere Dienste ändern
+- **Params:** `planType`, `id`, `data`, `ids`
+- **Endpoints:** `POST /api/plan-entries/:planType`, `POST /api/plan-entries/:planType/bulk`, `PUT /api/plan-entries/:planType/:id`, `DELETE /api/plan-entries/:planType/:id`, `DELETE /api/plan-entries/:planType/bulk`
+
+**Effects:** 
+
+## `schedule.release_read` — Read plan release statuses, the tenant minimum status and post-release changes.
+
+- **Status:** draft
+- **Module:** schedule
+- **UI:** `/Schedule`
+- **Tenant scope:** tenant
+- **Also called:** Freigabestatus anzeigen, Planänderungen anzeigen, Änderungen nach Freigabe, Mindeststatus anzeigen
+- **Params:** `planType`, `date`, `startDate`, `endDate`
+- **Endpoints:** `GET /api/plan-release/:planType/:date`, `GET /api/plan-release/:planType/:startDate/:endDate`, `GET /api/plan-release/minimum-status`
+
+**Effects:** 
+
+## `schedule.release_set` — Set the release status of a day, week or month plan.
+
+- **Status:** draft
+- **Module:** schedule
+- **UI:** `/Schedule`
+- **Tenant scope:** tenant
+- **Permission:** `can_release_plans`
+- **Also called:** Plan freigeben, Freigabestatus ändern, Einsatzplan freigeben
+- **Params:** `planType`, `period`, `startDate`, `endDate`, `status`
+- **Endpoints:** `PUT /api/plan-release/:planType/:startDate/:endDate`
+
+**Effects:** 
+
+## `schedule.release_minimum` — Set the tenant-wide minimum release status required for non-admin plan visibility.
+
+- **Status:** draft
+- **Module:** schedule
+- **UI:** `/Admin`
+- **Tenant scope:** tenant
+- **Permission:** `can_release_plans`
+- **Also called:** Mindeststatus festlegen, Sichtbarkeit für Nicht-Admins, Planfreigaben einstellen
+- **Params:** `status`
+- **Endpoints:** `PUT /api/plan-release/minimum-status`
+
+**Effects:** 
+
 ## `vacation.export` — Export or print the absence plan as Excel, PDF or paper.
 
 - **Status:** draft

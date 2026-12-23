@@ -1,12 +1,13 @@
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
-import { db } from '@/api/client';
+import { api, db } from '@/api/client';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Switch } from '@/components/ui/switch';
 import { Checkbox } from '@/components/ui/checkbox';
 import { Settings, ShieldCheck, Mail, RefreshCw } from 'lucide-react';
 import SectionConfigDialog from '@/components/settings/SectionConfigDialog';
-import type { SystemSetting, Workplace } from '@/types';
+import { useAuth } from '@/components/AuthProvider';
+import { PLAN_RELEASE_STATUS_LABELS, PLAN_RELEASE_STATUSES, type PlanReleaseStatus, type SystemSetting, type Workplace } from '@/types';
 
 interface ApprovalRules {
   service_requires_approval: boolean;
@@ -17,6 +18,7 @@ interface ApprovalRules {
 
 export default function AdminSettings() {
     const queryClient = useQueryClient();
+    const { can } = useAuth();
 
     const { data: settings = [] } = useQuery<SystemSetting[]>({
         queryKey: ['systemSettings'],
@@ -42,6 +44,18 @@ export default function AdminSettings() {
             }
         },
         onSuccess: () => queryClient.invalidateQueries({ queryKey: ['systemSettings'] })
+    });
+
+    const { data: minimumReleaseStatus = 'released' } = useQuery<PlanReleaseStatus>({
+        queryKey: ['plan-release-minimum-status'],
+        queryFn: () => api.getMinimumReleaseStatus(),
+    });
+    const updateMinimumReleaseStatus = useMutation({
+        mutationFn: (status: PlanReleaseStatus) => api.setMinimumReleaseStatus(status),
+        onSuccess: async () => {
+            await queryClient.invalidateQueries({ queryKey: ['plan-release-minimum-status'] });
+            await queryClient.invalidateQueries({ queryKey: ['plan-release'] });
+        },
     });
 
     const wishDeadlineMonths: string = settings.find((s: SystemSetting) => s.key === 'wish_deadline_months')?.value || '';
@@ -263,6 +277,36 @@ export default function AdminSettings() {
                             />
                         </div>
                     </div>
+                </div>
+            </div>
+
+            <div className="bg-surface p-6 rounded-lg shadow-sm border border-slate-200" data-testid="admin-settings-plan-release">
+                <div className="flex items-center gap-3 mb-4">
+                    <div className="p-2 bg-emerald-100 rounded-lg">
+                        <ShieldCheck className="w-5 h-5 text-emerald-600" />
+                    </div>
+                    <div>
+                        <h3 className="text-lg font-semibold text-slate-900">Planfreigaben</h3>
+                        <p className="text-sm text-slate-500">Mandantenweite Sichtbarkeit für alle Dienst- und Einsatzpläne</p>
+                    </div>
+                </div>
+                <div className="max-w-xl">
+                    <Label htmlFor="admin-settings-minimum-release-status">Mindeststatus für Nicht-Admins</Label>
+                    <p className="mb-3 text-xs text-slate-500">
+                        Nicht-Admins sehen Pläne erst ab diesem Status. Die Einstellung gilt mandantenweit für Dienstpläne und Einsatzpläne.
+                    </p>
+                    <select
+                        id="admin-settings-minimum-release-status"
+                        aria-label="Mindeststatus für Nicht-Admins"
+                        className="h-9 w-full max-w-xs rounded-md border border-slate-300 bg-surface px-3 text-sm"
+                        value={minimumReleaseStatus}
+                        disabled={!can('can_release_plans')}
+                        onChange={(event) => updateMinimumReleaseStatus.mutate(event.target.value as PlanReleaseStatus)}
+                    >
+                        {PLAN_RELEASE_STATUSES.map((status) => (
+                            <option key={status} value={status}>{PLAN_RELEASE_STATUS_LABELS[status]}</option>
+                        ))}
+                    </select>
                 </div>
             </div>
 

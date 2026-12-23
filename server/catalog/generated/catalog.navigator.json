@@ -1538,6 +1538,113 @@
       "note": "Ein umbenannter Bereich heißt danach überall so — auch in der Seitenleiste und in den Antworten des Assistenten."
     },
     {
+      "id": "schedule.entries_read",
+      "label": "Plan anzeigen",
+      "aliases": [
+        "Plan anzeigen",
+        "Planeinträge anzeigen",
+        "Einsatzplan anzeigen"
+      ],
+      "summary": "Read visible schedule and service staffing entries for a date range.",
+      "module": "schedule",
+      "ui": "Schedule",
+      "pageLabel": "Wochenplan",
+      "status": "draft",
+      "audience": {
+        "kind": "everyone",
+        "label": "Alle angemeldeten Benutzer"
+      },
+      "prerequisites": [],
+      "steps": [],
+      "note": null
+    },
+    {
+      "id": "schedule.entries_write",
+      "label": "Planeintrag ändern",
+      "aliases": [
+        "Planeintrag ändern",
+        "Dienst ändern",
+        "Einsatzplan ändern",
+        "Mehrere Dienste ändern"
+      ],
+      "summary": "Create, update, move or delete schedule and service staffing entries.",
+      "module": "schedule",
+      "ui": "Schedule",
+      "pageLabel": "Wochenplan",
+      "status": "draft",
+      "audience": {
+        "kind": "admin",
+        "label": "Nur Admins mit der Berechtigung „Dienstplan bearbeiten“"
+      },
+      "prerequisites": [],
+      "steps": [],
+      "note": null
+    },
+    {
+      "id": "schedule.release_read",
+      "label": "Freigabestatus anzeigen",
+      "aliases": [
+        "Freigabestatus anzeigen",
+        "Planänderungen anzeigen",
+        "Änderungen nach Freigabe",
+        "Mindeststatus anzeigen"
+      ],
+      "summary": "Read plan release statuses, the tenant minimum status and post-release changes.",
+      "module": "schedule",
+      "ui": "Schedule",
+      "pageLabel": "Wochenplan",
+      "status": "draft",
+      "audience": {
+        "kind": "everyone",
+        "label": "Alle angemeldeten Benutzer"
+      },
+      "prerequisites": [],
+      "steps": [],
+      "note": null
+    },
+    {
+      "id": "schedule.release_set",
+      "label": "Plan freigeben",
+      "aliases": [
+        "Plan freigeben",
+        "Freigabestatus ändern",
+        "Einsatzplan freigeben"
+      ],
+      "summary": "Set the release status of a day, week or month plan.",
+      "module": "schedule",
+      "ui": "Schedule",
+      "pageLabel": "Wochenplan",
+      "status": "draft",
+      "audience": {
+        "kind": "admin",
+        "label": "Nur Admins mit der Berechtigung „Pläne freigeben und Mindeststatus festlegen“"
+      },
+      "prerequisites": [],
+      "steps": [],
+      "note": null
+    },
+    {
+      "id": "schedule.release_minimum",
+      "label": "Mindeststatus festlegen",
+      "aliases": [
+        "Mindeststatus festlegen",
+        "Sichtbarkeit für Nicht-Admins",
+        "Planfreigaben einstellen"
+      ],
+      "summary": "Set the tenant-wide minimum release status required for non-admin plan visibility.",
+      "module": "schedule",
+      "ui": "Admin",
+      "pageLabel": "Adminbereich",
+      "status": "draft",
+      "audience": {
+        "kind": "admin",
+        "label": "Nur Admins mit der Berechtigung „Pläne freigeben und Mindeststatus festlegen“"
+      },
+      "prerequisites": [],
+      "steps": [],
+      "note": null
+    },
+    {
       "id": "vacation.export",
       "label": "Abwesenheiten exportieren",
       "aliases": [

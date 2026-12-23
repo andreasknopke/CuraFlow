@@ -94,6 +94,8 @@ const DECLARED: Record<string, AudienceKind> = {
      * and the export menu sit outside the `!isReadOnly` block, because both only
      * read. Rotation assignments and demands are per-group, not per role. */
     'schedule.conflict_check': 'everyone',
+    'schedule.entries_read': 'everyone',
+    'schedule.release_read': 'everyone',
     'schedule.view_switch': 'everyone',
     'schedule.time_display': 'everyone',
     'schedule.doctor_sort': 'everyone',

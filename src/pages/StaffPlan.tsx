@@ -110,6 +110,8 @@ import {
 import type { Doctor, ShiftEntry, StaffPlanCellNote, Workplace, WorkplaceTimeslot } from '@/types';
 import type { StaffPlanViewState } from '@/types/viewPreferences';
 import PlanReleaseBar from '@/components/schedule/PlanReleaseBar';
+import { invalidatePlanReleaseQueries } from '@/utils/planReleaseInvalidation';
+import { PlanReleaseChangeMarker, PlanReleaseChangesProvider } from '@/components/schedule/PlanReleaseChanges';
 
 /** Which span of dates the columns cover. */
 type Granularity = 'day' | 'week' | 'month';
@@ -936,6 +938,7 @@ export default function StaffPlanPage() {
     mutationFn: (input: { id: string; marker: string | null }) =>
       planDb.schedule.ShiftEntry.update(input.id, { marker: input.marker }),
     onSuccess: (_updated, { id, marker }) => {
+      void invalidatePlanReleaseQueries(queryClient);
       // Patch the cached list: a refetch would reload up to 5,000 rows for one
       // click. The realtime listener reconciles with the server afterwards.
       queryClient.setQueryData<ShiftEntry[]>(shiftsQueryKey, (old) =>
@@ -1136,6 +1139,7 @@ export default function StaffPlanPage() {
   };
 
   return (
+    <PlanReleaseChangesProvider planType="schedule" startDate={format(range.start, 'yyyy-MM-dd')} endDate={format(range.end, 'yyyy-MM-dd')}>
     <div
       className="flex min-h-0 w-full max-w-none flex-col p-2 sm:p-4 lg:px-2 print:p-0"
       data-testid="staff-plan-page"
@@ -1453,6 +1457,7 @@ export default function StaffPlanPage() {
           : 'Vermerk hinzufügen…'}
       />
     </div>
+    </PlanReleaseChangesProvider>
   );
 }
 
@@ -1660,7 +1665,8 @@ const EmployeeDayCell = memo(function EmployeeDayCell({
   );
 
   return (
-    <div className="flex min-h-[26px] flex-wrap items-center gap-0.5">
+    <div className="relative flex min-h-[26px] flex-wrap items-center gap-0.5">
+      <PlanReleaseChangeMarker date={dateStr} doctorId={doctor.id} />
       {entries.map((entry) => {
         const absence = isAbsencePosition(entry.position);
         // Abwesenheiten nennt der Helper mit ihrem Namen, Dienste mit Kürzel,

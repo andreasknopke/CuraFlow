@@ -1,7 +1,15 @@
 import { useState } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
+import { ClipboardCheck, FilePenLine, LockKeyhole } from 'lucide-react';
 import { api } from '@/api/client';
 import { useAuth } from '@/components/AuthProvider';
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuRadioGroup,
+  DropdownMenuRadioItem,
+  DropdownMenuTrigger,
+} from '@/components/ui/dropdown-menu';
 import {
   PLAN_RELEASE_STATUS_LABELS,
   PLAN_RELEASE_STATUSES,
@@ -10,6 +18,13 @@ import {
   type PlanReleaseStatus,
   type PlanType,
 } from '@/types';
+
+export const planReleaseQueryKey = (
+  planType: PlanType,
+  period: PlanReleasePeriod,
+  startDate: string,
+  endDate: string,
+) => ['plan-release', planType, period, startDate, endDate] as const;
 
 export interface PlanReleaseBarProps {
   planType: PlanType;
@@ -20,15 +35,13 @@ export interface PlanReleaseBarProps {
   onNavigate?: (direction: -1 | 1) => void;
 }
 
-const statusOptions = PLAN_RELEASE_STATUSES.map((status) => ({ value: status, label: PLAN_RELEASE_STATUS_LABELS[status] }));
-const changeActionLabels = { created: 'erstellt', updated: 'geändert', deleted: 'gelöscht' } as const;
 const periodLabels: Record<PlanReleasePeriod, string> = { day: 'Tag', week: 'Woche', month: 'Monat' };
 const dateOnly = (value: string) => value.slice(0, 10);
-const changeTimestamp = (value?: string) => {
-  if (!value) return '';
-  const date = new Date(value);
-  return Number.isNaN(date.getTime()) ? '' : ` · ${date.toLocaleString('de-DE')}`;
-};
+const statusIcons = {
+  draft: FilePenLine,
+  review: ClipboardCheck,
+  released: LockKeyhole,
+} as const;
 const periodPriority: Record<PlanReleasePeriod, number> = { day: 3, week: 2, month: 1 };
 
 function releaseForPeriod(
@@ -50,9 +63,8 @@ export default function PlanReleaseBar({ planType, period, startDate, endDate, o
   const queryClient = useQueryClient();
   const [mutationError, setMutationError] = useState<string | null>(null);
   const canManage = can('can_release_plans');
-  const releaseQueryKey = ['plan-release', planType, period, startDate, endDate] as const;
   const { data, isLoading, error } = useQuery({
-    queryKey: releaseQueryKey,
+    queryKey: planReleaseQueryKey(planType, period, startDate, endDate),
     queryFn: () => api.getPlanReleaseStatus(planType, startDate, endDate),
   });
 
@@ -77,19 +89,22 @@ export default function PlanReleaseBar({ planType, period, startDate, endDate, o
       setMutationError('Freigabe konnte nicht gespeichert werden. Bitte erneut versuchen.');
     }
   };
-  const changeMinimumStatus = async (nextStatus: PlanReleaseStatus) => {
-    setMutationError(null);
-    try {
-      await api.setMinimumReleaseStatus(nextStatus);
-      await refreshPlanData();
-    } catch {
-      setMutationError('Mindeststatus konnte nicht gespeichert werden. Bitte erneut versuchen.');
-    }
-  };
+  const StatusIcon = statusIcons[status];
+  const statusButton = (
+    <button
+      type="button"
+      aria-label={`Planfreigabe: ${PLAN_RELEASE_STATUS_LABELS[status]}`}
+      title={`Planfreigabe: ${PLAN_RELEASE_STATUS_LABELS[status]}`}
+      aria-disabled={!canManage}
+      className={`inline-flex h-8 w-8 items-center justify-center rounded-md border ${status === 'released' ? 'border-emerald-200 bg-emerald-50 text-emerald-800' : status === 'review' ? 'border-amber-200 bg-amber-50 text-amber-800' : 'border-slate-200 bg-slate-50 text-slate-700'} ${canManage ? 'cursor-pointer hover:bg-slate-100' : 'cursor-default'}`}
+      data-testid="plan-release-status-button"
+    >
+      <StatusIcon className="h-4 w-4" aria-hidden="true" />
+    </button>
+  );
 
   return (
-    <section aria-label="Planfreigabe" className="flex flex-wrap items-center gap-3 rounded-md border p-3 text-sm">
-      <strong>Planfreigabe</strong>
+    <section aria-label="Planfreigabe" className="flex flex-wrap items-center gap-2 rounded-md border p-2 text-sm">
       {onPeriodChange ? (
         <label>
           Freigabezeitraum{' '}
@@ -110,46 +125,21 @@ export default function PlanReleaseBar({ planType, period, startDate, endDate, o
           <button type="button" aria-label="Nächster Freigabezeitraum" onClick={() => onNavigate(1)}>›</button>
         </div>
       ) : null}
-      <span>Status: {PLAN_RELEASE_STATUS_LABELS[status]}</span>
       {canManage ? (
-        <label>
-          Status ändern{' '}
-          <select
-            aria-label="Freigabestatus"
-            value={status}
-            onChange={(event) => void changeStatus(event.target.value as PlanReleaseStatus)}
-          >
-            {statusOptions.map((option) => <option key={option.value} value={option.value}>{option.label}</option>)}
-          </select>
-        </label>
-      ) : null}
-      {canManage ? (
-        <label>
-          Mindeststatus für Nicht-Admins{' '}
-          <select
-            aria-label="Mindeststatus"
-            value={data.minimumStatus}
-            onChange={(event) => void changeMinimumStatus(event.target.value as PlanReleaseStatus)}
-          >
-            {statusOptions.map((option) => <option key={option.value} value={option.value}>{option.label}</option>)}
-          </select>
-        </label>
-      ) : <span>Mindeststatus: {PLAN_RELEASE_STATUS_LABELS[data.minimumStatus]}</span>}
+        <DropdownMenu>
+          <DropdownMenuTrigger asChild>{statusButton}</DropdownMenuTrigger>
+          <DropdownMenuContent align="start" aria-label="Freigabestatus">
+            <DropdownMenuRadioGroup value={status} onValueChange={(value) => { void changeStatus(value as PlanReleaseStatus); }}>
+              {PLAN_RELEASE_STATUSES.map((option) => (
+                <DropdownMenuRadioItem key={option} value={option}>
+                  {PLAN_RELEASE_STATUS_LABELS[option]}
+                </DropdownMenuRadioItem>
+              ))}
+            </DropdownMenuRadioGroup>
+          </DropdownMenuContent>
+        </DropdownMenu>
+      ) : statusButton}
       {mutationError ? <div role="alert" className="text-red-700">{mutationError}</div> : null}
-      {data.changes.length > 0 ? (
-        <div className="w-full font-medium text-amber-700">
-          <div role="status">Änderungen nach der Freigabe: {data.changes.length}</div>
-          <ul aria-label="Änderungen nach der Freigabe" className="mt-1 space-y-1 font-normal">
-            {data.changes.map((change) => (
-              <li key={change.id}>
-                {dateOnly(change.date)} · {change.doctor_name || change.doctor_id || change.shift_id}
-                {' · '}{change.position || 'Planeintrag'} · {changeActionLabels[change.action]}
-                {' · '}{change.actor_id || 'system'}{changeTimestamp(change.created_date)}
-              </li>
-            ))}
-          </ul>
-        </div>
-      ) : null}
     </section>
   );
 }

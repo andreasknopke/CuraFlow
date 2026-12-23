@@ -747,6 +747,73 @@
       "summary": "Rename, reorder and show or hide the panel sections of the board."
     },
     {
+      "id": "schedule.entries_read",
+      "label": "Plan anzeigen",
+      "aliases": [
+        "Plan anzeigen",
+        "Planeinträge anzeigen",
+        "Einsatzplan anzeigen"
+      ],
+      "module": "schedule",
+      "status": "draft",
+      "tenantScope": "tenant",
+      "summary": "Read visible schedule and service staffing entries for a date range."
+    },
+    {
+      "id": "schedule.entries_write",
+      "label": "Planeintrag ändern",
+      "aliases": [
+        "Planeintrag ändern",
+        "Dienst ändern",
+        "Einsatzplan ändern",
+        "Mehrere Dienste ändern"
+      ],
+      "module": "schedule",
+      "status": "draft",
+      "tenantScope": "tenant",
+      "summary": "Create, update, move or delete schedule and service staffing entries."
+    },
+    {
+      "id": "schedule.release_read",
+      "label": "Freigabestatus anzeigen",
+      "aliases": [
+        "Freigabestatus anzeigen",
+        "Planänderungen anzeigen",
+        "Änderungen nach Freigabe",
+        "Mindeststatus anzeigen"
+      ],
+      "module": "schedule",
+      "status": "draft",
+      "tenantScope": "tenant",
+      "summary": "Read plan release statuses, the tenant minimum status and post-release changes."
+    },
+    {
+      "id": "schedule.release_set",
+      "label": "Plan freigeben",
+      "aliases": [
+        "Plan freigeben",
+        "Freigabestatus ändern",
+        "Einsatzplan freigeben"
+      ],
+      "module": "schedule",
+      "status": "draft",
+      "tenantScope": "tenant",
+      "summary": "Set the release status of a day, week or month plan."
+    },
+    {
+      "id": "schedule.release_minimum",
+      "label": "Mindeststatus festlegen",
+      "aliases": [
+        "Mindeststatus festlegen",
+        "Sichtbarkeit für Nicht-Admins",
+        "Planfreigaben einstellen"
+      ],
+      "module": "schedule",
+      "status": "draft",
+      "tenantScope": "tenant",
+      "summary": "Set the tenant-wide minimum release status required for non-admin plan visibility."
+    },
+    {
       "id": "vacation.export",
       "label": "Abwesenheiten exportieren",
       "aliases": [

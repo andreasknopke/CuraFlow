@@ -261,11 +261,13 @@ function renderBoard(overrides = {}) {
   const entities = (overrides as any).entities ?? createSeedEntities();
   const route = (overrides as any).route ?? `/schedule?view=week&date=${FOCUS_DATE}`;
   const extraGetHandlers: any[] = (overrides as any).extraGetHandlers ?? [];
+  const overrideGetHandlers: any[] = (overrides as any).overrideGetHandlers ?? [];
   const extraPatchHandlers: any[] = (overrides as any).extraPatchHandlers ?? [];
   const user = (overrides as any).user ?? ADMIN_USER;
   const onRequest = (overrides as any).onRequest;
 
   server.use(
+    ...overrideGetHandlers,
     ...createDbHandlers({ entities, onRequest }),
     ...createAuthHandlers({ user }),
     createRouteHandler('get', '*/api/auth/my-groups', () =>
@@ -1480,6 +1482,26 @@ describe('ScheduleBoard rendering (Pre-PR 3.0B)', () => {
     const undoButton = screen.getByTestId('schedule-undo');
     expect(undoButton).toBeInTheDocument();
     expect(undoButton).toBeDisabled();
+  });
+
+  it('loads mobile release changes for the whole loaded range', async () => {
+    vi.spyOn(window, 'innerWidth', 'get').mockReturnValue(500);
+    const releaseUrls: string[] = [];
+    renderBoard({
+      route: `/schedule?view=day&date=${FOCUS_DATE}`,
+      overrideGetHandlers: [
+        createRouteHandler('get', '*/api/plan-release/*', async ({ request }: { request: Request }) => {
+          releaseUrls.push(request.url);
+          return Response.json({ data: { releases: [], minimumStatus: 'released', changes: [] } });
+        }),
+      ],
+    });
+
+    await waitFor(() => {
+      expect(releaseUrls).toEqual(expect.arrayContaining([
+        expect.stringContaining('/api/plan-release/schedule/2026-06-01/2026-08-31'),
+      ]));
+    });
   });
 });
 

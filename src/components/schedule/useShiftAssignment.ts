@@ -43,6 +43,7 @@ import {
   applyTimeslotSelectionToUpdateData,
 } from './scheduleBoardHelpers';
 import { buildPoolTimeslotOptions, type PoolTimeslotOption } from './poolTimeslotOptions';
+import { invalidatePlanReleaseQueries } from '@/utils/planReleaseInvalidation';
 
 /** Sentinel used by the pickers to express "remove the assignment". */
 export const DELETE_ASSIGNMENT = 'DELETE';
@@ -234,6 +235,7 @@ export function useShiftAssignment({
     mutationFn: (data: Record<string, unknown>) => shiftClient.create(data),
     onSuccess: (created, variables) => {
       trackDbChange();
+      void invalidatePlanReleaseQueries(queryClient);
       patchShiftList((list) => (created?.id ? [...list, created] : list));
       undoJournal.recordCreated(created);
       refreshWishesAfterWrite(
@@ -252,6 +254,7 @@ export function useShiftAssignment({
       ({ previous: shifts.find((shift) => shift.id === id) }),
     onSuccess: (updated, { id, data }, context) => {
       trackDbChange();
+      void invalidatePlanReleaseQueries(queryClient);
       const previous = shifts.find((shift) => shift.id === id);
       patchShiftList((list) =>
         list.map((shift) => {
@@ -274,6 +277,7 @@ export function useShiftAssignment({
     onMutate: (id: string) => ({ previous: shifts.find((shift) => shift.id === id) }),
     onSuccess: (_deleted, id, context) => {
       trackDbChange();
+      void invalidatePlanReleaseQueries(queryClient);
       patchShiftList((list) => list.filter((shift) => shift.id !== id));
       undoJournal.recordDeleted(context?.previous);
     },

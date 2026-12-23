@@ -186,7 +186,7 @@ Semantics worth knowing:
 ## Feature: plan release status
 
 - `server/routes/planRelease.ts` — `/api/plan-release/*`: release periods,
-  tenant minimum status, and admin-visible post-release changes.
+  tenant minimum status, and post-release changes for plan cell markers.
 - `server/routes/planEntries.ts` — `/api/plan-entries/:planType/*`: dedicated
   ShiftEntry reads/writes for `schedule` and `service_staffing`.
 - `server/utils/planRelease.ts` — status/period types and
@@ -197,7 +197,12 @@ Semantics worth knowing:
   Service entries must satisfy both release domains; audit records include
   doctor and position details for the shared UI.
 - `src/api/client.ts` — `PlanEntryClient`, `planDb`, and release API methods.
-  `src/components/schedule/PlanReleaseBar.tsx` — shared status/change UI.
+- `src/components/schedule/PlanReleaseBar.tsx` — shared status icon button;
+  status choices open only for `can_release_plans` admins.
+- `src/components/schedule/PlanReleaseChanges.tsx` — range-scoped audit provider
+  and cell-level change badge/details popover; used by the scheduler,
+  service staffing, and staff plan (including empty cells after deletion).
+- `src/components/admin/AdminSettings.tsx` — tenant-wide minimum release status.
 - Generic `/api/db` ShiftEntry reads and `/api/schedule/export*` also enforce
   release visibility. Do not bypass the dedicated clients with `db.ShiftEntry`
   when changing a plan; otherwise post-release auditing is easy to miss.

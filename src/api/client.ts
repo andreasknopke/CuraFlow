@@ -337,6 +337,11 @@ class APIClient {
     });
   }
 
+  async getMinimumReleaseStatus(): Promise<PlanReleaseStatus> {
+    const response = await this.request('/api/plan-release/minimum-status') as { data: PlanReleaseStatus };
+    return response.data;
+  }
+
   async setMinimumReleaseStatus(status: PlanReleaseStatus): Promise<void> {
     await this.request('/api/plan-release/minimum-status', {
       method: 'PUT',

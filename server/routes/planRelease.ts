@@ -3,7 +3,7 @@ import type { NextFunction, Request, Response } from 'express';
 import type { Pool } from 'mysql2/promise';
 import { z } from 'zod';
 import { authMiddleware } from './auth.js';
-import { checkAdminPermission, loadScheduleVisibility } from '../utils/permissions.js';
+import { checkAdminPermission } from '../utils/permissions.js';
 import { db } from '../index.js';
 import {
   getMinimumReleaseStatus,
@@ -86,12 +86,20 @@ router.get('/:planType/:startDate/:endDate', async (req: Request, res: Response,
       getPlanReleases(tenantDb, startDate, endDate, planType),
       getMinimumReleaseStatus(tenantDb),
     ]);
-    const visibility = await loadScheduleVisibility(db, curaReq.user?.sub ?? '');
-    const canViewChanges = context.canManage || visibility.isAdmin === true;
-    const changes = canViewChanges
-      ? await listPlanReleaseChanges(tenantDb, startDate, endDate, planType)
-      : [];
+    const changes = await listPlanReleaseChanges(tenantDb, startDate, endDate, planType);
     res.json({ data: { releases, minimumStatus, changes } });
+  } catch (error) {
+    next(error);
+  }
+});
+
+router.get('/minimum-status', async (req: Request, res: Response, next: NextFunction): Promise<void> => {
+  const curaReq = req as PlanReleaseRequest;
+  try {
+    const context = await authorize(curaReq, res, true);
+    if (!context) return;
+    const status = await getMinimumReleaseStatus(context.pool);
+    res.json({ data: status });
   } catch (error) {
     next(error);
   }

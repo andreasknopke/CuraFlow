@@ -17,6 +17,8 @@ const mocks = vi.hoisted(() => ({
   deleteUser: vi.fn(),
   sendPasswordEmail: vi.fn(),
   apiRequest: vi.fn(),
+  getMinimumReleaseStatus: vi.fn(),
+  setMinimumReleaseStatus: vi.fn(),
   listGroups: vi.fn(),
   systemSettingList: vi.fn(),
   systemSettingUpdate: vi.fn(),
@@ -41,6 +43,8 @@ vi.mock('@/api/client', () => ({
     deleteUser: mocks.deleteUser,
     sendPasswordEmail: mocks.sendPasswordEmail,
     request: mocks.apiRequest,
+    getMinimumReleaseStatus: mocks.getMinimumReleaseStatus,
+    setMinimumReleaseStatus: mocks.setMinimumReleaseStatus,
     listGroups: mocks.listGroups,
   },
   db: {
@@ -117,12 +121,16 @@ describe('Admin smoke tests', () => {
     (mocks.useAuth as any).mockReturnValue({
       user: { id: 1, email: 'admin@test.de', full_name: 'Admin User', role: 'admin' },
       token: 'test-jwt-token',
+      can: () => true,
     });
 
     (mocks.listUsers as any).mockResolvedValue([
       { id: 1, email: 'admin@test.de', full_name: 'Admin User', role: 'admin', is_active: 1, email_verified: 1, allowed_tenants: null, allowed_groups: null, group_admin_groups: null },
       { id: 2, email: 'user@test.de', full_name: 'Test User', role: 'user', is_active: 1, email_verified: 0, allowed_tenants: null, allowed_groups: null, group_admin_groups: null },
     ]);
+
+    (mocks.getMinimumReleaseStatus as any).mockResolvedValue('released');
+    (mocks.setMinimumReleaseStatus as any).mockResolvedValue(undefined);
 
     (mocks.apiRequest as any).mockImplementation((url: string, options?: any) => {
       // ServerTokenManager queries

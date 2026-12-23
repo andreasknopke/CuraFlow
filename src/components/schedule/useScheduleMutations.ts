@@ -3,6 +3,7 @@ import { toast } from 'sonner';
 import { useMutation } from '@tanstack/react-query';
 import { db, planDb } from '@/api/client';
 import { deleteShiftsBulk } from '@/utils/bulkDeleteShifts';
+import { invalidatePlanReleaseQueries } from '@/utils/planReleaseInvalidation';
 import type { Doctor, ShiftEntry, ScheduleBlock, ScheduleNote, SystemSetting, WishRequest } from '@/types';
 
 interface UndoAction {
@@ -97,6 +98,7 @@ export function useScheduleMutations({
         return { previousShifts };
     },
     onSuccess: (data, newData, _context) => {
+        void invalidatePlanReleaseQueries(queryClient);
         setUndoStack((prev) => [...prev, { type: 'DELETE', id: data.id }]);
         queryClient.invalidateQueries({ queryKey: shiftsQueryKey });
 
@@ -142,6 +144,7 @@ export function useScheduleMutations({
         return { previousShifts };
     },
     onSuccess: (data, _variables, _context) => {
+        void invalidatePlanReleaseQueries(queryClient);
         if (Array.isArray(data)) {
              setUndoStack((prev) => [...prev, { type: 'BULK_DELETE', ids: data.map((s) => s.id) }]);
         }
@@ -185,6 +188,7 @@ export function useScheduleMutations({
         return { previousShifts, oldShift, newData: data };
     },
     onSuccess: (data, { id, data: inputData }, context) => {
+        void invalidatePlanReleaseQueries(queryClient);
         if (context.oldShift) {
             const { id: _, created_date: _createdDate, updated_date: _updatedDate, created_by: _createdBy, ...oldData } = context.oldShift;
             setUndoStack((prev) => [...prev, { type: 'UPDATE', id, data: oldData }]);
@@ -254,6 +258,7 @@ export function useScheduleMutations({
   const createAutoFreiMutation = useMutation<ShiftEntry, Error, Partial<ShiftEntry>>({
     mutationFn: (data: Partial<ShiftEntry>) => planDb.schedule.ShiftEntry.create(data),
     onSuccess: (data) => {
+        void invalidatePlanReleaseQueries(queryClient);
         setUndoStack((prev) => {
             const undoAction = { type: 'DELETE', id: data.id };
             if (prev.length === 0) return [...prev, undoAction];
@@ -273,6 +278,7 @@ export function useScheduleMutations({
         return { oldShift };
     },
     onSuccess: (data, { id }, context) => {
+        void invalidatePlanReleaseQueries(queryClient);
         if (context.oldShift) {
             const { id: _, created_date: _createdDate, updated_date: _updatedDate, created_by: _createdBy, ...oldData } = context.oldShift;
             const undoAction = { type: 'UPDATE', id, data: oldData };
@@ -321,6 +327,7 @@ export function useScheduleMutations({
         return { shift, previousShifts };
     },
     onSuccess: (_data, id, context) => {
+        void invalidatePlanReleaseQueries(queryClient);
         if (context.shift) {
             const { id: _, created_date: _createdDate, updated_date: _updatedDate, created_by: _createdBy, ...shiftData } = context.shift;
             setUndoStack((prev) => [...prev, { type: 'CREATE', data: shiftData }]);
@@ -397,6 +404,7 @@ export function useScheduleMutations({
          toast.error(`Fehler beim Löschen: ${err.message}`);
     },
     onSuccess: (_data, _ids, context) => {
+        void invalidatePlanReleaseQueries(queryClient);
         if (context.shifts && context.shifts.length > 0) {
             const shiftsData = context.shifts.map((s: ShiftEntry) => {
                 const { id: _id, created_date: _createdDate, updated_date: _updatedDate, created_by: _createdBy, ...rest } = s;

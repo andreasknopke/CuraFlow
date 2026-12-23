@@ -17,12 +17,16 @@ const mocks = vi.hoisted(() => ({
   workplaceList: vi.fn(),
   getVisiblePoolShifts: vi.fn(),
   getVisibleRotations: vi.fn(),
+  getMinimumReleaseStatus: vi.fn(),
+  setMinimumReleaseStatus: vi.fn(),
 }));
 
 vi.mock('@/api/client', () => ({
   api: {
     getVisiblePoolShifts: mocks.getVisiblePoolShifts,
     getVisibleRotations: mocks.getVisibleRotations,
+    getMinimumReleaseStatus: mocks.getMinimumReleaseStatus,
+    setMinimumReleaseStatus: mocks.setMinimumReleaseStatus,
   },
   db: {
     SystemSetting: {
@@ -50,6 +54,8 @@ describe('AdminSettings — Tisoware import policy', () => {
     mocks.getVisibleRotations.mockResolvedValue({ workplaces: [] });
     mocks.systemSettingUpdate.mockResolvedValue({});
     mocks.systemSettingCreate.mockResolvedValue({});
+    mocks.getMinimumReleaseStatus.mockResolvedValue('released');
+    mocks.setMinimumReleaseStatus.mockResolvedValue(undefined);
   });
 
   it('shows the import section with the stored policy', async () => {

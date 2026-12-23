@@ -33,6 +33,7 @@ import type { Doctor, MyRotationAssignment, ShiftEntry, Workplace, WorkplaceTime
 import { getWorkplaceCategoriesFromSettings, workplaceAllowsMultiple } from '@/utils/workplaceCategoryUtils';
 import { normalizeScheduleRowPosition } from '@/components/schedule/scheduleShiftLookup';
 import WishSuggestionChip from '@/components/schedule/WishSuggestionChip';
+import { PlanReleaseChangeMarker } from '@/components/schedule/PlanReleaseChanges';
 import {
     describeSuggestion,
     suggestionsForServiceCell,
@@ -451,7 +452,8 @@ export default function MobileScheduleView({
         if (!doctor) return null;
 
         return (
-            <div key={shift.id} className={`flex items-center justify-between p-3 rounded-lg ${colorClass}`}>
+            <div key={shift.id} className={`relative flex items-center justify-between p-3 rounded-lg ${colorClass}`}>
+                <PlanReleaseChangeMarker date={shift.date} position={shift.position} doctorId={shift.doctor_id ?? undefined} />
                 <div className="flex items-center gap-3">
                     <div className="w-10 h-10 rounded-full bg-surface flex items-center justify-center font-bold text-sm shadow-sm">
                         {doctor.initials || doctor.name.substring(0, 2)}
@@ -906,7 +908,8 @@ export default function MobileScheduleView({
                     })}
 
                     {dayShifts.length === 0 && dayRotationGroups.length === 0 && (
-                        <div className="text-center py-12 text-slate-400">
+                        <div className="relative text-center py-12 text-slate-400">
+                            <PlanReleaseChangeMarker date={selectedDateStr} />
                             <Calendar className="w-12 h-12 mx-auto mb-3 opacity-30" />
                             <p>Keine Einträge für diesen Tag</p>
                         </div>
@@ -945,8 +948,9 @@ export default function MobileScheduleView({
                                 const holiday = isPublicHoliday(day);
                                 const isToday = isSameDay(day, new Date());
                                 return (
-                                    <Card key={day.toISOString()} className={isToday ? 'border-indigo-300' : undefined}>
+                                    <Card key={day.toISOString()} className={`relative ${isToday ? 'border-indigo-300' : ''}`}>
                                         <CardContent className="flex items-start gap-3 p-3">
+                                            <PlanReleaseChangeMarker date={format(day, 'yyyy-MM-dd')} doctorId={selectedDoctor.id} />
                                             <button
                                                 type="button"
                                                 onClick={() => { setSelectedDay(day); setViewMode('day'); }}
@@ -1042,10 +1046,10 @@ export default function MobileScheduleView({
                                                     const isToday = isSameDay(day, new Date());
                                                     const holiday = isPublicHoliday(day);
                                                     return (
-                                                        <button
-                                                            key={day.toISOString()}
-                                                            type="button"
-                                                            onClick={() => { setSelectedDay(day); setViewMode('day'); }}
+                                                        <div key={day.toISOString()} className="relative">
+                                                            <button
+                                                                type="button"
+                                                                onClick={() => { setSelectedDay(day); setViewMode('day'); }}
                                                             className={`flex min-h-[52px] flex-col items-start gap-0.5 rounded border p-1 text-left transition-colors ${
                                                                 isToday
                                                                     ? 'border-indigo-500 bg-indigo-50'
@@ -1073,7 +1077,9 @@ export default function MobileScheduleView({
                                                                     </span>
                                                                 )}
                                                             </span>
-                                                        </button>
+                                                            </button>
+                                                            <PlanReleaseChangeMarker date={format(day, 'yyyy-MM-dd')} doctorId={selectedDoctor.id} />
+                                                        </div>
                                                     );
                                                 })}
                                             </div>

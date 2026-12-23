@@ -214,7 +214,7 @@
       ],
       "module": "schedule",
       "status": "verified",
-      "verifiedAt": "c7d11eb7",
+      "verifiedAt": "23fb4927",
       "verifiedRules": [
         "qualification_requirements",
         "absence_conflict",
@@ -2080,6 +2080,156 @@
         "POST /api/db"
       ],
       "dispatch": "entity SystemSetting, action update (section_config)",
+      "unmodelledRules": []
+    },
+    {
+      "id": "schedule.entries_read",
+      "summary": "Read visible schedule and service staffing entries for a date range.",
+      "aliases": [
+        "Plan anzeigen",
+        "Planeinträge anzeigen",
+        "Einsatzplan anzeigen"
+      ],
+      "module": "schedule",
+      "status": "draft",
+      "verifiedAt": null,
+      "verifiedRules": [],
+      "tenantScope": "tenant",
+      "requiredPermission": null,
+      "ui": "Schedule",
+      "params": [
+        "planType",
+        "startDate",
+        "endDate"
+      ],
+      "preconditions": [],
+      "effects": [],
+      "endpoints": [
+        "GET /api/plan-entries/:planType"
+      ],
+      "dispatch": null,
+      "unmodelledRules": []
+    },
+    {
+      "id": "schedule.entries_write",
+      "summary": "Create, update, move or delete schedule and service staffing entries.",
+      "aliases": [
+        "Planeintrag ändern",
+        "Dienst ändern",
+        "Einsatzplan ändern",
+        "Mehrere Dienste ändern"
+      ],
+      "module": "schedule",
+      "status": "draft",
+      "verifiedAt": null,
+      "verifiedRules": [],
+      "tenantScope": "tenant",
+      "requiredPermission": "can_edit_schedule",
+      "ui": "Schedule",
+      "params": [
+        "planType",
+        "id",
+        "data",
+        "ids"
+      ],
+      "preconditions": [],
+      "effects": [],
+      "endpoints": [
+        "POST /api/plan-entries/:planType",
+        "POST /api/plan-entries/:planType/bulk",
+        "PUT /api/plan-entries/:planType/:id",
+        "DELETE /api/plan-entries/:planType/:id",
+        "DELETE /api/plan-entries/:planType/bulk"
+      ],
+      "dispatch": null,
+      "unmodelledRules": []
+    },
+    {
+      "id": "schedule.release_read",
+      "summary": "Read plan release statuses, the tenant minimum status and post-release changes.",
+      "aliases": [
+        "Freigabestatus anzeigen",
+        "Planänderungen anzeigen",
+        "Änderungen nach Freigabe",
+        "Mindeststatus anzeigen"
+      ],
+      "module": "schedule",
+      "status": "draft",
+      "verifiedAt": null,
+      "verifiedRules": [],
+      "tenantScope": "tenant",
+      "requiredPermission": null,
+      "ui": "Schedule",
+      "params": [
+        "planType",
+        "date",
+        "startDate",
+        "endDate"
+      ],
+      "preconditions": [],
+      "effects": [],
+      "endpoints": [
+        "GET /api/plan-release/:planType/:date",
+        "GET /api/plan-release/:planType/:startDate/:endDate",
+        "GET /api/plan-release/minimum-status"
+      ],
+      "dispatch": null,
+      "unmodelledRules": []
+    },
+    {
+      "id": "schedule.release_set",
+      "summary": "Set the release status of a day, week or month plan.",
+      "aliases": [
+        "Plan freigeben",
+        "Freigabestatus ändern",
+        "Einsatzplan freigeben"
+      ],
+      "module": "schedule",
+      "status": "draft",
+      "verifiedAt": null,
+      "verifiedRules": [],
+      "tenantScope": "tenant",
+      "requiredPermission": "can_release_plans",
+      "ui": "Schedule",
+      "params": [
+        "planType",
+        "period",
+        "startDate",
+        "endDate",
+        "status"
+      ],
+      "preconditions": [],
+      "effects": [],
+      "endpoints": [
+        "PUT /api/plan-release/:planType/:startDate/:endDate"
+      ],
+      "dispatch": null,
+      "unmodelledRules": []
+    },
+    {
+      "id": "schedule.release_minimum",
+      "summary": "Set the tenant-wide minimum release status required for non-admin plan visibility.",
+      "aliases": [
+        "Mindeststatus festlegen",
+        "Sichtbarkeit für Nicht-Admins",
+        "Planfreigaben einstellen"
+      ],
+      "module": "schedule",
+      "status": "draft",
+      "verifiedAt": null,
+      "verifiedRules": [],
+      "tenantScope": "tenant",
+      "requiredPermission": "can_release_plans",
+      "ui": "Admin",
+      "params": [
+        "status"
+      ],
+      "preconditions": [],
+      "effects": [],
+      "endpoints": [
+        "PUT /api/plan-release/minimum-status"
+      ],
+      "dispatch": null,
       "unmodelledRules": []
     },
     {

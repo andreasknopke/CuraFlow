@@ -163,7 +163,8 @@ Tag hat Vorrang vor Woche vor Monat. Admins sehen unabhängig davon alle Einträ
 
 | Methode | Endpunkt | Beschreibung |
 |---|---|---|
-| GET | `/api/plan-release/:planType/:startDate/:endDate` | Freigaben und Mindeststatus abrufen |
+| GET | `/api/plan-release/:planType/:startDate/:endDate` | Freigaben, Mindeststatus und Änderungen für Zellmarker abrufen |
+| GET | `/api/plan-release/minimum-status` | Mandantenweiten Mindeststatus abrufen |
 | PUT | `/api/plan-release/:planType/:startDate/:endDate` | Freigabestatus setzen (`can_release_plans`) |
 | PUT | `/api/plan-release/minimum-status` | Mindeststatus setzen (`can_release_plans`) |
 | GET | `/api/plan-entries/:planType?startDate=YYYY-MM-DD&endDate=YYYY-MM-DD` | Sichtbare Planeinträge abrufen |
@@ -181,12 +182,14 @@ Content-Type: application/json
 ```
 
 Nach einer ausdrücklichen Freigabe werden Admin-Änderungen in
-`PlanReleaseChange` protokolliert und in der Antwort des Status-Endpunkts für
-Benutzer mit `can_release_plans` als `changes` zurückgegeben. Die Einträge
-enthalten Datum, Arzt (sofern auflösbar), Position, Aktion, Akteur und
-Zeitstempel. Nicht-Admins erhalten keine Änderungsliste. Auch generische
-`ShiftEntry`-Lesezugriffe und die Excel-Exporte `/api/schedule/export` sowie
-`/api/schedule/export-staff-plan` wenden dieselbe Sichtbarkeitsprüfung an.
+`PlanReleaseChange` protokolliert und in der Antwort des Status-Endpunkts als
+`changes` zurückgegeben. Berechtigte Planleser erhalten diese Liste für die
+Zellmarker; sie enthält Datum, Arzt (sofern auflösbar), Position, Aktion,
+Akteur und Zeitstempel. Der Mindeststatus wird im Adminbereich unter
+„Einstellungen“ gepflegt und gilt mandantenweit für beide Plandomänen. Auch
+generische `ShiftEntry`-Lesezugriffe und die Excel-Exporte
+`/api/schedule/export` sowie `/api/schedule/export-staff-plan` wenden dieselbe
+Sichtbarkeitsprüfung an.
 
 ---
 

@@ -168,7 +168,7 @@ describe('Planfreigabe', () => {
     expect(insert?.params).toEqual(expect.arrayContaining(['one', 'two', '2026-04-15', '2026-04-16']));
   });
 
-  it('protokolliert eine Aktualisierung mit unverändertem Datum nur einmal', async () => {
+  it('protokolliert Vorher- und Nachher-Zelle einer Aktualisierung im selben Tag', async () => {
     const { recordReleasedPlanChanges } = await import('../utils/planReleaseService.js');
     const calls: Array<{ sql: string; params: unknown[] }> = [];
     const pool = {
@@ -185,13 +185,16 @@ describe('Planfreigabe', () => {
     };
 
     await recordReleasedPlanChanges(pool as never, [
-      { id: 'shift-1', doctor_id: 'doctor-1', date: '2026-04-15' },
-      { id: 'shift-1', doctor_id: 'doctor-2', date: '2026-04-15' },
+      { id: 'shift-1', doctor_id: 'doctor-1', date: '2026-04-15', position: 'Früh' },
+      { id: 'shift-1', doctor_id: 'doctor-2', date: '2026-04-15', position: 'Spät' },
     ], 'updated', { id: 'admin-1' });
 
     const insert = calls.find((call) => call.sql.includes('INSERT INTO PlanReleaseChange'));
-    expect(insert?.params.filter((value) => value === 'shift-1')).toHaveLength(1);
+    expect(insert?.params.filter((value) => value === 'shift-1')).toHaveLength(2);
+    expect(insert?.params).toContain('doctor-1');
     expect(insert?.params).toContain('doctor-2');
+    expect(insert?.params).toContain('Früh');
+    expect(insert?.params).toContain('Spät');
   });
 
   it('protokolliert eine Dienstschicht nach einer Admin-Änderung in beiden Plaenen', async () => {

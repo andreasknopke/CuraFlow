@@ -51,6 +51,7 @@ import { orderSections, isStickySectionAt, moveSectionToEnd } from '@/utils/sect
 import { useViewportBoundedHeight } from './useViewportBoundedHeight';
 import { downloadExcelFile } from '@/utils/excelDownload';
 import PlanReleaseBar from '@/components/schedule/PlanReleaseBar';
+import { PlanReleaseChangeMarker, PlanReleaseChangesProvider } from '@/components/schedule/PlanReleaseChanges';
 import { resolveScheduleTimeLabel } from '@/utils/scheduleTimeDisplay';
 import { resolveWishServiceColor } from '@/utils/scheduleColors';
 import { AVOID_STRIKE_STYLE } from '@/components/wishlist/wishCellResolution';
@@ -4012,6 +4013,7 @@ export default function ScheduleBoard() {
                                                       baseClassName={rowTint ? rowTint.className : (customStyle ? '' : section.rowColor)}
                                                       baseStyle={rowTint ? rowTint.style : {}}
                                                       renderClone={renderShiftClone}
+                                                      releaseChangeMarker={<PlanReleaseChangeMarker date={dateStr} position={rowName} />}
                                                   >
                                                       {({ cellWidth }) => useLightweightTimeslotTarget ? null : renderCellShifts(
                                                           day,
@@ -4163,6 +4165,9 @@ export default function ScheduleBoard() {
   // Mobile View
   if (isMobile) {
       return (
+          // Die Telefonansicht kann intern Tag, Woche und Monat wechseln.
+          // Audit-Daten daher für denselben erweiterten Bereich wie die Einträge laden.
+          <PlanReleaseChangesProvider planType="schedule" startDate={fetchRange.start} endDate={fetchRange.end}>
           <>
           <PlanReleaseBar planType="schedule" period={viewMode} startDate={planReleaseRange.start} endDate={planReleaseRange.end} />
           <MobileScheduleView
@@ -4187,11 +4192,13 @@ export default function ScheduleBoard() {
               ownReleasedRotationAssignments={ownReleasedForBoard}
           />
           </>
+          </PlanReleaseChangesProvider>
       );
   }
 
     return (
         <ScheduleBoardContext.Provider value={scheduleBoardContextValue}>
+        <PlanReleaseChangesProvider planType="schedule" startDate={planReleaseRange.start} endDate={planReleaseRange.end}>
         <div className={`flex flex-col h-full ${isEmbeddedSchedule ? '' : 'space-y-4'}`}>
 
             {!isEmbeddedSchedule && (
@@ -5196,6 +5203,7 @@ export default function ScheduleBoard() {
                                         baseClassName={rowTint ? rowTint.className : (customStyle ? '' : section.rowColor)}
                                         baseStyle={rowTint ? rowTint.style : {}}
                                         renderClone={renderShiftClone}
+                                        releaseChangeMarker={<PlanReleaseChangeMarker date={dateStr} position={rowName} />}
                                     >
                                         {({ cellWidth }) => useLightweightTimeslotTarget ? null : renderCellShifts(
                                             day, 
@@ -5628,6 +5636,7 @@ export default function ScheduleBoard() {
         existingDemand={rotationDemandDialog.existingDemand}
       />
     </div>
+        </PlanReleaseChangesProvider>
         </ScheduleBoardContext.Provider>
   );
 }

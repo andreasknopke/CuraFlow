@@ -99,15 +99,15 @@ describe('Planfreigabe-Route', () => {
     expect(saveReleaseMock).not.toHaveBeenCalled();
   });
 
-  it('lässt Nicht-Admins den Freigabestatus lesen, aber nicht die Änderungshistorie', async () => {
+  it('lässt berechtigte Planleser die Änderungshistorie für Zellmarker lesen', async () => {
     permissionMock.mockResolvedValue({ allowed: false });
-    visibilityMock.mockResolvedValue({ allowed: true, doctorId: null });
+    changesMock.mockResolvedValue([{ id: 'change-1', shift_id: 'shift-1', action: 'updated' }]);
 
     const response = await request('/schedule/2026-04-01/2026-04-30');
 
     expect(response.status).toBe(200);
-    await expect(response.json()).resolves.toMatchObject({ data: { changes: [] } });
-    expect(changesMock).not.toHaveBeenCalled();
+    await expect(response.json()).resolves.toMatchObject({ data: { changes: [{ id: 'change-1' }] } });
+    expect(changesMock).toHaveBeenCalledOnce();
   });
 
   it('zeigt Admins ohne Freigaberecht Änderungen nach der Freigabe', async () => {
@@ -130,6 +130,15 @@ describe('Planfreigabe-Route', () => {
       planType: 'schedule', period: 'month', startDate: '2026-04-01', endDate: '2026-04-30', status: 'released',
     }, { id: 'admin-1', email: undefined });
     expect(auditMock).toHaveBeenCalledOnce();
+  });
+
+  it('liest den mandantenweiten Mindeststatus für den Adminbereich', async () => {
+    minimumMock.mockResolvedValue('review');
+
+    const response = await request('/minimum-status');
+
+    expect(response.status).toBe(200);
+    await expect(response.json()).resolves.toEqual({ data: 'review' });
   });
 
   it('speichert den mandantenweiten Mindeststatus', async () => {

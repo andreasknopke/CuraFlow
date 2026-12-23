@@ -255,7 +255,7 @@ export async function recordReleasedPlanChanges(
   if (entries.length === 0) return;
   const uniqueEntries = action === 'updated'
     ? [...new Map(entries.map((entry) => [
-      `${String(entry.id)}\0${toPlanDate(entry.date)}`,
+      `${String(entry.id)}\0${toPlanDate(entry.date)}\0${String(entry.doctor_id ?? '')}\0${String(entry.position ?? '')}`,
       entry,
     ])).values()]
     : entries;
