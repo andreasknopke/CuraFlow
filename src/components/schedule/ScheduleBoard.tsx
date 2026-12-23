@@ -446,6 +446,18 @@ const waitForNextPaint = (): Promise<void> => new Promise((resolve) => {
     }));
 });
 
+function getPlanReleaseRange(viewMode: ScheduleViewMode, currentDate: Date) {
+  if (viewMode === 'day') {
+    const date = format(currentDate, 'yyyy-MM-dd');
+    return { start: date, end: date };
+  }
+  if (viewMode === 'month') {
+    return { start: format(startOfMonth(currentDate), 'yyyy-MM-dd'), end: format(endOfMonth(currentDate), 'yyyy-MM-dd') };
+  }
+  const start = startOfWeek(currentDate, { weekStartsOn: 1 });
+  return { start: format(start, 'yyyy-MM-dd'), end: format(addDays(start, 6), 'yyyy-MM-dd') };
+}
+
 export default function ScheduleBoard() {
     const [searchParams] = useSearchParams();
     const initialState = useMemo(() => getInitialScheduleState(searchParams), [searchParams]);
@@ -462,6 +474,8 @@ export default function ScheduleBoard() {
             : (readScheduleAnchor() ?? initialState.currentDate)
     ));
     const [viewMode, setViewMode] = useState<ScheduleViewMode>(initialState.viewMode);
+    const [mobileViewMode, setMobileViewMode] = useState<ScheduleViewMode>('day');
+    const [mobileSelectedDate, setMobileSelectedDate] = useState<Date | null>(null);
     const isMonthView = viewMode === 'month';
   const [isGenerating, setIsGenerating] = useState(false);
   const [isCtrlPressed, setIsCtrlPressed] = useState(false);
@@ -852,16 +866,10 @@ export default function ScheduleBoard() {
   }, [currentDate]);
 
   const planReleaseRange = useMemo(() => {
-    if (viewMode === 'day') {
-      const date = format(currentDate, 'yyyy-MM-dd');
-      return { start: date, end: date };
-    }
-    if (viewMode === 'month') {
-      return { start: format(startOfMonth(currentDate), 'yyyy-MM-dd'), end: format(endOfMonth(currentDate), 'yyyy-MM-dd') };
-    }
-    const start = startOfWeek(currentDate, { weekStartsOn: 1 });
-    return { start: format(start, 'yyyy-MM-dd'), end: format(addDays(start, 6), 'yyyy-MM-dd') };
-  }, [currentDate, viewMode]);
+    const releaseViewMode = isMobile ? mobileViewMode : viewMode;
+    const releaseDate = isMobile && mobileSelectedDate ? mobileSelectedDate : currentDate;
+    return getPlanReleaseRange(releaseViewMode, releaseDate);
+  }, [currentDate, viewMode, isMobile, mobileViewMode, mobileSelectedDate]);
 
   const { data: rawAllShifts = [] as any } = useQuery({
     queryKey: ['shifts', fetchRange.start, fetchRange.end],
@@ -4169,7 +4177,7 @@ export default function ScheduleBoard() {
           // Audit-Daten daher für denselben erweiterten Bereich wie die Einträge laden.
           <PlanReleaseChangesProvider planType="schedule" startDate={fetchRange.start} endDate={fetchRange.end}>
           <>
-          <PlanReleaseBar planType="schedule" period={viewMode} startDate={planReleaseRange.start} endDate={planReleaseRange.end} />
+          <PlanReleaseBar planType="schedule" period={mobileViewMode} startDate={planReleaseRange.start} endDate={planReleaseRange.end} />
           <MobileScheduleView
               currentDate={currentDate}
               setCurrentDate={setCurrentDate}
@@ -4190,6 +4198,8 @@ export default function ScheduleBoard() {
               rotationWorkplaces={rotationWorkplaces}
               rotationAssignments={mobileRotationAssignments}
               ownReleasedRotationAssignments={ownReleasedForBoard}
+              onViewModeChange={setMobileViewMode}
+              onSelectedDateChange={setMobileSelectedDate}
           />
           </>
           </PlanReleaseChangesProvider>

@@ -1,13 +1,14 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { screen, within, fireEvent } from '@testing-library/react';
+import { screen, within, fireEvent, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { format, startOfWeek, endOfWeek, addDays } from 'date-fns';
+import { format, startOfWeek, endOfWeek, startOfMonth, endOfMonth, addDays } from 'date-fns';
 
 import { renderWithProviders } from '@/test-utils/renderWithProviders';
 
 const assignShift = vi.fn();
 const removeShift = vi.fn();
 const updateMe = vi.fn((_patch?: Record<string, unknown>) => Promise.resolve(null));
+const planReleaseBarMock = vi.hoisted(() => vi.fn());
 interface StaffPlanExportOptions {
   labelMode?: string;
   positionLabels?: Record<string, string>;
@@ -162,7 +163,12 @@ vi.mock('@/api/client', () => ({
   },
 }));
 
-vi.mock('@/components/schedule/PlanReleaseBar', () => ({ default: () => null }));
+vi.mock('@/components/schedule/PlanReleaseBar', () => ({
+  default: (props: Record<string, unknown>) => {
+    planReleaseBarMock(props);
+    return null;
+  },
+}));
 vi.mock('@/components/schedule/planPdf', () => ({ savePlanPdf }));
 vi.mock('@/utils/excelDownload', () => ({ downloadExcelFile }));
 
@@ -311,6 +317,7 @@ describe('StaffPlanPage', () => {
     assignShift.mockReset();
     removeShift.mockReset();
     updateMe.mockClear();
+    planReleaseBarMock.mockClear();
     exportStaffPlanToExcel.mockClear();
     logPlanExport.mockClear();
     savePlanPdf.mockClear();
@@ -332,6 +339,39 @@ describe('StaffPlanPage', () => {
     isReadOnly = false;
     profileExtras = {};
     localStorage.clear();
+  });
+
+  it('derives the release range from the visible granularity', async () => {
+    const anchor = new Date();
+    await renderPage();
+    await screen.findByTestId('staff-plan-page');
+
+    const lastReleaseBarProps = () => planReleaseBarMock.mock.lastCall?.[0] as {
+      period: string;
+      startDate: string;
+      endDate: string;
+    };
+
+    fireEvent.click(screen.getByTestId('staff-plan-granularity-day'));
+    await waitFor(() => expect(lastReleaseBarProps().period).toBe('day'));
+    expect(lastReleaseBarProps()).toMatchObject({
+      startDate: format(anchor, 'yyyy-MM-dd'),
+      endDate: format(anchor, 'yyyy-MM-dd'),
+    });
+
+    fireEvent.click(screen.getByTestId('staff-plan-granularity-week'));
+    await waitFor(() => expect(lastReleaseBarProps().period).toBe('week'));
+    expect(lastReleaseBarProps()).toMatchObject({
+      startDate: format(startOfWeek(anchor, { weekStartsOn: 1 }), 'yyyy-MM-dd'),
+      endDate: format(endOfWeek(anchor, { weekStartsOn: 1 }), 'yyyy-MM-dd'),
+    });
+
+    fireEvent.click(screen.getByTestId('staff-plan-granularity-month'));
+    await waitFor(() => expect(lastReleaseBarProps().period).toBe('month'));
+    expect(lastReleaseBarProps()).toMatchObject({
+      startDate: format(startOfMonth(anchor), 'yyyy-MM-dd'),
+      endDate: format(endOfMonth(anchor), 'yyyy-MM-dd'),
+    });
   });
 
   it('renders one row per employee and seven columns in week view', async () => {

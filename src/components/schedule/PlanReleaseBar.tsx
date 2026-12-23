@@ -31,11 +31,8 @@ export interface PlanReleaseBarProps {
   period: PlanReleasePeriod;
   startDate: string;
   endDate: string;
-  onPeriodChange?: (period: PlanReleasePeriod) => void;
-  onNavigate?: (direction: -1 | 1) => void;
 }
 
-const periodLabels: Record<PlanReleasePeriod, string> = { day: 'Tag', week: 'Woche', month: 'Monat' };
 const dateOnly = (value: string) => value.slice(0, 10);
 const statusIcons = {
   draft: FilePenLine,
@@ -58,7 +55,7 @@ function releaseForPeriod(
     .sort((left, right) => periodPriority[right.period] - periodPriority[left.period])[0];
 }
 
-export default function PlanReleaseBar({ planType, period, startDate, endDate, onPeriodChange, onNavigate }: PlanReleaseBarProps) {
+export default function PlanReleaseBar({ planType, period, startDate, endDate }: PlanReleaseBarProps) {
   const { can } = useAuth();
   const queryClient = useQueryClient();
   const [mutationError, setMutationError] = useState<string | null>(null);
@@ -105,26 +102,6 @@ export default function PlanReleaseBar({ planType, period, startDate, endDate, o
 
   return (
     <section aria-label="Planfreigabe" className="flex flex-wrap items-center gap-2 rounded-md border p-2 text-sm">
-      {onPeriodChange ? (
-        <label>
-          Freigabezeitraum{' '}
-          <select
-            aria-label="Freigabezeitraum"
-            value={period}
-            onChange={(event) => onPeriodChange(event.target.value as PlanReleasePeriod)}
-          >
-            {(['day', 'week', 'month'] as const).map((option) => (
-              <option key={option} value={option}>{periodLabels[option]}</option>
-            ))}
-          </select>
-        </label>
-      ) : null}
-      {onNavigate ? (
-        <div className="flex items-center gap-1">
-          <button type="button" aria-label="Vorheriger Freigabezeitraum" onClick={() => onNavigate(-1)}>‹</button>
-          <button type="button" aria-label="Nächster Freigabezeitraum" onClick={() => onNavigate(1)}>›</button>
-        </div>
-      ) : null}
       {canManage ? (
         <DropdownMenu>
           <DropdownMenuTrigger asChild>{statusButton}</DropdownMenuTrigger>

@@ -30,6 +30,10 @@ export function PlanReleaseChangesProvider({ planType, startDate, endDate, child
   );
 }
 
+export function usePlanReleaseChanges(): PlanReleaseChange[] {
+  return useContext(PlanReleaseChangesContext) ?? EMPTY_CHANGES;
+}
+
 interface PlanReleaseChangeMarkerProps {
   date: string;
   position?: string;
@@ -68,7 +72,7 @@ export function PlanReleaseChangeMarker({ date, position, doctorId }: PlanReleas
           type="button"
           aria-label={`Planänderungen ${dateOnly(date)}${subject ? ` ${subject}` : ''}: ${matching.length}`}
           data-testid={`plan-release-change-${dateOnly(date)}`}
-          className="absolute bottom-0.5 left-0.5 z-30 inline-flex h-5 min-w-5 items-center justify-center gap-0.5 rounded-full border border-amber-300 bg-amber-100 px-1 text-[10px] font-bold leading-none text-amber-900 shadow-sm hover:bg-amber-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-500"
+          className="absolute bottom-0.5 left-0.5 z-[5] inline-flex h-5 min-w-5 items-center justify-center gap-0.5 rounded-full border border-amber-300 bg-amber-100 px-1 text-[10px] font-bold leading-none text-amber-900 shadow-sm hover:bg-amber-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-500"
         >
           <span aria-hidden="true">✎</span>
           <span>{matching.length}</span>

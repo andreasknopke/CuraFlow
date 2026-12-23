@@ -4,7 +4,7 @@ import { useQuery, useMutation, useQueryClient, keepPreviousData } from '@tansta
 import { toast } from 'sonner';
 import { api, db, planDb } from "@/api/client";
 import { useAuth } from '@/components/AuthProvider';
-import { format, startOfMonth, endOfMonth, startOfWeek, eachDayOfInterval, addDays, addMonths, subMonths, isWeekend, parseISO } from 'date-fns';
+import { format, startOfMonth, endOfMonth, eachDayOfInterval, addMonths, subMonths, isWeekend, parseISO } from 'date-fns';
 import { de } from 'date-fns/locale';
 import { ChevronLeft, ChevronRight, Send, Globe2, Plus, Eye } from 'lucide-react';
 import { Button } from '@/components/ui/button';
@@ -83,7 +83,6 @@ import {
 import { NAME_MODE_OPTIONS } from '@/components/schedule/scheduleBoardHelpers';
 import type { ScheduleNameMode, ScheduleTimeDisplayMode } from '@/types/schedule';
 import type { ServiceStaffingViewState } from '@/types/viewPreferences';
-import type { PlanReleasePeriod } from '@/types/planRelease';
 import PoolShiftEditDialog from '@/components/schedule/PoolShiftEditDialog';
 import TimeslotSelectionDialog from '@/components/schedule/TimeslotSelectionDialog';
 import StaffPlanNoteDialog from '@/components/schedule/StaffPlanNoteDialog';
@@ -117,7 +116,6 @@ export default function ServiceStaffingPage() {
     const { getSectionName } = useSectionConfig();
     const { isPublicHoliday } = useHolidays();
     const [currentDate, setCurrentDate] = useState(new Date());
-    const [releasePeriod, setReleasePeriod] = useState<PlanReleasePeriod>('month');
     const queryClient = useQueryClient();
     const servicesCaption = getSectionName('Dienste');
     const servicesPageTitle = servicesCaption === 'Dienste' ? 'Dienstbesetzung' : servicesCaption;
@@ -428,24 +426,6 @@ export default function ServiceStaffingPage() {
 
     const monthStart = startOfMonth(currentDate);
     const monthEnd = endOfMonth(currentDate);
-    const releaseRange = useMemo(() => {
-        if (releasePeriod === 'day') {
-            const date = format(currentDate, 'yyyy-MM-dd');
-            return { start: date, end: date };
-        }
-        if (releasePeriod === 'week') {
-            const start = startOfWeek(currentDate, { weekStartsOn: 1 });
-            return { start: format(start, 'yyyy-MM-dd'), end: format(addDays(start, 6), 'yyyy-MM-dd') };
-        }
-        return { start: format(monthStart, 'yyyy-MM-dd'), end: format(monthEnd, 'yyyy-MM-dd') };
-    }, [currentDate, releasePeriod, monthStart, monthEnd]);
-    const navigateRelease = useCallback((direction: -1 | 1) => {
-        setCurrentDate((current) => {
-            if (releasePeriod === 'day') return addDays(current, direction);
-            if (releasePeriod === 'week') return addDays(current, direction * 7);
-            return addMonths(current, direction);
-        });
-    }, [releasePeriod]);
     const days = eachDayOfInterval({ start: monthStart, end: monthEnd });
 
     const relevantPositions = serviceTypes.map(t => t.id);
@@ -1250,11 +1230,9 @@ export default function ServiceStaffingPage() {
         <div className="flex min-h-0 w-full max-w-none flex-col p-2 sm:p-4 lg:px-2 print:p-0 print:max-w-none" data-testid="servicestaffing-page">
             <PlanReleaseBar
                 planType="service_staffing"
-                period={releasePeriod}
-                startDate={releaseRange.start}
-                endDate={releaseRange.end}
-                onPeriodChange={setReleasePeriod}
-                onNavigate={navigateRelease}
+                period="month"
+                startDate={format(monthStart, 'yyyy-MM-dd')}
+                endDate={format(monthEnd, 'yyyy-MM-dd')}
             />
             {/* Header - Hidden on Print */}
             <div className="flex flex-col gap-4 mb-4 sm:mb-6 print:hidden">

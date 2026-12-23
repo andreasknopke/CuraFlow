@@ -29,11 +29,11 @@ import { absenceAbbreviation, createShiftAbbreviationLookup } from '@/utils/shif
 import { orderCellShifts } from '@/utils/shiftStartOrder';
 import { orderSections } from '@/utils/sectionOrder';
 import { useSectionConfig } from '@/components/settings/SectionConfigDialog';
-import type { Doctor, MyRotationAssignment, ShiftEntry, Workplace, WorkplaceTimeslot } from '@/types';
+import type { Doctor, MyRotationAssignment, PlanReleaseChange, ShiftEntry, Workplace, WorkplaceTimeslot } from '@/types';
 import { getWorkplaceCategoriesFromSettings, workplaceAllowsMultiple } from '@/utils/workplaceCategoryUtils';
 import { normalizeScheduleRowPosition } from '@/components/schedule/scheduleShiftLookup';
 import WishSuggestionChip from '@/components/schedule/WishSuggestionChip';
-import { PlanReleaseChangeMarker } from '@/components/schedule/PlanReleaseChanges';
+import { PlanReleaseChangeMarker, usePlanReleaseChanges } from '@/components/schedule/PlanReleaseChanges';
 import {
     describeSuggestion,
     suggestionsForServiceCell,
@@ -105,6 +105,9 @@ interface MobileScheduleViewProps {
    * weil der übernehmende Mandant nicht sichtbar ist.
    */
   ownReleasedRotationAssignments?: MyRotationAssignment[];
+  /** Synchronisiert die sichtbare Lesart mit der Freigabeleiste des Boards. */
+  onViewModeChange?: (viewMode: MobileViewMode) => void;
+  onSelectedDateChange?: (date: Date) => void;
 }
 
 interface CategoryStyle {
@@ -171,6 +174,8 @@ export default function MobileScheduleView({
     rotationWorkplaces = [],
     rotationAssignments = [],
     ownReleasedRotationAssignments = [],
+    onViewModeChange,
+    onSelectedDateChange,
 }: MobileScheduleViewProps) {
     const [viewMode, setViewMode] = useState<MobileViewMode>('day');
     const [selectedDay, setSelectedDay] = useState<Date>(() => {
@@ -217,6 +222,12 @@ export default function MobileScheduleView({
         { viewMode, doctorId: selectedDoctorId },
         seedMobileView,
     );
+    useEffect(() => {
+        onViewModeChange?.(viewMode);
+    }, [onViewModeChange, viewMode]);
+    useEffect(() => {
+        onSelectedDateChange?.(selectedDay);
+    }, [onSelectedDateChange, selectedDay]);
 
     const weekDays = useMemo(() => {
         const start = startOfWeek(currentDate, { weekStartsOn: 1 });
@@ -228,6 +239,22 @@ export default function MobileScheduleView({
     const dayShifts = useMemo(() => {
         return shifts.filter(s => s.date === selectedDateStr);
     }, [shifts, selectedDateStr]);
+
+    const releaseChanges = usePlanReleaseChanges();
+    const dayReleaseGroups = useMemo(() => {
+        const groups = new Map<string, PlanReleaseChange>();
+        for (const change of releaseChanges) {
+            if (change.date.slice(0, 10) !== selectedDateStr) continue;
+            const representedByShift = dayShifts.some((shift) =>
+                shift.position === change.position &&
+                (shift.doctor_id == null || String(shift.doctor_id) === String(change.doctor_id ?? '')),
+            );
+            if (representedByShift) continue;
+            const key = JSON.stringify([change.position ?? null, change.doctor_id ?? null]);
+            if (!groups.has(key)) groups.set(key, change);
+        }
+        return Array.from(groups.values());
+    }, [dayShifts, releaseChanges, selectedDateStr]);
 
     // Group shifts by category (dynamically from workplaces + custom categories)
     const absenceShifts = useMemo(() =>
@@ -722,6 +749,7 @@ export default function MobileScheduleView({
                         return (
                             <button
                                 key={day.toISOString()}
+                                data-testid={`mobile-schedule-day-${format(day, 'yyyy-MM-dd')}`}
                                 onClick={() => { setSelectedDay(day); }}
                                 className={`flex-shrink-0 w-12 py-2 rounded-lg text-center transition-colors ${
                                     isSelected 
@@ -907,9 +935,27 @@ export default function MobileScheduleView({
                         );
                     })}
 
+                    {dayReleaseGroups.length > 0 && (
+                        <Card data-testid="mobile-day-release-changes">
+                            <CardContent className="space-y-2 py-3">
+                                {dayReleaseGroups.map((change) => {
+                                    const key = JSON.stringify([change.position ?? null, change.doctor_id ?? null]);
+                                    return (
+                                        <div key={key} className="relative h-6">
+                                            <PlanReleaseChangeMarker
+                                                date={selectedDateStr}
+                                                position={change.position ?? undefined}
+                                                doctorId={change.doctor_id ?? undefined}
+                                            />
+                                        </div>
+                                    );
+                                })}
+                            </CardContent>
+                        </Card>
+                    )}
+
                     {dayShifts.length === 0 && dayRotationGroups.length === 0 && (
                         <div className="relative text-center py-12 text-slate-400">
-                            <PlanReleaseChangeMarker date={selectedDateStr} />
                             <Calendar className="w-12 h-12 mx-auto mb-3 opacity-30" />
                             <p>Keine Einträge für diesen Tag</p>
                         </div>

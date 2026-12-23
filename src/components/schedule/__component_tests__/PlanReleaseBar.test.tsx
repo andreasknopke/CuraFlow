@@ -1,6 +1,6 @@
 import type { ComponentProps } from 'react';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import { fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import PlanReleaseBar from '../PlanReleaseBar';
@@ -60,17 +60,6 @@ describe('PlanReleaseBar', () => {
     await waitFor(() => expect(saveReleaseMock).toHaveBeenCalledWith({
       planType: 'schedule', period: 'week', startDate: '2026-04-13', endDate: '2026-04-19', status: 'draft',
     }));
-  });
-
-  it('bietet Tages-, Wochen- und Monatsfreigaben mit Navigation an', async () => {
-    const onPeriodChange = vi.fn();
-    const onNavigate = vi.fn();
-    renderBar({ onPeriodChange, onNavigate });
-
-    fireEvent.change(await screen.findByLabelText('Freigabezeitraum'), { target: { value: 'day' } });
-    expect(onPeriodChange).toHaveBeenCalledWith('day');
-    fireEvent.click(screen.getByLabelText('Nächster Freigabezeitraum'));
-    expect(onNavigate).toHaveBeenCalledWith(1);
   });
 
   it('erkennt Freigaben auch bei ISO-Datetime-Werten aus der Datenbank', async () => {

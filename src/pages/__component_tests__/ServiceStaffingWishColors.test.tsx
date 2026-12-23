@@ -4,9 +4,11 @@
  * Wer genau diesen Dienst wünscht, erscheint grün markiert oben; wer den
  * Dienst ausdrücklich vermeiden will ("kein Dienst"), rot markiert unten.
  */
-import { beforeEach, describe, expect, it } from 'vitest';
+import React from 'react';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { fireEvent, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
+import { endOfMonth, format, startOfMonth } from 'date-fns';
 
 import { renderWithProviders } from '@/test-utils/renderWithProviders';
 import {
@@ -17,11 +19,23 @@ import {
 } from '@/test-utils/server';
 import ServiceStaffing from '@/pages/ServiceStaffing';
 
+vi.mock('@radix-ui/react-dropdown-menu', async (importOriginal) => {
+  const actual = await importOriginal();
+  return {
+    ...(actual as object),
+    Portal: ({ children }: { children: React.ReactNode }) => React.createElement(React.Fragment, null, children),
+  };
+});
+
 const ADMIN_USER = {
   id: 'user-admin',
   email: 'admin@test.local',
   role: 'admin',
   must_change_password: false,
+};
+
+type TestUser = typeof ADMIN_USER & {
+  permissions?: { can_release_plans?: boolean };
 };
 
 const TODAY = new Date();
@@ -61,17 +75,27 @@ function createEntities() {
 /** Alle db-Aktionen, die die Seite absetzt (für Schreib-Assertions). */
 interface DbCall { action: string; table: string; id?: string; data?: Record<string, unknown> }
 
-function renderPage(entities: Record<string, unknown>, dbCalls: DbCall[] = []) {
+function renderPage(
+  entities: Record<string, unknown>,
+  dbCalls: DbCall[] = [],
+  overrideHandlers: Array<Parameters<typeof server.use>[number]> = [],
+  user: TestUser = ADMIN_USER,
+) {
   localStorage.setItem('radioplan_jwt_token', 'stored-test-token');
   server.use(
+    ...overrideHandlers,
     ...createDbHandlers({
       entities,
       onRequest: (payload: DbCall) => dbCalls.push(payload),
     }),
-    ...createAuthHandlers({ user: ADMIN_USER }),
+    ...createAuthHandlers({ user }),
     createRouteHandler('get', '*/api/auth/my-groups', () => Response.json({ groups: [] })),
     createRouteHandler('post', '*/api/auth/presence', () => Response.json({ success: true })),
     createRouteHandler('get', '*/api/*', () => Response.json([])),
+    createRouteHandler('patch', '*/api/auth/me', async ({ request }: { request: Request }) => {
+      const body = await request.json() as { data?: Record<string, unknown> };
+      return Response.json({ ...user, ...(body.data ?? {}) });
+    }),
     createRouteHandler('patch', '*/api/*', () => Response.json({ success: true })),
   );
   return renderWithProviders(<ServiceStaffing />, {
@@ -119,6 +143,48 @@ describe('ServiceStaffing — Wunsch-Färbung im Personen-Dropdown', () => {
     const positions = allOptions.map((el) => el.getAttribute('data-testid'));
     expect(positions.indexOf('service-staffing-option-doc-2'))
       .toBeLessThan(positions.indexOf('service-staffing-option-doc-1'));
+  });
+});
+
+describe('ServiceStaffing — Freigabe des aktuellen Monats', () => {
+  beforeEach(() => {
+    server.resetHandlers();
+    localStorage.clear();
+  });
+
+  it('uses only the visible month and has no separate release period', async () => {
+    const user = userEvent.setup();
+    const writes: Array<Record<string, unknown>> = [];
+    const monthStart = format(startOfMonth(TODAY), 'yyyy-MM-dd');
+    const monthEnd = format(endOfMonth(TODAY), 'yyyy-MM-dd');
+    const handlers = [
+      createRouteHandler('get', '*/api/plan-release/*', async () => Response.json({
+        data: { releases: [], minimumStatus: 'released', changes: [] },
+      })),
+      createRouteHandler('put', '*/api/plan-release/*', async ({ request }: { request: Request }) => {
+        writes.push(await request.json() as Record<string, unknown>);
+        return Response.json({ data: null });
+      }),
+    ];
+    renderPage(createEntities(), [], handlers, {
+      ...ADMIN_USER,
+      permissions: { can_release_plans: true },
+    });
+
+    await screen.findByTestId(`service-staffing-cell-${TODAY_STR}-Notaufnahme`);
+    expect(screen.queryByLabelText('Freigabezeitraum')).not.toBeInTheDocument();
+
+    await user.click(await screen.findByRole('button', { name: 'Planfreigabe: Freigegeben' }));
+    await user.click(await screen.findByRole('menuitemradio', { name: 'Entwurf' }));
+
+    await waitFor(() => expect(writes).toHaveLength(1));
+    expect(writes[0]).toMatchObject({
+      planType: 'service_staffing',
+      period: 'month',
+      startDate: monthStart,
+      endDate: monthEnd,
+      status: 'draft',
+    });
   });
 });
 

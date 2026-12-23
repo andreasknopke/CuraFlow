@@ -1484,6 +1484,189 @@ describe('ScheduleBoard rendering (Pre-PR 3.0B)', () => {
     expect(undoButton).toBeDisabled();
   });
 
+  it('shows release changes in the desktop day view', async () => {
+    renderBoard({
+      route: `/schedule?view=day&date=${FOCUS_DATE}`,
+      overrideGetHandlers: [
+        createRouteHandler('get', '*/api/plan-release/*', async () => Response.json({
+          data: {
+            releases: [],
+            minimumStatus: 'released',
+            changes: [{
+              id: 'change-day',
+              plan_type: 'schedule',
+              shift_id: 'shift-fg',
+              doctor_id: 'doc-1',
+              doctor_name: 'Dr. Anna Adler',
+              position: 'Notaufnahme',
+              date: FOCUS_DATE,
+              action: 'updated',
+              actor_id: 'admin-1',
+              created_date: '2026-07-06T10:00:00.000Z',
+            }],
+          },
+        })),
+      ],
+    });
+
+    expect(await screen.findAllByTestId(`plan-release-change-${FOCUS_DATE}`)).not.toHaveLength(0);
+  });
+
+  it('shows release changes in the mobile day view', async () => {
+    vi.spyOn(window, 'innerWidth', 'get').mockReturnValue(500);
+    renderBoard({
+      route: `/schedule?view=day&date=${FOCUS_DATE}`,
+      overrideGetHandlers: [
+        createRouteHandler('get', '*/api/plan-release/*', async () => Response.json({
+          data: {
+            releases: [],
+            minimumStatus: 'released',
+            changes: [{
+              id: 'change-mobile-day',
+              plan_type: 'schedule',
+              shift_id: 'shift-fg',
+              doctor_id: 'doc-1',
+              doctor_name: 'Dr. Anna Adler',
+              position: 'Notaufnahme',
+              date: FOCUS_DATE,
+              action: 'updated',
+              actor_id: 'admin-1',
+              created_date: '2026-07-06T10:00:00.000Z',
+            }],
+          },
+        })),
+      ],
+    });
+
+    expect(await screen.findAllByRole('button', { name: /Planänderungen 2026-07-06/ })).not.toHaveLength(0);
+  });
+
+  it('shows deleted release changes in a non-empty mobile day view', async () => {
+    vi.spyOn(window, 'innerWidth', 'get').mockReturnValue(500);
+    const entities = createSeedEntities();
+    entities.ShiftEntry = [{
+      id: 'shift-ct-day',
+      date: FOCUS_DATE,
+      position: 'CT',
+      doctor_id: 'doc-2',
+      start_time: '08:00',
+      end_time: '16:00',
+    }];
+    renderBoard({
+      entities,
+      route: `/schedule?view=day&date=${FOCUS_DATE}`,
+      overrideGetHandlers: [
+        createRouteHandler('get', '*/api/plan-release/*', async () => Response.json({
+          data: {
+            releases: [],
+            minimumStatus: 'released',
+            changes: [{
+              id: 'change-deleted-mobile-day',
+              plan_type: 'schedule',
+              shift_id: 'shift-deleted',
+              doctor_id: 'doc-1',
+              doctor_name: 'Dr. Anna Adler',
+              position: 'Notaufnahme',
+              date: FOCUS_DATE,
+              action: 'deleted',
+              actor_id: 'admin-1',
+              created_date: '2026-07-06T10:00:00.000Z',
+            }],
+          },
+        })),
+      ],
+    });
+
+    expect(await screen.findByRole('button', {
+      name: /Planänderungen 2026-07-06 Notaufnahme/,
+    })).toBeInTheDocument();
+  });
+
+  it('uses the visible mobile view for release status requests', async () => {
+    vi.spyOn(window, 'innerWidth', 'get').mockReturnValue(500);
+    const releaseUrls: string[] = [];
+    const writes: Array<Record<string, unknown>> = [];
+    const user = userEvent.setup();
+    renderBoard({
+      route: `/schedule?view=day&date=${FOCUS_DATE}`,
+      user: { ...ADMIN_USER, permissions: { can_release_plans: true } },
+      overrideGetHandlers: [
+        createRouteHandler('get', '*/api/plan-release/*', async ({ request }: { request: Request }) => {
+          releaseUrls.push(request.url);
+          return Response.json({ data: { releases: [], minimumStatus: 'released', changes: [] } });
+        }),
+        createRouteHandler('put', '*/api/plan-release/*', async ({ request }: { request: Request }) => {
+          writes.push(await request.json() as Record<string, unknown>);
+          return Response.json({ data: null });
+        }),
+      ],
+    });
+
+    await user.click(await screen.findByRole('tab', { name: 'Woche' }));
+
+    await waitFor(() => {
+      expect(releaseUrls).toEqual(expect.arrayContaining([
+        expect.stringContaining('/api/plan-release/schedule/2026-07-06/2026-07-12'),
+      ]));
+    });
+
+    await user.click(await screen.findByRole('button', { name: 'Planfreigabe: Freigegeben' }));
+    await user.click(await screen.findByRole('menuitemradio', { name: 'Entwurf' }));
+    await waitFor(() => expect(writes).toHaveLength(1));
+    expect(writes[0]).toMatchObject({
+      period: 'week',
+      startDate: '2026-07-06',
+      endDate: '2026-07-12',
+      status: 'draft',
+    });
+  });
+
+  it('uses the selected mobile day for release status requests', async () => {
+    vi.spyOn(window, 'innerWidth', 'get').mockReturnValue(500);
+    const releaseUrls: string[] = [];
+    const user = userEvent.setup();
+    renderBoard({
+      route: `/schedule?view=day&date=${FOCUS_DATE}`,
+      overrideGetHandlers: [
+        createRouteHandler('get', '*/api/plan-release/*', async ({ request }: { request: Request }) => {
+          releaseUrls.push(request.url);
+          return Response.json({ data: { releases: [], minimumStatus: 'released', changes: [] } });
+        }),
+      ],
+    });
+
+    await user.click(await screen.findByTestId('mobile-schedule-day-2026-07-07'));
+
+    await waitFor(() => {
+      expect(releaseUrls).toEqual(expect.arrayContaining([
+        expect.stringContaining('/api/plan-release/schedule/2026-07-07/2026-07-07'),
+      ]));
+    });
+  });
+
+  it.each([
+    ['day', '2026-07-06', '2026-07-06'],
+    ['week', '2026-07-06', '2026-07-12'],
+    ['month', '2026-07-01', '2026-07-31'],
+  ])('uses the visible desktop %s range for release status requests', async (view, startDate, endDate) => {
+    const releaseUrls: string[] = [];
+    renderBoard({
+      route: `/schedule?view=${view}&date=${FOCUS_DATE}`,
+      overrideGetHandlers: [
+        createRouteHandler('get', '*/api/plan-release/*', async ({ request }: { request: Request }) => {
+          releaseUrls.push(request.url);
+          return Response.json({ data: { releases: [], minimumStatus: 'released', changes: [] } });
+        }),
+      ],
+    });
+
+    await waitFor(() => {
+      expect(releaseUrls).toEqual(expect.arrayContaining([
+        expect.stringContaining(`/api/plan-release/schedule/${startDate}/${endDate}`),
+      ]));
+    });
+  });
+
   it('loads mobile release changes for the whole loaded range', async () => {
     vi.spyOn(window, 'innerWidth', 'get').mockReturnValue(500);
     const releaseUrls: string[] = [];
